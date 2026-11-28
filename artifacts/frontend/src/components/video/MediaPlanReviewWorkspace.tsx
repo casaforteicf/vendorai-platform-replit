@@ -611,11 +611,13 @@ export default function MediaPlanReviewWorkspace() {
                 <div className="pointer-events-none absolute inset-0 bg-gradient-to-b from-black/15 via-transparent to-black/55" />
                 <div className="pointer-events-none absolute left-6 top-6 rounded-xl bg-blue-500 px-3 py-2 text-sm font-bold text-white">V</div>
                 <div className="pointer-events-none absolute right-5 top-5 rounded-full bg-black/45 px-3 py-1 text-[11px] font-semibold text-white">REELS</div>
-                <div className="pointer-events-none absolute inset-x-6 bottom-8 text-white">
-                  <h3 className="max-w-[90%] text-3xl font-extrabold leading-[.98] sm:text-4xl">{firstSentence(headline, 70)}</h3>
-                  {supportingText ? <p className="mt-4 max-w-[88%] text-sm leading-snug text-white/90">{firstSentence(supportingText, 105)}</p> : null}
-                  {cta ? <span className="mt-5 inline-flex rounded-full bg-blue-500 px-4 py-2 text-xs font-semibold">{firstSentence(cta, 32)} →</span> : null}
-                </div>
+                {mainMedia?.type !== "video" ? (
+                  <div className="pointer-events-none absolute inset-x-6 bottom-8 text-white">
+                    <h3 className="max-w-[90%] text-3xl font-extrabold leading-[.98] sm:text-4xl">{firstSentence(headline, 70)}</h3>
+                    {supportingText ? <p className="mt-4 max-w-[88%] text-sm leading-snug text-white/90">{firstSentence(supportingText, 105)}</p> : null}
+                    {cta ? <span className="mt-5 inline-flex rounded-full bg-blue-500 px-4 py-2 text-xs font-semibold">{firstSentence(cta, 32)} →</span> : null}
+                  </div>
+                ) : null}
                 {!previewUrl ? <div className="absolute right-5 bottom-5 rounded-full bg-black/45 p-2 text-white/70"><ImageIcon className="h-5 w-5" /></div> : null}
               </div>
             </div>

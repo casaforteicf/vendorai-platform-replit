@@ -653,9 +653,12 @@ Escreva copy pronta para publicação, específica para a campanha, o canal e o 
 Regras: português do Brasil, sem inventar preços/prazos/dados, sem emoji, sem hashtag,
 sem repetir o enunciado do briefing. Responda SOMENTE JSON válido no formato:
 {"headline": "...", "supportingText": "...", "cta": "..."}
-- headline: no máximo 70 caracteres, concreta e orientada a benefício.
-- supportingText: 1 a 2 frases (até 140 caracteres), sem repetir a headline.
-- cta: 3 a 6 palavras, verbo de ação.`;
+- headline: até 70 caracteres, com benefício concreto (desejo, ocasião ou oferta).
+  PROIBIDO começar com "Descubra", "Tire suas dúvidas", "Conheça", "Saiba tudo" ou repetir o tema.
+- supportingText: 1 frase (até 140 caracteres) com razão para agir (benefício + prova/oferta).
+  PROIBIDO instruções como "tire dúvidas", "conheça", "saiba mais".
+- cta: 3 a 6 palavras, verbo de ação específico do objetivo.
+Exemplo: headline "Seu descanso em Tiradentes começa aqui"; supportingText "Hospedagem, café e spa para você voltar renovado."; cta "Garantir meu pacote".`;
 
 router.post("/tenants/:tenantId/content-calendar/:id/ai-copy", async (req, res) => {
   const tenantId = String(req.params.tenantId);
