@@ -1,0 +1,266 @@
+{
+  "C2": {
+    "route": "/tad",
+    "tabs": [
+      {
+        "tag": "A",
+        "label": "Vendor.ai — início do TAD",
+        "visible": true
+      },
+      {
+        "tag": "INPUT",
+        "label": "Buscar serviço",
+        "visible": true
+      },
+      {
+        "tag": "A",
+        "label": "Ajuda e perguntas frequentes",
+        "visible": true
+      },
+      {
+        "tag": "BUTTON",
+        "label": "Novidades",
+        "visible": true
+      },
+      {
+        "tag": "BUTTON",
+        "label": "Menu da conta",
+        "visible": true
+      },
+      {
+        "tag": "SELECT",
+        "label": "Filtrar por área",
+        "visible": false
+      },
+      {
+        "tag": "A",
+        "label": "Acessar CRM",
+        "visible": true
+      },
+      {
+        "tag": "A",
+        "label": "Acessar Agenda",
+        "visible": true
+      },
+      {
+        "tag": "A",
+        "label": "Acessar Configurações",
+        "visible": true
+      },
+      {
+        "tag": "A",
+        "label": "Usuários",
+        "visible": true
+      },
+      {
+        "tag": "A",
+        "label": "Equipe e permissões",
+        "visible": true
+      },
+      {
+        "tag": "A",
+        "label": "Integrações",
+        "visible": true
+      }
+    ],
+    "semIndicador": 1
+  },
+  "C3": {
+    "route": "/leads",
+    "tabs": [
+      {
+        "tag": "BUTTON",
+        "label": "Recolher menu",
+        "visible": true
+      },
+      {
+        "tag": "BUTTON",
+        "label": "Ambiente operacional",
+        "visible": true
+      },
+      {
+        "tag": "SUMMARY",
+        "label": "Clientes: Tenants e acesso à",
+        "visible": true
+      },
+      {
+        "tag": "A",
+        "label": "Clientes & Tenants",
+        "visible": true
+      },
+      {
+        "tag": "SUMMARY",
+        "label": "Plataforma: Segmentos, produ",
+        "visible": true
+      },
+      {
+        "tag": "SUMMARY",
+        "label": "IA & Automação: Consumo, mod",
+        "visible": true
+      },
+      {
+        "tag": "SUMMARY",
+        "label": "Financeiro & Comercial: Fina",
+        "visible": true
+      },
+      {
+        "tag": "SUMMARY",
+        "label": "Operação & Suporte: Suporte,",
+        "visible": true
+      },
+      {
+        "tag": "A",
+        "label": "Ajuda / FAQ",
+        "visible": true
+      },
+      {
+        "tag": "BUTTON",
+        "label": "Novidades",
+        "visible": false
+      },
+      {
+        "tag": "BUTTON",
+        "label": "Sair",
+        "visible": false
+      },
+      {
+        "tag": "BUTTON",
+        "label": "Aquecimento",
+        "visible": true
+      }
+    ],
+    "semIndicador": 2
+  },
+  "C6": {
+    "route": "/vendi/operacoes",
+    "tabs": [
+      {
+        "tag": "BUTTON",
+        "label": "Recolher menu",
+        "visible": true
+      },
+      {
+        "tag": "BUTTON",
+        "label": "Ambiente operacional",
+        "visible": true
+      },
+      {
+        "tag": "SUMMARY",
+        "label": "Clientes: Tenants e acesso à",
+        "visible": true
+      },
+      {
+        "tag": "A",
+        "label": "Clientes & Tenants",
+        "visible": true
+      },
+      {
+        "tag": "SUMMARY",
+        "label": "Plataforma: Segmentos, produ",
+        "visible": true
+      },
+      {
+        "tag": "SUMMARY",
+        "label": "IA & Automação: Consumo, mod",
+        "visible": true
+      },
+      {
+        "tag": "SUMMARY",
+        "label": "Financeiro & Comercial: Fina",
+        "visible": true
+      },
+      {
+        "tag": "SUMMARY",
+        "label": "Operação & Suporte: Suporte,",
+        "visible": true
+      },
+      {
+        "tag": "A",
+        "label": "Ajuda / FAQ",
+        "visible": true
+      },
+      {
+        "tag": "BUTTON",
+        "label": "Novidades",
+        "visible": false
+      },
+      {
+        "tag": "BUTTON",
+        "label": "Sair",
+        "visible": false
+      },
+      {
+        "tag": "BUTTON",
+        "label": "Atualizar",
+        "visible": true
+      }
+    ],
+    "semIndicador": 2
+  },
+  "C7": {
+    "route": "/admin/financeiro",
+    "tabs": [
+      {
+        "tag": "BUTTON",
+        "label": "Recolher menu",
+        "visible": true
+      },
+      {
+        "tag": "BUTTON",
+        "label": "Ambiente operacional",
+        "visible": true
+      },
+      {
+        "tag": "SUMMARY",
+        "label": "Clientes: Tenants e acesso à",
+        "visible": true
+      },
+      {
+        "tag": "A",
+        "label": "Clientes & Tenants",
+        "visible": true
+      },
+      {
+        "tag": "SUMMARY",
+        "label": "Plataforma: Segmentos, produ",
+        "visible": true
+      },
+      {
+        "tag": "SUMMARY",
+        "label": "IA & Automação: Consumo, mod",
+        "visible": true
+      },
+      {
+        "tag": "SUMMARY",
+        "label": "Financeiro & Comercial: Fina",
+        "visible": true
+      },
+      {
+        "tag": "A",
+        "label": "Financeiro",
+        "visible": true
+      },
+      {
+        "tag": "A",
+        "label": "Parceiros",
+        "visible": true
+      },
+      {
+        "tag": "SUMMARY",
+        "label": "Operação & Suporte: Suporte,",
+        "visible": true
+      },
+      {
+        "tag": "A",
+        "label": "Ajuda / FAQ",
+        "visible": true
+      },
+      {
+        "tag": "BUTTON",
+        "label": "Novidades",
+        "visible": false
+      }
+    ],
+    "semIndicador": 1
+  }
+}

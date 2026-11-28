@@ -23,6 +23,12 @@
 - C2, C3 e C6 pontuados; C7 apenas D6; C5/C8 capturados e não pontuados.
 - Tentativa de semear leads para C4: `POST /api/leads` retorna **422** sem `nome` e **500** com `{ tenantId, nome, empresa }` — bloqueio registrado, sem log de servidor acessível.
 
+## 3ª rodada (2026-11-28)
+
+- Teclado percorrido (12 Tabs) em C2/C3/C6/C7: 1, 2, 2 e 1 elementos sem indicador de foco (`evidencias/atual/d6-teclado.json`).
+- D5 medido em C5: "Salvar e continuar" com lead/título vazios grava rascunho e exibe "Orçamento salvo"; `aria-invalid=0` → **D5 = 0** (`C5-estado-validacao-1440.png`).
+- C5 pontuado (teto 1 por D1); C8 corrigido: as imagens são estado default de `/tad`, não os 5 estados.
+
 ## Pendente
 
 - Massa de teste (leads + proposta) para C4/C5.

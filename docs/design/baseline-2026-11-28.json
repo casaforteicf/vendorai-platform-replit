@@ -6,7 +6,9 @@
     "captures": 36,
     "manifest": "docs/design/evidencias/atual/manifest.json",
     "d6": "docs/design/evidencias/atual/d6-teclado-contraste.json",
-    "audit": "docs/design/auditoria-2026-11-28.json"
+    "audit": "docs/design/auditoria-2026-11-28.json",
+    "keyboard": "docs/design/evidencias/atual/d6-teclado.json",
+    "c5Validation": "docs/design/evidencias/atual/C5-estado-validacao-1440.png"
   },
   "scores": [
     {
@@ -95,21 +97,21 @@
     },
     {
       "id": "C5",
-      "note": "capturado, não pontuado",
+      "note": "validação ausente: rascunho salvo com campos vazios; laranja; sem erro no campo",
       "scores": {
-        "D1": null,
-        "D2": null,
-        "D3": null,
-        "D4": null,
-        "D5": null,
+        "D1": 1,
+        "D2": 2,
+        "D3": 2,
+        "D4": 1,
+        "D5": 0,
         "D6": null,
         "D7": null,
-        "D8": null
+        "D8": 1
       }
     },
     {
       "id": "C8",
-      "note": "capturado, não pontuado",
+      "note": "imagens C8 = estado default de /tad; os 5 estados não foram capturados",
       "scores": {
         "D1": null,
         "D2": null,
