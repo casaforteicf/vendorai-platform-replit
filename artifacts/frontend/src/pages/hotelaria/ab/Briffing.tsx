@@ -86,6 +86,10 @@ function fichaParaPrato(ficha: FichaTecnica, porcoesPorPax = 1): Prato {
 const CATEGORIA_LABEL: Record<string, string> = {
   proteina: "Proteína",
   acompanhamento: "Acompanhamento",
+  lanche_manha: "Lanche da manhã",
+  lanche_tarde: "Lanche da tarde",
+  refeitorio: "Refeitório",
+  evento: "Eventos",
   outro: "Outro",
 };
 
