@@ -94,14 +94,18 @@ export default function Ocupacao() {
     setAviso(null);
     setSalvando(linha.data);
     try {
+      for (const servico of SERVICOS_DIA) {
+        const bruto = linha[servico.chave].trim();
+        if (bruto !== "" && (!Number.isInteger(Number(bruto)) || Number(bruto) < 0 || Number(bruto) > 100000)) throw new Error(`Ocupação inválida em ${servico.label}.`);
+      }
       const proximosIds = { ...ids };
       for (const servico of SERVICOS_DIA) {
         const bruto = linha[servico.chave].trim();
-        const valor = bruto ? Number(bruto) : 0;
-        if (!Number.isInteger(valor) || valor < 0) throw new Error(`Ocupação inválida em ${servico.label}.`);
+        const valor = bruto === "" ? null : Number(bruto);
+        if (valor !== null && (!Number.isInteger(valor) || valor < 0 || valor > 100000)) throw new Error(`Ocupação inválida em ${servico.label}.`);
         const chaveServico = chave(linha.data, servico.chave);
         const existente = proximosIds[chaveServico];
-        if (valor > 0) {
+        if (valor !== null) {
           const salva = await salvarPrevisaoBriffing(auth, { data: linha.data, servico: servico.chave, ocupacao: valor });
           proximosIds[chaveServico] = salva.id;
         } else if (existente) {
@@ -123,15 +127,21 @@ export default function Ocupacao() {
     setAviso(null);
     setSalvando("todos");
     try {
+      for (const linha of linhas) {
+        for (const servico of SERVICOS_DIA) {
+          const bruto = linha[servico.chave].trim();
+          if (bruto !== "" && (!Number.isInteger(Number(bruto)) || Number(bruto) < 0 || Number(bruto) > 100000)) throw new Error(`Ocupação inválida em ${formatarDataBR(linha.data)} · ${servico.label}.`);
+        }
+      }
       const proximosIds = { ...ids };
       for (const linha of linhas) {
         for (const servico of SERVICOS_DIA) {
           const bruto = linha[servico.chave].trim();
-          const valor = bruto ? Number(bruto) : 0;
-          if (!Number.isInteger(valor) || valor < 0) throw new Error(`Ocupação inválida em ${formatarDataBR(linha.data)} · ${servico.label}.`);
+          const valor = bruto === "" ? null : Number(bruto);
+          if (valor !== null && (!Number.isInteger(valor) || valor < 0 || valor > 100000)) throw new Error(`Ocupação inválida em ${formatarDataBR(linha.data)} · ${servico.label}.`);
           const chaveServico = chave(linha.data, servico.chave);
           const existente = proximosIds[chaveServico];
-          if (valor > 0) {
+          if (valor !== null) {
             const salva = await salvarPrevisaoBriffing(auth, { data: linha.data, servico: servico.chave, ocupacao: valor });
             proximosIds[chaveServico] = salva.id;
           } else if (existente) {
@@ -150,14 +160,14 @@ export default function Ocupacao() {
   }
 
   return (
-    <main className="mx-auto max-w-6xl space-y-5 p-4 sm:p-8">
+    <main className="w-full min-w-0 space-y-5 p-4 sm:p-8">
       <RestaurantModulesNav />
       <header className="flex flex-wrap items-start justify-between gap-3">
         <div>
           <p className="text-xs font-medium uppercase tracking-wide text-muted-foreground">Restaurante</p>
           <h1 className="mt-1 text-2xl font-semibold">Ocupação por data e refeição</h1>
           <p className="text-sm text-muted-foreground">
-            A ocupação pode ser digitada ou importada por planilha/API. Defina a data, o serviço e salve; o Briffing usa essa previsão para calcular a produção.
+            Informe a demanda por serviço. Zero significa nenhum atendimento; campo vazio significa previsão não informada. A soma representa atendimentos, não hóspedes únicos.
           </p>
         </div>
         <div className="flex flex-wrap gap-2">
@@ -177,7 +187,7 @@ export default function Ocupacao() {
         </label>
         <p className="pb-2 text-sm text-muted-foreground">Até {formatarDataBR(fim)} (7 dias)</p>
         <button type="button" className="rounded-md border px-3 py-2 text-sm hover:bg-muted" onClick={() => void carregar()}><CalendarDays className="mr-1 inline h-4 w-4" />Atualizar</button>
-        <button type="button" disabled={salvando !== null} className="ml-auto inline-flex items-center gap-2 rounded-md bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground disabled:opacity-60" onClick={() => void salvarTudo()}>
+        <button type="button" disabled={salvando !== null || carregando || !tenantId || !token} className="ml-auto inline-flex items-center gap-2 rounded-md bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground disabled:opacity-60" onClick={() => void salvarTudo()}>
           <Save className="h-4 w-4" /> {salvando === "todos" ? "Salvando..." : "Salvar período"}
         </button>
       </section>
@@ -188,7 +198,7 @@ export default function Ocupacao() {
             <tr>
               <th className="p-3">Data</th>
               {SERVICOS_DIA.map((servico) => <th key={servico.chave} className="p-3">{servico.label} (hóspedes)</th>)}
-              <th className="p-3">Total</th>
+              <th className="p-3">Atendimentos previstos</th>
               <th className="p-3 text-right">Ações</th>
             </tr>
           </thead>
@@ -207,17 +217,17 @@ export default function Ocupacao() {
                         inputMode="numeric"
                         className="w-28 rounded-md border p-2"
                         value={linha[servico.chave]}
-                        placeholder="0"
+                        placeholder="—"
                         aria-label={`${servico.label} de ${formatarDataBR(linha.data)}`}
                         onChange={(event) => atualizar(linha.data, servico.chave, event.target.value)}
                       />
                     </td>
                   ))}
-                  <td className="p-3 font-semibold">{total}</td>
+                  <td className="p-3 font-semibold">{SERVICOS_DIA.every(servico => linha[servico.chave].trim() !== "") ? total : "—"}</td>
                   <td className="p-3 text-right">
                     <div className="flex justify-end gap-2">
                       <Link href={`/hotelaria/restaurante/briffing/imprimir?data=${linha.data}`} className="rounded border px-2 py-1 text-xs hover:bg-muted">Relatório</Link>
-                      <button type="button" disabled={salvando !== null} className="rounded border px-2 py-1 text-xs hover:bg-muted" onClick={() => void salvarLinha(linha)}>
+                      <button type="button" disabled={salvando !== null || carregando || !tenantId || !token} className="rounded border px-2 py-1 text-xs hover:bg-muted" onClick={() => void salvarLinha(linha)}>
                         {salvando === linha.data ? "Salvando..." : "Salvar dia"}
                       </button>
                     </div>

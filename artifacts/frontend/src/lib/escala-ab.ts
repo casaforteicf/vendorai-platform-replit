@@ -211,21 +211,113 @@ export function gerarMetas(state: EscalaState) {
   state.days.forEach((_, d) => metaDia(state, d));
 }
 
+const diaDaSemana = (state: EscalaState, d: number) => dataDe(state.start, d).getDay();
+
+/**
+ * Gera a escala 5x2 do mês: mínimo de 2 folgas por semana completa e pelo menos
+ * um domingo de folga por colaborador. Dias fora das semanas completas ficam
+ * trabalhados (cobre o fim do mês); nenhum dia fica sem ninguém.
+ * 12x36 é preservado. "5x2 parcial" recebe 3 folgas por semana.
+ */
 export function gerarEscala(state: EscalaState) {
+  const total = diasNoMes(state.start);
+  const semanas = Math.floor(total / 7);
+  const domingos = Array.from({ length: total }, (_, d) => d).filter((d) => diaDaSemana(state, d) === 0);
+  const domingosCompletos = domingos.filter((d) => d < semanas * 7);
+
   for (const staff of state.staff) {
     if (staff.regime === "12x36") continue;
-    for (let week = 0; week < 5; week += 1) {
-      const start = week * 7;
-      let count = staff.schedule.slice(start, start + 7).filter((v) => v === "T").length;
-      for (let i = 0; i < 7 && count > 5; i += 1) {
-        if (staff.schedule[start + i] === "T") { staff.schedule[start + i] = "F"; count -= 1; }
+    for (let d = 0; d < 35; d += 1) staff.schedule[d] = d < total ? "T" : "F";
+  }
+
+  state.staff.forEach((staff, idx) => {
+    if (staff.regime === "12x36") return;
+    const folgasPorSemana = staff.regime === "5x2 parcial" ? 3 : 2;
+    const alvo = domingosCompletos.length > 0 ? domingosCompletos[idx % domingosCompletos.length]! : null;
+
+    for (let w = 0; w < semanas; w += 1) {
+      const inicio = w * 7;
+      const dias = Array.from({ length: 7 }, (_, i) => inicio + i);
+      const domingo = dias.find((d) => diaDaSemana(state, d) === 0) ?? null;
+      const escolhidos: number[] = [];
+      if (alvo !== null && alvo >= inicio && alvo < inicio + 7 && domingo !== null) escolhidos.push(domingo);
+      const candidatos = dias.filter((d) => d !== domingo);
+      const base = (idx * 2 + w) % candidatos.length;
+      for (let k = 0; escolhidos.length < folgasPorSemana && k < candidatos.length; k += 1) {
+        const d = candidatos[(base + k) % candidatos.length]!;
+        if (!escolhidos.includes(d)) escolhidos.push(d);
       }
-      for (let i = 0; i < 7 && count < 5; i += 1) {
-        if (staff.schedule[start + i] === "F") { staff.schedule[start + i] = "T"; count += 1; }
+      for (const d of escolhidos) staff.schedule[d] = "F";
+    }
+
+    const resto = total % 7;
+    if (resto > 0) {
+      const inicio = semanas * 7;
+      const diasParciais = Array.from({ length: resto }, (_, i) => inicio + i);
+      const minimo = Math.round((resto * folgasPorSemana) / 7);
+      for (let k = 0; k < minimo && k < diasParciais.length; k += 1) {
+        staff.schedule[diasParciais[(idx + k) % diasParciais.length]!] = "F";
       }
     }
+
+    if (domingos.length > 0 && !domingos.some((d) => staff.schedule[d] !== "T")) {
+      const alvoForcado = domingos[0]!;
+      const inicio = Math.floor(alvoForcado / 7) * 7;
+      const fim = Math.min(inicio + 6, total - 1);
+      const troca = Array.from({ length: fim - inicio + 1 }, (_, i) => inicio + i)
+        .find((d) => d !== alvoForcado && staff.schedule[d] === "F" && diaDaSemana(state, d) !== 0);
+      if (troca !== undefined) staff.schedule[troca] = "T";
+      staff.schedule[alvoForcado] = "F";
+    }
+  });
+
+  for (let d = 0; d < total; d += 1) {
+    if (state.staff.some((s) => s.schedule[d] === "T")) continue;
+    const inicio = Math.floor(d / 7) * 7;
+    const fim = Math.min(inicio + 6, total - 1);
+    const pessoa = state.staff.find((s) => s.regime !== "12x36" && s.schedule[d] === "F" &&
+      Array.from({ length: fim - inicio + 1 }, (_, i) => inicio + i)
+        .some((x) => x !== d && diaDaSemana(state, x) !== 0 && s.schedule[x] === "T"));
+    if (!pessoa) continue;
+    const destino = Array.from({ length: fim - inicio + 1 }, (_, i) => inicio + i)
+      .find((x) => x !== d && diaDaSemana(state, x) !== 0 && pessoa.schedule[x] === "T");
+    if (destino === undefined) continue;
+    pessoa.schedule[d] = "T";
+    pessoa.schedule[destino] = "F";
   }
 }
+
+/** Pendências que impedem salvar: 2 folgas/semana, domingo no mês e cobertura diária. */
+export function problemasEscala(state: EscalaState): string[] {
+  if (state.staff.length === 0) return [];
+  const total = diasNoMes(state.start);
+  const semanas = Math.floor(total / 7);
+  const domingos = Array.from({ length: total }, (_, d) => d).filter((d) => diaDaSemana(state, d) === 0);
+  const out: string[] = [];
+  for (const staff of state.staff) {
+    if (staff.regime === "12x36") continue;
+    const nome = staff.name || "Sem nome";
+    for (let w = 0; w < semanas; w += 1) {
+      const folgas = 7 - staff.schedule.slice(w * 7, w * 7 + 7).filter((v) => v === "T").length;
+      if (folgas < 2) out.push(`${nome}: semana ${w + 1} com ${folgas} folga(s) (mínimo 2)`);
+    }
+    if (domingos.length > 0 && !domingos.some((d) => staff.schedule[d] !== "T")) {
+      out.push(`${nome}: sem domingo de folga no mês`);
+    }
+    const resto = total % 7;
+    if (resto > 0) {
+      const minimo = Math.round((resto * (staff.regime === "5x2 parcial" ? 3 : 2)) / 7);
+      const inicio = semanas * 7;
+      const folgas = resto - staff.schedule.slice(inicio, inicio + resto).filter((v) => v === "T").length;
+      if (folgas < minimo) out.push(`${nome}: últimos ${resto} dias com ${folgas} folga(s) (mínimo ${minimo})`);
+    }
+  }
+  for (let d = 0; d < total; d += 1) {
+    if (!state.staff.some((s) => s.schedule[d] === "T")) out.push(`${rotuloDia(state, d)}: todos os colaboradores de folga`);
+  }
+  return out;
+}
+
 
 export function validar(state: EscalaState): Array<{ nome: string; alertas: string }> {
   const out: Array<{ nome: string; alertas: string }> = [];
@@ -234,14 +326,21 @@ export function validar(state: EscalaState): Array<{ nome: string; alertas: stri
     if (s.regime !== "12x36") {
       const semanasCompletas = Math.floor(s.schedule.length / 7);
       for (let w = 0; w < semanasCompletas; w += 1) {
-        const dias = s.schedule.slice(w * 7, w * 7 + 7).filter((v) => v === "T").length;
-        if (dias !== 5) alertas.push(`ciclo ${w + 1} com ${dias} dias`);
+        const folgas = 7 - s.schedule.slice(w * 7, w * 7 + 7).filter((v) => v === "T").length;
+        if (folgas < 2) alertas.push(`semana ${w + 1} com ${folgas} folga(s) (mínimo 2)`);
       }
       let run = 0;
       for (const v of s.schedule) { run = v === "T" ? run + 1 : 0; if (run > 6) { alertas.push("mais de 6 dias seguidos"); break; } }
     }
+    const resto = s.schedule.length % 7;
+    if (s.regime !== "12x36" && resto > 0) {
+      const minimo = Math.round((resto * (s.regime === "5x2 parcial" ? 3 : 2)) / 7);
+      const inicio = s.schedule.length - resto;
+      const folgas = resto - s.schedule.slice(inicio, inicio + resto).filter((v) => v === "T").length;
+      if (folgas < minimo) alertas.push(`últimos ${resto} dias com ${folgas} folga(s) (mínimo ${minimo})`);
+    }
     const domingosFolga = s.schedule.filter((v, d) => domingo(state, d) && v !== "T").length;
-    if (s.regime !== "12x36" && domingosFolga === 0) alertas.push("sem domingo de folga");
+    if (s.regime !== "12x36" && domingosFolga === 0) alertas.push("sem domingo de folga no mês");
     out.push({ nome: s.name || "Sem nome", alertas: alertas.join("; ") || "OK" });
   }
   for (const pair of state.criticalPairs) {
