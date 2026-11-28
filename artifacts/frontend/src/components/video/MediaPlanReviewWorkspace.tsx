@@ -466,7 +466,8 @@ export default function MediaPlanReviewWorkspace() {
     try {
       const response = await fetch(`/api/tenants/${execution.tenantId}/content-calendar/${execution.calendarItem.id}/apply-video-brand`, {
         method: "POST",
-        headers: authHeaders(true),
+        headers: { ...authHeaders(true), "Content-Type": "application/json" },
+        body: JSON.stringify({ headline, supportingText, cta, brandColor }),
       });
       const body = await response.json().catch(() => ({})) as { error?: string; videoUrl?: string; previewUrl?: string };
       if (!response.ok || !body.videoUrl) throw new Error(body.error || "Não foi possível gravar o texto no vídeo.");
