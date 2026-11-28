@@ -17,8 +17,12 @@ import { hojeISO } from "@/lib/ab/datas";
 
 const SERVICOS: Array<{ valor: CardapioServico; rotulo: string }> = [
   { valor: "cafe_manha", rotulo: "Café da manhã" },
+  { valor: "lanche_manha", rotulo: "Lanche da manhã" },
   { valor: "almoco", rotulo: "Almoço" },
+  { valor: "lanche_tarde", rotulo: "Lanche da tarde" },
   { valor: "jantar", rotulo: "Jantar" },
+  { valor: "evento", rotulo: "Eventos" },
+  { valor: "refeitorio", rotulo: "Refeitório" },
   { valor: "outro", rotulo: "Outro" },
 ];
 
