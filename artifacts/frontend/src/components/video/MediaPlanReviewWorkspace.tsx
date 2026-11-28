@@ -215,6 +215,10 @@ export default function MediaPlanReviewWorkspace() {
       .then((body: { piece?: { cta?: { label: string; destination: string; url: string | null } | null; channelIssues?: Array<{ code: string; message: string }> } } | null) => {
         if (!active) return;
         setCtaDestination(body?.piece?.cta ?? null);
+        const destinationLabel = body?.piece?.cta?.label;
+        if (destinationLabel) {
+          setCta((previous) => (!previous.trim() || previous === "Fale com nossa equipe" ? destinationLabel : previous));
+        }
         setChannelIssues(Array.isArray(body?.piece?.channelIssues) ? body!.piece!.channelIssues! : []);
       })
       .catch(() => undefined);
