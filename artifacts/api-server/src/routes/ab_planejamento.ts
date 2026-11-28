@@ -14,7 +14,7 @@ import { abAllowed, camposInvalidos, withTenantTx } from "../lib/ab/escopo.js";
 const router: IRouter = Router();
 
 const dataISO = z.iso.date();
-const SERVICOS = ["cafe_manha", "almoco", "jantar", "outro"] as const;
+const SERVICOS = ["cafe_manha", "lanche_manha", "almoco", "lanche_tarde", "jantar", "refeitorio", "evento", "outro"] as const;
 
 /**
  * Planejamento do restaurante usando o A&B novo:
