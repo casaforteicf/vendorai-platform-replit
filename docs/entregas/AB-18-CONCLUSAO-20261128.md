@@ -1,7 +1,8 @@
 # AB-18 — Conclusão operacional do Restaurante Inteligente (A&B)
 
-Atualização: 2026-11-28. Branch: `ab/conclusao-restaurante-20261128`.
-Base: `main` @ `c28127d5e` + merge de `ab-ux/restaurant-dashboard-20261128`.
+Atualização: 2026-11-28. Branch: `ab/conclusao-restaurante-20261128` (PR #3829, draft).
+Base: `main` @ `0b880c20a` + merge de `ab-ux/restaurant-dashboard-20261128`.
+Commits principais: `64a9923c7`, `3c9b3b46d`, `4a034a39e`, `8426fce6a`, `baf81ddc7`, `0628a188b`.
 Estado global: **implementado e validado tecnicamente em ambiente isolado (clone de schema)**.
 **Não homologado em produção e não publicado** — depende de autorização (item 25 da missão).
 
@@ -164,6 +165,14 @@ Executado com JWT de hotel de teste e dados de referência da missão:
 7. **Permissões por perfil**: os perfis operacionais usam o mecanismo existente;
    a granularidade fina (ex.: nutricionista só aprova qualidade) ainda depende
    de configuração de `userFunction`/`permissions` no módulo de administração.
+
+## 6.1 Situação de publicação
+
+- Produção segue na imagem `vendorai-api:main-0b880c20a` (main, sem este lote).
+- O merge deste PR dispara **auto-deploy de backend e frontend** na Contabo. Por
+  isso o merge **não foi feito**: aguarda autorização explícita do responsável.
+- Nenhuma migration deste lote foi aplicada no banco de produção. A validação
+  ocorreu em banco clone descartável, removido ao final.
 
 ## 7. Riscos e plano de reversão
 
