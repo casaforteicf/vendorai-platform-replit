@@ -48,7 +48,7 @@ router.post("/tenants/:tenantId/ab/planejamento/previsoes-periodo", async (req, 
           observacoes: "Planejamento por período",
         }).onConflictDoUpdate({
           target: [abBriffingPrevisoesTable.tenantId, abBriffingPrevisoesTable.data, abBriffingPrevisoesTable.servico],
-          set: { ocupacao: entrada.data.ocupacao, updatedAt: new Date() },
+          set: { ocupacao: entrada.data.ocupacao, adultosEquivalentes: null, updatedAt: new Date() },
         });
         atualizados += 1;
         cursor.setUTCDate(cursor.getUTCDate() + 1);
@@ -142,13 +142,14 @@ router.get("/tenants/:tenantId/ab/planejamento/necessidades", async (req, res) =
       }
 
       const acumulado = new Map<string, Necessidade>();
-      const dias: Array<{ data: string; servico: string; ocupacao: number; menu: string }> = [];
+      const dias: Array<{ data: string; servico: string; ocupacao: number; adultosEquivalentes: number; menu: string }> = [];
 
       for (const menu of menus) {
         const previsao = previsoes.find((item) => item.data === menu.data && item.servico === menu.servico);
         if (!previsao || previsao.ocupacao <= 0) continue;
         const itensMenu = itens.filter((item) => item.cardapioId === menu.id);
-        dias.push({ data: menu.data, servico: menu.servico, ocupacao: previsao.ocupacao, menu: menu.nome });
+        const baseProducao = previsao.adultosEquivalentes == null ? previsao.ocupacao : Number(previsao.adultosEquivalentes);
+        dias.push({ adultosEquivalentes: baseProducao, data: menu.data, servico: menu.servico, ocupacao: previsao.ocupacao, menu: menu.nome });
 
         for (const item of itensMenu) {
           const ficha = porFicha.get(item.fichaId);
@@ -160,7 +161,7 @@ router.get("/tenants/:tenantId/ab/planejamento/necessidades", async (req, res) =
           const fator = Number(item.porcoesPorPax);
           if (!Number.isFinite(fator) || fator <= 0) continue;
           for (const insumo of listaFicha) {
-            const quantidade = Number(insumo.quantidadePorPorcao) * fator * previsao.ocupacao * (Number(insumo.fatorCorrecao) || 1);
+            const quantidade = Number(insumo.quantidadePorPorcao) * fator * baseProducao * (Number(insumo.fatorCorrecao) || 1);
             const chave = `${insumo.insumoId ?? insumo.insumoNome}|${insumo.unidadeBase}`;
             const atual = acumulado.get(chave) ?? {
               insumoId: insumo.insumoId ?? insumo.insumoNome,
