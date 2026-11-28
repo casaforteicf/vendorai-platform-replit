@@ -648,7 +648,7 @@ export async function buscarCmv(
 
 // ─── Cardápios por data/serviço (AB-10) ─────────────────────────────────────
 
-export type CardapioServico = "cafe_manha" | "almoco" | "jantar" | "outro";
+export type CardapioServico = "cafe_manha" | "lanche_manha" | "almoco" | "lanche_tarde" | "jantar" | "refeitorio" | "evento" | "outro";
 
 export type CardapioItem = {
   id: string;
@@ -686,6 +686,7 @@ export type BriffingPrevisao = {
   data: string;
   servico: CardapioServico;
   ocupacao: number;
+  adultosEquivalentes?: string | null;
   evento: string | null;
   observacoes: string | null;
   updatedAt: string;
@@ -707,7 +708,7 @@ export async function listarPrevisoesBriffing(
 
 export async function salvarPrevisaoBriffing(
   auth: AbAuth,
-  entrada: { data: string; servico: CardapioServico; ocupacao: number; evento?: string | null; observacoes?: string | null },
+  entrada: { data: string; servico: CardapioServico; ocupacao: number; adultosEquivalentes?: number | null; evento?: string | null; observacoes?: string | null },
 ): Promise<BriffingPrevisao> {
   return requisitar<BriffingPrevisao>(auth, urlAb(auth, "/briffing/previsoes"), {
     method: "PUT",
@@ -972,7 +973,7 @@ export type NecessidadePlanejamento = {
 };
 
 export type RespostaPlanejamento = {
-  dias: Array<{ data: string; servico: CardapioServico; ocupacao: number; menu: string }>;
+  dias: Array<{ data: string; servico: CardapioServico; ocupacao: number; adultosEquivalentes?: number; menu: string }>;
   necessidades: NecessidadePlanejamento[];
   proteinaPorAdulto: number;
   acompanhamentoPorAdulto: number;
@@ -1122,4 +1123,24 @@ export async function removerItemOrdemCompra(
     urlAb(auth, `/ordens-compra/${encodeURIComponent(ordemId)}/itens/${encodeURIComponent(itemId)}`),
     { method: "DELETE" },
   );
+}
+
+export const CAMPOS_OCUPACAO_DIARIA = ["adultos", "criancas", "uh", "chegadas", "saidas", "funcionarios", "eventos"] as const;
+export type CampoOcupacaoDiaria = typeof CAMPOS_OCUPACAO_DIARIA[number];
+export type OcupacaoDiariaInput = { data: string } & Record<CampoOcupacaoDiaria, number | null>;
+
+export async function listarOcupacaoDiaria(auth: AbAuth, de: string, ate: string): Promise<OcupacaoDiariaInput[]> {
+  const params = new URLSearchParams({ de, ate });
+  const resposta = await requisitar<{ ocupacoes: OcupacaoDiariaInput[] }>(auth, urlAb(auth, "/ocupacao-diaria?" + params.toString()));
+  if (!Array.isArray(resposta.ocupacoes)) throw new Error("Resposta de ocupação inválida.");
+  return resposta.ocupacoes;
+}
+
+export async function salvarOcupacaoDiaria(auth: AbAuth, ocupacoes: OcupacaoDiariaInput[]): Promise<OcupacaoDiariaInput[]> {
+  const resposta = await requisitar<{ ocupacoes: OcupacaoDiariaInput[] }>(auth, urlAb(auth, "/ocupacao-diaria"), {
+    method: "PUT",
+    body: JSON.stringify({ ocupacoes }),
+  });
+  if (!Array.isArray(resposta.ocupacoes)) throw new Error("Resposta de gravação inválida.");
+  return resposta.ocupacoes;
 }
