@@ -182,7 +182,7 @@ export default function AbPlanejamento() {
             {dados?.dias.map((dia) => (
               <div key={`${dia.data}-${dia.servico}`} className="flex justify-between gap-2 border-b py-1">
                 <span>{dia.data} · {SERVICOS.find((s) => s.valor === dia.servico)?.rotulo ?? dia.servico} · {dia.menu}</span>
-                <strong>{dia.ocupacao} hóspedes</strong>
+                <strong>{dia.ocupacao} pessoas{dia.adultosEquivalentes != null && dia.adultosEquivalentes !== dia.ocupacao ? ` · ${dia.adultosEquivalentes.toFixed(1)} equivalentes` : ""}</strong>
               </div>
             ))}
           </div>
