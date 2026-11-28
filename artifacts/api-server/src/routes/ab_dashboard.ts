@@ -16,6 +16,7 @@ import {
   insumosTable,
 } from "@workspace/db";
 import { abAllowed, withTenantTx } from "../lib/ab/escopo.js";
+import { getRestaurantRecommendations } from "../services/restaurant-intelligence.js";
 import { calcularDemandaServico, SERVICOS_ALIMENTACAO } from "../lib/ab/demanda.js";
 import { consolidarConfiguracao, numeroParametro, percentualParaFracao } from "../lib/ab/parametros.js";
 
@@ -253,7 +254,7 @@ router.get("/tenants/:tenantId/ab/dashboard", async (req, res) => {
       const escalados = await tx.execute(sql`
         SELECT count(*)::int AS total FROM ab_equipe
          WHERE tenant_id = ${tenantId} AND ativo = true
-           AND ${new Date(`${hoje}T12:00:00Z`).getUTCDay()} = ANY(dias_semana)
+           AND dias_semana::jsonb @> to_jsonb(${new Date(`${hoje}T12:00:00Z`).getUTCDay()}::int)
       `);
       const total = ((escalados as { rows?: Array<{ total: number }> }).rows ?? [])[0]?.total ?? 0;
       return { escaladosHoje: total, necessidade: null };
@@ -296,6 +297,18 @@ router.get("/tenants/:tenantId/ab/dashboard", async (req, res) => {
   } catch (error) {
     console.error("[ab-dashboard]", error);
     return res.status(500).json({ error: "Não foi possível montar o dashboard" });
+  }
+});
+
+router.get("/tenants/:tenantId/ab/recomendacoes", async (req, res) => {
+  const tenantId = String(req.params.tenantId);
+  if (!abAllowed(req, tenantId)) return res.status(403).json({ error: "Forbidden" });
+  try {
+    const recomendacoes = await getRestaurantRecommendations(tenantId);
+    return res.json(recomendacoes);
+  } catch (error) {
+    console.error("[ab-dashboard] recomendacoes", error);
+    return res.status(500).json({ error: "Não foi possível gerar as recomendações" });
   }
 });
 

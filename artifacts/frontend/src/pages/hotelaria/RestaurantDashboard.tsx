@@ -1,111 +1,254 @@
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { Link } from "wouter";
-import { AlertTriangle, BookOpen, CalendarDays, ClipboardList, ShoppingCart, UtensilsCrossed } from "lucide-react";
+import { Activity, AlertTriangle, Banknote, ChefHat, Package, RefreshCw, Users, UtensilsCrossed } from "lucide-react";
 import { useAuth } from "@/contexts/AuthContext";
+import { type AbAuth } from "@/lib/ab/client";
+import { abFetch, formatarDataBR, formatarMoeda, formatarNumero, hojeISO, mensagemApi } from "@/lib/ab/http";
 import RestaurantModulesNav from "./RestaurantModulesNav";
 
-type Counts = { fichas: number; cardapios: number; insumos: number; ordens: number };
-type Key = keyof Counts;
-type State = Partial<Record<Key, { value: number } | { error: true }>>;
-const today = () => new Date(Date.now() - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 10);
-const openStatuses = ["sugerida", "aprovada", "pendente_entrega", "parcialmente_recebida"];
+type DemandaServico = {
+  servico: string;
+  fonte: "confirmada" | "calculada" | "parametro_pendente" | "sem_ocupacao";
+  pessoasReais: number | null;
+  adultosEquivalentes: number | null;
+  atendimentosPrevistos: number | null;
+  confirmado: boolean;
+};
+
+type Dashboard = {
+  data: string;
+  ocupacao: { adultos: number | null; criancas: number | null; uh: number | null; chegadas: number | null; saidas: number | null; funcionarios: number | null; eventos: number | null; hospedes: number } | null;
+  demandaPorServico: DemandaServico[];
+  estoque: { valor: number; insumosComSaldo: number; insumosSemPreco: number; fonte: string };
+  compras: { abertas: number; aprovadas: number; aguardandoEntrega: number; recebimentosMes: number; valorEstimadoMes: number };
+  cmv: { valorMes: number | null; meta: number | null; percentual: number | null; motivoPercentual: string; custoPorRefeicao: number | null; custoPorHospedeDia: number | null; serie: Array<{ data: string; valor: number }> };
+  producao: { ordens: number; planejadas: number; emAndamento: number; concluidas: number; cardapios: number; pratos: number; pratosSemFicha: number };
+  desperdicio: { kg14: number; serie: Array<{ data: string; kg: number }> };
+  equipe: { escaladosHoje: number; necessidade: number | null };
+  series: { ocupacao: Array<{ data: string; hospedes: number | null; uh: number | null }>; demanda: Array<{ data: string; atendimentos: number; diasComPrevisao: number }> };
+  indicadoresIndisponiveis: string[];
+};
+
+const ROTULOS_SERVICO: Record<string, string> = {
+  cafe_manha: "Café da manhã",
+  lanche_manha: "Lanche da manhã",
+  almoco: "Almoço",
+  lanche_tarde: "Lanche da tarde",
+  jantar: "Jantar",
+  refeitorio: "Refeitório",
+  evento: "Eventos",
+  outro: "Outro",
+};
+
+function Barra({ valores, rotulo }: { valores: number[]; rotulo: string }) {
+  const maximo = Math.max(1, ...valores);
+  return (
+    <div className="flex h-24 items-end gap-1" role="img" aria-label={rotulo}>
+      {valores.map((valor, indice) => (
+        <div
+          key={indice}
+          title={String(valor)}
+          className="min-w-0 flex-1 rounded-t bg-primary/70"
+          style={{ height: `${Math.max(2, (valor / maximo) * 100)}%` }}
+        />
+      ))}
+    </div>
+  );
+}
 
 export default function RestaurantDashboard() {
   const { user, token } = useAuth();
   const tenantId = user?.tenantId ?? "";
-  const [snapshot, setSnapshot] = useState<{ scope: string; data: State }>({ scope: "", data: {} });
-  const [retry, setRetry] = useState(0);
-  const date = today();
-  const scope = tenantId + ":" + date + ":" + retry;
-  const data = snapshot.scope === scope && token ? snapshot.data : {};
-  useEffect(() => {
-    if (!tenantId || !token) return;
-    const controller = new AbortController();
-    const base = "/api/tenants/" + encodeURIComponent(tenantId);
-    const endpoints: Record<Key, string> = {
-      fichas: "/ab/fichas-tecnicas",
-      cardapios: "/ab/cardapios?data=" + date,
-      insumos: "/ab/insumos",
-      ordens: "/ab/ordens-compra",
-    };
-    setSnapshot({ scope, data: {} });
-    for (const key of Object.keys(endpoints) as Key[]) {
-      void (async () => {
-        let result: NonNullable<State[Key]>;
-        try {
-          const response = await fetch(base + endpoints[key], { headers: { Authorization: "Bearer " + token }, cache: "no-store", signal: controller.signal });
-          if (!response.ok) throw new Error("HTTP " + response.status);
-          const body = await response.json();
-          const rows = body[key];
-          if (!Array.isArray(rows)) throw new Error("Formato inválido");
-          const value = key === "fichas" ? rows.filter(row => row.ativo === true).length : key === "ordens" ? rows.filter(row => openStatuses.includes(row.status)).length : rows.length;
-          result = { value };
-        } catch {
-          result = { error: true };
-        }
-        if (!controller.signal.aborted) setSnapshot(previous => previous.scope === scope ? { scope, data: { ...previous.data, [key]: result } } : previous);
-      })();
-    }
-    return () => controller.abort();
-  }, [tenantId, token, date, scope]);
+  const auth = useMemo<AbAuth>(() => ({ token: token ?? "", tenantId }), [token, tenantId]);
+  const [dados, setDados] = useState<Dashboard | null>(null);
+  const [carregando, setCarregando] = useState(false);
+  const [erro, setErro] = useState<string | null>(null);
+  const [recalculo, setRecalculo] = useState<"idle" | "rodando" | "ok">("idle");
 
-  const metrics = [
-    { key: "fichas", title: "Fichas técnicas ativas", icon: BookOpen, href: "/hotelaria/restaurante/receitas" },
-    { key: "cardapios", title: "Cardápios de hoje", icon: CalendarDays, href: "/hotelaria/restaurante/cardapios" },
-    { key: "insumos", title: "Insumos cadastrados", icon: UtensilsCrossed, href: "/hotelaria/restaurante/ingredientes" },
-    { key: "ordens", title: "Ordens de compra abertas", icon: ShoppingCart, href: "/hotelaria/restaurante/compras" },
-  ] as const;
-  const errors = metrics.filter(metric => data[metric.key] && "error" in data[metric.key]!);
-  const priorities = metrics.filter(metric => {
-    const item = data[metric.key];
-    return item && "value" in item && (metric.key === "ordens" ? item.value > 0 : item.value === 0);
-  });
+  async function carregar() {
+    if (!auth.token || !auth.tenantId) return;
+    setCarregando(true);
+    setErro(null);
+    try {
+      setDados(await abFetch<Dashboard>(auth, "/dashboard"));
+    } catch (falha) {
+      setErro(mensagemApi(falha));
+    } finally {
+      setCarregando(false);
+    }
+  }
+
+  useEffect(() => {
+    void carregar();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [auth.token, auth.tenantId]);
+
+  async function recalcularAlertas() {
+    setRecalculo("rodando");
+    setErro(null);
+    try {
+      await abFetch(auth, "/alertas/recalcular", { method: "POST", body: "{}" });
+      setRecalculo("ok");
+      await carregar();
+    } catch (falha) {
+      setErro(mensagemApi(falha));
+      setRecalculo("idle");
+    }
+  }
+
+  const ocupacao = dados?.ocupacao;
+  const totalAtendimentos = dados?.demandaPorServico.reduce((soma, item) => soma + (item.atendimentosPrevistos ?? 0), 0) ?? null;
+  const ocupacaoSerie = dados?.series.ocupacao.map((item) => item.hospedes ?? 0) ?? [];
+  const demandaSerie = dados?.series.demanda.map((item) => item.atendimentos) ?? [];
+  const desperdicioSerie = dados?.desperdicio.serie.map((item) => item.kg) ?? [];
+
+  const kpis = [
+    {
+      titulo: "Hóspedes presentes hoje",
+      valor: ocupacao ? formatarNumero(ocupacao.hospedes) : "Não informado",
+      detalhe: ocupacao ? `${formatarNumero(ocupacao.adultos)} adultos · ${formatarNumero(ocupacao.criancas)} crianças · ${formatarNumero(ocupacao.uh)} UH` : "Lance a ocupação para calcular",
+      icone: Users,
+      href: "/hotelaria/restaurante/ocupacao",
+    },
+    {
+      titulo: "Atendimentos previstos hoje",
+      valor: totalAtendimentos === null ? "Sem previsão" : formatarNumero(totalAtendimentos),
+      detalhe: "Soma dos serviços com demanda confirmada ou calculada",
+      icone: UtensilsCrossed,
+      href: "/hotelaria/restaurante/demanda",
+    },
+    {
+      titulo: "Valor de estoque (insumos)",
+      valor: formatarMoeda(dados?.estoque.valor ?? null),
+      detalhe: dados?.estoque.insumosSemPreco ? `${dados.estoque.insumosSemPreco} insumo(s) sem preço` : `${formatarNumero(dados?.estoque.insumosComSaldo ?? 0)} insumo(s) com saldo`,
+      icone: Package,
+      href: "/hotelaria/restaurante/estoque",
+    },
+    {
+      titulo: "CMV do mês",
+      valor: dados?.cmv.valorMes === null || dados?.cmv.valorMes === undefined ? "Não apurado" : formatarMoeda(dados.cmv.valorMes),
+      detalhe: dados?.cmv.percentual === null ? dados?.cmv.motivoPercentual ?? "Requer avaliações de estoque" : `${dados?.cmv.percentual}% da receita`,
+      icone: Banknote,
+      href: "/hotelaria/restaurante/cmv",
+    },
+    {
+      titulo: "Desperdício (14 dias)",
+      valor: `${formatarNumero(dados?.desperdicio.kg14 ?? null, 2)} kg`,
+      detalhe: "Sobras registradas no período",
+      icone: Activity,
+      href: "/hotelaria/restaurante/desperdicios",
+    },
+    {
+      titulo: "Produção de hoje",
+      valor: formatarNumero(dados?.producao.ordens ?? 0),
+      detalhe: `${formatarNumero(dados?.producao.emAndamento ?? 0)} em andamento · ${formatarNumero(dados?.producao.concluidas ?? 0)} concluída(s)`,
+      icone: ChefHat,
+      href: "/hotelaria/restaurante/producao",
+    },
+    {
+      titulo: "Compras em aberto",
+      valor: formatarNumero((dados?.compras.abertas ?? 0) + (dados?.compras.aprovadas ?? 0)),
+      detalhe: `${formatarNumero(dados?.compras.aguardandoEntrega ?? 0)} aguardando entrega`,
+      icone: AlertTriangle,
+      href: "/hotelaria/restaurante/compras",
+    },
+    {
+      titulo: "Colaboradores escalados",
+      valor: formatarNumero(dados?.equipe.escaladosHoje ?? 0),
+      detalhe: dados?.equipe.necessidade === null ? "Necessidade depende de produtividade por função" : `${dados?.equipe.necessidade} necessários`,
+      icone: Users,
+      href: "/hotelaria/restaurante/escalas",
+    },
+  ];
+
   return (
     <main className="w-full min-w-0 space-y-5 p-4 sm:p-6">
-      <header className="flex flex-wrap items-center justify-between gap-3">
+      <header className="flex flex-wrap items-start justify-between gap-3">
         <div>
           <p className="text-xs font-medium uppercase tracking-wide text-muted-foreground">Hotelaria · Alimentos e bebidas</p>
-          <h1 className="text-2xl font-semibold tracking-tight sm:text-3xl">Visão gerencial do restaurante</h1>
-          <p className="text-sm text-muted-foreground">Acompanhe o planejamento, os suprimentos e as prioridades da operação.</p>
+          <h1 className="text-2xl font-semibold tracking-tight sm:text-3xl">Dashboard gerencial do restaurante</h1>
+          <p className="text-sm text-muted-foreground">
+            {dados ? `Dados operacionais de ${formatarDataBR(dados.data)}. Indicadores sem base aparecem como “não apurado”.` : "Carregando indicadores operacionais."}
+          </p>
         </div>
-        <button type="button" onClick={() => setRetry(value => value + 1)} className="rounded-lg border px-3 py-2 text-sm hover:bg-muted">Atualizar dados</button>
+        <div className="flex flex-wrap gap-2">
+          <button type="button" onClick={() => void recalcularAlertas()} disabled={recalculo === "rodando"} className="inline-flex items-center gap-2 rounded-lg border px-3 py-2 text-sm hover:bg-muted disabled:opacity-60">
+            <AlertTriangle className="h-4 w-4" /> {recalculo === "rodando" ? "Recalculando..." : recalculo === "ok" ? "Alertas atualizados" : "Recalcular alertas"}
+          </button>
+          <button type="button" onClick={() => void carregar()} disabled={carregando} className="inline-flex items-center gap-2 rounded-lg border px-3 py-2 text-sm hover:bg-muted disabled:opacity-60">
+            <RefreshCw className={`h-4 w-4 ${carregando ? "animate-spin" : ""}`} /> Atualizar
+          </button>
+        </div>
       </header>
+
       <RestaurantModulesNav />
-      {!tenantId || !token ? <p role="status" className="text-sm text-muted-foreground">Aguardando contexto de acesso ao hotel.</p> : null}
-      {errors.length > 0 && <div role="alert" className="flex items-start gap-2 rounded-lg border border-amber-500/40 p-3 text-sm"><AlertTriangle className="h-5 w-5 shrink-0" /><span>Não foi possível consultar: {errors.map(metric => metric.title).join(", ")}. Atualize os dados para tentar novamente.</span></div>}
-      <section aria-label="Indicadores operacionais" className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
-        {metrics.map(metric => {
-          const item = data[metric.key];
-          const Icon = metric.icon;
-          return <Link key={metric.key} href={metric.href} className="rounded-xl border bg-card p-4 transition hover:border-primary/50">
-            <div className="flex items-center justify-between gap-2 text-sm text-muted-foreground"><span>{metric.title}</span><Icon className="h-5 w-5 text-primary" /></div>
-            <p className="mt-3 text-3xl font-semibold tabular-nums">{item && "value" in item ? item.value : "—"}</p>
-            <p className="mt-1 text-xs text-muted-foreground">{!item ? "Aguardando consulta" : "error" in item ? "Indisponível" : "Dados consultados"}</p>
-          </Link>;
+
+      {!tenantId || !token ? <p role="status" className="rounded-lg border p-3 text-sm text-muted-foreground">Aguardando contexto de acesso ao hotel.</p> : null}
+      {erro && <p role="alert" className="rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-800">{erro}</p>}
+
+      <section aria-label="Indicadores" className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+        {kpis.map((kpi) => {
+          const Icone = kpi.icone;
+          return (
+            <Link key={kpi.titulo} href={kpi.href} className="rounded-xl border bg-card p-4 transition hover:border-primary/50">
+              <div className="flex items-center justify-between gap-2 text-sm text-muted-foreground">
+                <span>{kpi.titulo}</span>
+                <Icone className="h-5 w-5 text-primary" />
+              </div>
+              <p className="mt-3 text-2xl font-semibold tabular-nums">{carregando && !dados ? "…" : kpi.valor}</p>
+              <p className="mt-1 text-xs text-muted-foreground">{kpi.detalhe}</p>
+            </Link>
+          );
         })}
       </section>
+
       <section className="grid gap-4 lg:grid-cols-2">
         <div className="rounded-xl border bg-card p-5">
-          <h2 className="font-semibold">Prioridades operacionais</h2>
-          <p className="mt-1 text-sm text-muted-foreground">Alertas baseados exclusivamente nas consultas disponíveis.</p>
-          <div className="mt-4 space-y-2">
-            {priorities.map(metric => <Link key={metric.key} href={metric.href} className="flex items-center justify-between gap-2 rounded-lg border p-3 text-sm hover:bg-muted"><span>{metric.key === "ordens" ? "Revisar ordens de compra abertas" : "Conferir " + metric.title.toLowerCase()}</span><ClipboardList className="h-4 w-4 shrink-0" /></Link>)}
-            {priorities.length === 0 && <p className="text-sm text-muted-foreground">{metrics.every(metric => data[metric.key] && "value" in data[metric.key]!) ? "Nenhuma pendência detectada nestes quatro indicadores." : "Consultas incompletas; não é possível concluir a análise."}</p>}
+          <h2 className="font-semibold">Evolução da ocupação (14 dias)</h2>
+          <p className="mt-1 text-sm text-muted-foreground">Hóspedes presentes por dia; linha vazia no dia sem ocupação lançada.</p>
+          <div className="mt-4"><Barra valores={ocupacaoSerie} rotulo="Hóspedes por dia nos últimos 14 dias" /></div>
+          <div className="mt-3 space-y-1">
+            {(dados?.demandaPorServico ?? []).map((item) => (
+              <div key={item.servico} className="flex items-center justify-between gap-3 rounded-lg border px-3 py-2 text-sm">
+                <span className="font-medium">{ROTULOS_SERVICO[item.servico] ?? item.servico}</span>
+                <span className="tabular-nums">
+                  {item.atendimentosPrevistos === null ? "Não calculado" : `${formatarNumero(item.atendimentosPrevistos)} atendimentos`}
+                  <span className="ml-2 text-xs text-muted-foreground">
+                    {item.fonte === "confirmada" ? "confirmado" : item.fonte === "calculada" ? "calculado" : item.fonte === "parametro_pendente" ? "adesão não parametrizada" : "sem ocupação"}
+                  </span>
+                </span>
+              </div>
+            ))}
           </div>
         </div>
-        <div className="rounded-xl border bg-card p-5">
-          <h2 className="font-semibold">Planejamento e resultado</h2>
-          <div className="mt-4 grid gap-2 sm:grid-cols-2">
-            {[
-              ["Ocupação e demanda", "/hotelaria/restaurante/ocupacao"],
-              ["Produção do dia", "/hotelaria/restaurante/briffing"],
-              ["Recebimentos", "/hotelaria/restaurante/recebimento"],
-              ["CMV e custos", "/hotelaria/restaurante/cmv"],
-            ].map(([label, href]) => <Link key={href} href={href} className="rounded-lg border p-3 text-sm hover:bg-muted">{label}<span className="mt-1 block text-xs text-muted-foreground">Consultar módulo</span></Link>)}
+
+        <div className="space-y-4">
+          <div className="rounded-xl border bg-card p-5">
+            <h2 className="font-semibold">Demanda e produção</h2>
+            <p className="mt-1 text-sm text-muted-foreground">Atendimentos previstos por dia nos últimos 14 dias.</p>
+            <div className="mt-4"><Barra valores={demandaSerie} rotulo="Atendimentos previstos por dia" /></div>
+            <p className="mt-2 text-xs text-muted-foreground">Cardápios de hoje: {formatarNumero(dados?.producao.cardapios ?? 0)} · pratos: {formatarNumero(dados?.producao.pratos ?? 0)} · sem ficha válida: {formatarNumero(dados?.producao.pratosSemFicha ?? 0)}.</p>
           </div>
-          <p className="mt-4 text-xs text-muted-foreground">Os indicadores consolidados de ocupação, estoque, CMV e produção ainda não estão integrados neste painel.</p>
+          <div className="rounded-xl border bg-card p-5">
+            <h2 className="font-semibold">Desperdício (14 dias)</h2>
+            <div className="mt-4"><Barra valores={desperdicioSerie} rotulo="Quilos de sobra por dia" /></div>
+            <p className="mt-2 text-xs text-muted-foreground">Total: {formatarNumero(dados?.desperdicio.kg14 ?? null, 2)} kg. Cada barra é o peso registrado no dia.</p>
+          </div>
         </div>
       </section>
+
+      {dados && dados.indicadoresIndisponiveis.length > 0 && (
+        <section className="rounded-xl border border-amber-500/40 bg-amber-50/40 p-5 text-sm">
+          <h2 className="font-semibold">Indicadores que ainda dependem de configuração</h2>
+          <ul className="mt-2 list-disc space-y-1 pl-5 text-muted-foreground">
+            {dados.indicadoresIndisponiveis.map((item) => <li key={item}>{item}</li>)}
+          </ul>
+          <div className="mt-3 flex flex-wrap gap-2">
+            <Link href="/hotelaria/restaurante/configuracoes" className="rounded-md border bg-background px-3 py-2 text-sm hover:bg-muted">Configurar parâmetros</Link>
+            <Link href="/hotelaria/restaurante/estoque" className="rounded-md border bg-background px-3 py-2 text-sm hover:bg-muted">Registrar avaliação de estoque</Link>
+          </div>
+        </section>
+      )}
     </main>
   );
 }

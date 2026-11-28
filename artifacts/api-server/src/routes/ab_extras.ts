@@ -299,7 +299,7 @@ router.get("/tenants/:tenantId/ab/equipe/dimensionamento", async (req, res) => {
           FROM ab_equipe e
           LEFT JOIN ab_cargos c ON c.tenant_id = e.tenant_id AND c.id = e.cargo_id
          WHERE e.tenant_id = ${tenantId} AND e.ativo = true
-           AND ${new Date(`${data}T12:00:00Z`).getUTCDay()} = ANY(e.dias_semana)
+           AND e.dias_semana::jsonb @> to_jsonb(${new Date(`${data}T12:00:00Z`).getUTCDay()}::int)
          GROUP BY 1
       `) as unknown as { rows?: Array<{ funcao: string; total: number }> }).rows ?? [];
       return { previsao, funcoes, escalados };
