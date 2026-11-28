@@ -125,9 +125,24 @@ export const abFichasTecnicasTable = pgTable(
       .notNull()
       .references(() => tenantsTable.id, { onDelete: "cascade" }),
     nome: text("nome").notNull(),
+    /** Código de catálogo da ficha (ex.: 04, 20) — único por hotel. */
+    codigo: text("codigo"),
+    categoria: text("categoria"),
+    versao: integer("versao").notNull().default(1),
+    /** rascunho | pendente | validada | inativa */
+    status: text("status").notNull().default("rascunho"),
+    descricao: text("descricao"),
+    imagemUrl: text("imagem_url"),
+    /** Referência ao documento original importado (nome/caminho/hash). */
+    documentoOriginal: text("documento_original"),
+    autor: text("autor"),
+    revisaoEm: date("revisao_em", { mode: "string" }),
     /** Rendimento em porções (o que a tela de FichaTecnica pede). */
     rendimentoPorcoes: numeric("rendimento_porcoes", { precision: 12, scale: 3 }).notNull(),
     /** Modo de preparo em texto livre, preservando quebras de linha do PDF. */
+    pesoFinalG: numeric("peso_final_g", { precision: 15, scale: 3 }),
+    pesoPorcaoG: numeric("peso_porcao_g", { precision: 15, scale: 3 }),
+    rendimentoPercentual: numeric("rendimento_percentual", { precision: 6, scale: 2 }),
     modoPreparo: text("modo_preparo"),
     observacoes: text("observacoes"),
     ativo: boolean("ativo").notNull().default(true),
@@ -252,6 +267,21 @@ export const abSobrasTable = pgTable(
     insumoNome: text("insumo_nome").notNull(),
     pesoKg: numeric("peso_kg", { precision: 12, scale: 3 }).notNull(),
     motivo: text("motivo").notNull(),
+    /** Classificação detalhada (sobra não exposta, resto de prato…). */
+    classificacao: text("classificacao"),
+    servico: text("servico"),
+    receitaId: text("receita_id"),
+    lote: text("lote"),
+    quantidade: numeric("quantidade", { precision: 15, scale: 4 }),
+    unidade: text("unidade").notNull().default("kg"),
+    custoUnitario: numeric("custo_unitario", { precision: 15, scale: 4 }),
+    destino: text("destino"),
+    tempoExposicaoMin: integer("tempo_exposicao_min"),
+    temperaturaC: numeric("temperatura_c", { precision: 6, scale: 2 }),
+    condicaoSanitaria: text("condicao_sanitaria"),
+    aprovacaoStatus: text("aprovacao_status").notNull().default("pendente"),
+    aprovadoPor: text("aprovado_por"),
+    aprovadoEm: timestamp("aprovado_em", { withTimezone: true }),
     /** URL do objeto no storage (R2). */
     fotoUrl: text("foto_url"),
     observacao: text("observacao"),
@@ -975,6 +1005,7 @@ export const abCardapioModeloItensTable = pgTable(
     fichaId: text("ficha_id").notNull(),
     fichaNome: text("ficha_nome").notNull(),
     categoria: text("categoria").notNull().default("outro"),
+    posicao: text("posicao"),
     percentualRateio: numeric("percentual_rateio", { precision: 5, scale: 2 }),
     ordem: integer("ordem").notNull().default(0),
     observacao: text("observacao"),
@@ -1043,6 +1074,9 @@ export const abCardapiosTable = pgTable(
     servico: text("servico").notNull(),
     /** Modelo que originou esta escala; nulo em cardápio avulso. */
     modeloId: text("modelo_id"),
+    versao: integer("versao").notNull().default(1),
+    /** rascunho | em_revisao | aprovado | publicado | cancelado */
+    status: text("status").notNull().default("rascunho"),
     ativo: boolean("ativo").notNull().default(true),
     observacao: text("observacao"),
     createdBy: text("created_by").notNull(),
@@ -1131,6 +1165,9 @@ export const abCardapioItensTable = pgTable(
     fichaId: text("ficha_id").notNull(),
     fichaNome: text("ficha_nome").notNull(),
     categoria: text("categoria").notNull().default("outro"),
+    /** Posição do buffet (gado, frango, massa_1…). Separada do grupo de rateio. */
+    posicao: text("posicao"),
+    aprovado: boolean("aprovado").notNull().default(false),
     percentualRateio: numeric("percentual_rateio", { precision: 5, scale: 2 }),
     modeloItemId: text("modelo_item_id"),
     porcoesPorPax: numeric("porcoes_por_pax", { precision: 8, scale: 3 })
