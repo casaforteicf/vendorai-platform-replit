@@ -648,7 +648,7 @@ export async function buscarCmv(
 
 // ─── Cardápios por data/serviço (AB-10) ─────────────────────────────────────
 
-export type CardapioServico = "cafe_manha" | "almoco" | "jantar" | "outro";
+export type CardapioServico = "cafe_manha" | "lanche_manha" | "almoco" | "lanche_tarde" | "jantar" | "refeitorio" | "evento" | "outro";
 
 export type CardapioItem = {
   id: string;
