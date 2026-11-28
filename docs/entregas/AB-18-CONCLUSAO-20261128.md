@@ -86,6 +86,8 @@ Validação executada em clone `schema-only` do banco de produção
 ### Unitários (backend, `vitest`)
 
 `npx vitest run src/lib/ab` → **10 arquivos, 70 testes, todos passando**.
+`npx vitest run src/lib/restaurante-importacao.test.ts` → **20 testes, todos passando**
+(inclui as oito datas de referência, zero confirmado, desconhecido e duplicidade).
 
 Cobrem, entre outros:
 
@@ -111,7 +113,7 @@ Testes A&B existentes: **6 arquivos, 40 testes, todos passando**.
   duplicidade de instalação de `drizzle-orm` no `node_modules`). Nenhum erro em
   arquivo A&B.
 - Frontend `vite build`: exit 0 (1m20s).
-- Frontend `tsc`: 1.002 erros pré-existentes; único erro novo (comparação
+- Frontend `tsc`: erros pré-existentes no repositório; único erro novo (comparação
   impossível em `Qualidade.tsx`) corrigido.
 
 ### Runtime (API real contra clone de schema, porta 5055)
@@ -136,6 +138,9 @@ Executado com JWT de hotel de teste e dados de referência da missão:
 | Configuração | equivalência alterada para 40%, histórico com valor novo |
 | Dimensionamento | 112 refeições → 1 cozinheiro necessário, 1 disponível, custo R$ 240 |
 | Isolamento cross-tenant | HTTP **403** `TENANT_SCOPE_MISMATCH` |
+| Importação de ocupação (CSV de referência) | preview com **8 itens**, soma **753**, `03/12 = 0` preservado, **0 avisos**; confirmação **7 criados + 1 atualizado** |
+| Importação com ocupação vazia | linha ignorada com aviso — **não vira zero** |
+| Importação com data/serviço duplicado | aviso explícito, primeira linha preservada (sem sobrescrita silenciosa) |
 
 ## 6. Pendências reais
 

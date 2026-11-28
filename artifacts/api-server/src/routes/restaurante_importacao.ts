@@ -619,7 +619,12 @@ export function parseBriffingDelimitado(rows: string[][], avisos: string[]): Bri
       continue;
     }
     const servico = normalizarServico(row[idxServico] ?? "") ?? "outro";
-    mapa.set(`${data}|${servico}`, {
+    const chave = `${data}|${servico}`;
+    if (mapa.has(chave)) {
+      avisos.push(`Data/serviço duplicado no documento (${data} · ${servico}); a linha anterior foi mantida para revisão.`);
+      continue;
+    }
+    mapa.set(chave, {
       data,
       servico,
       ocupacao,
