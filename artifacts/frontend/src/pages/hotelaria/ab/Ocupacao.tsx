@@ -14,7 +14,7 @@ import {
 } from "@/lib/ab/client";
 import RestaurantModulesNav from "../RestaurantModulesNav";
 
-type Linha = { data: string } & Record<Exclude<CardapioServico, "outro">, string>; cafe_manha: string; almoco: string; jantar: string };
+type Linha = { data: string } & Record<Exclude<CardapioServico, "outro">, string>;
 
 function somarDias(iso: string, dias: number): string {
   const data = new Date(`${iso}T12:00:00`);
@@ -195,7 +195,7 @@ export default function Ocupacao() {
         </label>
         <p className="pb-2 text-sm text-muted-foreground">Até {formatarDataBR(fim)} (7 dias)</p>
         <button type="button" className="rounded-md border px-3 py-2 text-sm hover:bg-muted" onClick={() => void carregar()}><CalendarDays className="mr-1 inline h-4 w-4" />Atualizar</button>
-        <button type="button" disabled={salvando !== null || carregando || !tenantId || !token} className="ml-auto inline-flex items-center gap-2 rounded-md bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground disabled:opacity-60" onClick={() => void salvarTudo()}>
+        <button type="button" disabled={salvando !== null || carregando || !tenantId || !token || !!erro} className="ml-auto inline-flex items-center gap-2 rounded-md bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground disabled:opacity-60" onClick={() => void salvarTudo()}>
           <Save className="h-4 w-4" /> {salvando === "todos" ? "Salvando..." : "Salvar período"}
         </button>
       </section>
@@ -235,7 +235,7 @@ export default function Ocupacao() {
                   <td className="p-3 text-right">
                     <div className="flex justify-end gap-2">
                       <Link href={`/hotelaria/restaurante/briffing/imprimir?data=${linha.data}`} className="rounded border px-2 py-1 text-xs hover:bg-muted">Relatório</Link>
-                      <button type="button" disabled={salvando !== null || carregando || !tenantId || !token} className="rounded border px-2 py-1 text-xs hover:bg-muted" onClick={() => void salvarLinha(linha)}>
+                      <button type="button" disabled={salvando !== null || carregando || !tenantId || !token || !!erro} className="rounded border px-2 py-1 text-xs hover:bg-muted" onClick={() => void salvarLinha(linha)}>
                         {salvando === linha.data ? "Salvando..." : "Salvar dia"}
                       </button>
                     </div>
