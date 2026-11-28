@@ -17,6 +17,7 @@ import {
   minutosTrabalho,
   normalizarEstado,
   paraCsv,
+  problemasEscala,
   rotuloDia,
   semanaDoMes,
   tipoTarifa,
@@ -102,7 +103,11 @@ export default function HotelEscalas() {
     if (novoInicio === estado.start) return;
     const rotulo = rotuloPeriodo(novoInicio);
     if (!window.confirm(`Mudar o período para ${rotulo}? A ocupação e as metas serão zeradas; equipe, horários, folgas, tarifas e pares são mantidos. Salve para gravar como nova versão.`)) return;
-    setEstado((atual) => trocarPeriodo(atual, novoInicio));
+    setEstado((atual) => {
+      const novo = trocarPeriodo(atual, novoInicio);
+      gerarEscala(novo);
+      return novo;
+    });
     setSemana(semanaDoMes(novoInicio));
     setDiaCobertura(0);
     setMensagem(`Período alterado para ${rotulo}. Revise folgas e metas e salve para gravar.`);
@@ -117,8 +122,25 @@ export default function HotelEscalas() {
     });
   }
 
+  function gerar() {
+    gerarMetas(estado);
+    gerarEscala(estado);
+    setEstado({ ...estado, days: [...estado.days], staff: [...estado.staff] });
+    const total = diasNoMes(estado.start);
+    const restantes = problemasEscala({ ...estado, days: estado.days.slice(0, total), staff: estado.staff.map((s) => ({ ...s, schedule: s.schedule.slice(0, total) })) });
+    setErro(null);
+    setMensagem(restantes.length > 0
+      ? `Escala gerada com ${restantes.length} pendência(s): ${restantes.slice(0, 3).join(" · ")}`
+      : "Escala gerada com 2 folgas por semana e domingo de folga. Revise e salve.");
+  }
+
   async function salvar() {
     if (!tenantId || !token) return;
+    if (pendencias.length > 0) {
+      setErro(`Não é possível salvar: ${pendencias.slice(0, 6).join(" · ")}${pendencias.length > 6 ? ` · +${pendencias.length - 6} pendência(s)` : ""}`);
+      setMensagem(null);
+      return;
+    }
     setSalvando(true);
     setErro(null);
     setMensagem(null);
@@ -218,6 +240,7 @@ export default function HotelEscalas() {
   const contagem = contar(estado);
   const contagemMes = contagem.slice(0, totalDiasMes);
   const estadoMes = { ...estado, days: estado.days.slice(0, totalDiasMes), staff: estado.staff.map((s) => ({ ...s, schedule: s.schedule.slice(0, totalDiasMes) })) };
+  const pendencias = problemasEscala(estadoMes);
   const totalExtras = contagemMes.reduce((a, b) => a + b.totalExtras, 0);
   const custo = custoExtras(estadoMes);
   const diaCoberturaEfetivo = Math.min(diaCobertura, totalDiasMes - 1);
@@ -244,7 +267,7 @@ export default function HotelEscalas() {
                 onChange={(event) => mudarPeriodo(event.target.value)}
               />
             </label>
-            <button type="button" className={`rounded-md border px-3 py-2 text-sm font-semibold ${ouro}`} onClick={() => { gerarMetas(estado); gerarEscala(estado); setEstado({ ...estado, days: [...estado.days], staff: [...estado.staff] }); }}>Gerar / melhorar escala</button>
+            <button type="button" className={`rounded-md border px-3 py-2 text-sm font-semibold ${ouro}`} onClick={gerar}>Gerar / melhorar escala</button>
             <button type="button" className="rounded-md border border-[#d8c88d] px-3 py-2 text-sm" onClick={() => void salvar()} disabled={salvando}>{salvando ? "Salvando..." : `Salvar${versao ? ` v${versao}` : ""}`}</button>
             <button type="button" className="rounded-md border border-[#d8c88d] px-3 py-2 text-sm" onClick={exportarCsv}>CSV</button>
             <button type="button" className="rounded-md border border-[#d8c88d] px-3 py-2 text-sm" onClick={exportarJson}>Backup</button>
@@ -456,6 +479,14 @@ export default function HotelEscalas() {
         {aba === "Validação" && (
           <section className={card}>
             <h2 className="text-lg font-semibold text-[#ffd12a]">Validação e funções críticas</h2>
+            {pendencias.length > 0 && (
+              <div className="mt-3 rounded-lg border border-red-500/40 bg-red-950/30 p-3 text-sm text-red-200">
+                <p className="font-semibold">Pendências que impedem o salvamento</p>
+                <ul className="mt-1 list-disc space-y-0.5 pl-5">
+                  {pendencias.map((item, i) => <li key={i}>{item}</li>)}
+                </ul>
+              </div>
+            )}
             <label className="mt-2 block text-xs text-[#b9ae91]">Pares críticos (um por linha, nomes separados por vírgula)
               <textarea className="mt-1 h-24 w-full rounded border border-[#d8c88d]/50 bg-[#181818] p-2 text-sm" value={estado.criticalPairs.map((p) => p.join(", ")).join("\n")} onChange={(e) => atualizar((c) => { c.criticalPairs = e.target.value.split(/\n/).map((linha) => linha.split(",").map((v) => v.trim()).filter(Boolean)).filter((p) => p.length > 0); })} />
             </label>

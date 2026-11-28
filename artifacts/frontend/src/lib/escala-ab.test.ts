@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { contar, diasNoMes, estadoInicial, fmtHoras, gerarMetas, minutosTrabalho, normalizarEstado, rotuloDia, trocarPeriodo, validar } from "./escala-ab";
+import { contar, diasNoMes, estadoInicial, fmtHoras, gerarEscala, gerarMetas, minutosTrabalho, normalizarEstado, problemasEscala, rotuloDia, trocarPeriodo, validar } from "./escala-ab";
 
 describe("AJEscala — cálculo", () => {
   it("cria 35 dias e datas sequenciais", () => {
@@ -54,6 +54,44 @@ describe("AJEscala — cálculo", () => {
       staff: [{ name: "A", role: "Auxiliar", sector: "Salão", shift: "M", regime: "5x2 integral", start: "08:00", breakStart: "12:00", breakEnd: "13:00", end: "17:24", sunday: 1, schedule }],
     };
     expect(validar(estado)).toEqual([{ nome: "A", alertas: "OK" }]);
+  });
+
+  it("gera 5x2 com domingo de folga e cobertura no fim do mês", () => {
+    const base = estadoInicial("2026-12-01");
+    base.staff = Array.from({ length: 8 }, (_, i) => ({
+      name: `P${i}`,
+      role: "Auxiliar",
+      sector: ["Cozinha", "Salão", "Confeitaria", "Quiosque"][i % 4]!,
+      shift: i % 2 ? "N" : "M",
+      regime: "5x2 integral",
+      start: "08:00",
+      breakStart: "12:00",
+      breakEnd: "13:00",
+      end: "17:24",
+      sunday: 1,
+      schedule: Array(35).fill("T"),
+    }));
+    gerarEscala(base);
+    const domingos = Array.from({ length: 31 }, (_, d) => d).filter((d) => new Date(2026, 11, d + 1, 12).getDay() === 0);
+    for (const pessoa of base.staff) {
+      for (let w = 0; w < 4; w += 1) {
+        const folgas = 7 - pessoa.schedule.slice(w * 7, w * 7 + 7).filter((v) => v === "T").length;
+        expect(folgas).toBeGreaterThanOrEqual(2);
+      }
+      expect(domingos.some((d) => pessoa.schedule[d] !== "T")).toBe(true);
+    }
+    for (let d = 0; d < 31; d += 1) expect(base.staff.some((p) => p.schedule[d] === "T")).toBe(true);
+    const mes = { ...base, days: base.days.slice(0, 31), staff: base.staff.map((p) => ({ ...p, schedule: p.schedule.slice(0, 31) })) };
+    expect(problemasEscala(mes)).toEqual([]);
+  });
+
+  it("acusa semana sem 2 folgas, sem domingo e dia sem cobertura", () => {
+    const base = estadoInicial("2026-12-01");
+    base.staff = [{ name: "A", role: "Auxiliar", sector: "Salão", shift: "M", regime: "5x2 integral", start: "08:00", breakStart: "", breakEnd: "", end: "17:24", sunday: 1, schedule: Array(35).fill("T") }];
+    expect(problemasEscala(base).some((p) => p.includes("semana 1 com 0 folga"))).toBe(true);
+    expect(problemasEscala(base).some((p) => p.includes("sem domingo de folga"))).toBe(true);
+    const semCobertura = { ...base, staff: base.staff.map((p) => ({ ...p, schedule: Array(35).fill("F") })) };
+    expect(problemasEscala(semCobertura).some((p) => p.includes("todos os colaboradores de folga"))).toBe(true);
   });
 
   it("troca o período mantendo equipe/horários e zerando ocupação", () => {
