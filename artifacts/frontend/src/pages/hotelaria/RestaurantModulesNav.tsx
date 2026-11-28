@@ -20,25 +20,31 @@ const LINKS = [
   { href: "/hotelaria/restaurante/custos", name: "Custos", aliases: ["/hotelaria/receitas"] },
 ] as const;
 
+const GROUPS = [
+  { name: "Planejamento", indices: [6,7,3,1,2,5] },
+  { name: "Operação", indices: [4,15] },
+  { name: "Suprimentos", indices: [9,10,11,12,14] },
+  { name: "Controladoria", indices: [13,16,8] },
+] as const;
+
 export default function RestaurantModulesNav() {
   const [location] = useLocation();
+  const active = (link: typeof LINKS[number]) => location === link.href || ("aliases" in link && link.aliases.some(alias => location === alias));
   return (
-    <nav aria-label="Módulos do Restaurante" className="mb-5 flex flex-wrap gap-2 rounded-xl border p-3">
-      <Link href="/hotelaria" className="rounded-lg border px-3 py-2 text-sm font-medium hover:bg-muted">
-        ← Hotelaria
-      </Link>
-      {LINKS.map((link) => {
-        const active = location === link.href || ("aliases" in link && link.aliases.some((alias) => location === alias));
-        return (
-          <Link
-            key={link.href}
-            href={link.href}
-            className={`rounded-lg border px-3 py-2 text-sm font-medium transition-colors ${active ? "bg-primary text-primary-foreground" : "hover:bg-muted"}`}
-          >
-            {link.name}
-          </Link>
-        );
-      })}
+    <nav aria-label="Módulos do Restaurante" className="mb-4 flex flex-wrap items-center gap-2 rounded-xl border bg-card p-3">
+      <Link href="/hotelaria" className="rounded-lg px-3 py-2 text-sm hover:bg-muted">← Hotelaria</Link>
+      <Link href={LINKS[0].href} aria-current={active(LINKS[0]) ? "page" : undefined} className={`rounded-lg px-3 py-2 text-sm font-medium ${active(LINKS[0]) ? "bg-primary text-primary-foreground" : "hover:bg-muted"}`}>Visão gerencial</Link>
+      {GROUPS.map(group => (
+        <details key={group.name} className="relative group">
+          <summary className={`cursor-pointer rounded-lg px-3 py-2 text-sm font-medium ${group.indices.some(i => active(LINKS[i])) ? "bg-primary/10 text-primary" : "hover:bg-muted"}`}>{group.name}</summary>
+          <div className="absolute left-0 z-30 mt-1 grid min-w-48 gap-1 rounded-lg border bg-popover p-2 text-popover-foreground shadow-lg">
+            {group.indices.map(i => {
+              const link = LINKS[i];
+              return <Link key={link.href} href={link.href} aria-current={active(link) ? "page" : undefined} className={`rounded-md px-3 py-2 text-sm ${active(link) ? "bg-primary text-primary-foreground" : "hover:bg-muted"}`} onClick={event => event.currentTarget.closest("details")?.removeAttribute("open")}>{link.name}</Link>;
+            })}
+          </div>
+        </details>
+      ))}
     </nav>
   );
 }
