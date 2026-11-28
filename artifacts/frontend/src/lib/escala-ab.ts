@@ -250,6 +250,16 @@ export function gerarEscala(state: EscalaState) {
       for (const d of escolhidos) staff.schedule[d] = "F";
     }
 
+    const resto = total % 7;
+    if (resto > 0) {
+      const inicio = semanas * 7;
+      const diasParciais = Array.from({ length: resto }, (_, i) => inicio + i);
+      const minimo = Math.round((resto * folgasPorSemana) / 7);
+      for (let k = 0; k < minimo && k < diasParciais.length; k += 1) {
+        staff.schedule[diasParciais[(idx + k) % diasParciais.length]!] = "F";
+      }
+    }
+
     if (domingos.length > 0 && !domingos.some((d) => staff.schedule[d] !== "T")) {
       const alvoForcado = domingos[0]!;
       const inicio = Math.floor(alvoForcado / 7) * 7;
@@ -294,6 +304,13 @@ export function problemasEscala(state: EscalaState): string[] {
     if (domingos.length > 0 && !domingos.some((d) => staff.schedule[d] !== "T")) {
       out.push(`${nome}: sem domingo de folga no mês`);
     }
+    const resto = total % 7;
+    if (resto > 0) {
+      const minimo = Math.round((resto * (staff.regime === "5x2 parcial" ? 3 : 2)) / 7);
+      const inicio = semanas * 7;
+      const folgas = resto - staff.schedule.slice(inicio, inicio + resto).filter((v) => v === "T").length;
+      if (folgas < minimo) out.push(`${nome}: últimos ${resto} dias com ${folgas} folga(s) (mínimo ${minimo})`);
+    }
   }
   for (let d = 0; d < total; d += 1) {
     if (!state.staff.some((s) => s.schedule[d] === "T")) out.push(`${rotuloDia(state, d)}: todos os colaboradores de folga`);
@@ -314,6 +331,13 @@ export function validar(state: EscalaState): Array<{ nome: string; alertas: stri
       }
       let run = 0;
       for (const v of s.schedule) { run = v === "T" ? run + 1 : 0; if (run > 6) { alertas.push("mais de 6 dias seguidos"); break; } }
+    }
+    const resto = s.schedule.length % 7;
+    if (s.regime !== "12x36" && resto > 0) {
+      const minimo = Math.round((resto * (s.regime === "5x2 parcial" ? 3 : 2)) / 7);
+      const inicio = s.schedule.length - resto;
+      const folgas = resto - s.schedule.slice(inicio, inicio + resto).filter((v) => v === "T").length;
+      if (folgas < minimo) alertas.push(`últimos ${resto} dias com ${folgas} folga(s) (mínimo ${minimo})`);
     }
     const domingosFolga = s.schedule.filter((v, d) => domingo(state, d) && v !== "T").length;
     if (s.regime !== "12x36" && domingosFolga === 0) alertas.push("sem domingo de folga no mês");
