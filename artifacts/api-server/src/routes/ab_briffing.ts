@@ -1,7 +1,7 @@
 import { Router, type IRouter } from "express";
 import { and, desc, eq, gte, lte } from "drizzle-orm";
 import { z } from "zod/v4";
-import { abBriffingPrevisoesTable } from "@workspace/db";
+import { abBriffingPrevisoesTable, abOcupacaoDiariaTable } from "@workspace/db";
 import { abAllowed, camposInvalidos, withTenantTx } from "../lib/ab/escopo.js";
 
 const router: IRouter = Router();
@@ -121,6 +121,62 @@ router.delete("/tenants/:tenantId/ab/briffing/previsoes/:id", async (req, res) =
   } catch (error) {
     console.error("[ab-briffing] delete", error);
     return res.status(500).json({ error: "Não foi possível excluir a previsão" });
+  }
+});
+
+
+const quantidadeDiaria = z.number().int().min(0).max(100000).nullable();
+const corpoOcupacaoDiaria = z.object({
+  data: z.iso.date(),
+  adultos: quantidadeDiaria,
+  criancas: quantidadeDiaria,
+  uh: quantidadeDiaria,
+  chegadas: quantidadeDiaria,
+  saidas: quantidadeDiaria,
+  funcionarios: quantidadeDiaria,
+  eventos: quantidadeDiaria,
+}).strict();
+
+router.get("/tenants/:tenantId/ab/ocupacao-diaria", async (req, res) => {
+  const tenantId = String(req.params.tenantId);
+  if (!abAllowed(req, tenantId)) return res.status(403).json({ error: "Forbidden" });
+  const filtro = z.object({ de: z.iso.date(), ate: z.iso.date() }).safeParse(req.query);
+  if (!filtro.success) return res.status(422).json({ error: "Período inválido" });
+  const { de, ate } = filtro.data;
+  if (ate < de || Date.parse(ate) - Date.parse(de) > 366 * 86400000) return res.status(422).json({ error: "Período inválido (máximo 367 dias)" });
+  try {
+    const ocupacoes = await withTenantTx(tenantId, tx => tx.select().from(abOcupacaoDiariaTable)
+      .where(and(eq(abOcupacaoDiariaTable.tenantId, tenantId), gte(abOcupacaoDiariaTable.data, de), lte(abOcupacaoDiariaTable.data, ate)))
+      .orderBy(abOcupacaoDiariaTable.data));
+    return res.json({ ocupacoes });
+  } catch (error) {
+    console.error("[ab-ocupacao-diaria] list", error);
+    return res.status(500).json({ error: "Não foi possível consultar a ocupação diária" });
+  }
+});
+
+router.put("/tenants/:tenantId/ab/ocupacao-diaria", async (req, res) => {
+  const tenantId = String(req.params.tenantId);
+  if (!abAllowed(req, tenantId, true)) return res.status(403).json({ error: "Forbidden" });
+  const entrada = z.object({ ocupacoes: z.array(corpoOcupacaoDiaria).min(1).max(31) }).strict().safeParse(req.body);
+  if (!entrada.success) return res.status(422).json({ error: "Ocupação inválida", fields: camposInvalidos(entrada.error) });
+  if (new Set(entrada.data.ocupacoes.map(item => item.data)).size !== entrada.data.ocupacoes.length) return res.status(422).json({ error: "Datas duplicadas" });
+  try {
+    const ocupacoes = await withTenantTx(tenantId, async tx => {
+      const registros = [];
+      for (const item of entrada.data.ocupacoes) {
+        const { data, ...quantidades } = item;
+        const [registro] = await tx.insert(abOcupacaoDiariaTable).values({ tenantId, data, ...quantidades })
+          .onConflictDoUpdate({ target: [abOcupacaoDiariaTable.tenantId, abOcupacaoDiariaTable.data], set: { ...quantidades, updatedAt: new Date() } })
+          .returning();
+        registros.push(registro);
+      }
+      return registros;
+    });
+    return res.json({ ocupacoes });
+  } catch (error) {
+    console.error("[ab-ocupacao-diaria] save", error);
+    return res.status(500).json({ error: "Não foi possível salvar a ocupação diária" });
   }
 });
 
