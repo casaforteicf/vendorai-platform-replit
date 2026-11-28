@@ -1123,3 +1123,23 @@ export async function removerItemOrdemCompra(
     { method: "DELETE" },
   );
 }
+
+export const CAMPOS_OCUPACAO_DIARIA = ["adultos", "criancas", "uh", "chegadas", "saidas", "funcionarios", "eventos"] as const;
+export type CampoOcupacaoDiaria = typeof CAMPOS_OCUPACAO_DIARIA[number];
+export type OcupacaoDiariaInput = { data: string } & Record<CampoOcupacaoDiaria, number | null>;
+
+export async function listarOcupacaoDiaria(auth: AbAuth, de: string, ate: string): Promise<OcupacaoDiariaInput[]> {
+  const params = new URLSearchParams({ de, ate });
+  const resposta = await requisitar<{ ocupacoes: OcupacaoDiariaInput[] }>(auth, urlAb(auth, "/ocupacao-diaria?" + params.toString()));
+  if (!Array.isArray(resposta.ocupacoes)) throw new Error("Resposta de ocupação inválida.");
+  return resposta.ocupacoes;
+}
+
+export async function salvarOcupacaoDiaria(auth: AbAuth, ocupacoes: OcupacaoDiariaInput[]): Promise<OcupacaoDiariaInput[]> {
+  const resposta = await requisitar<{ ocupacoes: OcupacaoDiariaInput[] }>(auth, urlAb(auth, "/ocupacao-diaria"), {
+    method: "PUT",
+    body: JSON.stringify({ ocupacoes }),
+  });
+  if (!Array.isArray(resposta.ocupacoes)) throw new Error("Resposta de gravação inválida.");
+  return resposta.ocupacoes;
+}
