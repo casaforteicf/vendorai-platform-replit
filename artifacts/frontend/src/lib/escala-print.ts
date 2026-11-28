@@ -74,11 +74,13 @@ function estilos(paisagem: boolean): string {
     .folgas td.datas { font-size: 7pt; }
     .folgas td.num { text-align: center; font-weight: 700; }
     .total { background: #f7f0da; font-weight: 700; }
+    .aviso { border: 1px solid #b00020; background: #fdecea; color: #7a0010; padding: 4px 6px; font-size: 8pt; margin-bottom: 6px; border-radius: 3px; }
   </style>`;
 }
 
 /** HTML imprimível da escala mensal (T/F), uma página por setor. */
-export function htmlEscala(estado: EscalaState, setor?: string): string {
+export function htmlEscala(estado: EscalaState, setor?: string, alertas?: string[]): string {
+  const aviso = alertas && alertas.length > 0 ? `<div class="aviso"><strong>Atenção:</strong> ${alertas.length} alerta(s) — escala incompleta ou não salva. ${alertas.slice(0, 3).map(esc).join(" · ")}</div>` : "";
   const dias = diasDoMes(estado.start);
   const setores = setoresVisiveis(estado, setor);
   const emitido = new Date().toLocaleString("pt-BR");
@@ -100,6 +102,7 @@ export function htmlEscala(estado: EscalaState, setor?: string): string {
     const folgas = pessoas.reduce((total, p) => total + dias.filter((d) => p.schedule[d.indice] !== "T").length, 0);
     return `<section class="setor">
       ${cabecalho(`Escala A&B — ${mesLabel(estado.start)}`, `Setor: ${s} · ${pessoas.length} colaborador(es) · emitido em ${emitido}`, true)}
+      ${aviso}
       <table>
         <colgroup><col style="width:14%"><col style="width:8%"><col style="width:8%"><col style="width:9%">${dias.map(() => `<col style="width:${(61 / dias.length).toFixed(3)}%">`).join("")}</colgroup>
         <thead><tr>
@@ -115,7 +118,8 @@ export function htmlEscala(estado: EscalaState, setor?: string): string {
 }
 
 /** HTML imprimível das folgas do mês, com datas e total por setor. */
-export function htmlFolgas(estado: EscalaState, setor?: string): string {
+export function htmlFolgas(estado: EscalaState, setor?: string, alertas?: string[]): string {
+  const aviso = alertas && alertas.length > 0 ? `<div class="aviso"><strong>Atenção:</strong> ${alertas.length} alerta(s) — escala incompleta ou não salva. ${alertas.slice(0, 3).map(esc).join(" · ")}</div>` : "";
   const dias = diasDoMes(estado.start);
   const setores = setoresVisiveis(estado, setor);
   const emitido = new Date().toLocaleString("pt-BR");
@@ -136,6 +140,7 @@ export function htmlFolgas(estado: EscalaState, setor?: string): string {
     }).join("");
     return `<section class="setor">
       ${cabecalho(`Folgas — ${mesLabel(estado.start)}`, `Setor: ${s} · ${pessoas.length} colaborador(es) · emitido em ${emitido}`, false)}
+      ${aviso}
       <table class="folgas">
         <colgroup><col style="width:28%"><col style="width:18%"><col style="width:18%"><col style="width:8%"><col style="width:28%"></colgroup>
         <thead><tr><th>Colaborador</th><th>Setor / turno</th><th>Regime</th><th>Folgas</th><th>Datas</th></tr></thead>

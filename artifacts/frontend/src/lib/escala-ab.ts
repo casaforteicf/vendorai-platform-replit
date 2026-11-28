@@ -287,6 +287,13 @@ export function gerarEscala(state: EscalaState) {
   }
 }
 
+/** Avisos que não bloqueiam o salvamento (setores sem colaboradores). */
+export function avisosEscala(state: EscalaState): string[] {
+  return ["Cozinha", "Salão", "Confeitaria", "Quiosque"]
+    .filter((setor) => !state.staff.some((p) => p.sector === setor))
+    .map((setor) => `${setor}: sem colaboradores`);
+}
+
 /** Pendências que impedem salvar: 2 folgas/semana, domingo no mês e cobertura diária. */
 export function problemasEscala(state: EscalaState): string[] {
   if (state.staff.length === 0) return [];

@@ -57,6 +57,12 @@ describe("AJEscala — impressão", () => {
     expect(html).not.toContain("BRUNO");
   });
 
+  it("mostra avisos no cabeçalho da impressão", () => {
+    const html = htmlEscala(base(), "Salão", ["Cozinha: sem colaboradores"]);
+    expect(html).toContain("Atenção:");
+    expect(html).toContain("Cozinha: sem colaboradores");
+  });
+
   it("não vaza HTML dos nomes", () => {
     const html = htmlEscala(base(), "Salão");
     expect(html).not.toContain("<script>");
