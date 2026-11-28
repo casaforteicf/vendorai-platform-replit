@@ -505,3 +505,28 @@ export function appendUtm(
     return url;
   }
 }
+
+// ─── Correspondência LP ↔ campanha ───────────────────────────────────────────
+
+function normalizeForMatch(value: string | null | undefined): string {
+  return String(value ?? "")
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-+|-+$/g, "");
+}
+
+/**
+ * Diz se um site publicado pertence à campanha (nome ou slug), para o CTA não
+ * apontar para uma landing page de outro produto/negócio.
+ */
+export function siteMatchesCampaign(
+  site: { name?: string | null; slug?: string | null },
+  campaignName: string | null | undefined,
+): boolean {
+  const target = normalizeForMatch(campaignName);
+  if (!target) return false;
+  const candidates = [normalizeForMatch(site.name), normalizeForMatch(site.slug)].filter(Boolean);
+  return candidates.some((candidate) => candidate.includes(target) || target.includes(candidate));
+}

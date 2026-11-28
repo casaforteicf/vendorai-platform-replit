@@ -1,28 +1,33 @@
-import { desc, eq } from "drizzle-orm";
+import { and, desc, eq } from "drizzle-orm";
 import { db, generatedSitesTable } from "@workspace/db";
 import {
   appendUtm,
   pieceCtaLabel,
   resolveAdDestination,
+  siteMatchesCampaign,
   type MediaPlanCalendarItemShape,
   type MediaPlanCampaignShape,
   type PieceCta,
 } from "@workspace/vendor-brain/media-plan-execution";
 import { resolveWhatsappAdCtaUrl } from "./whatsapp-ad-cta.js";
 
-let siteCache = new Map<string, string | null>();
+let siteCache = new Map<string, Array<{ name: string; slug: string | null }>>();
 
-async function latestSiteUrl(tenantId: string): Promise<string | null> {
-  if (siteCache.has(tenantId)) return siteCache.get(tenantId) ?? null;
-  const [site] = await db
-    .select({ slug: generatedSitesTable.siteSlug })
+async function publishedSites(tenantId: string) {
+  const cached = siteCache.get(tenantId);
+  if (cached) return cached;
+  const rows = await db
+    .select({ name: generatedSitesTable.name, slug: generatedSitesTable.siteSlug })
     .from(generatedSitesTable)
-    .where(eq(generatedSitesTable.tenantId, tenantId))
+    .where(and(eq(generatedSitesTable.tenantId, tenantId), eq(generatedSitesTable.published, true)))
     .orderBy(desc(generatedSitesTable.createdAt))
-    .limit(1);
-  const url = site?.slug ? `https://${site.slug}.appvendorai.com` : null;
-  siteCache.set(tenantId, url);
-  return url;
+    .limit(20);
+  siteCache.set(tenantId, rows);
+  return rows;
+}
+
+function siteUrl(slug: string | null | undefined): string | null {
+  return slug ? `https://${slug}.appvendorai.com` : null;
 }
 
 /**
@@ -38,7 +43,11 @@ export async function resolvePieceCta(
   },
 ): Promise<PieceCta | null> {
   const campaign = input.campaign ?? null;
-  const siteUrl = await latestSiteUrl(tenantId);
+  const sites = await publishedSites(tenantId);
+  const matchedSite = campaign
+    ? sites.find((site) => siteMatchesCampaign(site, campaign.nome)) ?? null
+    : sites[0] ?? null;
+  const siteUrl = siteUrl(matchedSite?.slug);
   const destination = resolveAdDestination(
     campaign ?? ({ id: "plan", nome: "Plano", canais: [], objetivo: "", produtoServico: "", publico: "", oferta: "", mensagemCentral: "" } as MediaPlanCampaignShape),
     input.item,
@@ -52,6 +61,7 @@ export async function resolvePieceCta(
         utmCode: `${campaign?.id ?? "plano"}-${input.item.id}`.slice(0, 80),
         itemLabel: input.item.temaSugerido.slice(0, 90),
       });
+      if (!/wa\.me|whatsapp\.com/i.test(url)) return null;
       return {
         label: pieceCtaLabel("whatsapp"),
         destination: "whatsapp",
@@ -67,7 +77,7 @@ export async function resolvePieceCta(
     }
   }
 
-  if (!siteUrl) return null;
+  if (!siteUrl || !/appvendorai\.com$/i.test(new URL(siteUrl).host)) return null;
   const suffix = destination === "produto" ? "/produtos" : "";
   return {
     label: pieceCtaLabel(destination, campaign?.objetivo),
