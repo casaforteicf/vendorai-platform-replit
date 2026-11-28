@@ -12,9 +12,10 @@ const corpoPrevisao = z.object({
   data: z.iso.date(),
   servico: z.enum(SERVICOS),
   ocupacao: z.number().int().min(0).max(100_000),
+  adultosEquivalentes: z.number().finite().min(0).max(100_000).nullable().optional(),
   evento: z.string().trim().max(255).nullable().optional(),
   observacoes: z.string().trim().max(2000).nullable().optional(),
-}).strict();
+}).strict().refine(item => item.adultosEquivalentes == null || item.adultosEquivalentes <= item.ocupacao, { path: ["adultosEquivalentes"], message: "Equivalentes não podem exceder pessoas" });
 
 function selectPrevisao() {
   return {
@@ -22,6 +23,7 @@ function selectPrevisao() {
     data: abBriffingPrevisoesTable.data,
     servico: abBriffingPrevisoesTable.servico,
     ocupacao: abBriffingPrevisoesTable.ocupacao,
+    adultosEquivalentes: abBriffingPrevisoesTable.adultosEquivalentes,
     evento: abBriffingPrevisoesTable.evento,
     observacoes: abBriffingPrevisoesTable.observacoes,
     updatedAt: abBriffingPrevisoesTable.updatedAt,
@@ -82,8 +84,9 @@ router.put("/tenants/:tenantId/ab/briffing/previsoes", async (req, res) => {
       if (existente) {
         const [row] = await tx.update(abBriffingPrevisoesTable).set({
           ocupacao: input.data.ocupacao,
-          evento: input.data.evento ?? null,
-          observacoes: input.data.observacoes ?? null,
+          adultosEquivalentes: input.data.adultosEquivalentes == null ? null : input.data.adultosEquivalentes.toFixed(3),
+          ...(input.data.evento !== undefined ? { evento: input.data.evento } : {}),
+          ...(input.data.observacoes !== undefined ? { observacoes: input.data.observacoes } : {}),
           updatedAt: new Date(),
         }).where(eq(abBriffingPrevisoesTable.id, existente.id)).returning(selectPrevisao());
         return row;
@@ -93,6 +96,7 @@ router.put("/tenants/:tenantId/ab/briffing/previsoes", async (req, res) => {
         data: input.data.data,
         servico: input.data.servico,
         ocupacao: input.data.ocupacao,
+          adultosEquivalentes: input.data.adultosEquivalentes == null ? null : input.data.adultosEquivalentes.toFixed(3),
         evento: input.data.evento ?? null,
         observacoes: input.data.observacoes ?? null,
         createdBy: req.user?.sub ?? null,
