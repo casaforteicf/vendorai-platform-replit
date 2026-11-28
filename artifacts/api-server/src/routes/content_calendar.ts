@@ -1029,9 +1029,15 @@ router.post("/tenants/:tenantId/content-calendar/:id/apply-video-brand", async (
   const design = (result["design"] ?? {}) as Record<string, string | undefined>;
   const audit = (result["contextAudit"] ?? {}) as { visualBrief?: Record<string, string | null> };
   const brief = audit.visualBrief ?? {};
-  const headline = design.headline || brief["productName"] || brief["message"] || item.temaSugerido;
-  const cta = design.cta || brief["offer"] || "Reserve agora";
-  const brandColor = design.brandColor || tenant?.corPrimaria || "#A78BFA";
+  // O texto que o usuário está vendo na revisão tem prioridade sobre o design
+  // antigo da geração: é ele que deve ser gravado no MP4.
+  const body = req.body && typeof req.body === "object" && !Array.isArray(req.body)
+    ? req.body as Record<string, unknown>
+    : {};
+  const bodyText = (key: string) => typeof body[key] === "string" ? String(body[key]).trim() : "";
+  const headline = bodyText("headline").slice(0, 80) || design.headline || brief["productName"] || brief["message"] || item.temaSugerido;
+  const cta = bodyText("cta").slice(0, 60) || design.cta || brief["offer"] || "Reserve agora";
+  const brandColor = bodyText("brandColor") || design.brandColor || tenant?.corPrimaria || "#A78BFA";
   const brandName = tenant?.nomeEmpresa?.trim() || tenant?.name?.trim() || "";
 
   try {
