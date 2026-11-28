@@ -5,6 +5,11 @@ import { useAuth } from "@/contexts/AuthContext";
 import { formatarDataBR, hojeISO } from "@/lib/ab/datas";
 import {
   excluirPrevisaoBriffing,
+  CAMPOS_OCUPACAO_DIARIA,
+  listarOcupacaoDiaria,
+  salvarOcupacaoDiaria,
+  type CampoOcupacaoDiaria,
+  type OcupacaoDiariaInput,
   listarPrevisoesBriffing,
   mensagemDoErro,
   salvarPrevisaoBriffing,
@@ -45,6 +50,14 @@ const SERVICOS_DIA: Array<{ chave: Exclude<CardapioServico, "outro">; label: str
   { chave: "refeitorio", label: "Refeitório" },
 ];
 
+const ROTULOS_DIARIOS: Record<CampoOcupacaoDiaria, string> = { adultos: "Adultos", criancas: "Crianças", uh: "UH ocupadas", chegadas: "Chegadas (pessoas)", saidas: "Saídas (pessoas)", funcionarios: "Funcionários", eventos: "Participantes de eventos" };
+type LinhaDiaria = { data: string } & Record<CampoOcupacaoDiaria, string>;
+function linhasDiarias(inicio: string, registros: OcupacaoDiariaInput[]): LinhaDiaria[] {
+  return gerarLinhas(inicio).map(({ data }) => {
+    const registro = registros.find(item => item.data === data);
+    return { data, ...Object.fromEntries(CAMPOS_OCUPACAO_DIARIA.map(campo => [campo, registro?.[campo] == null ? "" : String(registro[campo])])) } as LinhaDiaria;
+  });
+}
 function chave(data: string, servico: string): string {
   return `${data}|${servico}`;
 }
@@ -61,7 +74,47 @@ export default function Ocupacao() {
   const [erro, setErro] = useState<string | null>(null);
   const [aviso, setAviso] = useState<string | null>(null);
 
+  const [diarias, setDiarias] = useState<LinhaDiaria[]>([]);
+  const [escopoDiario, setEscopoDiario] = useState("");
+  const [erroDiario, setErroDiario] = useState<string | null>(null);
+  const [avisoDiario, setAvisoDiario] = useState<string | null>(null);
+  const [salvandoDiario, setSalvandoDiario] = useState(false);
+  const escopo = tenantId + ":" + inicio;
   const fim = useMemo(() => somarDias(inicio, 6), [inicio]);
+
+  useEffect(() => {
+    let ativo = true;
+    setEscopoDiario("");
+    setErroDiario(null);
+    setAvisoDiario(null);
+    if (tenantId && token) {
+      void listarOcupacaoDiaria(auth, inicio, fim).then(registros => {
+        if (ativo) { setDiarias(linhasDiarias(inicio, registros)); setEscopoDiario(escopo); }
+      }).catch(falha => { if (ativo) setErroDiario(mensagemDoErro(falha)); });
+    }
+    return () => { ativo = false; };
+  }, [auth, inicio, fim, escopo, tenantId, token]);
+
+  async function salvarDiarias() {
+    if (escopoDiario !== escopo || salvandoDiario || !token || !tenantId) return;
+    setErroDiario(null);
+    setAvisoDiario(null);
+    setSalvandoDiario(true);
+    try {
+      const entradas = diarias.map(linha => {
+        const campos = Object.fromEntries(CAMPOS_OCUPACAO_DIARIA.map(campo => {
+          const bruto = linha[campo].trim();
+          const valor = bruto === "" ? null : Number(bruto);
+          if (valor !== null && (!Number.isInteger(valor) || valor < 0 || valor > 100000)) throw new Error("Valor inválido: " + ROTULOS_DIARIOS[campo] + " em " + linha.data);
+          return [campo, valor];
+        }));
+        return { data: linha.data, ...campos } as OcupacaoDiariaInput;
+      });
+      await salvarOcupacaoDiaria(auth, entradas);
+      setAvisoDiario("Ocupação diária salva. As previsões de refeições não foram alteradas.");
+    } catch (falha) { setErroDiario(mensagemDoErro(falha)); }
+    finally { setSalvandoDiario(false); }
+  }
 
   const carregar = useCallback(async () => {
     if (!tenantId || !token) return;
@@ -191,7 +244,7 @@ export default function Ocupacao() {
 
       <section className="flex flex-wrap items-end gap-3 rounded-xl border p-4">
         <label className="text-sm">Início do período
-          <input type="date" className="mt-1 block rounded-md border p-2" value={inicio} onChange={(event) => setInicio(event.target.value || hojeISO())} />
+          <input type="date" className="mt-1 block rounded-md border p-2" value={inicio} disabled={salvandoDiario || salvando !== null} onChange={(event) => setInicio(event.target.value || hojeISO())} />
         </label>
         <p className="pb-2 text-sm text-muted-foreground">Até {formatarDataBR(fim)} (7 dias)</p>
         <button type="button" className="rounded-md border px-3 py-2 text-sm hover:bg-muted" onClick={() => void carregar()}><CalendarDays className="mr-1 inline h-4 w-4" />Atualizar</button>
@@ -200,6 +253,23 @@ export default function Ocupacao() {
         </button>
       </section>
 
+      <section className="space-y-3 rounded-xl border p-4">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div><h2 className="font-semibold">Ocupação geral do hotel</h2><p className="text-sm text-muted-foreground">Informe pessoas presentes e movimentação separadamente. Campo vazio = desconhecido; zero = confirmado.</p></div>
+          <button type="button" disabled={escopoDiario !== escopo || salvandoDiario || !token} onClick={() => void salvarDiarias()} className="rounded-md bg-primary px-3 py-2 text-sm text-primary-foreground disabled:opacity-50">{salvandoDiario ? "Salvando..." : "Salvar ocupação diária"}</button>
+        </div>
+        {erroDiario && <p role="alert" className="text-sm text-destructive">{erroDiario}</p>}
+        {avisoDiario && <p role="status" className="text-sm">{avisoDiario}</p>}
+        {escopoDiario !== escopo ? <p className="text-sm text-muted-foreground">Ocupação diária indisponível ou em carregamento.</p> : <div className="overflow-x-auto">
+          <table className="w-full min-w-[950px] text-sm">
+            <thead><tr><th className="p-2 text-left">Data</th>{CAMPOS_OCUPACAO_DIARIA.map(campo => <th key={campo} className="p-2 text-left">{ROTULOS_DIARIOS[campo]}</th>)}<th>Total hóspedes presentes</th></tr></thead>
+            <tbody>{diarias.map(linha => <tr key={linha.data} className="border-t"><td className="p-2">{formatarDataBR(linha.data)}</td>
+              {CAMPOS_OCUPACAO_DIARIA.map(campo => <td key={campo} className="p-2"><input type="number" min={0} max={100000} step={1} disabled={salvandoDiario} aria-label={ROTULOS_DIARIOS[campo] + " " + linha.data} className="w-24 rounded-md border bg-background p-2" placeholder="—" value={linha[campo]} onChange={event => { const valor = event.target.value; setDiarias(prev => prev.map(item => item.data === linha.data ? { ...item, [campo]: valor } : item)); }} /></td>)}
+              <td>{linha.adultos !== "" && linha.criancas !== "" ? Number(linha.adultos) + Number(linha.criancas) : "—"}</td></tr>)}</tbody>
+          </table>
+        </div>}
+      </section>
+      <h2 className="font-semibold">Previsão independente por refeição</h2>
       <section className="overflow-x-auto rounded-xl border">
         <table className="w-full min-w-[760px] text-sm">
           <thead className="bg-muted/40 text-left">
