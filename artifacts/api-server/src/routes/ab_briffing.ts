@@ -6,7 +6,7 @@ import { abAllowed, camposInvalidos, withTenantTx } from "../lib/ab/escopo.js";
 
 const router: IRouter = Router();
 
-const SERVICOS = ["cafe_manha", "almoco", "jantar", "outro"] as const;
+const SERVICOS = ["cafe_manha", "lanche_manha", "almoco", "lanche_tarde", "jantar", "refeitorio", "evento", "outro"] as const;
 
 const corpoPrevisao = z.object({
   data: z.iso.date(),
