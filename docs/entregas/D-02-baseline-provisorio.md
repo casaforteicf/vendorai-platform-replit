@@ -29,6 +29,13 @@
 - D5 medido em C5: "Salvar e continuar" com lead/título vazios grava rascunho e exibe "Orçamento salvo"; `aria-invalid=0` → **D5 = 0** (`C5-estado-validacao-1440.png`).
 - C5 pontuado (teto 1 por D1); C8 corrigido: as imagens são estado default de `/tad`, não os 5 estados.
 
+## 4ª rodada (2026-11-28)
+
+- C8 capturado em 3 estados: carregando (rede lenta), erro (API bloqueada) e desabilitado (diálogo de orçamento).
+- Achado grave: com a API indisponível, `/leads` mostra "Nenhum resultado para os filtros aplicados" — erro indistinguível de vazio. **D4 = 0** em C8.
+- C8 pontuado: D1=1, D2=1, D3=1, D4=0, D8=1; D5/D6/D7 não avaliados. Sem permissão não reproduzido (admin super_admin).
+- Seed de lead segue 500 (correlationIds 208/237/238); C4 continua bloqueado.
+
 ## Pendente
 
 - Massa de teste (leads + proposta) para C4/C5.

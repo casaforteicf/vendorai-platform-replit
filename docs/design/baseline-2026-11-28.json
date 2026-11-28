@@ -8,7 +8,12 @@
     "d6": "docs/design/evidencias/atual/d6-teclado-contraste.json",
     "audit": "docs/design/auditoria-2026-11-28.json",
     "keyboard": "docs/design/evidencias/atual/d6-teclado.json",
-    "c5Validation": "docs/design/evidencias/atual/C5-estado-validacao-1440.png"
+    "c5Validation": "docs/design/evidencias/atual/C5-estado-validacao-1440.png",
+    "c8States": [
+      "docs/design/evidencias/atual/C8-carregando-1440.png",
+      "docs/design/evidencias/atual/C8-erro-1440.png",
+      "docs/design/evidencias/atual/C8-desabilitado-1440.png"
+    ]
   },
   "scores": [
     {
@@ -111,16 +116,16 @@
     },
     {
       "id": "C8",
-      "note": "imagens C8 = estado default de /tad; os 5 estados não foram capturados",
+      "note": "erro de carga aparece como vazio; loading/erro/desabilitado capturados; sem permissão não reproduzido",
       "scores": {
-        "D1": null,
-        "D2": null,
-        "D3": null,
-        "D4": null,
+        "D1": 1,
+        "D2": 1,
+        "D3": 1,
+        "D4": 0,
         "D5": null,
         "D6": null,
         "D7": null,
-        "D8": null
+        "D8": 1
       }
     }
   ],
