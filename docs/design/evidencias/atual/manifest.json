@@ -1,0 +1,346 @@
+{
+  "meta": {
+    "script": "design-capture",
+    "version": "1.0.0",
+    "generatedAt": "2026-11-28T14:25:08.330Z",
+    "baseUrl": "https://homolog.appvendorai.com",
+    "note": "36 imagens (C2,C3,C5,C6,C7,C8 × 3 viewports × 2 temas); C1 e C4 registrados como falha/skip"
+  },
+  "entries": [
+    {
+      "scenario": "C2",
+      "route": "/tad",
+      "viewport": "1440",
+      "theme": "dark",
+      "file": "docs/design/evidencias/atual/C2-1440-dark.png",
+      "sha256": "c19b5946893aad5c6174163fdf640b58e1f43086bcecf82e1a2d899cb4df1912",
+      "capturedAt": "2026-11-28T14:23:28.224Z"
+    },
+    {
+      "scenario": "C2",
+      "route": "/tad",
+      "viewport": "1440",
+      "theme": "light",
+      "file": "docs/design/evidencias/atual/C2-1440-light.png",
+      "sha256": "c19b5946893aad5c6174163fdf640b58e1f43086bcecf82e1a2d899cb4df1912",
+      "capturedAt": "2026-11-28T14:23:25.633Z"
+    },
+    {
+      "scenario": "C2",
+      "route": "/tad",
+      "viewport": "360",
+      "theme": "dark",
+      "file": "docs/design/evidencias/atual/C2-360-dark.png",
+      "sha256": "a84ca4ba82e5764ad648859f4c7dadab35077b146793f8c0fe4105c3cef6b71e",
+      "capturedAt": "2026-11-28T14:23:17.755Z"
+    },
+    {
+      "scenario": "C2",
+      "route": "/tad",
+      "viewport": "360",
+      "theme": "light",
+      "file": "docs/design/evidencias/atual/C2-360-light.png",
+      "sha256": "a84ca4ba82e5764ad648859f4c7dadab35077b146793f8c0fe4105c3cef6b71e",
+      "capturedAt": "2026-11-28T14:23:15.421Z"
+    },
+    {
+      "scenario": "C2",
+      "route": "/tad",
+      "viewport": "768",
+      "theme": "dark",
+      "file": "docs/design/evidencias/atual/C2-768-dark.png",
+      "sha256": "bb57decbb3853822a5ebc68aa89e8d09dada9cf8fc4060ae4d2cce9a2b2cdeaf",
+      "capturedAt": "2026-11-28T14:23:22.910Z"
+    },
+    {
+      "scenario": "C2",
+      "route": "/tad",
+      "viewport": "768",
+      "theme": "light",
+      "file": "docs/design/evidencias/atual/C2-768-light.png",
+      "sha256": "44a6195d267983d82570f59c429e8ae20bf54810a0dfbff12e7bff4cd12ccb5e",
+      "capturedAt": "2026-11-28T14:23:20.415Z"
+    },
+    {
+      "scenario": "C3",
+      "route": "/leads",
+      "viewport": "1440",
+      "theme": "dark",
+      "file": "docs/design/evidencias/atual/C3-1440-dark.png",
+      "sha256": "8814198a772d71153fbcadeb9015aeaf5f910f1171b715a8fb21845b751590aa",
+      "capturedAt": "2026-11-28T14:23:45.330Z"
+    },
+    {
+      "scenario": "C3",
+      "route": "/leads",
+      "viewport": "1440",
+      "theme": "light",
+      "file": "docs/design/evidencias/atual/C3-1440-light.png",
+      "sha256": "fa449ba3b2719ff4af7af38f732a35ac9bafb7aea06a9d1b95ace32c509e0de2",
+      "capturedAt": "2026-11-28T14:23:42.948Z"
+    },
+    {
+      "scenario": "C3",
+      "route": "/leads",
+      "viewport": "360",
+      "theme": "dark",
+      "file": "docs/design/evidencias/atual/C3-360-dark.png",
+      "sha256": "d4ad9a7adebf8a5121dd098f3571fedb31f2ef9b019b4e629fa71a059cd79f16",
+      "capturedAt": "2026-11-28T14:23:35.613Z"
+    },
+    {
+      "scenario": "C3",
+      "route": "/leads",
+      "viewport": "360",
+      "theme": "light",
+      "file": "docs/design/evidencias/atual/C3-360-light.png",
+      "sha256": "561f7f81b57108538a29c86702cab788c1e063d6b4430b8ecef1d6cd589ab80c",
+      "capturedAt": "2026-11-28T14:23:33.245Z"
+    },
+    {
+      "scenario": "C3",
+      "route": "/leads",
+      "viewport": "768",
+      "theme": "dark",
+      "file": "docs/design/evidencias/atual/C3-768-dark.png",
+      "sha256": "d1465f9b0ad5b01f889af253044a55dbac0b18ab8f30957292e96dbfe9ac3e36",
+      "capturedAt": "2026-11-28T14:23:40.492Z"
+    },
+    {
+      "scenario": "C3",
+      "route": "/leads",
+      "viewport": "768",
+      "theme": "light",
+      "file": "docs/design/evidencias/atual/C3-768-light.png",
+      "sha256": "9cb052276cf8e141045704f6c5644f95ef3de19e6828dcfc07b6f5ff8a08404a",
+      "capturedAt": "2026-11-28T14:23:38.146Z"
+    },
+    {
+      "scenario": "C5",
+      "route": "/propostas",
+      "viewport": "1440",
+      "theme": "dark",
+      "file": "docs/design/evidencias/atual/C5-1440-dark.png",
+      "sha256": "fd4a1d94ee8be3d1dfeef629de47308f3b310d88f0be76d2fdd3cfd72b487383",
+      "capturedAt": "2026-11-28T14:24:02.377Z"
+    },
+    {
+      "scenario": "C5",
+      "route": "/propostas",
+      "viewport": "1440",
+      "theme": "light",
+      "file": "docs/design/evidencias/atual/C5-1440-light.png",
+      "sha256": "6ba2d20edf386891c9a842663d37be7c20b83c2c379778c7d6ab06b8e52ef444",
+      "capturedAt": "2026-11-28T14:23:59.727Z"
+    },
+    {
+      "scenario": "C5",
+      "route": "/propostas",
+      "viewport": "360",
+      "theme": "dark",
+      "file": "docs/design/evidencias/atual/C5-360-dark.png",
+      "sha256": "44ad8e29ce2af103521e2257037562dab1091e4e20b845a77aa0ecd163035892",
+      "capturedAt": "2026-11-28T14:23:52.410Z"
+    },
+    {
+      "scenario": "C5",
+      "route": "/propostas",
+      "viewport": "360",
+      "theme": "light",
+      "file": "docs/design/evidencias/atual/C5-360-light.png",
+      "sha256": "24c1df8bdbf62ed76ae63e6fe4e9e6f2e48965a844d2d8f10fe590ec51438e37",
+      "capturedAt": "2026-11-28T14:23:50.214Z"
+    },
+    {
+      "scenario": "C5",
+      "route": "/propostas",
+      "viewport": "768",
+      "theme": "dark",
+      "file": "docs/design/evidencias/atual/C5-768-dark.png",
+      "sha256": "dd93113ddb192c2f3ac7433fc4060db9e65b3f7b563b2e5aa7d01801dd368c3c",
+      "capturedAt": "2026-11-28T14:23:57.276Z"
+    },
+    {
+      "scenario": "C5",
+      "route": "/propostas",
+      "viewport": "768",
+      "theme": "light",
+      "file": "docs/design/evidencias/atual/C5-768-light.png",
+      "sha256": "e46240d9ffda0b2956fa4833ae63f6fec4796cd5e8a7be214a8e568db37c0437",
+      "capturedAt": "2026-11-28T14:23:54.895Z"
+    },
+    {
+      "scenario": "C6",
+      "route": "/vendi/operacoes",
+      "viewport": "1440",
+      "theme": "dark",
+      "file": "docs/design/evidencias/atual/C6-1440-dark.png",
+      "sha256": "e7014e111be638dfa9ebe8750b4dae670738c347fbfd1077a2a0ee064d7c3429",
+      "capturedAt": "2026-11-28T14:24:20.868Z"
+    },
+    {
+      "scenario": "C6",
+      "route": "/vendi/operacoes",
+      "viewport": "1440",
+      "theme": "light",
+      "file": "docs/design/evidencias/atual/C6-1440-light.png",
+      "sha256": "31c0419fa9554302e2991fdf8bdc9045b5ac8402d2a5239efb893421b44253f0",
+      "capturedAt": "2026-11-28T14:24:18.330Z"
+    },
+    {
+      "scenario": "C6",
+      "route": "/vendi/operacoes",
+      "viewport": "360",
+      "theme": "dark",
+      "file": "docs/design/evidencias/atual/C6-360-dark.png",
+      "sha256": "16176f0e14b3a79903b5d0d362322e96be32da2362cae90e55d359f72c515694",
+      "capturedAt": "2026-11-28T14:24:10.257Z"
+    },
+    {
+      "scenario": "C6",
+      "route": "/vendi/operacoes",
+      "viewport": "360",
+      "theme": "light",
+      "file": "docs/design/evidencias/atual/C6-360-light.png",
+      "sha256": "602e721e5e7a4fcba4de69b652b699270caf815015ccca059c6e218de9505a19",
+      "capturedAt": "2026-11-28T14:24:07.782Z"
+    },
+    {
+      "scenario": "C6",
+      "route": "/vendi/operacoes",
+      "viewport": "768",
+      "theme": "dark",
+      "file": "docs/design/evidencias/atual/C6-768-dark.png",
+      "sha256": "9e165c5f4a32457f6ecd28182be3fda21947dd7684cbf5ab0a487c356e9dd9bb",
+      "capturedAt": "2026-11-28T14:24:15.675Z"
+    },
+    {
+      "scenario": "C6",
+      "route": "/vendi/operacoes",
+      "viewport": "768",
+      "theme": "light",
+      "file": "docs/design/evidencias/atual/C6-768-light.png",
+      "sha256": "239961dc37539c555f8784596b7987860cc383244710a114d9c15351188c6f58",
+      "capturedAt": "2026-11-28T14:24:13.031Z"
+    },
+    {
+      "scenario": "C7",
+      "route": "/admin/financeiro",
+      "viewport": "1440",
+      "theme": "dark",
+      "file": "docs/design/evidencias/atual/C7-1440-dark.png",
+      "sha256": "56c2bcfc69644e573796448e4db3ddb483914a4c0cd7b4220e52c1fb4fd173df",
+      "capturedAt": "2026-11-28T14:24:37.132Z"
+    },
+    {
+      "scenario": "C7",
+      "route": "/admin/financeiro",
+      "viewport": "1440",
+      "theme": "light",
+      "file": "docs/design/evidencias/atual/C7-1440-light.png",
+      "sha256": "c05befc76afb0d566229e6560e3cbead58d0f200e7b61ee8a7df7058e6c63183",
+      "capturedAt": "2026-11-28T14:24:34.697Z"
+    },
+    {
+      "scenario": "C7",
+      "route": "/admin/financeiro",
+      "viewport": "360",
+      "theme": "dark",
+      "file": "docs/design/evidencias/atual/C7-360-dark.png",
+      "sha256": "2544e8aa66d8e9b687b7368867b3a9b05e105f431497d83fac2020ba04cb6fe6",
+      "capturedAt": "2026-11-28T14:24:27.371Z"
+    },
+    {
+      "scenario": "C7",
+      "route": "/admin/financeiro",
+      "viewport": "360",
+      "theme": "light",
+      "file": "docs/design/evidencias/atual/C7-360-light.png",
+      "sha256": "87b52695b779da8a81116f59ffba9bc1402f1f3afd6db10ffb27a43f710d9468",
+      "capturedAt": "2026-11-28T14:24:25.110Z"
+    },
+    {
+      "scenario": "C7",
+      "route": "/admin/financeiro",
+      "viewport": "768",
+      "theme": "dark",
+      "file": "docs/design/evidencias/atual/C7-768-dark.png",
+      "sha256": "ff397240538a496e3bd8c651f6b9b8bc10b1352c3f92acb63a1de55b125335e3",
+      "capturedAt": "2026-11-28T14:24:32.165Z"
+    },
+    {
+      "scenario": "C7",
+      "route": "/admin/financeiro",
+      "viewport": "768",
+      "theme": "light",
+      "file": "docs/design/evidencias/atual/C7-768-light.png",
+      "sha256": "26096733588143029de9ce6821c129ff712a4fffb3aef9006e1ce1f13c70b8b1",
+      "capturedAt": "2026-11-28T14:24:29.781Z"
+    },
+    {
+      "scenario": "C8",
+      "route": "/tad",
+      "viewport": "1440",
+      "theme": "dark",
+      "file": "docs/design/evidencias/atual/C8-1440-dark.png",
+      "sha256": "c19b5946893aad5c6174163fdf640b58e1f43086bcecf82e1a2d899cb4df1912",
+      "capturedAt": "2026-11-28T14:24:53.777Z"
+    },
+    {
+      "scenario": "C8",
+      "route": "/tad",
+      "viewport": "1440",
+      "theme": "light",
+      "file": "docs/design/evidencias/atual/C8-1440-light.png",
+      "sha256": "c19b5946893aad5c6174163fdf640b58e1f43086bcecf82e1a2d899cb4df1912",
+      "capturedAt": "2026-11-28T14:24:51.181Z"
+    },
+    {
+      "scenario": "C8",
+      "route": "/tad",
+      "viewport": "360",
+      "theme": "dark",
+      "file": "docs/design/evidencias/atual/C8-360-dark.png",
+      "sha256": "a84ca4ba82e5764ad648859f4c7dadab35077b146793f8c0fe4105c3cef6b71e",
+      "capturedAt": "2026-11-28T14:24:43.428Z"
+    },
+    {
+      "scenario": "C8",
+      "route": "/tad",
+      "viewport": "360",
+      "theme": "light",
+      "file": "docs/design/evidencias/atual/C8-360-light.png",
+      "sha256": "a84ca4ba82e5764ad648859f4c7dadab35077b146793f8c0fe4105c3cef6b71e",
+      "capturedAt": "2026-11-28T14:24:41.154Z"
+    },
+    {
+      "scenario": "C8",
+      "route": "/tad",
+      "viewport": "768",
+      "theme": "dark",
+      "file": "docs/design/evidencias/atual/C8-768-dark.png",
+      "sha256": "44a6195d267983d82570f59c429e8ae20bf54810a0dfbff12e7bff4cd12ccb5e",
+      "capturedAt": "2026-11-28T14:24:48.540Z"
+    },
+    {
+      "scenario": "C8",
+      "route": "/tad",
+      "viewport": "768",
+      "theme": "light",
+      "file": "docs/design/evidencias/atual/C8-768-light.png",
+      "sha256": "44a6195d267983d82570f59c429e8ae20bf54810a0dfbff12e7bff4cd12ccb5e",
+      "capturedAt": "2026-11-28T14:24:46.046Z"
+    }
+  ],
+  "failures": [
+    {
+      "scenario": "C1",
+      "skipped": true,
+      "error": "homolog.appvendorai.com faz auto-login e não renderiza o formulário de login"
+    },
+    {
+      "scenario": "C4",
+      "error": "tenant de homologação sem leads: não há link de detalhe"
+    }
+  ]
+}

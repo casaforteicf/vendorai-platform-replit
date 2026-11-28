@@ -4,11 +4,26 @@
   "baseUrlEnv": "DESIGN_CAPTURE_BASE_URL",
   "chromeEnv": "DESIGN_CAPTURE_CHROME",
   "viewports": [
-    { "name": "360", "width": 360, "height": 800 },
-    { "name": "768", "width": 768, "height": 1024 },
-    { "name": "1440", "width": 1440, "height": 900 }
+    {
+      "name": "360",
+      "width": 360,
+      "height": 800
+    },
+    {
+      "name": "768",
+      "width": 768,
+      "height": 1024
+    },
+    {
+      "name": "1440",
+      "width": 1440,
+      "height": 900
+    }
   ],
-  "themes": ["light", "dark"],
+  "themes": [
+    "light",
+    "dark"
+  ],
   "auth": {
     "enabled": true,
     "loginPath": "/login",
@@ -28,8 +43,13 @@
       "route": "/login",
       "waitFor": "form",
       "auth": false,
-      "states": ["default", "validation-error", "invalid-credential"],
-      "ficha": "docs/design/cenarios/C1-login.md"
+      "states": [
+        "default",
+        "validation-error",
+        "invalid-credential"
+      ],
+      "ficha": "docs/design/cenarios/C1-login.md",
+      "skipReason": "homolog.appvendorai.com faz auto-login e não renderiza o formulário; capturar em host sem auto-login"
     },
     {
       "id": "C2",
@@ -37,7 +57,11 @@
       "kind": "page",
       "route": "/tad",
       "waitFor": "main",
-      "states": ["default", "dark", "integration"],
+      "states": [
+        "default",
+        "dark",
+        "integration"
+      ],
       "ficha": "docs/design/cenarios/C2-tad.md"
     },
     {
@@ -46,7 +70,11 @@
       "kind": "page",
       "route": "/leads",
       "waitFor": "main",
-      "states": ["default", "empty-filter", "bulk-selection"],
+      "states": [
+        "default",
+        "empty-filter",
+        "bulk-selection"
+      ],
       "ficha": "docs/design/cenarios/C3-leads.md"
     },
     {
@@ -54,9 +82,15 @@
       "name": "Detalhe com abas (lead)",
       "kind": "detail",
       "route": "/leads",
-      "detailFrom": { "linkSelector": "main a[href*='/leads/']" },
+      "detailFrom": {
+        "linkSelector": "main a[href*='/leads/']"
+      },
       "waitFor": "main",
-      "states": ["default", "tabs", "not-found"],
+      "states": [
+        "default",
+        "tabs",
+        "not-found"
+      ],
       "ficha": "docs/design/cenarios/C4-lead-detalhe.md"
     },
     {
@@ -65,7 +99,11 @@
       "kind": "form",
       "route": "/propostas",
       "waitFor": "main",
-      "states": ["default", "validation-error", "dirty-exit"],
+      "states": [
+        "default",
+        "validation-error",
+        "dirty-exit"
+      ],
       "ficha": "docs/design/cenarios/C5-propostas.md"
     },
     {
@@ -74,7 +112,11 @@
       "kind": "page",
       "route": "/vendi/operacoes",
       "waitFor": "main",
-      "states": ["default", "loading", "dark"],
+      "states": [
+        "default",
+        "loading",
+        "dark"
+      ],
       "ficha": "docs/design/cenarios/C6-dashboard.md"
     },
     {
@@ -83,7 +125,11 @@
       "kind": "page",
       "route": "/admin/financeiro",
       "waitFor": "main",
-      "states": ["default", "table-scroll", "actions"],
+      "states": [
+        "default",
+        "table-scroll",
+        "actions"
+      ],
       "ficha": "docs/design/cenarios/C7-financeiro.md"
     },
     {
@@ -92,7 +138,13 @@
       "kind": "states",
       "route": "/tad",
       "waitFor": "main",
-      "states": ["empty", "error", "no-permission", "disabled", "loading"],
+      "states": [
+        "empty",
+        "error",
+        "no-permission",
+        "disabled",
+        "loading"
+      ],
       "ficha": "docs/design/cenarios/C8-estados.md"
     }
   ]

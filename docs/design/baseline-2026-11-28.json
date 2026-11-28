@@ -1,0 +1,125 @@
+{
+  "date": "2026-11-28",
+  "environment": "homolog",
+  "provisional": true,
+  "evidence": {
+    "captures": 36,
+    "manifest": "docs/design/evidencias/atual/manifest.json",
+    "audit": "docs/design/auditoria-2026-11-28.json"
+  },
+  "scores": [
+    {
+      "id": "C2",
+      "note": "central escura; sem primitivos; rótulo de perfil truncado",
+      "scores": {
+        "D1": 1,
+        "D2": 1,
+        "D3": 2,
+        "D4": 1,
+        "D5": null,
+        "D6": null,
+        "D7": 2,
+        "D8": 1
+      }
+    },
+    {
+      "id": "C3",
+      "note": "CRM claro com laranja residual; vazio presente; D7 não verificado em 360",
+      "scores": {
+        "D1": 1,
+        "D2": 2,
+        "D3": 2,
+        "D4": 1,
+        "D5": null,
+        "D6": null,
+        "D7": 1,
+        "D8": 2
+      }
+    },
+    {
+      "id": "C1",
+      "note": "não capturado: auto-login na homologação",
+      "scores": {
+        "D1": null,
+        "D2": null,
+        "D3": null,
+        "D4": null,
+        "D5": null,
+        "D6": null,
+        "D7": null,
+        "D8": null
+      }
+    },
+    {
+      "id": "C4",
+      "note": "bloqueado: tenant sem leads",
+      "scores": {
+        "D1": null,
+        "D2": null,
+        "D3": null,
+        "D4": null,
+        "D5": null,
+        "D6": null,
+        "D7": null,
+        "D8": null
+      }
+    },
+    {
+      "id": "C5",
+      "note": "capturado, não pontuado",
+      "scores": {
+        "D1": null,
+        "D2": null,
+        "D3": null,
+        "D4": null,
+        "D5": null,
+        "D6": null,
+        "D7": null,
+        "D8": null
+      }
+    },
+    {
+      "id": "C6",
+      "note": "capturado, não pontuado",
+      "scores": {
+        "D1": null,
+        "D2": null,
+        "D3": null,
+        "D4": null,
+        "D5": null,
+        "D6": null,
+        "D7": null,
+        "D8": null
+      }
+    },
+    {
+      "id": "C7",
+      "note": "capturado, não pontuado",
+      "scores": {
+        "D1": null,
+        "D2": null,
+        "D3": null,
+        "D4": null,
+        "D5": null,
+        "D6": null,
+        "D7": null,
+        "D8": null
+      }
+    },
+    {
+      "id": "C8",
+      "note": "capturado, não pontuado",
+      "scores": {
+        "D1": null,
+        "D2": null,
+        "D3": null,
+        "D4": null,
+        "D5": null,
+        "D6": null,
+        "D7": null,
+        "D8": null
+      }
+    }
+  ],
+  "ceilingApplied": "D1/D2/D4/D6 estruturais: C2 e C3 ficam com teto 1 até estruturais ≥ 2"
+}

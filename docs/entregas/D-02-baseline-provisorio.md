@@ -1,0 +1,28 @@
+# D-02 — Baseline provisório
+
+- **Lote:** D-02 · **Data:** 2026-11-28 · **Estado:** implementado sem validação completa (baseline provisório)
+- **Ambiente:** homologação, auto-login (`/api/auth/homolog-login`)
+- **Branch:** `docs/design-01-alinhamento`
+
+## Executado
+
+- Captura: 36 imagens (C2, C3, C5, C6, C7, C8 × 3 viewports × 2 temas), `manifest.json` com SHA-256.
+- C1 registrado como não capturável na homologação (auto-login não renderiza o formulário).
+- C4 bloqueado: tenant sem leads, não há link de detalhe.
+- Baseline `docs/design/baseline-2026-11-28.md/.json`: C2 e C3 pontuados; C5–C8 capturados e não pontuados; D5/D6 não medidos.
+
+## Evidência técnica
+
+- `DESIGN_CAPTURE_BASE_URL=https://homolog.appvendorai.com`, Chrome 158 headless, `puppeteer-core` 25.
+- Falhas e skips ficam no `manifest.json`, não viram imagem vazia.
+- Ajuste necessário no script: repetir a navegação quando o auto-login redireciona para `/tad` (sem isso as capturas de C3–C8 mostravam a central).
+
+## Pendente
+
+- Massa de teste (leads + proposta) para C4/C5.
+- D5/D6 (teclado, contraste, alvos) e pontuação de C5–C8.
+- Validação de build do frontend e teste de paridade via vitest no gate da Contabo.
+
+## Produção
+
+Inalterada. Nenhum deploy.

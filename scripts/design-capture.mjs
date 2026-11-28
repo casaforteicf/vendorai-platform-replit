@@ -75,7 +75,7 @@ function resolveChrome() {
 
 function loadPuppeteer() {
   const require = createRequire(import.meta.url);
-  const searchPaths = [path.join(root, "artifacts/api-server"), root];
+  const searchPaths = [process.env.DESIGN_CAPTURE_MODULES, path.join(root, "artifacts/api-server"), root].filter(Boolean);
   try {
     return require(require.resolve("puppeteer-core", { paths: searchPaths }));
   } catch {
@@ -134,9 +134,9 @@ const needsAuth = scenarios.some((scenario) => scenario.auth !== false);
 const email = process.env[config.auth?.emailEnv ?? "DESIGN_CAPTURE_EMAIL"] ?? "";
 const password = process.env[config.auth?.passwordEnv ?? "DESIGN_CAPTURE_PASSWORD"] ?? "";
 
-if (authEnabled && needsAuth && (!email || !password)) {
-  console.error(`[capture] credenciais ausentes: defina ${config.auth.emailEnv} e ${config.auth.passwordEnv}`);
-  process.exit(2);
+const canLogin = Boolean(email && password);
+if (authEnabled && needsAuth && !canLogin) {
+  console.warn(`[capture] sem ${config.auth.emailEnv}/${config.auth.passwordEnv}: depende do auto-login da homologação`);
 }
 
 mkdirSync(outDir, { recursive: true });
@@ -149,7 +149,22 @@ function sha256(file) {
 }
 
 async function sleep(page, ms) {
-  await page.evaluate((wait) => new Promise((resolve) => setTimeout(resolve, wait)), ms);
+  await page.evaluate((wait) => new Promise((resolve) => setTimeout(resolve, wait)), ms).catch(() => {});
+}
+
+/** Espera tolerante a navegação em andamento (auto-login da homologação redireciona). */
+async function waitForReady(page, selector, timeout = 45_000) {
+  const deadline = Date.now() + timeout;
+  while (Date.now() < deadline) {
+    try {
+      const found = await page.evaluate((sel) => Boolean(document.querySelector(sel)), selector);
+      if (found) return;
+    } catch {
+      // execution context trocado por navegação: tenta de novo
+    }
+    await new Promise((resolve) => setTimeout(resolve, 500));
+  }
+  throw new Error(`seletor "${selector}" não apareceu em ${timeout}ms`);
 }
 
 async function login(page) {
@@ -169,7 +184,7 @@ async function resolveTarget(page, scenario) {
   const route = `${baseUrl}${scenario.route}`;
   if (scenario.kind !== "detail" || !scenario.detailFrom?.linkSelector) return route;
   await page.goto(route, { waitUntil: "domcontentloaded", timeout: 30_000 });
-  await page.waitForSelector(scenario.detailFrom.linkSelector, { timeout: 20_000 });
+  await waitForReady(page, scenario.detailFrom.linkSelector, 20_000);
   const href = await page.$eval(scenario.detailFrom.linkSelector, (anchor) => anchor.getAttribute("href"));
   if (!href) throw new Error(`link de detalhe sem href em ${scenario.route}`);
   return href.startsWith("http") ? href : `${baseUrl}${href}`;
@@ -187,11 +202,30 @@ async function resolveTarget(page, scenario) {
     page.setDefaultTimeout(30_000);
     page.on("dialog", (dialog) => dialog.dismiss().catch(() => {}));
 
-    if (authEnabled && needsAuth) {
+    if (authEnabled && needsAuth && canLogin) {
       await login(page);
     }
 
     for (const scenario of scenarios) {
+      if (scenario.skipReason) {
+        failures.push({ scenario: scenario.id, skipped: true, error: scenario.skipReason });
+        console.warn(`[capture] ${scenario.id} ignorado: ${scenario.skipReason}`);
+        continue;
+      }
+
+      const blocked = Array.isArray(scenario.blockRequests) ? scenario.blockRequests : [];
+      if (blocked.length > 0) {
+        await page.setRequestInterception(true);
+        page.removeAllListeners("request");
+        page.on("request", (request) => {
+          const matches = blocked.some((pattern) => request.url().includes(pattern));
+          if (matches) request.abort().catch(() => {});
+          else request.continue().catch(() => {});
+        });
+      } else if (page.isRequestInterceptionEnabled?.()) {
+        await page.setRequestInterception(false);
+      }
+
       let target;
       try {
         target = await resolveTarget(page, scenario);
@@ -206,9 +240,14 @@ async function resolveTarget(page, scenario) {
           try {
             await page.setViewport({ width: viewport.width, height: viewport.height, deviceScaleFactor: 1 });
             await page.goto(target, { waitUntil: "domcontentloaded", timeout: 45_000 });
-            await page.waitForSelector(scenario.waitFor, { timeout: 30_000 });
-            await page.evaluate((dark) => document.documentElement.classList.toggle("dark", dark), theme === "dark");
-            await sleep(page, 400);
+            await sleep(page, 1200);
+            if (new URL(page.url()).pathname !== new URL(target).pathname) {
+              // auto-login da homologação redireciona para /tad: volta à rota do cenário
+              await page.goto(target, { waitUntil: "domcontentloaded", timeout: 45_000 });
+            }
+            await waitForReady(page, scenario.waitFor);
+            await page.evaluate((dark) => document.documentElement.classList.toggle("dark", dark), theme === "dark").catch(() => {});
+            await sleep(page, 800);
             await page.screenshot({ path: file, fullPage: true });
             entries.push({
               scenario: scenario.id,
