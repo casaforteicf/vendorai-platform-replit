@@ -14,7 +14,7 @@ import {
 } from "@/lib/ab/client";
 import RestaurantModulesNav from "../RestaurantModulesNav";
 
-type Linha = { data: string; cafe_manha: string; almoco: string; jantar: string };
+type Linha = { data: string } & Record<Exclude<CardapioServico, "outro">, string>; cafe_manha: string; almoco: string; jantar: string };
 
 function somarDias(iso: string, dias: number): string {
   const data = new Date(`${iso}T12:00:00`);
@@ -28,13 +28,21 @@ function gerarLinhas(inicio: string): Linha[] {
     cafe_manha: "",
     almoco: "",
     jantar: "",
+    lanche_manha: "",
+    lanche_tarde: "",
+    refeitorio: "",
+    evento: "",
   }));
 }
 
 const SERVICOS_DIA: Array<{ chave: Exclude<CardapioServico, "outro">; label: string }> = [
   { chave: "cafe_manha", label: "Café da manhã" },
+  { chave: "lanche_manha", label: "Lanche da manhã" },
   { chave: "almoco", label: "Almoço" },
+  { chave: "lanche_tarde", label: "Lanche da tarde" },
   { chave: "jantar", label: "Jantar" },
+  { chave: "evento", label: "Eventos" },
+  { chave: "refeitorio", label: "Refeitório" },
 ];
 
 function chave(data: string, servico: string): string {
@@ -197,8 +205,8 @@ export default function Ocupacao() {
           <thead className="bg-muted/40 text-left">
             <tr>
               <th className="p-3">Data</th>
-              {SERVICOS_DIA.map((servico) => <th key={servico.chave} className="p-3">{servico.label} (hóspedes)</th>)}
-              <th className="p-3">Atendimentos previstos</th>
+              {SERVICOS_DIA.map((servico) => <th key={servico.chave} className="p-3">{servico.label} (pessoas)</th>)}
+              <th className="p-3">Atendimentos informados</th>
               <th className="p-3 text-right">Ações</th>
             </tr>
           </thead>
@@ -223,7 +231,7 @@ export default function Ocupacao() {
                       />
                     </td>
                   ))}
-                  <td className="p-3 font-semibold">{SERVICOS_DIA.every(servico => linha[servico.chave].trim() !== "") ? total : "—"}</td>
+                  <td className="p-3 font-semibold">{SERVICOS_DIA.some(servico => linha[servico.chave].trim() !== "") ? total : "—"}</td>
                   <td className="p-3 text-right">
                     <div className="flex justify-end gap-2">
                       <Link href={`/hotelaria/restaurante/briffing/imprimir?data=${linha.data}`} className="rounded border px-2 py-1 text-xs hover:bg-muted">Relatório</Link>
