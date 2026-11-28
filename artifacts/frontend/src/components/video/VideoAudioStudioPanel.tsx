@@ -231,6 +231,11 @@ export default function VideoAudioStudioPanel() {
   const [ttsError, setTtsError] = useState("");
   const [uploadingAudio, setUploadingAudio] = useState(false);
   const [uploadError, setUploadError] = useState("");
+  const [scriptGenerating, setScriptGenerating] = useState(false);
+  const [scriptError, setScriptError] = useState("");
+  const [trackMood, setTrackMood] = useState("calm");
+  const [trackGenerating, setTrackGenerating] = useState(false);
+  const [trackError, setTrackError] = useState("");
 
   const [rendering, setRendering] = useState(false);
   const [progressText, setProgressText] = useState("");
@@ -369,6 +374,53 @@ export default function VideoAudioStudioPanel() {
       setVoiceError(error instanceof Error ? error.message : "Falha ao gerar locução");
     } finally {
       setVoiceGenerating(false);
+    }
+  };
+
+  const generateScriptWithAi = async () => {
+    if (!tenantId || scriptGenerating) return;
+    setScriptGenerating(true);
+    setScriptError("");
+    try {
+      const response = await fetch(`/api/tenants/${tenantId}/content-studio/video/script`, {
+        method: "POST",
+        headers: authHeaders(true),
+        body: JSON.stringify({
+          mediaAssetId: sourceAsset?.id ?? "",
+          theme: script.trim().slice(0, 120),
+          durationSeconds: 20,
+        }),
+      });
+      const data = await response.json().catch(() => ({})) as { script?: string; error?: string };
+      if (!response.ok || !data.script) throw new Error(data.error ?? "Não foi possível gerar o roteiro com IA.");
+      setScript(data.script);
+      toast({ title: "Roteiro gerado pela IA", description: "Revise o texto e gere a locução no passo 2." });
+    } catch (error) {
+      setScriptError(error instanceof Error ? error.message : "Falha ao gerar roteiro");
+    } finally {
+      setScriptGenerating(false);
+    }
+  };
+
+  const generateInstrumentalTrack = async () => {
+    if (!tenantId || trackGenerating) return;
+    setTrackGenerating(true);
+    setTrackError("");
+    try {
+      const response = await fetch(`/api/tenants/${tenantId}/content-studio/video/instrumental`, {
+        method: "POST",
+        headers: authHeaders(true),
+        body: JSON.stringify({ mood: trackMood, durationSeconds: 24, title: "Trilha instrumental" }),
+      });
+      const data = await response.json().catch(() => ({})) as { assetId?: string; audioUrl?: string; error?: string };
+      if (!response.ok || !data.assetId) throw new Error(data.error ?? "Não foi possível gerar a trilha instrumental.");
+      await loadAudioAssets();
+      setSelectedMusicAssetId(data.assetId);
+      toast({ title: "Trilha instrumental pronta", description: "A faixa foi salva na Biblioteca e já está selecionada como música." });
+    } catch (error) {
+      setTrackError(error instanceof Error ? error.message : "Falha ao gerar trilha");
+    } finally {
+      setTrackGenerating(false);
     }
   };
 
@@ -748,7 +800,18 @@ export default function VideoAudioStudioPanel() {
             <div className="space-y-4">
               <div className="grid gap-4 lg:grid-cols-2">
                 <div className="rounded-xl border p-4">
-                  <div className="flex items-center gap-2"><Type className="h-4 w-4 text-primary" /><h3 className="text-sm font-semibold">1. Roteiro e texto</h3></div>
+                  <div className="flex items-center justify-between gap-2">
+                    <div className="flex items-center gap-2"><Type className="h-4 w-4 text-primary" /><h3 className="text-sm font-semibold">1. Roteiro e texto</h3></div>
+                    <button
+                      type="button"
+                      onClick={() => void generateScriptWithAi()}
+                      disabled={scriptGenerating}
+                      className="inline-flex items-center gap-1.5 rounded-lg border px-2 py-1 text-[11px] font-medium hover:bg-muted disabled:opacity-50"
+                    >
+                      {scriptGenerating ? <Loader2 className="h-3 w-3 animate-spin" /> : <WandSparkles className="h-3 w-3" />}
+                      {scriptGenerating ? "Gerando…" : "Gerar roteiro com IA"}
+                    </button>
+                  </div>
                   <p className="mt-1 text-xs text-muted-foreground">Escreva a fala da locução. Para títulos e cards avançados, use também a aba Texto do editor abaixo.</p>
                   <textarea
                     value={script}
@@ -757,6 +820,7 @@ export default function VideoAudioStudioPanel() {
                     placeholder="Ex.: Sua equipe perde tempo procurando informações? O VendorAI reúne vendas, atendimento e inteligência em um só lugar…"
                     className="mt-3 w-full resize-y rounded-lg border bg-background px-3 py-2 text-sm outline-none focus:border-primary"
                   />
+                  {scriptError && <p className="mt-2 text-xs text-destructive">{scriptError}</p>}
                   <label className="mt-3 flex items-center gap-2 text-xs font-medium">
                     <input type="checkbox" checked={burnOverlay} onChange={(event) => setBurnOverlay(event.target.checked)} />
                     Adicionar texto na tela nesta finalização
@@ -847,6 +911,23 @@ export default function VideoAudioStudioPanel() {
                         {extraAssets.map((asset) => <option key={asset.id} value={asset.id}>{assetName(asset)}</option>)}
                       </select>
                     </label>
+                    <div className="flex items-center gap-2">
+                      <select value={trackMood} onChange={(event) => setTrackMood(event.target.value)} className="flex-1 rounded-lg border bg-background px-2 py-2 text-xs">
+                        <option value="calm">Trilha calma</option>
+                        <option value="uplifting">Trilha animada</option>
+                        <option value="elegant">Trilha elegante</option>
+                      </select>
+                      <button
+                        type="button"
+                        onClick={() => void generateInstrumentalTrack()}
+                        disabled={trackGenerating}
+                        className="inline-flex items-center gap-1.5 rounded-lg border px-2 py-2 text-[11px] font-medium hover:bg-muted disabled:opacity-50"
+                      >
+                        {trackGenerating ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Music2 className="h-3.5 w-3.5" />}
+                        {trackGenerating ? "Gerando…" : "Gerar trilha instrumental"}
+                      </button>
+                    </div>
+                    {trackError && <p className="text-[11px] text-destructive">{trackError}</p>}
                     <div className="grid grid-cols-2 gap-2">
                       <label className={cn("flex cursor-pointer items-center justify-center gap-1.5 rounded-lg border px-2 py-2 text-[11px] font-medium hover:bg-muted", uploadingAudio && "pointer-events-none opacity-50")}>
                         <Upload className="h-3.5 w-3.5" /> Enviar música

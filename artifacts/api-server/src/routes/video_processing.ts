@@ -6,7 +6,11 @@ import { randomUUID } from "crypto";
 import { writeFile, readFile, unlink } from "fs/promises";
 import { tmpdir } from "os";
 import { join } from "path";
-import { pool } from "@workspace/db";
+import { pool, db, mediaAssetsTable, mediaProjectsTable, contentCalendarItemsTable, mediaPlansTable } from "@workspace/db";
+import { and, desc, eq } from "drizzle-orm";
+import { findCampaignForItem } from "@workspace/vendor-brain/media-plan-execution";
+import { callOpenAI } from "../lib/ai-gateway.js";
+import { renderInstrumentalTrack, type TrackMood } from "../services/instrumentalTrack.js";
 import { objectStorageClient } from "../lib/objectStorage.js";
 import { transcribeAudioWithWordTimestamps, type TranscriptionWord } from "../lib/ai-gateway.js";
 import { analyzePcm16Beats } from "../lib/audio-beat-analysis.js";
@@ -79,6 +83,123 @@ async function getVideoDuration(filePath: string): Promise<number> {
 // ── Edição automática ─────────────────────────────────────────────────────────
 
 const TTS_VOICES = new Set(["alloy", "ash", "ballad", "coral", "echo", "fable", "nova", "onyx", "sage", "shimmer", "verse", "cedar"]);
+
+/** Roteiro de locução curta gerado por IA, ancorado na campanha do vídeo. */
+router.post("/tenants/:tenantId/content-studio/video/script", async (req, res) => {
+  if (!authCheck(req, res)) return;
+  const tenantId = routeTenantId(req);
+  const body = req.body as { mediaAssetId?: unknown; theme?: unknown; durationSeconds?: unknown };
+  const mediaAssetId = String(body.mediaAssetId ?? "").trim();
+  const requestedTheme = String(body.theme ?? "").trim().slice(0, 200);
+  const durationSeconds = Math.min(90, Math.max(10, Number(body.durationSeconds ?? 20) || 20));
+
+  let campaign: Record<string, unknown> | null = null;
+  let itemTheme = requestedTheme;
+  try {
+    if (mediaAssetId) {
+      const [asset] = await db.select({ projectId: mediaAssetsTable.projectId })
+        .from(mediaAssetsTable)
+        .where(and(eq(mediaAssetsTable.id, mediaAssetId), eq(mediaAssetsTable.tenantId, tenantId)))
+        .limit(1);
+      if (asset?.projectId) {
+        const [project] = await db.select({ context: mediaProjectsTable.context })
+          .from(mediaProjectsTable)
+          .where(and(eq(mediaProjectsTable.id, asset.projectId), eq(mediaProjectsTable.tenantId, tenantId)))
+          .limit(1);
+        const calendarItemId = String((project?.context as Record<string, unknown> | null)?.["calendarItemId"] ?? "");
+        if (calendarItemId) {
+          const [item] = await db.select({ tema: contentCalendarItemsTable.temaSugerido, pilar: contentCalendarItemsTable.pilar, id: contentCalendarItemsTable.id })
+            .from(contentCalendarItemsTable)
+            .where(and(eq(contentCalendarItemsTable.id, calendarItemId), eq(contentCalendarItemsTable.tenantId, tenantId)))
+            .limit(1);
+          if (item) {
+            if (!itemTheme) itemTheme = item.tema ?? "";
+            const [plan] = await db.select({ conteudo: mediaPlansTable.conteudo })
+              .from(mediaPlansTable)
+              .where(eq(mediaPlansTable.tenantId, tenantId))
+              .orderBy(desc(mediaPlansTable.createdAt))
+              .limit(1);
+            const campaigns = Array.isArray((plan?.conteudo as { campanhas?: unknown[] } | null)?.campanhas)
+              ? ((plan?.conteudo as { campanhas: Array<Record<string, unknown>> }).campanhas ?? [])
+              : [];
+            campaign = findCampaignForItem(
+              campaigns.map((entry) => ({ ...entry, id: String(entry["id"] ?? ""), nome: String(entry["nome"] ?? "") })),
+              { pilar: item.pilar, id: item.id },
+            ) as Record<string, unknown> | null;
+          }
+        }
+      }
+    }
+  } catch {
+    // contexto é opcional; segue com o tema informado
+  }
+
+  const context = [
+    `Tema do vídeo: ${itemTheme || "vídeo do negócio"}`,
+    `Duração da locução: aproximadamente ${durationSeconds} segundos`,
+    campaign?.nome ? `Campanha: ${campaign.nome}` : "",
+    campaign?.produtoServico ? `Produto/serviço: ${campaign.produtoServico}` : "",
+    campaign?.publico ? `Público: ${campaign.publico}` : "",
+    campaign?.regiao ? `Região: ${campaign.regiao}` : "",
+    campaign?.oferta ? `Oferta: ${campaign.oferta}` : "",
+    campaign?.mensagemCentral ? `Mensagem central: ${campaign.mensagemCentral}` : "",
+  ].filter(Boolean).join("\n");
+
+  try {
+    const result = await callOpenAI(tenantId, "content_generator", [
+      {
+        role: "system",
+        content: "Você é roteirista de vídeos curtos de marketing. Escreva a locução em português do Brasil, em 2 a 4 frases curtas e naturais, adequada à duração informada. Comece com uma ideia que prenda em 2 segundos, cite o benefício e termine com a oferta/CTA. Não invente preços, prazos ou dados. Sem emoji, sem hashtag, sem rubricas de cena. Responda apenas com o texto da locução.",
+      },
+      { role: "user", content: context },
+    ], { model: "gpt-4o-mini", temperature: 0.85, maxTokens: 280 });
+    const script = result.content.trim().replace(/^["“]|["”]$/g, "").replace(/\s+/g, " ");
+    if (script.length < 20) {
+      res.status(502).json({ error: "A IA retornou um roteiro muito curto. Tente novamente." });
+      return;
+    }
+    res.json({ success: true, script });
+  } catch (error) {
+    req.log.error({ err: error, tenantId }, "content-studio: script falhou");
+    const message = error instanceof Error ? error.message : "Não foi possível gerar o roteiro.";
+    res.status(502).json({ error: /credits|quota|429/i.test(message) ? "A conta OpenAI está sem créditos ou com limite temporário." : message });
+  }
+});
+
+/** Trilha instrumental gerada no servidor (sem provedor externo). */
+router.post("/tenants/:tenantId/content-studio/video/instrumental", async (req, res) => {
+  if (!authCheck(req, res)) return;
+  const tenantId = routeTenantId(req);
+  const body = req.body as { durationSeconds?: unknown; mood?: unknown; title?: unknown };
+  const mood = String(body.mood ?? "calm") as TrackMood;
+  const durationSeconds = Math.min(60, Math.max(12, Number(body.durationSeconds ?? 24) || 24));
+  try {
+    const wav = renderInstrumentalTrack({ durationSeconds, mood });
+    const captured = await captureGeneratedMedia({
+      tenantId,
+      userId: req.user?.sub ?? null,
+      title: String(body.title ?? "Trilha instrumental").slice(0, 120) || "Trilha instrumental",
+      operation: "instrumental_track",
+      buffer: wav,
+      mimeType: "audio/wav",
+      type: "audio",
+      originalFilename: `trilha-${Date.now()}.wav`,
+      kind: "audio",
+      metadata: { audioKind: "music", role: "music", source: "instrumental_generator", mood, durationSeconds },
+    });
+    res.json({
+      success: true,
+      assetId: captured.assetId,
+      audioUrl: `/api/storage${captured.storageUrl}`,
+      storageUrl: captured.storageUrl,
+      durationSeconds,
+      mood,
+    });
+  } catch (error) {
+    req.log.error({ err: error, tenantId }, "content-studio: instrumental falhou");
+    res.status(502).json({ error: error instanceof Error ? error.message : "Não foi possível gerar a trilha instrumental." });
+  }
+});
 
 /**
  * Locução por IA com OpenAI TTS (não depende do worker de voz/ElevenLabs).
