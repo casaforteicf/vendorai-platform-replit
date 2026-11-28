@@ -460,8 +460,8 @@ export default function MediaPlanReviewWorkspace() {
     toast({ title: "Ajustes salvos", description: "Headline, apoio, CTA e cor foram aplicados à peça sem consumir créditos de IA." });
   };
 
-  const applyVideoBrand = async () => {
-    if (!execution?.calendarItem?.id || applyingVideoText) return;
+  const applyVideoBrand = async (): Promise<boolean> => {
+    if (!execution?.calendarItem?.id || applyingVideoText) return false;
     setApplyingVideoText(true);
     try {
       const response = await fetch(`/api/tenants/${execution.tenantId}/content-calendar/${execution.calendarItem.id}/apply-video-brand`, {
@@ -476,15 +476,24 @@ export default function MediaPlanReviewWorkspace() {
       setProductionState("ready");
       setProductionDetail("Headline, CTA e marca gravados no vídeo");
       toast({ title: "Texto aplicado no vídeo", description: "A headline, o CTA e a marca agora fazem parte do MP4." });
+      return true;
     } catch (error) {
       toast({
         title: "Não foi possível aplicar o texto no vídeo",
         description: error instanceof Error ? error.message : "Tente novamente.",
         variant: "destructive",
       });
+      return false;
     } finally {
       setApplyingVideoText(false);
     }
+  };
+
+  const applyTextAndFinalize = async () => {
+    const applied = await applyVideoBrand();
+    if (!applied) return;
+    const itemId = execution?.calendarItem?.id ?? "";
+    navigate(`/content-studio/video/edicao?from=review&calendarItemId=${encodeURIComponent(itemId)}`);
   };
 
   const buildPhotoVideo = async () => {
@@ -666,6 +675,12 @@ export default function MediaPlanReviewWorkspace() {
                 <Button variant="outline" className="h-11" onClick={() => void applyVideoBrand()} disabled={applyingVideoText}>
                   {applyingVideoText ? <Loader2 className="mr-1.5 h-4 w-4 animate-spin" /> : <Palette className="mr-1.5 h-4 w-4" />}
                   {applyingVideoText ? "Gravando texto…" : "Aplicar texto no vídeo"}
+                </Button>
+              )}
+              {mainMedia?.type === "video" && previewUrl && (
+                <Button className="h-11" onClick={() => void applyTextAndFinalize()} disabled={applyingVideoText}>
+                  {applyingVideoText ? <Loader2 className="mr-1.5 h-4 w-4 animate-spin" /> : <Sparkles className="mr-1.5 h-4 w-4" />}
+                  {applyingVideoText ? "Gravando texto…" : "Aplicar texto e finalizar"}
                 </Button>
               )}
               <Button variant="outline" className="h-11" onClick={openAdvanced}><Sparkles className="mr-1.5 h-4 w-4" />Nova versão</Button>
