@@ -1199,6 +1199,7 @@ export const abBriffingPrevisoesTable = pgTable(
     data: date("data", { mode: "string" }).notNull(),
     servico: text("servico").notNull(),
     ocupacao: integer("ocupacao").notNull(),
+    adultosEquivalentes: numeric("adultos_equivalentes", { precision: 12, scale: 3 }),
     evento: text("evento"),
     observacoes: text("observacoes"),
     createdBy: text("created_by"),
@@ -1216,6 +1217,7 @@ export const abBriffingPrevisoesTable = pgTable(
       "ab_briffing_previsoes_servico_check",
       sql`${table.servico} IN ('cafe_manha', 'lanche_manha', 'almoco', 'lanche_tarde', 'jantar', 'refeitorio', 'evento', 'outro')`,
     ),
+    check("ab_briffing_equivalentes_check", sql`${table.adultosEquivalentes} IS NULL OR (${table.adultosEquivalentes} >= 0 AND ${table.adultosEquivalentes} <= ${table.ocupacao})`),
     check("ab_briffing_previsoes_ocupacao_check", sql`${table.ocupacao} >= 0`),
   ],
 );
