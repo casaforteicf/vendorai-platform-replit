@@ -1,5 +1,5 @@
 import { and, desc, eq } from "drizzle-orm";
-import { db, generatedSitesTable } from "@workspace/db";
+import { businessProfilesTable, db, generatedSitesTable } from "@workspace/db";
 import {
   appendUtm,
   pieceCtaLabel,
@@ -30,6 +30,19 @@ function siteUrl(slug: string | null | undefined): string | null {
   return slug ? `https://${slug}.appvendorai.com` : null;
 }
 
+let tenantNameCache = new Map<string, string | null>();
+async function tenantName(tenantId: string): Promise<string | null> {
+  if (tenantNameCache.has(tenantId)) return tenantNameCache.get(tenantId) ?? null;
+  const [profile] = await db
+    .select({ nomeFantasia: businessProfilesTable.nomeFantasia, razaoSocial: businessProfilesTable.razaoSocial })
+    .from(businessProfilesTable)
+    .where(eq(businessProfilesTable.tenantId, tenantId))
+    .limit(1);
+  const name = profile?.nomeFantasia?.trim() || profile?.razaoSocial?.trim() || null;
+  tenantNameCache.set(tenantId, name);
+  return name;
+}
+
 /**
  * Resolve o destino do CTA de uma peça: WhatsApp (click-to-chat com UTM),
  * landing page publicada do tenant ou o site raiz. Nunca inventa URL.
@@ -44,9 +57,10 @@ export async function resolvePieceCta(
 ): Promise<PieceCta | null> {
   const campaign = input.campaign ?? null;
   const sites = await publishedSites(tenantId);
-  const matchedSite = campaign
-    ? sites.find((site) => siteMatchesCampaign(site, campaign.nome)) ?? null
-    : sites[0] ?? null;
+  const brandName = await tenantName(tenantId);
+  const candidates = [campaign?.nome, campaign?.produtoServico, brandName].filter((value): value is string => Boolean(value?.trim()));
+  const matchedSite = sites.find((site) => candidates.some((candidate) => siteMatchesCampaign(site, candidate)))
+    ?? (sites.length === 1 ? sites[0]! : null);
   const siteUrl = siteUrl(matchedSite?.slug);
   const destination = resolveAdDestination(
     campaign ?? ({ id: "plan", nome: "Plano", canais: [], objetivo: "", produtoServico: "", publico: "", oferta: "", mensagemCentral: "" } as MediaPlanCampaignShape),

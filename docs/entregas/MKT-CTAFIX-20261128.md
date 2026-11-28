@@ -11,7 +11,9 @@ negócio), e rótulo e URL podiam divergir.
 ## Correção
 - `publishedSites` lista apenas sites **publicados** do tenant.
 - `siteMatchesCampaign` (contrato puro + 3 testes) exige correspondência entre
-  **nome/slug do site** e **nome da campanha da peça**.
+  **nome/slug do site** e um dos identificadores da peça: **nome da campanha**,
+  **produto/serviço** ou **nome fantasia/razão social** do tenant.
+- Se o tenant tem **um único site publicado**, ele é usado (sem ambiguidade).
 - Sem correspondência → **CTA sem URL** (a revisão mostra “Destino não configurado”)
   em vez de apontar para o site errado.
 - Guardas de host:
