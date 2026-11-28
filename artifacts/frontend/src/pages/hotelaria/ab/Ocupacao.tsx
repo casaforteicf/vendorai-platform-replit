@@ -69,6 +69,7 @@ export default function Ocupacao() {
   const auth = useMemo<AbAuth>(() => ({ token: token ?? "", tenantId }), [token, tenantId]);
   const [inicio, setInicio] = useState(hojeISO());
   const [linhas, setLinhas] = useState<Linha[]>(() => gerarLinhas(hojeISO()));
+  const [equivalencias, setEquivalencias] = useState<Record<string, number | null>>({});
   const [ids, setIds] = useState<Record<string, string>>({});
   const [carregando, setCarregando] = useState(false);
   const [salvando, setSalvando] = useState<string | null>(null);
@@ -129,6 +130,7 @@ export default function Ocupacao() {
       const previsoes = await listarPrevisoesBriffing(auth, { de: inicio, ate: fim });
       const mapa = new Map<string, BriffingPrevisao>(previsoes.map((item) => [chave(item.data, item.servico), item]));
       const novosIds: Record<string, string> = {};
+      const novasEquivalencias: Record<string, number | null> = {};
       const novasLinhas = gerarLinhas(inicio).map((linha) => {
         const atualizada = { ...linha };
         for (const servico of SERVICOS_DIA) {
@@ -136,12 +138,14 @@ export default function Ocupacao() {
           if (previsao) {
             atualizada[servico.chave] = String(previsao.ocupacao);
             novosIds[chave(linha.data, servico.chave)] = previsao.id;
+            novasEquivalencias[chave(linha.data, servico.chave)] = previsao.adultosEquivalentes == null ? null : Number(previsao.adultosEquivalentes);
           }
         }
         return atualizada;
       });
       setLinhas(novasLinhas);
       setIds(novosIds);
+      setEquivalencias(novasEquivalencias);
       setEscopoPrevisao(tenantId + ":" + inicio);
     } catch (falha) {
       setErro(mensagemDoErro(falha));
@@ -172,19 +176,26 @@ export default function Ocupacao() {
 
   function aplicarSugestoes() {
     if (escopoDiario !== escopo || escopoPrevisao !== escopo || carregando || salvando !== null) return;
-    const mapa = new Map(sugestoes.map(item => [chave(item.data, item.servico), item.pessoas]));
+    const mapa = new Map(sugestoes.map(item => [chave(item.data, item.servico), item]));
+    const novas = { ...equivalencias };
+    for (const item of sugestoes) {
+      const k = chave(item.data, item.servico);
+      if (!ids[k] && linhas.find(l => l.data === item.data)?.[item.servico]?.trim() === "") novas[k] = item.equivalentes == null ? null : Math.min(item.pessoas, Number(item.equivalentes.toFixed(3)));
+    }
+    setEquivalencias(novas);
     setLinhas(prev => prev.map(linha => {
       const nova = { ...linha };
       for (const servico of SERVICOS_DIA) {
         const valor = mapa.get(chave(linha.data, servico.chave));
-        if (valor !== undefined && nova[servico.chave].trim() === "" && !ids[chave(linha.data, servico.chave)]) nova[servico.chave] = String(valor);
+        if (valor !== undefined && nova[servico.chave].trim() === "" && !ids[chave(linha.data, servico.chave)]) nova[servico.chave] = String(valor.pessoas);
       }
       return nova;
     }));
-    setAviso("Sugestões inseridas apenas em campos sem previsão anterior. Revise e salve para confirmar. A equivalência infantil é informativa e não altera a contagem de pessoas.");
+    setAviso("Sugestões inseridas apenas em campos sem previsão anterior. Revise e salve para confirmar. A equivalência infantil será salva separadamente para o planejamento de ingredientes.");
   }
 
   function atualizar(data: string, servico: Exclude<CardapioServico, "outro">, valor: string) {
+    setEquivalencias(prev => ({ ...prev, [chave(data, servico)]: null }));
     setLinhas((lista) => lista.map((linha) => linha.data === data ? { ...linha, [servico]: valor } : linha));
   }
 
@@ -205,7 +216,7 @@ export default function Ocupacao() {
         const chaveServico = chave(linha.data, servico.chave);
         const existente = proximosIds[chaveServico];
         if (valor !== null) {
-          const salva = await salvarPrevisaoBriffing(auth, { data: linha.data, servico: servico.chave, ocupacao: valor });
+          const salva = await salvarPrevisaoBriffing(auth, { data: linha.data, servico: servico.chave, ocupacao: valor, adultosEquivalentes: equivalencias[chaveServico] ?? null });
           proximosIds[chaveServico] = salva.id;
         } else if (existente) {
           await excluirPrevisaoBriffing(auth, existente);
@@ -241,7 +252,7 @@ export default function Ocupacao() {
           const chaveServico = chave(linha.data, servico.chave);
           const existente = proximosIds[chaveServico];
           if (valor !== null) {
-            const salva = await salvarPrevisaoBriffing(auth, { data: linha.data, servico: servico.chave, ocupacao: valor });
+            const salva = await salvarPrevisaoBriffing(auth, { data: linha.data, servico: servico.chave, ocupacao: valor, adultosEquivalentes: equivalencias[chaveServico] ?? null });
             proximosIds[chaveServico] = salva.id;
           } else if (existente) {
             await excluirPrevisaoBriffing(auth, existente);
@@ -314,7 +325,7 @@ export default function Ocupacao() {
           {SERVICOS_DIA.map(servico => <label key={servico.chave} className="text-sm">{servico.label} (%)<input type="number" min={0} max={100} step="any" value={adesao[servico.chave] ?? ""} onChange={event => { const valor = event.target.value; setAdesao(prev => ({ ...prev, [servico.chave]: valor })); }} className="mt-1 block w-full rounded border bg-background p-2" placeholder="Não informado" /></label>)}
           <label className="text-sm">Equivalência infantil (%)<input type="number" min={0} max={100} step="any" value={fatorInfantil} onChange={event => setFatorInfantil(event.target.value)} className="mt-1 block w-full rounded border bg-background p-2" placeholder="Opcional" /></label>
         </div>
-        <p className="text-xs text-muted-foreground">Equivalência infantil é exibida apenas como referência de produção; ainda não é utilizada pelo motor de ingredientes. Os percentuais valem somente para esta sessão.</p>
+        <p className="text-xs text-muted-foreground">Equivalência infantil é salva com a previsão e utilizada pelo planejamento de ingredientes. Alterar manualmente a contagem de pessoas limpa a equivalência anterior. Os percentuais valem somente para esta sessão.</p>
         {escopoDiario === escopo && escopoPrevisao === escopo && sugestoes.length > 0 && <div className="max-h-64 overflow-auto"><table className="w-full text-sm"><thead><tr><th className="text-left">Data</th><th className="text-left">Serviço</th><th>Pessoas</th><th>Adultos equivalentes</th><th>Situação</th></tr></thead><tbody>{sugestoes.map(item => <tr key={chave(item.data,item.servico)} className="border-t"><td>{formatarDataBR(item.data)}</td><td>{item.label}</td><td className="text-center">{item.pessoas}</td><td className="text-center">{item.equivalentes === null ? "—" : item.equivalentes.toFixed(1)}</td><td>{ids[chave(item.data,item.servico)] || linhas.find(l => l.data === item.data)?.[item.servico]?.trim() ? "Preservar previsão" : "Disponível"}</td></tr>)}</tbody></table></div>}
         <button type="button" disabled={escopoDiario !== escopo || escopoPrevisao !== escopo || carregando || salvando !== null || sugestoes.length === 0} onClick={aplicarSugestoes} className="rounded bg-primary px-3 py-2 text-sm text-primary-foreground disabled:opacity-50">Preencher previsões vazias para revisão</button>
       </section>
@@ -348,6 +359,7 @@ export default function Ocupacao() {
                         aria-label={`${servico.label} de ${formatarDataBR(linha.data)}`}
                         onChange={(event) => atualizar(linha.data, servico.chave, event.target.value)}
                       />
+                      {equivalencias[chave(linha.data, servico.chave)] != null && <p className="text-xs text-muted-foreground">{equivalencias[chave(linha.data, servico.chave)]} equivalentes</p>}
                     </td>
                   ))}
                   <td className="p-3 font-semibold">{SERVICOS_DIA.some(servico => linha[servico.chave].trim() !== "") ? total : "—"}</td>
