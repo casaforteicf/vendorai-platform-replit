@@ -5,6 +5,7 @@ import HotelSectorNav from "./HotelSectorNav";
 import {
   GRUPOS,
   JANELAS,
+  avisosEscala,
   contar,
   cobertura,
   custoExtras,
@@ -102,7 +103,7 @@ export default function HotelEscalas() {
     const novoInicio = `${valor}-01`;
     if (novoInicio === estado.start) return;
     const rotulo = rotuloPeriodo(novoInicio);
-    if (!window.confirm(`Mudar o período para ${rotulo}? A ocupação e as metas serão zeradas; equipe, horários, folgas, tarifas e pares são mantidos. Salve para gravar como nova versão.`)) return;
+    if (!window.confirm(`Mudar o período para ${rotulo}? A ocupação e as metas serão zeradas; equipe, horários, tarifas e pares são mantidos, e as folgas serão geradas para o novo mês. Salve para gravar como nova versão.`)) return;
     setEstado((atual) => {
       const novo = trocarPeriodo(atual, novoInicio);
       gerarEscala(novo);
@@ -110,7 +111,7 @@ export default function HotelEscalas() {
     });
     setSemana(semanaDoMes(novoInicio));
     setDiaCobertura(0);
-    setMensagem(`Período alterado para ${rotulo}. Revise folgas e metas e salve para gravar.`);
+    setMensagem(`Período alterado para ${rotulo}. Folgas geradas; revise e salve.`);
     setErro(null);
   }
 
@@ -207,6 +208,11 @@ export default function HotelEscalas() {
     }
   }
 
+  function imprimir(html: string) {
+    if (alertas.length > 0 && !window.confirm(`A escala tem ${alertas.length} alerta(s): ${alertas.slice(0, 3).join(" · ")}${alertas.length > 3 ? " · …" : ""}. Imprimir mesmo assim?`)) return;
+    imprimirHtml(html);
+  }
+
   async function importarPlanilha(arquivo: File) {
     setErro(null);
     setMensagem("Lendo planilha...");
@@ -241,6 +247,8 @@ export default function HotelEscalas() {
   const contagemMes = contagem.slice(0, totalDiasMes);
   const estadoMes = { ...estado, days: estado.days.slice(0, totalDiasMes), staff: estado.staff.map((s) => ({ ...s, schedule: s.schedule.slice(0, totalDiasMes) })) };
   const pendencias = problemasEscala(estadoMes);
+  const avisos = avisosEscala(estadoMes);
+  const alertas = [...pendencias, ...avisos];
   const totalExtras = contagemMes.reduce((a, b) => a + b.totalExtras, 0);
   const custo = custoExtras(estadoMes);
   const diaCoberturaEfetivo = Math.min(diaCobertura, totalDiasMes - 1);
@@ -338,8 +346,8 @@ export default function HotelEscalas() {
                   ))}
                 </select>
               </label>
-              <button type="button" className="rounded-md border border-[#e9b900] px-3 py-1.5 text-sm text-[#ffd12a] hover:bg-[#211d10]" onClick={() => imprimirHtml(htmlEscala(estado, filtroSetor))}>Imprimir escala</button>
-              <button type="button" className="rounded-md border border-[#e9b900] px-3 py-1.5 text-sm text-[#ffd12a] hover:bg-[#211d10]" onClick={() => imprimirHtml(htmlFolgas(estado, filtroSetor))}>Imprimir folgas</button>
+              <button type="button" className="rounded-md border border-[#e9b900] px-3 py-1.5 text-sm text-[#ffd12a] hover:bg-[#211d10]" onClick={() => imprimir(htmlEscala(estado, filtroSetor, alertas))}>Imprimir escala</button>
+              <button type="button" className="rounded-md border border-[#e9b900] px-3 py-1.5 text-sm text-[#ffd12a] hover:bg-[#211d10]" onClick={() => imprimir(htmlFolgas(estado, filtroSetor, alertas))}>Imprimir folgas</button>
               <span className="text-xs text-[#b9ae91]">O filtro vale para a lista; o resumo abaixo é geral.</span>
             </div>
             <div className="mt-3 max-h-[70vh] overflow-auto rounded-lg border border-[#d8c88d]/40">
@@ -484,6 +492,14 @@ export default function HotelEscalas() {
                 <p className="font-semibold">Pendências que impedem o salvamento</p>
                 <ul className="mt-1 list-disc space-y-0.5 pl-5">
                   {pendencias.map((item, i) => <li key={i}>{item}</li>)}
+                </ul>
+              </div>
+            )}
+            {avisos.length > 0 && (
+              <div className="mt-3 rounded-lg border border-amber-500/40 bg-amber-950/20 p-3 text-sm text-amber-200">
+                <p className="font-semibold">Avisos</p>
+                <ul className="mt-1 list-disc space-y-0.5 pl-5">
+                  {avisos.map((item, i) => <li key={i}>{item}</li>)}
                 </ul>
               </div>
             )}

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { contar, diasNoMes, estadoInicial, fmtHoras, gerarEscala, gerarMetas, minutosTrabalho, normalizarEstado, problemasEscala, rotuloDia, trocarPeriodo, validar } from "./escala-ab";
+import { avisosEscala, contar, diasNoMes, estadoInicial, fmtHoras, gerarEscala, gerarMetas, minutosTrabalho, normalizarEstado, problemasEscala, rotuloDia, trocarPeriodo, validar } from "./escala-ab";
 
 describe("AJEscala — cálculo", () => {
   it("cria 35 dias e datas sequenciais", () => {
@@ -94,6 +94,12 @@ describe("AJEscala — cálculo", () => {
     expect(problemasEscala(base).some((p) => p.includes("últimos 3 dias"))).toBe(true);
     const semCobertura = { ...base, staff: base.staff.map((p) => ({ ...p, schedule: Array(35).fill("F") })) };
     expect(problemasEscala(semCobertura).some((p) => p.includes("todos os colaboradores de folga"))).toBe(true);
+  });
+
+  it("avisa setores sem colaboradores", () => {
+    const base = estadoInicial("2026-12-01");
+    base.staff = [{ name: "A", role: "Auxiliar", sector: "Salão", shift: "M", regime: "5x2 integral", start: "08:00", breakStart: "", breakEnd: "", end: "17:24", sunday: 1, schedule: Array(35).fill("T") }];
+    expect(avisosEscala(base)).toEqual(["Cozinha: sem colaboradores", "Confeitaria: sem colaboradores", "Quiosque: sem colaboradores"]);
   });
 
   it("troca o período mantendo equipe/horários e zerando ocupação", () => {
