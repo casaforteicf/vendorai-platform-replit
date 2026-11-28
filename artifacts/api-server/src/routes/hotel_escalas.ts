@@ -3,6 +3,7 @@ import { and, desc, eq, sql } from "drizzle-orm";
 import { z } from "zod/v4";
 import { hotelEscalaConfigTable, hotelEscalaVersoesTable } from "@workspace/db";
 import { camposInvalidos, withTenantTx } from "../lib/ab/escopo.js";
+import { problemasEscala } from "../lib/escala-regras.js";
 
 const router: IRouter = Router();
 
@@ -57,6 +58,13 @@ router.put("/tenants/:tenantId/hotelaria/escalas", async (req, res) => {
   if (!allowed(req, tenantId, true)) return res.status(403).json({ error: "Forbidden" });
   const parsed = bodySchema.safeParse(req.body);
   if (!parsed.success) return res.status(422).json({ error: "Escala inválida", fields: camposInvalidos(parsed.error) });
+  const pendencias = problemasEscala(parsed.data.state);
+  if (pendencias.length > 0) {
+    return res.status(422).json({
+      error: `Escala não cumpre as regras: ${pendencias.slice(0, 4).join(" · ")}${pendencias.length > 4 ? ` · +${pendencias.length - 4}` : ""}`,
+      pendencias,
+    });
+  }
   if (serializar(parsed.data.state).length > 2_000_000) return res.status(413).json({ error: "Escala muito grande" });
 
   try {
