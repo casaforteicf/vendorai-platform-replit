@@ -79,6 +79,7 @@ describe("AJEscala — cálculo", () => {
         expect(folgas).toBeGreaterThanOrEqual(2);
       }
       expect(domingos.some((d) => pessoa.schedule[d] !== "T")).toBe(true);
+      expect(pessoa.schedule.slice(28, 31).filter((v) => v === "F").length).toBeGreaterThanOrEqual(1);
     }
     for (let d = 0; d < 31; d += 1) expect(base.staff.some((p) => p.schedule[d] === "T")).toBe(true);
     const mes = { ...base, days: base.days.slice(0, 31), staff: base.staff.map((p) => ({ ...p, schedule: p.schedule.slice(0, 31) })) };
@@ -90,6 +91,7 @@ describe("AJEscala — cálculo", () => {
     base.staff = [{ name: "A", role: "Auxiliar", sector: "Salão", shift: "M", regime: "5x2 integral", start: "08:00", breakStart: "", breakEnd: "", end: "17:24", sunday: 1, schedule: Array(35).fill("T") }];
     expect(problemasEscala(base).some((p) => p.includes("semana 1 com 0 folga"))).toBe(true);
     expect(problemasEscala(base).some((p) => p.includes("sem domingo de folga"))).toBe(true);
+    expect(problemasEscala(base).some((p) => p.includes("últimos 3 dias"))).toBe(true);
     const semCobertura = { ...base, staff: base.staff.map((p) => ({ ...p, schedule: Array(35).fill("F") })) };
     expect(problemasEscala(semCobertura).some((p) => p.includes("todos os colaboradores de folga"))).toBe(true);
   });
