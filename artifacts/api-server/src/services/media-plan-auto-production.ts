@@ -23,6 +23,7 @@ import {
 import { logger } from "../lib/logger.js";
 import { createVendorAiMediaGenerationJob } from "./vendorai-media-engine.js";
 import { generateMarketingCopy } from "./marketingCopyGenerator.js";
+import { applyBrandToGeneration } from "./marketingBrandApplication.js";
 import { mediaProviderAvailable } from "./media-provider-router.js";
 import { startVendorAiPhotoVideo } from "./vendorai-photo-video.js";
 import {
@@ -585,6 +586,9 @@ export async function produceUpcomingMediaPlanOrganicContent(now = new Date()) {
         theme,
         tipo: row.tipo,
       });
+      if (!VIDEO_AUTO_TYPES.has(row.tipo)) {
+        await applyBrandToGeneration({ tenantId: row.tenantId, generationId: generation.id }).catch(() => undefined);
+      }
       await db.update(contentCalendarItemsTable).set({
         // Vídeo só vira "gerado" quando o arquivo final existir. Até lá o item
         // fica em "processando" e a publicação não o considera.

@@ -43,6 +43,7 @@ import { applyBrandFrame, generateHighlightCover } from "../services/brandFrame.
 import { renderMarketingCreative } from "../services/marketingCreativeFrame.js";
 import { captureGeneratedMedia } from "../services/media-library.js";
 import { generateMarketingCopy } from "../services/marketingCopyGenerator.js";
+import { applyBrandToGeneration } from "../services/marketingBrandApplication.js";
 import { ObjectStorageService } from "../lib/objectStorage.js";
 import {
   normalizeInstagramCoverSource,
@@ -534,6 +535,19 @@ router.post("/tenants/:tenantId/content/generate", async (req, res) => {
       } catch (copyError) {
         req.log.warn({ err: copyError, tenantId, contentId: saved.id }, "content: copy automática falhou; peça segue sem design");
       }
+    }
+  }
+
+  // Aplica a marca nas imagens automaticamente (sem clique, sem IA).
+  if (saved && plannerContext) {
+    try {
+      await applyBrandToGeneration({ tenantId, generationId: saved.id, userId: req.user?.id ?? null });
+      const [refreshed] = await db.select().from(contentGenerationsTable)
+        .where(and(eq(contentGenerationsTable.id, saved.id), eq(contentGenerationsTable.tenantId, tenantId)))
+        .limit(1);
+      if (refreshed) saved = refreshed;
+    } catch (brandError) {
+      req.log.warn({ err: brandError, tenantId, contentId: saved.id }, "content: aplicação automática de marca falhou");
     }
   }
 
