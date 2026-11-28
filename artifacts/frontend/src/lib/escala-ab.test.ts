@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { avisosEscala, contar, diasNoMes, estadoInicial, fmtHoras, gerarEscala, gerarMetas, minutosTrabalho, normalizarEstado, problemasEscala, rotuloDia, trocarPeriodo, validar } from "./escala-ab";
+import { avisosEscala, contar, diasNoMes, estadoInicial, fmtHoras, gerarEscala, gerarMetas, minutosTrabalho, normalizarEstado, problemasEscala, rotuloDia, tipoTarifa, trocarPeriodo, validar, valorTarifa } from "./escala-ab";
 
 describe("AJEscala — cálculo", () => {
   it("cria 35 dias e datas sequenciais", () => {
@@ -94,6 +94,14 @@ describe("AJEscala — cálculo", () => {
     expect(problemasEscala(base).some((p) => p.includes("últimos 3 dias"))).toBe(true);
     const semCobertura = { ...base, staff: base.staff.map((p) => ({ ...p, schedule: Array(35).fill("F") })) };
     expect(problemasEscala(semCobertura).some((p) => p.includes("todos os colaboradores de folga"))).toBe(true);
+  });
+
+  it("feriado usa a tarifa de feriado", () => {
+    const estado = estadoInicial("2026-12-01");
+    estado.rates.holiday = 200;
+    estado.holidays["2026-12-25"] = true;
+    expect(tipoTarifa(estado, 24)).toBe("holiday");
+    expect(valorTarifa(estado, 24)).toBe(200);
   });
 
   it("avisa setores sem colaboradores", () => {

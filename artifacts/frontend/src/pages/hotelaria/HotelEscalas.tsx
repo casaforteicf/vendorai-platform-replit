@@ -6,6 +6,7 @@ import {
   GRUPOS,
   JANELAS,
   avisosEscala,
+  chaveData,
   contar,
   cobertura,
   custoExtras,
@@ -30,7 +31,7 @@ import {
 import { lerPlanilhaEscala } from "@/lib/escala-xlsx";
 import { htmlEscala, htmlFolgas, imprimirHtml } from "@/lib/escala-print";
 
-const ABAS = ["Escala", "Ocupação e metas", "Colaboradores", "Extras", "Cobertura", "Validação"] as const;
+const ABAS = ["Escala", "Ocupação e metas", "Colaboradores", "Extras", "Cobertura", "Parâmetros", "Validação"] as const;
 type Aba = (typeof ABAS)[number];
 const ouro = "border-[#e9b900] bg-[#edbd16] text-[#171717]";
 const card = "rounded-xl border border-[#d8c88d]/50 bg-[#111] p-4";
@@ -247,6 +248,7 @@ export default function HotelEscalas() {
   const contagemMes = contagem.slice(0, totalDiasMes);
   const estadoMes = { ...estado, days: estado.days.slice(0, totalDiasMes), staff: estado.staff.map((s) => ({ ...s, schedule: s.schedule.slice(0, totalDiasMes) })) };
   const pendencias = problemasEscala(estadoMes);
+  const feriadosMes = estado.days.slice(0, totalDiasMes).filter((_, d) => estado.holidays[chaveData(estado, d)]).length;
   const avisos = avisosEscala(estadoMes);
   const alertas = [...pendencias, ...avisos];
   const totalExtras = contagemMes.reduce((a, b) => a + b.totalExtras, 0);
@@ -462,17 +464,10 @@ export default function HotelEscalas() {
         )}
 
         {aba === "Extras" && (
-          <section className="grid gap-4 lg:grid-cols-2">
-            <div className={card}>
-              <h2 className="text-lg font-semibold text-[#ffd12a]">Reforços e tarifas</h2>
-              <div className="mt-3 grid gap-2 sm:grid-cols-3">{(['weekday', 'weekend', 'holiday'] as const).map((key) => <label key={key} className="text-xs">{key === "weekday" ? "Dia útil" : key === "weekend" ? "Fim de semana" : "Feriado"} (R$)<input type="number" className="mt-1 w-full rounded border border-[#d8c88d]/50 bg-[#181818] p-2" value={estado.rates[key]} onChange={(e) => atualizar((c) => { c.rates[key] = Number(e.target.value) || 0; })} /></label>)}</div>
-              <div className="mt-3 overflow-auto"><table className="w-full text-xs"><thead><tr className="bg-[#2a2104]"><th className="border p-2">Data</th><th className="border p-2">Setor</th><th className="border p-2">Meta</th><th className="border p-2">Fixos</th><th className="border p-2">Extras</th><th className="border p-2">Janela</th></tr></thead><tbody>{contagem.slice(0, totalDiasMes).map((c, d) => c.extras.map((n, g) => n > 0 ? <tr key={`${d}-${g}`}><td className="border p-2">{rotuloDia(estado, d)}</td><td className="border p-2">{GRUPOS[g]}</td><td className="border p-2">{estado.days[d]!.targets[g]}</td><td className="border p-2">{c.ativos[g]}</td><td className="border p-2 font-semibold text-[#ffd12a]">{n}</td><td className="border p-2">{JANELAS[g]}</td></tr> : null))}</tbody></table></div>
-            </div>
-            <div className={card}>
-              <h2 className="text-lg font-semibold text-[#ffd12a]">Banco de extras</h2>
-              <button type="button" className={`mt-2 rounded border px-3 py-2 text-sm ${ouro}`} onClick={() => atualizar((c) => c.extraPeople.push({ name: "", phone: "", role: "", group: 2, days: [0, 1, 2, 3, 4, 5, 6], notes: "" }))}>Adicionar contato</button>
-              <div className="mt-3 space-y-2">{estado.extraPeople.map((e, i) => <div key={i} className="grid gap-2 rounded border border-[#d8c88d]/40 p-2 text-xs sm:grid-cols-2"><input placeholder="Nome" className="rounded border border-[#d8c88d]/50 bg-[#181818] p-2" value={e.name} onChange={(ev) => atualizar((c) => { c.extraPeople[i]!.name = ev.target.value; })} /><input placeholder="Telefone" className="rounded border border-[#d8c88d]/50 bg-[#181818] p-2" value={e.phone} onChange={(ev) => atualizar((c) => { c.extraPeople[i]!.phone = ev.target.value; })} /><input placeholder="Função" className="rounded border border-[#d8c88d]/50 bg-[#181818] p-2" value={e.role} onChange={(ev) => atualizar((c) => { c.extraPeople[i]!.role = ev.target.value; })} /><select className="rounded border border-[#d8c88d]/50 bg-[#181818] p-2" value={e.group} onChange={(ev) => atualizar((c) => { c.extraPeople[i]!.group = Number(ev.target.value); })}>{GRUPOS.map((g, j) => <option key={g} value={j}>{g}</option>)}</select><button type="button" className="text-left text-red-300" onClick={() => atualizar((c) => c.extraPeople.splice(i, 1))}>Excluir</button></div>)}</div>
-            </div>
+          <section className={card}>
+            <h2 className="text-lg font-semibold text-[#ffd12a]">Reforços por dia</h2>
+            <p className="text-xs text-[#b9ae91]">Lacunas de cobertura do mês. Tarifas, feriados e banco de extras ficam em Parâmetros.</p>
+            <div className="mt-3 overflow-auto"><table className="w-full text-xs"><thead><tr className="bg-[#2a2104]"><th className="border p-2">Data</th><th className="border p-2">Setor</th><th className="border p-2">Meta</th><th className="border p-2">Fixos</th><th className="border p-2">Extras</th><th className="border p-2">Janela</th></tr></thead><tbody>{contagem.slice(0, totalDiasMes).map((c, d) => c.extras.map((n, g) => n > 0 ? <tr key={`${d}-${g}`}><td className="border p-2">{rotuloDia(estado, d)}</td><td className="border p-2">{GRUPOS[g]}</td><td className="border p-2">{estado.days[d]!.targets[g]}</td><td className="border p-2">{c.ativos[g]}</td><td className="border p-2 font-semibold text-[#ffd12a]">{n}</td><td className="border p-2">{JANELAS[g]}</td></tr> : null))}</tbody></table></div>
           </section>
         )}
 
@@ -484,9 +479,61 @@ export default function HotelEscalas() {
           </section>
         )}
 
+        {aba === "Parâmetros" && (
+          <section className="grid gap-4 lg:grid-cols-2">
+            <div className={card}>
+              <h2 className="text-lg font-semibold text-[#ffd12a]">Tarifas e custo</h2>
+              <p className="text-xs text-[#b9ae91]">Valores em R$ por extra/dia. Feriados usam a tarifa de feriado.</p>
+              <div className="mt-3 grid gap-2 sm:grid-cols-2">
+                {(["weekday", "weekend", "holiday"] as const).map((key) => (
+                  <label key={key} className="text-sm">
+                    {key === "weekday" ? "Dia útil" : key === "weekend" ? "Fim de semana" : "Feriado"}
+                    <input type="number" min={0} className="mt-1 w-full rounded border border-[#d8c88d]/50 bg-[#181818] p-2" value={estado.rates[key]} onChange={(e) => atualizar((c) => { c.rates[key] = Number(e.target.value) || 0; })} />
+                  </label>
+                ))}
+                <label className="text-sm">
+                  Custo base
+                  <input type="number" min={0} className="mt-1 w-full rounded border border-[#d8c88d]/50 bg-[#181818] p-2" value={estado.cost} onChange={(e) => atualizar((c) => { c.cost = Number(e.target.value) || 0; })} />
+                </label>
+              </div>
+              <button type="button" className={`mt-3 rounded border px-3 py-2 text-sm ${ouro}`} onClick={() => atualizar((c) => { c.rates.weekday = c.cost; c.rates.weekend = c.cost; c.rates.holiday = c.cost; })}>Aplicar custo base às 3 tarifas</button>
+            </div>
+
+            <div className={card}>
+              <h2 className="text-lg font-semibold text-[#ffd12a]">Feriados do mês</h2>
+              <p className="text-xs text-[#b9ae91]">Marque os feriados; o dia passa a usar a tarifa de feriado.</p>
+              <div className="mt-3 grid grid-cols-7 gap-1">
+                {estado.days.slice(0, totalDiasMes).map((_, d) => {
+                  const chave = chaveData(estado, d);
+                  const ativo = Boolean(estado.holidays[chave]);
+                  return (
+                    <button key={chave} type="button" onClick={() => atualizar((c) => { if (c.holidays[chave]) delete c.holidays[chave]; else c.holidays[chave] = true; })} className={`rounded-md border p-1.5 text-xs ${ativo ? ouro : "border-[#d8c88d]/50 text-[#f7f1df] hover:bg-[#211d10]"}`}>
+                      <div className="font-semibold">{rotuloDia(estado, d)}</div>
+                      <div className="text-[9px] uppercase opacity-80">{diaSemana(estado, d)}</div>
+                    </button>
+                  );
+                })}
+              </div>
+              <p className="mt-2 text-xs text-[#b9ae91]">{feriadosMes} feriado(s) marcado(s) no mês.</p>
+            </div>
+
+            <div className={card}>
+              <h2 className="text-lg font-semibold text-[#ffd12a]">Pares críticos</h2>
+              <p className="text-xs text-[#b9ae91]">Um par por linha, nomes separados por vírgula. A Validação avisa quando estiverem juntos no mesmo dia.</p>
+              <textarea className="mt-2 h-28 w-full rounded border border-[#d8c88d]/50 bg-[#181818] p-2 text-sm" value={estado.criticalPairs.map((p) => p.join(", ")).join("\n")} onChange={(e) => atualizar((c) => { c.criticalPairs = e.target.value.split(/\n/).map((linha) => linha.split(",").map((v) => v.trim()).filter(Boolean)).filter((p) => p.length > 0); })} />
+            </div>
+
+            <div className={card}>
+              <h2 className="text-lg font-semibold text-[#ffd12a]">Banco de extras</h2>
+              <button type="button" className={`mt-2 rounded border px-3 py-2 text-sm ${ouro}`} onClick={() => atualizar((c) => c.extraPeople.push({ name: "", phone: "", role: "", group: 2, days: [0, 1, 2, 3, 4, 5, 6], notes: "" }))}>Adicionar contato</button>
+              <div className="mt-3 space-y-2">{estado.extraPeople.map((e, i) => <div key={i} className="grid gap-2 rounded border border-[#d8c88d]/40 p-2 text-xs sm:grid-cols-2"><input placeholder="Nome" className="rounded border border-[#d8c88d]/50 bg-[#181818] p-2" value={e.name} onChange={(ev) => atualizar((c) => { c.extraPeople[i]!.name = ev.target.value; })} /><input placeholder="Telefone" className="rounded border border-[#d8c88d]/50 bg-[#181818] p-2" value={e.phone} onChange={(ev) => atualizar((c) => { c.extraPeople[i]!.phone = ev.target.value; })} /><input placeholder="Função" className="rounded border border-[#d8c88d]/50 bg-[#181818] p-2" value={e.role} onChange={(ev) => atualizar((c) => { c.extraPeople[i]!.role = ev.target.value; })} /><select className="rounded border border-[#d8c88d]/50 bg-[#181818] p-2" value={e.group} onChange={(ev) => atualizar((c) => { c.extraPeople[i]!.group = Number(ev.target.value); })}>{GRUPOS.map((g, j) => <option key={g} value={j}>{g}</option>)}</select><button type="button" className="text-left text-red-300" onClick={() => atualizar((c) => c.extraPeople.splice(i, 1))}>Excluir</button></div>)}</div>
+            </div>
+          </section>
+        )}
+
         {aba === "Validação" && (
           <section className={card}>
-            <h2 className="text-lg font-semibold text-[#ffd12a]">Validação e funções críticas</h2>
+            <h2 className="text-lg font-semibold text-[#ffd12a]">Validação</h2>
             {pendencias.length > 0 && (
               <div className="mt-3 rounded-lg border border-red-500/40 bg-red-950/30 p-3 text-sm text-red-200">
                 <p className="font-semibold">Pendências que impedem o salvamento</p>
@@ -503,9 +550,7 @@ export default function HotelEscalas() {
                 </ul>
               </div>
             )}
-            <label className="mt-2 block text-xs text-[#b9ae91]">Pares críticos (um por linha, nomes separados por vírgula)
-              <textarea className="mt-1 h-24 w-full rounded border border-[#d8c88d]/50 bg-[#181818] p-2 text-sm" value={estado.criticalPairs.map((p) => p.join(", ")).join("\n")} onChange={(e) => atualizar((c) => { c.criticalPairs = e.target.value.split(/\n/).map((linha) => linha.split(",").map((v) => v.trim()).filter(Boolean)).filter((p) => p.length > 0); })} />
-            </label>
+            <p className="mt-2 text-xs text-[#b9ae91]">Pares críticos são configurados na aba Parâmetros.</p>
             <div className="mt-3 overflow-auto"><table className="w-full text-xs"><thead><tr className="bg-[#2a2104]"><th className="border p-2">Colaborador / regra</th><th className="border p-2">Alertas</th></tr></thead><tbody>{validar(estadoMes).map((row, i) => <tr key={i}><td className="border p-2">{row.nome}</td><td className={`border p-2 ${row.alertas === "OK" ? "text-emerald-300" : "text-amber-200"}`}>{row.alertas}</td></tr>)}</tbody></table></div>
             {historico.length > 0 && <div className="mt-4"><h3 className="font-semibold text-[#ffd12a]">Histórico</h3><div className="mt-2 space-y-1 text-xs">{historico.map((v) => <div key={v.id} className="flex justify-between border-b border-[#d8c88d]/20 py-1"><span>v{v.version}{v.inicio ? ` · ${rotuloPeriodo(v.inicio)}` : ""} · {new Date(v.createdAt).toLocaleString("pt-BR")}</span><button type="button" className="text-[#ffd12a]" onClick={() => void restaurar(v.id)}>Restaurar</button></div>)}</div></div>}
           </section>
