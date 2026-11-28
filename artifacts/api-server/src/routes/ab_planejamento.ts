@@ -153,20 +153,12 @@ router.get("/tenants/:tenantId/ab/planejamento/necessidades", async (req, res) =
         for (const item of itensMenu) {
           const ficha = porFicha.get(item.fichaId);
           if (!ficha) continue;
-          const categoria = item.categoria as "proteina" | "acompanhamento" | "outro";
-          const grupo = itensMenu.filter((outro) => outro.categoria === categoria);
-          const percentual = item.percentualRateio
-            ? Number(item.percentualRateio)
-            : grupo.length > 0 ? 100 / grupo.length : 0;
+          // A quantidade por porção da ficha já representa o insumo necessário.
+          // Não inferir peso pronto pelo maior ingrediente (mistura g e ml).
+          // Até existir rendimento pronto validado, usar a porção explícita do cardápio.
           const listaFicha = insumosPorFicha.get(ficha.id) ?? [];
-          const referencia = Math.max(0, ...listaFicha
-            .filter((insumo) => insumo.unidadeBase !== "un")
-            .map((insumo) => Number(insumo.quantidadePorPorcao)));
-          let fator = Number(item.porcoesPorPax) || 1;
-          if (categoria !== "outro" && referencia > 0) {
-            const alvo = (categoria === "proteina" ? proteina : acompanhamento) * (percentual / 100);
-            fator = alvo / referencia;
-          }
+          const fator = Number(item.porcoesPorPax);
+          if (!Number.isFinite(fator) || fator <= 0) continue;
           for (const insumo of listaFicha) {
             const quantidade = Number(insumo.quantidadePorPorcao) * fator * previsao.ocupacao * (Number(insumo.fatorCorrecao) || 1);
             const chave = `${insumo.insumoId ?? insumo.insumoNome}|${insumo.unidadeBase}`;
@@ -191,7 +183,7 @@ router.get("/tenants/:tenantId/ab/planejamento/necessidades", async (req, res) =
         comprar: Number(Math.max(0, item.necessario - item.disponivel).toFixed(3)),
       })).sort((a, b) => a.insumoNome.localeCompare(b.insumoNome));
 
-      return { dias, necessidades, proteinaPorAdulto: proteina, acompanhamentoPorAdulto: acompanhamento };
+      return { dias, necessidades, proteinaPorAdulto: proteina, acompanhamentoPorAdulto: acompanhamento, metodoCalculo: "porcoes_por_pax", avisos: ["Gramaturas de categoria não aplicadas: rendimento final das fichas precisa ser validado."] };
     });
     return res.json(resultado);
   } catch (erro) {
