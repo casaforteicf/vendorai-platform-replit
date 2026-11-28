@@ -686,6 +686,7 @@ export type BriffingPrevisao = {
   data: string;
   servico: CardapioServico;
   ocupacao: number;
+  adultosEquivalentes?: string | null;
   evento: string | null;
   observacoes: string | null;
   updatedAt: string;
@@ -707,7 +708,7 @@ export async function listarPrevisoesBriffing(
 
 export async function salvarPrevisaoBriffing(
   auth: AbAuth,
-  entrada: { data: string; servico: CardapioServico; ocupacao: number; evento?: string | null; observacoes?: string | null },
+  entrada: { data: string; servico: CardapioServico; ocupacao: number; adultosEquivalentes?: number | null; evento?: string | null; observacoes?: string | null },
 ): Promise<BriffingPrevisao> {
   return requisitar<BriffingPrevisao>(auth, urlAb(auth, "/briffing/previsoes"), {
     method: "PUT",
@@ -972,7 +973,7 @@ export type NecessidadePlanejamento = {
 };
 
 export type RespostaPlanejamento = {
-  dias: Array<{ data: string; servico: CardapioServico; ocupacao: number; menu: string }>;
+  dias: Array<{ data: string; servico: CardapioServico; ocupacao: number; adultosEquivalentes?: number; menu: string }>;
   necessidades: NecessidadePlanejamento[];
   proteinaPorAdulto: number;
   acompanhamentoPorAdulto: number;
