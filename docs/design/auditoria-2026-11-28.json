@@ -1,0 +1,340 @@
+{
+  "meta": {
+    "script": "design-audit",
+    "version": "1.0.0",
+    "date": "2026-11-28T14:03:44.047Z",
+    "commit": "c6f0c6637",
+    "scope": "artifacts/frontend/src",
+    "files": 1641
+  },
+  "summary": {
+    "total": 9771,
+    "totals": {
+      "literalColor": 4302,
+      "important": 1729,
+      "inlineStyle": 3738,
+      "themeOverride": 2
+    },
+    "byDirectory": {
+      "artifacts/frontend/src/modules/arqdor/workspace/modules": 2256,
+      "artifacts/frontend/src/pages/arch": 1744,
+      "artifacts/frontend/src": 1264,
+      "artifacts/frontend/src/modules/arqdor/workspace/project-experience": 668,
+      "artifacts/frontend/src/pages/arch/render-studio": 551,
+      "artifacts/frontend/src/pages": 548,
+      "artifacts/frontend/src/modules/arqdor/arqhub/views": 516,
+      "artifacts/frontend/src/modules/arqdor/engines/aie/dashboard": 266,
+      "artifacts/frontend/src/modules/arqdor/copilot/ui": 218,
+      "artifacts/frontend/src/pages/ecosystem-hub": 204,
+      "artifacts/frontend/src/components/video": 198,
+      "artifacts/frontend/src/modules/arqdor/workspace": 159,
+      "artifacts/frontend/src/modules/vendor-brain": 150,
+      "artifacts/frontend/src/modules/vkg": 124,
+      "artifacts/frontend/src/modules/arqdor/theme": 123,
+      "artifacts/frontend/src/components": 112,
+      "artifacts/frontend/src/pages/video": 68,
+      "artifacts/frontend/src/modules/arqdor/shared": 67,
+      "artifacts/frontend/src/modules/arqdor/workspace/construction-hub": 48,
+      "artifacts/frontend/src/pages/app-runtime": 48,
+      "artifacts/frontend/src/modules/arqdor/arqhub": 44,
+      "artifacts/frontend/src/modules/arqdor/client": 41,
+      "artifacts/frontend/src/components/marketing": 38,
+      "artifacts/frontend/src/components/ui": 38,
+      "artifacts/frontend/src/components/media": 37,
+      "artifacts/frontend/src/modules/arqdor/engines/aie": 28,
+      "artifacts/frontend/src/modules/arqdor/workspace/theme-system": 18,
+      "artifacts/frontend/src/modules/arqdor/workspace/design-studio": 16,
+      "artifacts/frontend/src/lib": 13,
+      "artifacts/frontend/src/modules/arqdor/workspace/real-specification-catalog": 13,
+      "artifacts/frontend/src/modules/arqdor/workspace/procurement-studio": 10,
+      "artifacts/frontend/src/modules/arqdor/providers": 8,
+      "artifacts/frontend/src/modules/arqdor/workspace/smart-render-engine": 8,
+      "artifacts/frontend/src/pages/arch/arqdor/domain": 8,
+      "artifacts/frontend/src/components/dashboard": 7,
+      "artifacts/frontend/src/components/app-builder": 6,
+      "artifacts/frontend/src/components/measure": 6,
+      "artifacts/frontend/src/components/business-plan": 5,
+      "artifacts/frontend/src/modules/arqdor/engines/prompt-playwright": 4,
+      "artifacts/frontend/src/modules/arqdor/workspace/operations-center/executive-command": 4,
+      "artifacts/frontend/src/modules/arqdor/workspace/procurement-studio/quotations": 4,
+      "artifacts/frontend/src/pages/prospector": 4,
+      "artifacts/frontend/src/modules/arqdor/core/component-library": 3,
+      "artifacts/frontend/src/modules/arqdor/workspace/executive-budget": 3,
+      "artifacts/frontend/src/modules/arqdor/workspace/executive-budget-studio": 3,
+      "artifacts/frontend/src/modules/arqdor/workspace/integration-hub/data-sync": 3,
+      "artifacts/frontend/src/modules/arqdor/workspace/iot-smart-building": 3,
+      "artifacts/frontend/src/modules/arqdor/workspace/procurement-studio/ai-analytics": 3,
+      "artifacts/frontend/src/modules/arqdor/workspace/production-studio": 3,
+      "artifacts/frontend/src/modules/arqdor/workspace/ux-alignment": 3,
+      "artifacts/frontend/src/pages/admin": 3,
+      "artifacts/frontend/src/pages/hotelaria/ab": 3,
+      "artifacts/frontend/src/components/layout": 2,
+      "artifacts/frontend/src/modules/arqdor/workspace/client-experience": 2,
+      "artifacts/frontend/src/modules/arqdor/workspace/integration-automation-studio": 2,
+      "artifacts/frontend/src/modules/arqdor/workspace/integration-hub": 2,
+      "artifacts/frontend/src/modules/arqdor/workspace/integration-hub/migration-audit": 2,
+      "artifacts/frontend/src/modules/arqdor/workspace/integration-hub/mock-api-inventory": 2,
+      "artifacts/frontend/src/modules/arqdor/workspace/integration-hub/unified-copilot": 2,
+      "artifacts/frontend/src/modules/arqdor/workspace/launch-studio": 2,
+      "artifacts/frontend/src/modules/arqdor/workspace/marketplace-enterprise": 2,
+      "artifacts/frontend/src/modules/arqdor/workspace/operations-center": 2,
+      "artifacts/frontend/src/modules/arqdor/workspace/pilot-operations-studio": 2,
+      "artifacts/frontend/src/modules/arqdor/workspace/release-candidate": 2,
+      "artifacts/frontend/src/modules/arqdor/workspace/revenue-operations-studio": 2,
+      "artifacts/frontend/src/modules/arqdor/workspace/tenant-admin-provisioning-studio": 2,
+      "artifacts/frontend/src/pages/servicos": 2,
+      "artifacts/frontend/src/components/admin": 1,
+      "artifacts/frontend/src/components/billing": 1,
+      "artifacts/frontend/src/components/finance": 1,
+      "artifacts/frontend/src/components/praca": 1,
+      "artifacts/frontend/src/components/support": 1,
+      "artifacts/frontend/src/modules/arqdor/foundation/components": 1,
+      "artifacts/frontend/src/modules/arqdor/workspace/ai-enterprise": 1,
+      "artifacts/frontend/src/modules/arqdor/workspace/billing-subscription-studio": 1,
+      "artifacts/frontend/src/modules/arqdor/workspace/bim-digital-twin": 1,
+      "artifacts/frontend/src/modules/arqdor/workspace/client-portal-approval": 1,
+      "artifacts/frontend/src/modules/arqdor/workspace/executive-budget/disciplines": 1,
+      "artifacts/frontend/src/modules/arqdor/workspace/facility-management": 1,
+      "artifacts/frontend/src/modules/arqdor/workspace/operations-center/ai-command-intelligence": 1,
+      "artifacts/frontend/src/modules/arqdor/workspace/operations-center/automation-audit": 1,
+      "artifacts/frontend/src/modules/arqdor/workspace/procurement-studio/receiving-inventory": 1,
+      "artifacts/frontend/src/modules/arqdor/workspace/real-budget-engine": 1,
+      "artifacts/frontend/src/modules/arqdor/workspace/specification-studio": 1,
+      "artifacts/frontend/src/modules/arqdor/workspace/system-consolidation-studio": 1,
+      "artifacts/frontend/src/pages/agents": 1
+    },
+    "topFiles": [
+      {
+        "file": "artifacts/frontend/src/pages/arch/RenderStudioPage.tsx",
+        "total": 328,
+        "rules": {
+          "literalColor": 120,
+          "important": 204,
+          "inlineStyle": 4
+        }
+      },
+      {
+        "file": "artifacts/frontend/src/pages/arch/RenderPage.tsx",
+        "total": 298,
+        "rules": {
+          "literalColor": 196,
+          "important": 0,
+          "inlineStyle": 102
+        }
+      },
+      {
+        "file": "artifacts/frontend/src/modules/arqdor/workspace/modules/IntegrationModule.tsx",
+        "total": 296,
+        "rules": {
+          "literalColor": 107,
+          "important": 0,
+          "inlineStyle": 189
+        }
+      },
+      {
+        "file": "artifacts/frontend/src/modules/arqdor/workspace/modules/PromptPlaygroundLegacy.tsx",
+        "total": 294,
+        "rules": {
+          "literalColor": 141,
+          "important": 0,
+          "inlineStyle": 153
+        }
+      },
+      {
+        "file": "artifacts/frontend/src/modules/arqdor/engines/aie/dashboard/AIEDashboard.tsx",
+        "total": 266,
+        "rules": {
+          "literalColor": 102,
+          "important": 0,
+          "inlineStyle": 164
+        }
+      },
+      {
+        "file": "artifacts/frontend/src/pages/arch/ConceptPlan2D.tsx",
+        "total": 260,
+        "rules": {
+          "literalColor": 256,
+          "important": 0,
+          "inlineStyle": 4
+        }
+      },
+      {
+        "file": "artifacts/frontend/src/modules/arqdor/workspace/project-experience/InstantRenderZone.tsx",
+        "total": 239,
+        "rules": {
+          "literalColor": 108,
+          "important": 27,
+          "inlineStyle": 104
+        }
+      },
+      {
+        "file": "artifacts/frontend/src/modules/arqdor/workspace/modules/SmartSpecModule.tsx",
+        "total": 234,
+        "rules": {
+          "literalColor": 72,
+          "important": 32,
+          "inlineStyle": 130
+        }
+      },
+      {
+        "file": "artifacts/frontend/src/modules/arqdor/workspace/project-experience/ProjectHome.tsx",
+        "total": 234,
+        "rules": {
+          "literalColor": 67,
+          "important": 12,
+          "inlineStyle": 155
+        }
+      },
+      {
+        "file": "artifacts/frontend/src/modules/arqdor/workspace/modules/EcosystemModule.tsx",
+        "total": 224,
+        "rules": {
+          "literalColor": 69,
+          "important": 16,
+          "inlineStyle": 139
+        }
+      },
+      {
+        "file": "artifacts/frontend/src/modules/arqdor/copilot/ui/ArqCopilot.tsx",
+        "total": 218,
+        "rules": {
+          "literalColor": 91,
+          "important": 0,
+          "inlineStyle": 127
+        }
+      },
+      {
+        "file": "artifacts/frontend/src/pages/ecosystem-hub/EcosystemHubPage.tsx",
+        "total": 204,
+        "rules": {
+          "literalColor": 111,
+          "important": 0,
+          "inlineStyle": 93
+        }
+      },
+      {
+        "file": "artifacts/frontend/src/modules/arqdor/workspace/modules/OfficeModule.tsx",
+        "total": 191,
+        "rules": {
+          "literalColor": 41,
+          "important": 5,
+          "inlineStyle": 145
+        }
+      },
+      {
+        "file": "artifacts/frontend/src/modules/arqdor/workspace/modules/LibraryModule.tsx",
+        "total": 182,
+        "rules": {
+          "literalColor": 100,
+          "important": 12,
+          "inlineStyle": 70
+        }
+      },
+      {
+        "file": "artifacts/frontend/src/pages/arch/ConceptDerivedFacade.tsx",
+        "total": 179,
+        "rules": {
+          "literalColor": 179,
+          "important": 0,
+          "inlineStyle": 0
+        }
+      },
+      {
+        "file": "artifacts/frontend/src/modules/arqdor/workspace/modules/KnowledgeModule.tsx",
+        "total": 161,
+        "rules": {
+          "literalColor": 35,
+          "important": 8,
+          "inlineStyle": 118
+        }
+      },
+      {
+        "file": "artifacts/frontend/src/modules/arqdor/workspace/modules/PortraitLightingTab.tsx",
+        "total": 157,
+        "rules": {
+          "literalColor": 67,
+          "important": 0,
+          "inlineStyle": 90
+        }
+      },
+      {
+        "file": "artifacts/frontend/src/pages/arch/ConceptModel3D.tsx",
+        "total": 155,
+        "rules": {
+          "literalColor": 154,
+          "important": 0,
+          "inlineStyle": 1
+        }
+      },
+      {
+        "file": "artifacts/frontend/src/sidebar-utilities.css",
+        "total": 153,
+        "rules": {
+          "literalColor": 1,
+          "important": 152,
+          "themeOverride": 0
+        }
+      },
+      {
+        "file": "artifacts/frontend/src/modules/vendor-brain/VendorBrainDashboard.tsx",
+        "total": 150,
+        "rules": {
+          "literalColor": 42,
+          "important": 0,
+          "inlineStyle": 108
+        }
+      },
+      {
+        "file": "artifacts/frontend/src/modules/arqdor/workspace/project-experience/ProjectHomePhoenix.tsx",
+        "total": 144,
+        "rules": {
+          "literalColor": 24,
+          "important": 20,
+          "inlineStyle": 100
+        }
+      },
+      {
+        "file": "artifacts/frontend/src/modules/arqdor/workspace/modules/RenderHistoryModule.tsx",
+        "total": 135,
+        "rules": {
+          "literalColor": 50,
+          "important": 6,
+          "inlineStyle": 79
+        }
+      },
+      {
+        "file": "artifacts/frontend/src/pages/arch/render-studio/RenderStudioOverlays.tsx",
+        "total": 135,
+        "rules": {
+          "literalColor": 19,
+          "important": 0,
+          "inlineStyle": 116
+        }
+      },
+      {
+        "file": "artifacts/frontend/src/video-route-theme.css",
+        "total": 133,
+        "rules": {
+          "literalColor": 83,
+          "important": 50,
+          "themeOverride": 0
+        }
+      },
+      {
+        "file": "artifacts/frontend/src/modules/vkg/VKGDemoView.tsx",
+        "total": 124,
+        "rules": {
+          "literalColor": 47,
+          "important": 0,
+          "inlineStyle": 77
+        }
+      }
+    ]
+  },
+  "config": {
+    "ok": true,
+    "scenarios": 8,
+    "errors": []
+  },
+  "duplicateTokens": []
+}

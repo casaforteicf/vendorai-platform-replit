@@ -1,0 +1,99 @@
+{
+  "version": 1,
+  "description": "Cenários de referência do alinhamento de design (D-01). Consumido por design-capture.mjs e design-audit.mjs.",
+  "baseUrlEnv": "DESIGN_CAPTURE_BASE_URL",
+  "chromeEnv": "DESIGN_CAPTURE_CHROME",
+  "viewports": [
+    { "name": "360", "width": 360, "height": 800 },
+    { "name": "768", "width": 768, "height": 1024 },
+    { "name": "1440", "width": 1440, "height": 900 }
+  ],
+  "themes": ["light", "dark"],
+  "auth": {
+    "enabled": true,
+    "loginPath": "/login",
+    "selectors": {
+      "email": "input[name=email]",
+      "password": "input[name=password]",
+      "submit": "button[type=submit]"
+    },
+    "emailEnv": "DESIGN_CAPTURE_EMAIL",
+    "passwordEnv": "DESIGN_CAPTURE_PASSWORD"
+  },
+  "scenarios": [
+    {
+      "id": "C1",
+      "name": "Login público",
+      "kind": "page",
+      "route": "/login",
+      "waitFor": "form",
+      "auth": false,
+      "states": ["default", "validation-error", "invalid-credential"],
+      "ficha": "docs/design/cenarios/C1-login.md"
+    },
+    {
+      "id": "C2",
+      "name": "Launcher / central",
+      "kind": "page",
+      "route": "/tad",
+      "waitFor": "main",
+      "states": ["default", "dark", "integration"],
+      "ficha": "docs/design/cenarios/C2-tad.md"
+    },
+    {
+      "id": "C3",
+      "name": "Lista com filtros (CRM)",
+      "kind": "page",
+      "route": "/leads",
+      "waitFor": "main",
+      "states": ["default", "empty-filter", "bulk-selection"],
+      "ficha": "docs/design/cenarios/C3-leads.md"
+    },
+    {
+      "id": "C4",
+      "name": "Detalhe com abas (lead)",
+      "kind": "detail",
+      "route": "/leads",
+      "detailFrom": { "linkSelector": "main a[href*='/leads/']" },
+      "waitFor": "main",
+      "states": ["default", "tabs", "not-found"],
+      "ficha": "docs/design/cenarios/C4-lead-detalhe.md"
+    },
+    {
+      "id": "C5",
+      "name": "Formulário com validação (proposta)",
+      "kind": "form",
+      "route": "/propostas",
+      "waitFor": "main",
+      "states": ["default", "validation-error", "dirty-exit"],
+      "ficha": "docs/design/cenarios/C5-propostas.md"
+    },
+    {
+      "id": "C6",
+      "name": "Dashboard com métricas (operações Vendi)",
+      "kind": "page",
+      "route": "/vendi/operacoes",
+      "waitFor": "main",
+      "states": ["default", "loading", "dark"],
+      "ficha": "docs/design/cenarios/C6-dashboard.md"
+    },
+    {
+      "id": "C7",
+      "name": "Tabela densa no mobile (financeiro)",
+      "kind": "page",
+      "route": "/admin/financeiro",
+      "waitFor": "main",
+      "states": ["default", "table-scroll", "actions"],
+      "ficha": "docs/design/cenarios/C7-financeiro.md"
+    },
+    {
+      "id": "C8",
+      "name": "Estados transversais",
+      "kind": "states",
+      "route": "/tad",
+      "waitFor": "main",
+      "states": ["empty", "error", "no-permission", "disabled", "loading"],
+      "ficha": "docs/design/cenarios/C8-estados.md"
+    }
+  ]
+}
