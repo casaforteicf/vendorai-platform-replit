@@ -913,8 +913,12 @@ export type InsertAbRequisicao = typeof abRequisicoesTable.$inferInsert;
  */
 export const AB_SERVICOS_CARDAPIO = [
   "cafe_manha",
+  "lanche_manha",
   "almoco",
+  "lanche_tarde",
   "jantar",
+  "refeitorio",
+  "evento",
   "outro",
 ] as const;
 
@@ -953,7 +957,7 @@ export const abCardapioModelosTable = pgTable(
     unique("ab_cardapio_modelos_tenant_servico_nome_uq").on(table.tenantId, table.servico, table.nome),
     index("ab_cardapio_modelos_tenant_servico_idx").on(table.tenantId, table.servico, table.ativo),
     check("ab_cardapio_modelos_nome_nao_vazio", sql`length(btrim(${table.nome})) > 0`),
-    check("ab_cardapio_modelos_servico_valido", sql`${table.servico} IN ('cafe_manha', 'almoco', 'jantar', 'outro')`),
+    check("ab_cardapio_modelos_servico_valido", sql`${table.servico} IN ('cafe_manha', 'lanche_manha', 'almoco', 'lanche_tarde', 'jantar', 'refeitorio', 'evento', 'outro')`),
   ],
 );
 
@@ -1012,7 +1016,7 @@ export const abCardapioGradeTable = pgTable(
     unique("ab_cardapio_grade_tenant_id_uq").on(table.tenantId, table.id),
     unique("ab_cardapio_grade_tenant_dia_servico_uq").on(table.tenantId, table.diaSemana, table.servico),
     check("ab_cardapio_grade_dia_valido", sql`${table.diaSemana} BETWEEN 0 AND 6`),
-    check("ab_cardapio_grade_servico_valido", sql`${table.servico} IN ('cafe_manha', 'almoco', 'jantar', 'outro')`),
+    check("ab_cardapio_grade_servico_valido", sql`${table.servico} IN ('cafe_manha', 'lanche_manha', 'almoco', 'lanche_tarde', 'jantar', 'refeitorio', 'evento', 'outro')`),
   ],
 );
 
@@ -1060,7 +1064,7 @@ export const abCardapiosTable = pgTable(
     check("ab_cardapios_nome_nao_vazio", sql`length(btrim(${table.nome})) > 0`),
     check(
       "ab_cardapios_servico_valido",
-      sql`${table.servico} IN ('cafe_manha', 'almoco', 'jantar', 'outro')`,
+      sql`${table.servico} IN ('cafe_manha', 'lanche_manha', 'almoco', 'lanche_tarde', 'jantar', 'refeitorio', 'evento', 'outro')`,
     ),
   ],
 );
@@ -1209,7 +1213,7 @@ export const abBriffingPrevisoesTable = pgTable(
     index("ab_briffing_previsoes_tenant_data_idx").on(table.tenantId, table.data),
     check(
       "ab_briffing_previsoes_servico_check",
-      sql`${table.servico} IN ('cafe_manha', 'almoco', 'jantar', 'outro')`,
+      sql`${table.servico} IN ('cafe_manha', 'lanche_manha', 'almoco', 'lanche_tarde', 'jantar', 'refeitorio', 'evento', 'outro')`,
     ),
     check("ab_briffing_previsoes_ocupacao_check", sql`${table.ocupacao} >= 0`),
   ],
