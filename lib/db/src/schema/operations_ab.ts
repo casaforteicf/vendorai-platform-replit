@@ -1,5 +1,6 @@
 import {
   pgTable,
+  primaryKey,
   text,
   boolean,
   integer,
@@ -1221,3 +1222,25 @@ export const abBriffingPrevisoesTable = pgTable(
 
 export const selectAbBriffingPrevisaoSchema = createSelectSchema(abBriffingPrevisoesTable);
 export type AbBriffingPrevisao = typeof abBriffingPrevisoesTable.$inferSelect;
+
+/** Ocupação diária informada, independente da demanda de refeições. */
+export const abOcupacaoDiariaTable = pgTable("ab_ocupacao_diaria", {
+  tenantId: text("tenant_id").notNull().references(() => tenantsTable.id, { onDelete: "cascade" }),
+  data: date("data", { mode: "string" }).notNull(),
+  adultos: integer("adultos"),
+  criancas: integer("criancas"),
+  uh: integer("uh"),
+  chegadas: integer("chegadas"),
+  saidas: integer("saidas"),
+  funcionarios: integer("funcionarios"),
+  eventos: integer("eventos"),
+  updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+}, (table) => [primaryKey({ columns: [table.tenantId, table.data] }),
+  check("ab_ocupacao_diaria_adultos_check", sql`${table.adultos} >= 0`),
+  check("ab_ocupacao_diaria_criancas_check", sql`${table.criancas} >= 0`),
+  check("ab_ocupacao_diaria_uh_check", sql`${table.uh} >= 0`),
+  check("ab_ocupacao_diaria_chegadas_check", sql`${table.chegadas} >= 0`),
+  check("ab_ocupacao_diaria_saidas_check", sql`${table.saidas} >= 0`),
+  check("ab_ocupacao_diaria_funcionarios_check", sql`${table.funcionarios} >= 0`),
+  check("ab_ocupacao_diaria_eventos_check", sql`${table.eventos} >= 0`),
+]);
