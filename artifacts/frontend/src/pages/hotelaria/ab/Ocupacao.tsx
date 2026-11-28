@@ -58,6 +58,7 @@ function linhasDiarias(inicio: string, registros: OcupacaoDiariaInput[]): LinhaD
     return { data, ...Object.fromEntries(CAMPOS_OCUPACAO_DIARIA.map(campo => [campo, registro?.[campo] == null ? "" : String(registro[campo])])) } as LinhaDiaria;
   });
 }
+type ServicoDiario = Exclude<CardapioServico, "outro">;
 function chave(data: string, servico: string): string {
   return `${data}|${servico}`;
 }
@@ -74,6 +75,9 @@ export default function Ocupacao() {
   const [erro, setErro] = useState<string | null>(null);
   const [aviso, setAviso] = useState<string | null>(null);
 
+  const [adesao, setAdesao] = useState<Partial<Record<ServicoDiario, string>>>({});
+  const [fatorInfantil, setFatorInfantil] = useState("");
+  const [escopoPrevisao, setEscopoPrevisao] = useState("");
   const [diarias, setDiarias] = useState<LinhaDiaria[]>([]);
   const [escopoDiario, setEscopoDiario] = useState("");
   const [erroDiario, setErroDiario] = useState<string | null>(null);
@@ -119,6 +123,7 @@ export default function Ocupacao() {
   const carregar = useCallback(async () => {
     if (!tenantId || !token) return;
     setCarregando(true);
+    setEscopoPrevisao("");
     setErro(null);
     try {
       const previsoes = await listarPrevisoesBriffing(auth, { de: inicio, ate: fim });
@@ -137,6 +142,7 @@ export default function Ocupacao() {
       });
       setLinhas(novasLinhas);
       setIds(novosIds);
+      setEscopoPrevisao(tenantId + ":" + inicio);
     } catch (falha) {
       setErro(mensagemDoErro(falha));
     } finally {
@@ -145,6 +151,38 @@ export default function Ocupacao() {
   }, [auth, fim, inicio, tenantId, token]);
 
   useEffect(() => { void carregar(); }, [carregar]);
+
+  const sugestoes = useMemo(() => diarias.flatMap(dia => {
+    const contagem = (valor: string) => valor.trim() !== "" && Number.isInteger(Number(valor)) && Number(valor) >= 0 && Number(valor) <= 100000 ? Number(valor) : null;
+    const adultos = contagem(dia.adultos);
+    const criancas = contagem(dia.criancas);
+    return SERVICOS_DIA.flatMap(servico => {
+      const bruto = adesao[servico.chave] ?? "";
+      const percentual = bruto.trim() === "" ? null : Number(bruto);
+      if (percentual === null || !Number.isFinite(percentual) || percentual < 0 || percentual > 100) return [];
+      const base = servico.chave === "evento" ? contagem(dia.eventos) : servico.chave === "refeitorio" ? contagem(dia.funcionarios) : adultos === null || criancas === null ? null : adultos + criancas;
+      if (base === null) return [];
+      const pessoas = Math.round(base * percentual / 100);
+      if (pessoas > 100000) return [];
+      const fator = fatorInfantil.trim() === "" ? null : Number(fatorInfantil);
+      const equivalentes = servico.chave === "evento" || servico.chave === "refeitorio" || adultos === null || criancas === null || fator === null || !Number.isFinite(fator) || fator < 0 || fator > 100 ? null : (adultos + criancas * fator / 100) * percentual / 100;
+      return [{ data: dia.data, servico: servico.chave, label: servico.label, pessoas, equivalentes }];
+    });
+  }), [diarias, adesao, fatorInfantil]);
+
+  function aplicarSugestoes() {
+    if (escopoDiario !== escopo || escopoPrevisao !== escopo || carregando || salvando !== null) return;
+    const mapa = new Map(sugestoes.map(item => [chave(item.data, item.servico), item.pessoas]));
+    setLinhas(prev => prev.map(linha => {
+      const nova = { ...linha };
+      for (const servico of SERVICOS_DIA) {
+        const valor = mapa.get(chave(linha.data, servico.chave));
+        if (valor !== undefined && nova[servico.chave].trim() === "" && !ids[chave(linha.data, servico.chave)]) nova[servico.chave] = String(valor);
+      }
+      return nova;
+    }));
+    setAviso("Sugestões inseridas apenas em campos sem previsão anterior. Revise e salve para confirmar. A equivalência infantil é informativa e não altera a contagem de pessoas.");
+  }
 
   function atualizar(data: string, servico: Exclude<CardapioServico, "outro">, valor: string) {
     setLinhas((lista) => lista.map((linha) => linha.data === data ? { ...linha, [servico]: valor } : linha));
@@ -248,7 +286,7 @@ export default function Ocupacao() {
         </label>
         <p className="pb-2 text-sm text-muted-foreground">Até {formatarDataBR(fim)} (7 dias)</p>
         <button type="button" className="rounded-md border px-3 py-2 text-sm hover:bg-muted" onClick={() => void carregar()}><CalendarDays className="mr-1 inline h-4 w-4" />Atualizar</button>
-        <button type="button" disabled={salvando !== null || carregando || !tenantId || !token || !!erro} className="ml-auto inline-flex items-center gap-2 rounded-md bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground disabled:opacity-60" onClick={() => void salvarTudo()}>
+        <button type="button" disabled={salvando !== null || carregando || !tenantId || !token || !!erro || escopoPrevisao !== escopo} className="ml-auto inline-flex items-center gap-2 rounded-md bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground disabled:opacity-60" onClick={() => void salvarTudo()}>
           <Save className="h-4 w-4" /> {salvando === "todos" ? "Salvando..." : "Salvar período"}
         </button>
       </section>
@@ -268,6 +306,17 @@ export default function Ocupacao() {
               <td>{linha.adultos !== "" && linha.criancas !== "" ? Number(linha.adultos) + Number(linha.criancas) : "—"}</td></tr>)}</tbody>
           </table>
         </div>}
+      </section>
+      <section className="space-y-3 rounded-xl border p-4">
+        <h2 className="font-semibold">Sugestões de demanda por refeição</h2>
+        <p className="text-sm text-muted-foreground">Defina a adesão estimada de cada serviço. Considere pensão, horários de chegada e saída e eventos antes de confirmar. Nenhum percentual é presumido.</p>
+        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+          {SERVICOS_DIA.map(servico => <label key={servico.chave} className="text-sm">{servico.label} (%)<input type="number" min={0} max={100} step="any" value={adesao[servico.chave] ?? ""} onChange={event => { const valor = event.target.value; setAdesao(prev => ({ ...prev, [servico.chave]: valor })); }} className="mt-1 block w-full rounded border bg-background p-2" placeholder="Não informado" /></label>)}
+          <label className="text-sm">Equivalência infantil (%)<input type="number" min={0} max={100} step="any" value={fatorInfantil} onChange={event => setFatorInfantil(event.target.value)} className="mt-1 block w-full rounded border bg-background p-2" placeholder="Opcional" /></label>
+        </div>
+        <p className="text-xs text-muted-foreground">Equivalência infantil é exibida apenas como referência de produção; ainda não é utilizada pelo motor de ingredientes. Os percentuais valem somente para esta sessão.</p>
+        {escopoDiario === escopo && escopoPrevisao === escopo && sugestoes.length > 0 && <div className="max-h-64 overflow-auto"><table className="w-full text-sm"><thead><tr><th className="text-left">Data</th><th className="text-left">Serviço</th><th>Pessoas</th><th>Adultos equivalentes</th><th>Situação</th></tr></thead><tbody>{sugestoes.map(item => <tr key={chave(item.data,item.servico)} className="border-t"><td>{formatarDataBR(item.data)}</td><td>{item.label}</td><td className="text-center">{item.pessoas}</td><td className="text-center">{item.equivalentes === null ? "—" : item.equivalentes.toFixed(1)}</td><td>{ids[chave(item.data,item.servico)] || linhas.find(l => l.data === item.data)?.[item.servico]?.trim() ? "Preservar previsão" : "Disponível"}</td></tr>)}</tbody></table></div>}
+        <button type="button" disabled={escopoDiario !== escopo || escopoPrevisao !== escopo || carregando || salvando !== null || sugestoes.length === 0} onClick={aplicarSugestoes} className="rounded bg-primary px-3 py-2 text-sm text-primary-foreground disabled:opacity-50">Preencher previsões vazias para revisão</button>
       </section>
       <h2 className="font-semibold">Previsão independente por refeição</h2>
       <section className="overflow-x-auto rounded-xl border">
@@ -305,7 +354,7 @@ export default function Ocupacao() {
                   <td className="p-3 text-right">
                     <div className="flex justify-end gap-2">
                       <Link href={`/hotelaria/restaurante/briffing/imprimir?data=${linha.data}`} className="rounded border px-2 py-1 text-xs hover:bg-muted">Relatório</Link>
-                      <button type="button" disabled={salvando !== null || carregando || !tenantId || !token || !!erro} className="rounded border px-2 py-1 text-xs hover:bg-muted" onClick={() => void salvarLinha(linha)}>
+                      <button type="button" disabled={salvando !== null || carregando || !tenantId || !token || !!erro || escopoPrevisao !== escopo} className="rounded border px-2 py-1 text-xs hover:bg-muted" onClick={() => void salvarLinha(linha)}>
                         {salvando === linha.data ? "Salvando..." : "Salvar dia"}
                       </button>
                     </div>
