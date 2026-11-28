@@ -6,6 +6,7 @@ import { ErrorBoundary } from "./ErrorBoundary";
 import { FrontendRecoveryGuard } from "./components/FrontendRecoveryGuard";
 import "./lib/partnerAttributionBridge";
 import { I18nProvider } from "./i18n";
+import "./styles/semantic-tokens.css";
 import "./index.css";
 import "./dark-theme.css";
 import "./ui-standard.css";

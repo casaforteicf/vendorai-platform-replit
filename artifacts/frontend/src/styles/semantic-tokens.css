@@ -1,0 +1,65 @@
+/* Vendor.ai — camada semântica de design tokens (D-01)
+ *
+ * Regras deste arquivo:
+ * - contém SOMENTE custom properties: nenhum seletor de página, nenhuma regra de layout;
+ * - nomes aqui NÃO existem em theme.css/index.css/ui-standard.css (não duplicamos valor nem cascata);
+ * - aliases usam var() para herdar o primitivo já definido em lib/vendor-brand/src/theme.css;
+ * - tema escuro remapeia apenas estes nomes. Nenhuma tela define tema por conta própria.
+ *
+ * Importado em src/main.tsx ANTES de index.css, para que o app consuma esta camada
+ * sem depender da ordem incidental dos imports legados.
+ */
+
+:root {
+  /* Texto */
+  --vendor-text: var(--vendor-ink); /* #0f172a */
+  --vendor-text-muted: var(--vendor-muted); /* #64748b */
+  --vendor-text-inverse: #ffffff;
+
+  /* Superfícies */
+  --vendor-surface-raised: #ffffff;
+  --vendor-surface-sunken: var(--vendor-canvas); /* #f8fafc */
+
+  /* Semânticos de estado (independentes da primária) */
+  --vendor-danger: var(--vendor-destructive); /* #ef4444 */
+  --vendor-danger-soft: #fef2f2;
+  --vendor-success-soft: #ecfdf5;
+  --vendor-warning-soft: #fffbeb;
+  --vendor-info-soft: #ecfeff;
+
+  /* Foco e sobreposição */
+  --vendor-focus: var(--vendor-primary); /* #2563eb */
+  --vendor-focus-ring: 0 0 0 3px rgb(37 99 235 / 0.35);
+  --vendor-overlay: rgb(15 23 42 / 0.55);
+
+  /* Escala de espaçamento: ainda declarada em vendorai-ui2.css (--vendor-space-1..6,8).
+   * Não é duplicada aqui de propósito: os valores vigentes divergem da escala base 4px
+   * (5 = 20px, 8 = 32px) e qualquer troca mudaria layout. A consolidação com mapa de
+   * equivalência é escopo do D-03. Ver docs/design/contrato/tokens.md. */
+
+  /* Camadas */
+  --vendor-z-dropdown: 1000;
+  --vendor-z-sticky: 1020;
+  --vendor-z-overlay: 1040;
+  --vendor-z-modal: 1050;
+  --vendor-z-toast: 1060;
+}
+
+.dark {
+  --vendor-text: #f1f5f9;
+  --vendor-text-muted: #94a3b8;
+  --vendor-text-inverse: #0f172a;
+
+  --vendor-surface-raised: #1f2937;
+  --vendor-surface-sunken: #0b1220;
+
+  --vendor-danger: #f87171;
+  --vendor-danger-soft: rgb(248 113 113 / 0.12);
+  --vendor-success-soft: rgb(52 211 153 / 0.12);
+  --vendor-warning-soft: rgb(251 191 36 / 0.14);
+  --vendor-info-soft: rgb(96 165 250 / 0.12);
+
+  --vendor-focus: #60a5fa;
+  --vendor-focus-ring: 0 0 0 3px rgb(96 165 250 / 0.4);
+  --vendor-overlay: rgb(0 0 0 / 0.6);
+}
