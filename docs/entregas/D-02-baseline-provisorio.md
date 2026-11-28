@@ -17,6 +17,12 @@
 - Falhas e skips ficam no `manifest.json`, não viram imagem vazia.
 - Ajuste necessário no script: repetir a navegação quando o auto-login redireciona para `/tad` (sem isso as capturas de C3–C8 mostravam a central).
 
+## Avanço em 2026-11-28 (2ª rodada)
+
+- D6 medido por contraste em C2/C3/C6/C7 (`evidencias/atual/d6-teclado-contraste.json`): 0, 4, 3 e 5 falhas AA respectivamente. Teclado não percorrido.
+- C2, C3 e C6 pontuados; C7 apenas D6; C5/C8 capturados e não pontuados.
+- Tentativa de semear leads para C4: `POST /api/leads` retorna **422** sem `nome` e **500** com `{ tenantId, nome, empresa }` — bloqueio registrado, sem log de servidor acessível.
+
 ## Pendente
 
 - Massa de teste (leads + proposta) para C4/C5.
