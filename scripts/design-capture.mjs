@@ -184,10 +184,18 @@ async function resolveTarget(page, scenario) {
   const route = `${baseUrl}${scenario.route}`;
   if (scenario.kind !== "detail" || !scenario.detailFrom?.linkSelector) return route;
   await page.goto(route, { waitUntil: "domcontentloaded", timeout: 30_000 });
-  await waitForReady(page, scenario.detailFrom.linkSelector, 20_000);
-  const href = await page.$eval(scenario.detailFrom.linkSelector, (anchor) => anchor.getAttribute("href"));
-  if (!href) throw new Error(`link de detalhe sem href em ${scenario.route}`);
-  return href.startsWith("http") ? href : `${baseUrl}${href}`;
+  try {
+    await waitForReady(page, scenario.detailFrom.linkSelector, 8_000);
+    const href = await page.$eval(scenario.detailFrom.linkSelector, (anchor) => anchor.getAttribute("href"));
+    if (href) return href.startsWith("http") ? href : `${baseUrl}${href}`;
+  } catch {
+    // lista sem âncora: clica na primeira linha e usa a URL resultante
+  }
+  const rowSelector = scenario.detailFrom.rowSelector;
+  if (!rowSelector) throw new Error(`sem link nem linha para abrir o detalhe de ${scenario.route}`);
+  await page.click(rowSelector);
+  await page.waitForFunction(() => /\/leads\/[^/]+/.test(window.location.pathname), { timeout: 20_000 });
+  return page.url();
 }
 
 (async () => {

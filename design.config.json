@@ -83,7 +83,8 @@
       "kind": "detail",
       "route": "/leads",
       "detailFrom": {
-        "linkSelector": "main a[href*='/leads/']"
+        "linkSelector": "main a[href*='/leads/']",
+        "rowSelector": "tbody tr"
       },
       "waitFor": "main",
       "states": [

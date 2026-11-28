@@ -1,0 +1,101 @@
+{
+  "C2": {
+    "route": "/tad",
+    "contrast": {
+      "checked": 11,
+      "fails": [],
+      "failCount": 0
+    },
+    "focus": []
+  },
+  "C3": {
+    "route": "/leads",
+    "contrast": {
+      "checked": 62,
+      "fails": [
+        {
+          "text": "Ambiente operacional",
+          "ratio": 3.51,
+          "min": 4.5
+        },
+        {
+          "text": "Ambiente operacional",
+          "ratio": 3.51,
+          "min": 4.5
+        },
+        {
+          "text": "Novo Lead",
+          "ratio": 3.83,
+          "min": 4.5
+        },
+        {
+          "text": "Ativos",
+          "ratio": 3.83,
+          "min": 4.5
+        }
+      ],
+      "failCount": 4
+    },
+    "focus": []
+  },
+  "C6": {
+    "route": "/vendi/operacoes",
+    "contrast": {
+      "checked": 185,
+      "fails": [
+        {
+          "text": "Ambiente operacional",
+          "ratio": 3.51,
+          "min": 4.5
+        },
+        {
+          "text": "Ambiente operacional",
+          "ratio": 3.51,
+          "min": 4.5
+        },
+        {
+          "text": "Executar com Vendi",
+          "ratio": 3.83,
+          "min": 4.5
+        }
+      ],
+      "failCount": 3
+    },
+    "focus": []
+  },
+  "C7": {
+    "route": "/admin/financeiro",
+    "contrast": {
+      "checked": 95,
+      "fails": [
+        {
+          "text": "Ambiente operacional",
+          "ratio": 3.51,
+          "min": 4.5
+        },
+        {
+          "text": "Ambiente operacional",
+          "ratio": 3.51,
+          "min": 4.5
+        },
+        {
+          "text": "Financeiro & Comercial",
+          "ratio": 3.51,
+          "min": 4.5
+        },
+        {
+          "text": "Financeiro",
+          "ratio": 3.51,
+          "min": 4.5
+        },
+        {
+          "text": "Financeiro",
+          "ratio": 3.51,
+          "min": 4.5
+        }
+      ],
+      "failCount": 5
+    },
+    "focus": []
+  }
+}
