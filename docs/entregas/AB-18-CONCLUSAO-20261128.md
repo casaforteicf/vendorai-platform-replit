@@ -1,5 +1,12 @@
 # AB-18 — Conclusão operacional do Restaurante Inteligente (A&B)
 
+> **Atualização AB-19 (2026-11-29):** a primeira matriz semanal de cardápio foi
+> recebida e importada com parser, persistência e vínculo de fichas. O dashboard
+> passou a apurar receita atribuída, resultado, margem, extras, compras previstas,
+> custo do desperdício e necessidade de equipe. Ver
+> `docs/entregas/AB-19-MATRIZ-SEMANAL-20261129.md`. A segunda matriz e as 37
+> fichas originais continuam pendentes de documento.
+
 Atualização: 2026-11-28. Branch: `ab/conclusao-restaurante-20261128` (PR #3829, draft).
 Base: `main` @ `0b880c20a` + merge de `ab-ux/restaurant-dashboard-20261128`.
 Commits principais: `64a9923c7`, `3c9b3b46d`, `4a034a39e`, `8426fce6a`, `baf81ddc7`, `0628a188b`.
