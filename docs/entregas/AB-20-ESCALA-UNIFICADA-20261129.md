@@ -71,6 +71,13 @@ Build frontend: exit 0.
   - `docs/evidencias/matriz-cardapio-aj.png` — matriz de 212 itens em rascunho,
     0/212 fichas vinculadas.
 
+### Catálogo de receitas no AJ
+
+Além da escala, o catálogo dos 37 documentos (04–40) foi registrado no AJ:
+**37 criadas, 0 atualizadas, 0 preservadas**, todas com status `pendente` e
+`aptaParaCompra=false`. Nenhum ingrediente, peso ou preço foi inventado; a
+importação dos PDFs originais preencherá as mesmas fichas por código.
+
 ## 5. Pendências
 
 - Validação visual na tela de Escalas (sem credenciais de UI nesta sessão).
