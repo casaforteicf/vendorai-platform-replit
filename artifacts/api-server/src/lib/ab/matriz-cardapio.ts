@@ -113,7 +113,6 @@ export function parseMatrizCardapio(texto: string): MatrizParseada {
   const colunasDia = new Map<number, number>();
   let secao: SecaoMatriz = "buffet";
   let ordem = 0;
-  let indiceLinhaBuffet = 0;
   let temCabecalhoChurrasco = false;
 
   for (const linha of linhas) {
@@ -180,7 +179,6 @@ export function parseMatrizCardapio(texto: string): MatrizParseada {
 
     // Churrasco: a coluna final do bloco de buffet lista os cortes.
     if (secao === "buffet") {
-      indiceLinhaBuffet += 1;
       const ultima = (cols[cols.length - 1] ?? "").trim();
       if (temCabecalhoChurrasco && ultima && !/^itens churrasco:?$/i.test(ultima)) {
         itens.push({
