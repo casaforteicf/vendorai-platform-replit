@@ -369,7 +369,7 @@ export default function ContentHub() {
             ) : (
               <div className="space-y-4">
                 {plannerError && (
-                  <div className="flex items-start gap-3 rounded-xl border border-amber-300 bg-amber-50 p-4 text-amber-900">
+                  <div className="flex items-start gap-3 rounded-xl border border-amber-500/30 bg-amber-500/10 p-4 text-amber-900 dark:text-amber-200">
                     <AlertCircle className="mt-0.5 h-5 w-5 shrink-0" />
                     <div><p className="font-semibold">Não foi possível carregar a situação atual.</p><p className="text-sm">{plannerError}</p></div>
                   </div>
@@ -411,7 +411,7 @@ export default function ContentHub() {
                             type="button"
                             onClick={() => handleTabChange(step.tab)}
                             className={`rounded-xl border p-3 text-left transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${
-                              current ? "border-primary bg-primary/5" : completed ? "border-emerald-200 bg-emerald-50/60" : "bg-background hover:border-primary/40"
+                              current ? "border-primary bg-primary/5" : completed ? "border-emerald-200 bg-emerald-500/10/60" : "bg-background hover:border-primary/40"
                             }`}
                           >
                             <div className="mb-2 flex items-center justify-between">
@@ -421,7 +421,7 @@ export default function ContentHub() {
                             <p className="text-sm font-semibold">{step.title}</p>
                             <p className="mt-1 text-[11px] leading-4 text-muted-foreground">{step.text}</p>
                             <p className={`mt-3 text-[10px] font-semibold ${
-                              current ? "text-primary" : completed ? "text-emerald-700" : "text-muted-foreground"
+                              current ? "text-primary" : completed ? "text-emerald-700 dark:text-emerald-300" : "text-muted-foreground"
                             }`}>{completed ? "Concluída" : current ? "Agora" : "Próxima"}</p>
                           </button>
                         );
@@ -479,7 +479,7 @@ export default function ContentHub() {
                 {plannerLoading ? (
                   <Card><CardContent className="py-4 flex items-center gap-2 text-sm text-muted-foreground"><Loader2 className="h-4 w-4 animate-spin" />Carregando campanhas…</CardContent></Card>
                 ) : plannerError ? (
-                  <Card className="border-amber-300 bg-amber-50/50"><CardContent className="py-4 text-sm text-amber-800">{plannerError}</CardContent></Card>
+                  <Card className="border-amber-500/30 bg-amber-500/10/50"><CardContent className="py-4 text-sm text-amber-800 dark:text-amber-200">{plannerError}</CardContent></Card>
                 ) : selectedPlannerCampaign ? (
                   <Card className="border-primary/25 bg-primary/[0.03]">
                     <CardContent className="py-4 space-y-3">
@@ -515,7 +515,7 @@ export default function ContentHub() {
                         <Button size="sm" variant="outline" disabled={!plannerApproved || !executorAvailability.messaging} onClick={() => setLocation(plannerUrl({ tab: "campanhas", view: "organicas" }))}><MessageCircle className="h-3.5 w-3.5 mr-1"/>WhatsApp / E-mail</Button>
                       </div>
 
-                      {plannerApproved && <div className="flex items-center gap-1.5 text-[11px] text-emerald-700"><CheckCircle2 className="h-3.5 w-3.5"/>Tudo produzido aqui permanece vinculado a esta campanha.</div>}
+                      {plannerApproved && <div className="flex items-center gap-1.5 text-[11px] text-emerald-700 dark:text-emerald-300"><CheckCircle2 className="h-3.5 w-3.5"/>Tudo produzido aqui permanece vinculado a esta campanha.</div>}
                     </CardContent>
                   </Card>
                 ) : (

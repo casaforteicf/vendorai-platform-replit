@@ -239,7 +239,7 @@ export function MetaCampaignAudienceBridge() {
               <div className="flex items-center gap-2"><Target className="h-4 w-4 text-primary" /><p className="font-semibold">Remarketing Meta</p></div>
               <p className="mt-1 text-xs text-muted-foreground">Use uma Custom Audience já sincronizada em um rascunho Meta. O VendorAI publica pausado e troca interesses amplos pela audiência escolhida.</p>
             </div>
-            <div className="flex items-center gap-1.5 text-xs text-emerald-700"><ShieldCheck className="h-4 w-4" />Gasto continua desligado</div>
+            <div className="flex items-center gap-1.5 text-xs text-emerald-700 dark:text-emerald-300"><ShieldCheck className="h-4 w-4" />Gasto continua desligado</div>
           </div>
 
           {loadingAudiences || loadingCampaigns ? (
@@ -274,7 +274,7 @@ export function MetaCampaignAudienceBridge() {
                   {selectedCampaign ? <div className="flex items-center gap-2 text-[11px] text-muted-foreground"><Badge variant={creativeApproved ? "default" : "outline"}>{creativeApproved ? "Criativo aprovado" : "Criativo pendente"}</Badge><span>Rascunho sem gasto</span></div> : null}
                 </div>
               </div>
-              {!creativeApproved && selectedCampaign ? <p className="text-xs text-amber-700">Gere e aprove o criativo no card da campanha antes de publicar este remarketing.</p> : null}
+              {!creativeApproved && selectedCampaign ? <p className="text-xs text-amber-700 dark:text-amber-300">Gere e aprove o criativo no card da campanha antes de publicar este remarketing.</p> : null}
               <div className="flex flex-wrap items-center gap-2 border-t pt-3">
                 <Button size="sm" disabled={!audienceKey || !campaignId || !creativeApproved || publish.isPending} onClick={() => publish.mutate()}>
                   {publish.isPending ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Megaphone className="mr-2 h-4 w-4" />}Publicar pausada com esta audiência
