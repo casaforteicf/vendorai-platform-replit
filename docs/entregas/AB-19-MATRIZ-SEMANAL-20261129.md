@@ -38,7 +38,7 @@ Resultado sobre o documento real:
 | Saladas | 16 |
 | Refeitório | 50 |
 | **Total** | **212** |
-| Pratos distintos | 126 |
+| Pratos distintos | 134 |
 | Dias cobertos | 7 |
 
 ### Persistência (migration `20261202_ab_matrizes_cardapio.sql`)
@@ -126,6 +126,32 @@ Banco `vendorai_abcheck_20261202` criado a partir de `pg_dump -s` do container
 - RLS validada com role **não-owner** (`abcheck_app`): tenant A vê 1, tenant B vê 0.
 - Achado corrigido durante a validação: o trigger de ficha quebrava em ambiente
   sem `ab_fichas_tecnicas`; passou a checar `to_regclass` antes de validar.
+
+### Runtime real das rotas novas (scratch DB, porta 5099)
+
+Router montado em Express com usuário de teste, contra o banco descartável.
+**17/17 verificações OK**:
+
+| Verificação | Resultado |
+|---|---|
+| Prévia | 200, 212 itens, `gravado=false` |
+| Gravação | 201, 212 itens persistidos |
+| Estado inicial | rascunho, `servico='outro'`, finalidade não confirmada |
+| Reimportação | 200, `reutilizada=true`, mesma matriz (sem duplicar) |
+| Lista | 1 matriz |
+| Confirmação de finalidade | 200, serviço `almoco` |
+| Vínculo de ficha validada | 200, sem aviso |
+| Ficha inexistente | 422 |
+| Geração de cardápio (segunda) | 201, 1 prato com ficha, 26 pendentes |
+| Geração repetida | 409 (não duplica cardápio) |
+| Tenant cruzado | 403 |
+| Documento inválido | 422 |
+
+Defeitos encontrados e corrigidos pelo teste de runtime:
+
+1. `sql` usado na contagem e removido por engano na limpeza — lista retornava 500.
+2. `select()` integral em `ab_fichas_tecnicas` na geração; passou a selecionar só
+   `id/nome/status`, sem depender de colunas que o ambiente pode não ter.
 
 ## 5. Pendências reais
 

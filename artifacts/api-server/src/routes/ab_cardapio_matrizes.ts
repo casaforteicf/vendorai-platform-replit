@@ -396,7 +396,7 @@ router.post("/tenants/:tenantId/ab/cardapios/matrizes/:id/gerar-cardapio", async
       }
 
       const fichas = await tx
-        .select()
+        .select({ id: abFichasTecnicasTable.id, nome: abFichasTecnicasTable.nome, status: abFichasTecnicasTable.status })
         .from(abFichasTecnicasTable)
         .where(and(
           eq(abFichasTecnicasTable.tenantId, tenantId),
