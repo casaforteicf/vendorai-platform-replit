@@ -104,7 +104,7 @@ export default function ProfessionalAudioLibrary({
             <div>
               <div className="flex flex-wrap items-center gap-2">
                 <p className="text-sm font-semibold text-foreground">Áudio automático</p>
-                <span className={cn("rounded-full border px-2 py-0.5 text-[10px] font-semibold", automaticMode ? "border-emerald-500/25 bg-emerald-500/10 text-emerald-700 dark:text-emerald-300" : "border-primary/25 bg-primary/10 text-primary")}>{automaticMode ? "Ativo" : `${manualSelectionCount} ajuste${manualSelectionCount === 1 ? "" : "s"} manual${manualSelectionCount === 1 ? "" : "is"}`}</span>
+                <span className={cn("rounded-full border px-2 py-0.5 text-[10px] font-semibold", automaticMode ? "border-emerald-500/30/25 bg-emerald-500/15/10 text-emerald-700 dark:text-emerald-300 dark:text-emerald-300 dark:text-emerald-300" : "border-primary/25 bg-primary/10 text-primary")}>{automaticMode ? "Ativo" : `${manualSelectionCount} ajuste${manualSelectionCount === 1 ? "" : "s"} manual${manualSelectionCount === 1 ? "" : "is"}`}</span>
               </div>
               <p className="mt-1 text-xs leading-relaxed text-muted-foreground">{automaticMode ? "A VendorAI escolhe trilha, efeitos e assinatura sonora compatíveis quando houver material liberado na Biblioteca, faz ducking e entrega a master pronta." : "Suas escolhas substituem apenas os itens selecionados. O restante continua sendo dirigido automaticamente pela VendorAI."}</p>
             </div>

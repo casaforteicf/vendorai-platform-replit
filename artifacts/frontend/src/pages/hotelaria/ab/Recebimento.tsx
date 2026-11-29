@@ -57,16 +57,16 @@ const INSUMOS_MOCK = [
 
 const ESTILO_ETIQUETA: Record<EtiquetaFefo, { card: string; chip: string }> = {
   verde: {
-    card: "border-emerald-400 bg-emerald-50 text-emerald-900",
-    chip: "bg-emerald-600 text-white",
+    card: "border-emerald-500/30 bg-emerald-500/10 text-emerald-900 dark:text-emerald-200",
+    chip: "bg-emerald-500/15 text-white",
   },
   amarelo: {
-    card: "border-amber-400 bg-amber-50 text-amber-900",
-    chip: "bg-amber-500 text-white",
+    card: "border-amber-500/30 bg-amber-500/10 text-amber-900 dark:text-amber-200",
+    chip: "bg-amber-500/15 text-white",
   },
   vermelho: {
-    card: "border-red-400 bg-red-50 text-red-900",
-    chip: "bg-red-600 text-white",
+    card: "border-red-500/30 bg-red-500/10 text-red-900 dark:text-red-200",
+    chip: "bg-red-500/15 text-white",
   },
 };
 
@@ -326,7 +326,7 @@ export default function Recebimento() {
 
               <div className="space-y-1.5">
                 <Label htmlFor="nota">
-                  Nota fiscal <span className="text-red-600">*</span>
+                  Nota fiscal <span className="text-red-600 dark:text-red-300">*</span>
                 </Label>
                 <Input
                   id="nota"
@@ -350,7 +350,7 @@ export default function Recebimento() {
 
               <div className="space-y-1.5">
                 <Label htmlFor="lote">
-                  Lote <span className="text-red-600">*</span>
+                  Lote <span className="text-red-600 dark:text-red-300">*</span>
                 </Label>
                 <Input
                   id="lote"
@@ -363,7 +363,7 @@ export default function Recebimento() {
 
               <div className="space-y-1.5">
                 <Label htmlFor="validade">
-                  Data de validade <span className="text-red-600">*</span>
+                  Data de validade <span className="text-red-600 dark:text-red-300">*</span>
                 </Label>
                 <Input
                   id="validade"
@@ -376,7 +376,7 @@ export default function Recebimento() {
               <div className="space-y-1.5">
                 <Label htmlFor="temperatura">
                   Temperatura (°C){" "}
-                  {temperaturaObrigatoria && <span className="text-red-600">*</span>}
+                  {temperaturaObrigatoria && <span className="text-red-600 dark:text-red-300">*</span>}
                 </Label>
                 <Input
                   id="temperatura"
@@ -392,7 +392,7 @@ export default function Recebimento() {
 
               <div className="space-y-1.5">
                 <Label htmlFor="quantidade">
-                  Quantidade <span className="text-red-600">*</span>
+                  Quantidade <span className="text-red-600 dark:text-red-300">*</span>
                 </Label>
                 <Input
                   id="quantidade"
@@ -424,7 +424,7 @@ export default function Recebimento() {
             {sanidade.temperaturaInadequada && (
               <p
                 role="alert"
-                className="rounded-lg border border-red-400 bg-red-50 p-3 text-sm font-medium text-red-900"
+                className="rounded-lg border border-red-500/30 bg-red-500/10 p-3 text-sm font-medium text-red-900 dark:text-red-200"
               >
                 Temperatura inadequada. Risco Sanitário. ({temperatura?.toFixed(1)} °C — o limite é{" "}
                 {TEMPERATURA_MAXIMA_CARNE_C.toFixed(1)} °C)
@@ -432,7 +432,7 @@ export default function Recebimento() {
             )}
 
             {erro && (
-              <p role="alert" className="rounded-lg border border-red-300 bg-red-50 p-3 text-sm text-red-900">
+              <p role="alert" className="rounded-lg border border-red-500/30 bg-red-500/10 p-3 text-sm text-red-900 dark:text-red-200">
                 {erro}
               </p>
             )}
@@ -455,7 +455,7 @@ export default function Recebimento() {
                 disabled={enviando}
                 className={
                   sanidade.temperaturaInadequada
-                    ? "border-red-600 bg-red-600 text-white hover:bg-red-700"
+                    ? "border-red-500/30 bg-red-500/15 text-white hover:bg-red-500/15"
                     : undefined
                 }
               >

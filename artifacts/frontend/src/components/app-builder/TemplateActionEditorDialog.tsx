@@ -294,7 +294,7 @@ export default function TemplateActionEditorDialog({ template, token, open, onOp
         </DialogHeader>
 
         <div className="rounded-xl border bg-muted/20 p-4 text-xs leading-5 text-muted-foreground">
-          <div className="flex items-start gap-2"><ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-emerald-600" /><p>Somente Actions <strong>low-risk</strong> ativas aparecem aqui. Os campos são derivados do <code>input_schema</code>; o formulário não pode criar parâmetros fora do contrato do Registry.</p></div>
+          <div className="flex items-start gap-2"><ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-emerald-600 dark:text-emerald-300" /><p>Somente Actions <strong>low-risk</strong> ativas aparecem aqui. Os campos são derivados do <code>input_schema</code>; o formulário não pode criar parâmetros fora do contrato do Registry.</p></div>
         </div>
 
         {loading ? <div className="flex min-h-72 items-center justify-center"><Loader2 className="h-6 w-6 animate-spin text-muted-foreground" /></div> : (

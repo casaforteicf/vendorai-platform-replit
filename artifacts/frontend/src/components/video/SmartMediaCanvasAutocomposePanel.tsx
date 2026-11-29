@@ -603,16 +603,16 @@ export default function SmartMediaCanvasAutocomposePanel() {
           <div className="relative mx-auto w-full max-w-3xl overflow-hidden rounded-2xl border border-white/10 bg-black shadow-[0_22px_60px_rgba(0,0,0,.2)]" style={{ aspectRatio: aspectCss(stored.plan.format) }}>
             {selection.asset.type === "image" ? <img src={assetUrl(selection.asset)} alt="" className="absolute inset-0 h-full w-full object-cover" style={{ objectPosition: `${selection.crop.x}% ${selection.crop.y}%` }} /> : <video src={assetUrl(selection.asset)} muted playsInline loop autoPlay className="absolute inset-0 h-full w-full object-cover" style={{ objectPosition: `${selection.crop.x}% ${selection.crop.y}%` }} />}
             <div className="absolute inset-0 bg-black/20" />
-            <div className="pointer-events-none absolute border border-dashed border-emerald-300/70" style={{ inset: `${stored.plan.safeAreaPct}%` }} />
-            <div className="absolute h-5 w-5 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-white bg-cyan-500 shadow" style={{ left: `${selection.crop.x}%`, top: `${selection.crop.y}%` }}><span className="absolute left-1/2 top-1/2 h-1.5 w-1.5 -translate-x-1/2 -translate-y-1/2 rounded-full bg-white" /></div>
+            <div className="pointer-events-none absolute border border-dashed border-emerald-500/30/70" style={{ inset: `${stored.plan.safeAreaPct}%` }} />
+            <div className="absolute h-5 w-5 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-white bg-cyan-500 shadow" style={{ left: `${selection.crop.x}%`, top: `${selection.crop.y}%` }}><span className="absolute left-1/2 top-1/2 h-1.5 w-1.5 -translate-x-1/2 -translate-y-1/2 rounded-full bg-card" /></div>
             <div className="absolute bottom-3 left-3 rounded-full bg-black/60 px-2.5 py-1 text-[10px] font-semibold text-white backdrop-blur"><Target className="mr-1 inline h-3 w-3" />Foco {Math.round(selection.crop.x)} × {Math.round(selection.crop.y)}</div>
           </div>
 
           <aside className="space-y-3">
             <div className="rounded-2xl border border-border bg-background/55 p-3">
-              <div className="flex items-center justify-between gap-2"><span className="text-xs font-semibold text-foreground">Media Match</span><span className={cn("rounded-full border px-2 py-0.5 text-xs font-bold", selection.ranking.score >= 80 ? "border-emerald-500/25 bg-emerald-500/10 text-emerald-700 dark:text-emerald-300" : "border-amber-500/25 bg-amber-500/10 text-amber-700 dark:text-amber-300")}>{selection.ranking.score}/100</span></div>
+              <div className="flex items-center justify-between gap-2"><span className="text-xs font-semibold text-foreground">Media Match</span><span className={cn("rounded-full border px-2 py-0.5 text-xs font-bold", selection.ranking.score >= 80 ? "border-emerald-500/30/25 bg-emerald-500/15/10 text-emerald-700 dark:text-emerald-300 dark:text-emerald-300 dark:text-emerald-300" : "border-amber-500/30/25 bg-amber-500/15/10 text-amber-700 dark:text-amber-300 dark:text-amber-300 dark:text-amber-300")}>{selection.ranking.score}/100</span></div>
               <p className="mt-2 text-xs font-medium text-foreground">{assetLabel(selection.asset)}</p>
-              <div className="mt-3 space-y-1.5">{selection.ranking.reasons.map((reason) => <div key={reason} className="flex items-start gap-2 text-[11px] leading-relaxed text-muted-foreground"><CheckCircle2 className="mt-0.5 h-3.5 w-3.5 shrink-0 text-emerald-500" />{reason}</div>)}</div>
+              <div className="mt-3 space-y-1.5">{selection.ranking.reasons.map((reason) => <div key={reason} className="flex items-start gap-2 text-[11px] leading-relaxed text-muted-foreground"><CheckCircle2 className="mt-0.5 h-3.5 w-3.5 shrink-0 text-emerald-500 dark:text-emerald-300" />{reason}</div>)}</div>
             </div>
 
             <div className="grid grid-cols-2 gap-2 text-[10px]">

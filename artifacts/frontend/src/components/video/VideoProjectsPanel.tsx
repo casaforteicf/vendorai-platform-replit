@@ -55,8 +55,8 @@ function statusLabel(status: string) {
 }
 
 function statusClass(status: string) {
-  if (status === "ready") return "border-emerald-500/25 bg-emerald-500/10 text-emerald-700 dark:text-emerald-300";
-  if (status === "processing") return "border-amber-500/25 bg-amber-500/10 text-amber-700 dark:text-amber-300";
+  if (status === "ready") return "border-emerald-500/30/25 bg-emerald-500/15/10 text-emerald-700 dark:text-emerald-300 dark:text-emerald-300 dark:text-emerald-300";
+  if (status === "processing") return "border-amber-500/30/25 bg-amber-500/15/10 text-amber-700 dark:text-amber-300 dark:text-amber-300 dark:text-amber-300";
   return "border-border bg-muted text-muted-foreground";
 }
 
@@ -194,7 +194,7 @@ export default function VideoProjectsPanel() {
             const project = group.latest;
             return (
               <button key={group.key} type="button" onClick={() => void openProject(group)} className="flex w-full items-center gap-3 px-4 py-3 text-left transition hover:bg-muted/40 sm:px-5">
-                <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-muted text-muted-foreground">{group.guided && group.versionCount > 1 ? <Layers3 className="h-4 w-4 text-primary" /> : project.status === "ready" ? <CheckCircle2 className="h-4 w-4 text-emerald-500" /> : <Clock3 className="h-4 w-4" />}</div>
+                <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-muted text-muted-foreground">{group.guided && group.versionCount > 1 ? <Layers3 className="h-4 w-4 text-primary" /> : project.status === "ready" ? <CheckCircle2 className="h-4 w-4 text-emerald-500 dark:text-emerald-300" /> : <Clock3 className="h-4 w-4" />}</div>
                 <div className="min-w-0 flex-1">
                   <p className="truncate text-sm font-semibold text-foreground">{group.title}</p>
                   <p className="mt-0.5 text-xs text-muted-foreground">{formatDate(project.updatedAt || project.createdAt)}{group.guided ? ` · ${group.versionCount} ${group.versionCount === 1 ? "versão" : "versões"}${group.latestVersionNumber ? ` · V${group.latestVersionNumber}` : ""}` : ` · ${project.kind}`}</p>

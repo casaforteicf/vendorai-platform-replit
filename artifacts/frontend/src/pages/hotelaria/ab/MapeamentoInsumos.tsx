@@ -243,7 +243,7 @@ export default function MapeamentoInsumos() {
           {erro && (
             <p
               role="alert"
-              className="mb-3 rounded-lg border border-red-300 bg-red-50 p-3 text-sm text-red-900"
+              className="mb-3 rounded-lg border border-red-500/30 bg-red-500/10 p-3 text-sm text-red-900 dark:text-red-200"
             >
               {erro}
             </p>
@@ -251,7 +251,7 @@ export default function MapeamentoInsumos() {
           {aviso && (
             <p
               role="status"
-              className="mb-3 rounded-lg border border-emerald-300 bg-emerald-50 p-3 text-sm text-emerald-900"
+              className="mb-3 rounded-lg border border-emerald-500/30 bg-emerald-500/10 p-3 text-sm text-emerald-900 dark:text-emerald-200"
             >
               {aviso}
             </p>

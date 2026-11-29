@@ -140,16 +140,16 @@ export default function PublicDeliveryRuntime() {
   }
 
   if (loading) {
-    return <div className="min-h-screen grid place-items-center bg-slate-50">
-      <Loader2 className="h-8 w-8 animate-spin text-slate-500" />
+    return <div className="min-h-screen grid place-items-center bg-muted/40">
+      <Loader2 className="h-8 w-8 animate-spin text-muted-foreground" />
     </div>;
   }
 
   if (error && !ctx) {
-    return <div className="min-h-screen grid place-items-center bg-slate-50 px-4">
-      <div className="max-w-md rounded-2xl border bg-white p-8 text-center shadow-sm">
+    return <div className="min-h-screen grid place-items-center bg-muted/40 px-4">
+      <div className="max-w-md rounded-2xl border bg-card p-8 text-center shadow-sm">
         <h1 className="text-lg font-semibold">Entrega indisponível</h1>
-        <p className="mt-2 text-sm text-slate-500">{error}</p>
+        <p className="mt-2 text-sm text-muted-foreground">{error}</p>
       </div>
     </div>;
   }
@@ -157,25 +157,25 @@ export default function PublicDeliveryRuntime() {
   if (!ctx) return null;
 
   return (
-    <div className="min-h-screen bg-slate-50 px-4 py-8">
+    <div className="min-h-screen bg-muted/40 px-4 py-8">
       <div className="mx-auto max-w-3xl">
-        <div className="mb-5 rounded-2xl border bg-white p-5 shadow-sm">
+        <div className="mb-5 rounded-2xl border bg-card p-5 shadow-sm">
           <div className="flex items-center gap-3">
-            <div className="grid h-11 w-11 place-items-center rounded-xl bg-slate-950 text-white">
+            <div className="grid h-11 w-11 place-items-center rounded-xl bg-muted text-white">
               {ctx.kind === "arqdor_pre_project" ? <Building2 className="h-5 w-5" /> : <Sparkles className="h-5 w-5" />}
             </div>
             <div>
-              <h1 className="text-xl font-bold text-slate-950">{ctx.toolName || "Experiência gratuita"}</h1>
-              <p className="text-sm text-slate-500">{ctx.companyName}</p>
+              <h1 className="text-xl font-bold text-foreground">{ctx.toolName || "Experiência gratuita"}</h1>
+              <p className="text-sm text-muted-foreground">{ctx.companyName}</p>
             </div>
           </div>
         </div>
 
         {(ctx.kind === "agent" || ctx.kind === "simulator") && (
-          <div className="rounded-2xl border bg-white shadow-sm">
+          <div className="rounded-2xl border bg-card shadow-sm">
             <div className="h-[56vh] min-h-[360px] overflow-y-auto p-4 sm:p-6">
               {history.length === 0 && (
-                <div className="mx-auto max-w-md py-14 text-center text-sm text-slate-500">
+                <div className="mx-auto max-w-md py-14 text-center text-sm text-muted-foreground">
                   {ctx.kind === "simulator"
                     ? "Envie uma mensagem para experimentar o atendimento."
                     : "Converse com o agente especializado desta empresa."}
@@ -185,13 +185,13 @@ export default function PublicDeliveryRuntime() {
                 {history.map((item, index) => (
                   <div key={index} className={item.from === "lead" ? "flex justify-end" : "flex justify-start"}>
                     <div className={item.from === "lead"
-                      ? "max-w-[85%] rounded-2xl rounded-br-md bg-slate-950 px-4 py-3 text-sm text-white"
-                      : "max-w-[85%] rounded-2xl rounded-bl-md bg-slate-100 px-4 py-3 text-sm text-slate-800"}>
+                      ? "max-w-[85%] rounded-2xl rounded-br-md bg-muted px-4 py-3 text-sm text-white"
+                      : "max-w-[85%] rounded-2xl rounded-bl-md bg-muted/40 px-4 py-3 text-sm text-foreground"}>
                       {item.text}
                     </div>
                   </div>
                 ))}
-                {sending && <div className="flex justify-start"><div className="rounded-2xl bg-slate-100 px-4 py-3"><Loader2 className="h-4 w-4 animate-spin" /></div></div>}
+                {sending && <div className="flex justify-start"><div className="rounded-2xl bg-muted/40 px-4 py-3"><Loader2 className="h-4 w-4 animate-spin" /></div></div>}
               </div>
             </div>
             <div className="border-t p-3 sm:p-4">
@@ -232,12 +232,12 @@ export default function PublicDeliveryRuntime() {
         )}
 
         {ctx.kind === "arqdor_pre_project" && (
-          <div className="rounded-2xl border bg-white p-5 shadow-sm sm:p-7">
+          <div className="rounded-2xl border bg-card p-5 shadow-sm sm:p-7">
             {!preProject ? (
               <form onSubmit={generatePreProject} className="space-y-5">
                 <div>
                   <h2 className="text-lg font-semibold">Seu pré-projeto inicial</h2>
-                  <p className="mt-1 text-sm text-slate-500">Informe os dados básicos. O estudo gerado será vinculado ao seu atendimento.</p>
+                  <p className="mt-1 text-sm text-muted-foreground">Informe os dados básicos. O estudo gerado será vinculado ao seu atendimento.</p>
                 </div>
                 <div className="grid gap-3 sm:grid-cols-2">
                   <label className="text-sm">Largura do terreno (m)<Input value={form.lotWidth} onChange={(e) => setForm({ ...form, lotWidth: e.target.value })} type="number" min="5" /></label>
@@ -249,7 +249,7 @@ export default function PublicDeliveryRuntime() {
                   <label className="text-sm sm:col-span-2">Estilo desejado<Input value={form.style} onChange={(e) => setForm({ ...form, style: e.target.value })} /></label>
                   <label className="text-sm sm:col-span-2">Observações<Textarea value={form.notes} onChange={(e) => setForm({ ...form, notes: e.target.value })} rows={4} /></label>
                 </div>
-                {error && <p className="text-sm text-red-600">{error}</p>}
+                {error && <p className="text-sm text-red-600 dark:text-red-300 dark:text-red-300 dark:text-red-300">{error}</p>}
                 <Button type="submit" className="w-full" disabled={preProjectBusy}>
                   {preProjectBusy ? <><Loader2 className="mr-2 h-4 w-4 animate-spin" />Gerando...</> : "Gerar pré-projeto"}
                 </Button>
@@ -258,7 +258,7 @@ export default function PublicDeliveryRuntime() {
               <div className="space-y-5">
                 <div>
                   <h2 className="text-xl font-bold">Pré-projeto inicial</h2>
-                  <p className="mt-2 text-sm leading-6 text-slate-600">{preProject.summary}</p>
+                  <p className="mt-2 text-sm leading-6 text-muted-foreground">{preProject.summary}</p>
                 </div>
                 {[
                   ["Programa sugerido", preProject.program],
@@ -268,7 +268,7 @@ export default function PublicDeliveryRuntime() {
                 ].map(([title, items]) => Array.isArray(items) && items.length ? (
                   <div key={title as string} className="rounded-xl border p-4">
                     <h3 className="text-sm font-semibold">{title}</h3>
-                    <ul className="mt-2 space-y-1 text-sm text-slate-600">
+                    <ul className="mt-2 space-y-1 text-sm text-muted-foreground">
                       {(items as string[]).map((item) => <li key={item}>• {item}</li>)}
                     </ul>
                   </div>
@@ -284,7 +284,7 @@ export default function PublicDeliveryRuntime() {
                 >
                   {preProject?.requestedNextStep ? "Interesse registrado" : "Quero avançar com este projeto"}
                 </Button>
-                <p className="text-xs text-slate-400">Estudo preliminar. Não substitui projeto arquitetônico, estrutural ou aprovação técnica.</p>
+                <p className="text-xs text-muted-foreground">Estudo preliminar. Não substitui projeto arquitetônico, estrutural ou aprovação técnica.</p>
               </div>
             )}
           </div>

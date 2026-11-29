@@ -76,11 +76,11 @@ export default function RenderStudioOpeningReview({ sourceSha256, url, modelId, 
   return <section className="rounded-lg border p-4 space-y-3" aria-label="Revisão preliminar de esquadrias">
     <div>
       <h3 className="font-semibold">4. Conferir portas e janelas</h3>
-      <p className="text-sm text-slate-600">A conferência consulta o relatório privado vinculado ao modelo convertido. É somente leitura; nenhuma decisão é salva.</p>
+      <p className="text-sm text-muted-foreground">A conferência consulta o relatório privado vinculado ao modelo convertido. É somente leitura; nenhuma decisão é salva.</p>
     </div>
     {loading && <p role="status" className="text-sm">Consultando relatório da versão selecionada…</p>}
-    {noReport && <p className="text-sm text-slate-600">Sem relatório de conversão associado a este GLB.</p>}
-    {error && <p role="alert" className="rounded bg-red-50 p-2 text-sm text-red-800">{error}</p>}
+    {noReport && <p className="text-sm text-muted-foreground">Sem relatório de conversão associado a este GLB.</p>}
+    {error && <p role="alert" className="rounded bg-red-500/10 p-2 text-sm text-red-800 dark:text-red-300">{error}</p>}
     {loaded && <>
       <p role="status" className="text-sm">{rows.length} candidatos · {rows.filter(item => item.reasons.length > 0).length} com pendências</p>
       <div className="flex flex-wrap items-center gap-3">
@@ -94,15 +94,15 @@ export default function RenderStudioOpeningReview({ sourceSha256, url, modelId, 
       <ul className="max-h-80 space-y-2 overflow-y-auto">
         {filtered.map(item => <li key={item.key} className="rounded border p-3 text-sm">
           <strong className="break-words">{item.opening || item.objectId}</strong>
-          <span className="ml-2 text-slate-600">{item.type === "window" ? "Janela" : "Porta"}</span>
-          <p className="break-all text-xs text-slate-500">{item.objectId}</p>
-          {item.opening && <button type="button" className="mt-1 rounded border px-2 py-1 text-xs hover:bg-slate-50" onClick={() => onLocate(item.opening!)}>Localizar no 3D por nome</button>}
+          <span className="ml-2 text-muted-foreground">{item.type === "window" ? "Janela" : "Porta"}</span>
+          <p className="break-all text-xs text-muted-foreground">{item.objectId}</p>
+          {item.opening && <button type="button" className="mt-1 rounded border px-2 py-1 text-xs hover:bg-muted/40" onClick={() => onLocate(item.opening!)}>Localizar no 3D por nome</button>}
           <p>{item.reasons.length ? item.reasons.join(" · ") : "Sem conflito preliminar identificado; revisão técnica necessária"}</p>
-          {item.dimensionsMeters && <p className="text-slate-600">Medidas aproximadas: {item.dimensionsMeters.approxWidth ?? "—"} × {item.dimensionsMeters.approxHeight ?? "—"} m</p>}
+          {item.dimensionsMeters && <p className="text-muted-foreground">Medidas aproximadas: {item.dimensionsMeters.approxWidth ?? "—"} × {item.dimensionsMeters.approxHeight ?? "—"} m</p>}
         </li>)}
       </ul>
-      {!filtered.length && <p className="text-sm text-slate-600">Nenhuma esquadria corresponde aos filtros.</p>}
+      {!filtered.length && <p className="text-sm text-muted-foreground">Nenhuma esquadria corresponde aos filtros.</p>}
     </>}
-    <p className="rounded bg-amber-50 p-3 text-xs text-amber-900">Não comprova vãos reais nem libera quadro de fabricação, orçamento ou quantitativos. A confirmação requer análise técnica e autorização.</p>
+    <p className="rounded bg-amber-500/10 p-3 text-xs text-amber-900 dark:text-amber-200">Não comprova vãos reais nem libera quadro de fabricação, orçamento ou quantitativos. A confirmação requer análise técnica e autorização.</p>
   </section>;
 }

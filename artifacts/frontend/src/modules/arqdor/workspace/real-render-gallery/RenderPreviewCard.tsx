@@ -20,7 +20,7 @@ export function RenderPreviewCard({
         selected ? "border-violet-300 ring-4 ring-violet-50" : "border-[var(--arq-border)] hover:border-violet-200",
       ].join(" ")}
     >
-      <div className="aspect-[4/3] bg-slate-100">
+      <div className="aspect-[4/3] bg-muted/40">
         {item.imageUrl ? (
           <img src={item.thumbUrl || item.imageUrl} alt={item.title} className="h-full w-full object-cover" />
         ) : (

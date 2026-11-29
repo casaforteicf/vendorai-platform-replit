@@ -21,11 +21,11 @@ function fmt(v: number) {
 }
 
 const STATUS_COLORS: Record<string, string> = {
-  agendada:  "bg-blue-50 text-blue-700 border-blue-200",
+  agendada:  "bg-blue-500/10 text-blue-700 dark:text-blue-300 border-blue-500/30",
   confirmada:"bg-green-50 text-green-700 border-green-200",
-  realizada: "bg-slate-50 text-slate-600 border-slate-200",
-  cancelada: "bg-red-50 text-red-700 border-red-200",
-  faltou:    "bg-orange-50 text-orange-700 border-orange-200",
+  realizada: "bg-muted/40 text-muted-foreground border-border",
+  cancelada: "bg-red-500/10 text-red-700 dark:text-red-300 border-red-500/30",
+  faltou:    "bg-orange-500/10 text-orange-700 dark:text-orange-300 border-orange-500/30",
 };
 const STATUS_LABELS: Record<string, string> = {
   agendada:  "Agendada",
@@ -77,10 +77,10 @@ export default function ClinicDashboard() {
     : [];
 
   const kpis = [
-    { label: "Consultas Hoje",    value: Array.isArray(consultasHoje) ? consultasHoje.length : 0, icon: Calendar,     color: "text-blue-500",   loading: loadingHoje },
-    { label: "Realizadas no Mês", value: realizadasMes.length,                                    icon: CheckCircle2, color: "text-emerald-500",loading: loadingMes  },
+    { label: "Consultas Hoje",    value: Array.isArray(consultasHoje) ? consultasHoje.length : 0, icon: Calendar,     color: "text-blue-500 dark:text-blue-300",   loading: loadingHoje },
+    { label: "Realizadas no Mês", value: realizadasMes.length,                                    icon: CheckCircle2, color: "text-emerald-500 dark:text-emerald-300",loading: loadingMes  },
     { label: "Faturamento",       value: fmt(faturamento),                                        icon: DollarSign,   color: "text-violet-500", loading: loadingMes  },
-    { label: "Pacientes Ativos",  value: pacientesSet.size,                                       icon: Users,        color: "text-amber-500",  loading: loadingMes  },
+    { label: "Pacientes Ativos",  value: pacientesSet.size,                                       icon: Users,        color: "text-amber-500 dark:text-amber-300",  loading: loadingMes  },
   ];
 
   return (

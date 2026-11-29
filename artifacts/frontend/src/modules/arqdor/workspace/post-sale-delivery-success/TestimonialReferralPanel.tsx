@@ -48,7 +48,7 @@ export function TestimonialReferralPanel({
         type="button"
         disabled={saving}
         onClick={() => void onRequest(message, channel)}
-        className="mt-5 w-full rounded-2xl bg-slate-950 px-5 py-3 text-sm font-semibold text-white hover:bg-slate-800 disabled:opacity-50"
+        className="mt-5 w-full rounded-2xl bg-muted px-5 py-3 text-sm font-semibold text-white hover:bg-muted disabled:opacity-50"
       >
         {saving ? "Enviando..." : "Solicitar depoimento"}
       </button>

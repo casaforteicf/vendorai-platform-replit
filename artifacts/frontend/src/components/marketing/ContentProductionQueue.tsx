@@ -355,8 +355,8 @@ function pieceActionFor(item: CalendarItem, generation?: ContentGeneration) {
 }
 
 function statusClass(tone: ReturnType<typeof derivedStatus>["tone"]) {
-  if (tone === "success") return "border-emerald-500/30 bg-emerald-500/10 text-emerald-700 dark:text-emerald-300";
-  if (tone === "warning") return "border-amber-500/30 bg-amber-500/10 text-amber-700 dark:text-amber-300";
+  if (tone === "success") return "border-emerald-500/30/30 bg-emerald-500/15/10 text-emerald-700 dark:text-emerald-300 dark:text-emerald-300 dark:text-emerald-300";
+  if (tone === "warning") return "border-amber-500/30/30 bg-amber-500/15/10 text-amber-700 dark:text-amber-300 dark:text-amber-300 dark:text-amber-300";
   if (tone === "ready") return "border-primary/30 bg-primary/5 text-primary";
   return "";
 }
@@ -1348,20 +1348,20 @@ export default function ContentProductionQueue({ tenantId }: { tenantId: string 
   return (
     <div className="px-4 pt-4 md:px-6 space-y-3" data-vendorai-content-queue>
       {planMismatch && (
-        <Card className="border-amber-500/30 bg-amber-500/10/50">
-          <CardContent className="py-3 text-sm text-amber-800 dark:text-amber-200">Este link pertence a uma versão anterior do plano. A fila abaixo mostra o planejamento atual.</CardContent>
+        <Card className="border-amber-500/30/30 bg-amber-500/15/10/50">
+          <CardContent className="py-3 text-sm text-amber-800 dark:text-amber-300 dark:text-amber-200 dark:text-amber-300">Este link pertence a uma versão anterior do plano. A fila abaixo mostra o planejamento atual.</CardContent>
         </Card>
       )}
 
       {!planApproved && (
-        <Card className="border-amber-500/30 bg-amber-500/10/60">
+        <Card className="border-amber-500/30/30 bg-amber-500/15/10/60">
           <CardContent className="flex flex-wrap items-center justify-between gap-3 py-3">
             <div>
-              <p className="text-sm font-semibold text-amber-950">O Plano de Mídia ainda está em revisão</p>
-              <p className="text-xs text-amber-900 dark:text-amber-200">
+              <p className="text-sm font-semibold text-amber-950 dark:text-amber-200">O Plano de Mídia ainda está em revisão</p>
+              <p className="text-xs text-amber-900 dark:text-amber-200 dark:text-amber-200 dark:text-amber-300">
                 Aprove o planejamento para liberar o botão <strong>Aprovar e liberar</strong> e a produção dos conteúdos.
               </p>
-              {planApprovalError ? <p className="mt-1 text-xs font-medium text-red-700 dark:text-red-300">{planApprovalError}</p> : null}
+              {planApprovalError ? <p className="mt-1 text-xs font-medium text-red-700 dark:text-red-300 dark:text-red-300 dark:text-red-300">{planApprovalError}</p> : null}
             </div>
             <div className="flex flex-wrap gap-2">
               <Button type="button" size="sm" onClick={() => void approvePlan()} disabled={approvingPlan}>
@@ -1387,7 +1387,7 @@ export default function ContentProductionQueue({ tenantId }: { tenantId: string 
             <div>
               <div className="flex items-center gap-2 flex-wrap">
                 <Badge variant="outline" className="gap-1"><Layers3 className="h-3 w-3" />Conteúdos do plano</Badge>
-                <Badge className={planApproved ? "bg-emerald-600" : ""}>{planApproved ? "Plano aprovado" : "Novo lote em revisão"}</Badge>
+                <Badge className={planApproved ? "bg-emerald-500/15" : ""}>{planApproved ? "Plano aprovado" : "Novo lote em revisão"}</Badge>
                 <span className="text-xs text-muted-foreground">{plan.conteudo.periodoDias ?? 30} dias</span>
               </div>
               <p className="mt-2 text-sm font-semibold">Conteúdos do plano</p>
@@ -1419,7 +1419,7 @@ export default function ContentProductionQueue({ tenantId }: { tenantId: string 
 
           <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border bg-background px-3 py-2 text-[11px]">
             <span className="inline-flex flex-wrap items-center gap-1.5">
-              <Send className={`h-3.5 w-3.5 ${automaticPublication ? "text-emerald-600" : "text-muted-foreground"}`} />
+              <Send className={`h-3.5 w-3.5 ${automaticPublication ? "text-emerald-600 dark:text-emerald-300" : "text-muted-foreground"}`} />
               <span className="font-semibold">{automaticPublication ? "Publicação automática ativada" : "Publicação manual"}</span>
               <span className="text-muted-foreground">
                 {automaticPublication
@@ -1456,7 +1456,7 @@ export default function ContentProductionQueue({ tenantId }: { tenantId: string 
                 <div className="flex items-center gap-1.5 text-[11px] font-semibold">
                   <span className={`grid h-5 w-5 place-items-center rounded-full border text-[10px] ${
                     step.state === "done"
-                      ? "border-emerald-600 bg-emerald-600 text-white"
+                      ? "border-emerald-500/30 bg-emerald-500/15 text-white"
                       : step.state === "active"
                         ? "border-2 border-primary"
                         : "border-border"
@@ -1471,7 +1471,7 @@ export default function ContentProductionQueue({ tenantId }: { tenantId: string 
           </div>
 
           {productionSummary.review > 0 && (
-            <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-amber-500/30 bg-amber-500/10 px-3 py-2 text-[11px] text-amber-900 dark:text-amber-200">
+            <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-amber-500/30/30 bg-amber-500/15/10 px-3 py-2 text-[11px] text-amber-900 dark:text-amber-200 dark:text-amber-200 dark:text-amber-300">
               <span>
                 <strong>{productionSummary.review} conteúdo(s) aguardando aprovação</strong> — selecione os itens e clique em “Aprovar selecionados”.
               </span>
@@ -1626,8 +1626,8 @@ export default function ContentProductionQueue({ tenantId }: { tenantId: string 
                     <Badge variant="outline" className={`text-[10px] ${statusClass(status.tone)}`}>{status.label}</Badge>
                     {refs.length > 0 && <span className="text-[10px] text-muted-foreground">{refs.length} ref.</span>}
                     {versionCount > 0 && <span className="text-[10px] text-muted-foreground">v{versionCount}</span>}
-                    {failureCount > 0 && <span className="text-[10px] text-amber-700 dark:text-amber-300">{failureCount} falha(s)</span>}
-                    {reviewWarning && <span className="inline-flex items-center gap-1 text-[10px] text-amber-700 dark:text-amber-300"><AlertTriangle className="h-3 w-3" />revisar alertas</span>}
+                    {failureCount > 0 && <span className="text-[10px] text-amber-700 dark:text-amber-300 dark:text-amber-300 dark:text-amber-300">{failureCount} falha(s)</span>}
+                    {reviewWarning && <span className="inline-flex items-center gap-1 text-[10px] text-amber-700 dark:text-amber-300 dark:text-amber-300 dark:text-amber-300"><AlertTriangle className="h-3 w-3" />revisar alertas</span>}
                   </div>
                   <p className="mt-1.5 text-sm font-medium">{item.temaSugerido}</p>
                   <p className="mt-0.5 text-[11px] text-muted-foreground">{campaignNameFromPilar(item.pilar)} · {new Date(`${item.dataAgendada}T12:00:00`).toLocaleDateString("pt-BR")}</p>
@@ -1862,7 +1862,7 @@ export default function ContentProductionQueue({ tenantId }: { tenantId: string 
       </div>
 
       <div className="flex items-center gap-2 text-[11px] text-muted-foreground px-1 pb-2">
-        <CheckCircle2 className="h-3.5 w-3.5 text-emerald-600" />
+        <CheckCircle2 className="h-3.5 w-3.5 text-emerald-600 dark:text-emerald-300" />
         Conteúdos do plano usam o briefing aprovado automaticamente. O formulário de Estratégia da divulgação fica reservado à Criação avulsa.
       </div>
     </div>

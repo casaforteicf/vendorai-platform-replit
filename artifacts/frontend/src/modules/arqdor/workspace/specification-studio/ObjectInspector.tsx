@@ -8,10 +8,10 @@ type ObjectInspectorProps = {
 
 export function ObjectInspector({ object }: ObjectInspectorProps) {
   return (
-    <aside className="rounded-[34px] border border-slate-100 bg-white p-5 shadow-sm">
+    <aside className="rounded-[34px] border border-border bg-card p-5 shadow-sm">
       <p className="text-xs font-semibold uppercase tracking-wide text-violet-600">Objeto selecionado</p>
-      <h3 className="mt-1 text-lg font-semibold text-slate-950">{object.name}</h3>
-      <p className="mt-1 text-sm text-slate-500">{object.manufacturer} • {object.sku}</p>
+      <h3 className="mt-1 text-lg font-semibold text-foreground">{object.name}</h3>
+      <p className="mt-1 text-sm text-muted-foreground">{object.manufacturer} • {object.sku}</p>
 
       <div className="mt-5 grid grid-cols-2 gap-3 text-sm">
         <InfoCard label="Material" value={object.material} />
@@ -34,7 +34,7 @@ export function ObjectInspector({ object }: ObjectInspectorProps) {
             type="button"
             className={[
               "rounded-2xl px-3 py-3 text-xs font-semibold transition",
-              index === 3 ? "bg-slate-950 text-white hover:bg-violet-700" : "bg-slate-50 text-slate-700 hover:bg-violet-50 hover:text-violet-700",
+              index === 3 ? "bg-muted text-white hover:bg-violet-700" : "bg-muted/40 text-foreground hover:bg-violet-50 hover:text-violet-700",
             ].join(" ")}
           >
             {action}

@@ -81,9 +81,9 @@ export function ConceptRenderGalleryActions({ versions, selected, primaryId, pro
       setPending(null);
     }
   };
-  const buttonClass = "min-h-11 rounded-xl border bg-white px-3 py-2 text-xs font-semibold text-slate-700 disabled:opacity-50";
+  const buttonClass = "min-h-11 rounded-xl border bg-card px-3 py-2 text-xs font-semibold text-foreground disabled:opacity-50";
   return (
-    <section aria-label="Ações da versão selecionada" className="space-y-3 rounded-2xl border bg-white p-4">
+    <section aria-label="Ações da versão selecionada" className="space-y-3 rounded-2xl border bg-card p-4">
       <div className="flex flex-wrap items-center gap-2">
         <button type="button" className={buttonClass} disabled={pending !== null || primaryId === selected.renderId} onClick={() => void act("primary")}>
           {pending === "primary" ? "Salvando…" : primaryId === selected.renderId ? "Render principal" : "Definir como principal"}
@@ -96,7 +96,7 @@ export function ConceptRenderGalleryActions({ versions, selected, primaryId, pro
         </button>
         <label className="flex min-w-0 items-center gap-2 text-xs font-semibold">
           Iluminação da variação
-          <select value={lighting} disabled={pending !== null} onChange={(event) => setLighting(event.target.value)} className="min-h-11 rounded-xl border bg-white px-3">
+          <select value={lighting} disabled={pending !== null} onChange={(event) => setLighting(event.target.value)} className="min-h-11 rounded-xl border bg-card px-3">
             <option value="day">Dia</option><option value="sunset">Entardecer</option><option value="night">Noite</option>
           </select>
         </label>
@@ -106,7 +106,7 @@ export function ConceptRenderGalleryActions({ versions, selected, primaryId, pro
         {versions.length > 1 && (
           <label className="flex min-w-0 flex-wrap items-center gap-2 text-xs font-semibold">
             Comparar com
-            <select className="min-h-11 max-w-full rounded-xl border bg-white px-3" value={compared?.renderId ?? ""} onChange={(event) => setCompareId(event.target.value)}>
+            <select className="min-h-11 max-w-full rounded-xl border bg-card px-3" value={compared?.renderId ?? ""} onChange={(event) => setCompareId(event.target.value)}>
               <option value="">Escolher versão</option>
               {versions.map((version, index) => version.renderId !== selected.renderId && (
                 <option key={version.renderId} value={version.renderId}>V{version.versionNumber ?? index + 1} · {version.renderView === "interior" ? "Interior" : "Fachada"} · {new Date(version.generatedAt).toLocaleString("pt-BR")}</option>
@@ -117,11 +117,11 @@ export function ConceptRenderGalleryActions({ versions, selected, primaryId, pro
       </div>
       <p className="text-xs text-muted-foreground">O principal aparece no resultado do pré-projeto. Regenerar cria uma nova versão com a referência e as configurações salvas.</p>
       {!selected.canRegenerate && <p className="text-xs text-muted-foreground">Esta versão não tem referência salva para regeneração. Gere pela fachada ou pelo 3D.</p>}
-      {error && <p role="alert" className="text-sm text-red-700">{error}</p>}
+      {error && <p role="alert" className="text-sm text-red-700 dark:text-red-300">{error}</p>}
       {compared && (
         <div className="grid gap-3 md:grid-cols-2" aria-label="Comparação de renders">
           {[selected, compared].map((version) => (
-            <figure key={version.renderId} className="min-w-0 rounded-xl border bg-slate-50 p-2">
+            <figure key={version.renderId} className="min-w-0 rounded-xl border bg-muted/40 p-2">
               <img src={version.resultImageUrl} alt={`Render versão ${version.versionNumber ?? versions.findIndex((item) => item.renderId === version.renderId) + 1}`} className="aspect-video w-full object-contain" />
               <figcaption className="mt-2 text-xs">V{version.versionNumber ?? versions.findIndex((item) => item.renderId === version.renderId) + 1} · {new Date(version.generatedAt).toLocaleString("pt-BR")}{version.renderId === primaryId ? " · Principal" : ""}</figcaption>
             </figure>

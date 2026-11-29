@@ -87,7 +87,7 @@ export default function HotelReceitas() {
 
   return <main className="mx-auto max-w-5xl space-y-5 p-4 sm:p-8">
     <HotelModulesNav />
-    <div><a href="/estoque" className="text-sm text-blue-700 hover:underline">← Voltar ao estoque</a>
+    <div><a href="/estoque" className="text-sm text-blue-700 dark:text-blue-300 hover:underline">← Voltar ao estoque</a>
       <h1 className="mt-2 text-2xl font-semibold">Hotelaria · Fichas técnicas</h1>
       <p className="text-sm text-muted-foreground">Receitas e custo por porção, separados por estabelecimento.</p></div>
     {message && <p role="status" className="rounded-lg border p-3 text-sm">{message}</p>}

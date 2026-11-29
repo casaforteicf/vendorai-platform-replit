@@ -203,7 +203,7 @@ export default function RealBudgetEngineStudio({ arqState, onNavigate }: RealBud
               <button
                 type="button"
                 onClick={() => void ensureBudget()}
-                className="rounded-2xl bg-slate-950 px-4 py-2 text-sm font-semibold text-white hover:bg-slate-800"
+                className="rounded-2xl bg-muted px-4 py-2 text-sm font-semibold text-white hover:bg-muted"
               >
                 Criar orçamento
               </button>
@@ -212,7 +212,7 @@ export default function RealBudgetEngineStudio({ arqState, onNavigate }: RealBud
                 type="button"
                 onClick={() => void generateFromGeometry()}
                 disabled={generatingGeometry || !geometry.length}
-                className="rounded-2xl bg-slate-950 px-4 py-2 text-sm font-semibold text-white hover:bg-slate-800 disabled:opacity-50"
+                className="rounded-2xl bg-muted px-4 py-2 text-sm font-semibold text-white hover:bg-muted disabled:opacity-50"
               >
                 {generatingGeometry ? "Quantificando..." : `Gerar quantitativos (${geometry.length})`}
               </button>
@@ -244,13 +244,13 @@ export default function RealBudgetEngineStudio({ arqState, onNavigate }: RealBud
         />
 
         {geometryMessage ? (
-          <div className="rounded-[28px] border border-emerald-100 bg-emerald-50 p-4 text-sm font-medium text-emerald-800 print:hidden">
+          <div className="rounded-[28px] border border-emerald-500/30 bg-emerald-500/10 p-4 text-sm font-medium text-emerald-800 dark:text-emerald-300 print:hidden">
             {geometryMessage}
           </div>
         ) : null}
 
         {!geometry.length ? (
-          <div className="rounded-[28px] border border-amber-100 bg-amber-50 p-4 text-sm text-amber-900 print:hidden">
+          <div className="rounded-[28px] border border-amber-500/30 bg-amber-500/10 p-4 text-sm text-amber-900 dark:text-amber-200 print:hidden">
             Ainda não encontrei elementos geométricos quantificáveis neste projeto. Você pode criar o orçamento manualmente ou voltar ao Pré-Projeto e concluir/importar a geometria.
           </div>
         ) : null}
@@ -262,7 +262,7 @@ export default function RealBudgetEngineStudio({ arqState, onNavigate }: RealBud
         ) : null}
 
         {budget?.specificationOutdated ? (
-          <div className="rounded-2xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900 print:hidden">
+          <div className="rounded-2xl border border-amber-500/30 bg-amber-500/10 px-4 py-3 text-sm text-amber-900 dark:text-amber-200 print:hidden">
             Este orçamento ficou desatualizado após uma revisão do projeto{budget.specificationRevision ? ` (revisão ${budget.specificationRevision})` : ""}. Revise e sincronize os itens destacados antes de enviar, aprovar ou solicitar novas cotações.
           </div>
         ) : null}
@@ -322,7 +322,7 @@ export default function RealBudgetEngineStudio({ arqState, onNavigate }: RealBud
                   type="button"
                   disabled={!budget || approving || Boolean(budget?.specificationOutdated)}
                   onClick={() => void approveCurrentBudget()}
-                  className="rounded-2xl bg-emerald-600 px-5 py-3 text-sm font-semibold text-white hover:bg-emerald-700 disabled:opacity-50"
+                  className="rounded-2xl bg-emerald-500/15 px-5 py-3 text-sm font-semibold text-white hover:bg-emerald-500/15 disabled:opacity-50"
                 >
                   {approving ? "Aprovando..." : "Aprovar orçamento"}
                 </button>
@@ -331,7 +331,7 @@ export default function RealBudgetEngineStudio({ arqState, onNavigate }: RealBud
                   type="button"
                   disabled={!budget || Boolean(budget?.specificationOutdated)}
                   onClick={() => onNavigate?.("procurement")}
-                  className="rounded-2xl bg-slate-950 px-5 py-3 text-sm font-semibold text-white hover:bg-slate-800 disabled:opacity-50"
+                  className="rounded-2xl bg-muted px-5 py-3 text-sm font-semibold text-white hover:bg-muted disabled:opacity-50"
                 >
                   Solicitar cotações aos fornecedores
                 </button>

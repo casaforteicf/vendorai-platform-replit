@@ -136,7 +136,7 @@ function ModuleCard({ item, onNavigate }: { item: LifecycleItem; onNavigate?: (m
     <button
       type="button"
       onClick={() => onNavigate?.(item.module)}
-      className="group flex min-h-[160px] flex-col justify-between rounded-[26px] border border-slate-200 bg-white p-5 text-left shadow-sm transition hover:-translate-y-0.5 hover:border-violet-200 hover:shadow-md"
+      className="group flex min-h-[160px] flex-col justify-between rounded-[26px] border border-border bg-card p-5 text-left shadow-sm transition hover:-translate-y-0.5 hover:border-violet-200 hover:shadow-md"
     >
       <div>
         <div className="flex items-start justify-between gap-3">
@@ -145,8 +145,8 @@ function ModuleCard({ item, onNavigate }: { item: LifecycleItem; onNavigate?: (m
             <span className="rounded-full bg-violet-50 px-2.5 py-1 text-[10px] font-bold tracking-wide text-violet-700">{item.badge}</span>
           ) : null}
         </div>
-        <h3 className="mt-4 text-sm font-semibold text-slate-950">{item.label}</h3>
-        <p className="mt-2 text-xs leading-5 text-slate-500">{item.description}</p>
+        <h3 className="mt-4 text-sm font-semibold text-foreground">{item.label}</h3>
+        <p className="mt-2 text-xs leading-5 text-muted-foreground">{item.description}</p>
       </div>
       <span className="mt-4 text-xs font-semibold text-violet-700 transition group-hover:translate-x-0.5">Abrir →</span>
     </button>
@@ -155,10 +155,10 @@ function ModuleCard({ item, onNavigate }: { item: LifecycleItem; onNavigate?: (m
 
 function Group({ title: groupTitle, subtitle, items, onNavigate }: { title: string; subtitle: string; items: LifecycleItem[]; onNavigate?: (module: string) => void }) {
   return (
-    <section className="rounded-[32px] border border-slate-100 bg-slate-50/70 p-5">
+    <section className="rounded-[32px] border border-border bg-muted/40/70 p-5">
       <div className="mb-5">
-        <h2 className="text-lg font-semibold text-slate-950">{groupTitle}</h2>
-        <p className="mt-1 text-sm text-slate-500">{subtitle}</p>
+        <h2 className="text-lg font-semibold text-foreground">{groupTitle}</h2>
+        <p className="mt-1 text-sm text-muted-foreground">{subtitle}</p>
       </div>
       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
         {items.map((item) => <ModuleCard key={item.id} item={item} onNavigate={onNavigate} />)}
@@ -170,20 +170,20 @@ function Group({ title: groupTitle, subtitle, items, onNavigate }: { title: stri
 function ProjectCard({ project, onOpen }: { project: ArqProject; onOpen: () => void }) {
   const pct = progress(project);
   return (
-    <button type="button" onClick={onOpen} className="overflow-hidden rounded-[26px] border border-slate-200 bg-white text-left shadow-sm transition hover:-translate-y-0.5 hover:shadow-md">
-      <div className="h-32 bg-slate-950">
+    <button type="button" onClick={onOpen} className="overflow-hidden rounded-[26px] border border-border bg-card text-left shadow-sm transition hover:-translate-y-0.5 hover:shadow-md">
+      <div className="h-32 bg-muted">
         {cover(project) ? <img src={cover(project)} alt={title(project)} className="h-full w-full object-cover opacity-90" /> : <div className="flex h-full items-center justify-center text-2xl font-semibold text-white/15">ARQDOR</div>}
       </div>
       <div className="p-4">
         <div className="flex items-start justify-between gap-3">
           <div className="min-w-0">
-            <h3 className="truncate text-sm font-semibold text-slate-950">{title(project)}</h3>
-            <p className="mt-1 truncate text-xs text-slate-500">{client(project)}</p>
+            <h3 className="truncate text-sm font-semibold text-foreground">{title(project)}</h3>
+            <p className="mt-1 truncate text-xs text-muted-foreground">{client(project)}</p>
           </div>
-          <span className="shrink-0 rounded-full bg-slate-100 px-2 py-1 text-[10px] font-semibold text-slate-600">{status(project)}</span>
+          <span className="shrink-0 rounded-full bg-muted/40 px-2 py-1 text-[10px] font-semibold text-muted-foreground">{status(project)}</span>
         </div>
-        <div className="mt-4 h-2 overflow-hidden rounded-full bg-slate-100"><div className="h-full rounded-full bg-violet-600" style={{ width: `${pct}%` }} /></div>
-        <div className="mt-2 flex items-center justify-between text-[11px] text-slate-400"><span>{area(project)}</span><span>{Math.round(pct)}%</span></div>
+        <div className="mt-4 h-2 overflow-hidden rounded-full bg-muted/40"><div className="h-full rounded-full bg-violet-600" style={{ width: `${pct}%` }} /></div>
+        <div className="mt-2 flex items-center justify-between text-[11px] text-muted-foreground"><span>{area(project)}</span><span>{Math.round(pct)}%</span></div>
       </div>
     </button>
   );
@@ -236,31 +236,31 @@ export default function ProjectHomeV2({ arqState, onNavigate }: ProjectHomeV2Pro
   }, [projects, filter, search, order]);
   const count = (key: string) => key === "todos" ? projects.length : projects.filter((p) => projectStage(p) === key).length;
   const openProject = () => onNavigate?.("projeto");
-  const actionClass = "inline-flex min-h-10 items-center justify-center gap-2 rounded-lg border border-slate-200 px-4 text-sm font-medium transition hover:border-emerald-400 focus-visible:outline focus-visible:outline-2 focus-visible:outline-emerald-500";
+  const actionClass = "inline-flex min-h-10 items-center justify-center gap-2 rounded-lg border border-border px-4 text-sm font-medium transition hover:border-emerald-500/30 focus-visible:outline focus-visible:outline-2 focus-visible:outline-emerald-500";
   const recent = [...projects].sort((a, b) =>
     (new Date(b.updatedAt || b.updated_at || 0).getTime() || 0) -
     (new Date(a.updatedAt || a.updated_at || 0).getTime() || 0)
   ).slice(0, 3);
 
   return (
-    <div className="min-h-full w-full overflow-x-hidden bg-[#f6f8f8] text-slate-950">
+    <div className="min-h-full w-full overflow-x-hidden bg-[#f6f8f8] text-foreground">
       <div className="mx-auto w-full max-w-[1800px] px-3 py-5 sm:px-5 lg:px-7">
         <header className="mb-5 flex flex-wrap items-center justify-between gap-4">
           <div>
             <h1 className="text-3xl font-bold tracking-tight">Projetos</h1>
-            <p className="text-sm text-slate-500">Gerencie seus projetos de arquitetura e interiores</p>
+            <p className="text-sm text-muted-foreground">Gerencie seus projetos de arquitetura e interiores</p>
           </div>
           <div className="flex flex-wrap items-center gap-2">
-            <button type="button" onClick={openProject} className="inline-flex min-h-11 items-center gap-3 rounded-lg bg-gradient-to-r from-emerald-500 to-emerald-800 px-5 font-semibold text-white">＋ Novo projeto</button>
-            <button type="button" onClick={openProject} className={actionClass + " bg-white"}>⇧ Importar</button>
+            <button type="button" onClick={openProject} className="inline-flex min-h-11 items-center gap-3 rounded-lg bg-gradient-to-r from-emerald-500/20 to-emerald-500/20 px-5 font-semibold text-white">＋ Novo projeto</button>
+            <button type="button" onClick={openProject} className={actionClass + " bg-card"}>⇧ Importar</button>
           </div>
         </header>
 
-        <div className="mb-4 flex flex-wrap items-center justify-between gap-3 border-y border-slate-200 py-3">
+        <div className="mb-4 flex flex-wrap items-center justify-between gap-3 border-y border-border py-3">
           <div className="flex max-w-full gap-2 overflow-x-auto pb-1" role="group" aria-label="Filtrar projetos">
             {FILTERS.map(({key, label}) => (
               <button key={key} type="button" aria-pressed={filter === key} onClick={() => setFilter(key)}
-                className={"shrink-0 rounded-lg px-3 py-2 text-xs font-medium sm:text-sm " + (filter === key ? "bg-emerald-600 text-white" : "bg-slate-100 text-slate-800 hover:bg-slate-200")}>
+                className={"shrink-0 rounded-lg px-3 py-2 text-xs font-medium sm:text-sm " + (filter === key ? "bg-emerald-500/15 text-white" : "bg-muted/40 text-foreground hover:bg-muted/60")}>
                 {label} <span className="ml-1 rounded-full bg-black/5 px-1.5">{count(key)}</span>
               </button>
             ))}
@@ -268,10 +268,10 @@ export default function ProjectHomeV2({ arqState, onNavigate }: ProjectHomeV2Pro
           <div className="flex flex-wrap items-center gap-2">
             <label htmlFor="arqdor-project-search" className="sr-only">Buscar projetos</label>
             <input id="arqdor-project-search" value={search} onChange={(e) => setSearch(e.target.value)}
-              placeholder="Buscar projetos ou clientes…" className="min-h-10 w-44 max-w-full rounded-lg border border-slate-200 bg-white px-3 text-sm sm:w-56" />
+              placeholder="Buscar projetos ou clientes…" className="min-h-10 w-44 max-w-full rounded-lg border border-border bg-card px-3 text-sm sm:w-56" />
             <label htmlFor="arqdor-project-order" className="sr-only">Ordenação</label>
             <select id="arqdor-project-order" value={order} onChange={(e) => setOrder(e.target.value)}
-              className="min-h-10 rounded-lg border border-slate-200 bg-white px-3 text-sm">
+              className="min-h-10 rounded-lg border border-border bg-card px-3 text-sm">
               <option value="recentes">Mais recentes</option><option value="nome">Nome A–Z</option>
             </select>
           </div>
@@ -286,26 +286,26 @@ export default function ProjectHomeV2({ arqState, onNavigate }: ProjectHomeV2Pro
                   const pct = progress(project);
                   return (
                     <button type="button" key={String(project.id || title(project))} onClick={openProject}
-                      className="group min-w-0 overflow-hidden rounded-xl border border-slate-200 bg-white text-left shadow-sm transition hover:shadow-lg focus-visible:outline focus-visible:outline-2 focus-visible:outline-emerald-600">
+                      className="group min-w-0 overflow-hidden rounded-xl border border-border bg-card text-left shadow-sm transition hover:shadow-lg focus-visible:outline focus-visible:outline-2 focus-visible:outline-emerald-600">
                       <div className="relative h-36 bg-[#063a32] sm:h-40">
                         {cover(project) ? <img src={cover(project)} alt="" className="h-full w-full object-cover" /> :
                           <div className="flex h-full items-center justify-center text-2xl font-bold text-white/60">ARQDOR</div>}
-                        <span className="absolute left-3 top-3 rounded-md bg-white px-3 py-1.5 text-xs font-semibold text-slate-900">
+                        <span className="absolute left-3 top-3 rounded-md bg-card px-3 py-1.5 text-xs font-semibold text-foreground">
                           <span className="mr-2 inline-block h-2.5 w-2.5 rounded-full" style={{background: STAGE_COLORS[stage]}} />
                           {STAGE_LABELS[stage]}
                         </span>
                       </div>
                       <div className="space-y-2 p-4">
                         <h2 className="truncate text-base font-bold">{title(project)}</h2>
-                        <p className="truncate text-xs text-slate-600">{client(project)} · {project.tipoObra || "Projeto"} </p>
-                        <p className="text-xs text-slate-500">{area(project)}</p>
+                        <p className="truncate text-xs text-muted-foreground">{client(project)} · {project.tipoObra || "Projeto"} </p>
+                        <p className="text-xs text-muted-foreground">{area(project)}</p>
                         <div className="flex items-center gap-3">
-                          <div className="h-2 flex-1 overflow-hidden rounded-full bg-slate-100"><div className="h-full rounded-full bg-gradient-to-r from-emerald-600 to-emerald-400" style={{width: pct + "%"}} /></div>
+                          <div className="h-2 flex-1 overflow-hidden rounded-full bg-muted/40"><div className="h-full rounded-full bg-gradient-to-r from-emerald-500/20 to-emerald-500/20" style={{width: pct + "%"}} /></div>
                           <span className="text-xs font-semibold">{Math.round(pct)}%</span>
                         </div>
-                        <div className="flex items-center justify-between border-t border-slate-100 pt-3 text-xs text-slate-500">
+                        <div className="flex items-center justify-between border-t border-border pt-3 text-xs text-muted-foreground">
                           <span>{project.updatedAt || project.updated_at ? "Atualizado " + new Date(project.updatedAt || project.updated_at || "").toLocaleDateString("pt-BR") : "Abrir projeto"}</span>
-                          <span className="rounded-full border border-slate-200 px-2.5 py-1 text-slate-950">→</span>
+                          <span className="rounded-full border border-border px-2.5 py-1 text-foreground">→</span>
                         </div>
                       </div>
                     </button>
@@ -313,11 +313,11 @@ export default function ProjectHomeV2({ arqState, onNavigate }: ProjectHomeV2Pro
                 })}
               </div>
             ) : (
-              <div className="rounded-xl border border-dashed border-slate-300 bg-white p-8 text-center">
+              <div className="rounded-xl border border-dashed border-border bg-card p-8 text-center">
                 <h2 className="text-lg font-semibold">{projects.length ? "Nenhum projeto corresponde aos filtros" : "Nenhum projeto ainda"}</h2>
-                <p className="mt-2 text-sm text-slate-500">{projects.length ? "Altere a pesquisa ou o filtro para ver seus projetos." : "Crie seu primeiro projeto para iniciar."}</p>
+                <p className="mt-2 text-sm text-muted-foreground">{projects.length ? "Altere a pesquisa ou o filtro para ver seus projetos." : "Crie seu primeiro projeto para iniciar."}</p>
                 <button onClick={() => { if (projects.length) { setSearch(""); setFilter("todos"); } else openProject(); }}
-                  className="mt-5 rounded-lg bg-emerald-600 px-5 py-2.5 text-sm font-semibold text-white">
+                  className="mt-5 rounded-lg bg-emerald-500/15 px-5 py-2.5 text-sm font-semibold text-white">
                   {projects.length ? "Limpar filtros" : "+ Novo projeto"}
                 </button>
               </div>
@@ -325,34 +325,34 @@ export default function ProjectHomeV2({ arqState, onNavigate }: ProjectHomeV2Pro
           </main>
 
           <aside className="grid gap-3 sm:grid-cols-2 xl:grid-cols-1" aria-label="Resumo de projetos">
-            <section className="rounded-xl border border-slate-200 bg-white p-4">
+            <section className="rounded-xl border border-border bg-card p-4">
               <h2 className="mb-4 text-sm font-bold">◈ Visão geral</h2>
               <div className="grid grid-cols-3 gap-2 text-center">
                 {[["Projetos", projects.length], ["Em andamento", count("andamento")], ["Planejamento", count("planejamento")]].map(([label, value]) =>
-                  <div key={label}><strong className="block text-2xl">{value}</strong><span className="text-[11px] text-slate-500">{label}</span></div>)}
+                  <div key={label}><strong className="block text-2xl">{value}</strong><span className="text-[11px] text-muted-foreground">{label}</span></div>)}
               </div>
-              <div className="mt-4 space-y-2 border-t border-slate-100 pt-3">
+              <div className="mt-4 space-y-2 border-t border-border pt-3">
                 {FILTERS.slice(1).map(({key, label}) => <div key={key} className="flex items-center justify-between text-xs">
                   <span><i className="mr-2 inline-block h-2.5 w-2.5 rounded-full" style={{background:STAGE_COLORS[key]}} />{label}</span><b>{count(key)}</b>
                 </div>)}
               </div>
             </section>
-            <section className="rounded-xl border border-slate-200 bg-white p-4">
+            <section className="rounded-xl border border-border bg-card p-4">
               <h2 className="mb-3 text-sm font-bold">◈ Ações rápidas</h2>
               <div className="grid gap-2">
                 {[["＋ Novo projeto","projeto"],["⇧ Importar arquivo","projeto"],["▣ Biblioteca","biblioteca"],["♧ Convidar equipe","office"]].map(([label,module]) =>
                   <button key={label} type="button" onClick={() => onNavigate?.(module)}
-                    className={actionClass + " justify-start bg-white text-left"}>{label}</button>)}
+                    className={actionClass + " justify-start bg-card text-left"}>{label}</button>)}
               </div>
             </section>
-            <section className="rounded-xl border border-slate-200 bg-white p-4">
+            <section className="rounded-xl border border-border bg-card p-4">
               <h2 className="mb-3 text-sm font-bold">◈ Projetos recentes</h2>
               {recent.length ? recent.map((p) =>
                 <button key={String(p.id || title(p))} type="button" onClick={openProject}
-                  className="flex w-full items-center gap-3 border-t border-slate-100 py-2 text-left text-sm hover:text-emerald-700">
-                  {cover(p) ? <img src={cover(p)} alt="" className="h-9 w-12 rounded object-cover" /> : <span className="flex h-9 w-12 items-center justify-center rounded bg-emerald-950 text-white">A</span>}
-                  <span className="min-w-0"><strong className="block truncate">{title(p)}</strong><small className="text-slate-500">{status(p)}</small></span>
-                </button>) : <p className="text-xs text-slate-500">Sem projetos recentes.</p>}
+                  className="flex w-full items-center gap-3 border-t border-border py-2 text-left text-sm hover:text-emerald-700 dark:text-emerald-300">
+                  {cover(p) ? <img src={cover(p)} alt="" className="h-9 w-12 rounded object-cover" /> : <span className="flex h-9 w-12 items-center justify-center rounded bg-emerald-500/15 text-white">A</span>}
+                  <span className="min-w-0"><strong className="block truncate">{title(p)}</strong><small className="text-muted-foreground">{status(p)}</small></span>
+                </button>) : <p className="text-xs text-muted-foreground">Sem projetos recentes.</p>}
             </section>
           </aside>
         </div>

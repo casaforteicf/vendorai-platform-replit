@@ -30,10 +30,10 @@ const ESPECIALIDADES = [
 const CATEGORIAS = ["Casa e construção", "Manutenção e assistência", "Automotivo", "Saúde e beleza", "Serviços profissionais", "Eventos e lazer", "Logística", "Imóveis", "Viagens e hotelaria", "Outros"];
 
 const ESP_COLORS: Record<string, string> = {
-  pedreiro: "bg-amber-50 text-amber-700 border-amber-200",
-  eletricista: "bg-yellow-50 text-yellow-700 border-yellow-200",
-  encanador: "bg-blue-50 text-blue-700 border-blue-200",
-  geral: "bg-slate-50 text-slate-600 border-slate-200",
+  pedreiro: "bg-amber-500/10 text-amber-700 dark:text-amber-300 border-amber-500/30",
+  eletricista: "bg-amber-500/10 text-amber-700 dark:text-amber-300 border-amber-500/30",
+  encanador: "bg-blue-500/10 text-blue-700 dark:text-blue-300 border-blue-500/30",
+  geral: "bg-muted/40 text-muted-foreground border-border",
 };
 
 function fmt(v: number | string | null) {
@@ -338,7 +338,7 @@ function TiposTab({ tenantId }: { tenantId: string }) {
                         {ESPECIALIDADES.find((e) => e.value === t.especialidade)?.label ?? t.especialidade}
                       </Badge>
                       {t.requerVisitaTecnica && (
-                        <Badge variant="outline" className="text-xs bg-orange-50 text-orange-700 border-orange-200">
+                        <Badge variant="outline" className="text-xs bg-orange-500/10 text-orange-700 dark:text-orange-300 border-orange-500/30">
                           requer visita
                         </Badge>
                       )}

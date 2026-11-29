@@ -350,7 +350,7 @@ export default function GraphicDesignTimelineHandoff() {
           <div className="min-w-0">
             <div className="flex flex-wrap items-center gap-2">
               <p className="font-semibold text-foreground">Direção aprovada → Timeline editável</p>
-              <span className={cn("rounded-full border px-2 py-0.5 text-[10px] font-semibold", stored.plan.overallScore >= 90 ? "border-emerald-500/25 bg-emerald-500/10 text-emerald-700 dark:text-emerald-300" : "border-violet-500/25 bg-violet-500/10 text-violet-700 dark:text-violet-300")}>{stored.plan.overallScore}/100</span>
+              <span className={cn("rounded-full border px-2 py-0.5 text-[10px] font-semibold", stored.plan.overallScore >= 90 ? "border-emerald-500/30/25 bg-emerald-500/15/10 text-emerald-700 dark:text-emerald-300 dark:text-emerald-300 dark:text-emerald-300" : "border-violet-500/25 bg-violet-500/10 text-violet-700 dark:text-violet-300")}>{stored.plan.overallScore}/100</span>
             </div>
             <p className="mt-1 max-w-3xl text-sm leading-relaxed text-muted-foreground">O layout aprovado agora pode virar camadas reais de headline, apoio, CTA e logo, com posições, cores, duração e safe area preservadas no editor.</p>
             <div className="mt-2 flex flex-wrap gap-2 text-[11px] text-muted-foreground">
@@ -378,13 +378,13 @@ export default function GraphicDesignTimelineHandoff() {
       </div>
 
       <div className="mt-4 grid gap-2 sm:grid-cols-3">
-        <div className="flex items-center gap-2 rounded-xl border border-border bg-background/55 px-3 py-2 text-xs text-muted-foreground"><CheckCircle2 className="h-4 w-4 text-emerald-500" />Texto e CTA viram layers editáveis</div>
-        <div className="flex items-center gap-2 rounded-xl border border-border bg-background/55 px-3 py-2 text-xs text-muted-foreground"><ShieldCheck className="h-4 w-4 text-emerald-500" />Design Score e direção ficam no projeto</div>
+        <div className="flex items-center gap-2 rounded-xl border border-border bg-background/55 px-3 py-2 text-xs text-muted-foreground"><CheckCircle2 className="h-4 w-4 text-emerald-500 dark:text-emerald-300" />Texto e CTA viram layers editáveis</div>
+        <div className="flex items-center gap-2 rounded-xl border border-border bg-background/55 px-3 py-2 text-xs text-muted-foreground"><ShieldCheck className="h-4 w-4 text-emerald-500 dark:text-emerald-300" />Design Score e direção ficam no projeto</div>
         <button type="button" onClick={() => void loadSupportData()} disabled={loadingLibrary} className="flex items-center justify-center gap-2 rounded-xl border border-border bg-background/55 px-3 py-2 text-xs font-medium text-muted-foreground hover:text-foreground disabled:opacity-40">{loadingLibrary ? <Loader2 className="h-4 w-4 animate-spin" /> : <RefreshCw className="h-4 w-4" />}Atualizar Biblioteca</button>
       </div>
 
       {!loadingLibrary && videos.length === 0 && (
-        <div className="mt-3 flex items-start gap-2 rounded-xl border border-amber-500/20 bg-amber-500/[0.05] px-3 py-2 text-xs leading-relaxed text-amber-700 dark:text-amber-300"><Film className="mt-0.5 h-4 w-4 shrink-0" />Para levar o layout para a timeline de vídeo, adicione ao menos um vídeo real na Biblioteca. A direção de arte aprovada permanece salva.</div>
+        <div className="mt-3 flex items-start gap-2 rounded-xl border border-amber-500/30/20 bg-amber-500/15/[0.05] px-3 py-2 text-xs leading-relaxed text-amber-700 dark:text-amber-300 dark:text-amber-300 dark:text-amber-300"><Film className="mt-0.5 h-4 w-4 shrink-0" />Para levar o layout para a timeline de vídeo, adicione ao menos um vídeo real na Biblioteca. A direção de arte aprovada permanece salva.</div>
       )}
     </section>
   );

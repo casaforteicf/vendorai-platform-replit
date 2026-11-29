@@ -42,14 +42,14 @@ type SegmentMeta = {
 };
 
 const SEGMENT_META: Record<string, SegmentMeta> = {
-  "Construção & Reforma": { label: "Construção Civil", icon: HardHat, color: "text-amber-700 bg-amber-50 border-amber-200", route: "/obras" },
+  "Construção & Reforma": { label: "Construção Civil", icon: HardHat, color: "text-amber-700 dark:text-amber-300 dark:text-amber-300 dark:text-amber-300 bg-amber-500/15/10 border-amber-500/30/30", route: "/obras" },
   "Varejo de Roupas & Acessórios": { label: "Varejo de Moda", icon: Shirt, color: "text-pink-700 bg-pink-50 border-pink-200", route: "/varejo/produtos" },
-  "Supermercado": { icon: ShoppingCart, color: "text-emerald-700 bg-emerald-50 border-emerald-200", route: "/supermercado" },
-  "Seguros Corporativos": { icon: Shield, color: "text-blue-700 bg-blue-50 border-blue-200", route: "/scout/seguros/renovacoes" },
+  "Supermercado": { icon: ShoppingCart, color: "text-emerald-700 dark:text-emerald-300 dark:text-emerald-300 dark:text-emerald-300 bg-emerald-500/15/10 border-emerald-500/30/30", route: "/supermercado" },
+  "Seguros Corporativos": { icon: Shield, color: "text-blue-700 dark:text-blue-300 dark:text-blue-300 dark:text-blue-300 bg-blue-500/15/10 border-blue-500/30/30", route: "/scout/seguros/renovacoes" },
   "Clínica": { icon: Stethoscope, color: "text-sky-700 bg-sky-50 border-sky-200", route: "/clinic" },
   "Salão de Beleza": { icon: Scissors, color: "text-fuchsia-700 bg-fuchsia-50 border-fuchsia-200", route: "/beauty" },
   "Arquitetura & Design": { label: "Arch — Arquitetura & Design", icon: DraftingCompass, color: "text-violet-700 bg-violet-50 border-violet-200", route: "/arch" },
-  "Distribuidora de Materiais de Construção": { icon: Building2, color: "text-orange-700 bg-orange-50 border-orange-200", route: "/scout" },
+  "Distribuidora de Materiais de Construção": { icon: Building2, color: "text-orange-700 dark:text-orange-300 dark:text-orange-300 dark:text-orange-300 bg-orange-500/15/10 border-orange-500/30/30", route: "/scout" },
   "Distribuidora de Alimentos": { icon: ShoppingCart, color: "text-lime-700 bg-lime-50 border-lime-200", route: "/scout" },
   "Distribuidora de Máquinas e Insumos": { icon: Layers, color: "text-cyan-700 bg-cyan-50 border-cyan-200", route: "/scout" },
 };
@@ -57,7 +57,7 @@ const SEGMENT_META: Record<string, SegmentMeta> = {
 function metaFor(segment: SegmentTemplate): SegmentMeta {
   return SEGMENT_META[segment.nome] ?? {
     icon: Building2,
-    color: "text-slate-700 bg-slate-50 border-slate-200",
+    color: "text-foreground bg-muted/40 border-border",
   };
 }
 
@@ -247,14 +247,14 @@ export default function AdminVerticals() {
                     <div className="min-w-0 flex-1">
                       <div className="flex items-center gap-2 flex-wrap">
                         <p className="font-semibold text-sm sm:text-base break-words">{displayName(segment)}</p>
-                        <Badge variant="outline" className={segment.ativo ? "text-emerald-700 border-emerald-200" : "text-slate-600"}>{segment.ativo ? "Ativo" : "Arquivado"}</Badge>
+                        <Badge variant="outline" className={segment.ativo ? "text-emerald-700 dark:text-emerald-300 dark:text-emerald-300 dark:text-emerald-300 border-emerald-500/30/30" : "text-muted-foreground"}>{segment.ativo ? "Ativo" : "Arquivado"}</Badge>
                       </div>
                       <p className="text-xs text-muted-foreground mt-1 line-clamp-2">{segment.descricao || "Sem descrição cadastrada."}</p>
                       <div className="flex flex-wrap gap-x-4 gap-y-1 mt-2 text-xs text-muted-foreground">
                         <span className="flex items-center gap-1"><Users className="h-3.5 w-3.5" /> {linked.length} tenant{linked.length === 1 ? "" : "s"}</span>
                         <span className="flex items-center gap-1"><GitBranch className="h-3.5 w-3.5" /> {segment.funilPadrao?.length ?? 0} etapas</span>
                         <span className="flex items-center gap-1"><Bot className="h-3.5 w-3.5" /> {promptCount} agentes</span>
-                        <span className={cn("flex items-center gap-1", healthOk ? "text-emerald-600" : "text-amber-600")}>
+                        <span className={cn("flex items-center gap-1", healthOk ? "text-emerald-600 dark:text-emerald-300 dark:text-emerald-300 dark:text-emerald-300" : "text-amber-600 dark:text-amber-300 dark:text-amber-300 dark:text-amber-300")}>
                           {healthOk ? <CheckCircle2 className="h-3.5 w-3.5" /> : <Archive className="h-3.5 w-3.5" />}
                           {healthOk ? "Configuração completa" : "Revisar configuração"}
                         </span>

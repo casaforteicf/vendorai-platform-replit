@@ -207,19 +207,19 @@ function FacadeStylePreview({ style }: { style: ConceptFacadePreferences["style"
   return (
     <div className="relative h-24 overflow-hidden bg-gradient-to-b from-sky-100 via-slate-50 to-stone-100">
       <div className="absolute inset-x-0 bottom-0 h-5 bg-[#dfe5dc]" />
-      <div className={`absolute bottom-4 left-[8%] right-[8%] h-14 overflow-hidden shadow-sm ${classic ? "rounded-t-[20px]" : "rounded-sm"} ${industrial ? "bg-zinc-500" : minimal ? "bg-white" : rustic ? "bg-stone-200" : "bg-stone-100"}`}>
-        <div className={`absolute inset-y-0 w-[30%] ${style === "contemporaneo" ? "left-[34%] bg-amber-700/60" : tropical ? "right-0 bg-amber-700/65" : industrial ? "left-0 bg-zinc-700" : classic ? "left-[35%] bg-stone-300" : rustic ? "left-0 bg-stone-400/70" : "left-0 bg-white"}`} />
-        <div className={`absolute bottom-0 h-9 w-[30%] bg-slate-800 ${style === "contemporaneo" || industrial ? "left-[4%]" : "right-[4%]"}`} />
-        <div className={`absolute bottom-3 h-6 w-[25%] border-2 border-slate-700 bg-slate-400/60 ${style === "contemporaneo" || industrial ? "right-[8%]" : "left-[8%]"}`} />
-        {tropical && <div className="absolute left-[42%] top-2 h-8 w-2 bg-amber-800/70" />}
+      <div className={`absolute bottom-4 left-[8%] right-[8%] h-14 overflow-hidden shadow-sm ${classic ? "rounded-t-[20px]" : "rounded-sm"} ${industrial ? "bg-muted" : minimal ? "bg-card" : rustic ? "bg-stone-200" : "bg-stone-100"}`}>
+        <div className={`absolute inset-y-0 w-[30%] ${style === "contemporaneo" ? "left-[34%] bg-amber-500/15/60" : tropical ? "right-0 bg-amber-500/15/65" : industrial ? "left-0 bg-muted" : classic ? "left-[35%] bg-stone-300" : rustic ? "left-0 bg-stone-400/70" : "left-0 bg-card"}`} />
+        <div className={`absolute bottom-0 h-9 w-[30%] bg-muted ${style === "contemporaneo" || industrial ? "left-[4%]" : "right-[4%]"}`} />
+        <div className={`absolute bottom-3 h-6 w-[25%] border-2 border-border bg-muted/60 ${style === "contemporaneo" || industrial ? "right-[8%]" : "left-[8%]"}`} />
+        {tropical && <div className="absolute left-[42%] top-2 h-8 w-2 bg-amber-500/15/70" />}
         {classic && <div className="absolute inset-x-[18%] top-0 h-2 rounded-full bg-stone-400" />}
         {rustic && <div className="absolute inset-y-0 left-[34%] w-[18%]" style={{ backgroundImage: "repeating-linear-gradient(135deg,#8b735f 0 3px,#b5a18e 3px 6px)" }} />}
       </div>
-      <div className={`absolute left-[7%] right-[7%] top-5 h-1.5 ${industrial ? "bg-zinc-700" : minimal ? "bg-slate-300" : classic ? "bg-stone-400" : "bg-orange-400/80"}`} />
+      <div className={`absolute left-[7%] right-[7%] top-5 h-1.5 ${industrial ? "bg-muted" : minimal ? "bg-muted" : classic ? "bg-stone-400" : "bg-orange-500/15/80"}`} />
       {(tropical || rustic) && (
         <>
-          <div className="absolute bottom-2 left-[3%] h-7 w-10 rounded-full bg-emerald-600/60" />
-          <div className="absolute bottom-1 right-[4%] h-6 w-12 rounded-full bg-emerald-700/50" />
+          <div className="absolute bottom-2 left-[3%] h-7 w-10 rounded-full bg-emerald-500/15/60" />
+          <div className="absolute bottom-1 right-[4%] h-6 w-12 rounded-full bg-emerald-500/15/50" />
         </>
       )}
     </div>
@@ -231,14 +231,14 @@ function clamp(value: number, min: number, max: number) {
 }
 
 function FacadePresetThumbnail({ kind }: { kind: FacadeVolumeKind }) {
-  const dark = "bg-slate-700";
-  const warm = "bg-amber-200";
-  const light = "bg-slate-200";
+  const dark = "bg-muted";
+  const warm = "bg-amber-500/15";
+  const light = "bg-muted/60";
 
   if (kind === "portal" || kind === "frame") {
     return (
       <div className="relative h-14 w-full overflow-hidden rounded-lg bg-gradient-to-b from-slate-50 to-slate-100">
-        <div className="absolute inset-x-5 bottom-2 top-2 rounded-md border-[6px] border-slate-700 bg-white" />
+        <div className="absolute inset-x-5 bottom-2 top-2 rounded-md border-[6px] border-border bg-card" />
       </div>
     );
   }
@@ -246,17 +246,17 @@ function FacadePresetThumbnail({ kind }: { kind: FacadeVolumeKind }) {
   if (kind === "canopy") {
     return (
       <div className="relative h-14 w-full overflow-hidden rounded-lg bg-gradient-to-b from-sky-50 to-slate-100">
-        <div className="absolute left-3 right-3 top-5 h-2 rounded-sm bg-slate-700 shadow" />
-        <div className="absolute left-5 top-7 h-5 w-1 bg-slate-400" />
+        <div className="absolute left-3 right-3 top-5 h-2 rounded-sm bg-muted shadow" />
+        <div className="absolute left-5 top-7 h-5 w-1 bg-muted" />
       </div>
     );
   }
 
   if (kind === "slats" || kind === "gate") {
     return (
-      <div className="relative flex h-14 w-full items-center justify-center gap-1 rounded-lg bg-slate-50 px-5">
+      <div className="relative flex h-14 w-full items-center justify-center gap-1 rounded-lg bg-muted/40 px-5">
         {Array.from({ length: 7 }).map((_, index) => (
-          <span key={index} className="h-10 w-1.5 rounded-sm bg-amber-700/80" />
+          <span key={index} className="h-10 w-1.5 rounded-sm bg-amber-500/15/80" />
         ))}
       </div>
     );
@@ -264,22 +264,22 @@ function FacadePresetThumbnail({ kind }: { kind: FacadeVolumeKind }) {
 
   if (kind === "pergola") {
     return (
-      <div className="relative h-14 w-full rounded-lg bg-gradient-to-b from-emerald-50 to-stone-100">
+      <div className="relative h-14 w-full rounded-lg bg-gradient-to-b from-emerald-500/20 to-stone-100">
         <div className="absolute left-4 right-4 top-3 flex gap-1">
-          {Array.from({ length: 6 }).map((_, index) => <span key={index} className="h-2 flex-1 rounded-sm bg-amber-800/80" />)}
+          {Array.from({ length: 6 }).map((_, index) => <span key={index} className="h-2 flex-1 rounded-sm bg-amber-500/15/80" />)}
         </div>
-        <div className="absolute left-5 top-4 h-8 w-1.5 bg-amber-800/80" />
-        <div className="absolute right-5 top-4 h-8 w-1.5 bg-amber-800/80" />
+        <div className="absolute left-5 top-4 h-8 w-1.5 bg-amber-500/15/80" />
+        <div className="absolute right-5 top-4 h-8 w-1.5 bg-amber-500/15/80" />
       </div>
     );
   }
 
   if (kind === "planter") {
     return (
-      <div className="relative h-14 w-full rounded-lg bg-gradient-to-b from-emerald-50 to-slate-100">
-        <div className="absolute bottom-2 left-4 right-4 h-4 rounded-sm bg-slate-300" />
-        <div className="absolute bottom-5 left-7 h-4 w-5 rounded-full bg-emerald-600/70" />
-        <div className="absolute bottom-5 right-7 h-5 w-6 rounded-full bg-emerald-700/70" />
+      <div className="relative h-14 w-full rounded-lg bg-gradient-to-b from-emerald-500/20 to-slate-100">
+        <div className="absolute bottom-2 left-4 right-4 h-4 rounded-sm bg-muted" />
+        <div className="absolute bottom-5 left-7 h-4 w-5 rounded-full bg-emerald-500/15/70" />
+        <div className="absolute bottom-5 right-7 h-5 w-6 rounded-full bg-emerald-500/15/70" />
       </div>
     );
   }
@@ -287,7 +287,7 @@ function FacadePresetThumbnail({ kind }: { kind: FacadeVolumeKind }) {
   if (kind === "balcony") {
     return (
       <div className="relative h-14 w-full rounded-lg bg-gradient-to-b from-sky-50 to-slate-100">
-        <div className="absolute bottom-2 left-4 right-4 h-3 rounded-sm bg-slate-300" />
+        <div className="absolute bottom-2 left-4 right-4 h-3 rounded-sm bg-muted" />
         <div className="absolute bottom-5 left-5 right-5 h-6 rounded border border-sky-300 bg-sky-100/80" />
       </div>
     );
@@ -307,14 +307,14 @@ function FacadePresetThumbnail({ kind }: { kind: FacadeVolumeKind }) {
     return (
       <div className="relative h-14 w-full rounded-lg bg-gradient-to-b from-slate-50 to-slate-100">
         <div className="absolute bottom-2 left-3 right-3 h-9 rounded-md bg-stone-200 shadow-sm">
-          <div className="absolute bottom-0 left-2 right-2 h-7 rounded-t bg-slate-700" />
+          <div className="absolute bottom-0 left-2 right-2 h-7 rounded-t bg-muted" />
         </div>
       </div>
     );
   }
 
   return (
-    <div className="relative h-14 w-full rounded-lg bg-gradient-to-br from-slate-50 to-orange-50">
+    <div className="relative h-14 w-full rounded-lg bg-gradient-to-br from-slate-50 to-orange-500/20">
       <div className={`absolute bottom-2 left-5 right-5 top-3 rounded-md shadow-sm ${light}`} />
       <div className={`absolute bottom-2 left-5 h-8 w-2 rounded-sm ${dark}`} />
       <div className={`absolute right-6 top-5 h-5 w-8 rounded-sm ${warm}`} />
@@ -530,7 +530,7 @@ export default function ConceptFacadeEditor({
 
   return (
     <div className="relative h-[calc(100dvh-64px)] min-h-[520px] overflow-hidden bg-[#eef1f3] md:min-h-[680px]">
-      <div className="absolute inset-x-3 top-2 z-30 flex snap-x overflow-x-auto rounded-2xl border bg-white/95 p-1 shadow-lg backdrop-blur [scrollbar-width:none] [&::-webkit-scrollbar]:hidden md:inset-x-auto md:left-4 md:top-4 md:rounded-xl md:p-0">
+      <div className="absolute inset-x-3 top-2 z-30 flex snap-x overflow-x-auto rounded-2xl border bg-card/95 p-1 shadow-lg backdrop-blur [scrollbar-width:none] [&::-webkit-scrollbar]:hidden md:inset-x-auto md:left-4 md:top-4 md:rounded-xl md:p-0">
         {([
           ["style", Sparkles, "Estilo"],
           ["volumes", Box, "Volumes"],
@@ -552,8 +552,8 @@ export default function ConceptFacadeEditor({
             }}
             className={[
               panel === value
-                ? "flex h-10 shrink-0 snap-center items-center gap-2 rounded-xl bg-slate-900 px-3 text-xs font-semibold text-white md:rounded-none md:border-r md:last:border-r-0"
-                : "flex h-10 shrink-0 snap-center items-center gap-2 rounded-xl bg-white px-3 text-xs font-semibold text-slate-600 hover:bg-slate-50 md:rounded-none md:border-r md:last:border-r-0",
+                ? "flex h-10 shrink-0 snap-center items-center gap-2 rounded-xl bg-muted px-3 text-xs font-semibold text-white md:rounded-none md:border-r md:last:border-r-0"
+                : "flex h-10 shrink-0 snap-center items-center gap-2 rounded-xl bg-card px-3 text-xs font-semibold text-muted-foreground hover:bg-muted/40 md:rounded-none md:border-r md:last:border-r-0",
               value === "frames" || value === "lighting" ? "hidden md:flex" : "",
             ].join(" ")}
           >
@@ -564,23 +564,23 @@ export default function ConceptFacadeEditor({
       </div>
 
       {panelOpen && (
-      <div role="region" aria-label="Propriedades da fachada" className={`fixed inset-x-0 bottom-[calc(72px+env(safe-area-inset-bottom))] z-40 ${panelExpanded ? "max-h-[75dvh]" : "max-h-[40dvh]"} overflow-auto overscroll-contain rounded-t-[28px] border border-b-0 bg-white shadow-[0_-18px_50px_rgba(15,23,42,0.22)] md:absolute md:inset-x-auto md:bottom-auto md:left-4 md:top-16 md:z-30 md:w-[286px] md:max-h-[calc(100vh-100px)] md:rounded-2xl md:border md:shadow-xl`}>
+      <div role="region" aria-label="Propriedades da fachada" className={`fixed inset-x-0 bottom-[calc(72px+env(safe-area-inset-bottom))] z-40 ${panelExpanded ? "max-h-[75dvh]" : "max-h-[40dvh]"} overflow-auto overscroll-contain rounded-t-[28px] border border-b-0 bg-card shadow-[0_-18px_50px_rgba(15,23,42,0.22)] md:absolute md:inset-x-auto md:bottom-auto md:left-4 md:top-16 md:z-30 md:w-[286px] md:max-h-[calc(100vh-100px)] md:rounded-2xl md:border md:shadow-xl`}>
         <button type="button" onClick={() => setPanelExpanded((expanded) => !expanded)}
           aria-expanded={panelExpanded} aria-label={panelExpanded ? "Reduzir painel" : "Expandir painel"}
-          className="sticky top-0 z-20 flex h-8 w-full items-center justify-center bg-white md:hidden">
-          <span className="h-1 w-10 rounded-full bg-slate-300" />
+          className="sticky top-0 z-20 flex h-8 w-full items-center justify-center bg-card md:hidden">
+          <span className="h-1 w-10 rounded-full bg-muted" />
         </button>
         <button
           type="button"
           onClick={() => setPanelOpen(false)}
-          className="absolute right-2 top-2 z-30 grid h-8 w-8 place-items-center rounded-lg text-slate-400 hover:bg-slate-100 hover:text-slate-700"
+          className="absolute right-2 top-2 z-30 grid h-8 w-8 place-items-center rounded-lg text-muted-foreground hover:bg-muted/40 hover:text-foreground"
           title="Fechar painel"
         >
           <X className="h-4 w-4" />
         </button>
 
         <div className="absolute left-4 top-3 z-10 flex items-center gap-2">
-          <span className="rounded-full bg-orange-50 px-2 py-1 text-[9px] font-bold uppercase tracking-[0.12em] text-orange-600">
+          <span className="rounded-full bg-orange-500/10 px-2 py-1 text-[9px] font-bold uppercase tracking-[0.12em] text-orange-600 dark:text-orange-300">
             Configurador de fachada
           </span>
         </div>
@@ -588,7 +588,7 @@ export default function ConceptFacadeEditor({
         {panel === "volumes" && (
           <div className="p-4 pt-11">
             <div className="text-sm font-semibold">Elementos arquitetônicos</div>
-            <p className="mt-1 text-[11px] leading-5 text-slate-500">
+            <p className="mt-1 text-[11px] leading-5 text-muted-foreground">
               Insira pórticos, molduras, marquises, sacadas, muro e outros elementos; depois arraste e dimensione diretamente.
             </p>
 
@@ -598,11 +598,11 @@ export default function ConceptFacadeEditor({
                   key={preset.kind}
                   type="button"
                   onClick={() => addVolume(preset.kind)}
-                  className="rounded-xl border bg-white p-3 text-left transition hover:border-orange-300 hover:bg-orange-50/40"
+                  className="rounded-xl border bg-card p-3 text-left transition hover:border-orange-500/30 hover:bg-orange-500/10/40"
                 >
                   <FacadePresetThumbnail kind={preset.kind} />
                   <div className="mt-2 text-xs font-semibold">{preset.label}</div>
-                  <div className="mt-0.5 text-[10px] text-slate-400">
+                  <div className="mt-0.5 text-[10px] text-muted-foreground">
                     ≈ {(facadeMetrics.width * preset.width / 100).toFixed(1)} × {(facadeMetrics.height * preset.height / 100).toFixed(1)} m
                   </div>
                 </button>
@@ -611,7 +611,7 @@ export default function ConceptFacadeEditor({
 
             {!!design.volumes.length && (
               <div className="mt-5 border-t pt-4">
-                <div className="mb-2 text-[10px] font-semibold uppercase tracking-[0.14em] text-slate-400">No projeto</div>
+                <div className="mb-2 text-[10px] font-semibold uppercase tracking-[0.14em] text-muted-foreground">No projeto</div>
                 <div className="space-y-1.5">
                   {design.volumes.map((volume) => (
                     <button
@@ -619,14 +619,14 @@ export default function ConceptFacadeEditor({
                       type="button"
                       onClick={() => setSelectedVolumeId(volume.id)}
                       className={selectedVolumeId === volume.id
-                        ? "flex w-full items-center justify-between rounded-lg border border-orange-400 bg-orange-50 px-3 py-2 text-left"
-                        : "flex w-full items-center justify-between rounded-lg border px-3 py-2 text-left hover:bg-slate-50"}
+                        ? "flex w-full items-center justify-between rounded-lg border border-orange-500/30 bg-orange-500/10 px-3 py-2 text-left"
+                        : "flex w-full items-center justify-between rounded-lg border px-3 py-2 text-left hover:bg-muted/40"}
                     >
                       <span>
                         <span className="block text-xs font-semibold">{volume.label}</span>
-                        <span className="block text-[10px] text-slate-400">{getFacadeMaterial(volume.materialId).name}</span>
+                        <span className="block text-[10px] text-muted-foreground">{getFacadeMaterial(volume.materialId).name}</span>
                       </span>
-                      {volume.locked && <Lock className="h-3.5 w-3.5 text-slate-400" />}
+                      {volume.locked && <Lock className="h-3.5 w-3.5 text-muted-foreground" />}
                     </button>
                   ))}
                 </div>
@@ -638,15 +638,15 @@ export default function ConceptFacadeEditor({
         {panel === "ai" && (
           <div className="p-4 pt-11">
             <div className="text-sm font-semibold">Estudo de Fachada com IA</div>
-            <p className="mt-1 text-[11px] leading-5 text-slate-500">
+            <p className="mt-1 text-[11px] leading-5 text-muted-foreground">
               Primeiro a IA analisa a fachada derivada da planta. Depois desenvolve materiais e elementos compatíveis sem alterar paredes, pavimentos, aberturas ou cobertura do Projeto Mestre.
             </p>
-            <div className="mt-2 rounded-lg border border-emerald-200 bg-emerald-50 px-2.5 py-2 text-[10px] font-semibold text-emerald-800">
+            <div className="mt-2 rounded-lg border border-emerald-500/30 bg-emerald-500/10 px-2.5 py-2 text-[10px] font-semibold text-emerald-800 dark:text-emerald-300">
               Fidelidade arquitetônica bloqueada · fachada vinculada à geometria aprovada
             </div>
 
-            <div className="mt-4 rounded-xl border bg-slate-50 p-3">
-              <div className="text-[10px] font-bold uppercase tracking-[0.12em] text-slate-400">Nível de intervenção</div>
+            <div className="mt-4 rounded-xl border bg-muted/40 p-3">
+              <div className="text-[10px] font-bold uppercase tracking-[0.12em] text-muted-foreground">Nível de intervenção</div>
               <div className="mt-2 grid grid-cols-3 gap-1.5">
                 {([
                   ["leve", "Leve"],
@@ -658,14 +658,14 @@ export default function ConceptFacadeEditor({
                     type="button"
                     onClick={() => setFacadeIntervention(value)}
                     className={facadeIntervention === value
-                      ? "rounded-lg bg-slate-950 px-2 py-2 text-[10px] font-bold text-white"
-                      : "rounded-lg border bg-white px-2 py-2 text-[10px] font-bold text-slate-600"}
+                      ? "rounded-lg bg-muted px-2 py-2 text-[10px] font-bold text-white"
+                      : "rounded-lg border bg-card px-2 py-2 text-[10px] font-bold text-muted-foreground"}
                   >
                     {label}
                   </button>
                 ))}
               </div>
-              <div className="mt-2 text-[9px] leading-4 text-slate-500">
+              <div className="mt-2 text-[9px] leading-4 text-muted-foreground">
                 {facadeIntervention === "leve"
                   ? "Materiais, cores, paisagismo e detalhes."
                   : facadeIntervention === "moderada"
@@ -679,7 +679,7 @@ export default function ConceptFacadeEditor({
                 type="button"
                 onClick={() => void runFacadeStudy("diagnose")}
                 disabled={!resolvedConceptProjectId || aiBusy}
-                className="flex w-full items-center justify-center gap-2 rounded-xl border border-slate-300 bg-white px-3 py-3 text-xs font-bold text-slate-800 disabled:opacity-50"
+                className="flex w-full items-center justify-center gap-2 rounded-xl border border-border bg-card px-3 py-3 text-xs font-bold text-foreground disabled:opacity-50"
               >
                 {aiBusy ? <Loader2 className="h-4 w-4 animate-spin" /> : <Sparkles className="h-4 w-4" />}
                 1. Analisar fachada atual
@@ -688,7 +688,7 @@ export default function ConceptFacadeEditor({
                 type="button"
                 onClick={() => void runFacadeStudy("develop")}
                 disabled={!resolvedConceptProjectId || aiBusy}
-                className="flex w-full items-center justify-center gap-2 rounded-xl bg-orange-500 px-3 py-3 text-xs font-bold text-white shadow-sm disabled:opacity-50"
+                className="flex w-full items-center justify-center gap-2 rounded-xl bg-orange-500/15 px-3 py-3 text-xs font-bold text-white shadow-sm disabled:opacity-50"
               >
                 {aiBusy ? <Loader2 className="h-4 w-4 animate-spin" /> : <WandSparkles className="h-4 w-4" />}
                 2. Desenvolver proposta de fachada
@@ -696,33 +696,33 @@ export default function ConceptFacadeEditor({
             </div>
 
             {!resolvedConceptProjectId && (
-              <p className="mt-2 text-[10px] text-amber-700">Salve o pré-projeto antes de iniciar o estudo de fachada.</p>
+              <p className="mt-2 text-[10px] text-amber-700 dark:text-amber-300">Salve o pré-projeto antes de iniciar o estudo de fachada.</p>
             )}
-            {aiError && <div className="mt-3 rounded-xl border border-red-200 bg-red-50 p-3 text-[11px] text-red-700">{aiError}</div>}
+            {aiError && <div className="mt-3 rounded-xl border border-red-500/30 bg-red-500/10 p-3 text-[11px] text-red-700 dark:text-red-300">{aiError}</div>}
 
             {aiResult?.diagnosis && (
-              <div className="mt-4 space-y-3 rounded-xl border bg-slate-50 p-3">
+              <div className="mt-4 space-y-3 rounded-xl border bg-muted/40 p-3">
                 <div className="flex items-center justify-between">
-                  <span className="text-[11px] font-bold text-slate-700">Diagnóstico arquitetônico</span>
-                  <span className="rounded-full bg-white px-2 py-1 text-[10px] font-bold text-slate-700">
+                  <span className="text-[11px] font-bold text-foreground">Diagnóstico arquitetônico</span>
+                  <span className="rounded-full bg-card px-2 py-1 text-[10px] font-bold text-foreground">
                     {Math.max(0, Math.min(100, Number(aiResult.diagnosis.score ?? 0)))}/100
                   </span>
                 </div>
                 {aiResult.diagnosis.summary && (
-                  <p className="text-[10px] leading-4 text-slate-600">{aiResult.diagnosis.summary}</p>
+                  <p className="text-[10px] leading-4 text-muted-foreground">{aiResult.diagnosis.summary}</p>
                 )}
                 {!!aiResult.diagnosis.strengths?.length && (
-                  <div className="rounded-lg border border-emerald-200 bg-emerald-50 p-2.5">
-                    <div className="text-[9px] font-bold uppercase text-emerald-700">Pontos fortes</div>
-                    <ul className="mt-1 space-y-1 text-[10px] leading-4 text-emerald-900">
+                  <div className="rounded-lg border border-emerald-500/30 bg-emerald-500/10 p-2.5">
+                    <div className="text-[9px] font-bold uppercase text-emerald-700 dark:text-emerald-300">Pontos fortes</div>
+                    <ul className="mt-1 space-y-1 text-[10px] leading-4 text-emerald-900 dark:text-emerald-200">
                       {aiResult.diagnosis.strengths.slice(0,4).map((item) => <li key={item}>• {item}</li>)}
                     </ul>
                   </div>
                 )}
                 {!!aiResult.diagnosis.issues?.length && (
-                  <div className="rounded-lg border border-amber-200 bg-amber-50 p-2.5">
-                    <div className="text-[9px] font-bold uppercase text-amber-700">O que melhorar</div>
-                    <ul className="mt-1 space-y-1 text-[10px] leading-4 text-amber-900">
+                  <div className="rounded-lg border border-amber-500/30 bg-amber-500/10 p-2.5">
+                    <div className="text-[9px] font-bold uppercase text-amber-700 dark:text-amber-300">O que melhorar</div>
+                    <ul className="mt-1 space-y-1 text-[10px] leading-4 text-amber-900 dark:text-amber-200">
                       {aiResult.diagnosis.issues.slice(0,5).map((item) => <li key={item}>• {item}</li>)}
                     </ul>
                   </div>
@@ -731,14 +731,14 @@ export default function ConceptFacadeEditor({
             )}
 
             {aiResult?.concept && (
-              <div className="mt-3 rounded-xl border border-orange-200 bg-orange-50 p-3">
-                <div className="text-[10px] font-bold uppercase tracking-[0.12em] text-orange-700">
+              <div className="mt-3 rounded-xl border border-orange-500/30 bg-orange-500/10 p-3">
+                <div className="text-[10px] font-bold uppercase tracking-[0.12em] text-orange-700 dark:text-orange-300">
                   {aiResult.concept.title || "Proposta de fachada"}
                 </div>
                 {aiResult.concept.architecturalDirection && (
-                  <p className="mt-1 text-[10px] leading-4 text-orange-950">{aiResult.concept.architecturalDirection}</p>
+                  <p className="mt-1 text-[10px] leading-4 text-orange-950 dark:text-orange-200">{aiResult.concept.architecturalDirection}</p>
                 )}
-                <div className="mt-2 space-y-1 text-[10px] leading-4 text-slate-700">
+                <div className="mt-2 space-y-1 text-[10px] leading-4 text-foreground">
                   {aiResult.concept.entryStrategy && <div><b>Entrada:</b> {aiResult.concept.entryStrategy}</div>}
                   {aiResult.concept.roofStrategy && <div><b>Cobertura:</b> {aiResult.concept.roofStrategy}</div>}
                   {aiResult.concept.materialStrategy && <div><b>Materiais:</b> {aiResult.concept.materialStrategy}</div>}
@@ -763,14 +763,14 @@ export default function ConceptFacadeEditor({
               <button
                 type="button"
                 onClick={applyFacadeStudy}
-                className="mt-3 w-full rounded-xl border border-orange-300 bg-white px-3 py-3 text-[11px] font-bold text-orange-700"
+                className="mt-3 w-full rounded-xl border border-orange-500/30 bg-card px-3 py-3 text-[11px] font-bold text-orange-700 dark:text-orange-300"
               >
                 3. Aplicar proposta ao projeto
               </button>
             )}
 
             {facadeStudyApplied && (
-              <div className="mt-3 rounded-xl border border-emerald-200 bg-emerald-50 p-3 text-[10px] leading-4 text-emerald-800">
+              <div className="mt-3 rounded-xl border border-emerald-500/30 bg-emerald-500/10 p-3 text-[10px] leading-4 text-emerald-800 dark:text-emerald-300">
                 Proposta aplicada à fachada atual. Revise o modelo e, quando estiver aprovado, gere o render fotorealista.
               </div>
             )}
@@ -779,7 +779,7 @@ export default function ConceptFacadeEditor({
               type="button"
               onClick={onOpenRender}
               disabled={realisticPreviewLoading || !onOpenRender || aiBusy}
-              className="mt-3 w-full rounded-xl bg-slate-950 px-3 py-3 text-xs font-bold text-white disabled:opacity-50"
+              className="mt-3 w-full rounded-xl bg-muted px-3 py-3 text-xs font-bold text-white disabled:opacity-50"
             >
               {realisticPreviewLoading ? "Renderizando..." : "4. Gerar render da fachada"}
             </button>
@@ -789,7 +789,7 @@ export default function ConceptFacadeEditor({
         {panel === "materials" && (
           <div className="p-4 pt-11">
             <div className="text-sm font-semibold">Materiais por elemento</div>
-            <p className="mt-1 text-[11px] leading-5 text-slate-500">
+            <p className="mt-1 text-[11px] leading-5 text-muted-foreground">
               Clique na própria fachada ou escolha a superfície abaixo. A alteração alimenta o 3D e o render.
             </p>
 
@@ -800,8 +800,8 @@ export default function ConceptFacadeEditor({
                   type="button"
                   onClick={() => setSelectedSurface(surface)}
                   className={selectedSurface === surface
-                    ? "rounded-lg border border-orange-400 bg-orange-50 px-2.5 py-2 text-left text-[11px] font-semibold text-orange-800"
-                    : "rounded-lg border px-2.5 py-2 text-left text-[11px] font-semibold text-slate-600"}
+                    ? "rounded-lg border border-orange-500/30 bg-orange-500/10 px-2.5 py-2 text-left text-[11px] font-semibold text-orange-800 dark:text-orange-300"
+                    : "rounded-lg border px-2.5 py-2 text-left text-[11px] font-semibold text-muted-foreground"}
                 >
                   {label}
                 </button>
@@ -817,8 +817,8 @@ export default function ConceptFacadeEditor({
                     type="button"
                     onClick={() => setSurfaceMaterial(material.id)}
                     className={active
-                      ? "overflow-hidden rounded-xl border-2 border-orange-500 bg-white text-left"
-                      : "overflow-hidden rounded-xl border bg-white text-left hover:border-slate-300"}
+                      ? "overflow-hidden rounded-xl border-2 border-orange-500/30 bg-card text-left"
+                      : "overflow-hidden rounded-xl border bg-card text-left hover:border-border"}
                   >
                     <div
                       className="h-14"
@@ -833,7 +833,7 @@ export default function ConceptFacadeEditor({
                     />
                     <div className="p-2">
                       <div className="text-[11px] font-semibold">{material.name}</div>
-                      <div className="text-[9px] text-slate-400">{material.category}</div>
+                      <div className="text-[9px] text-muted-foreground">{material.category}</div>
                     </div>
                   </button>
                 );
@@ -845,7 +845,7 @@ export default function ConceptFacadeEditor({
         {panel === "frames" && (
           <div className="p-4 pt-11">
             <div className="text-sm font-semibold">Esquadrias e perfis</div>
-            <p className="mt-1 text-[11px] leading-5 text-slate-500">
+            <p className="mt-1 text-[11px] leading-5 text-muted-foreground">
               Escolha a linguagem das janelas, portas e perfis sem entrar em parâmetros técnicos.
             </p>
 
@@ -863,25 +863,25 @@ export default function ConceptFacadeEditor({
                     setSelectedSurface("frames");
                   }}
                   className={facade.frameTone === value
-                    ? "rounded-xl border-2 border-orange-500 bg-orange-50 p-2 text-center"
-                    : "rounded-xl border bg-white p-2 text-center hover:border-slate-300"}
+                    ? "rounded-xl border-2 border-orange-500/30 bg-orange-500/10 p-2 text-center"
+                    : "rounded-xl border bg-card p-2 text-center hover:border-border"}
                 >
                   <span className="mx-auto block h-10 w-full rounded-lg border" style={{ backgroundColor: swatch }} />
-                  <span className="mt-2 block text-[10px] font-bold text-slate-700">{label}</span>
+                  <span className="mt-2 block text-[10px] font-bold text-foreground">{label}</span>
                 </button>
               ))}
             </div>
 
-            <div className="mt-5 rounded-xl border bg-slate-50 p-3">
-              <div className="text-[10px] font-bold uppercase tracking-[0.12em] text-slate-400">Aplicação</div>
-              <div className="mt-1 text-xs font-semibold text-slate-800">Janelas, portas e perfis da fachada</div>
+            <div className="mt-5 rounded-xl border bg-muted/40 p-3">
+              <div className="text-[10px] font-bold uppercase tracking-[0.12em] text-muted-foreground">Aplicação</div>
+              <div className="mt-1 text-xs font-semibold text-foreground">Janelas, portas e perfis da fachada</div>
               <button
                 type="button"
                 onClick={() => {
                   setSelectedSurface("frames");
                   setPanel("materials");
                 }}
-                className="mt-3 w-full rounded-lg border bg-white px-3 py-2 text-[11px] font-bold text-slate-700 hover:border-orange-300"
+                className="mt-3 w-full rounded-lg border bg-card px-3 py-2 text-[11px] font-bold text-foreground hover:border-orange-500/30"
               >
                 Escolher material dos perfis
               </button>
@@ -892,29 +892,29 @@ export default function ConceptFacadeEditor({
         {panel === "outdoor" && (
           <div className="p-4 pt-11">
             <div className="text-sm font-semibold">Área externa</div>
-            <p className="mt-1 text-[11px] leading-5 text-slate-500">
+            <p className="mt-1 text-[11px] leading-5 text-muted-foreground">
               Complete a fachada com jardim, muro, portão, pergolado e elementos externos.
             </p>
 
-            <div className="mt-4 overflow-hidden rounded-2xl border border-orange-200 bg-gradient-to-br from-orange-50 to-white">
-              <div className="border-b border-orange-100 p-3">
+            <div className="mt-4 overflow-hidden rounded-2xl border border-orange-500/30 bg-gradient-to-br from-orange-500/20 to-white">
+              <div className="border-b border-orange-500/30 p-3">
                 <div className="flex items-center justify-between gap-2">
-                  <div className="text-[10px] font-bold uppercase tracking-[0.12em] text-orange-600">Implantação vinculada</div>
-                  <span className={siteSynced ? "rounded-full bg-emerald-100 px-2 py-1 text-[9px] font-bold text-emerald-700" : "rounded-full bg-slate-100 px-2 py-1 text-[9px] font-bold text-slate-600"}>
+                  <div className="text-[10px] font-bold uppercase tracking-[0.12em] text-orange-600 dark:text-orange-300">Implantação vinculada</div>
+                  <span className={siteSynced ? "rounded-full bg-emerald-500/10 px-2 py-1 text-[9px] font-bold text-emerald-700 dark:text-emerald-300" : "rounded-full bg-muted/40 px-2 py-1 text-[9px] font-bold text-muted-foreground"}>
                     {siteSynced ? "Sincronizada" : "Pendente"}
                   </span>
                 </div>
-                <div className="mt-2 text-xs font-bold text-slate-900">
+                <div className="mt-2 text-xs font-bold text-foreground">
                   {siteExteriorPlan.frontLabel} · garagem {siteExteriorPlan.garageSide === "left" ? "à esquerda" : siteExteriorPlan.garageSide === "right" ? "à direita" : siteExteriorPlan.garageSide === "center" ? "central" : "não identificada"}
                 </div>
-                <div className="mt-1 text-[10px] leading-4 text-slate-500">{siteExteriorPlan.leisureSummary}</div>
+                <div className="mt-1 text-[10px] leading-4 text-muted-foreground">{siteExteriorPlan.leisureSummary}</div>
               </div>
 
               <div className="p-3">
-                <div className="text-[9px] font-bold uppercase tracking-[0.12em] text-slate-400">Gerado a partir do terreno</div>
+                <div className="text-[9px] font-bold uppercase tracking-[0.12em] text-muted-foreground">Gerado a partir do terreno</div>
                 <div className="mt-2 flex flex-wrap gap-1.5">
                   {siteGeneratedItems.map((item) => (
-                    <span key={item} className="rounded-full border bg-white px-2 py-1 text-[9px] font-semibold text-slate-600">
+                    <span key={item} className="rounded-full border bg-card px-2 py-1 text-[9px] font-semibold text-muted-foreground">
                       {item}
                     </span>
                   ))}
@@ -926,11 +926,11 @@ export default function ConceptFacadeEditor({
                     dismissedSiteVolumeIdsRef.current.clear();
                     onDesignChange(applySiteExteriorToFacade(design, siteExteriorPlan));
                   }}
-                  className="mt-3 w-full rounded-xl bg-slate-950 px-3 py-2.5 text-[11px] font-bold text-white"
+                  className="mt-3 w-full rounded-xl bg-muted px-3 py-2.5 text-[11px] font-bold text-white"
                 >
                   {siteSynced ? "Reaplicar implantação" : "Aplicar implantação ao exterior"}
                 </button>
-                <div className="mt-2 text-center text-[9px] leading-4 text-slate-400">
+                <div className="mt-2 text-center text-[9px] leading-4 text-muted-foreground">
                   Mantém casa, acessos, circulação, jardim e lazer coerentes com a planta e o terreno.
                 </div>
               </div>
@@ -939,7 +939,7 @@ export default function ConceptFacadeEditor({
             <label className="mt-4 flex items-center justify-between rounded-xl border p-3">
               <span>
                 <span className="block text-xs font-semibold">Paisagismo frontal</span>
-                <span className="block text-[10px] text-slate-400">Vegetação integrada à composição</span>
+                <span className="block text-[10px] text-muted-foreground">Vegetação integrada à composição</span>
               </span>
               <input
                 type="checkbox"
@@ -957,19 +957,19 @@ export default function ConceptFacadeEditor({
                     key={preset.kind}
                     type="button"
                     onClick={() => addVolume(preset.kind)}
-                    className="overflow-hidden rounded-xl border bg-white text-left hover:border-orange-300 hover:shadow-sm"
+                    className="overflow-hidden rounded-xl border bg-card text-left hover:border-orange-500/30 hover:shadow-sm"
                   >
                     <FacadePresetThumbnail kind={preset.kind} />
                     <div className="p-2.5">
-                      <div className="text-[11px] font-bold text-slate-800">{preset.label}</div>
-                      <div className="mt-0.5 text-[9px] text-slate-400">Adicionar à fachada</div>
+                      <div className="text-[11px] font-bold text-foreground">{preset.label}</div>
+                      <div className="mt-0.5 text-[9px] text-muted-foreground">Adicionar à fachada</div>
                     </div>
                   </button>
                 ))}
             </div>
 
             <div className="mt-5">
-              <div className="mb-2 text-[10px] font-semibold uppercase tracking-[0.14em] text-slate-400">Intensidade do jardim</div>
+              <div className="mb-2 text-[10px] font-semibold uppercase tracking-[0.14em] text-muted-foreground">Intensidade do jardim</div>
               <div className="grid grid-cols-3 gap-2">
                 {([
                   ["leve", "Leve"],
@@ -981,8 +981,8 @@ export default function ConceptFacadeEditor({
                     type="button"
                     onClick={() => onFacadeChange({ ...facade, landscaping: value })}
                     className={facade.landscaping === value
-                      ? "rounded-lg border border-orange-400 bg-orange-50 px-2 py-2 text-[10px] font-semibold text-orange-800"
-                      : "rounded-lg border px-2 py-2 text-[10px] font-semibold text-slate-600"}
+                      ? "rounded-lg border border-orange-500/30 bg-orange-500/10 px-2 py-2 text-[10px] font-semibold text-orange-800 dark:text-orange-300"
+                      : "rounded-lg border px-2 py-2 text-[10px] font-semibold text-muted-foreground"}
                   >
                     {label}
                   </button>
@@ -995,7 +995,7 @@ export default function ConceptFacadeEditor({
         {panel === "lighting" && (
           <div className="p-4 pt-11">
             <div className="text-sm font-semibold">Iluminação e atmosfera</div>
-            <p className="mt-1 text-[11px] leading-5 text-slate-500">
+            <p className="mt-1 text-[11px] leading-5 text-muted-foreground">
               Veja a mesma composição em diferentes horários antes do render final.
             </p>
 
@@ -1010,14 +1010,14 @@ export default function ConceptFacadeEditor({
                   type="button"
                   onClick={() => updateDesign({ lighting: value })}
                   className={design.lighting === value
-                    ? "w-full rounded-xl border-2 border-orange-500 bg-orange-50 p-3 text-left"
-                    : "w-full rounded-xl border bg-white p-3 text-left hover:border-slate-300"}
+                    ? "w-full rounded-xl border-2 border-orange-500/30 bg-orange-500/10 p-3 text-left"
+                    : "w-full rounded-xl border bg-card p-3 text-left hover:border-border"}
                 >
                   <div className="flex items-center gap-2">
-                    <Sun className="h-4 w-4 text-orange-500" />
-                    <span className="text-xs font-bold text-slate-800">{label}</span>
+                    <Sun className="h-4 w-4 text-orange-500 dark:text-orange-300" />
+                    <span className="text-xs font-bold text-foreground">{label}</span>
                   </div>
-                  <div className="mt-1 text-[10px] leading-4 text-slate-500">{helper}</div>
+                  <div className="mt-1 text-[10px] leading-4 text-muted-foreground">{helper}</div>
                 </button>
               ))}
             </div>
@@ -1027,7 +1027,7 @@ export default function ConceptFacadeEditor({
                 type="button"
                 onClick={onOpenRender}
               disabled={realisticPreviewLoading || !onOpenRender}
-                className="mt-5 flex w-full items-center justify-center gap-2 rounded-xl bg-orange-500 px-4 py-3 text-sm font-semibold text-white"
+                className="mt-5 flex w-full items-center justify-center gap-2 rounded-xl bg-orange-500/15 px-4 py-3 text-sm font-semibold text-white"
               >
                 <Sparkles className="h-4 w-4" />
                 Gerar imagem realista
@@ -1039,16 +1039,16 @@ export default function ConceptFacadeEditor({
         {panel === "style" && (
           <div className="p-4 pt-11">
             <div className="text-sm font-semibold">Estudos arquitetônicos de fachada</div>
-            <p className="mt-1 text-[11px] leading-5 text-slate-500">
+            <p className="mt-1 text-[11px] leading-5 text-muted-foreground">
               Compare linguagens diferentes sobre a mesma arquitetura. As opções mudam composição, materiais e cobertura, mas preservam a geometria da planta e todas as aberturas cadastradas.
             </p>
 
-            <div className="mt-3 rounded-xl border border-emerald-200 bg-emerald-50 p-3">
-              <div className="flex items-center gap-2 text-[10px] font-bold text-emerald-800">
+            <div className="mt-3 rounded-xl border border-emerald-500/30 bg-emerald-500/10 p-3">
+              <div className="flex items-center gap-2 text-[10px] font-bold text-emerald-800 dark:text-emerald-300">
                 <Lock className="h-3.5 w-3.5" />
                 Projeto Mestre protegido
               </div>
-              <div className="mt-1 text-[9px] leading-4 text-emerald-700">
+              <div className="mt-1 text-[9px] leading-4 text-emerald-700 dark:text-emerald-300">
                 {facadeArchitectureStats.floors} pavimento{facadeArchitectureStats.floors > 1 ? "s" : ""} · {facadeArchitectureStats.width.toFixed(1)} m de frente construída · {facadeArchitectureStats.openings} abertura{facadeArchitectureStats.openings !== 1 ? "s" : ""} ({facadeArchitectureStats.windows} janela{facadeArchitectureStats.windows !== 1 ? "s" : ""} + {facadeArchitectureStats.doors} porta{facadeArchitectureStats.doors !== 1 ? "s" : ""})
               </div>
             </div>
@@ -1064,10 +1064,10 @@ export default function ConceptFacadeEditor({
                     onDesignChange(next.design);
                   }}
                   className={facade.style === value
-                    ? "w-[76%] shrink-0 snap-center overflow-hidden rounded-2xl border-2 border-orange-500 bg-orange-50 text-left shadow-sm md:w-auto"
-                    : "w-[76%] shrink-0 snap-center overflow-hidden rounded-2xl border bg-white text-left hover:border-slate-300 hover:shadow-sm md:w-auto"}
+                    ? "w-[76%] shrink-0 snap-center overflow-hidden rounded-2xl border-2 border-orange-500/30 bg-orange-500/10 text-left shadow-sm md:w-auto"
+                    : "w-[76%] shrink-0 snap-center overflow-hidden rounded-2xl border bg-card text-left hover:border-border hover:shadow-sm md:w-auto"}
                 >
-                  <div className="h-24 w-full overflow-hidden bg-slate-50" aria-hidden="true">
+                  <div className="h-24 w-full overflow-hidden bg-muted/40" aria-hidden="true">
                     {rooms.length > 0 ? (
                       <ConceptDerivedFacade
                         viewMode="material"
@@ -1085,10 +1085,10 @@ export default function ConceptFacadeEditor({
                     )}
                   </div>
                   <div className="p-2.5">
-                    <div className="text-[9px] font-bold uppercase tracking-[0.12em] text-slate-400">Opção {String(index + 1).padStart(2, "0")}</div>
-                    <div className="mt-0.5 text-[11px] font-bold text-slate-800">{label}</div>
-                    <div className="mt-1 min-h-[32px] text-[9px] leading-4 text-slate-500">{STYLE_DESCRIPTIONS[value]}</div>
-                    <div className={facade.style === value ? "mt-2 text-[9px] font-bold text-orange-600" : "mt-2 text-[9px] font-bold text-slate-400"}>
+                    <div className="text-[9px] font-bold uppercase tracking-[0.12em] text-muted-foreground">Opção {String(index + 1).padStart(2, "0")}</div>
+                    <div className="mt-0.5 text-[11px] font-bold text-foreground">{label}</div>
+                    <div className="mt-1 min-h-[32px] text-[9px] leading-4 text-muted-foreground">{STYLE_DESCRIPTIONS[value]}</div>
+                    <div className={facade.style === value ? "mt-2 text-[9px] font-bold text-orange-600 dark:text-orange-300" : "mt-2 text-[9px] font-bold text-muted-foreground"}>
                       {facade.style === value ? "Opção em estudo" : "Comparar esta opção"}
                     </div>
                   </div>
@@ -1097,7 +1097,7 @@ export default function ConceptFacadeEditor({
             </div>
 
             <div className="mt-5">
-              <div className="mb-2 text-[10px] font-semibold uppercase tracking-[0.14em] text-slate-400">Cobertura</div>
+              <div className="mb-2 text-[10px] font-semibold uppercase tracking-[0.14em] text-muted-foreground">Cobertura</div>
               <div className="grid grid-cols-3 gap-2">
                 {([
                   ["platibanda", "Platibanda"],
@@ -1109,8 +1109,8 @@ export default function ConceptFacadeEditor({
                     type="button"
                     onClick={() => onFacadeChange({ ...facade, roof: value })}
                     className={facade.roof === value
-                      ? "rounded-lg border border-orange-400 bg-orange-50 px-2 py-2 text-[10px] font-semibold text-orange-800"
-                      : "rounded-lg border px-2 py-2 text-[10px] font-semibold text-slate-600"}
+                      ? "rounded-lg border border-orange-500/30 bg-orange-500/10 px-2 py-2 text-[10px] font-semibold text-orange-800 dark:text-orange-300"
+                      : "rounded-lg border px-2 py-2 text-[10px] font-semibold text-muted-foreground"}
                   >
                     {label}
                   </button>
@@ -1118,10 +1118,10 @@ export default function ConceptFacadeEditor({
               </div>
 
               {facade.roof !== "platibanda" && (
-                <div className="mt-3 rounded-xl border bg-slate-50 p-3">
-                  <div className="text-[10px] font-bold uppercase tracking-[0.12em] text-slate-500">Cobertura paramétrica</div>
+                <div className="mt-3 rounded-xl border bg-muted/40 p-3">
+                  <div className="text-[10px] font-bold uppercase tracking-[0.12em] text-muted-foreground">Cobertura paramétrica</div>
                   <div className="mt-3">
-                    <div className="mb-1 text-[9px] font-semibold text-slate-500">Número de águas</div>
+                    <div className="mb-1 text-[9px] font-semibold text-muted-foreground">Número de águas</div>
                     <div className="grid grid-cols-3 gap-1.5">
                       {([1, 2, 4] as const).map((waters) => (
                         <button
@@ -1135,8 +1135,8 @@ export default function ConceptFacadeEditor({
                             },
                           })}
                           className={(design.roofConfig?.waters ?? DEFAULT_FACADE_DESIGN.roofConfig!.waters) === waters
-                            ? "rounded-lg bg-slate-950 px-2 py-2 text-[10px] font-bold text-white"
-                            : "rounded-lg border bg-white px-2 py-2 text-[10px] font-bold text-slate-600"}
+                            ? "rounded-lg bg-muted px-2 py-2 text-[10px] font-bold text-white"
+                            : "rounded-lg border bg-card px-2 py-2 text-[10px] font-bold text-muted-foreground"}
                         >
                           {waters} água{waters > 1 ? "s" : ""}
                         </button>
@@ -1145,7 +1145,7 @@ export default function ConceptFacadeEditor({
                   </div>
 
                   <label className="mt-3 block">
-                    <span className="flex items-center justify-between text-[9px] font-semibold text-slate-500">
+                    <span className="flex items-center justify-between text-[9px] font-semibold text-muted-foreground">
                       <span>Inclinação</span>
                       <strong>{Math.round(design.roofConfig?.pitchDegrees ?? DEFAULT_FACADE_DESIGN.roofConfig!.pitchDegrees)}°</strong>
                     </span>
@@ -1167,7 +1167,7 @@ export default function ConceptFacadeEditor({
                   </label>
 
                   <label className="mt-3 block">
-                    <span className="flex items-center justify-between text-[9px] font-semibold text-slate-500">
+                    <span className="flex items-center justify-between text-[9px] font-semibold text-muted-foreground">
                       <span>Beiral</span>
                       <strong>{(design.roofConfig?.overhang ?? DEFAULT_FACADE_DESIGN.roofConfig!.overhang).toFixed(2)} m</strong>
                     </span>
@@ -1189,7 +1189,7 @@ export default function ConceptFacadeEditor({
                   </label>
 
                   <div className="mt-3">
-                    <div className="mb-1 text-[9px] font-semibold text-slate-500">Direção da cumeeira</div>
+                    <div className="mb-1 text-[9px] font-semibold text-muted-foreground">Direção da cumeeira</div>
                     <div className="grid grid-cols-3 gap-1.5">
                       {([
                         ["auto", "Automática"],
@@ -1207,8 +1207,8 @@ export default function ConceptFacadeEditor({
                             },
                           })}
                           className={(design.roofConfig?.ridgeDirection ?? DEFAULT_FACADE_DESIGN.roofConfig!.ridgeDirection) === value
-                            ? "rounded-lg bg-slate-950 px-1.5 py-2 text-[9px] font-bold text-white"
-                            : "rounded-lg border bg-white px-1.5 py-2 text-[9px] font-bold text-slate-600"}
+                            ? "rounded-lg bg-muted px-1.5 py-2 text-[9px] font-bold text-white"
+                            : "rounded-lg border bg-card px-1.5 py-2 text-[9px] font-bold text-muted-foreground"}
                         >
                           {label}
                         </button>
@@ -1216,8 +1216,8 @@ export default function ConceptFacadeEditor({
                     </div>
                   </div>
 
-                  <label className="mt-3 flex items-center justify-between rounded-lg border bg-white px-2.5 py-2">
-                    <span className="text-[10px] font-semibold text-slate-600">Calhas automáticas</span>
+                  <label className="mt-3 flex items-center justify-between rounded-lg border bg-card px-2.5 py-2">
+                    <span className="text-[10px] font-semibold text-muted-foreground">Calhas automáticas</span>
                     <input
                       type="checkbox"
                       checked={design.roofConfig?.gutter ?? DEFAULT_FACADE_DESIGN.roofConfig!.gutter}
@@ -1234,8 +1234,8 @@ export default function ConceptFacadeEditor({
               )}
 
               {facade.roof === "platibanda" && (
-                <label className="mt-3 block rounded-xl border bg-slate-50 p-3">
-                  <span className="flex items-center justify-between text-[9px] font-semibold text-slate-500">
+                <label className="mt-3 block rounded-xl border bg-muted/40 p-3">
+                  <span className="flex items-center justify-between text-[9px] font-semibold text-muted-foreground">
                     <span>Altura da platibanda</span>
                     <strong>{(design.roofConfig?.parapetHeight ?? DEFAULT_FACADE_DESIGN.roofConfig!.parapetHeight).toFixed(2)} m</strong>
                   </span>
@@ -1261,7 +1261,7 @@ export default function ConceptFacadeEditor({
             <button
               type="button"
               onClick={() => setPanel("volumes")}
-              className="mt-5 w-full rounded-xl bg-slate-950 px-4 py-3 text-xs font-bold text-white"
+              className="mt-5 w-full rounded-xl bg-muted px-4 py-3 text-xs font-bold text-white"
             >
               Continuar para volumes
             </button>
@@ -1270,8 +1270,8 @@ export default function ConceptFacadeEditor({
       </div>
       )}
 
-      <div className={`absolute inset-x-0 bottom-0 top-14 grid grid-cols-1 bg-slate-200 md:top-16 xl:grid-cols-[minmax(0,1.35fr)_minmax(320px,0.65fr)] ${panelOpen ? "md:left-[316px]" : ""}`}>
-        <div className="relative min-w-0 overflow-hidden border-r border-slate-200 bg-white">
+      <div className={`absolute inset-x-0 bottom-0 top-14 grid grid-cols-1 bg-muted/60 md:top-16 xl:grid-cols-[minmax(0,1.35fr)_minmax(320px,0.65fr)] ${panelOpen ? "md:left-[316px]" : ""}`}>
+        <div className="relative min-w-0 overflow-hidden border-r border-border bg-card">
           <div className="absolute inset-x-0 bottom-[calc(11.5rem+env(safe-area-inset-bottom))] top-28 md:bottom-20 md:top-0 xl:inset-0">
           <ConceptDerivedFacade
             viewMode={elevationMode}
@@ -1298,23 +1298,23 @@ export default function ConceptFacadeEditor({
           />
           </div>
 
-          <div className="absolute left-4 top-16 z-20 flex rounded-xl border bg-white/95 p-1 shadow-sm backdrop-blur md:top-4">
+          <div className="absolute left-4 top-16 z-20 flex rounded-xl border bg-card/95 p-1 shadow-sm backdrop-blur md:top-4">
             {([["material", "Cores"], ["line", "Linhas"]] as const).map(([value, label]) => (
               <button
                 key={value}
                 type="button"
                 onClick={() => setElevationMode(value)}
                 className={elevationMode === value
-                  ? "min-h-8 rounded-lg bg-slate-950 px-3 text-xs font-bold text-white"
-                  : "min-h-8 rounded-lg px-3 text-xs font-semibold text-slate-600"}
+                  ? "min-h-8 rounded-lg bg-muted px-3 text-xs font-bold text-white"
+                  : "min-h-8 rounded-lg px-3 text-xs font-semibold text-muted-foreground"}
               >
                 {label}
               </button>
             ))}
           </div>
 
-          <div className="absolute right-4 top-16 z-20 flex items-center gap-2 rounded-xl border bg-white/95 px-3 py-2 shadow-sm backdrop-blur md:top-4">
-            <Sun className="h-4 w-4 text-orange-500" />
+          <div className="absolute right-4 top-16 z-20 flex items-center gap-2 rounded-xl border bg-card/95 px-3 py-2 shadow-sm backdrop-blur md:top-4">
+            <Sun className="h-4 w-4 text-orange-500 dark:text-orange-300" />
             <span className="text-xs font-semibold">
               {design.lighting === "day" ? "Dia" : design.lighting === "sunset" ? "Pôr do sol" : "Noite"}
             </span>
@@ -1323,21 +1323,21 @@ export default function ConceptFacadeEditor({
 
         <div className="absolute inset-x-3 bottom-[calc(7.25rem+env(safe-area-inset-bottom))] z-20 flex gap-2 md:inset-x-auto md:bottom-4 md:right-4 xl:hidden">
           <button type="button" onClick={onOpenRender} disabled={realisticPreviewLoading || !onOpenRender}
-            className="min-h-12 flex-1 rounded-xl bg-orange-500 px-4 py-3 text-sm font-bold text-white shadow-lg disabled:opacity-50 md:min-h-0 md:flex-none md:text-xs">
+            className="min-h-12 flex-1 rounded-xl bg-orange-500/15 px-4 py-3 text-sm font-bold text-white shadow-lg disabled:opacity-50 md:min-h-0 md:flex-none md:text-xs">
             {realisticPreviewLoading ? "Gerando..." : "Gerar imagem realista"}
           </button>
-          <button type="button" onClick={onOpenGallery} className="min-h-12 rounded-xl border bg-white px-4 py-3 text-sm font-semibold shadow-lg md:min-h-0 md:text-xs">
+          <button type="button" onClick={onOpenGallery} className="min-h-12 rounded-xl border bg-card px-4 py-3 text-sm font-semibold shadow-lg md:min-h-0 md:text-xs">
             Galeria
           </button>
         </div>
-        <aside className="hidden min-w-0 flex-col bg-slate-950 xl:flex">
+        <aside className="hidden min-w-0 flex-col bg-muted xl:flex">
           <div className="flex items-center justify-between border-b border-white/10 px-5 py-4">
             <div>
               <div className="text-sm font-bold text-white">Estudo arquitetônico</div>
-              <div className="mt-0.5 text-[11px] text-slate-400">Elevação fiel à planta + visualização fotorealista</div>
+              <div className="mt-0.5 text-[11px] text-muted-foreground">Elevação fiel à planta + visualização fotorealista</div>
             </div>
             {realisticPreviewLoading && (
-              <span className="rounded-full bg-orange-500/15 px-2.5 py-1 text-[10px] font-bold text-orange-300">Gerando...</span>
+              <span className="rounded-full bg-orange-500/15/15 px-2.5 py-1 text-[10px] font-bold text-orange-300 dark:text-orange-300">Gerando...</span>
             )}
           </div>
 
@@ -1351,12 +1351,12 @@ export default function ConceptFacadeEditor({
                 />
               </div>
             ) : (
-              <div className="w-full rounded-2xl border border-white/10 bg-white/[0.04] p-5 shadow-2xl">
+              <div className="w-full rounded-2xl border border-white/10 bg-card/[0.04] p-5 shadow-2xl">
                 <div className="flex items-center gap-2">
-                  <Sparkles className="h-5 w-5 text-orange-400" />
+                  <Sparkles className="h-5 w-5 text-orange-400 dark:text-orange-300" />
                   <div>
                     <div className="text-sm font-bold text-white">Composição vinculada à planta</div>
-                    <div className="text-[11px] text-slate-400">Volumes e acabamentos podem evoluir sem deslocar portas, janelas ou paredes.</div>
+                    <div className="text-[11px] text-muted-foreground">Volumes e acabamentos podem evoluir sem deslocar portas, janelas ou paredes.</div>
                   </div>
                 </div>
 
@@ -1366,9 +1366,9 @@ export default function ConceptFacadeEditor({
                     ["Janelas", facadeArchitectureStats.windows],
                     ["Portas", facadeArchitectureStats.doors],
                   ].map(([label, value]) => (
-                    <div key={label} className="rounded-xl border border-emerald-400/20 bg-emerald-400/10 px-2 py-2 text-center">
-                      <div className="text-[13px] font-bold text-emerald-300">{value}</div>
-                      <div className="text-[8px] font-semibold uppercase tracking-[0.08em] text-emerald-200/70">{label}</div>
+                    <div key={label} className="rounded-xl border border-emerald-500/30/20 bg-emerald-500/15/10 px-2 py-2 text-center">
+                      <div className="text-[13px] font-bold text-emerald-300 dark:text-emerald-300">{value}</div>
+                      <div className="text-[8px] font-semibold uppercase tracking-[0.08em] text-emerald-200 dark:text-emerald-300/70">{label}</div>
                     </div>
                   ))}
                 </div>
@@ -1383,8 +1383,8 @@ export default function ConceptFacadeEditor({
                     ["Paisagismo", design.showLandscaping ? facade.landscaping : "Oculto"],
                     ["Iluminação", design.lighting === "day" ? "Dia" : design.lighting === "sunset" ? "Fim de tarde" : "Noite"],
                   ].map(([label, value]) => (
-                    <div key={label} className="flex items-center justify-between gap-4 rounded-xl border border-white/10 bg-white/[0.03] px-3 py-2.5">
-                      <span className="text-[10px] font-semibold text-slate-400">{label}</span>
+                    <div key={label} className="flex items-center justify-between gap-4 rounded-xl border border-white/10 bg-card/[0.03] px-3 py-2.5">
+                      <span className="text-[10px] font-semibold text-muted-foreground">{label}</span>
                       <span className="text-right text-[11px] font-bold text-white">{value}</span>
                     </div>
                   ))}
@@ -1394,7 +1394,7 @@ export default function ConceptFacadeEditor({
                   type="button"
                   onClick={onOpenRender}
               disabled={realisticPreviewLoading || !onOpenRender}
-                  className="mt-5 w-full rounded-xl bg-orange-500 px-4 py-3 text-xs font-bold text-white disabled:opacity-50"
+                  className="mt-5 w-full rounded-xl bg-orange-500/15 px-4 py-3 text-xs font-bold text-white disabled:opacity-50"
                 >
                   {realisticPreviewLoading ? "Gerando..." : "Gerar visualização fotorealista"}
                 </button>
@@ -1407,14 +1407,14 @@ export default function ConceptFacadeEditor({
               type="button"
               onClick={onOpenRender}
               disabled={realisticPreviewLoading || !onOpenRender}
-              className="rounded-xl bg-orange-500 px-3 py-2.5 text-xs font-bold text-white disabled:opacity-50"
+              className="rounded-xl bg-orange-500/15 px-3 py-2.5 text-xs font-bold text-white disabled:opacity-50"
             >
               {realisticPreviewUrl ? "Atualizar render" : "Gerar render"}
             </button>
             <button
               type="button"
               onClick={onOpenGallery}
-              className="rounded-xl border border-white/15 bg-white/5 px-3 py-2.5 text-xs font-semibold text-white hover:bg-white/10"
+              className="rounded-xl border border-white/15 bg-card/5 px-3 py-2.5 text-xs font-semibold text-white hover:bg-card/10"
             >
               Abrir galeria
             </button>
@@ -1423,10 +1423,10 @@ export default function ConceptFacadeEditor({
       </div>
 
       {selectedVolume && (
-        <div className="absolute bottom-20 left-3 right-3 z-40 max-h-[42dvh] overflow-y-auto overscroll-contain rounded-2xl border bg-white/96 p-3 shadow-2xl backdrop-blur md:bottom-4 md:left-1/2 md:right-auto md:w-[min(980px,calc(100vw-120px))] md:-translate-x-1/2">
+        <div className="absolute bottom-20 left-3 right-3 z-40 max-h-[42dvh] overflow-y-auto overscroll-contain rounded-2xl border bg-card/96 p-3 shadow-2xl backdrop-blur md:bottom-4 md:left-1/2 md:right-auto md:w-[min(980px,calc(100vw-120px))] md:-translate-x-1/2">
           <div className="flex flex-wrap items-center gap-3">
             <div className="min-w-[150px]">
-              <div className="text-[10px] font-semibold uppercase tracking-[0.12em] text-slate-400">Selecionado</div>
+              <div className="text-[10px] font-semibold uppercase tracking-[0.12em] text-muted-foreground">Selecionado</div>
               <input
                 value={selectedVolume.label}
                 onChange={(event) => updateVolume(selectedVolume.id, { label: event.target.value })}
@@ -1440,7 +1440,7 @@ export default function ConceptFacadeEditor({
               ["width", "Largura", facadeMetrics.width, 0.2, facadeMetrics.width, 0.1, 100],
               ["height", "Altura", facadeMetrics.height, 0.2, facadeMetrics.height, 0.05, 100],
             ] as const).map(([key, label, total, min, max, step, maxPercent]) => (
-              <label key={key} className="text-[10px] font-semibold text-slate-500">
+              <label key={key} className="text-[10px] font-semibold text-muted-foreground">
                 {label} (m)
                 <input
                   type="number"
@@ -1451,12 +1451,12 @@ export default function ConceptFacadeEditor({
                   onChange={(event) => updateVolume(selectedVolume.id, {
                     [key]: metricToPercent(Number(event.target.value) || 0, total, maxPercent),
                   } as Partial<FacadeVolume>)}
-                  className="mt-1 h-9 w-[82px] rounded-lg border px-2 text-xs font-semibold text-slate-800"
+                  className="mt-1 h-9 w-[82px] rounded-lg border px-2 text-xs font-semibold text-foreground"
                 />
               </label>
             ))}
 
-            <label className="text-[10px] font-semibold text-slate-500">
+            <label className="text-[10px] font-semibold text-muted-foreground">
               Prof. (m)
               <input
                 type="number"
@@ -1467,16 +1467,16 @@ export default function ConceptFacadeEditor({
                 onChange={(event) => updateVolume(selectedVolume.id, {
                   depth: clamp(Number(event.target.value) || 0, 0, 3),
                 })}
-                className="mt-1 h-9 w-[82px] rounded-lg border px-2 text-xs font-semibold text-slate-800"
+                className="mt-1 h-9 w-[82px] rounded-lg border px-2 text-xs font-semibold text-foreground"
               />
             </label>
 
-            <label className="min-w-[145px] text-[10px] font-semibold text-slate-500">
+            <label className="min-w-[145px] text-[10px] font-semibold text-muted-foreground">
               Material
               <select
                 value={selectedVolume.materialId}
                 onChange={(event) => updateVolume(selectedVolume.id, { materialId: event.target.value as FacadeMaterialId })}
-                className="mt-1 h-9 w-full rounded-lg border bg-white px-2 text-xs"
+                className="mt-1 h-9 w-full rounded-lg border bg-card px-2 text-xs"
               >
                 {FACADE_MATERIALS.map((material) => (
                   <option key={material.id} value={material.id}>{material.name}</option>
@@ -1488,7 +1488,7 @@ export default function ConceptFacadeEditor({
               <button
                 type="button"
                 onClick={() => updateVolume(selectedVolume.id, { locked: !selectedVolume.locked })}
-                className="grid h-9 w-9 place-items-center rounded-lg border text-slate-600 hover:bg-slate-50"
+                className="grid h-9 w-9 place-items-center rounded-lg border text-muted-foreground hover:bg-muted/40"
                 title={selectedVolume.locked ? "Desbloquear" : "Bloquear"}
               >
                 {selectedVolume.locked ? <Unlock className="h-4 w-4" /> : <Lock className="h-4 w-4" />}
@@ -1496,7 +1496,7 @@ export default function ConceptFacadeEditor({
               <button
                 type="button"
                 onClick={duplicateSelected}
-                className="grid h-9 w-9 place-items-center rounded-lg border text-slate-600 hover:bg-slate-50"
+                className="grid h-9 w-9 place-items-center rounded-lg border text-muted-foreground hover:bg-muted/40"
                 title="Duplicar"
               >
                 <Copy className="h-4 w-4" />
@@ -1504,7 +1504,7 @@ export default function ConceptFacadeEditor({
               <button
                 type="button"
                 onClick={deleteSelected}
-                className="grid h-9 w-9 place-items-center rounded-lg border border-red-200 text-red-600 hover:bg-red-50"
+                className="grid h-9 w-9 place-items-center rounded-lg border border-red-500/30 text-red-600 dark:text-red-300 hover:bg-red-500/10"
                 title="Excluir"
               >
                 <Trash2 className="h-4 w-4" />
@@ -1515,7 +1515,7 @@ export default function ConceptFacadeEditor({
       )}
 
       {!selectedVolume && panel === "volumes" && (
-        <div className="absolute bottom-4 left-1/2 z-20 -translate-x-1/2 rounded-xl border bg-white/95 px-4 py-2 text-xs text-slate-500 shadow-sm backdrop-blur">
+        <div className="absolute bottom-4 left-1/2 z-20 -translate-x-1/2 rounded-xl border bg-card/95 px-4 py-2 text-xs text-muted-foreground shadow-sm backdrop-blur">
           Selecione um volume no desenho para editar · arraste para reposicionar
         </div>
       )}

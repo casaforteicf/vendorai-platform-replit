@@ -1051,14 +1051,14 @@ export default function Composicoes() {
                           <span className="font-medium">{comp.nome}</span>
                           <span className="text-xs px-2 py-0.5 bg-muted rounded font-mono">{comp.unidade}</span>
                           {comp.codigo && <span className="text-xs text-muted-foreground font-mono">#{comp.codigo}</span>}
-                          {(comp as any).ativo === false && <span className="text-xs rounded bg-zinc-100 px-2 py-0.5 text-zinc-500">Inativa</span>}
+                          {(comp as any).ativo === false && <span className="text-xs rounded bg-muted/40 px-2 py-0.5 text-muted-foreground">Inativa</span>}
                         </div>
                         <div className="mt-1 flex flex-wrap gap-1.5">
-                          <span className="text-[11px] rounded bg-blue-50 px-2 py-0.5 text-blue-700">
+                          <span className="text-[11px] rounded bg-blue-500/15/10 px-2 py-0.5 text-blue-700 dark:text-blue-300 dark:text-blue-300 dark:text-blue-300">
                             {etapaLabel((comp as any).etapaKey)}
                           </span>
                           {(comp as any).comumTodosSistemas ? (
-                            <span className="text-[11px] rounded bg-emerald-50 px-2 py-0.5 text-emerald-700">Comum a todos</span>
+                            <span className="text-[11px] rounded bg-emerald-500/15/10 px-2 py-0.5 text-emerald-700 dark:text-emerald-300 dark:text-emerald-300 dark:text-emerald-300">Comum a todos</span>
                           ) : (
                             ((comp as any).sistemasConstrutivos ?? []).map((system: string) => (
                               <span key={system} className="text-[11px] rounded bg-purple-50 px-2 py-0.5 text-purple-700">

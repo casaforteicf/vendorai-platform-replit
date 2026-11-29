@@ -68,7 +68,7 @@ export default function SystemConsolidationQAStudio({ onNavigate }: SystemConsol
                   onClick={() => setView(item.id)}
                   className={[
                     "rounded-2xl px-4 py-2 text-sm font-semibold transition",
-                    view === item.id ? "bg-slate-950 text-white" : "bg-[var(--arq-card-soft)] text-[var(--arq-muted)] hover:bg-[var(--arq-card-soft)] hover:text-[var(--arq-accent)]",
+                    view === item.id ? "bg-muted text-white" : "bg-[var(--arq-card-soft)] text-[var(--arq-muted)] hover:bg-[var(--arq-card-soft)] hover:text-[var(--arq-accent)]",
                   ].join(" ")}
                 >
                   {item.label}
@@ -87,7 +87,7 @@ export default function SystemConsolidationQAStudio({ onNavigate }: SystemConsol
         </header>
 
         {error ? (
-          <div className="rounded-[28px] border border-amber-100 bg-amber-50 p-4 text-sm font-medium text-amber-700">
+          <div className="rounded-[28px] border border-amber-500/30 bg-amber-500/10 p-4 text-sm font-medium text-amber-700 dark:text-amber-300">
             {error}
           </div>
         ) : null}
@@ -122,7 +122,7 @@ export default function SystemConsolidationQAStudio({ onNavigate }: SystemConsol
         <section className="rounded-[34px] border border-[var(--arq-border)] bg-[var(--arq-card)] p-5 shadow-sm">
           <p className="text-xs font-semibold uppercase tracking-wide text-[var(--arq-accent)]">Comando de validação</p>
           <h2 className="mt-1 text-xl font-semibold text-[var(--arq-foreground)]">Rodar no Replit após aplicar</h2>
-          <pre className="mt-4 overflow-x-auto rounded-2xl bg-slate-950 p-4 text-sm text-white">
+          <pre className="mt-4 overflow-x-auto rounded-2xl bg-muted p-4 text-sm text-white">
             <code>{`pnpm typecheck
 pnpm test -- --runInBand
 pnpm lint`}</code>

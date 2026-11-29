@@ -235,10 +235,10 @@ const STATUS_LABEL: Record<string, string> = {
 };
 const STATUS_COLOR: Record<string, string> = {
   rascunho: "bg-muted text-muted-foreground",
-  aguardando_conexao_plataforma: "bg-amber-100 text-amber-800",
+  aguardando_conexao_plataforma: "bg-amber-500/15/10 text-amber-800 dark:text-amber-300 dark:text-amber-300 dark:text-amber-300",
   ativo: "bg-green-100 text-green-800",
-  pausado: "bg-slate-200 text-slate-700",
-  encerrado: "bg-red-100 text-red-700",
+  pausado: "bg-muted/60 text-foreground",
+  encerrado: "bg-red-500/15/10 text-red-700 dark:text-red-300 dark:text-red-300 dark:text-red-300",
 };
 
 const EMPTY_FORM = {
@@ -822,12 +822,12 @@ export default function Ads() {
             <Card><CardContent className="p-3"><p className="text-xs text-muted-foreground">Gasto real</p><p className="text-xl font-bold">R$ {adsOverview.totals.spend.toFixed(2)}</p></CardContent></Card>
             <Card><CardContent className="p-3"><p className="text-xs text-muted-foreground">Leads</p><p className="text-xl font-bold">{adsOverview.totals.leads}</p></CardContent></Card>
             <Card><CardContent className="p-3"><p className="text-xs text-muted-foreground">Vendas</p><p className="text-xl font-bold">{adsOverview.totals.sales}</p></CardContent></Card>
-            <Card className={adsOverview.totals.unresolvedAlerts > 0 ? "border-amber-300 bg-amber-50" : ""}><CardContent className="p-3"><p className="text-xs text-muted-foreground">Alertas</p><p className="text-xl font-bold">{adsOverview.totals.unresolvedAlerts}</p></CardContent></Card>
+            <Card className={adsOverview.totals.unresolvedAlerts > 0 ? "border-amber-500/30/30 bg-amber-500/15/10" : ""}><CardContent className="p-3"><p className="text-xs text-muted-foreground">Alertas</p><p className="text-xl font-bold">{adsOverview.totals.unresolvedAlerts}</p></CardContent></Card>
           </div>
           {adsOverview.campaigns.some((item) => item.alerts.length > 0) && (
-            <Card className="border-amber-200">
+            <Card className="border-amber-500/30/30">
               <CardContent className="pt-4 space-y-2">
-                <h2 className="font-semibold flex items-center gap-2"><AlertTriangle className="h-4 w-4 text-amber-600" />Atenção necessária</h2>
+                <h2 className="font-semibold flex items-center gap-2"><AlertTriangle className="h-4 w-4 text-amber-600 dark:text-amber-300 dark:text-amber-300 dark:text-amber-300" />Atenção necessária</h2>
                 {adsOverview.campaigns.flatMap((item) => item.alerts.map((alert) => ({ ...alert, label: item.label }))).slice(0, 8).map((alert) => (
                   <div key={alert.id} className="flex items-start justify-between gap-3 rounded-md border p-2 text-sm">
                     <div><p className="font-medium">{alert.label}</p><p className="text-xs text-muted-foreground">{alert.message}</p></div>
@@ -912,10 +912,10 @@ export default function Ads() {
                       {c.segmentacao?.platformReview && (
                         <div className={`mt-2 rounded-md border p-2 ${
                           c.segmentacao.platformReview.status === "reprovada" || c.segmentacao.platformReview.status === "erro_pagamento" || c.segmentacao.platformReview.status === "erro_conta"
-                            ? "border-red-200 bg-red-50"
+                            ? "border-red-500/30/30 bg-red-500/15/10"
                             : c.segmentacao.platformReview.status === "aprovada" || c.segmentacao.platformReview.status === "aprovada_limitada"
                               ? "border-green-200 bg-green-50"
-                              : "border-amber-200 bg-amber-50"
+                              : "border-amber-500/30/30 bg-amber-500/15/10"
                         }`}>
                           <p className="text-xs font-semibold">
                             {c.segmentacao.platformReview.status === "em_analise" ? "Em análise pela plataforma"
@@ -983,7 +983,7 @@ export default function Ads() {
                         <Badge variant="outline">Limite R$ {result.plannedBudget.toFixed(2)}</Badge>
                       </div>
                       {result.recommendation && (
-                        <div className="rounded-md border border-blue-200 bg-blue-50 p-2">
+                        <div className="rounded-md border border-blue-500/30/30 bg-blue-500/15/10 p-2">
                           <p className="text-xs font-semibold flex items-center gap-1"><Sparkles className="h-3.5 w-3.5" />Recomendação do VendorAI: {result.recommendation.title}</p>
                           <p className="text-xs text-muted-foreground mt-1">{result.recommendation.reason}</p>
                           {result.recommendation.requiresApproval && <p className="text-[11px] font-medium mt-1">Qualquer mudança de prazo ou orçamento exigirá sua confirmação.</p>}
@@ -1311,7 +1311,7 @@ export default function Ads() {
             </div>
 
             {form.itemTipo === "veiculo" && form.modo === "unico" && (
-              <div className="rounded-lg border bg-amber-50 p-4 space-y-3">
+              <div className="rounded-lg border bg-amber-500/15/10 p-4 space-y-3">
                 <h3 className="font-semibold">Veículo único</h3>
                 <div className="flex items-center gap-1.5">
                   <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={form.pausarAoInteresse} onChange={(e) => setForm((f) => ({ ...f, pausarAoInteresse: e.target.checked }))} /> Pausar o patrocínio quando o lead confirmar interesse</label>
@@ -1366,7 +1366,7 @@ export default function Ads() {
                     <SelectItem value="ISSUES_ELECTIONS_POLITICS">Política, eleição ou tema social</SelectItem>
                   </SelectContent>
                 </Select>
-                {form.specialAdCategory !== "NONE" && <p className="text-xs text-amber-700 mt-1">Filtros de idade, gênero e renda serão removidos para respeitar as regras da plataforma.</p>}
+                {form.specialAdCategory !== "NONE" && <p className="text-xs text-amber-700 dark:text-amber-300 dark:text-amber-300 dark:text-amber-300 mt-1">Filtros de idade, gênero e renda serão removidos para respeitar as regras da plataforma.</p>}
               </div>
               <div>
                 <LabelTip tip="O VendorAI consegue ligar contatos recebidos à campanha usando o código da própria campanha.">Como medir o resultado?</LabelTip>

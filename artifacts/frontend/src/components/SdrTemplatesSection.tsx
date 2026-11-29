@@ -26,9 +26,9 @@ interface SdrTemplate {
 }
 
 const CENARIO_LABELS: Record<string, { label: string; desc: string; color: string }> = {
-  frio_teste:    { label: "Prospecção fria — Teste",   desc: "1ª msg: simula cliente buscando orçamento",    color: "bg-blue-100 text-blue-700" },
+  frio_teste:    { label: "Prospecção fria — Teste",   desc: "1ª msg: simula cliente buscando orçamento",    color: "bg-blue-500/15/10 text-blue-700 dark:text-blue-300 dark:text-blue-300 dark:text-blue-300" },
   frio_revelacao:{ label: "Prospecção fria — Revelação",desc: "2ª msg: enviada após resposta ou 20h sem resposta", color: "bg-indigo-100 text-indigo-700" },
-  pos_visita:    { label: "Pós-visita sem decisor",     desc: "Lead que recebeu visita presencial",           color: "bg-amber-100 text-amber-700" },
+  pos_visita:    { label: "Pós-visita sem decisor",     desc: "Lead que recebeu visita presencial",           color: "bg-amber-500/15/10 text-amber-700 dark:text-amber-300 dark:text-amber-300 dark:text-amber-300" },
   direto_dono:   { label: "Direto ao dono",             desc: "Lead com contato direto do decisor",          color: "bg-green-100 text-green-700" },
 };
 
@@ -155,9 +155,9 @@ export function SdrTemplatesSection({ tenantId }: Props) {
       </div>
 
       {showVars && (
-        <div className="px-6 py-3 bg-slate-50 border-b">
-          <p className="text-xs font-medium text-slate-600 mb-1.5">Variáveis disponíveis</p>
-          <pre className="text-xs text-slate-500 whitespace-pre-wrap font-mono leading-5">{VARIABLES_HELP}</pre>
+        <div className="px-6 py-3 bg-muted/40 border-b">
+          <p className="text-xs font-medium text-muted-foreground mb-1.5">Variáveis disponíveis</p>
+          <pre className="text-xs text-muted-foreground whitespace-pre-wrap font-mono leading-5">{VARIABLES_HELP}</pre>
         </div>
       )}
 

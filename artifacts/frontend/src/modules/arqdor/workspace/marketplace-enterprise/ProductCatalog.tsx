@@ -27,11 +27,11 @@ export function ProductCatalog() {
 
   return (
     <div className="grid gap-5 xl:grid-cols-[1fr_390px]">
-      <section className="rounded-[34px] border border-slate-100 bg-white p-5 shadow-sm">
+      <section className="rounded-[34px] border border-border bg-card p-5 shadow-sm">
         <div className="mb-5 flex flex-col gap-4 xl:flex-row xl:items-center xl:justify-between">
           <div>
             <p className="text-xs font-semibold uppercase tracking-wide text-violet-600">Catálogo</p>
-            <h2 className="mt-1 text-xl font-semibold text-slate-950">Produtos marketplace</h2>
+            <h2 className="mt-1 text-xl font-semibold text-foreground">Produtos marketplace</h2>
           </div>
           <div className="w-full xl:w-[420px]">
             <MarketplaceSearch value={query} onChange={setQuery} />

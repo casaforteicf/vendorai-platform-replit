@@ -12,7 +12,7 @@ export function SearchBar({ value, onChange, placeholder = "Buscar produto, mate
       value={value}
       onChange={(event) => onChange(event.target.value)}
       placeholder={placeholder}
-      className="h-11 w-full rounded-2xl border border-slate-200 bg-white px-4 text-sm outline-none transition focus:border-violet-300 focus:ring-4 focus:ring-violet-100"
+      className="h-11 w-full rounded-2xl border border-border bg-card px-4 text-sm outline-none transition focus:border-violet-300 focus:ring-4 focus:ring-violet-100"
     />
   );
 }

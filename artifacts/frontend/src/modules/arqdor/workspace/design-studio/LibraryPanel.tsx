@@ -12,9 +12,9 @@ export function LibraryPanel({ onApply }: LibraryPanelProps) {
   const [tab, setTab] = useState<"materials" | "furniture" | "manufacturers" | "import">("materials");
 
   return (
-    <div className="flex h-full flex-col bg-white">
-      <div className="border-b border-slate-100 p-4">
-        <div className="grid grid-cols-4 gap-2 rounded-2xl bg-slate-50 p-1">
+    <div className="flex h-full flex-col bg-card">
+      <div className="border-b border-border p-4">
+        <div className="grid grid-cols-4 gap-2 rounded-2xl bg-muted/40 p-1">
           {[
             ["materials", "Materiais"],
             ["furniture", "Móveis"],
@@ -27,7 +27,7 @@ export function LibraryPanel({ onApply }: LibraryPanelProps) {
               onClick={() => setTab(key as typeof tab)}
               className={[
                 "rounded-xl px-3 py-2 text-xs font-semibold transition",
-                tab === key ? "bg-white text-slate-950 shadow-sm" : "text-slate-500 hover:text-violet-700",
+                tab === key ? "bg-card text-foreground shadow-sm" : "text-muted-foreground hover:text-violet-700",
               ].join(" ")}
             >
               {label}

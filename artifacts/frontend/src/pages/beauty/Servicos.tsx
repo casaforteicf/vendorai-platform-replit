@@ -39,12 +39,12 @@ type CategoriaKey = typeof CATEGORIAS[number]["value"];
 const CAT_COLORS: Record<string, string> = {
   cabelo:      "bg-pink-50 text-pink-700 border-pink-200",
   coloracao:   "bg-violet-50 text-violet-700 border-violet-200",
-  estetica:    "bg-emerald-50 text-emerald-700 border-emerald-200",
+  estetica:    "bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 border-emerald-500/30",
   unhas:       "bg-rose-50 text-rose-700 border-rose-200",
-  sobrancelha: "bg-amber-50 text-amber-700 border-amber-200",
-  massagem:    "bg-blue-50 text-blue-700 border-blue-200",
+  sobrancelha: "bg-amber-500/10 text-amber-700 dark:text-amber-300 border-amber-500/30",
+  massagem:    "bg-blue-500/10 text-blue-700 dark:text-blue-300 border-blue-500/30",
   maquiagem:   "bg-fuchsia-50 text-fuchsia-700 border-fuchsia-200",
-  outros:      "bg-slate-50 text-slate-600 border-slate-200",
+  outros:      "bg-muted/40 text-muted-foreground border-border",
 };
 
 const EMPTY_FORM = {

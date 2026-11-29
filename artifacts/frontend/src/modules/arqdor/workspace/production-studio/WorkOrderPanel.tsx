@@ -5,10 +5,10 @@ import { formatDate, priorityClass, statusClass } from "./productionUtils";
 
 export function WorkOrderPanel({ order }: { order: WorkOrder }) {
   return (
-    <aside className="rounded-[34px] border border-slate-100 bg-white p-5 shadow-sm">
+    <aside className="rounded-[34px] border border-border bg-card p-5 shadow-sm">
       <p className="text-xs font-semibold uppercase tracking-wide text-violet-600">Ordem de Produção</p>
-      <h3 className="mt-1 text-lg font-semibold text-slate-950">{order.code}</h3>
-      <p className="mt-1 text-sm text-slate-500">{order.objectName} • {order.discipline}</p>
+      <h3 className="mt-1 text-lg font-semibold text-foreground">{order.code}</h3>
+      <p className="mt-1 text-sm text-muted-foreground">{order.objectName} • {order.discipline}</p>
 
       <div className="mt-5 flex gap-2">
         <span className={`rounded-full px-3 py-1 text-xs font-semibold ${statusClass(order.status)}`}>{order.status}</span>
@@ -36,7 +36,7 @@ export function WorkOrderPanel({ order }: { order: WorkOrder }) {
             type="button"
             className={[
               "rounded-2xl px-3 py-3 text-xs font-semibold transition",
-              index === 3 ? "bg-slate-950 text-white hover:bg-violet-700" : "bg-slate-50 text-slate-700 hover:bg-violet-50 hover:text-violet-700",
+              index === 3 ? "bg-muted text-white hover:bg-violet-700" : "bg-muted/40 text-foreground hover:bg-violet-50 hover:text-violet-700",
             ].join(" ")}
           >
             {action}

@@ -77,8 +77,8 @@ export default function VisaoGeral({ api, onNavigate }: { api: MaintenanceApi; o
         <Card>
           <SectionTitle title="Documentos e vencimentos" subtitle="Alvarás, laudos e contratos" action={<button type="button" onClick={() => onNavigate("documentos")} className="inline-flex items-center gap-1 text-xs font-semibold text-primary hover:underline">Abrir <ArrowRight className="h-3.5 w-3.5" /></button>} />
           <div className="mb-3 flex gap-2">
-            <span className="inline-flex items-center gap-1 rounded-full bg-red-100 px-2.5 py-1 text-xs font-semibold text-red-800"><FileWarning className="h-3.5 w-3.5" />{summary.documentos.vencidos} vencido(s)</span>
-            <span className="inline-flex items-center gap-1 rounded-full bg-amber-100 px-2.5 py-1 text-xs font-semibold text-amber-900"><CalendarClock className="h-3.5 w-3.5" />{summary.documentos.vencendo} em 30 dias</span>
+            <span className="inline-flex items-center gap-1 rounded-full bg-red-500/10 px-2.5 py-1 text-xs font-semibold text-red-800 dark:text-red-300"><FileWarning className="h-3.5 w-3.5" />{summary.documentos.vencidos} vencido(s)</span>
+            <span className="inline-flex items-center gap-1 rounded-full bg-amber-500/10 px-2.5 py-1 text-xs font-semibold text-amber-900 dark:text-amber-200"><CalendarClock className="h-3.5 w-3.5" />{summary.documentos.vencendo} em 30 dias</span>
           </div>
           {summary.proximos.documentos.length === 0 ? <Empty>Nenhum documento cadastrado.</Empty> : (
             <ul className="space-y-2">

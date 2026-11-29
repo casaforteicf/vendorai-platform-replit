@@ -12,10 +12,10 @@ export function InventoryReports() {
         <MetricCard label="Próxima" value="019B" description="Specification + Budget real." />
       </section>
 
-      <section className="rounded-[34px] border border-slate-100 bg-white p-8 shadow-sm">
+      <section className="rounded-[34px] border border-border bg-card p-8 shadow-sm">
         <p className="text-xs font-semibold uppercase tracking-wide text-violet-600">Relatório 019A</p>
-        <h2 className="mt-2 text-3xl font-semibold text-slate-950">Mock → API Inventory Summary</h2>
-        <p className="mt-3 max-w-3xl text-sm leading-6 text-slate-500">
+        <h2 className="mt-2 text-3xl font-semibold text-foreground">Mock → API Inventory Summary</h2>
+        <p className="mt-3 max-w-3xl text-sm leading-6 text-muted-foreground">
           Inventário consolidado dos mocks, APIs, contratos de dados, riscos e ordem segura de migração.
         </p>
       </section>

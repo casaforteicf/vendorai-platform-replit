@@ -39,12 +39,12 @@ function Header({
   ];
 
   return (
-    <header className="rounded-[34px] border border-slate-100 bg-white p-5 shadow-sm">
+    <header className="rounded-[34px] border border-border bg-card p-5 shadow-sm">
       <div className="flex flex-col gap-4 xl:flex-row xl:items-center xl:justify-between">
         <div>
           <p className="text-xs font-semibold uppercase tracking-wide text-violet-600">Production Studio Enterprise</p>
-          <h1 className="mt-1 text-3xl font-semibold tracking-tight text-slate-950">{projectTitle(project)}</h1>
-          <p className="mt-1 text-sm text-slate-500">{clientName(project)} • Especificação → OP → Produção → Qualidade → Instalação</p>
+          <h1 className="mt-1 text-3xl font-semibold tracking-tight text-foreground">{projectTitle(project)}</h1>
+          <p className="mt-1 text-sm text-muted-foreground">{clientName(project)} • Especificação → OP → Produção → Qualidade → Instalação</p>
         </div>
 
         <div className="flex flex-wrap gap-2">
@@ -55,7 +55,7 @@ function Header({
               onClick={() => setView(item.id)}
               className={[
                 "rounded-2xl px-4 py-2 text-sm font-semibold transition",
-                view === item.id ? "bg-slate-950 text-white" : "bg-slate-50 text-slate-600 hover:bg-violet-50 hover:text-violet-700",
+                view === item.id ? "bg-muted text-white" : "bg-muted/40 text-muted-foreground hover:bg-violet-50 hover:text-violet-700",
               ].join(" ")}
             >
               {item.label}
@@ -65,7 +65,7 @@ function Header({
           <button
             type="button"
             onClick={() => onNavigate?.("specification")}
-            className="rounded-2xl border border-slate-200 bg-white px-4 py-2 text-sm font-semibold text-slate-700 hover:border-violet-200 hover:text-violet-700"
+            className="rounded-2xl border border-border bg-card px-4 py-2 text-sm font-semibold text-foreground hover:border-violet-200 hover:text-violet-700"
           >
             Especificações
           </button>
@@ -118,7 +118,7 @@ export default function ProductionStudio({ arqState, onNavigate }: ProductionStu
   const [selectedOrder, setSelectedOrder] = useState<WorkOrder>(workOrders[0]);
 
   return (
-    <div className="min-h-screen bg-[#f7f7f8] text-slate-950">
+    <div className="min-h-screen bg-[#f7f7f8] text-foreground">
       <div className="mx-auto flex w-full max-w-[1760px] flex-col gap-5 px-6 py-6">
         <Header project={project} view={view} setView={setView} onNavigate={onNavigate} />
         <Content view={view} selectedOrder={selectedOrder} setSelectedOrder={setSelectedOrder} />

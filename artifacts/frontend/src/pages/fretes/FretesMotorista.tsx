@@ -78,7 +78,7 @@ function CargaOfertaCard({ carga, tenantId, onAccepted }: { carga: any; tenantId
           <ArrowRight className="h-3 w-3 shrink-0 mt-0.5" /> {carga.enderecoEntrega}
         </p>
         {carga.valorCotado != null && (
-          <p className="text-sm font-bold text-emerald-700">
+          <p className="text-sm font-bold text-emerald-700 dark:text-emerald-300">
             {Number(carga.valorCotado).toLocaleString("pt-BR", { style: "currency", currency: "BRL" })}
           </p>
         )}
@@ -157,7 +157,7 @@ function MinhaEntregaCard({ carga, tenantId }: { carga: any; tenantId: string })
           </div>
         </div>
         {carga.etaMinutos != null && (carga.status === "coletado" || carga.status === "em_transito") && (
-          <p className="text-xs text-blue-600 flex items-center gap-1">
+          <p className="text-xs text-blue-600 dark:text-blue-300 flex items-center gap-1">
             <Clock className="h-3 w-3" /> Chegada estimada: ~{carga.etaMinutos} min
           </p>
         )}

@@ -225,7 +225,7 @@ export default function ERPCapture() {
         <Card>
           <CardHeader className="flex-row items-center justify-between gap-3"><CardTitle className="text-base">2. Revisar dados</CardTitle>{analysis.confianca != null && <Badge variant="outline">Confiança IA: {Math.round(analysis.confianca * 100)}%</Badge>}</CardHeader>
           <CardContent className="space-y-4">
-            <div className="rounded-lg bg-amber-50 border border-amber-200 p-3 text-sm text-amber-900">A IA apenas sugere os dados. O lançamento só é criado depois da sua confirmação abaixo.</div>
+            <div className="rounded-lg bg-amber-500/10 border border-amber-500/30 p-3 text-sm text-amber-900 dark:text-amber-200">A IA apenas sugere os dados. O lançamento só é criado depois da sua confirmação abaixo.</div>
             <div className="grid sm:grid-cols-2 gap-4">
               <div className="grid gap-2"><Label>Tipo</Label><Select value={form.tipo} onValueChange={(value) => setForm((current) => ({ ...current, tipo: value as TituloTipo, categoria: value === "receber" && current.categoria !== "receita" ? "receita" : current.categoria }))}><SelectTrigger><SelectValue /></SelectTrigger><SelectContent><SelectItem value="pagar">Conta a pagar</SelectItem><SelectItem value="receber">Conta a receber</SelectItem></SelectContent></Select></div>
               <div className="grid gap-2"><Label>Categoria</Label><Select value={form.categoria} onValueChange={(value) => setForm((current) => ({ ...current, categoria: value as Categoria }))}><SelectTrigger><SelectValue /></SelectTrigger><SelectContent><SelectItem value="receita">Receita</SelectItem><SelectItem value="custo">Custo</SelectItem><SelectItem value="despesa">Despesa</SelectItem><SelectItem value="imposto">Imposto</SelectItem><SelectItem value="investimento">Investimento</SelectItem></SelectContent></Select></div>
@@ -239,7 +239,7 @@ export default function ERPCapture() {
         </Card>
       )}
 
-      {saved && <Card className="border-emerald-200 bg-emerald-50"><CardContent className="p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3"><div className="flex gap-2"><CheckCircle2 className="h-5 w-5 text-emerald-700" /><div><p className="font-semibold text-emerald-900">Documento lançado com sucesso</p><p className="text-sm text-emerald-800">O título já faz parte do financeiro real do tenant.</p></div></div><Button asChild><Link href="/erp?tab=financeiro">Ver no ERP</Link></Button></CardContent></Card>}
+      {saved && <Card className="border-emerald-500/30 bg-emerald-500/10"><CardContent className="p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3"><div className="flex gap-2"><CheckCircle2 className="h-5 w-5 text-emerald-700 dark:text-emerald-300" /><div><p className="font-semibold text-emerald-900 dark:text-emerald-200">Documento lançado com sucesso</p><p className="text-sm text-emerald-800 dark:text-emerald-300">O título já faz parte do financeiro real do tenant.</p></div></div><Button asChild><Link href="/erp?tab=financeiro">Ver no ERP</Link></Button></CardContent></Card>}
     </div>
   );
 }

@@ -111,7 +111,7 @@ export function PostRenderAdjustmentPanel({
           type="button"
           disabled={!selectedRender || adjusting}
           onClick={submit}
-          className="mt-4 rounded-2xl bg-slate-950 px-5 py-3 text-sm font-semibold text-white hover:bg-slate-800 disabled:cursor-not-allowed disabled:opacity-50"
+          className="mt-4 rounded-2xl bg-muted px-5 py-3 text-sm font-semibold text-white hover:bg-muted disabled:cursor-not-allowed disabled:opacity-50"
         >
           {adjusting ? "Gerando nova versão..." : "Gerar novo render"}
         </button>

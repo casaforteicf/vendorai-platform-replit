@@ -24,22 +24,22 @@ export function PromptBuilder({ onGenerate }: PromptBuilderProps) {
   };
 
   return (
-    <div className="rounded-[28px] border border-slate-100 bg-white p-5 shadow-sm">
+    <div className="rounded-[28px] border border-border bg-card p-5 shadow-sm">
       <p className="text-xs font-medium uppercase tracking-wide text-violet-600">Prompt Builder</p>
-      <h3 className="mt-1 text-lg font-semibold text-slate-950">Gerar nova versão</h3>
+      <h3 className="mt-1 text-lg font-semibold text-foreground">Gerar nova versão</h3>
 
       <textarea
         value={prompt}
         onChange={(event) => setPrompt(event.target.value)}
         placeholder="Ex: deixar a cozinha mais sofisticada, mantendo bancada e layout..."
-        className="mt-4 min-h-[120px] w-full resize-none rounded-2xl border border-slate-200 bg-slate-50 p-3 text-sm outline-none transition focus:border-violet-300 focus:bg-white focus:ring-4 focus:ring-violet-100"
+        className="mt-4 min-h-[120px] w-full resize-none rounded-2xl border border-border bg-muted/40 p-3 text-sm outline-none transition focus:border-violet-300 focus:bg-card focus:ring-4 focus:ring-violet-100"
       />
 
       <button
         type="button"
         onClick={() => submit()}
         disabled={!prompt.trim()}
-        className="mt-3 w-full rounded-2xl bg-slate-950 px-4 py-3 text-sm font-semibold text-white transition hover:bg-violet-700 disabled:cursor-not-allowed disabled:opacity-50"
+        className="mt-3 w-full rounded-2xl bg-muted px-4 py-3 text-sm font-semibold text-white transition hover:bg-violet-700 disabled:cursor-not-allowed disabled:opacity-50"
       >
         Gerar versão
       </button>
@@ -50,7 +50,7 @@ export function PromptBuilder({ onGenerate }: PromptBuilderProps) {
             key={item}
             type="button"
             onClick={() => submit(item)}
-            className="rounded-2xl bg-slate-50 px-3 py-2 text-left text-xs font-semibold text-slate-600 transition hover:bg-violet-50 hover:text-violet-700"
+            className="rounded-2xl bg-muted/40 px-3 py-2 text-left text-xs font-semibold text-muted-foreground transition hover:bg-violet-50 hover:text-violet-700"
           >
             {item}
           </button>

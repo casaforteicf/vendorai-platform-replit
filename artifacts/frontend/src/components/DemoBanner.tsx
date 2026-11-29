@@ -133,12 +133,12 @@ export function DemoBanner() {
     const due = renewal?.dueAt ? new Date(renewal.dueAt).toLocaleDateString("pt-BR") : null;
     return (
       <div
-        className="border-b border-amber-200 bg-amber-50 px-4 py-3 text-amber-950 dark:border-amber-900/40 dark:bg-amber-950/20 dark:text-amber-200"
+        className="border-b border-amber-500/30/30 bg-amber-500/15/10 px-4 py-3 text-amber-950 dark:text-amber-200 dark:text-amber-200 dark:text-amber-300 dark:border-amber-500/30/30/40 dark:bg-amber-500/15/15/20 dark:text-amber-200 dark:text-amber-300 dark:text-amber-300 dark:text-amber-300"
         data-testid="subscription-renewal-warning"
       >
         <div className="mx-auto flex max-w-7xl flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
           <div className="flex min-w-0 items-start gap-3">
-            <div className="mt-0.5 grid h-9 w-9 shrink-0 place-items-center rounded-full bg-amber-100 text-amber-700 dark:bg-amber-900/40 dark:text-amber-300">
+            <div className="mt-0.5 grid h-9 w-9 shrink-0 place-items-center rounded-full bg-amber-500/15/10 text-amber-700 dark:text-amber-300 dark:text-amber-300 dark:text-amber-300 dark:bg-amber-500/15/15/40 dark:text-amber-300 dark:text-amber-300 dark:text-amber-300 dark:text-amber-300">
               <CreditCard className="h-4 w-4" />
             </div>
             <div className="min-w-0">
@@ -178,10 +178,10 @@ export function DemoBanner() {
   return (
     <div className={`px-4 py-2.5 flex flex-col sm:flex-row sm:items-center justify-between gap-2 sm:gap-4 border-b ${
       isUrgent
-        ? "bg-red-50 border-red-200 dark:bg-red-950/20 dark:border-red-900/40"
-        : "bg-amber-50 border-amber-200 dark:bg-amber-950/20 dark:border-amber-900/40"
+        ? "bg-red-500/15/10 border-red-500/30/30 dark:bg-red-500/15/15/20 dark:border-red-500/30/30/40"
+        : "bg-amber-500/15/10 border-amber-500/30/30 dark:bg-amber-500/15/15/20 dark:border-amber-500/30/30/40"
     }`} data-testid="trial-banner">
-      <div className={`flex items-center gap-2 text-sm min-w-0 ${isUrgent ? "text-red-800 dark:text-red-300" : "text-amber-800 dark:text-amber-300"}`}>
+      <div className={`flex items-center gap-2 text-sm min-w-0 ${isUrgent ? "text-red-800 dark:text-red-300 dark:text-red-300 dark:text-red-300 dark:text-red-300 dark:text-red-300 dark:text-red-300 dark:text-red-300" : "text-amber-800 dark:text-amber-300 dark:text-amber-300 dark:text-amber-300 dark:text-amber-300 dark:text-amber-300 dark:text-amber-300 dark:text-amber-300"}`}>
         {isTrial ? (
           <Sparkles className="w-4 h-4 shrink-0" />
         ) : isUrgent ? (
@@ -217,10 +217,10 @@ export function DemoBanner() {
             variant={trial.upgradeRequested ? "default" : "outline"}
             className={`w-full sm:w-auto shrink-0 h-9 text-xs font-semibold ${
               trial.upgradeRequested
-                ? "bg-emerald-600 text-white border-emerald-600 hover:bg-emerald-600 disabled:opacity-100 disabled:cursor-default"
+                ? "bg-emerald-500/15/15 text-white border-emerald-500/30/30 hover:bg-emerald-500/15/15 disabled:opacity-100 disabled:cursor-default"
                 : isUrgent
-                  ? "bg-red-600 text-white border-red-600 hover:bg-red-700 dark:bg-red-600 dark:text-white dark:border-red-600"
-                  : "bg-orange-600 text-white border-orange-600 hover:bg-orange-700 dark:bg-orange-600 dark:text-white dark:border-orange-600"
+                  ? "bg-red-500/15/15 text-white border-red-500/30/30 hover:bg-red-500/15/15 dark:bg-red-500/15/15 dark:text-white dark:border-red-500/30/30"
+                  : "bg-orange-500/15/15 text-white border-orange-500/30/30 hover:bg-orange-500/15/15 dark:bg-orange-500/15/15 dark:text-white dark:border-orange-500/30/30"
             }`}
             onClick={requestUpgrade}
             disabled={requesting || trial.upgradeRequested}
@@ -239,7 +239,7 @@ export function DemoBanner() {
           </Button>
         )}
         {requestError && (
-          <p className="mt-1 text-xs font-medium text-red-700 dark:text-red-300" role="alert">
+          <p className="mt-1 text-xs font-medium text-red-700 dark:text-red-300 dark:text-red-300 dark:text-red-300 dark:text-red-300 dark:text-red-300 dark:text-red-300 dark:text-red-300" role="alert">
             {requestError}
           </p>
         )}

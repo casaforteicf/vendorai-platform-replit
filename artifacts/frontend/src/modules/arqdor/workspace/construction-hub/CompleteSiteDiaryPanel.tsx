@@ -189,19 +189,19 @@ function statusLabel(status: string) {
 }
 
 function statusClass(status: string) {
-  if (status === "aprovado") return "bg-emerald-50 text-emerald-700";
-  if (status === "revisao") return "bg-amber-50 text-amber-700";
-  return "bg-slate-100 text-slate-600";
+  if (status === "aprovado") return "bg-emerald-500/10 text-emerald-700 dark:text-emerald-300";
+  if (status === "revisao") return "bg-amber-500/10 text-amber-700 dark:text-amber-300";
+  return "bg-muted/40 text-muted-foreground";
 }
 
 function DetailSection({ title, hint, children, defaultOpen = false }: { title: string; hint: string; children: React.ReactNode; defaultOpen?: boolean }) {
   return (
-    <details open={defaultOpen} className="rounded-2xl border border-slate-100 bg-slate-50/70">
+    <details open={defaultOpen} className="rounded-2xl border border-border bg-muted/40/70">
       <summary className="cursor-pointer list-none px-4 py-3">
-        <p className="text-sm font-semibold text-slate-800">{title}</p>
-        <p className="mt-0.5 text-[11px] text-slate-500">{hint}</p>
+        <p className="text-sm font-semibold text-foreground">{title}</p>
+        <p className="mt-0.5 text-[11px] text-muted-foreground">{hint}</p>
       </summary>
-      <div className="border-t border-slate-100 p-4">{children}</div>
+      <div className="border-t border-border p-4">{children}</div>
     </details>
   );
 }
@@ -422,53 +422,53 @@ export default function CompleteSiteDiaryPanel({ arqState }: Props) {
     occurrences: entries.reduce((sum, entry) => sum + entry.ocorrencias.filter((item) => !item.resolvida).length, 0),
   }), [entries]);
 
-  if (!meta.id) return <div className="rounded-3xl border border-dashed p-8 text-center text-sm text-slate-500">Selecione um projeto para registrar a obra.</div>;
-  if (loading) return <div className="p-8 text-sm text-slate-500">Carregando Diário de Obra…</div>;
+  if (!meta.id) return <div className="rounded-3xl border border-dashed p-8 text-center text-sm text-muted-foreground">Selecione um projeto para registrar a obra.</div>;
+  if (loading) return <div className="p-8 text-sm text-muted-foreground">Carregando Diário de Obra…</div>;
 
   return (
     <div className="space-y-5">
-      <section className="rounded-[32px] border border-slate-100 bg-white p-5 shadow-sm">
+      <section className="rounded-[32px] border border-border bg-card p-5 shadow-sm">
         <div className="flex flex-col gap-4 xl:flex-row xl:items-end xl:justify-between">
           <div>
             <p className="text-xs font-semibold uppercase tracking-[0.14em] text-violet-600">Diário de Obra</p>
-            <h2 className="mt-1 text-2xl font-semibold text-slate-950">{obraNome}</h2>
-            <p className="mt-1 max-w-3xl text-sm text-slate-500">Registro diário de campo com serviços, materiais, ocorrências, equipes, mídia, aprovação, IA e relatório PDF.</p>
+            <h2 className="mt-1 text-2xl font-semibold text-foreground">{obraNome}</h2>
+            <p className="mt-1 max-w-3xl text-sm text-muted-foreground">Registro diário de campo com serviços, materiais, ocorrências, equipes, mídia, aprovação, IA e relatório PDF.</p>
           </div>
           <div className="flex flex-wrap gap-2">
-            <input type="date" value={pdfRange.dataInicio} onChange={(e) => setPdfRange((v) => ({ ...v, dataInicio: e.target.value }))} className="rounded-xl border border-slate-200 px-3 py-2 text-xs" />
-            <input type="date" value={pdfRange.dataFim} onChange={(e) => setPdfRange((v) => ({ ...v, dataFim: e.target.value }))} className="rounded-xl border border-slate-200 px-3 py-2 text-xs" />
-            <button type="button" onClick={() => void downloadPdf()} disabled={busyId === "pdf"} className="rounded-xl border border-slate-200 px-4 py-2 text-xs font-semibold text-slate-700 disabled:opacity-50">{busyId === "pdf" ? "Gerando…" : "Gerar relatório PDF"}</button>
+            <input type="date" value={pdfRange.dataInicio} onChange={(e) => setPdfRange((v) => ({ ...v, dataInicio: e.target.value }))} className="rounded-xl border border-border px-3 py-2 text-xs" />
+            <input type="date" value={pdfRange.dataFim} onChange={(e) => setPdfRange((v) => ({ ...v, dataFim: e.target.value }))} className="rounded-xl border border-border px-3 py-2 text-xs" />
+            <button type="button" onClick={() => void downloadPdf()} disabled={busyId === "pdf"} className="rounded-xl border border-border px-4 py-2 text-xs font-semibold text-foreground disabled:opacity-50">{busyId === "pdf" ? "Gerando…" : "Gerar relatório PDF"}</button>
           </div>
         </div>
       </section>
 
-      {error ? <div className="rounded-2xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-800">{error}</div> : null}
+      {error ? <div className="rounded-2xl border border-amber-500/30 bg-amber-500/10 px-4 py-3 text-sm text-amber-800 dark:text-amber-300">{error}</div> : null}
 
       <section className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
-        <div className="rounded-3xl border border-slate-100 bg-white p-4 shadow-sm"><p className="text-[11px] font-semibold uppercase tracking-wide text-slate-400">Registros</p><p className="mt-2 text-2xl font-semibold">{stats.total}</p></div>
-        <div className="rounded-3xl border border-slate-100 bg-white p-4 shadow-sm"><p className="text-[11px] font-semibold uppercase tracking-wide text-slate-400">Aguardando aprovação</p><p className="mt-2 text-2xl font-semibold">{stats.pending}</p></div>
-        <div className="rounded-3xl border border-slate-100 bg-white p-4 shadow-sm"><p className="text-[11px] font-semibold uppercase tracking-wide text-slate-400">Fotos</p><p className="mt-2 text-2xl font-semibold">{stats.photos}</p></div>
-        <div className="rounded-3xl border border-slate-100 bg-white p-4 shadow-sm"><p className="text-[11px] font-semibold uppercase tracking-wide text-slate-400">Ocorrências abertas</p><p className={`mt-2 text-2xl font-semibold ${stats.occurrences ? "text-rose-600" : ""}`}>{stats.occurrences}</p></div>
+        <div className="rounded-3xl border border-border bg-card p-4 shadow-sm"><p className="text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">Registros</p><p className="mt-2 text-2xl font-semibold">{stats.total}</p></div>
+        <div className="rounded-3xl border border-border bg-card p-4 shadow-sm"><p className="text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">Aguardando aprovação</p><p className="mt-2 text-2xl font-semibold">{stats.pending}</p></div>
+        <div className="rounded-3xl border border-border bg-card p-4 shadow-sm"><p className="text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">Fotos</p><p className="mt-2 text-2xl font-semibold">{stats.photos}</p></div>
+        <div className="rounded-3xl border border-border bg-card p-4 shadow-sm"><p className="text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">Ocorrências abertas</p><p className={`mt-2 text-2xl font-semibold ${stats.occurrences ? "text-rose-600" : ""}`}>{stats.occurrences}</p></div>
       </section>
 
       <section className="grid gap-5 2xl:grid-cols-[520px_1fr]">
-        <div className="self-start rounded-[32px] border border-slate-100 bg-white p-5 shadow-sm 2xl:sticky 2xl:top-4">
+        <div className="self-start rounded-[32px] border border-border bg-card p-5 shadow-sm 2xl:sticky 2xl:top-4">
           <div className="flex items-center justify-between gap-3">
-            <div><h3 className="text-lg font-semibold">{editingId ? "Editar registro" : "Registrar o dia"}</h3><p className="mt-1 text-xs text-slate-500">Preencha primeiro o essencial. Os detalhes técnicos ficam organizados abaixo.</p></div>
-            {editingId ? <button type="button" onClick={resetForm} className="rounded-xl border border-slate-200 px-3 py-2 text-xs font-semibold">Novo</button> : null}
+            <div><h3 className="text-lg font-semibold">{editingId ? "Editar registro" : "Registrar o dia"}</h3><p className="mt-1 text-xs text-muted-foreground">Preencha primeiro o essencial. Os detalhes técnicos ficam organizados abaixo.</p></div>
+            {editingId ? <button type="button" onClick={resetForm} className="rounded-xl border border-border px-3 py-2 text-xs font-semibold">Novo</button> : null}
           </div>
 
           <div className="mt-4 space-y-3">
             <div className="grid grid-cols-2 gap-2">
-              <label className="text-[11px] font-medium text-slate-500">Data<input type="date" value={draft.data} onChange={(e) => setDraft((v) => ({ ...v, data: e.target.value }))} className="mt-1 w-full rounded-xl border border-slate-200 px-3 py-2 text-sm" /></label>
-              <label className="text-[11px] font-medium text-slate-500">Pessoas na obra<input type="number" min="0" value={draft.maoDeObra} onChange={(e) => setDraft((v) => ({ ...v, maoDeObra: e.target.value }))} className="mt-1 w-full rounded-xl border border-slate-200 px-3 py-2 text-sm" placeholder="Ex.: 12" /></label>
+              <label className="text-[11px] font-medium text-muted-foreground">Data<input type="date" value={draft.data} onChange={(e) => setDraft((v) => ({ ...v, data: e.target.value }))} className="mt-1 w-full rounded-xl border border-border px-3 py-2 text-sm" /></label>
+              <label className="text-[11px] font-medium text-muted-foreground">Pessoas na obra<input type="number" min="0" value={draft.maoDeObra} onChange={(e) => setDraft((v) => ({ ...v, maoDeObra: e.target.value }))} className="mt-1 w-full rounded-xl border border-border px-3 py-2 text-sm" placeholder="Ex.: 12" /></label>
             </div>
-            <label className="block text-[11px] font-medium text-slate-500">Resumo do dia<textarea rows={5} value={draft.conteudo} onChange={(e) => setDraft((v) => ({ ...v, conteudo: e.target.value }))} placeholder="O que foi executado hoje?" className="mt-1 w-full rounded-2xl border border-slate-200 px-4 py-3 text-sm" /></label>
+            <label className="block text-[11px] font-medium text-muted-foreground">Resumo do dia<textarea rows={5} value={draft.conteudo} onChange={(e) => setDraft((v) => ({ ...v, conteudo: e.target.value }))} placeholder="O que foi executado hoje?" className="mt-1 w-full rounded-2xl border border-border px-4 py-3 text-sm" /></label>
             <div className="grid grid-cols-2 gap-2">
-              <label className="text-[11px] font-medium text-slate-500">Clima<input value={draft.climaTempo} onChange={(e) => setDraft((v) => ({ ...v, climaTempo: e.target.value }))} placeholder="Ensolarado, chuva…" className="mt-1 w-full rounded-xl border border-slate-200 px-3 py-2 text-sm" /></label>
-              <label className="text-[11px] font-medium text-slate-500">Condição do canteiro<input value={draft.condicaoCanteiro} onChange={(e) => setDraft((v) => ({ ...v, condicaoCanteiro: e.target.value }))} placeholder="Normal, úmido…" className="mt-1 w-full rounded-xl border border-slate-200 px-3 py-2 text-sm" /></label>
+              <label className="text-[11px] font-medium text-muted-foreground">Clima<input value={draft.climaTempo} onChange={(e) => setDraft((v) => ({ ...v, climaTempo: e.target.value }))} placeholder="Ensolarado, chuva…" className="mt-1 w-full rounded-xl border border-border px-3 py-2 text-sm" /></label>
+              <label className="text-[11px] font-medium text-muted-foreground">Condição do canteiro<input value={draft.condicaoCanteiro} onChange={(e) => setDraft((v) => ({ ...v, condicaoCanteiro: e.target.value }))} placeholder="Normal, úmido…" className="mt-1 w-full rounded-xl border border-border px-3 py-2 text-sm" /></label>
             </div>
-            <label className="block text-[11px] font-medium text-slate-500">Observações gerais<textarea rows={2} value={draft.observacoes} onChange={(e) => setDraft((v) => ({ ...v, observacoes: e.target.value }))} placeholder="Pontos importantes para o próximo dia" className="mt-1 w-full rounded-xl border border-slate-200 px-3 py-2 text-sm" /></label>
+            <label className="block text-[11px] font-medium text-muted-foreground">Observações gerais<textarea rows={2} value={draft.observacoes} onChange={(e) => setDraft((v) => ({ ...v, observacoes: e.target.value }))} placeholder="Pontos importantes para o próximo dia" className="mt-1 w-full rounded-xl border border-border px-3 py-2 text-sm" /></label>
 
             <DetailSection title="Serviços executados" hint="Registre o que foi produzido e em qual quantidade." defaultOpen>
               <div className="space-y-2">
@@ -479,24 +479,24 @@ export default function CompleteSiteDiaryPanel({ arqState }: Props) {
 
             <DetailSection title="Materiais recebidos" hint="Confirme entregas, quantidades e fornecedores.">
               <div className="space-y-2">
-                {draft.materiaisRecebidos.map((item, index) => <div key={index} className="space-y-2 rounded-xl border border-slate-100 bg-white p-2"><div className="grid grid-cols-[1fr_80px_70px] gap-2"><input value={item.nome} onChange={(e) => updateMaterial(index, { nome: e.target.value })} placeholder="Material" className="rounded-xl border px-3 py-2 text-xs" /><input type="number" min="0" value={item.quantidade ?? ""} onChange={(e) => updateMaterial(index, { quantidade: e.target.value === "" ? undefined : Number(e.target.value) })} placeholder="Qtd." className="rounded-xl border px-2 py-2 text-xs" /><input value={item.unidade ?? ""} onChange={(e) => updateMaterial(index, { unidade: e.target.value })} placeholder="un" className="rounded-xl border px-2 py-2 text-xs" /></div><div className="flex gap-2"><input value={item.fornecedor ?? ""} onChange={(e) => updateMaterial(index, { fornecedor: e.target.value })} placeholder="Fornecedor" className="min-w-0 flex-1 rounded-xl border px-3 py-2 text-xs" /><label className="flex items-center gap-1 text-[11px]"><input type="checkbox" checked={Boolean(item.conferido)} onChange={(e) => updateMaterial(index, { conferido: e.target.checked })} /> Conferido</label><RemoveButton onClick={() => setDraft((v) => ({ ...v, materiaisRecebidos: v.materiaisRecebidos.filter((_, i) => i !== index) }))} /></div></div>)}
+                {draft.materiaisRecebidos.map((item, index) => <div key={index} className="space-y-2 rounded-xl border border-border bg-card p-2"><div className="grid grid-cols-[1fr_80px_70px] gap-2"><input value={item.nome} onChange={(e) => updateMaterial(index, { nome: e.target.value })} placeholder="Material" className="rounded-xl border px-3 py-2 text-xs" /><input type="number" min="0" value={item.quantidade ?? ""} onChange={(e) => updateMaterial(index, { quantidade: e.target.value === "" ? undefined : Number(e.target.value) })} placeholder="Qtd." className="rounded-xl border px-2 py-2 text-xs" /><input value={item.unidade ?? ""} onChange={(e) => updateMaterial(index, { unidade: e.target.value })} placeholder="un" className="rounded-xl border px-2 py-2 text-xs" /></div><div className="flex gap-2"><input value={item.fornecedor ?? ""} onChange={(e) => updateMaterial(index, { fornecedor: e.target.value })} placeholder="Fornecedor" className="min-w-0 flex-1 rounded-xl border px-3 py-2 text-xs" /><label className="flex items-center gap-1 text-[11px]"><input type="checkbox" checked={Boolean(item.conferido)} onChange={(e) => updateMaterial(index, { conferido: e.target.checked })} /> Conferido</label><RemoveButton onClick={() => setDraft((v) => ({ ...v, materiaisRecebidos: v.materiaisRecebidos.filter((_, i) => i !== index) }))} /></div></div>)}
                 <button type="button" onClick={() => setDraft((v) => ({ ...v, materiaisRecebidos: [...v.materiaisRecebidos, { nome: "", conferido: false }] }))} className="rounded-xl border border-violet-200 bg-violet-50 px-3 py-2 text-xs font-semibold text-violet-700">+ Material recebido</button>
               </div>
             </DetailSection>
 
             <DetailSection title="Ocorrências e impedimentos" hint="Registre problemas, riscos, atrasos ou decisões de campo.">
               <div className="space-y-2">
-                {draft.ocorrencias.map((item, index) => <div key={index} className="space-y-2 rounded-xl border border-slate-100 bg-white p-2"><div className="grid grid-cols-[120px_1fr] gap-2"><input value={item.tipo} onChange={(e) => updateOccurrence(index, { tipo: e.target.value })} placeholder="Tipo" className="rounded-xl border px-3 py-2 text-xs" /><select value={item.gravidade ?? "media"} onChange={(e) => updateOccurrence(index, { gravidade: e.target.value as OccurrenceItem["gravidade"] })} className="rounded-xl border px-3 py-2 text-xs"><option value="baixa">Baixa</option><option value="media">Média</option><option value="alta">Alta</option><option value="critica">Crítica</option></select></div><textarea rows={2} value={item.descricao} onChange={(e) => updateOccurrence(index, { descricao: e.target.value })} placeholder="Descreva a ocorrência" className="w-full rounded-xl border px-3 py-2 text-xs" /><div className="flex items-center justify-between"><label className="flex items-center gap-1 text-[11px]"><input type="checkbox" checked={Boolean(item.resolvida)} onChange={(e) => updateOccurrence(index, { resolvida: e.target.checked })} /> Resolvida</label><RemoveButton onClick={() => setDraft((v) => ({ ...v, ocorrencias: v.ocorrencias.filter((_, i) => i !== index) }))} /></div></div>)}
-                <button type="button" onClick={() => setDraft((v) => ({ ...v, ocorrencias: [...v.ocorrencias, { tipo: "", descricao: "", gravidade: "media", resolvida: false }] }))} className="rounded-xl border border-amber-200 bg-amber-50 px-3 py-2 text-xs font-semibold text-amber-700">+ Ocorrência</button>
+                {draft.ocorrencias.map((item, index) => <div key={index} className="space-y-2 rounded-xl border border-border bg-card p-2"><div className="grid grid-cols-[120px_1fr] gap-2"><input value={item.tipo} onChange={(e) => updateOccurrence(index, { tipo: e.target.value })} placeholder="Tipo" className="rounded-xl border px-3 py-2 text-xs" /><select value={item.gravidade ?? "media"} onChange={(e) => updateOccurrence(index, { gravidade: e.target.value as OccurrenceItem["gravidade"] })} className="rounded-xl border px-3 py-2 text-xs"><option value="baixa">Baixa</option><option value="media">Média</option><option value="alta">Alta</option><option value="critica">Crítica</option></select></div><textarea rows={2} value={item.descricao} onChange={(e) => updateOccurrence(index, { descricao: e.target.value })} placeholder="Descreva a ocorrência" className="w-full rounded-xl border px-3 py-2 text-xs" /><div className="flex items-center justify-between"><label className="flex items-center gap-1 text-[11px]"><input type="checkbox" checked={Boolean(item.resolvida)} onChange={(e) => updateOccurrence(index, { resolvida: e.target.checked })} /> Resolvida</label><RemoveButton onClick={() => setDraft((v) => ({ ...v, ocorrencias: v.ocorrencias.filter((_, i) => i !== index) }))} /></div></div>)}
+                <button type="button" onClick={() => setDraft((v) => ({ ...v, ocorrencias: [...v.ocorrencias, { tipo: "", descricao: "", gravidade: "media", resolvida: false }] }))} className="rounded-xl border border-amber-500/30 bg-amber-500/10 px-3 py-2 text-xs font-semibold text-amber-700 dark:text-amber-300">+ Ocorrência</button>
               </div>
             </DetailSection>
 
             <DetailSection title="Equipes e equipamentos" hint="Detalhe quem trabalhou e os equipamentos usados.">
               <div className="space-y-3">
-                <p className="text-[10px] font-semibold uppercase tracking-wide text-slate-400">Equipes</p>
+                <p className="text-[10px] font-semibold uppercase tracking-wide text-muted-foreground">Equipes</p>
                 {draft.equipeDetalhes.map((item, index) => <div key={index} className="grid grid-cols-[1fr_1fr_70px_auto] gap-2"><input value={item.equipe ?? ""} onChange={(e) => updateTeam(index, { equipe: e.target.value })} placeholder="Equipe" className="rounded-xl border px-2 py-2 text-xs" /><input value={item.funcao ?? ""} onChange={(e) => updateTeam(index, { funcao: e.target.value })} placeholder="Função" className="rounded-xl border px-2 py-2 text-xs" /><input type="number" min="0" value={item.quantidade} onChange={(e) => updateTeam(index, { quantidade: Number(e.target.value || 0) })} className="rounded-xl border px-2 py-2 text-xs" /><RemoveButton onClick={() => setDraft((v) => ({ ...v, equipeDetalhes: v.equipeDetalhes.filter((_, i) => i !== index) }))} /></div>)}
                 <button type="button" onClick={() => setDraft((v) => ({ ...v, equipeDetalhes: [...v.equipeDetalhes, { equipe: "", funcao: "", quantidade: 1 }] }))} className="rounded-xl border px-3 py-2 text-xs font-semibold">+ Equipe</button>
-                <p className="pt-2 text-[10px] font-semibold uppercase tracking-wide text-slate-400">Equipamentos</p>
+                <p className="pt-2 text-[10px] font-semibold uppercase tracking-wide text-muted-foreground">Equipamentos</p>
                 {draft.equipamentos.map((item, index) => <div key={index} className="grid grid-cols-[1fr_76px_110px_auto] gap-2"><input value={item.nome} onChange={(e) => updateEquipment(index, { nome: e.target.value })} placeholder="Equipamento" className="rounded-xl border px-2 py-2 text-xs" /><input type="number" min="0" value={item.quantidade ?? ""} onChange={(e) => updateEquipment(index, { quantidade: Number(e.target.value || 0) })} placeholder="Qtd." className="rounded-xl border px-2 py-2 text-xs" /><select value={item.status ?? "operando"} onChange={(e) => updateEquipment(index, { status: e.target.value as EquipmentItem["status"] })} className="rounded-xl border px-2 py-2 text-xs"><option value="operando">Operando</option><option value="parado">Parado</option><option value="manutencao">Manutenção</option></select><RemoveButton onClick={() => setDraft((v) => ({ ...v, equipamentos: v.equipamentos.filter((_, i) => i !== index) }))} /></div>)}
                 <button type="button" onClick={() => setDraft((v) => ({ ...v, equipamentos: [...v.equipamentos, { nome: "", quantidade: 1, status: "operando" }] }))} className="rounded-xl border px-3 py-2 text-xs font-semibold">+ Equipamento</button>
               </div>
@@ -504,7 +504,7 @@ export default function CompleteSiteDiaryPanel({ arqState }: Props) {
 
             <DetailSection title="Fotos, vídeos e anexos" hint="Pode enviar até 10 arquivos por registro, com até 50 MB cada.">
               <input type="file" multiple accept="image/*,video/*,application/pdf,text/plain" onChange={(e) => setFiles(Array.from(e.target.files ?? []))} className="w-full text-xs" />
-              {files.length ? <p className="mt-2 text-xs text-slate-500">{files.length} arquivo(s) selecionado(s)</p> : null}
+              {files.length ? <p className="mt-2 text-xs text-muted-foreground">{files.length} arquivo(s) selecionado(s)</p> : null}
               <input value={caption} onChange={(e) => setCaption(e.target.value)} placeholder="Legenda opcional para os arquivos" className="mt-2 w-full rounded-xl border px-3 py-2 text-xs" />
             </DetailSection>
 
@@ -514,31 +514,31 @@ export default function CompleteSiteDiaryPanel({ arqState }: Props) {
 
         <div className="space-y-3">
           {entries.length ? entries.map((entry) => (
-            <article key={entry.id} className="rounded-[28px] border border-slate-100 bg-white p-5 shadow-sm">
+            <article key={entry.id} className="rounded-[28px] border border-border bg-card p-5 shadow-sm">
               <div className="flex flex-col gap-3 lg:flex-row lg:items-start lg:justify-between">
                 <div>
                   <div className="flex flex-wrap items-center gap-2"><h3 className="font-semibold">{new Date(`${entry.data}T12:00:00`).toLocaleDateString("pt-BR")}</h3><span className={`rounded-full px-2.5 py-1 text-[10px] font-bold uppercase ${statusClass(entry.status)}`}>{statusLabel(entry.status)}</span>{entry.ocorrencias.some((item) => !item.resolvida) ? <span className="rounded-full bg-rose-50 px-2.5 py-1 text-[10px] font-bold uppercase text-rose-700">Ocorrência aberta</span> : null}</div>
-                  <p className="mt-1 text-xs text-slate-400">{entry.responsavelNome || "Equipe da obra"}{entry.aprovadoEm ? ` · aprovado ${new Date(entry.aprovadoEm).toLocaleString("pt-BR")}` : ""}</p>
+                  <p className="mt-1 text-xs text-muted-foreground">{entry.responsavelNome || "Equipe da obra"}{entry.aprovadoEm ? ` · aprovado ${new Date(entry.aprovadoEm).toLocaleString("pt-BR")}` : ""}</p>
                 </div>
                 <div className="flex flex-wrap gap-2">
-                  <button type="button" onClick={() => editEntry(entry)} className="rounded-xl border border-slate-200 px-3 py-2 text-xs font-semibold">Editar</button>
+                  <button type="button" onClick={() => editEntry(entry)} className="rounded-xl border border-border px-3 py-2 text-xs font-semibold">Editar</button>
                   <button type="button" onClick={() => void generateAI(entry)} disabled={busyId === entry.id} className="rounded-xl border border-violet-200 bg-violet-50 px-3 py-2 text-xs font-semibold text-violet-700">Resumo IA</button>
-                  {entry.status === "aprovado" ? <button type="button" onClick={() => void changeStatus(entry, "rascunho")} disabled={busyId === entry.id} className="rounded-xl border border-slate-200 px-3 py-2 text-xs font-semibold">Reabrir</button> : <button type="button" onClick={() => void changeStatus(entry, "aprovado")} disabled={busyId === entry.id} className="rounded-xl bg-emerald-600 px-3 py-2 text-xs font-semibold text-white">Aprovar</button>}
-                  <label className="cursor-pointer rounded-xl border border-slate-200 px-3 py-2 text-xs font-semibold">+ Mídia<input type="file" multiple accept="image/*,video/*,application/pdf,text/plain" onChange={(e) => { void addMediaToExisting(entry, e.target.files); e.currentTarget.value = ""; }} className="hidden" /></label>
+                  {entry.status === "aprovado" ? <button type="button" onClick={() => void changeStatus(entry, "rascunho")} disabled={busyId === entry.id} className="rounded-xl border border-border px-3 py-2 text-xs font-semibold">Reabrir</button> : <button type="button" onClick={() => void changeStatus(entry, "aprovado")} disabled={busyId === entry.id} className="rounded-xl bg-emerald-500/15 px-3 py-2 text-xs font-semibold text-white">Aprovar</button>}
+                  <label className="cursor-pointer rounded-xl border border-border px-3 py-2 text-xs font-semibold">+ Mídia<input type="file" multiple accept="image/*,video/*,application/pdf,text/plain" onChange={(e) => { void addMediaToExisting(entry, e.target.files); e.currentTarget.value = ""; }} className="hidden" /></label>
                   <button type="button" onClick={() => void removeEntry(entry)} disabled={busyId === entry.id} className="rounded-xl border border-rose-100 px-3 py-2 text-xs font-semibold text-rose-600">Excluir</button>
                 </div>
               </div>
 
-              <p className="mt-4 whitespace-pre-wrap text-sm leading-6 text-slate-700">{entry.conteudo}</p>
-              <div className="mt-3 flex flex-wrap gap-x-4 gap-y-1 text-xs text-slate-500">{entry.climaTempo ? <span>Clima: {entry.climaTempo}</span> : null}{entry.condicaoCanteiro ? <span>Canteiro: {entry.condicaoCanteiro}</span> : null}{entry.maoDeObra != null ? <span>{entry.maoDeObra} pessoas</span> : null}<span>{entry.servicosExecutados.length} serviços</span><span>{entry.materiaisRecebidos.length} materiais</span><span>{entry.fotos.length} fotos</span><span>{entry.videos.length} vídeos</span><span>{entry.anexos.length} anexos</span></div>
+              <p className="mt-4 whitespace-pre-wrap text-sm leading-6 text-foreground">{entry.conteudo}</p>
+              <div className="mt-3 flex flex-wrap gap-x-4 gap-y-1 text-xs text-muted-foreground">{entry.climaTempo ? <span>Clima: {entry.climaTempo}</span> : null}{entry.condicaoCanteiro ? <span>Canteiro: {entry.condicaoCanteiro}</span> : null}{entry.maoDeObra != null ? <span>{entry.maoDeObra} pessoas</span> : null}<span>{entry.servicosExecutados.length} serviços</span><span>{entry.materiaisRecebidos.length} materiais</span><span>{entry.fotos.length} fotos</span><span>{entry.videos.length} vídeos</span><span>{entry.anexos.length} anexos</span></div>
 
               {entry.resumoIA ? <div className="mt-4 rounded-2xl border border-violet-100 bg-violet-50 p-4"><p className="text-[10px] font-bold uppercase tracking-wide text-violet-600">Resumo IA</p><p className="mt-2 whitespace-pre-wrap text-sm leading-6 text-violet-950">{entry.resumoIA}</p></div> : null}
 
-              {entry.ocorrencias.length ? <div className="mt-4 space-y-2"><p className="text-xs font-semibold text-slate-700">Ocorrências</p>{entry.ocorrencias.map((item, index) => <div key={index} className={`rounded-xl px-3 py-2 text-xs ${item.resolvida ? "bg-slate-50 text-slate-500" : "bg-rose-50 text-rose-800"}`}><b>{item.tipo || "Ocorrência"}</b> · {item.descricao}{item.resolvida ? " · resolvida" : ""}</div>)}</div> : null}
+              {entry.ocorrencias.length ? <div className="mt-4 space-y-2"><p className="text-xs font-semibold text-foreground">Ocorrências</p>{entry.ocorrencias.map((item, index) => <div key={index} className={`rounded-xl px-3 py-2 text-xs ${item.resolvida ? "bg-muted/40 text-muted-foreground" : "bg-rose-50 text-rose-800"}`}><b>{item.tipo || "Ocorrência"}</b> · {item.descricao}{item.resolvida ? " · resolvida" : ""}</div>)}</div> : null}
 
-              {(entry.fotos.length || entry.videos.length || entry.anexos.length) ? <div className="mt-4 flex flex-wrap gap-2">{[...entry.fotos, ...entry.videos, ...entry.anexos].slice(0, 12).map((item, index) => <a key={`${item.url}-${index}`} href={item.url} target="_blank" rel="noreferrer" className="max-w-[210px] truncate rounded-xl bg-slate-50 px-3 py-2 text-xs text-slate-600 underline decoration-slate-300">{item.name || item.caption || (item.mimeType?.startsWith("image/") ? "Foto" : item.mimeType?.startsWith("video/") ? "Vídeo" : "Anexo")}</a>)}</div> : null}
+              {(entry.fotos.length || entry.videos.length || entry.anexos.length) ? <div className="mt-4 flex flex-wrap gap-2">{[...entry.fotos, ...entry.videos, ...entry.anexos].slice(0, 12).map((item, index) => <a key={`${item.url}-${index}`} href={item.url} target="_blank" rel="noreferrer" className="max-w-[210px] truncate rounded-xl bg-muted/40 px-3 py-2 text-xs text-muted-foreground underline decoration-slate-300">{item.name || item.caption || (item.mimeType?.startsWith("image/") ? "Foto" : item.mimeType?.startsWith("video/") ? "Vídeo" : "Anexo")}</a>)}</div> : null}
             </article>
-          )) : <div className="rounded-3xl border border-dashed border-slate-200 bg-slate-50 p-10 text-center text-sm text-slate-500">Nenhum registro ainda. Use o formulário ao lado para registrar o primeiro dia da obra.</div>}
+          )) : <div className="rounded-3xl border border-dashed border-border bg-muted/40 p-10 text-center text-sm text-muted-foreground">Nenhum registro ainda. Use o formulário ao lado para registrar o primeiro dia da obra.</div>}
         </div>
       </section>
     </div>

@@ -53,7 +53,7 @@ export function ApprovedRenderToSpecPanel({
           type="button"
           disabled={!selectedRender || sendingToSpec}
           onClick={onSendToSpec}
-          className="rounded-2xl bg-slate-950 px-5 py-3 text-sm font-semibold text-white hover:bg-slate-800 disabled:cursor-not-allowed disabled:opacity-50"
+          className="rounded-2xl bg-muted px-5 py-3 text-sm font-semibold text-white hover:bg-muted disabled:cursor-not-allowed disabled:opacity-50"
         >
           {sendingToSpec ? "Enviando..." : "Enviar para especificação"}
         </button>

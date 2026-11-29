@@ -13,7 +13,7 @@ export function RenderToolbar() {
   const { mode, setMode } = useRenderEngine();
 
   return (
-    <div className="flex items-center gap-2 rounded-2xl border border-slate-100 bg-white p-2 shadow-sm">
+    <div className="flex items-center gap-2 rounded-2xl border border-border bg-card p-2 shadow-sm">
       {actions.map((action) => (
         <button
           key={action.id}
@@ -21,7 +21,7 @@ export function RenderToolbar() {
           onClick={() => setMode(action.id)}
           className={[
             "rounded-xl px-3 py-2 text-xs font-semibold transition",
-            mode === action.id ? "bg-slate-950 text-white" : "text-slate-600 hover:bg-violet-50 hover:text-violet-700",
+            mode === action.id ? "bg-muted text-white" : "text-muted-foreground hover:bg-violet-50 hover:text-violet-700",
           ].join(" ")}
         >
           {action.label}

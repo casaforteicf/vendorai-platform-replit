@@ -266,7 +266,7 @@ export function MediaContextLibrary() {
             >
               <BookOpen className="h-3.5 w-3.5" /> Testar inteligência
             </button>
-            <div className="rounded-full bg-emerald-50 px-3 py-1 text-xs font-semibold text-emerald-700">
+            <div className="rounded-full bg-emerald-500/10 px-3 py-1 text-xs font-semibold text-emerald-700 dark:text-emerald-300">
               {entries.filter((item) => item.status === "approved").length} aprovadas
             </div>
           </div>
@@ -446,7 +446,7 @@ export function MediaContextLibrary() {
                     <div className="min-w-0 flex-1">
                       <div className="flex flex-wrap items-center gap-2">
                         <span className="rounded-full bg-muted px-2 py-1 text-[10px] font-semibold uppercase">{KINDS.find(([value]) => value === entry.kind)?.[1] ?? entry.kind}</span>
-                        <span className={`rounded-full px-2 py-1 text-[10px] font-semibold ${entry.status === "approved" ? "bg-emerald-50 text-emerald-700" : entry.status === "draft" ? "bg-amber-50 text-amber-700" : "bg-muted text-muted-foreground"}`}>{entry.status === "approved" ? "IA pode usar" : entry.status === "draft" ? "Rascunho" : "Arquivada"}</span>
+                        <span className={`rounded-full px-2 py-1 text-[10px] font-semibold ${entry.status === "approved" ? "bg-emerald-500/10 text-emerald-700 dark:text-emerald-300" : entry.status === "draft" ? "bg-amber-500/10 text-amber-700 dark:text-amber-300" : "bg-muted text-muted-foreground"}`}>{entry.status === "approved" ? "IA pode usar" : entry.status === "draft" ? "Rascunho" : "Arquivada"}</span>
                       </div>
                       <h2 className="mt-3 text-sm font-semibold">{entry.title}</h2>
                       <p className="mt-1 line-clamp-4 text-sm leading-relaxed text-muted-foreground">{entry.summary}</p>

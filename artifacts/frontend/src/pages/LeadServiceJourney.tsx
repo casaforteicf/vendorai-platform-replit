@@ -397,7 +397,7 @@ function LeadServiceJourneyContent({ leadId, tenantId, lead, dealId }: LeadServi
                       <button
                         aria-label={`Confirmar ${milestone.label}`}
                         onClick={() => confirmMilestone(manualKey, !checklist[manualKey]?.checked)}
-                        className={`mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-full border ${state === "confirmed" ? "border-emerald-600 bg-emerald-600 text-white" : state === "inferred" ? "border-amber-500 bg-amber-50 text-amber-700" : "border-muted-foreground/30 text-muted-foreground"}`}
+                        className={`mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-full border ${state === "confirmed" ? "border-emerald-500/30/30 bg-emerald-500/15/15 text-white" : state === "inferred" ? "border-amber-500/30/30 bg-amber-500/15/10 text-amber-700 dark:text-amber-300 dark:text-amber-300 dark:text-amber-300" : "border-muted-foreground/30 text-muted-foreground"}`}
                       >
                         {state === "confirmed" ? <Check className="h-3.5 w-3.5" /> : state === "inferred" ? <CircleDashed className="h-3.5 w-3.5" /> : <AlertCircle className="h-3.5 w-3.5" />}
                       </button>
@@ -405,8 +405,8 @@ function LeadServiceJourneyContent({ leadId, tenantId, lead, dealId }: LeadServi
                       <div className="min-w-0 flex-1">
                         <div className="flex flex-wrap items-center gap-2">
                           <p className="text-sm font-medium">{milestone.label}</p>
-                          {state === "confirmed" && <Badge className="bg-emerald-600 text-[10px]">Confirmado</Badge>}
-                          {state === "inferred" && <Badge variant="outline" className="border-amber-300 text-[10px] text-amber-700">Inferido pela IA</Badge>}
+                          {state === "confirmed" && <Badge className="bg-emerald-500/15/15 text-[10px]">Confirmado</Badge>}
+                          {state === "inferred" && <Badge variant="outline" className="border-amber-500/30/30 text-[10px] text-amber-700 dark:text-amber-300 dark:text-amber-300 dark:text-amber-300">Inferido pela IA</Badge>}
                           {state === "missing" && <Badge variant="outline" className="text-[10px]">Falta descobrir</Badge>}
                         </div>
                         <p className="mt-1 text-xs text-muted-foreground">{milestone.description}</p>

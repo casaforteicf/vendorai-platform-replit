@@ -183,7 +183,7 @@ export function PartnerHubPage() {
                         <h2 className="truncate font-semibold">{partner.brand || partner.name}</h2>
                         {partner.brand && <p className="truncate text-xs text-muted-foreground">{partner.name}</p>}
                       </div>
-                      {partner.featured && <Star className="h-4 w-4 shrink-0 fill-current text-amber-500" />}
+                      {partner.featured && <Star className="h-4 w-4 shrink-0 fill-current text-amber-500 dark:text-amber-300" />}
                     </div>
                     <div className="mt-2 flex flex-wrap gap-1.5">
                       <span className="rounded-full bg-primary/10 px-2 py-0.5 text-xs font-medium text-primary">{TYPE_LABELS[partner.type] ?? partner.type}</span>

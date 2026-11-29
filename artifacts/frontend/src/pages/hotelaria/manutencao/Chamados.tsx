@@ -137,14 +137,14 @@ export default function Chamados({ api }: { api: MaintenanceApi }) {
                   <span>Aberto em {fmtDateTime(order.opened_at)}</span>
                   {order.asset_name && <span>Equipamento: {order.asset_name}</span>}
                 </div>
-                {order.status === "done" && order.completion_notes && <p className="mt-2 rounded bg-emerald-50 p-2 text-xs text-emerald-900">{order.completion_notes}</p>}
+                {order.status === "done" && order.completion_notes && <p className="mt-2 rounded bg-emerald-500/10 p-2 text-xs text-emerald-900 dark:text-emerald-200">{order.completion_notes}</p>}
                 <div className="mt-3 flex flex-wrap items-center gap-2">
                   {!["done", "cancelled"].includes(order.status) && (
                     <>
                       <select className="rounded-md border bg-background px-2 py-1 text-xs" value={order.status} onChange={(e) => void update(order, { status: e.target.value })} disabled={busy}>
                         <option value="open">Aberto</option><option value="in_progress">Em andamento</option><option value="waiting">Aguardando</option>
                       </select>
-                      <button type="button" onClick={() => complete(order)} disabled={busy} className="inline-flex items-center gap-1 rounded-md border border-emerald-300 px-2 py-1 text-xs font-medium text-emerald-800 hover:bg-emerald-50"><Check className="h-3.5 w-3.5" />Concluir</button>
+                      <button type="button" onClick={() => complete(order)} disabled={busy} className="inline-flex items-center gap-1 rounded-md border border-emerald-500/30 px-2 py-1 text-xs font-medium text-emerald-800 dark:text-emerald-300 hover:bg-emerald-500/10"><Check className="h-3.5 w-3.5" />Concluir</button>
                     </>
                   )}
                 </div>

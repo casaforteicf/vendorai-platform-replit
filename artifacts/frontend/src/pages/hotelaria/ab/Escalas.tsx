@@ -133,14 +133,14 @@ export default function Escalas() {
           </Campo>
           <button type="button" className={botaoClass} onClick={() => void carregar()}>Recalcular</button>
         </div>
-        {dimensionamento && !dimensionamento.disponivel && <p className="mt-3 rounded-lg border border-amber-300 bg-amber-50 p-3 text-sm">{dimensionamento.motivo}</p>}
+        {dimensionamento && !dimensionamento.disponivel && <p className="mt-3 rounded-lg border border-amber-500/30 bg-amber-500/10 p-3 text-sm">{dimensionamento.motivo}</p>}
         {dimensionamento?.disponivel && (
           <div className="mt-3 overflow-x-auto">
             <table className="w-full text-sm">
               <thead className="text-left text-muted-foreground"><tr><th className="p-2">Função</th><th className="p-2">Horas necessárias</th><th className="p-2">Necessários</th><th className="p-2">Escalados</th><th className="p-2">Déficit</th><th className="p-2">Custo previsto</th></tr></thead>
               <tbody>
                 {(dimensionamento.porFuncao ?? []).map((item) => (
-                  <tr key={item.funcao} className={`border-t ${item.deficit > 0 ? "bg-amber-50" : ""}`}>
+                  <tr key={item.funcao} className={`border-t ${item.deficit > 0 ? "bg-amber-500/10" : ""}`}>
                     <td className="p-2 font-medium">{item.funcao}</td>
                     <td className="p-2 tabular-nums">{formatarNumero(item.horasNecessarias, 2)}</td>
                     <td className="p-2 tabular-nums">{item.profissionaisNecessarios}</td>
@@ -152,7 +152,7 @@ export default function Escalas() {
               </tbody>
             </table>
             <p className="mt-2 text-sm">Total: {dimensionamento.profissionaisNecessarios} necessários · {dimensionamento.profissionaisDisponiveis} escalados · déficit {dimensionamento.deficitTotal} · custo {formatarMoeda(dimensionamento.custoPrevisto)}.</p>
-            {(dimensionamento.pendencias ?? []).map((item) => <p key={item} className="text-xs text-amber-700">{item}</p>)}
+            {(dimensionamento.pendencias ?? []).map((item) => <p key={item} className="text-xs text-amber-700 dark:text-amber-300">{item}</p>)}
           </div>
         )}
       </Card>

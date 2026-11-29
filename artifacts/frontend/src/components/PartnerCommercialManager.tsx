@@ -277,7 +277,7 @@ export function PartnerCommercialManager() {
       </div>
 
       {analyticsQuery.isError && (
-        <div className="rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-900">
+        <div className="rounded-lg border border-amber-500/30/30 bg-amber-500/15/10 px-3 py-2 text-xs text-amber-900 dark:text-amber-200 dark:text-amber-200 dark:text-amber-300">
           O painel de performance ainda está aguardando a estrutura de métricas do banco. As regras comerciais continuam disponíveis normalmente.
         </div>
       )}
@@ -363,7 +363,7 @@ export function PartnerCommercialManager() {
           {linkPartner && selectedLink && (
             <div className="space-y-4">
               <div className="grid gap-4 sm:grid-cols-[170px_1fr] sm:items-center">
-                <div className="mx-auto rounded-xl border bg-white p-2">
+                <div className="mx-auto rounded-xl border bg-card p-2">
                   <img src={qrImage} alt={`QR Code de ${partnerName(linkPartner)}`} className="h-40 w-40" />
                 </div>
                 <div className="space-y-2 text-sm">

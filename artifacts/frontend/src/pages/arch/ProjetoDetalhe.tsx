@@ -187,12 +187,12 @@ type BudgetScopeForm = {
 };
 
 const STATUS_CLASS: Record<string, string> = {
-  briefing:    "bg-gray-100 text-gray-700 border-gray-200",
-  orcamento:   "bg-blue-50 text-blue-700 border-blue-200",
+  briefing:    "bg-muted/40 text-foreground border-border",
+  orcamento:   "bg-blue-500/10 text-blue-700 dark:text-blue-300 border-blue-500/30",
   aprovado:    "bg-green-50 text-green-700 border-green-200",
-  em_execucao: "bg-amber-50 text-amber-700 border-amber-200",
-  entregue:    "bg-emerald-50 text-emerald-800 border-emerald-200",
-  cancelado:   "bg-red-50 text-red-700 border-red-200",
+  em_execucao: "bg-amber-500/10 text-amber-700 dark:text-amber-300 border-amber-500/30",
+  entregue:    "bg-emerald-500/10 text-emerald-800 dark:text-emerald-300 border-emerald-500/30",
+  cancelado:   "bg-red-500/10 text-red-700 dark:text-red-300 border-red-500/30",
 };
 
 const STATUS_LABEL: Record<string, string> = {
@@ -257,12 +257,12 @@ const SUPERFICIE_LABELS: Record<string, string> = {
 
 function SolicitacaoBadge({ status }: { status: string }) {
   const map: Record<string, { cls: string; label: string; pulse?: boolean }> = {
-    pendente:    { cls: "bg-gray-100 text-gray-600 border-gray-200",          label: "Pendente" },
-    processando: { cls: "bg-blue-50 text-blue-700 border-blue-200",           label: "Processando…", pulse: true },
-    concluido:   { cls: "bg-emerald-50 text-emerald-700 border-emerald-200",  label: "Concluído" },
-    erro:        { cls: "bg-red-50 text-red-700 border-red-200",              label: "Erro" },
+    pendente:    { cls: "bg-muted/40 text-muted-foreground border-border",          label: "Pendente" },
+    processando: { cls: "bg-blue-500/10 text-blue-700 dark:text-blue-300 border-blue-500/30",           label: "Processando…", pulse: true },
+    concluido:   { cls: "bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 border-emerald-500/30",  label: "Concluído" },
+    erro:        { cls: "bg-red-500/10 text-red-700 dark:text-red-300 border-red-500/30",              label: "Erro" },
   };
-  const cfg = map[status] ?? { cls: "bg-gray-100 text-gray-600 border-gray-200", label: status };
+  const cfg = map[status] ?? { cls: "bg-muted/40 text-muted-foreground border-border", label: status };
   return (
     <span className={`inline-flex items-center rounded-full border px-2.5 py-0.5 text-xs font-medium ${cfg.cls} ${cfg.pulse ? "animate-pulse" : ""}`}>
       {cfg.label}
@@ -285,7 +285,7 @@ function authH(): Record<string, string> {
 
 function StatusBadge({ status }: { status: string }) {
   return (
-    <span className={`inline-flex items-center rounded-full border px-2.5 py-0.5 text-xs font-medium ${STATUS_CLASS[status] ?? "bg-gray-100 text-gray-700"}`}>
+    <span className={`inline-flex items-center rounded-full border px-2.5 py-0.5 text-xs font-medium ${STATUS_CLASS[status] ?? "bg-muted/40 text-foreground"}`}>
       {STATUS_LABEL[status] ?? status}
     </span>
   );
@@ -1422,7 +1422,7 @@ export default function ProjetoDetalhe() {
                 </Button>
               </Link>
             ) : (
-              <p className="mt-3 text-xs text-amber-700">Ainda não vinculado ao CRM.</p>
+              <p className="mt-3 text-xs text-amber-700 dark:text-amber-300">Ainda não vinculado ao CRM.</p>
             )}
           </div>
 
@@ -1631,7 +1631,7 @@ export default function ProjetoDetalhe() {
                                         </span>
                                       )}
                                       {item.produtoId && (
-                                        <span className="inline-flex items-center rounded-full border border-blue-200 bg-blue-50 px-1.5 py-0.5 text-[10px] font-medium text-blue-700">
+                                        <span className="inline-flex items-center rounded-full border border-blue-500/30 bg-blue-500/10 px-1.5 py-0.5 text-[10px] font-medium text-blue-700 dark:text-blue-300">
                                           Catálogo
                                         </span>
                                       )}
@@ -1652,7 +1652,7 @@ export default function ProjetoDetalhe() {
                                         <Pencil className="h-3.5 w-3.5" />
                                       </Button>
                                       <Button
-                                        variant="ghost" size="sm" className="h-7 w-7 p-0 text-blue-600"
+                                        variant="ghost" size="sm" className="h-7 w-7 p-0 text-blue-600 dark:text-blue-300"
                                         title="Vincular produto do catálogo"
                                         onClick={() => openVincular(item)}
                                       >
@@ -1838,7 +1838,7 @@ export default function ProjetoDetalhe() {
                           <button
                             key={render.id}
                             type="button"
-                            className="overflow-hidden rounded-lg border bg-background text-left hover:border-orange-300 hover:shadow-sm transition-all"
+                            className="overflow-hidden rounded-lg border bg-background text-left hover:border-orange-500/30 hover:shadow-sm transition-all"
                             onClick={() => abrirRenderExistente(render)}
                           >
                             <div className="aspect-video bg-muted flex items-center justify-center overflow-hidden">
@@ -1851,7 +1851,7 @@ export default function ProjetoDetalhe() {
                             <div className="p-3">
                               <div className="flex items-center justify-between gap-2">
                                 <span className="text-sm font-medium">Versão {ambienteRenders.length - index}</span>
-                                <span className={`text-[11px] rounded-full px-2 py-0.5 ${aprovado ? "bg-green-50 text-green-700" : render.status === "concluido" ? "bg-blue-50 text-blue-700" : "bg-muted text-muted-foreground"}`}>
+                                <span className={`text-[11px] rounded-full px-2 py-0.5 ${aprovado ? "bg-green-50 text-green-700" : render.status === "concluido" ? "bg-blue-500/10 text-blue-700 dark:text-blue-300" : "bg-muted text-muted-foreground"}`}>
                                   {aprovado ? "Aprovado" : render.status === "concluido" ? "Concluído" : render.status}
                                 </span>
                               </div>
@@ -1904,9 +1904,9 @@ export default function ProjetoDetalhe() {
                 const st = cena.status ?? "rascunho";
                 const badgeCls =
                   st === "concluido"    ? "bg-green-50 text-green-700 border-green-200" :
-                  st === "renderizando" ? "bg-blue-50 text-blue-700 border-blue-200 animate-pulse" :
-                  st === "erro"         ? "bg-red-50 text-red-700 border-red-200" :
-                                          "bg-gray-100 text-gray-600 border-gray-200";
+                  st === "renderizando" ? "bg-blue-500/10 text-blue-700 dark:text-blue-300 border-blue-500/30 animate-pulse" :
+                  st === "erro"         ? "bg-red-500/10 text-red-700 dark:text-red-300 border-red-500/30" :
+                                          "bg-muted/40 text-muted-foreground border-border";
                 const badgeLbl =
                   st === "concluido"    ? "Concluído" :
                   st === "renderizando" ? "Renderizando…" :
@@ -2550,7 +2550,7 @@ export default function ProjetoDetalhe() {
                           <p className="mt-1 truncate text-xs text-muted-foreground">Responsável: {deal.responsavelNome}</p>
                         ) : null}
                       </div>
-                      <span className={`rounded-full border px-2 py-0.5 text-[11px] ${deal.active ? "bg-emerald-50 text-emerald-700" : "bg-muted text-muted-foreground"}`}>
+                      <span className={`rounded-full border px-2 py-0.5 text-[11px] ${deal.active ? "bg-emerald-500/10 text-emerald-700 dark:text-emerald-300" : "bg-muted text-muted-foreground"}`}>
                         {deal.active ? "Ativo" : "Encerrado"}
                       </span>
                     </div>
@@ -2693,7 +2693,7 @@ export default function ProjetoDetalhe() {
                           ? f.paleta.filter(h => h !== cor.hex)
                           : [...f.paleta, cor.hex],
                       }))}
-                      className={`w-8 h-8 rounded-full border-2 transition-transform ${sel ? "border-primary scale-110 shadow-md" : "border-gray-200"}`}
+                      className={`w-8 h-8 rounded-full border-2 transition-transform ${sel ? "border-primary scale-110 shadow-md" : "border-border"}`}
                       style={{ backgroundColor: cor.hex }}
                     />
                   );
@@ -2903,16 +2903,16 @@ export default function ProjetoDetalhe() {
 
               {/* Erro + retry */}
               {viewingSol.status === "erro" && (
-                <div className="flex items-start gap-3 rounded-lg bg-red-50 border border-red-200 px-4 py-3">
-                  <AlertCircle className="h-4 w-4 text-red-500 mt-0.5 shrink-0" />
+                <div className="flex items-start gap-3 rounded-lg bg-red-500/10 border border-red-500/30 px-4 py-3">
+                  <AlertCircle className="h-4 w-4 text-red-500 dark:text-red-300 mt-0.5 shrink-0" />
                   <div className="flex-1">
-                    <p className="text-sm font-medium text-red-700">Falha no processamento</p>
-                    <p className="text-xs text-red-600 mt-0.5">O render não pôde ser gerado. Tente novamente.</p>
+                    <p className="text-sm font-medium text-red-700 dark:text-red-300">Falha no processamento</p>
+                    <p className="text-xs text-red-600 dark:text-red-300 mt-0.5">O render não pôde ser gerado. Tente novamente.</p>
                   </div>
                   <Button
                     size="sm"
                     variant="outline"
-                    className="border-red-300 text-red-700 hover:bg-red-50 shrink-0"
+                    className="border-red-500/30 text-red-700 dark:text-red-300 hover:bg-red-500/10 shrink-0"
                     disabled={retrying}
                     onClick={() => handleRetrySol(viewingSol)}
                   >

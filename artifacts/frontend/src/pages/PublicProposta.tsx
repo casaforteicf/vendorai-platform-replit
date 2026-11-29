@@ -126,12 +126,12 @@ export default function PublicProposta() {
         }}
       >
         <div className="flex min-h-full items-center justify-center">
-          <div className="w-full max-w-lg rounded-3xl bg-white p-6 shadow-2xl">
+          <div className="w-full max-w-lg rounded-3xl bg-card p-6 shadow-2xl">
             <div className="flex items-start justify-between gap-4">
               <div>
-                <p className="text-xs font-semibold uppercase tracking-[0.18em] text-emerald-600">Aceite digital</p>
-                <h2 className="mt-1 text-2xl font-bold text-slate-950">Confirmar proposta</h2>
-                <p className="mt-2 text-sm leading-6 text-slate-500">
+                <p className="text-xs font-semibold uppercase tracking-[0.18em] text-emerald-600 dark:text-emerald-300 dark:text-emerald-300 dark:text-emerald-300">Aceite digital</p>
+                <h2 className="mt-1 text-2xl font-bold text-foreground">Confirmar proposta</h2>
+                <p className="mt-2 text-sm leading-6 text-muted-foreground">
                   Confirme seus dados. Eles serão atualizados no cadastro do cliente e usados para iniciar o fluxo de contratação.
                 </p>
               </div>
@@ -139,7 +139,7 @@ export default function PublicProposta() {
                 type="button"
                 disabled={acceptMutation.isPending}
                 onClick={() => setAcceptOpen(false)}
-                className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full border text-xl text-slate-500 hover:bg-slate-50"
+                className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full border text-xl text-muted-foreground hover:bg-muted/40"
               >
                 ×
               </button>
@@ -150,11 +150,11 @@ export default function PublicProposta() {
               <input value={acceptPhone} onChange={(e) => setAcceptPhone(e.target.value)} placeholder="WhatsApp / telefone" className="w-full rounded-xl border px-3 py-3 text-sm" />
               <input value={acceptDocument} onChange={(e) => setAcceptDocument(e.target.value)} placeholder="CPF / CNPJ" className="w-full rounded-xl border px-3 py-3 text-sm" />
             </div>
-            <div className="mt-5 rounded-xl bg-slate-50 p-3 text-xs leading-5 text-slate-600">
+            <div className="mt-5 rounded-xl bg-muted/40 p-3 text-xs leading-5 text-muted-foreground">
               Ao confirmar, o aceite fica registrado eletronicamente e a proposta aprovada passa para o fluxo de contratação. Não é necessária assinatura física nesta página.
             </div>
             <Button
-              className="mt-5 w-full bg-emerald-600 text-white hover:bg-emerald-700"
+              className="mt-5 w-full bg-emerald-500/15/15 text-white hover:bg-emerald-500/15/15"
               size="lg"
               disabled={acceptMutation.isPending || !acceptName.trim() || !acceptEmail.trim() || !acceptPhone.trim() || !acceptDocument.trim()}
               onClick={() => acceptMutation.mutate({
@@ -171,7 +171,7 @@ export default function PublicProposta() {
               )}
             </Button>
             {acceptMutation.error && (
-              <p className="mt-3 text-center text-sm text-red-600">
+              <p className="mt-3 text-center text-sm text-red-600 dark:text-red-300 dark:text-red-300 dark:text-red-300">
                 {acceptMutation.error instanceof Error ? acceptMutation.error.message : "Erro ao aceitar proposta"}
               </p>
             )}
@@ -216,8 +216,8 @@ export default function PublicProposta() {
           type="button"
           onClick={() => setPortalOpen(true)}
           className={embedded
-            ? "rounded-full bg-slate-950 px-4 py-2.5 text-sm font-semibold text-white shadow-sm hover:bg-slate-800"
-            : "fixed bottom-4 right-4 z-[100] rounded-full bg-slate-950 px-4 py-2.5 text-sm font-semibold text-white shadow-xl hover:bg-slate-800"}
+            ? "rounded-full bg-muted px-4 py-2.5 text-sm font-semibold text-white shadow-sm hover:bg-muted"
+            : "fixed bottom-4 right-4 z-[100] rounded-full bg-muted px-4 py-2.5 text-sm font-semibold text-white shadow-xl hover:bg-muted"}
         >
           {portalUserName ? `Portal · ${portalUserName}` : "Portal do Cliente"}
         </button>
@@ -232,14 +232,14 @@ export default function PublicProposta() {
             }}
           >
             <div className="flex min-h-full items-start justify-center sm:items-center">
-              <div className="relative my-auto w-full max-w-md max-h-[calc(100dvh-2rem)] overflow-y-auto rounded-3xl bg-white p-6 shadow-2xl">
+              <div className="relative my-auto w-full max-w-md max-h-[calc(100dvh-2rem)] overflow-y-auto rounded-3xl bg-card p-6 shadow-2xl">
               <div className="flex items-start justify-between gap-4">
                 <div>
-                  <p className="text-xs font-semibold uppercase tracking-[0.18em] text-slate-400">Portal do Cliente</p>
-                  <h2 className="mt-1 text-2xl font-bold text-slate-950">
+                  <p className="text-xs font-semibold uppercase tracking-[0.18em] text-muted-foreground">Portal do Cliente</p>
+                  <h2 className="mt-1 text-2xl font-bold text-foreground">
                     {portalUserName ? "Acesso criado" : portalMode === "register" ? "Criar meu acesso" : "Entrar"}
                   </h2>
-                  <p className="mt-2 text-sm leading-6 text-slate-500">
+                  <p className="mt-2 text-sm leading-6 text-muted-foreground">
                     Sua conta fica vinculada automaticamente à empresa e a esta proposta.
                   </p>
                 </div>
@@ -248,21 +248,21 @@ export default function PublicProposta() {
                   onClick={() => setPortalOpen(false)}
                   aria-label="Fechar Portal do Cliente"
                   title="Fechar"
-                  className="sticky top-0 z-20 -mt-1 flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-slate-200 bg-white text-2xl leading-none text-slate-500 shadow-sm hover:bg-slate-50 hover:text-slate-900"
+                  className="sticky top-0 z-20 -mt-1 flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-border bg-card text-2xl leading-none text-muted-foreground shadow-sm hover:bg-muted/40 hover:text-foreground"
                 >
                   ×
                 </button>
               </div>
 
               {portalUserName ? (
-                <div className="mt-6 rounded-2xl bg-emerald-50 p-4 text-sm text-emerald-800">
+                <div className="mt-6 rounded-2xl bg-emerald-500/15/10 p-4 text-sm text-emerald-800 dark:text-emerald-300 dark:text-emerald-300 dark:text-emerald-300">
                   Olá, <strong>{portalUserName}</strong>. Esta proposta já está vinculada ao seu Portal do Cliente.
                 </div>
               ) : (
                 <>
-                  <div className="mt-5 flex rounded-xl bg-slate-100 p-1">
-                    <button type="button" onClick={() => { setPortalMode("register"); setPortalMessage(""); }} className={`flex-1 rounded-lg px-3 py-2 text-sm font-semibold ${portalMode === "register" ? "bg-white shadow-sm" : "text-slate-500"}`}>Primeiro acesso</button>
-                    <button type="button" onClick={() => { setPortalMode("login"); setPortalMessage(""); }} className={`flex-1 rounded-lg px-3 py-2 text-sm font-semibold ${portalMode === "login" ? "bg-white shadow-sm" : "text-slate-500"}`}>Já tenho conta</button>
+                  <div className="mt-5 flex rounded-xl bg-muted/40 p-1">
+                    <button type="button" onClick={() => { setPortalMode("register"); setPortalMessage(""); }} className={`flex-1 rounded-lg px-3 py-2 text-sm font-semibold ${portalMode === "register" ? "bg-card shadow-sm" : "text-muted-foreground"}`}>Primeiro acesso</button>
+                    <button type="button" onClick={() => { setPortalMode("login"); setPortalMessage(""); }} className={`flex-1 rounded-lg px-3 py-2 text-sm font-semibold ${portalMode === "login" ? "bg-card shadow-sm" : "text-muted-foreground"}`}>Já tenho conta</button>
                   </div>
                   <div className="mt-4 space-y-3">
                     {portalMode === "register" && (
@@ -279,11 +279,11 @@ export default function PublicProposta() {
                   </div>
                 </>
               )}
-              {portalMessage && <p className="mt-3 text-sm text-slate-600">{portalMessage}</p>}
+              {portalMessage && <p className="mt-3 text-sm text-muted-foreground">{portalMessage}</p>}
               <button
                 type="button"
                 onClick={() => setPortalOpen(false)}
-                className="mt-4 w-full rounded-xl border border-slate-200 px-4 py-2.5 text-sm font-semibold text-slate-700 hover:bg-slate-50"
+                className="mt-4 w-full rounded-xl border border-border px-4 py-2.5 text-sm font-semibold text-foreground hover:bg-muted/40"
               >
                 Fechar
               </button>
@@ -297,7 +297,7 @@ export default function PublicProposta() {
 
   if (isLoading) {
     return (
-      <div className="min-h-screen bg-gradient-to-br from-violet-50 to-blue-50 flex items-center justify-center">
+      <div className="min-h-screen bg-gradient-to-br from-violet-50 to-blue-500/20 flex items-center justify-center">
         <Loader2 className="h-8 w-8 animate-spin text-violet-600" />
       </div>
     );
@@ -305,12 +305,12 @@ export default function PublicProposta() {
 
   if (error || !proposta) {
     return (
-      <div className="min-h-screen bg-gradient-to-br from-violet-50 to-blue-50 flex items-center justify-center p-6">
+      <div className="min-h-screen bg-gradient-to-br from-violet-50 to-blue-500/20 flex items-center justify-center p-6">
         <Card className="max-w-md w-full shadow-lg">
           <CardContent className="pt-8 pb-8 text-center">
-            <AlertTriangle className="h-12 w-12 text-red-400 mx-auto mb-4" />
-            <h2 className="text-xl font-semibold text-gray-800 mb-2">Proposta não encontrada</h2>
-            <p className="text-sm text-gray-500">
+            <AlertTriangle className="h-12 w-12 text-red-400 dark:text-red-300 dark:text-red-300 dark:text-red-300 mx-auto mb-4" />
+            <h2 className="text-xl font-semibold text-foreground mb-2">Proposta não encontrada</h2>
+            <p className="text-sm text-muted-foreground">
               {error instanceof Error ? error.message : "Este link é inválido ou a proposta não existe."}
             </p>
           </CardContent>
@@ -325,15 +325,15 @@ export default function PublicProposta() {
     const generatedAccepted = Boolean(proposta.acceptedAt) || proposta.sourceStatus === "aceita" || accepted || alreadyAccepted;
     const canGeneratedAccept = !generatedExpired && !generatedTerminal && !generatedAccepted;
     return (
-      <div className="min-h-screen bg-white">
+      <div className="min-h-screen bg-card">
         {acceptanceUi()}
-        <div className="sticky top-0 z-[105] flex min-h-16 items-center justify-between gap-3 border-b border-slate-200 bg-white/95 px-4 py-2 backdrop-blur">
-          <div className="text-sm text-slate-600">
-            {generatedAccepted ? <span className="font-semibold text-emerald-700">Proposta aceita digitalmente</span> : "Revise a proposta e confirme quando estiver de acordo."}
+        <div className="sticky top-0 z-[105] flex min-h-16 items-center justify-between gap-3 border-b border-border bg-card/95 px-4 py-2 backdrop-blur">
+          <div className="text-sm text-muted-foreground">
+            {generatedAccepted ? <span className="font-semibold text-emerald-700 dark:text-emerald-300 dark:text-emerald-300 dark:text-emerald-300">Proposta aceita digitalmente</span> : "Revise a proposta e confirme quando estiver de acordo."}
           </div>
           <div className="flex items-center gap-2">
             {canGeneratedAccept && (
-              <Button className="bg-emerald-600 text-white hover:bg-emerald-700" onClick={openDigitalAcceptance}>
+              <Button className="bg-emerald-500/15/15 text-white hover:bg-emerald-500/15/15" onClick={openDigitalAcceptance}>
                 <CheckCircle className="mr-2 h-4 w-4" />Aceitar proposta
               </Button>
             )}
@@ -356,13 +356,13 @@ export default function PublicProposta() {
 
   if (accepted) {
     return (
-      <div className="min-h-screen bg-gradient-to-br from-violet-50 to-blue-50 flex items-center justify-center p-6">
+      <div className="min-h-screen bg-gradient-to-br from-violet-50 to-blue-500/20 flex items-center justify-center p-6">
         {portalAccessUi()}
         <Card className="max-w-md w-full shadow-lg">
           <CardContent className="pt-10 pb-10 text-center">
             <CheckCircle className="h-14 w-14 text-green-500 mx-auto mb-4" />
-            <h2 className="text-2xl font-bold text-gray-800 mb-2">Proposta aceita!</h2>
-            <p className="text-sm text-gray-500 mt-2">
+            <h2 className="text-2xl font-bold text-foreground mb-2">Proposta aceita!</h2>
+            <p className="text-sm text-muted-foreground mt-2">
               Obrigado! Nossa equipe entrará em contato em breve com os próximos passos.
             </p>
           </CardContent>
@@ -373,13 +373,13 @@ export default function PublicProposta() {
 
   if (alreadyAccepted || proposta.status === "aceita") {
     return (
-      <div className="min-h-screen bg-gradient-to-br from-violet-50 to-blue-50 flex items-center justify-center p-6">
+      <div className="min-h-screen bg-gradient-to-br from-violet-50 to-blue-500/20 flex items-center justify-center p-6">
         {portalAccessUi()}
         <Card className="max-w-md w-full shadow-lg">
           <CardContent className="pt-10 pb-10 text-center">
             <CheckCircle className="h-14 w-14 text-green-400 mx-auto mb-4" />
-            <h2 className="text-xl font-semibold text-gray-800 mb-2">Esta proposta já foi aceita</h2>
-            <p className="text-sm text-gray-500">Nenhuma ação adicional é necessária.</p>
+            <h2 className="text-xl font-semibold text-foreground mb-2">Esta proposta já foi aceita</h2>
+            <p className="text-sm text-muted-foreground">Nenhuma ação adicional é necessária.</p>
           </CardContent>
         </Card>
       </div>
@@ -387,12 +387,12 @@ export default function PublicProposta() {
   }
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-violet-50 to-blue-50 flex items-center justify-center p-6">
+    <div className="min-h-screen bg-gradient-to-br from-violet-50 to-blue-500/20 flex items-center justify-center p-6">
       {acceptanceUi()}
       {portalAccessUi()}
       <div className="w-full max-w-2xl">
         <Card className="shadow-xl border-0">
-          <CardHeader className="border-b bg-gradient-to-r from-violet-600 to-blue-600 text-white rounded-t-lg px-6 py-6">
+          <CardHeader className="border-b bg-gradient-to-r from-violet-600 to-blue-500/20 text-white rounded-t-lg px-6 py-6">
             <div className="flex items-center gap-3">
               <FileText className="h-7 w-7" />
               <div>
@@ -424,21 +424,21 @@ export default function PublicProposta() {
             {/* Itens */}
             {proposta.itens.length > 0 && (
               <div>
-                <h3 className="text-sm font-semibold text-gray-700 mb-3">Itens da proposta</h3>
+                <h3 className="text-sm font-semibold text-foreground mb-3">Itens da proposta</h3>
                 <div className="divide-y rounded-lg border overflow-hidden">
                   {proposta.itens.map((item, i) => (
-                    <div key={i} className="flex items-center justify-between px-4 py-3 bg-white">
+                    <div key={i} className="flex items-center justify-between px-4 py-3 bg-card">
                       <div>
-                        <p className="text-sm font-medium text-gray-800">{item.nome}</p>
+                        <p className="text-sm font-medium text-foreground">{item.nome}</p>
                         {item.descricao && (
-                          <p className="text-xs text-gray-500 mt-0.5">{item.descricao}</p>
+                          <p className="text-xs text-muted-foreground mt-0.5">{item.descricao}</p>
                         )}
                       </div>
                       <div className="text-right ml-4">
-                        <p className="text-xs text-gray-500">
+                        <p className="text-xs text-muted-foreground">
                           {item.quantidade}× {formatCurrency(item.valorUnitario)}
                         </p>
-                        <p className="text-sm font-semibold text-gray-800">
+                        <p className="text-sm font-semibold text-foreground">
                           {formatCurrency(item.quantidade * item.valorUnitario)}
                         </p>
                       </div>
@@ -450,7 +450,7 @@ export default function PublicProposta() {
 
             {/* Total */}
             <div className="flex items-center justify-between py-3 px-4 bg-violet-50 rounded-lg">
-              <span className="text-sm font-semibold text-gray-700">Total</span>
+              <span className="text-sm font-semibold text-foreground">Total</span>
               <span className="text-xl font-bold text-violet-700">
                 {formatCurrency(proposta.valorTotal)}
               </span>
@@ -458,14 +458,14 @@ export default function PublicProposta() {
 
             {/* Condição de pagamento */}
             {proposta.condPagamento && (
-              <div className="text-sm text-gray-600">
+              <div className="text-sm text-muted-foreground">
                 <span className="font-medium">Condição de pagamento:</span> {proposta.condPagamento}
               </div>
             )}
 
             {/* Observações */}
             {proposta.observacoes && (
-              <div className="text-sm text-gray-600 bg-gray-50 rounded-lg p-3">
+              <div className="text-sm text-muted-foreground bg-muted/40 rounded-lg p-3">
                 <span className="font-medium block mb-1">Observações:</span>
                 {proposta.observacoes}
               </div>
@@ -491,7 +491,7 @@ export default function PublicProposta() {
             )}
 
             {acceptMutation.error && (
-              <p className="text-sm text-red-600 text-center">
+              <p className="text-sm text-red-600 dark:text-red-300 dark:text-red-300 dark:text-red-300 text-center">
                 {acceptMutation.error instanceof Error
                   ? acceptMutation.error.message
                   : "Erro ao aceitar proposta"}
@@ -499,7 +499,7 @@ export default function PublicProposta() {
             )}
 
             {!canAccept && !accepted && !alreadyAccepted && (
-              <div className="text-center text-sm text-gray-500 py-2">
+              <div className="text-center text-sm text-muted-foreground py-2">
                 {isExpired
                   ? "Esta proposta expirou e não pode mais ser aceita."
                   : "Esta proposta não está disponível para aceite."}
@@ -508,7 +508,7 @@ export default function PublicProposta() {
           </CardContent>
         </Card>
 
-        <p className="text-center text-xs text-gray-400 mt-4">
+        <p className="text-center text-xs text-muted-foreground mt-4">
           Powered by VendorAI
         </p>
       </div>

@@ -111,7 +111,7 @@ const STEPS = [
 
 function FieldError({ msg }: { msg?: string }) {
   if (!msg) return null;
-  return <p className="text-xs text-red-500 mt-1">{msg}</p>;
+  return <p className="text-xs text-red-500 dark:text-red-300 dark:text-red-300 dark:text-red-300 mt-1">{msg}</p>;
 }
 
 function CheckGroup({
@@ -139,7 +139,7 @@ function CheckGroup({
             "px-3 py-1.5 rounded-full border text-sm transition-colors",
             selected.includes(o.value)
               ? "bg-primary text-primary-foreground border-primary"
-              : "bg-white text-gray-700 border-gray-200 hover:border-primary/50"
+              : "bg-card text-foreground border-border hover:border-primary/50"
           )}
         >
           {o.label}
@@ -169,11 +169,11 @@ function RadioGroup({
             "flex items-center gap-3 px-4 py-3 rounded-xl border text-sm text-left transition-colors",
             selected === o.value
               ? "bg-primary/5 border-primary text-primary font-medium"
-              : "bg-white border-gray-200 text-gray-700 hover:border-primary/40"
+              : "bg-card border-border text-foreground hover:border-primary/40"
           )}
         >
           <span className={cn("w-4 h-4 rounded-full border-2 flex-shrink-0 transition-colors",
-            selected === o.value ? "border-primary bg-primary" : "border-gray-300"
+            selected === o.value ? "border-primary bg-primary" : "border-border"
           )} />
           {o.label}
         </button>
@@ -269,7 +269,7 @@ export default function Questionario() {
 
   if (loadingTenant) {
     return (
-      <div className="min-h-screen flex items-center justify-center bg-gray-50">
+      <div className="min-h-screen flex items-center justify-center bg-muted/40">
         <Loader2 className="h-8 w-8 animate-spin text-primary" />
       </div>
     );
@@ -277,7 +277,7 @@ export default function Questionario() {
 
   if (notFound) {
     return (
-      <div className="min-h-screen flex items-center justify-center bg-gray-50">
+      <div className="min-h-screen flex items-center justify-center bg-muted/40">
         <p className="text-muted-foreground">Link inválido ou expirado.</p>
       </div>
     );
@@ -285,9 +285,9 @@ export default function Questionario() {
 
   if (submitted) {
     return (
-      <div className="min-h-screen flex items-center justify-center bg-gray-50 px-4">
-        <div className="bg-white rounded-2xl shadow-sm border p-10 max-w-md w-full text-center space-y-4">
-          <CheckCircle2 className="h-14 w-14 text-emerald-500 mx-auto" />
+      <div className="min-h-screen flex items-center justify-center bg-muted/40 px-4">
+        <div className="bg-card rounded-2xl shadow-sm border p-10 max-w-md w-full text-center space-y-4">
+          <CheckCircle2 className="h-14 w-14 text-emerald-500 dark:text-emerald-300 dark:text-emerald-300 dark:text-emerald-300 mx-auto" />
           <h2 className="text-xl font-semibold">Perfeito, obrigado!</h2>
           <p className="text-muted-foreground text-sm leading-relaxed">
             Recebemos todas as informações do seu negócio.<br />
@@ -301,39 +301,39 @@ export default function Questionario() {
   const progress = ((step + 1) / STEPS.length) * 100;
 
   return (
-    <div className="min-h-screen bg-gray-50 py-10 px-4">
+    <div className="min-h-screen bg-muted/40 py-10 px-4">
       <div className="max-w-xl mx-auto space-y-6">
 
         <div className="text-center space-y-1">
           {tenantName && (
             <p className="text-xs font-semibold text-primary uppercase tracking-widest">{tenantName}</p>
           )}
-          <h1 className="text-2xl font-bold text-gray-900">Conte-nos sobre seu negócio</h1>
+          <h1 className="text-2xl font-bold text-foreground">Conte-nos sobre seu negócio</h1>
           <p className="text-sm text-muted-foreground">
             Etapa {step + 1} de {STEPS.length} — {STEPS[step]}
           </p>
         </div>
 
-        <div className="h-2 bg-gray-200 rounded-full overflow-hidden">
+        <div className="h-2 bg-muted/60 rounded-full overflow-hidden">
           <div
             className="h-full bg-primary rounded-full transition-all duration-500"
             style={{ width: `${progress}%` }}
           />
         </div>
 
-        <div className="bg-white rounded-2xl shadow-sm border p-6 md:p-8 space-y-5">
+        <div className="bg-card rounded-2xl shadow-sm border p-6 md:p-8 space-y-5">
 
           {step === 0 && (
             <>
-              <h2 className="text-base font-semibold text-gray-800">Informações de contato</h2>
+              <h2 className="text-base font-semibold text-foreground">Informações de contato</h2>
               <div className="space-y-4">
                 <div className="space-y-1.5">
-                  <Label>Nome completo <span className="text-red-500">*</span></Label>
+                  <Label>Nome completo <span className="text-red-500 dark:text-red-300 dark:text-red-300 dark:text-red-300">*</span></Label>
                   <Input value={form.nome} onChange={(e) => set("nome", e.target.value)} placeholder="Seu nome completo" />
                   <FieldError msg={errors.nome} />
                 </div>
                 <div className="space-y-1.5">
-                  <Label>E-mail <span className="text-red-500">*</span></Label>
+                  <Label>E-mail <span className="text-red-500 dark:text-red-300 dark:text-red-300 dark:text-red-300">*</span></Label>
                   <Input type="email" value={form.email} onChange={(e) => set("email", e.target.value)} placeholder="seu@email.com" />
                   <FieldError msg={errors.email} />
                 </div>
@@ -353,15 +353,15 @@ export default function Questionario() {
 
           {step === 1 && (
             <>
-              <h2 className="text-base font-semibold text-gray-800">Sobre seu negócio</h2>
+              <h2 className="text-base font-semibold text-foreground">Sobre seu negócio</h2>
               <div className="space-y-4">
                 <div className="space-y-1.5">
-                  <Label>Nome da empresa <span className="text-red-500">*</span></Label>
+                  <Label>Nome da empresa <span className="text-red-500 dark:text-red-300 dark:text-red-300 dark:text-red-300">*</span></Label>
                   <Input value={form.empresa} onChange={(e) => set("empresa", e.target.value)} placeholder="Nome da empresa ou marca" />
                   <FieldError msg={errors.empresa} />
                 </div>
                 <div className="space-y-1.5">
-                  <Label>Segmento de atuação <span className="text-red-500">*</span></Label>
+                  <Label>Segmento de atuação <span className="text-red-500 dark:text-red-300 dark:text-red-300 dark:text-red-300">*</span></Label>
                   <select
                     value={form.segmento}
                     onChange={(e) => set("segmento", e.target.value)}
@@ -405,7 +405,7 @@ export default function Questionario() {
 
           {step === 2 && (
             <>
-              <h2 className="text-base font-semibold text-gray-800">Mercado & presença digital</h2>
+              <h2 className="text-base font-semibold text-foreground">Mercado & presença digital</h2>
               <div className="space-y-5">
                 <div className="space-y-1.5">
                   <Label>Quem é seu cliente ideal?</Label>
@@ -436,7 +436,7 @@ export default function Questionario() {
                           "flex-1 py-2 rounded-xl border text-sm font-medium transition-colors",
                           form.temSite === v
                             ? "bg-primary text-primary-foreground border-primary"
-                            : "bg-white border-gray-200 text-gray-700 hover:border-primary/50"
+                            : "bg-card border-border text-foreground hover:border-primary/50"
                         )}
                       >
                         {v}
@@ -464,7 +464,7 @@ export default function Questionario() {
 
           {step === 3 && (
             <>
-              <h2 className="text-base font-semibold text-gray-800">Vendas & CRM</h2>
+              <h2 className="text-base font-semibold text-foreground">Vendas & CRM</h2>
               <div className="space-y-5">
                 <div className="space-y-2">
                   <Label>Como você vende hoje? <span className="text-xs text-muted-foreground">(selecione todos que se aplicam)</span></Label>
@@ -482,7 +482,7 @@ export default function Questionario() {
                           "flex-1 py-2 rounded-xl border text-sm font-medium transition-colors",
                           form.temCrm === v
                             ? "bg-primary text-primary-foreground border-primary"
-                            : "bg-white border-gray-200 text-gray-700 hover:border-primary/50"
+                            : "bg-card border-border text-foreground hover:border-primary/50"
                         )}
                       >
                         {v}
@@ -536,7 +536,7 @@ export default function Questionario() {
 
           {step === 4 && (
             <>
-              <h2 className="text-base font-semibold text-gray-800">Objetivos e próximos passos</h2>
+              <h2 className="text-base font-semibold text-foreground">Objetivos e próximos passos</h2>
               <div className="space-y-5">
                 <div className="space-y-1.5">
                   <Label>Qual é seu principal desafio hoje?</Label>
@@ -557,7 +557,7 @@ export default function Questionario() {
                   />
                 </div>
                 <div className="space-y-2">
-                  <Label>Urgência <span className="text-red-500">*</span></Label>
+                  <Label>Urgência <span className="text-red-500 dark:text-red-300 dark:text-red-300 dark:text-red-300">*</span></Label>
                   <RadioGroup
                     options={URGENCIA_OPTIONS}
                     selected={form.urgencia}
@@ -583,7 +583,7 @@ export default function Questionario() {
         </div>
 
         {submitError && (
-          <p className="text-sm text-red-500 text-center">{submitError}</p>
+          <p className="text-sm text-red-500 dark:text-red-300 dark:text-red-300 dark:text-red-300 text-center">{submitError}</p>
         )}
 
         <div className="flex gap-3">

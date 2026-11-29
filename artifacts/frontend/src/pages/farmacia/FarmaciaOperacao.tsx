@@ -160,9 +160,9 @@ export default function FarmaciaOperacao() {
 
       <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
         {[
-          { label: "Aguardando ação", value: metrics.aguardandoAcao, icon: ShoppingCart, tone: "text-amber-700 bg-amber-50" },
-          { label: "Revisão farmacêutica", value: metrics.aguardandoFarmaceutico, icon: ShieldCheck, tone: "text-red-700 bg-red-50" },
-          { label: "Em operação", value: metrics.emOperacao, icon: PackageCheck, tone: "text-blue-700 bg-blue-50" },
+          { label: "Aguardando ação", value: metrics.aguardandoAcao, icon: ShoppingCart, tone: "text-amber-700 dark:text-amber-300 bg-amber-500/10" },
+          { label: "Revisão farmacêutica", value: metrics.aguardandoFarmaceutico, icon: ShieldCheck, tone: "text-red-700 dark:text-red-300 bg-red-500/10" },
+          { label: "Em operação", value: metrics.emOperacao, icon: PackageCheck, tone: "text-blue-700 dark:text-blue-300 bg-blue-500/10" },
           { label: "Renovações em 30 dias", value: metrics.receitasRenovacao, icon: FileClock, tone: "text-violet-700 bg-violet-50" },
         ].map(({ label, value, icon: Icon, tone }) => (
           <Card key={label}>
@@ -213,8 +213,8 @@ export default function FarmaciaOperacao() {
         <Card>
           <CardHeader className="pb-2"><CardTitle className="flex items-center gap-2 text-base"><ShieldCheck className="h-4 w-4 text-primary" /> Segurança clínica e regulatória</CardTitle></CardHeader>
           <CardContent className="space-y-3 text-sm">
-            <div className="rounded-lg border border-emerald-200 bg-emerald-50 p-3 text-emerald-900"><p className="font-medium">Barreira de receita ativa</p><p className="mt-1 text-xs">Pedidos com item controlado permanecem bloqueados até receberem uma receita válida.</p></div>
-            <div className="rounded-lg border border-amber-200 bg-amber-50 p-3 text-amber-900"><p className="font-medium">Integrações externas em preparação</p><p className="mt-1 text-xs">OCR e validações em sistemas regulatórios não estão automatizadas nesta versão. A decisão final é sempre do farmacêutico.</p></div>
+            <div className="rounded-lg border border-emerald-500/30 bg-emerald-500/10 p-3 text-emerald-900 dark:text-emerald-200"><p className="font-medium">Barreira de receita ativa</p><p className="mt-1 text-xs">Pedidos com item controlado permanecem bloqueados até receberem uma receita válida.</p></div>
+            <div className="rounded-lg border border-amber-500/30 bg-amber-500/10 p-3 text-amber-900 dark:text-amber-200"><p className="font-medium">Integrações externas em preparação</p><p className="mt-1 text-xs">OCR e validações em sistemas regulatórios não estão automatizadas nesta versão. A decisão final é sempre do farmacêutico.</p></div>
           </CardContent>
         </Card>
       </div>

@@ -10,12 +10,12 @@ export default function BudgetDisciplinesProposal() {
   const [tab, setTab] = useState<Tab>("disciplinas");
 
   return (
-    <div className="min-h-screen bg-[#f7f7f8] p-6 text-slate-950">
+    <div className="min-h-screen bg-[#f7f7f8] p-6 text-foreground">
       <div className="mx-auto max-w-[1600px] space-y-5">
-        <header className="rounded-[28px] border border-slate-100 bg-white p-5 shadow-sm">
+        <header className="rounded-[28px] border border-border bg-card p-5 shadow-sm">
           <p className="text-xs font-medium uppercase tracking-wide text-violet-600">Sprint 007B</p>
-          <h1 className="mt-1 text-2xl font-semibold tracking-tight text-slate-950">Budget Disciplines + Proposal</h1>
-          <p className="mt-1 text-sm text-slate-500">
+          <h1 className="mt-1 text-2xl font-semibold tracking-tight text-foreground">Budget Disciplines + Proposal</h1>
+          <p className="mt-1 text-sm text-muted-foreground">
             Orçamento por disciplina, revisão, geração de proposta e exportação.
           </p>
 
@@ -32,7 +32,7 @@ export default function BudgetDisciplinesProposal() {
                 onClick={() => setTab(key as Tab)}
                 className={[
                   "rounded-2xl px-4 py-2 text-sm font-semibold transition",
-                  tab === key ? "bg-slate-950 text-white" : "bg-slate-50 text-slate-600 hover:bg-violet-50 hover:text-violet-700",
+                  tab === key ? "bg-muted text-white" : "bg-muted/40 text-muted-foreground hover:bg-violet-50 hover:text-violet-700",
                 ].join(" ")}
               >
                 {label}

@@ -49,7 +49,7 @@ export function DeliveryTermPanel({
         type="button"
         disabled={!delivery || saving}
         onClick={() => void onGenerate(content)}
-        className="mt-4 rounded-2xl bg-slate-950 px-5 py-3 text-sm font-semibold text-white disabled:opacity-50"
+        className="mt-4 rounded-2xl bg-muted px-5 py-3 text-sm font-semibold text-white disabled:opacity-50"
       >
         {saving ? "Gerando..." : "Gerar termo"}
       </button>
@@ -76,7 +76,7 @@ export function DeliveryTermPanel({
                   type="button"
                   disabled={term.accepted || saving}
                   onClick={() => void onAccept(term, acceptedBy)}
-                  className="rounded-2xl bg-emerald-600 px-4 py-2 text-sm font-semibold text-white disabled:opacity-50"
+                  className="rounded-2xl bg-emerald-500/15 px-4 py-2 text-sm font-semibold text-white disabled:opacity-50"
                 >
                   Registrar aceite
                 </button>

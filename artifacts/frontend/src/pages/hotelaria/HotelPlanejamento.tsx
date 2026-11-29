@@ -229,7 +229,7 @@ export default function HotelPlanejamento() {
   }
   return <main className="mx-auto max-w-6xl space-y-5 p-4 sm:p-8">
     <HotelModulesNav />
-    <header><a href="/hotelaria/receitas" className="text-sm text-blue-700 hover:underline">← Voltar às fichas técnicas</a>
+    <header><a href="/hotelaria/receitas" className="text-sm text-blue-700 dark:text-blue-300 hover:underline">← Voltar às fichas técnicas</a>
       <h1 className="mt-2 text-2xl font-semibold">Hotelaria · Planejamento semanal</h1>
       <p className="text-sm text-muted-foreground">Cinco refeições por dia. Demanda consolidada, sem baixar estoque nem gerar pedidos.</p>
     </header>
@@ -307,7 +307,7 @@ export default function HotelPlanejamento() {
           <span>{products.find(p=>p.id===line.productId)?.nome??"Produto não identificado"}</span>
           <span>{line.status==="ready"?`Disponível: ${line.available} · Comprar: ${line.suggested} ${line.unit}`:`Conciliação necessária: ${line.status}`}</span>
         </div>)}
-        {!summary.complete&&<p role="status" className="text-sm text-amber-700">Há itens não conciliados; nenhuma solicitação de compra deve ser emitida.</p>}
+        {!summary.complete&&<p role="status" className="text-sm text-amber-700 dark:text-amber-300">Há itens não conciliados; nenhuma solicitação de compra deve ser emitida.</p>}
       </div>}
       <p className="text-xs text-muted-foreground">A demanda semanal é consolidada antes de comparar o estoque de um único local. Nenhum pedido é emitido nesta tela.</p>
     </CardContent></Card>

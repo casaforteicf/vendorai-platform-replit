@@ -261,7 +261,7 @@ function AutonomyStatus({ setupCompletedAt, autonomyEnabledAt }: {
   if (!setupCompletedAt) {
     return (
       <div className="flex items-center gap-2 text-muted-foreground">
-        <AlertTriangle className="h-4 w-4 text-yellow-500" />
+        <AlertTriangle className="h-4 w-4 text-amber-500 dark:text-amber-300 dark:text-amber-300 dark:text-amber-300" />
         <span className="text-sm">Setup não iniciado</span>
       </div>
     );
@@ -276,8 +276,8 @@ function AutonomyStatus({ setupCompletedAt, autonomyEnabledAt }: {
       : null;
     return (
       <div className="flex items-center gap-2">
-        <Clock className="h-4 w-4 text-yellow-500" />
-        <span className="text-sm text-yellow-600 dark:text-yellow-400">
+        <Clock className="h-4 w-4 text-amber-500 dark:text-amber-300 dark:text-amber-300 dark:text-amber-300" />
+        <span className="text-sm text-amber-600 dark:text-amber-300 dark:text-amber-300 dark:text-amber-300 dark:text-amber-400 dark:text-amber-300 dark:text-amber-300 dark:text-amber-300">
           {daysLeft != null ? `Autonomia em ${daysLeft} dia${daysLeft !== 1 ? "s" : ""}` : "Aguardando ativação"}
         </span>
       </div>
@@ -321,8 +321,8 @@ function UsageBars({ agentConfigId }: { agentConfigId: string }) {
           </div>
           <span className={cn(
             "text-sm font-medium",
-            usage.messages.overLimit  && "text-red-500",
-            usage.messages.nearLimit  && !usage.messages.overLimit && "text-yellow-500",
+            usage.messages.overLimit  && "text-red-500 dark:text-red-300 dark:text-red-300 dark:text-red-300",
+            usage.messages.nearLimit  && !usage.messages.overLimit && "text-amber-500 dark:text-amber-300 dark:text-amber-300 dark:text-amber-300",
           )}>
             {usage.messages.sent.toLocaleString("pt-BR")} / {usage.messages.limit.toLocaleString("pt-BR")}
           </span>
@@ -331,8 +331,8 @@ function UsageBars({ agentConfigId }: { agentConfigId: string }) {
           value={msgPct}
           className={cn(
             "h-2",
-            usage.messages.overLimit  ? "[&>div]:bg-red-500"
-            : usage.messages.nearLimit ? "[&>div]:bg-yellow-500"
+            usage.messages.overLimit  ? "[&>div]:bg-red-500/15/15"
+            : usage.messages.nearLimit ? "[&>div]:bg-amber-500/15/15"
             : "[&>div]:bg-primary"
           )}
         />
@@ -345,8 +345,8 @@ function UsageBars({ agentConfigId }: { agentConfigId: string }) {
           </div>
           <span className={cn(
             "text-sm font-medium",
-            usage.tokens.overLimit  && "text-red-500",
-            usage.tokens.nearLimit  && !usage.tokens.overLimit && "text-yellow-500",
+            usage.tokens.overLimit  && "text-red-500 dark:text-red-300 dark:text-red-300 dark:text-red-300",
+            usage.tokens.nearLimit  && !usage.tokens.overLimit && "text-amber-500 dark:text-amber-300 dark:text-amber-300 dark:text-amber-300",
           )}>
             {usage.tokens.used.toLocaleString("pt-BR")} / {usage.tokens.limit.toLocaleString("pt-BR")}
           </span>
@@ -355,8 +355,8 @@ function UsageBars({ agentConfigId }: { agentConfigId: string }) {
           value={tokPct}
           className={cn(
             "h-2",
-            usage.tokens.overLimit  ? "[&>div]:bg-red-500"
-            : usage.tokens.nearLimit ? "[&>div]:bg-yellow-500"
+            usage.tokens.overLimit  ? "[&>div]:bg-red-500/15/15"
+            : usage.tokens.nearLimit ? "[&>div]:bg-amber-500/15/15"
             : "[&>div]:bg-primary"
           )}
         />
@@ -522,7 +522,7 @@ function AnalysisLogTab({ tenantId }: { tenantId: string }) {
                       {entry.churnRisk != null ? (
                         <span className={cn(
                           "font-medium",
-                          entry.churnRisk >= 60 ? "text-red-500" : entry.churnRisk >= 40 ? "text-yellow-500" : "text-green-600"
+                          entry.churnRisk >= 60 ? "text-red-500 dark:text-red-300 dark:text-red-300 dark:text-red-300" : entry.churnRisk >= 40 ? "text-amber-500 dark:text-amber-300 dark:text-amber-300 dark:text-amber-300" : "text-green-600"
                         )}>
                           {entry.churnRisk}
                         </span>
@@ -2791,7 +2791,7 @@ export default function Configuracoes({ embedded = false, forcedTab }: { embedde
                       name="razaoSocial"
                       render={({ field }) => (
                         <FormItem className="sm:col-span-2">
-                          <FormLabel>Razão Social <span className="text-red-500">*</span></FormLabel>
+                          <FormLabel>Razão Social <span className="text-red-500 dark:text-red-300 dark:text-red-300 dark:text-red-300">*</span></FormLabel>
                           <FormControl>
                             <Input placeholder="Empresa Ltda." {...field} />
                           </FormControl>
@@ -3581,17 +3581,17 @@ export default function Configuracoes({ embedded = false, forcedTab }: { embedde
                             </Badge>
                           )}
                           {d.status === "pending_dns" && (
-                            <Badge variant="outline" className="text-amber-600 border-amber-200 bg-amber-50 gap-1">
+                            <Badge variant="outline" className="text-amber-600 dark:text-amber-300 dark:text-amber-300 dark:text-amber-300 border-amber-500/30/30 bg-amber-500/15/10 gap-1">
                               <Clock className="h-3 w-3" /> DNS pendente
                             </Badge>
                           )}
                           {d.status === "pending_ssl" && (
-                            <Badge variant="outline" className="text-blue-600 border-blue-200 bg-blue-50 gap-1">
+                            <Badge variant="outline" className="text-blue-600 dark:text-blue-300 dark:text-blue-300 dark:text-blue-300 border-blue-500/30/30 bg-blue-500/15/10 gap-1">
                               <Clock className="h-3 w-3" /> SSL pendente
                             </Badge>
                           )}
                           {d.status === "failed" && (
-                            <Badge variant="outline" className="text-destructive border-red-200 bg-red-50 gap-1">
+                            <Badge variant="outline" className="text-destructive border-red-500/30/30 bg-red-500/15/10 gap-1">
                               <AlertTriangle className="h-3 w-3" /> Falhou
                             </Badge>
                           )}
@@ -3704,7 +3704,7 @@ export default function Configuracoes({ embedded = false, forcedTab }: { embedde
                   className={`shrink-0 text-xs font-medium px-2 py-1 rounded-full ${
                     searchConsoleConnection.verified
                       ? "bg-green-100 text-green-700"
-                      : "bg-amber-100 text-amber-700"
+                      : "bg-amber-500/15/10 text-amber-700 dark:text-amber-300 dark:text-amber-300 dark:text-amber-300"
                   }`}
                 >
                   {searchConsoleConnection.verified ? "Verificado" : "Autorizado — verificando propriedade"}
@@ -3726,7 +3726,7 @@ export default function Configuracoes({ embedded = false, forcedTab }: { embedde
                     Sitemap enviado{searchConsoleConnection.sitemapSubmittedAt ? ` em ${new Date(searchConsoleConnection.sitemapSubmittedAt).toLocaleDateString("pt-BR")}` : ""}.
                   </p>
                 ) : (
-                  <div className="rounded-lg border border-amber-200 bg-amber-50/70 p-3 text-sm dark:border-amber-900/50 dark:bg-amber-950/20">
+                  <div className="rounded-lg border border-amber-500/30/30 bg-amber-500/15/10/70 p-3 text-sm dark:border-amber-500/30/30/50 dark:bg-amber-500/15/15/20">
                     <p className="font-medium text-foreground">Conta Google autorizada. Agora falta confirmar a propriedade do site.</p>
                     <ol className="mt-2 space-y-1 text-muted-foreground">
                       <li><span className="font-medium text-foreground">1.</span> Aguarde cerca de 2 a 5 minutos para o Google processar a verificação.</li>
@@ -3844,7 +3844,7 @@ export default function Configuracoes({ embedded = false, forcedTab }: { embedde
               <div className="flex items-start justify-between gap-4">
                 <div>
                   <h2 className="font-semibold text-base flex items-center gap-2">
-                    <CalendarCheck className="h-4 w-4 text-red-500" />
+                    <CalendarCheck className="h-4 w-4 text-red-500 dark:text-red-300 dark:text-red-300 dark:text-red-300" />
                     Google Calendar — OAuth
                   </h2>
                   <p className="text-sm text-muted-foreground mt-1">
@@ -3935,7 +3935,7 @@ export default function Configuracoes({ embedded = false, forcedTab }: { embedde
               <div className="flex items-start justify-between gap-4">
                 <div>
                   <h2 className="font-semibold text-base flex items-center gap-2">
-                    <TrendingUp className="h-4 w-4 text-blue-500" />
+                    <TrendingUp className="h-4 w-4 text-blue-500 dark:text-blue-300 dark:text-blue-300 dark:text-blue-300" />
                     Google Ads
                   </h2>
                   <p className="text-sm text-muted-foreground mt-1">
@@ -3952,7 +3952,7 @@ export default function Configuracoes({ embedded = false, forcedTab }: { embedde
                 )}
                 {googleAdsConnection?.pendingAccountSelection && (
                   <div className="shrink-0">
-                    <span className="inline-flex items-center gap-1.5 text-xs font-medium bg-yellow-100 text-yellow-700 dark:bg-yellow-900/30 dark:text-yellow-400 px-2.5 py-1 rounded-full">
+                    <span className="inline-flex items-center gap-1.5 text-xs font-medium bg-amber-500/15/10 text-amber-700 dark:text-amber-300 dark:text-amber-300 dark:text-amber-300 dark:bg-amber-500/15/15/30 dark:text-amber-400 dark:text-amber-300 dark:text-amber-300 dark:text-amber-300 px-2.5 py-1 rounded-full">
                       <Clock className="h-3 w-3" /> Escolha a conta
                     </span>
                   </div>
@@ -4081,7 +4081,7 @@ export default function Configuracoes({ embedded = false, forcedTab }: { embedde
             </section>
 
             {/* Provider group — Meta */}
-            <section className="rounded-2xl border-2 border-blue-200/70 dark:border-blue-900 bg-blue-50/30 dark:bg-blue-950/10 p-4 sm:p-5 space-y-4">
+            <section className="rounded-2xl border-2 border-blue-500/30/30/70 dark:border-blue-500/30/30 bg-blue-500/15/10/30 dark:bg-blue-500/15/15/10 p-4 sm:p-5 space-y-4">
               <div>
                 <p className="text-sm font-semibold">Meta</p>
                 <p className="text-xs text-muted-foreground mt-0.5">
@@ -4090,11 +4090,11 @@ export default function Configuracoes({ embedded = false, forcedTab }: { embedde
               </div>
               <div className="space-y-4">
             {/* Hub Meta Business — fluxo principal unificado; cards individuais abaixo preservam detalhes e manutenção */}
-            <div className="rounded-xl border-2 border-blue-200 dark:border-blue-900 bg-gradient-to-br from-blue-50/70 to-card dark:from-blue-950/20 p-6 space-y-5">
+            <div className="rounded-xl border-2 border-blue-500/30/30 dark:border-blue-500/30/30 bg-gradient-to-br from-blue-500/20/70 to-card dark:from-blue-500/20/20 p-6 space-y-5">
               <div className="flex items-start justify-between gap-4">
                 <div>
                   <h2 className="font-semibold text-lg flex items-center gap-2">
-                    <Building2 className="h-5 w-5 text-blue-600" />
+                    <Building2 className="h-5 w-5 text-blue-600 dark:text-blue-300 dark:text-blue-300 dark:text-blue-300" />
                     Central Meta
                   </h2>
                   <p className="text-sm text-muted-foreground mt-1">
@@ -4165,7 +4165,7 @@ export default function Configuracoes({ embedded = false, forcedTab }: { embedde
               <div className="flex items-start justify-between gap-4">
                 <div>
                   <h2 className="font-semibold text-base flex items-center gap-2">
-                    <TrendingUp className="h-4 w-4 text-blue-600" />
+                    <TrendingUp className="h-4 w-4 text-blue-600 dark:text-blue-300 dark:text-blue-300 dark:text-blue-300" />
                     Meta Ads
                   </h2>
                   <p className="text-sm text-muted-foreground mt-1">
@@ -4182,7 +4182,7 @@ export default function Configuracoes({ embedded = false, forcedTab }: { embedde
                 )}
                 {metaAdsConnection?.pendingAccountSelection && (
                   <div className="shrink-0">
-                    <span className="inline-flex items-center gap-1.5 text-xs font-medium bg-yellow-100 text-yellow-700 dark:bg-yellow-900/30 dark:text-yellow-400 px-2.5 py-1 rounded-full">
+                    <span className="inline-flex items-center gap-1.5 text-xs font-medium bg-amber-500/15/10 text-amber-700 dark:text-amber-300 dark:text-amber-300 dark:text-amber-300 dark:bg-amber-500/15/15/30 dark:text-amber-400 dark:text-amber-300 dark:text-amber-300 dark:text-amber-300 px-2.5 py-1 rounded-full">
                       <Clock className="h-3 w-3" /> Escolha a conta
                     </span>
                   </div>
@@ -4554,7 +4554,7 @@ export default function Configuracoes({ embedded = false, forcedTab }: { embedde
               <div className="flex items-start justify-between gap-4">
                 <div>
                   <h2 className="font-semibold text-base flex items-center gap-2">
-                    <MessageCircle className="h-4 w-4 text-blue-600" />
+                    <MessageCircle className="h-4 w-4 text-blue-600 dark:text-blue-300 dark:text-blue-300 dark:text-blue-300" />
                     Messenger (Facebook)
                   </h2>
                   <p className="text-sm text-muted-foreground mt-1">
@@ -4683,7 +4683,7 @@ export default function Configuracoes({ embedded = false, forcedTab }: { embedde
                         {metaStatus.displayPhoneNumber ?? "Verificado"}
                       </span>
                     ) : (
-                      <span className="inline-flex items-center gap-1.5 text-xs font-medium bg-red-100 text-red-700 dark:bg-red-900/30 dark:text-red-400 px-2.5 py-1 rounded-full">
+                      <span className="inline-flex items-center gap-1.5 text-xs font-medium bg-red-500/15/10 text-red-700 dark:text-red-300 dark:text-red-300 dark:text-red-300 dark:bg-red-500/15/15/30 dark:text-red-400 dark:text-red-300 dark:text-red-300 dark:text-red-300 px-2.5 py-1 rounded-full">
                         <AlertTriangle className="h-3 w-3" /> Credenciais inválidas
                       </span>
                     )}
@@ -4772,8 +4772,8 @@ export default function Configuracoes({ embedded = false, forcedTab }: { embedde
                   </div>
 
                   {!agentQuery.data?.metaPhoneNumberId && (
-                    <div className="rounded-lg bg-amber-50 dark:bg-amber-900/20 border border-amber-200 dark:border-amber-800 p-3">
-                      <p className="text-xs text-amber-700 dark:text-amber-400 flex items-start gap-2">
+                    <div className="rounded-lg bg-amber-500/15/10 dark:bg-amber-500/15/15/20 border border-amber-500/30/30 dark:border-amber-500/30/30 p-3">
+                      <p className="text-xs text-amber-700 dark:text-amber-300 dark:text-amber-300 dark:text-amber-300 dark:text-amber-400 dark:text-amber-300 dark:text-amber-300 dark:text-amber-300 flex items-start gap-2">
                         <AlertTriangle className="h-3.5 w-3.5 shrink-0 mt-0.5" />
                         Sem a Meta Cloud API configurada, mensagens WhatsApp dos agentes ficam salvas
                         no sistema mas <strong>não chegam ao destinatário</strong>.
@@ -4966,7 +4966,7 @@ export default function Configuracoes({ embedded = false, forcedTab }: { embedde
                       : "Gerar secret"}
                   </Button>
                   {agentQuery.data?.webhookSecret && (
-                    <p className="text-xs text-yellow-600 dark:text-yellow-400 flex items-center gap-1">
+                    <p className="text-xs text-amber-600 dark:text-amber-300 dark:text-amber-300 dark:text-amber-300 dark:text-amber-400 dark:text-amber-300 dark:text-amber-300 dark:text-amber-300 flex items-center gap-1">
                       <AlertTriangle className="h-3 w-3 shrink-0" />
                       Ao regenerar, o secret anterior é invalidado. Atualize o n8n antes.
                     </p>
@@ -5292,7 +5292,7 @@ Body:
                     : "Gerar API key"}
                 </Button>
                 {integrationData?.apiKeyEstoque && (
-                  <p className="text-xs text-yellow-600 dark:text-yellow-400 flex items-center gap-1">
+                  <p className="text-xs text-amber-600 dark:text-amber-300 dark:text-amber-300 dark:text-amber-300 dark:text-amber-400 dark:text-amber-300 dark:text-amber-300 dark:text-amber-300 flex items-center gap-1">
                     <AlertTriangle className="h-3 w-3 shrink-0" />
                     Ao regenerar, a chave antiga é invalidada imediatamente. Atualize o n8n antes.
                   </p>
@@ -5467,8 +5467,8 @@ Body:
                           <span className={cn(
                             "inline-flex items-center rounded-full px-2 py-0.5 text-xs font-medium",
                             member.platformRole === "tenant_admin"
-                              ? "bg-blue-100 text-blue-700 dark:bg-blue-900/30 dark:text-blue-400"
-                              : "bg-zinc-100 text-zinc-600 dark:bg-zinc-800 dark:text-zinc-400"
+                              ? "bg-blue-500/15/10 text-blue-700 dark:text-blue-300 dark:text-blue-300 dark:text-blue-300 dark:bg-blue-500/15/15/30 dark:text-blue-400 dark:text-blue-300 dark:text-blue-300 dark:text-blue-300"
+                              : "bg-muted/40 text-muted-foreground dark:bg-muted dark:text-muted-foreground"
                           )}>
                             {member.platformRole === "tenant_admin" ? "Admin" : "Vendedor"}
                           </span>
@@ -5539,7 +5539,7 @@ Body:
                   </div>
 
                   {reassignToUserId && (
-                    <p className="text-xs text-muted-foreground rounded-lg bg-amber-50 dark:bg-amber-950/20 border border-amber-200 dark:border-amber-800 p-3">
+                    <p className="text-xs text-muted-foreground rounded-lg bg-amber-500/15/10 dark:bg-amber-500/15/15/20 border border-amber-500/30/30 dark:border-amber-500/30/30 p-3">
                       ⚠️ Esta ação não pode ser desfeita. Todos os leads e oportunidades de <strong>{reassignDialog.fromMember?.name}</strong> passarão a pertencer ao vendedor selecionado.
                     </p>
                   )}
@@ -5666,9 +5666,9 @@ function AIUsageTab({ tenantId }: { tenantId: string }) {
                   Mesma medição exibida no dashboard
                 </p>
               </div>
-              <Progress value={pct} className={cn("h-3", alert80 && "[&>div]:bg-amber-500")} />
+              <Progress value={pct} className={cn("h-3", alert80 && "[&>div]:bg-amber-500/15/15")} />
               {alert80 && (
-                <p className="text-xs text-amber-600 flex items-center gap-1">
+                <p className="text-xs text-amber-600 dark:text-amber-300 dark:text-amber-300 dark:text-amber-300 flex items-center gap-1">
                   <AlertTriangle className="h-3 w-3" />
                   A utilização da quota de IA atingiu {pct}%.
                 </p>
@@ -5774,7 +5774,7 @@ function AIUsageTab({ tenantId }: { tenantId: string }) {
                     "inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[10px] font-medium",
                     usage?.byok?.anthropic
                       ? "bg-green-100 text-green-700"
-                      : "bg-zinc-100 text-zinc-600"
+                      : "bg-muted/40 text-muted-foreground"
                   )}>
                     {usage?.byok?.anthropic ? "Ativo" : "Não configurado"}
                   </span>
@@ -5847,7 +5847,7 @@ function AIUsageTab({ tenantId }: { tenantId: string }) {
                     "inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[10px] font-medium",
                     usage?.byok?.openai
                       ? "bg-green-100 text-green-700"
-                      : "bg-zinc-100 text-zinc-600"
+                      : "bg-muted/40 text-muted-foreground"
                   )}>
                     {usage?.byok?.openai ? "Chave própria" : "Chave da plataforma"}
                   </span>
@@ -6469,7 +6469,7 @@ function ProposalTemplateSection({
                 <div className="flex items-center gap-2 flex-wrap">
                   <p className="text-sm font-medium">{item.name}</p>
                   <Badge variant="secondary">{item.productLine}</Badge>
-                  {item.isDefault && <Badge className="bg-emerald-100 text-emerald-700 hover:bg-emerald-100">Padrão</Badge>}
+                  {item.isDefault && <Badge className="bg-emerald-500/15/10 text-emerald-700 dark:text-emerald-300 dark:text-emerald-300 dark:text-emerald-300 hover:bg-emerald-500/15/10">Padrão</Badge>}
                 </div>
                 <p className="text-xs text-muted-foreground truncate mt-1">{item.fileName}</p>
               </div>
@@ -6631,7 +6631,7 @@ function ContractTemplateSection({ tenantId }: { tenantId: string }) {
             <Button
               variant="outline"
               size="sm"
-              className="gap-1.5 text-xs text-destructive hover:bg-red-50"
+              className="gap-1.5 text-xs text-destructive hover:bg-red-500/15/10"
               onClick={() => deleteMutation.mutate()}
               disabled={deleteMutation.isPending}
             >
@@ -7189,11 +7189,11 @@ function EvolutionWhatsAppCard({ tenantId, toast }: { tenantId: string; toast: (
   }
 
   return (
-    <div data-whatsapp-qr-card="true" className="rounded-xl border border-emerald-200 bg-card p-6 space-y-5">
+    <div data-whatsapp-qr-card="true" className="rounded-xl border border-emerald-500/30/30 bg-card p-6 space-y-5">
       <div className="flex items-start justify-between gap-4">
         <div>
           <h2 className="font-semibold text-base flex items-center gap-2">
-            <MessageCircle className="h-4 w-4 text-emerald-600" />
+            <MessageCircle className="h-4 w-4 text-emerald-600 dark:text-emerald-300 dark:text-emerald-300 dark:text-emerald-300" />
             WhatsApp via QR Code
           </h2>
           <p className="text-sm text-muted-foreground mt-1">

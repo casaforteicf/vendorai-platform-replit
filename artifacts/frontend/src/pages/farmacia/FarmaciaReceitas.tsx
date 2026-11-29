@@ -153,17 +153,17 @@ export default function FarmaciaReceitas() {
             const dias = diasParaVencer(r.dataValidade);
             const vencendoLogo = r.status === "ativa" && dias <= 5;
             return (
-              <Card key={r.id} className={vencendoLogo ? "border-amber-300" : ""}>
+              <Card key={r.id} className={vencendoLogo ? "border-amber-500/30" : ""}>
                 <CardContent className="p-4 flex items-center justify-between gap-4 flex-wrap">
                   <div className="flex-1 min-w-[220px]">
                     <div className="flex items-center gap-2 flex-wrap">
                       <p className="font-semibold text-sm">{r.medicamentoNome}</p>
                       {r.tipo === "controlado" && (
-                        <Badge variant="outline" className="text-xs bg-red-50 text-red-700 border-red-200">Controlado</Badge>
+                        <Badge variant="outline" className="text-xs bg-red-500/10 text-red-700 dark:text-red-300 border-red-500/30">Controlado</Badge>
                       )}
                       <Badge variant="outline" className="text-xs">{STATUS_LABEL[r.status]}</Badge>
                       {vencendoLogo && (
-                        <Badge variant="outline" className="text-xs bg-amber-50 text-amber-700 border-amber-200 flex items-center gap-1">
+                        <Badge variant="outline" className="text-xs bg-amber-500/10 text-amber-700 dark:text-amber-300 border-amber-500/30 flex items-center gap-1">
                           <AlertTriangle className="h-3 w-3" /> {dias <= 0 ? "Vencida" : `Vence em ${dias}d`}
                         </Badge>
                       )}

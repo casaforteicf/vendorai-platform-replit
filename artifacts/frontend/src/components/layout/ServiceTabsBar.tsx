@@ -40,15 +40,15 @@ export function ServiceTabsBar({ arqdorVisible, erpVisible, modules, isAdmin, lo
 
   return (
     <nav aria-label="Serviços do Vendor.ai" data-ui20-service-tabs="true"
-      className="sticky top-0 z-30 w-full border-b border-slate-700 bg-[#10243d] px-2 py-2 text-white shadow-sm md:px-4">
+      className="sticky top-0 z-30 w-full border-b border-border bg-[#10243d] px-2 py-2 text-white shadow-sm md:px-4">
       <div className="flex items-center gap-3 sm:hidden">
-        <label htmlFor="ui20-mobile-service" className="shrink-0 text-xs font-semibold text-slate-200">Serviço</label>
+        <label htmlFor="ui20-mobile-service" className="shrink-0 text-xs font-semibold text-muted-foreground">Serviço</label>
         <select id="ui20-mobile-service" aria-label="Escolher serviço" value={current ?? "home"}
           onChange={(event) => {
             const next = visible.find((item) => item.id === event.target.value);
             if (next) setLocation(next.href);
           }}
-          className="min-h-11 w-full min-w-0 rounded-lg border border-slate-500 bg-[#1d3553] px-3 py-2 text-sm text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-300">
+          className="min-h-11 w-full min-w-0 rounded-lg border border-border bg-[#1d3553] px-3 py-2 text-sm text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-300">
           {visible.map((item) => <option key={item.id} value={item.id}>{item.label}</option>)}
         </select>
       </div>
@@ -62,7 +62,7 @@ export function ServiceTabsBar({ arqdorVisible, erpVisible, modules, isAdmin, lo
           return (
             <Link key={item.id} href={item.href}
               aria-current={selected ? "page" : undefined}
-              className={`flex min-w-[76px] shrink-0 flex-col items-center gap-1 rounded-lg px-3 py-2 text-[11px] transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-300 md:min-w-[88px] ${selected ? "bg-blue-600 text-white" : "text-slate-200 hover:bg-white/10"}`}>
+              className={`flex min-w-[76px] shrink-0 flex-col items-center gap-1 rounded-lg px-3 py-2 text-[11px] transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-300 md:min-w-[88px] ${selected ? "bg-blue-500/15 text-white" : "text-muted-foreground hover:bg-card/10"}`}>
               <Icon aria-hidden="true" className="h-4 w-4" />
               <span>{item.label}</span>
             </Link>

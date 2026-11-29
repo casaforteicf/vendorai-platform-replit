@@ -51,11 +51,11 @@ const TIPO_OPTIONS = [
 ];
 
 const STATUS_COLORS: Record<string, string> = {
-  rascunho: "bg-slate-50 text-slate-600 border-slate-200",
-  agendada: "bg-blue-50 text-blue-700 border-blue-200",
-  enviando: "bg-amber-50 text-amber-700 border-amber-200",
-  concluida: "bg-emerald-50 text-emerald-700 border-emerald-200",
-  cancelada: "bg-red-50 text-red-700 border-red-200",
+  rascunho: "bg-muted/40 text-muted-foreground border-border",
+  agendada: "bg-blue-500/10 text-blue-700 dark:text-blue-300 border-blue-500/30",
+  enviando: "bg-amber-500/10 text-amber-700 dark:text-amber-300 border-amber-500/30",
+  concluida: "bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 border-emerald-500/30",
+  cancelada: "bg-red-500/10 text-red-700 dark:text-red-300 border-red-500/30",
 };
 
 const campanhaSchema = z.object({
@@ -202,16 +202,16 @@ export default function SupermercadoCampanhas() {
                     <Badge variant="outline" className="text-[10px] px-1.5 py-0 h-4 capitalize">
                       {TIPO_OPTIONS.find((t) => t.value === c.tipo)?.label ?? c.tipo}
                     </Badge>
-                    {(c as any).publicarNoPraca && <Badge className="text-[10px] px-1.5 py-0 h-4 bg-emerald-600">Praça.ai</Badge>}
+                    {(c as any).publicarNoPraca && <Badge className="text-[10px] px-1.5 py-0 h-4 bg-emerald-500/15">Praça.ai</Badge>}
                   </div>
                   <p className="text-xs text-muted-foreground line-clamp-2">{c.conteudo}</p>
                   <div className="flex items-center gap-3 text-xs text-muted-foreground">
                     <span>{format(parseISO(c.createdAt), "dd/MM/yyyy", { locale: ptBR })}</span>
                     {c.status === "concluida" && (
-                      <span className="text-emerald-600 font-medium">✓ {c.totalEnviados} enviados</span>
+                      <span className="text-emerald-600 dark:text-emerald-300 font-medium">✓ {c.totalEnviados} enviados</span>
                     )}
                     {c.totalFalhas > 0 && (
-                      <span className="text-red-500">{c.totalFalhas} falhas</span>
+                      <span className="text-red-500 dark:text-red-300">{c.totalFalhas} falhas</span>
                     )}
                   </div>
                 </div>

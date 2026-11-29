@@ -80,10 +80,10 @@ function paymentStatusLabel(status: MargemTenant["statusPagamento"]) {
 }
 
 function paymentStatusClass(status: MargemTenant["statusPagamento"]) {
-  if (status === "pago") return "border-emerald-200 bg-emerald-50 text-emerald-700";
-  if (status === "pendente") return "border-amber-200 bg-amber-50 text-amber-700";
-  if (status === "atrasado") return "border-red-200 bg-red-50 text-red-700";
-  if (status === "isento") return "border-slate-200 bg-slate-50 text-slate-700";
+  if (status === "pago") return "border-emerald-500/30/30 bg-emerald-500/15/10 text-emerald-700 dark:text-emerald-300 dark:text-emerald-300 dark:text-emerald-300";
+  if (status === "pendente") return "border-amber-500/30/30 bg-amber-500/15/10 text-amber-700 dark:text-amber-300 dark:text-amber-300 dark:text-amber-300";
+  if (status === "atrasado") return "border-red-500/30/30 bg-red-500/15/10 text-red-700 dark:text-red-300 dark:text-red-300 dark:text-red-300";
+  if (status === "isento") return "border-border bg-muted/40 text-foreground";
   return "";
 }
 
@@ -203,7 +203,7 @@ export default function AdminFinanceiro() {
     <div className="p-4 md:p-6 space-y-6 max-w-7xl mx-auto overflow-x-hidden">
       <div className="flex items-start justify-between gap-3 flex-wrap">
         <div className="flex items-center gap-3 min-w-0">
-          <BarChart3 className="h-7 w-7 text-emerald-500 shrink-0" />
+          <BarChart3 className="h-7 w-7 text-emerald-500 dark:text-emerald-300 dark:text-emerald-300 dark:text-emerald-300 shrink-0" />
           <div className="min-w-0">
             <h1 className="text-xl md:text-2xl font-bold">Saúde Financeira da Plataforma</h1>
             <p className="text-sm text-muted-foreground">Visão comparativa e gestão das mensalidades dos tenants</p>
@@ -241,7 +241,7 @@ export default function AdminFinanceiro() {
               </CardContent>
             </Card>
 
-            <Card className={data.inadimplencia.total > 0 ? "border-orange-200" : ""}>
+            <Card className={data.inadimplencia.total > 0 ? "border-orange-500/30/30" : ""}>
               <CardHeader className="pb-2"><CardTitle className="text-sm flex items-center gap-2"><ShieldCheck className="h-4 w-4"/>Risco e inadimplência <Badge variant="secondary" className="ml-auto">{pct(kpis.defaultShare)}</Badge></CardTitle></CardHeader>
               <CardContent className="space-y-3">
                 {data.inadimplencia.tenants.length ? data.inadimplencia.tenants.map((t) => (

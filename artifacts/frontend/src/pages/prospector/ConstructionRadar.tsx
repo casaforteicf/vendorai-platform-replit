@@ -158,9 +158,9 @@ function opportunityReason(project: ObrasGovProject, score: number) {
 }
 
 function scoreBadge(score: number) {
-  if (score >= 85) return "border-emerald-200 bg-emerald-50 text-emerald-700";
-  if (score >= 70) return "border-amber-200 bg-amber-50 text-amber-800";
-  if (score >= 50) return "border-blue-200 bg-blue-50 text-blue-700";
+  if (score >= 85) return "border-emerald-500/30 bg-emerald-500/10 text-emerald-700 dark:text-emerald-300";
+  if (score >= 70) return "border-amber-500/30 bg-amber-500/10 text-amber-800 dark:text-amber-300";
+  if (score >= 50) return "border-blue-500/30 bg-blue-500/10 text-blue-700 dark:text-blue-300";
   return "border-border bg-muted text-muted-foreground";
 }
 
@@ -569,8 +569,8 @@ export default function ConstructionRadar() {
           </div>
 
           {isSuperAdmin && !tenantOverride?.id && !user?.tenantId && (
-            <div className="mt-3 max-w-md space-y-1.5 rounded-lg border border-amber-200 bg-amber-50 p-3">
-              <Label className="text-amber-900">Tenant alvo</Label>
+            <div className="mt-3 max-w-md space-y-1.5 rounded-lg border border-amber-500/30 bg-amber-500/10 p-3">
+              <Label className="text-amber-900 dark:text-amber-200">Tenant alvo</Label>
               <Input value={superAdminTenantId} onChange={(event) => setSuperAdminTenantId(event.target.value)} placeholder="tenantId" />
             </div>
           )}
@@ -580,10 +580,10 @@ export default function ConstructionRadar() {
       {searched && (
         <>
           <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6">
-            <Card><CardContent className="p-4"><div className="mb-2 flex items-center justify-between"><span className="text-xs text-muted-foreground">Fonte oficial</span><Database className="h-4 w-4 text-blue-600" /></div><p className="text-2xl font-bold">{numberLabel(totalItems) ?? projects.length}</p><p className="text-[11px] text-muted-foreground">obras encontradas</p></CardContent></Card>
-            <Card><CardContent className="p-4"><div className="mb-2 flex items-center justify-between"><span className="text-xs text-muted-foreground">Carregadas</span><Layers3 className="h-4 w-4 text-emerald-600" /></div><p className="text-2xl font-bold">{projects.length}</p><p className="text-[11px] text-muted-foreground">disponíveis nesta busca</p></CardContent></Card>
-            <Card><CardContent className="p-4"><div className="mb-2 flex items-center justify-between"><span className="text-xs text-muted-foreground">Priorizadas</span><Star className="h-4 w-4 text-amber-600" /></div><p className="text-2xl font-bold">{stats.prioritized}</p><p className="text-[11px] text-muted-foreground">score ≥ 70</p></CardContent></Card>
-            <Card><CardContent className="p-4"><div className="mb-2 flex items-center justify-between"><span className="text-xs text-muted-foreground">Com responsável</span><Users className="h-4 w-4 text-blue-600" /></div><p className="text-2xl font-bold">{stats.withResponsible}</p><p className="text-[11px] text-muted-foreground">aptas a enriquecer</p></CardContent></Card>
+            <Card><CardContent className="p-4"><div className="mb-2 flex items-center justify-between"><span className="text-xs text-muted-foreground">Fonte oficial</span><Database className="h-4 w-4 text-blue-600 dark:text-blue-300" /></div><p className="text-2xl font-bold">{numberLabel(totalItems) ?? projects.length}</p><p className="text-[11px] text-muted-foreground">obras encontradas</p></CardContent></Card>
+            <Card><CardContent className="p-4"><div className="mb-2 flex items-center justify-between"><span className="text-xs text-muted-foreground">Carregadas</span><Layers3 className="h-4 w-4 text-emerald-600 dark:text-emerald-300" /></div><p className="text-2xl font-bold">{projects.length}</p><p className="text-[11px] text-muted-foreground">disponíveis nesta busca</p></CardContent></Card>
+            <Card><CardContent className="p-4"><div className="mb-2 flex items-center justify-between"><span className="text-xs text-muted-foreground">Priorizadas</span><Star className="h-4 w-4 text-amber-600 dark:text-amber-300" /></div><p className="text-2xl font-bold">{stats.prioritized}</p><p className="text-[11px] text-muted-foreground">score ≥ 70</p></CardContent></Card>
+            <Card><CardContent className="p-4"><div className="mb-2 flex items-center justify-between"><span className="text-xs text-muted-foreground">Com responsável</span><Users className="h-4 w-4 text-blue-600 dark:text-blue-300" /></div><p className="text-2xl font-bold">{stats.withResponsible}</p><p className="text-[11px] text-muted-foreground">aptas a enriquecer</p></CardContent></Card>
             <Card><CardContent className="p-4"><div className="mb-2 flex items-center justify-between"><span className="text-xs text-muted-foreground">Leads criados</span><UserPlus className="h-4 w-4 text-violet-600" /></div><p className="text-2xl font-bold">{createdIds.size}</p><p className="text-[11px] text-muted-foreground">nesta sessão</p></CardContent></Card>
             <Card><CardContent className="p-4"><div className="mb-2 flex items-center justify-between"><span className="text-xs text-muted-foreground">Negócios criados</span><Briefcase className="h-4 w-4 text-primary" /></div><p className="text-2xl font-bold">{createdIds.size}</p><p className="text-[11px] text-muted-foreground">junto com novos leads</p></CardContent></Card>
           </div>
@@ -717,10 +717,10 @@ export default function ConstructionRadar() {
                                 <span>{project.organizacao_resp || "Responsável não informado"}</span>
                               </div>
                               <div className="mt-2 flex flex-wrap gap-1.5">
-                                {project.organizacao_resp && <Badge className="bg-emerald-100 text-emerald-700 hover:bg-emerald-100">Com responsável</Badge>}
+                                {project.organizacao_resp && <Badge className="bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 hover:bg-emerald-500/10">Com responsável</Badge>}
                                 {project.uf_principal && <Badge variant="secondary">{project.uf_principal}</Badge>}
                                 {project.desc_funcao_social && <Badge variant="outline">{project.desc_funcao_social}</Badge>}
-                                {score >= 85 && <Badge className="bg-amber-100 text-amber-800 hover:bg-amber-100">Potencial alto</Badge>}
+                                {score >= 85 && <Badge className="bg-amber-500/10 text-amber-800 dark:text-amber-300 hover:bg-amber-500/10">Potencial alto</Badge>}
                               </div>
                               <div className="mt-3 rounded-lg border border-primary/10 bg-primary/[0.02] px-3 py-2 text-xs text-muted-foreground">
                                 <span className="font-semibold text-foreground"><Sparkles className="mr-1 inline h-3.5 w-3.5 text-primary" />Por que agora:</span> {opportunityReason(project, score)}
@@ -744,7 +744,7 @@ export default function ConstructionRadar() {
                               disabled={!project.organizacao_resp || done || isProspecting || enrich.isPending || bulkProspecting || activeTab === "descartadas"}
                               onClick={() => void prospectResponsible(project)}
                             >
-                              {isProspecting ? <><Spinner className="mr-1.5 h-3.5 w-3.5" /> Criando...</> : done ? <><CheckCircle2 className="mr-1.5 h-3.5 w-3.5 text-emerald-600" /> No CRM</> : <><UserPlus className="mr-1.5 h-3.5 w-3.5" /> Criar lead</>}
+                              {isProspecting ? <><Spinner className="mr-1.5 h-3.5 w-3.5" /> Criando...</> : done ? <><CheckCircle2 className="mr-1.5 h-3.5 w-3.5 text-emerald-600 dark:text-emerald-300" /> No CRM</> : <><UserPlus className="mr-1.5 h-3.5 w-3.5" /> Criar lead</>}
                             </Button>
                             <Button
                               size="sm"
@@ -792,9 +792,9 @@ export default function ConstructionRadar() {
           </Card>
 
           <div className="space-y-4">
-            <Card className="border-amber-200 bg-amber-50/40">
+            <Card className="border-amber-500/30 bg-amber-500/10/40">
               <CardHeader className="pb-2">
-                <CardTitle className="flex items-center gap-2 text-sm"><Lightbulb className="h-4 w-4 text-amber-600" /> Obras carregadas não são leads automaticamente</CardTitle>
+                <CardTitle className="flex items-center gap-2 text-sm"><Lightbulb className="h-4 w-4 text-amber-600 dark:text-amber-300" /> Obras carregadas não são leads automaticamente</CardTitle>
               </CardHeader>
               <CardContent className="space-y-3 text-xs text-muted-foreground">
                 <p>As obras são oportunidades identificadas na fonte oficial. Analise, priorize e transforme as mais relevantes em leads para iniciar o relacionamento.</p>

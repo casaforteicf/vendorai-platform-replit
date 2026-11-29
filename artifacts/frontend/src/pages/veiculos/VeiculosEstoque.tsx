@@ -36,10 +36,10 @@ const STATUS_LABELS: Record<string, string> = {
   disponivel: "Disponível", reservado: "Reservado", vendido: "Vendido", inativo: "Inativo",
 };
 const STATUS_COLORS: Record<string, string> = {
-  disponivel: "bg-emerald-50 text-emerald-700 border-emerald-200",
-  reservado: "bg-amber-50 text-amber-700 border-amber-200",
-  vendido: "bg-blue-50 text-blue-700 border-blue-200",
-  inativo: "bg-slate-50 text-slate-500 border-slate-200",
+  disponivel: "bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 border-emerald-500/30",
+  reservado: "bg-amber-500/10 text-amber-700 dark:text-amber-300 border-amber-500/30",
+  vendido: "bg-blue-500/10 text-blue-700 dark:text-blue-300 border-blue-500/30",
+  inativo: "bg-muted/40 text-muted-foreground border-border",
 };
 
 function fmt(v: number | string | null) {
@@ -268,7 +268,7 @@ export default function VeiculosEstoque() {
             </Button>
           </div>
           {lookupResult?.success === false && (
-            <div className="rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm text-amber-800">Veículo não encontrado.</div>
+            <div className="rounded-lg border border-amber-500/30 bg-amber-500/10 p-3 text-sm text-amber-800 dark:text-amber-300">Veículo não encontrado.</div>
           )}
           {lookupResult?.vehicle && (() => {
             const v = lookupResult.vehicle;
@@ -280,8 +280,8 @@ export default function VeiculosEstoque() {
               <div className="grid grid-cols-2 md:grid-cols-4 gap-3 text-sm">
                 {[['Marca', v.brand], ['Modelo', v.model], ['Versão', v.version], ['Motor', v.engine], ['Câmbio', v.transmission], ['Combustível', v.fuel], ['Cor', v.color], ['FIPE', v.fipeCode]].map(([label, value]) => <div key={label}><p className="text-xs text-muted-foreground">{label}</p><p className="font-medium">{value ?? "Não informado"}</p></div>)}
               </div>
-              {v.possibleVersions?.length > 1 && <div className="rounded-lg bg-amber-50 border border-amber-200 p-3"><p className="text-sm flex gap-2"><AlertTriangle className="h-4 w-4" /> Existem várias versões possíveis. Selecione uma:</p><div className="flex flex-wrap gap-2 mt-2">{v.possibleVersions.map((version: string) => <Button key={version} size="sm" variant={v.version === version ? "default" : "outline"} onClick={() => setLookupResult((r: any) => ({ ...r, vehicle: { ...r.vehicle, version, fullName: [r.vehicle.brand, r.vehicle.model, version].filter(Boolean).join(' ') } }))}>{version}</Button>)}</div></div>}
-              <div className="flex flex-wrap gap-2">{v.confidenceReasons?.map((reason: string) => <span key={reason} className="inline-flex items-center gap-1 text-xs text-emerald-700"><CheckCircle2 className="h-3 w-3" /> {reason.replaceAll('_', ' ')}</span>)}</div>
+              {v.possibleVersions?.length > 1 && <div className="rounded-lg bg-amber-500/10 border border-amber-500/30 p-3"><p className="text-sm flex gap-2"><AlertTriangle className="h-4 w-4" /> Existem várias versões possíveis. Selecione uma:</p><div className="flex flex-wrap gap-2 mt-2">{v.possibleVersions.map((version: string) => <Button key={version} size="sm" variant={v.version === version ? "default" : "outline"} onClick={() => setLookupResult((r: any) => ({ ...r, vehicle: { ...r.vehicle, version, fullName: [r.vehicle.brand, r.vehicle.model, version].filter(Boolean).join(' ') } }))}>{version}</Button>)}</div></div>}
+              <div className="flex flex-wrap gap-2">{v.confidenceReasons?.map((reason: string) => <span key={reason} className="inline-flex items-center gap-1 text-xs text-emerald-700 dark:text-emerald-300"><CheckCircle2 className="h-3 w-3" /> {reason.replaceAll('_', ' ')}</span>)}</div>
               <Button onClick={() => {
                 setEditing(null);
                 setForm({ ...EMPTY_FORM, placa: v.plate ?? "", chassi: v.chassis ?? "", renavam: v.renavam ?? "", marca: v.brand ?? "", modelo: v.model ?? "", versao: v.version ?? "", anoFabricacao: v.manufactureYear ? String(v.manufactureYear) : "", anoModelo: v.modelYear ? String(v.modelYear) : "", cor: v.color ?? "", combustivel: String(v.fuel ?? "flex").toLowerCase(), cambio: String(v.transmission ?? "manual").toLowerCase().startsWith('auto') ? 'automatico' : String(v.transmission ?? "manual").toLowerCase(), motor: v.engine ?? "", potenciaHp: v.powerHp ? String(v.powerHp) : "", codigoFipe: v.fipeCode ?? "" });
@@ -314,11 +314,11 @@ export default function VeiculosEstoque() {
                     {STATUS_LABELS[v.status] ?? v.status}
                   </Badge>
                   {v.vistoriaRealizada ? (
-                    <Badge variant="outline" className="text-xs bg-emerald-50 text-emerald-700 border-emerald-200">
+                    <Badge variant="outline" className="text-xs bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 border-emerald-500/30">
                       <ShieldCheck className="h-3 w-3 mr-1" /> vistoriado
                     </Badge>
                   ) : (
-                    <Badge variant="outline" className="text-xs bg-red-50 text-red-700 border-red-200">
+                    <Badge variant="outline" className="text-xs bg-red-500/10 text-red-700 dark:text-red-300 border-red-500/30">
                       <ShieldAlert className="h-3 w-3 mr-1" /> sem vistoria
                     </Badge>
                   )}
@@ -336,7 +336,7 @@ export default function VeiculosEstoque() {
                   {v.valorPromocional ? (
                     <>
                       <span className="line-through text-muted-foreground mr-1 font-normal">{fmt(v.valor)}</span>
-                      <span className="text-emerald-700">{fmt(v.valorPromocional)}</span>
+                      <span className="text-emerald-700 dark:text-emerald-300">{fmt(v.valorPromocional)}</span>
                     </>
                   ) : fmt(v.valor)}
                 </p>

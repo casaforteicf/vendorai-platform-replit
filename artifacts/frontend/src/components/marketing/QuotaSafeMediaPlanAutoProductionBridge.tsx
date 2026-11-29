@@ -237,9 +237,9 @@ export function MediaPlanAutoProductionBridge() {
     <>
       {allowOriginalBridge && <UnsafeMediaPlanAutoProductionBridge />}
       {showPurchase && createPortal(
-        <div className="fixed bottom-4 right-4 z-[130] w-[min(420px,calc(100vw-2rem))] rounded-2xl border border-amber-500/30 bg-background p-4 shadow-2xl">
+        <div className="fixed bottom-4 right-4 z-[130] w-[min(420px,calc(100vw-2rem))] rounded-2xl border border-amber-500/30/30 bg-background p-4 shadow-2xl">
           <div className="flex items-start gap-3">
-            <div className="mt-0.5 rounded-full bg-amber-500/15 p-2 text-amber-700 dark:text-amber-300">
+            <div className="mt-0.5 rounded-full bg-amber-500/15/15 p-2 text-amber-700 dark:text-amber-300 dark:text-amber-300 dark:text-amber-300">
               <Sparkles className="h-4 w-4" />
             </div>
             <div className="min-w-0 flex-1">

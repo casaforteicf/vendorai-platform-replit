@@ -45,7 +45,7 @@ export default function SmartStoryboardNavigator() {
           <div className="flex flex-wrap gap-1.5">
             {manifest.scenes.map((scene, index) => (
               <button key={scene.projectId} type="button" onClick={() => go(index)} className={cn("min-w-[88px] rounded-lg border px-2.5 py-1.5 text-left transition", index === activeIndex ? "border-fuchsia-500/40 bg-fuchsia-500/10" : "border-border bg-background/55 hover:border-fuchsia-500/25")}>
-                <span className="flex items-center gap-1 text-[9px] font-semibold uppercase tracking-wide text-muted-foreground">{index === activeIndex && <CheckCircle2 className="h-3 w-3 text-emerald-500" />}Cena {index + 1}</span>
+                <span className="flex items-center gap-1 text-[9px] font-semibold uppercase tracking-wide text-muted-foreground">{index === activeIndex && <CheckCircle2 className="h-3 w-3 text-emerald-500 dark:text-emerald-300" />}Cena {index + 1}</span>
                 <span className="block max-w-[130px] truncate text-[10px] font-semibold text-foreground">{scene.headline}</span>
                 <span className="block text-[9px] text-fuchsia-700 dark:text-fuchsia-300">Match {scene.mediaScore}/100</span>
               </button>

@@ -166,7 +166,7 @@ export default function AudioRightsPanel({
           </div>
           <p className="mt-1 text-xs text-muted-foreground">Registre a origem e em quais usos esta trilha está autorizada.</p>
         </div>
-        <span className={`rounded-full px-2 py-1 text-[10px] font-semibold ${rights.status === "cleared" ? "bg-emerald-100 text-emerald-700" : rights.status === "restricted" ? "bg-red-100 text-red-700" : "bg-amber-100 text-amber-700"}`}>
+        <span className={`rounded-full px-2 py-1 text-[10px] font-semibold ${rights.status === "cleared" ? "bg-emerald-500/10 text-emerald-700 dark:text-emerald-300" : rights.status === "restricted" ? "bg-red-500/10 text-red-700 dark:text-red-300" : "bg-amber-500/10 text-amber-700 dark:text-amber-300"}`}>
           {STATUS_LABELS[rights.status]}
         </span>
       </div>
@@ -222,17 +222,17 @@ export default function AudioRightsPanel({
       )}
 
       <div className="mt-4 grid grid-cols-2 gap-2 text-xs">
-        <div className={`rounded-lg border p-2.5 ${usage.organicAllowed ? "border-emerald-500/30 bg-emerald-500/5" : "border-amber-500/30 bg-amber-500/5"}`}>
-          <div className="flex items-center gap-1.5 font-medium">{usage.organicAllowed ? <CheckCircle2 className="h-3.5 w-3.5 text-emerald-600" /> : <CircleAlert className="h-3.5 w-3.5 text-amber-600" />} Orgânico</div>
+        <div className={`rounded-lg border p-2.5 ${usage.organicAllowed ? "border-emerald-500/30/30 bg-emerald-500/15/5" : "border-amber-500/30/30 bg-amber-500/15/5"}`}>
+          <div className="flex items-center gap-1.5 font-medium">{usage.organicAllowed ? <CheckCircle2 className="h-3.5 w-3.5 text-emerald-600 dark:text-emerald-300" /> : <CircleAlert className="h-3.5 w-3.5 text-amber-600 dark:text-amber-300" />} Orgânico</div>
           <p className="mt-1 text-muted-foreground">{usage.organicAllowed ? "Permitido" : "Não liberado"}</p>
         </div>
-        <div className={`rounded-lg border p-2.5 ${usage.paidAdsAllowed ? "border-emerald-500/30 bg-emerald-500/5" : "border-amber-500/30 bg-amber-500/5"}`}>
-          <div className="flex items-center gap-1.5 font-medium">{usage.paidAdsAllowed ? <CheckCircle2 className="h-3.5 w-3.5 text-emerald-600" /> : <CircleAlert className="h-3.5 w-3.5 text-amber-600" />} Mídia paga</div>
+        <div className={`rounded-lg border p-2.5 ${usage.paidAdsAllowed ? "border-emerald-500/30/30 bg-emerald-500/15/5" : "border-amber-500/30/30 bg-amber-500/15/5"}`}>
+          <div className="flex items-center gap-1.5 font-medium">{usage.paidAdsAllowed ? <CheckCircle2 className="h-3.5 w-3.5 text-emerald-600 dark:text-emerald-300" /> : <CircleAlert className="h-3.5 w-3.5 text-amber-600 dark:text-amber-300" />} Mídia paga</div>
           <p className="mt-1 text-muted-foreground">{usage.paidAdsAllowed ? "Permitido" : "Não liberado"}</p>
         </div>
       </div>
 
-      {usage.expired && <p className="mt-2 text-xs font-medium text-red-600">A licença cadastrada está vencida.</p>}
+      {usage.expired && <p className="mt-2 text-xs font-medium text-red-600 dark:text-red-300">A licença cadastrada está vencida.</p>}
 
       <button disabled={saving} onClick={() => void save()} className="mt-4 flex h-9 w-full items-center justify-center gap-2 rounded-lg bg-primary px-3 text-xs font-semibold text-primary-foreground disabled:opacity-50">
         {saving ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <ShieldCheck className="h-3.5 w-3.5" />}

@@ -37,11 +37,11 @@ function fmtMonth(iso: string) {
 
 function statusBadge(status: string) {
   const map: Record<string, string> = {
-    active: "bg-emerald-100 text-emerald-700",
-    suspended: "bg-yellow-100 text-yellow-700",
-    cancelled: "bg-red-100 text-red-700",
-    paid: "bg-emerald-100 text-emerald-700",
-    pending: "bg-blue-100 text-blue-700",
+    active: "bg-emerald-500/10 text-emerald-700 dark:text-emerald-300",
+    suspended: "bg-amber-500/10 text-amber-700 dark:text-amber-300",
+    cancelled: "bg-red-500/10 text-red-700 dark:text-red-300",
+    paid: "bg-emerald-500/10 text-emerald-700 dark:text-emerald-300",
+    pending: "bg-blue-500/10 text-blue-700 dark:text-blue-300",
   };
   const labels: Record<string, string> = {
     active: "Ativo",
@@ -123,7 +123,7 @@ export default function PartnerDashboard() {
                 <DollarSign className="h-4 w-4 text-muted-foreground" />
               </CardHeader>
               <CardContent>
-                <p className="text-3xl font-bold text-emerald-600">
+                <p className="text-3xl font-bold text-emerald-600 dark:text-emerald-300">
                   {fmt(data!.summary.commissionThisMonth)}
                 </p>
               </CardContent>
@@ -192,7 +192,7 @@ export default function PartnerDashboard() {
                         <td className="px-4 py-3 text-muted-foreground">
                           {t.setupCompletedAt ? fmtDate(t.setupCompletedAt) : fmtDate(t.createdAt)}
                         </td>
-                        <td className="px-4 py-3 text-emerald-600 font-medium">{fmt(t.monthlyCommission)}</td>
+                        <td className="px-4 py-3 text-emerald-600 dark:text-emerald-300 font-medium">{fmt(t.monthlyCommission)}</td>
                       </tr>
                     ))}
                   </tbody>
@@ -231,7 +231,7 @@ export default function PartnerDashboard() {
                     {data.commissions.map((c: PartnerCommissionRecord) => (
                       <tr key={c.id} className="border-b last:border-0 hover:bg-muted/20">
                         <td className="px-4 py-3 font-medium">{fmtMonth(c.dataReferencia)}</td>
-                        <td className="px-4 py-3 text-emerald-600 font-medium">{fmt(parseFloat(c.valor))}</td>
+                        <td className="px-4 py-3 text-emerald-600 dark:text-emerald-300 font-medium">{fmt(parseFloat(c.valor))}</td>
                         <td className="px-4 py-3">{statusBadge(c.status)}</td>
                         <td className="px-4 py-3 text-muted-foreground">
                           {c.dataPagamento ? fmtDate(c.dataPagamento) : "—"}

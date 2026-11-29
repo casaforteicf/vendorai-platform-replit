@@ -31,8 +31,8 @@ interface Entry {
 
 const TIPO_OPTS = [
   { value: "novidade", label: "Novidade", icon: Sparkles, className: "bg-violet-50 text-violet-700 border-violet-200" },
-  { value: "melhoria", label: "Melhoria", icon: Wrench, className: "bg-blue-50 text-blue-700 border-blue-200" },
-  { value: "correcao", label: "Correção", icon: Bug, className: "bg-emerald-50 text-emerald-700 border-emerald-200" },
+  { value: "melhoria", label: "Melhoria", icon: Wrench, className: "bg-blue-500/10 text-blue-700 dark:text-blue-300 border-blue-500/30" },
+  { value: "correcao", label: "Correção", icon: Bug, className: "bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 border-emerald-500/30" },
 ];
 
 interface FormState { id: string | null; titulo: string; descricao: string; tipo: string }
@@ -122,11 +122,11 @@ export default function AdminChangelog() {
                           <Badge variant="outline" className="text-xs bg-cyan-50 text-cyan-700 border-cyan-200">Automático</Badge>
                         )}
                         {e.publicadoEm ? (
-                          <Badge variant="outline" className="text-xs bg-slate-50 text-slate-600">
+                          <Badge variant="outline" className="text-xs bg-muted/40 text-muted-foreground">
                             Publicado {format(new Date(e.publicadoEm), "dd/MM/yyyy", { locale: ptBR })}
                           </Badge>
                         ) : (
-                          <Badge variant="outline" className="text-xs bg-amber-50 text-amber-700 border-amber-200">Rascunho</Badge>
+                          <Badge variant="outline" className="text-xs bg-amber-500/10 text-amber-700 dark:text-amber-300 border-amber-500/30">Rascunho</Badge>
                         )}
                       </div>
                       <p className="font-semibold text-sm">{e.titulo}</p>

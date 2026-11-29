@@ -75,10 +75,10 @@ export default function Documentos({ api }: { api: MaintenanceApi }) {
   }
 
   function tone(document: MaintenanceDocument): string {
-    if (document.dias_para_vencer === null) return "bg-slate-100 text-slate-600";
-    if (document.dias_para_vencer < 0) return "bg-red-100 text-red-800";
-    if (document.dias_para_vencer <= 30) return "bg-amber-100 text-amber-900";
-    return "bg-emerald-100 text-emerald-800";
+    if (document.dias_para_vencer === null) return "bg-muted/40 text-muted-foreground";
+    if (document.dias_para_vencer < 0) return "bg-red-500/10 text-red-800 dark:text-red-300";
+    if (document.dias_para_vencer <= 30) return "bg-amber-500/10 text-amber-900 dark:text-amber-200";
+    return "bg-emerald-500/10 text-emerald-800 dark:text-emerald-300";
   }
 
   function label(document: MaintenanceDocument): string {
@@ -134,7 +134,7 @@ export default function Documentos({ api }: { api: MaintenanceApi }) {
                 <div className="mt-3 flex flex-wrap gap-2">
                   <button type="button" onClick={() => void renew(document)} disabled={busy} className="rounded-md border px-3 py-1.5 text-xs hover:bg-muted">Renovar validade</button>
                   {document.file_url && <a href={document.file_url} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 rounded-md border px-3 py-1.5 text-xs hover:bg-muted"><ExternalLink className="h-3.5 w-3.5" />Abrir arquivo</a>}
-                  <button type="button" onClick={() => void remove(document)} disabled={busy} className="inline-flex items-center gap-1 rounded-md border border-red-200 px-3 py-1.5 text-xs text-red-700 hover:bg-red-50"><Trash2 className="h-3.5 w-3.5" />Excluir</button>
+                  <button type="button" onClick={() => void remove(document)} disabled={busy} className="inline-flex items-center gap-1 rounded-md border border-red-500/30 px-3 py-1.5 text-xs text-red-700 dark:text-red-300 hover:bg-red-500/10"><Trash2 className="h-3.5 w-3.5" />Excluir</button>
                 </div>
               </article>
             ))}

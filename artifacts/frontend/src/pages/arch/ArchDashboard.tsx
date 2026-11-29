@@ -36,17 +36,17 @@ const STATUS_LABEL: Record<string, string> = {
 };
 
 const STATUS_CLASS: Record<string, string> = {
-  briefing:    "bg-gray-100 text-gray-700 border-gray-200",
-  orcamento:   "bg-blue-50 text-blue-700 border-blue-200",
+  briefing:    "bg-muted/40 text-foreground border-border",
+  orcamento:   "bg-blue-500/10 text-blue-700 dark:text-blue-300 border-blue-500/30",
   aprovado:    "bg-green-50 text-green-700 border-green-200",
-  em_execucao: "bg-amber-50 text-amber-700 border-amber-200",
-  entregue:    "bg-emerald-50 text-emerald-800 border-emerald-200",
-  cancelado:   "bg-red-50 text-red-700 border-red-200",
+  em_execucao: "bg-amber-500/10 text-amber-700 dark:text-amber-300 border-amber-500/30",
+  entregue:    "bg-emerald-500/10 text-emerald-800 dark:text-emerald-300 border-emerald-500/30",
+  cancelado:   "bg-red-500/10 text-red-700 dark:text-red-300 border-red-500/30",
 };
 
 function StatusBadge({ status }: { status: string }) {
   return (
-    <span className={`inline-flex items-center rounded-full border px-2 py-0.5 text-xs font-medium ${STATUS_CLASS[status] ?? "bg-gray-100 text-gray-700"}`}>
+    <span className={`inline-flex items-center rounded-full border px-2 py-0.5 text-xs font-medium ${STATUS_CLASS[status] ?? "bg-muted/40 text-foreground"}`}>
       {STATUS_LABEL[status] ?? status}
     </span>
   );
@@ -117,10 +117,10 @@ export default function ArchDashboard() {
             <Card>
               <CardHeader className="pb-2 flex flex-row items-center justify-between">
                 <CardTitle className="text-sm font-medium text-muted-foreground">Em Execução</CardTitle>
-                <TrendingUp className="h-4 w-4 text-amber-500" />
+                <TrendingUp className="h-4 w-4 text-amber-500 dark:text-amber-300" />
               </CardHeader>
               <CardContent>
-                <p className="text-3xl font-bold text-amber-600">{emExecucao}</p>
+                <p className="text-3xl font-bold text-amber-600 dark:text-amber-300">{emExecucao}</p>
               </CardContent>
             </Card>
 

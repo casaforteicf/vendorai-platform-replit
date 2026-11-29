@@ -103,13 +103,13 @@ const ROLE_LABELS_ES: Record<string, string> = {
 };
 
 const FUNCAO_BADGES: Record<string, string> = {
-  vendedor: "bg-blue-100 text-blue-800 border-blue-200",
+  vendedor: "bg-blue-500/15/10 text-blue-800 dark:text-blue-300 dark:text-blue-300 dark:text-blue-300 border-blue-500/30/30",
   representante_comercial: "bg-cyan-100 text-cyan-800 border-cyan-200",
-  financeiro: "bg-emerald-100 text-emerald-800 border-emerald-200",
-  suporte: "bg-amber-100 text-amber-800 border-amber-200",
+  financeiro: "bg-emerald-500/15/10 text-emerald-800 dark:text-emerald-300 dark:text-emerald-300 dark:text-emerald-300 border-emerald-500/30/30",
+  suporte: "bg-amber-500/15/10 text-amber-800 dark:text-amber-300 dark:text-amber-300 dark:text-amber-300 border-amber-500/30/30",
   entrega: "bg-purple-100 text-purple-800 border-purple-200",
-  administrador: "bg-red-100 text-red-800 border-red-200",
-  outro: "bg-gray-100 text-gray-800 border-gray-200",
+  administrador: "bg-red-500/15/10 text-red-800 dark:text-red-300 dark:text-red-300 dark:text-red-300 border-red-500/30/30",
+  outro: "bg-muted/40 text-foreground border-border",
 };
 
 const STANDARD_FUNCTIONS: UserFunction[] = [
@@ -622,7 +622,7 @@ export default function Usuarios() {
   }
 
   function getFunctionBadge(targetUser: any) {
-    if (targetUser.customFunctionId) return "bg-slate-100 text-slate-800 border-slate-200";
+    if (targetUser.customFunctionId) return "bg-muted/40 text-foreground border-border";
     return FUNCAO_BADGES[targetUser.userFunction ?? "outro"] ?? FUNCAO_BADGES.outro;
   }
 
@@ -1402,7 +1402,7 @@ export default function Usuarios() {
                           <CheckCircle2 className="h-3 w-3 mr-1" /> {copy.active}
                         </Badge>
                       ) : (
-                        <Badge variant="outline" className="bg-gray-100 text-gray-800 border-gray-200">
+                        <Badge variant="outline" className="bg-muted/40 text-foreground border-border">
                           <XCircle className="h-3 w-3 mr-1" /> {copy.inactive}
                         </Badge>
                       )}
@@ -1472,7 +1472,7 @@ export default function Usuarios() {
                               <CheckCircle2 className="h-3 w-3 mr-1" /> {copy.active}
                             </Badge>
                           ) : (
-                            <Badge variant="outline" className="bg-gray-100 text-gray-800 border-gray-200">
+                            <Badge variant="outline" className="bg-muted/40 text-foreground border-border">
                               <XCircle className="h-3 w-3 mr-1" /> {copy.inactive}
                             </Badge>
                           )}

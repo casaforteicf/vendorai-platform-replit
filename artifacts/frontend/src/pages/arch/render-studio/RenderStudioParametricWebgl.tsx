@@ -298,10 +298,10 @@ export default function RenderStudioParametricWebgl({ walls, active, onSelect }:
     return () => { disposed = true; cleanup(); };
   }, [walls, active, onSelect]);
   return <div className="space-y-1">
-    <div ref={holder} className="h-[320px] w-full overflow-hidden rounded bg-slate-50" aria-label="Malhas paramétricas WebGL em prévia" />
-    {quantities && !error ? <p className="text-xs text-slate-700">Quantitativo preliminar da união: {quantities.volume.toFixed(3)} m³ de volume líquido · {quantities.surface.toFixed(2)} m² de superfície exposta.</p> : null}
-    {error ? <p role="alert" className="text-xs text-red-700">{error}</p> :
-      walls.length === 0 ? <p className="text-xs text-slate-600">Adicione uma parede para visualizar o modelo 3D.</p> :
-      <p className="text-xs text-slate-600">WebGL: paredes ortogonais combinadas em volume único; diagonais usam malhas individuais. Geometria ainda sujeita a revisão.</p>}
+    <div ref={holder} className="h-[320px] w-full overflow-hidden rounded bg-muted/40" aria-label="Malhas paramétricas WebGL em prévia" />
+    {quantities && !error ? <p className="text-xs text-foreground">Quantitativo preliminar da união: {quantities.volume.toFixed(3)} m³ de volume líquido · {quantities.surface.toFixed(2)} m² de superfície exposta.</p> : null}
+    {error ? <p role="alert" className="text-xs text-red-700 dark:text-red-300">{error}</p> :
+      walls.length === 0 ? <p className="text-xs text-muted-foreground">Adicione uma parede para visualizar o modelo 3D.</p> :
+      <p className="text-xs text-muted-foreground">WebGL: paredes ortogonais combinadas em volume único; diagonais usam malhas individuais. Geometria ainda sujeita a revisão.</p>}
   </div>;
 }

@@ -73,9 +73,9 @@ const BASE_SCORE = {
 
 function riskLabel(score: number) {
   if (score >= 7) return { label: "Muito alto", className: "border-destructive/40 bg-destructive/10 text-destructive" };
-  if (score >= 5) return { label: "Alto", className: "border-red-500/30 bg-red-500/10 text-red-700 dark:text-red-300" };
-  if (score >= 3) return { label: "Moderado", className: "border-amber-500/30 bg-amber-500/10 text-amber-700 dark:text-amber-300" };
-  return { label: "Baixo", className: "border-emerald-500/30 bg-emerald-500/10 text-emerald-700 dark:text-emerald-300" };
+  if (score >= 5) return { label: "Alto", className: "border-red-500/30/30/30 bg-red-500/15/15/10 text-red-700 dark:text-red-300 dark:text-red-300 dark:text-red-300 dark:text-red-300 dark:text-red-300 dark:text-red-300 dark:text-red-300" };
+  if (score >= 3) return { label: "Moderado", className: "border-amber-500/30/30/30 bg-amber-500/15/15/10 text-amber-700 dark:text-amber-300 dark:text-amber-300 dark:text-amber-300 dark:text-amber-300 dark:text-amber-300 dark:text-amber-300 dark:text-amber-300" };
+  return { label: "Baixo", className: "border-emerald-500/30/30/30 bg-emerald-500/15/15/10 text-emerald-700 dark:text-emerald-300 dark:text-emerald-300 dark:text-emerald-300 dark:text-emerald-300 dark:text-emerald-300 dark:text-emerald-300 dark:text-emerald-300" };
 }
 
 export function ConfigurationImpactSimulator() {
@@ -165,7 +165,7 @@ export function ConfigurationImpactSimulator() {
       {expanded && (
         <div className="mt-4 space-y-4 border-t pt-4">
           {detectedAction && (
-            <div className="rounded-lg border border-amber-500/30 bg-amber-500/10 p-3 text-xs text-amber-900 dark:text-amber-100">
+            <div className="rounded-lg border border-amber-500/30/30/30 bg-amber-500/15/15/10 p-3 text-xs text-amber-900 dark:text-amber-200 dark:text-amber-200 dark:text-amber-300 dark:text-amber-100 dark:text-amber-300 dark:text-amber-300 dark:text-amber-300">
               <strong>Revisão automática antes de executar:</strong> {detectedAction}. {checklistRequired ? "Marque todas as validações obrigatórias para liberar a próxima tentativa." : "Confira o impacto abaixo e repita a ação original para continuar."}
             </div>
           )}
@@ -275,7 +275,7 @@ export function ConfigurationImpactSimulator() {
 
             <article className={`rounded-lg border p-3 ${needsStrongConfirmation ? "border-destructive/30 bg-destructive/5" : "bg-muted/20"}`}>
               <div className="flex items-center gap-2 text-sm font-semibold">
-                {needsStrongConfirmation ? <ShieldAlert className="h-4 w-4 text-destructive" /> : <AlertTriangle className="h-4 w-4 text-amber-600" />}
+                {needsStrongConfirmation ? <ShieldAlert className="h-4 w-4 text-destructive" /> : <AlertTriangle className="h-4 w-4 text-amber-600 dark:text-amber-300 dark:text-amber-300 dark:text-amber-300" />}
                 Recomendação
               </div>
               <p className="mt-2 text-xs leading-5 text-muted-foreground">

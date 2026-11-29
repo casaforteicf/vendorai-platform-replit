@@ -359,12 +359,12 @@ export function MediaAiBaseBridge() {
       <button
         type="button"
         onClick={() => setOpen(true)}
-        className="fixed bottom-5 left-4 z-[75] inline-flex h-11 items-center gap-2 rounded-full border border-emerald-200 bg-background/95 px-4 text-xs font-semibold text-emerald-700 shadow-lg backdrop-blur md:left-[250px]"
+        className="fixed bottom-5 left-4 z-[75] inline-flex h-11 items-center gap-2 rounded-full border border-emerald-500/30 bg-background/95 px-4 text-xs font-semibold text-emerald-700 dark:text-emerald-300 shadow-lg backdrop-blur md:left-[250px]"
         title="Gerenciar quais mídias a IA pode usar automaticamente"
       >
         <ShieldCheck className="h-4 w-4" />
         Base IA
-        <span className="rounded-full bg-emerald-100 px-2 py-0.5 text-[10px] font-bold text-emerald-700">{counts.approved}</span>
+        <span className="rounded-full bg-emerald-500/10 px-2 py-0.5 text-[10px] font-bold text-emerald-700 dark:text-emerald-300">{counts.approved}</span>
       </button>
 
       {open && (
@@ -373,7 +373,7 @@ export function MediaAiBaseBridge() {
             <div className="flex items-start justify-between gap-4 border-b p-4 md:p-5">
               <div className="min-w-0">
                 <div className="flex items-center gap-2">
-                  <ShieldCheck className="h-5 w-5 text-emerald-600" />
+                  <ShieldCheck className="h-5 w-5 text-emerald-600 dark:text-emerald-300" />
                   <h2 className="text-lg font-semibold">Base IA da Empresa</h2>
                 </div>
                 <p className="mt-1 max-w-3xl text-xs text-muted-foreground">
@@ -385,10 +385,10 @@ export function MediaAiBaseBridge() {
 
             <div className="border-b bg-muted/20 p-4">
               <div className="grid gap-2 sm:grid-cols-3">
-                <button type="button" onClick={() => setFilter("approved")} className={`rounded-xl border p-3 text-left ${filter === "approved" ? "border-emerald-300 bg-emerald-50" : "bg-background"}`}>
-                  <p className="text-[10px] uppercase tracking-wide text-muted-foreground">Base IA</p><p className="mt-1 text-xl font-semibold text-emerald-700">{counts.approved}</p>
+                <button type="button" onClick={() => setFilter("approved")} className={`rounded-xl border p-3 text-left ${filter === "approved" ? "border-emerald-500/30 bg-emerald-500/10" : "bg-background"}`}>
+                  <p className="text-[10px] uppercase tracking-wide text-muted-foreground">Base IA</p><p className="mt-1 text-xl font-semibold text-emerald-700 dark:text-emerald-300">{counts.approved}</p>
                 </button>
-                <button type="button" onClick={() => setFilter("manual")} className={`rounded-xl border p-3 text-left ${filter === "manual" ? "border-amber-300 bg-amber-50" : "bg-background"}`}>
+                <button type="button" onClick={() => setFilter("manual")} className={`rounded-xl border p-3 text-left ${filter === "manual" ? "border-amber-500/30 bg-amber-500/10" : "bg-background"}`}>
                   <p className="text-[10px] uppercase tracking-wide text-muted-foreground">Não classificados</p><p className="mt-1 text-xl font-semibold">{counts.manual}</p>
                 </button>
                 <button type="button" onClick={() => setFilter("blocked")} className={`rounded-xl border p-3 text-left ${filter === "blocked" ? "border-rose-300 bg-rose-50" : "bg-background"}`}>
@@ -409,7 +409,7 @@ export function MediaAiBaseBridge() {
                 <select value={selectedRole} onChange={(event) => setSelectedRole(event.target.value as AiRole)} className="h-9 rounded-lg border bg-background px-2 text-xs">
                   {(Object.keys(AI_ROLE_LABELS) as AiRole[]).map((value) => <option key={value} value={value}>{AI_ROLE_LABELS[value]}</option>)}
                 </select>
-                <button disabled={saving} type="button" onClick={() => void patchSelection("approved")} className="inline-flex h-9 items-center gap-1.5 rounded-lg bg-emerald-600 px-3 text-xs font-semibold text-white disabled:opacity-50"><CheckCircle2 className="h-3.5 w-3.5" />Adicionar à Base IA</button>
+                <button disabled={saving} type="button" onClick={() => void patchSelection("approved")} className="inline-flex h-9 items-center gap-1.5 rounded-lg bg-emerald-500/15 px-3 text-xs font-semibold text-white disabled:opacity-50"><CheckCircle2 className="h-3.5 w-3.5" />Adicionar à Base IA</button>
                 <button disabled={saving} type="button" onClick={() => void patchSelection("blocked")} className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-rose-200 bg-background px-3 text-xs font-semibold text-rose-700 disabled:opacity-50"><Ban className="h-3.5 w-3.5" />Não usar na IA</button>
                 <button disabled={saving} type="button" onClick={() => void patchSelection("manual")} className="h-9 rounded-lg border bg-background px-3 text-xs font-medium disabled:opacity-50">Retirar da Base IA</button>
                 {saving && <Loader2 className="h-4 w-4 animate-spin text-muted-foreground" />}
@@ -440,13 +440,13 @@ export function MediaAiBaseBridge() {
                             : asset.type === "video" ? <video src={assetAccessUrl(asset)} className="h-full w-full object-cover" muted preload="metadata" />
                             : <div className="flex h-full items-center justify-center"><Icon className="h-9 w-9 text-muted-foreground" /></div>}
                           <span className="absolute right-2 top-2 rounded-md bg-background/90 p-1.5 shadow-sm">{isSelected ? <CheckSquare className="h-4 w-4 text-primary" /> : <Square className="h-4 w-4 text-muted-foreground" />}</span>
-                          {usage === "approved" && <span className="absolute bottom-2 left-2 rounded-full bg-emerald-600 px-2 py-1 text-[9px] font-bold text-white">BASE IA</span>}
+                          {usage === "approved" && <span className="absolute bottom-2 left-2 rounded-full bg-emerald-500/15 px-2 py-1 text-[9px] font-bold text-white">BASE IA</span>}
                           {usage === "blocked" && <span className="absolute bottom-2 left-2 rounded-full bg-rose-600 px-2 py-1 text-[9px] font-bold text-white">BLOQUEADA</span>}
                         </div>
                         <div className="p-2.5">
                           <p className="truncate text-xs font-semibold">{asset.originalFilename || "Mídia sem nome"}</p>
                           <p className="mt-1 truncate text-[10px] text-muted-foreground">{folderLabel(asset) || "Sem pasta"}</p>
-                          {usage === "approved" && <p className="mt-1 text-[10px] font-medium text-emerald-700">{AI_ROLE_LABELS[aiRole(asset)]}</p>}
+                          {usage === "approved" && <p className="mt-1 text-[10px] font-medium text-emerald-700 dark:text-emerald-300">{AI_ROLE_LABELS[aiRole(asset)]}</p>}
                         </div>
                       </button>
                     );
@@ -456,7 +456,7 @@ export function MediaAiBaseBridge() {
             </div>
 
             <div className="flex flex-col gap-2 border-t bg-muted/20 p-4 text-[11px] text-muted-foreground md:flex-row md:items-center md:justify-between">
-              <span><Sparkles className="mr-1 inline h-3.5 w-3.5 text-emerald-600" />Regra segura: arquivo sem aprovação explícita não entra automaticamente em campanhas, posts ou vídeos do Plano de Mídia.</span>
+              <span><Sparkles className="mr-1 inline h-3.5 w-3.5 text-emerald-600 dark:text-emerald-300" />Regra segura: arquivo sem aprovação explícita não entra automaticamente em campanhas, posts ou vídeos do Plano de Mídia.</span>
               <span>{visible.length} arquivo(s) neste filtro</span>
             </div>
           </div>

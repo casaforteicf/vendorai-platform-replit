@@ -34,22 +34,22 @@ interface RelatoTecnico {
 const STATUS_CONFIG: Record<string, { label: string; className: string; icon: React.ReactNode }> = {
   pendente_revisao: {
     label: "Pendente",
-    className: "bg-yellow-100 text-yellow-800 border-yellow-200",
+    className: "bg-amber-500/10 text-amber-800 dark:text-amber-300 border-amber-500/30",
     icon: <Clock className="h-3 w-3" />,
   },
   confirmado_bug: {
     label: "Bug Confirmado",
-    className: "bg-red-100 text-red-800 border-red-200",
+    className: "bg-red-500/10 text-red-800 dark:text-red-300 border-red-500/30",
     icon: <AlertCircle className="h-3 w-3" />,
   },
   nao_e_bug: {
     label: "Não é Bug",
-    className: "bg-slate-100 text-slate-600 border-slate-200",
+    className: "bg-muted/40 text-muted-foreground border-border",
     icon: <XCircle className="h-3 w-3" />,
   },
   encaminhado: {
     label: "Encaminhado",
-    className: "bg-blue-100 text-blue-800 border-blue-200",
+    className: "bg-blue-500/10 text-blue-800 dark:text-blue-300 border-blue-500/30",
     icon: <ArrowRightCircle className="h-3 w-3" />,
   },
 };
@@ -120,17 +120,17 @@ export default function RelatosTecnicos() {
   return (
     <div className="p-6 max-w-5xl mx-auto">
       <div className="mb-6">
-        <h1 className="text-2xl font-bold text-slate-900 flex items-center gap-2">
-          <AlertCircle className="h-6 w-6 text-yellow-500" />
+        <h1 className="text-2xl font-bold text-foreground flex items-center gap-2">
+          <AlertCircle className="h-6 w-6 text-amber-500 dark:text-amber-300" />
           Relatos Técnicos Pendentes
         </h1>
-        <p className="text-sm text-slate-500 mt-1">
+        <p className="text-sm text-muted-foreground mt-1">
           Registros gerados automaticamente quando o agente de Suporte identifica um possível bug relatado por clientes. Requerem revisão humana antes de qualquer ação.
         </p>
       </div>
 
       {/* Tabs */}
-      <div className="flex gap-1 mb-4 border-b border-slate-200">
+      <div className="flex gap-1 mb-4 border-b border-border">
         {STATUS_TABS.map((tab) => (
           <button
             key={tab.value}
@@ -138,8 +138,8 @@ export default function RelatosTecnicos() {
             className={cn(
               "px-4 py-2 text-sm font-medium rounded-t-md transition-colors",
               activeTab === tab.value
-                ? "border border-b-0 border-slate-200 bg-white text-slate-900"
-                : "text-slate-500 hover:text-slate-700"
+                ? "border border-b-0 border-border bg-card text-foreground"
+                : "text-muted-foreground hover:text-foreground"
             )}
           >
             {tab.label}
@@ -149,10 +149,10 @@ export default function RelatosTecnicos() {
 
       {/* List */}
       {isLoading ? (
-        <div className="text-center py-12 text-slate-400">Carregando...</div>
+        <div className="text-center py-12 text-muted-foreground">Carregando...</div>
       ) : relatos.length === 0 ? (
-        <div className="text-center py-12 text-slate-400">
-          <CheckCircle2 className="h-10 w-10 mx-auto mb-2 text-slate-300" />
+        <div className="text-center py-12 text-muted-foreground">
+          <CheckCircle2 className="h-10 w-10 mx-auto mb-2 text-muted-foreground" />
           <p>Nenhum relato nesta categoria</p>
         </div>
       ) : (
@@ -165,8 +165,8 @@ export default function RelatosTecnicos() {
                 key={relato.id}
                 className={cn(
                   "border transition-shadow hover:shadow-md",
-                  relato.status === "confirmado_bug" && "border-red-200 bg-red-50/30",
-                  relato.status === "pendente_revisao" && "border-yellow-200"
+                  relato.status === "confirmado_bug" && "border-red-500/30 bg-red-500/10/30",
+                  relato.status === "pendente_revisao" && "border-amber-500/30"
                 )}
               >
                 <CardHeader className="pb-2">
@@ -178,26 +178,26 @@ export default function RelatosTecnicos() {
                           {statusCfg.label}
                         </Badge>
                         {relato.tenantName && (
-                          <span className="flex items-center gap-1 text-xs text-slate-500">
+                          <span className="flex items-center gap-1 text-xs text-muted-foreground">
                             <Building2 className="h-3 w-3" />
                             {relato.tenantName}
                           </span>
                         )}
                         {relato.usuarioNome && (
-                          <span className="flex items-center gap-1 text-xs text-slate-500">
+                          <span className="flex items-center gap-1 text-xs text-muted-foreground">
                             <User className="h-3 w-3" />
                             {relato.usuarioNome}
                           </span>
                         )}
-                        <span className="text-xs text-slate-400">
+                        <span className="text-xs text-muted-foreground">
                           {format(new Date(relato.criadoEm), "dd/MM/yyyy HH:mm", { locale: ptBR })}
                         </span>
                       </div>
-                      <p className="text-sm font-semibold text-slate-900 leading-snug">
+                      <p className="text-sm font-semibold text-foreground leading-snug">
                         {relato.titulo ?? relato.descricaoProblema}
                       </p>
                       {relato.titulo && relato.descricaoProblema !== relato.titulo && (
-                        <p className="text-xs text-slate-500 leading-snug mt-0.5">
+                        <p className="text-xs text-muted-foreground leading-snug mt-0.5">
                           {relato.descricaoProblema}
                         </p>
                       )}
@@ -209,7 +209,7 @@ export default function RelatosTecnicos() {
                         <Button
                           size="sm"
                           variant="outline"
-                          className="text-red-600 border-red-200 hover:bg-red-50 text-xs px-2 h-7"
+                          className="text-red-600 dark:text-red-300 border-red-500/30 hover:bg-red-500/10 text-xs px-2 h-7"
                           onClick={() => updateStatus.mutate({ id: relato.id, status: "confirmado_bug" })}
                           disabled={updateStatus.isPending}
                         >
@@ -219,7 +219,7 @@ export default function RelatosTecnicos() {
                         <Button
                           size="sm"
                           variant="outline"
-                          className="text-blue-600 border-blue-200 hover:bg-blue-50 text-xs px-2 h-7"
+                          className="text-blue-600 dark:text-blue-300 border-blue-500/30 hover:bg-blue-500/10 text-xs px-2 h-7"
                           onClick={() => updateStatus.mutate({ id: relato.id, status: "encaminhado" })}
                           disabled={updateStatus.isPending}
                         >
@@ -229,7 +229,7 @@ export default function RelatosTecnicos() {
                         <Button
                           size="sm"
                           variant="ghost"
-                          className="text-slate-500 text-xs px-2 h-7"
+                          className="text-muted-foreground text-xs px-2 h-7"
                           onClick={() => updateStatus.mutate({ id: relato.id, status: "nao_e_bug" })}
                           disabled={updateStatus.isPending}
                         >
@@ -244,7 +244,7 @@ export default function RelatosTecnicos() {
                       <Button
                         size="sm"
                         variant="ghost"
-                        className="text-xs h-7 text-slate-400 shrink-0"
+                        className="text-xs h-7 text-muted-foreground shrink-0"
                         onClick={() => setSelectedRelato(relato)}
                       >
                         Alterar
@@ -257,14 +257,14 @@ export default function RelatosTecnicos() {
                   <CardContent className="pt-0 pb-3">
                     <button
                       onClick={() => toggleTranscript(relato.id)}
-                      className="flex items-center gap-1 text-xs text-slate-400 hover:text-slate-600 mb-2"
+                      className="flex items-center gap-1 text-xs text-muted-foreground hover:text-muted-foreground mb-2"
                     >
                       <MessageSquare className="h-3 w-3" />
                       {expanded ? "Ocultar trecho da conversa" : "Ver trecho da conversa"}
                       {expanded ? <ChevronUp className="h-3 w-3" /> : <ChevronDown className="h-3 w-3" />}
                     </button>
                     {expanded && (
-                      <pre className="text-xs text-slate-600 bg-slate-50 rounded-md p-3 whitespace-pre-wrap font-mono leading-relaxed border border-slate-100">
+                      <pre className="text-xs text-muted-foreground bg-muted/40 rounded-md p-3 whitespace-pre-wrap font-mono leading-relaxed border border-border">
                         {relato.transcriptRelevante}
                       </pre>
                     )}
@@ -283,7 +283,7 @@ export default function RelatosTecnicos() {
             <DialogHeader>
               <DialogTitle>Alterar status do relato</DialogTitle>
             </DialogHeader>
-            <p className="text-sm text-slate-600 mb-4">{selectedRelato.descricaoProblema}</p>
+            <p className="text-sm text-muted-foreground mb-4">{selectedRelato.descricaoProblema}</p>
             <div className="flex flex-col gap-2">
               {["confirmado_bug", "encaminhado", "nao_e_bug"].map((s) => {
                 const cfg = STATUS_CONFIG[s]!;

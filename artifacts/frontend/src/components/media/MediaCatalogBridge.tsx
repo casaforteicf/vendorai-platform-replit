@@ -237,7 +237,7 @@ export function MediaCatalogBridge() {
 
       {imagePreview && (
         <div
-          className="fixed inset-0 z-[200] flex items-center justify-center bg-slate-950/90 p-4 backdrop-blur-sm"
+          className="fixed inset-0 z-[200] flex items-center justify-center bg-muted/90 p-4 backdrop-blur-sm"
           role="dialog"
           aria-modal="true"
           aria-label="Visualização ampliada da imagem do produto"
@@ -245,7 +245,7 @@ export function MediaCatalogBridge() {
         >
           <button
             type="button"
-            className="absolute right-4 top-4 z-[210] flex h-10 w-10 items-center justify-center rounded-full bg-white/95 text-slate-900 shadow-lg transition hover:bg-white"
+            className="absolute right-4 top-4 z-[210] flex h-10 w-10 items-center justify-center rounded-full bg-card/95 text-foreground shadow-lg transition hover:bg-card"
             onClick={() => setImagePreview(null)}
             aria-label="Fechar visualização"
             title="Fechar"

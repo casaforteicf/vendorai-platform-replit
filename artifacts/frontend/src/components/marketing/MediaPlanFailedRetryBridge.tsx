@@ -382,7 +382,7 @@ export function MediaPlanFailedRetryBridge() {
       type="button"
       disabled={running}
       onClick={() => void retryAll()}
-      className="inline-flex h-8 items-center gap-1.5 rounded-md border border-red-500/30 bg-red-500/10 px-3 text-xs font-semibold text-red-700 dark:text-red-300 hover:bg-red-500/15 disabled:opacity-60"
+      className="inline-flex h-8 items-center gap-1.5 rounded-md border border-red-500/30/30 bg-red-500/15/10 px-3 text-xs font-semibold text-red-700 dark:text-red-300 dark:text-red-300 dark:text-red-300 hover:bg-red-500/15/15 disabled:opacity-60"
       title="Reprocessa somente itens que falharam, sem recriar rascunhos já concluídos"
     >
       {running ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <RefreshCw className="h-3.5 w-3.5" />}

@@ -76,14 +76,14 @@ const STATUS_LABELS: Record<string, string> = {
 };
 
 const STATUS_COLORS: Record<string, string> = {
-  orcamento_pendente: "bg-slate-50 text-slate-600 border-slate-200",
-  orcamento_enviado: "bg-blue-50 text-blue-700 border-blue-200",
-  aprovado: "bg-emerald-50 text-emerald-700 border-emerald-200",
+  orcamento_pendente: "bg-muted/40 text-muted-foreground border-border",
+  orcamento_enviado: "bg-blue-500/10 text-blue-700 dark:text-blue-300 border-blue-500/30",
+  aprovado: "bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 border-emerald-500/30",
   agendado: "bg-violet-50 text-violet-700 border-violet-200",
-  em_andamento: "bg-amber-50 text-amber-700 border-amber-200",
-  aguardando_validacao: "bg-orange-50 text-orange-700 border-orange-200",
+  em_andamento: "bg-amber-500/10 text-amber-700 dark:text-amber-300 border-amber-500/30",
+  aguardando_validacao: "bg-orange-500/10 text-orange-700 dark:text-orange-300 border-orange-500/30",
   concluido: "bg-green-50 text-green-700 border-green-200",
-  cancelado: "bg-red-50 text-red-700 border-red-200",
+  cancelado: "bg-red-500/10 text-red-700 dark:text-red-300 border-red-500/30",
 };
 
 const MODELOS = [
@@ -879,9 +879,9 @@ function ExecucaoDialog({
               {checklist.map((item: any, index: number) => {
                 const text = drafts[item.id] ?? item.observacao ?? "";
                 return (
-                  <div key={item.id} className={`rounded-lg border p-4 ${item.concluido ? "bg-emerald-50/40" : ""}`}>
+                  <div key={item.id} className={`rounded-lg border p-4 ${item.concluido ? "bg-emerald-500/10/40" : ""}`}>
                     <div className="flex items-start gap-3">
-                      <div className={`mt-0.5 flex h-7 w-7 items-center justify-center rounded-full border text-xs font-semibold ${item.concluido ? "bg-emerald-600 text-white border-emerald-600" : "bg-background"}`}>
+                      <div className={`mt-0.5 flex h-7 w-7 items-center justify-center rounded-full border text-xs font-semibold ${item.concluido ? "bg-emerald-500/15 text-white border-emerald-500/30" : "bg-background"}`}>
                         {item.concluido ? <CheckCircle2 className="h-4 w-4" /> : index + 1}
                       </div>
                       <div className="flex-1 min-w-0 space-y-3">

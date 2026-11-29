@@ -55,8 +55,8 @@ function StudioTools() {
           className={[
             "flex h-11 w-11 items-center justify-center rounded-2xl text-lg transition",
             selectedTool === key
-              ? "bg-slate-950 text-white"
-              : "bg-slate-50 text-slate-500 hover:bg-violet-50 hover:text-violet-700",
+              ? "bg-muted text-white"
+              : "bg-muted/40 text-muted-foreground hover:bg-violet-50 hover:text-violet-700",
           ].join(" ")}
         >
           {icon}
@@ -78,7 +78,7 @@ function StudioTools() {
               "flex h-10 w-10 items-center justify-center rounded-xl text-xs font-semibold transition",
               mode === key
                 ? "bg-violet-600 text-white"
-                : "bg-white text-slate-500 hover:bg-violet-50 hover:text-violet-700",
+                : "bg-card text-muted-foreground hover:bg-violet-50 hover:text-violet-700",
             ].join(" ")}
           >
             {label}
@@ -91,13 +91,13 @@ function StudioTools() {
 
 function CanvasPlaceholder() {
   return (
-    <div className="flex h-full min-h-[460px] items-center justify-center rounded-[28px] bg-slate-900">
+    <div className="flex h-full min-h-[460px] items-center justify-center rounded-[28px] bg-muted">
       <div className="text-center">
-        <div className="mx-auto flex h-20 w-20 items-center justify-center rounded-[28px] bg-white/10 text-2xl text-white/60">
+        <div className="mx-auto flex h-20 w-20 items-center justify-center rounded-[28px] bg-card/10 text-2xl text-white/60">
           ARQ
         </div>
         <h2 className="mt-5 text-2xl font-semibold text-white">Design Studio</h2>
-        <p className="mx-auto mt-2 max-w-md text-sm leading-6 text-slate-300">
+        <p className="mx-auto mt-2 max-w-md text-sm leading-6 text-muted-foreground">
           O render principal aparecerá aqui. Nas próximas partes entram canvas, zoom, seleção visual,
           materiais, IA contextual e timeline de versões.
         </p>
@@ -121,21 +121,21 @@ function RightPanel() {
       <div className="mb-5 flex items-center justify-between">
         <div>
           <p className="text-xs font-medium uppercase tracking-wide text-violet-600">ARQDOR</p>
-          <h3 className="mt-1 text-lg font-semibold text-slate-950">{title[mode]}</h3>
+          <h3 className="mt-1 text-lg font-semibold text-foreground">{title[mode]}</h3>
         </div>
         <button
           type="button"
           onClick={() => setRightPanelOpen(false)}
-          className="rounded-xl px-3 py-2 text-sm text-slate-500 hover:bg-slate-50"
+          className="rounded-xl px-3 py-2 text-sm text-muted-foreground hover:bg-muted/40"
         >
           Fechar
         </button>
       </div>
 
       <div className="space-y-3">
-        <div className="rounded-3xl bg-slate-50 p-4">
-          <p className="text-sm font-semibold text-slate-900">Próxima ação</p>
-          <p className="mt-1 text-sm leading-6 text-slate-500">
+        <div className="rounded-3xl bg-muted/40 p-4">
+          <p className="text-sm font-semibold text-foreground">Próxima ação</p>
+          <p className="mt-1 text-sm leading-6 text-muted-foreground">
             Selecione um objeto no render para editar materiais, iluminação ou gerar uma nova versão.
           </p>
         </div>
@@ -157,14 +157,14 @@ function BottomTimeline() {
       {["Vista principal", "Ilha", "Bancada", "Jantar", "Noturna"].map((item, index) => (
         <div
           key={item}
-          className="flex h-24 min-w-[160px] items-center justify-center rounded-2xl border border-slate-100 bg-slate-50 text-sm font-medium text-slate-600"
+          className="flex h-24 min-w-[160px] items-center justify-center rounded-2xl border border-border bg-muted/40 text-sm font-medium text-muted-foreground"
         >
           {index + 1}. {item}
         </div>
       ))}
       <button
         type="button"
-        className="flex h-24 min-w-[140px] items-center justify-center rounded-2xl border border-dashed border-slate-200 bg-white text-sm font-semibold text-violet-700"
+        className="flex h-24 min-w-[140px] items-center justify-center rounded-2xl border border-dashed border-border bg-card text-sm font-semibold text-violet-700"
       >
         + Nova vista
       </button>
@@ -188,7 +188,7 @@ function DesignStudioInner({ arqState, onNavigate }: DesignStudioProps) {
   const rooms=Array.isArray(project?.ambientes)?project.ambientes.filter((r:any)=>r?.id):[];
   const [showImport,setShowImport]=useState(false);
   return (
-    <div className="min-h-screen bg-[#f7f7f8] p-6 text-slate-950">
+    <div className="min-h-screen bg-[#f7f7f8] p-6 text-foreground">
       <WorkspaceLayout
         header={
           <DesignHeader
@@ -199,7 +199,7 @@ function DesignStudioInner({ arqState, onNavigate }: DesignStudioProps) {
           />
         }
         leftPanel={<StudioTools />}
-        canvas={!interior&&!showImport ? <InteriorStartPanel projectId={projectId||null} rooms={rooms} onStart={setInterior} onImport={()=>{setShowImport(true);setRightPanelOpen(true);}}/> : dxfLayers.length ? <DxfReferenceCanvas layers={dxfLayers} onRemove={id=>setDxfLayers(current=>current.filter(l=>l.id!==id))} onToggle={id=>setDxfLayers(current=>current.map(l=>l.id===id?{...l,visible:!l.visible}:l))}/> : <div className="flex h-full flex-col gap-3"><div className="rounded-xl border bg-white p-3 text-sm"><strong>{interior?.name??"Importação"}</strong> · {interior?.source==="preproject"?"Vinculado ao Pré-Projeto":interior?.source==="new-room"?"Novo ambiente":"Referência"} · rascunho sem salvamento <button type="button" className="ml-3 text-violet-700 underline" onClick={()=>{setInterior(null);setShowImport(false);}}>Trocar ambiente</button></div>{interior&&<CabinetDraftPanel environment={interior}/>} {interior&&<FurniturePlacementPanel environment={interior}/>} {interior?.walls.length ? <svg viewBox="-.5 -.5 6 5" className="min-h-64 flex-1 rounded-xl bg-white" aria-label="Paredes do ambiente"><g fill="none" stroke="#334155" strokeWidth=".06">{interior.walls.map(w=><line key={w.id} x1={w.x1} y1={w.y1} x2={w.x2} y2={w.y2}/>)}</g></svg>:<CanvasPlaceholder/>}</div>}
+        canvas={!interior&&!showImport ? <InteriorStartPanel projectId={projectId||null} rooms={rooms} onStart={setInterior} onImport={()=>{setShowImport(true);setRightPanelOpen(true);}}/> : dxfLayers.length ? <DxfReferenceCanvas layers={dxfLayers} onRemove={id=>setDxfLayers(current=>current.filter(l=>l.id!==id))} onToggle={id=>setDxfLayers(current=>current.map(l=>l.id===id?{...l,visible:!l.visible}:l))}/> : <div className="flex h-full flex-col gap-3"><div className="rounded-xl border bg-card p-3 text-sm"><strong>{interior?.name??"Importação"}</strong> · {interior?.source==="preproject"?"Vinculado ao Pré-Projeto":interior?.source==="new-room"?"Novo ambiente":"Referência"} · rascunho sem salvamento <button type="button" className="ml-3 text-violet-700 underline" onClick={()=>{setInterior(null);setShowImport(false);}}>Trocar ambiente</button></div>{interior&&<CabinetDraftPanel environment={interior}/>} {interior&&<FurniturePlacementPanel environment={interior}/>} {interior?.walls.length ? <svg viewBox="-.5 -.5 6 5" className="min-h-64 flex-1 rounded-xl bg-card" aria-label="Paredes do ambiente"><g fill="none" stroke="#334155" strokeWidth=".06">{interior.walls.map(w=><line key={w.id} x1={w.x1} y1={w.y1} x2={w.x2} y2={w.y2}/>)}</g></svg>:<CanvasPlaceholder/>}</div>}
         rightPanel={
           (mode === "materials" || showImport)
             ? <LibraryPanel onApply={payload=>{onLibraryApply(payload);if(isDxfReferencePayload(payload))setShowImport(false);}} />
@@ -211,7 +211,7 @@ function DesignStudioInner({ arqState, onNavigate }: DesignStudioProps) {
       <button
         type="button"
         onClick={() => setRightPanelOpen(true)}
-        className="fixed bottom-6 right-6 rounded-2xl bg-slate-950 px-5 py-3 text-sm font-semibold text-white shadow-lg transition hover:bg-violet-700"
+        className="fixed bottom-6 right-6 rounded-2xl bg-muted px-5 py-3 text-sm font-semibold text-white shadow-lg transition hover:bg-violet-700"
       >
         Abrir painel
       </button>

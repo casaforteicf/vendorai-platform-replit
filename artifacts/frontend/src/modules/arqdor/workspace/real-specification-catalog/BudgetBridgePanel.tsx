@@ -71,7 +71,7 @@ export function BudgetBridgePanel({
                       type="button"
                       disabled={sending || item.status === "sent-to-budget"}
                       onClick={() => onSend(item)}
-                      className="rounded-xl bg-slate-950 px-3 py-2 text-xs font-semibold text-white disabled:opacity-50"
+                      className="rounded-xl bg-muted px-3 py-2 text-xs font-semibold text-white disabled:opacity-50"
                     >
                       {item.status === "sent-to-budget" ? "Enviado" : "Enviar"}
                     </button>

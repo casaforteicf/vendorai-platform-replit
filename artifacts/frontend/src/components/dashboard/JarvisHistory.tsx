@@ -61,9 +61,9 @@ type TimelineItem = {
 };
 
 function caseTone(severity?: TimelineItem["severity"]) {
-  if (severity === "risk") return "border-red-200 bg-red-50 text-red-700";
-  if (severity === "opportunity") return "border-emerald-200 bg-emerald-50 text-emerald-700";
-  if (severity === "attention") return "border-amber-200 bg-amber-50 text-amber-700";
+  if (severity === "risk") return "border-red-500/30 bg-red-500/10 text-red-700 dark:text-red-300";
+  if (severity === "opportunity") return "border-emerald-500/30 bg-emerald-500/10 text-emerald-700 dark:text-emerald-300";
+  if (severity === "attention") return "border-amber-500/30 bg-amber-500/10 text-amber-700 dark:text-amber-300";
   return "bg-muted text-muted-foreground";
 }
 

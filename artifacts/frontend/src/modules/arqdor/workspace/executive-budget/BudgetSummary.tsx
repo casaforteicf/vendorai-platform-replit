@@ -8,11 +8,11 @@ export function BudgetSummary() {
   const engine = useBudgetEngine(items, discipline);
 
   return (
-    <div className="rounded-[28px] border border-slate-100 bg-white p-5 shadow-sm">
+    <div className="rounded-[28px] border border-border bg-card p-5 shadow-sm">
       <p className="text-xs font-medium uppercase tracking-wide text-violet-600">Resumo executivo</p>
-      <h3 className="mt-1 text-lg font-semibold text-slate-950">Leitura financeira</h3>
+      <h3 className="mt-1 text-lg font-semibold text-foreground">Leitura financeira</h3>
 
-      <div className="mt-5 space-y-3 text-sm leading-6 text-slate-600">
+      <div className="mt-5 space-y-3 text-sm leading-6 text-muted-foreground">
         <p>
           O orçamento atual possui <strong>{engine.visibleItems.length}</strong> item(ns), com total previsto de{" "}
           <strong>{formatCurrency(engine.total)}</strong>.

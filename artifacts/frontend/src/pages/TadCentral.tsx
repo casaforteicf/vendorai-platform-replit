@@ -54,7 +54,7 @@ const ICON_MAP: Partial<Record<LauncherModule, typeof Users>> = {
 type Tone = { label: string; tile: string; card: string; bar: string };
 // Classes completas (estáticas) para o Tailwind gerar o CSS de cada tom neon.
 const TONES = {
-  blue: { label: "text-blue-300", tile: "from-blue-400 to-blue-600 shadow-[0_0_24px_-4px_rgba(59,130,246,.45)]", card: "from-blue-500/[.13] border-blue-400/25 hover:border-blue-300/70 hover:shadow-[0_0_36px_-10px_rgba(59,130,246,.4)]", bar: "from-blue-700/40 to-blue-300" },
+  blue: { label: "text-blue-300 dark:text-blue-300 dark:text-blue-300 dark:text-blue-300", tile: "from-blue-500/20 to-blue-500/20 shadow-[0_0_24px_-4px_rgba(59,130,246,.45)]", card: "from-blue-500/20/[.13] border-blue-500/30/30/25 hover:border-blue-500/30/30/70 hover:shadow-[0_0_36px_-10px_rgba(59,130,246,.4)]", bar: "from-blue-500/20/40 to-blue-500/20" },
 }
 
 const MODULE_TONE: Partial<Record<LauncherModule, Tone>> = {
@@ -160,7 +160,7 @@ function CompanySwitcher({ companyName }: { companyName?: string }) {
       <span className="truncate">{name}</span>
     </>
   );
-  const shell = "flex max-w-[150px] items-center gap-2 rounded-xl border border-white/10 bg-white/[.04] px-2.5 py-2 text-xs text-slate-100 sm:max-w-[220px] sm:px-3";
+  const shell = "flex max-w-[150px] items-center gap-2 rounded-xl border border-white/10 bg-card/[.04] px-2.5 py-2 text-xs text-muted-foreground sm:max-w-[220px] sm:px-3";
 
   if (!canSwitch) return <div className={shell} title="Empresa atual">{label}</div>;
 
@@ -168,16 +168,16 @@ function CompanySwitcher({ companyName }: { companyName?: string }) {
     <div ref={ref} className="relative">
       <button type="button" onClick={() => setOpen(o => !o)} className={shell + " hover:border-cyan-400/50 " + FOCUS} aria-haspopup="menu" aria-expanded={open} aria-label={`Empresa atual: ${name}. Trocar de empresa`}>
         {label}
-        {switchingTo ? <Loader2 size={13} className="shrink-0 animate-spin text-slate-400" /> : <ChevronDown size={13} className="shrink-0 text-slate-400" />}
+        {switchingTo ? <Loader2 size={13} className="shrink-0 animate-spin text-muted-foreground" /> : <ChevronDown size={13} className="shrink-0 text-muted-foreground" />}
       </button>
       {open && (
         <div role="menu" className="absolute right-0 top-[calc(100%+8px)] z-40 w-64 overflow-hidden rounded-xl border border-white/10 bg-[#0c1829] py-1 shadow-2xl">
-          <p className="px-4 py-2 text-[11px] font-semibold uppercase tracking-wide text-slate-400">Trocar de empresa</p>
+          <p className="px-4 py-2 text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">Trocar de empresa</p>
           <div className="flex items-center gap-2 px-4 py-2.5 text-sm text-white"><Check size={15} className="text-cyan-300" /><span className="truncate">{name}</span></div>
           <div className="my-1 border-t border-white/10" />
           {others.map(t => (
-            <button key={t.id} type="button" role="menuitem" disabled={!!switchingTo} onClick={() => handleSwitch(t.id)} className="flex w-full items-center gap-2 px-4 py-2.5 text-left text-sm text-slate-200 hover:bg-white/5 disabled:opacity-50">
-              {switchingTo === t.id ? <Loader2 size={15} className="animate-spin text-slate-400" /> : <Building2 size={15} className="text-slate-400" />}
+            <button key={t.id} type="button" role="menuitem" disabled={!!switchingTo} onClick={() => handleSwitch(t.id)} className="flex w-full items-center gap-2 px-4 py-2.5 text-left text-sm text-muted-foreground hover:bg-card/5 disabled:opacity-50">
+              {switchingTo === t.id ? <Loader2 size={15} className="animate-spin text-muted-foreground" /> : <Building2 size={15} className="text-muted-foreground" />}
               <span className="truncate">{t.name}</span>
             </button>
           ))}
@@ -194,14 +194,14 @@ function CurrentWeeksCalendar() {
   const days = Array.from({ length: 21 }, (_, i) => new Date(start.getFullYear(), start.getMonth(), start.getDate() + i));
   const month = today.toLocaleDateString("pt-BR", { month: "long", year: "numeric" });
   return (
-    <div className="flex h-full w-full flex-col rounded-xl border border-white/10 bg-[#081322]/90 p-3 text-[10px] text-slate-400" aria-hidden="true">
-      <div className="mb-2 flex items-center justify-between text-slate-200"><ChevronLeft size={12} /><span className="font-semibold capitalize">{month}</span><ChevronRight size={12} /></div>
+    <div className="flex h-full w-full flex-col rounded-xl border border-white/10 bg-[#081322]/90 p-3 text-[10px] text-muted-foreground" aria-hidden="true">
+      <div className="mb-2 flex items-center justify-between text-muted-foreground"><ChevronLeft size={12} /><span className="font-semibold capitalize">{month}</span><ChevronRight size={12} /></div>
       <div className="grid grid-cols-7 gap-1 text-center">
-        {["D", "S", "T", "Q", "Q", "S", "S"].map((d, i) => <span key={i} className="text-slate-500">{d}</span>)}
+        {["D", "S", "T", "Q", "Q", "S", "S"].map((d, i) => <span key={i} className="text-muted-foreground">{d}</span>)}
         {days.map(d => {
           const isToday = d.toDateString() === today.toDateString();
           const otherMonth = d.getMonth() !== today.getMonth();
-          return <span key={d.toISOString()} className={"rounded py-0.5 " + (isToday ? "bg-sky-500 font-bold text-white shadow-[0_0_12px_rgba(56,189,248,.8)]" : otherMonth ? "text-slate-600" : "text-slate-300")}>{d.getDate()}</span>;
+          return <span key={d.toISOString()} className={"rounded py-0.5 " + (isToday ? "bg-sky-500 font-bold text-white shadow-[0_0_12px_rgba(56,189,248,.8)]" : otherMonth ? "text-muted-foreground" : "text-muted-foreground")}>{d.getDate()}</span>;
         })}
       </div>
     </div>
@@ -270,12 +270,12 @@ export default function TadCentral({ audience, enabledModules, permittedModules,
       return (
         <nav aria-label={key === "configuracoes" ? "Atalhos de configurações" : "Atalhos de suporte"} className={"relative z-10 flex h-full w-full flex-col justify-center gap-1 rounded-xl border border-white/10 bg-[#081322]/90 p-2 " + (key === "suporte" ? "sm:flex-row sm:items-center sm:gap-2" : "")}>
           {links.map(item => canOpen ? (
-            <Link key={item.href} href={item.href} className={"flex items-center justify-between gap-2 rounded-lg px-2 py-1.5 text-[11px] text-slate-200 hover:bg-white/[.07] hover:text-white " + FOCUS}>
+            <Link key={item.href} href={item.href} className={"flex items-center justify-between gap-2 rounded-lg px-2 py-1.5 text-[11px] text-muted-foreground hover:bg-card/[.07] hover:text-white " + FOCUS}>
               <span className="flex items-center gap-2"><item.icon size={13} className={tone.label} aria-hidden="true" />{item.label}</span>
-              <ArrowRight size={11} className="text-slate-500" aria-hidden="true" />
+              <ArrowRight size={11} className="text-muted-foreground" aria-hidden="true" />
             </Link>
           ) : (
-            <span key={item.href} className="flex items-center gap-2 px-2 py-1.5 text-[11px] text-slate-500"><item.icon size={13} aria-hidden="true" />{item.label}</span>
+            <span key={item.href} className="flex items-center gap-2 px-2 py-1.5 text-[11px] text-muted-foreground"><item.icon size={13} aria-hidden="true" />{item.label}</span>
           ))}
         </nav>
       );
@@ -284,7 +284,7 @@ export default function TadCentral({ audience, enabledModules, permittedModules,
       return (
         <div className="pointer-events-none flex h-full w-full flex-col justify-center gap-2 rounded-xl border border-white/10 bg-[#081322]/90 p-3" aria-hidden="true">
           <span className="h-2 w-3/4 rounded-full bg-indigo-400/30" />
-          <div className="flex items-center gap-2 rounded-2xl rounded-bl-sm bg-white/[.06] px-3 py-2 text-[11px] text-slate-200"><Bot size={14} className="shrink-0 text-indigo-300" />Como posso ajudar sua equipe hoje?</div>
+          <div className="flex items-center gap-2 rounded-2xl rounded-bl-sm bg-card/[.06] px-3 py-2 text-[11px] text-muted-foreground"><Bot size={14} className="shrink-0 text-indigo-300" />Como posso ajudar sua equipe hoje?</div>
         </div>
       );
     }
@@ -293,8 +293,8 @@ export default function TadCentral({ audience, enabledModules, permittedModules,
         <div className="pointer-events-none grid h-full w-full grid-cols-3 gap-1.5 rounded-xl border border-white/10 bg-[#081322]/90 p-2" aria-hidden="true">
           {PIPELINE_STAGES.map((stage, i) => (
             <div key={stage} className="flex flex-col gap-1">
-              <span className="truncate text-[9px] font-semibold text-slate-400">{stage}</span>
-              {Array.from({ length: 3 - i }, (_, j) => <span key={j} className={"h-4 rounded-md " + (i === 1 ? "bg-cyan-400/45" : "bg-white/10")} />)}
+              <span className="truncate text-[9px] font-semibold text-muted-foreground">{stage}</span>
+              {Array.from({ length: 3 - i }, (_, j) => <span key={j} className={"h-4 rounded-md " + (i === 1 ? "bg-cyan-400/45" : "bg-card/10")} />)}
             </div>
           ))}
         </div>
@@ -309,7 +309,7 @@ export default function TadCentral({ audience, enabledModules, permittedModules,
   };
 
   return (
-    <main className="min-h-screen w-full bg-[#050b14] bg-[radial-gradient(ellipse_at_top,rgba(34,211,238,.08),transparent_55%)] font-sans text-slate-100" aria-label="TAD Central do ecossistema">
+    <main className="min-h-screen w-full bg-[#050b14] bg-[radial-gradient(ellipse_at_top,rgba(34,211,238,.08),transparent_55%)] font-sans text-muted-foreground" aria-label="TAD Central do ecossistema">
       {/* ── Barra superior ───────────────────────────────────────────── */}
       <header className="sticky top-0 z-30 flex h-[66px] items-center justify-between gap-2 border-b border-white/[.07] bg-[#070f1a]/90 px-3 backdrop-blur-md sm:gap-3 md:px-7">
         <div className="flex min-w-0 flex-1 items-center gap-4">
@@ -317,26 +317,26 @@ export default function TadCentral({ audience, enabledModules, permittedModules,
             <img src="/logo-full-dark.svg" alt="Vendor.ai" className="h-8 w-auto max-w-[132px] object-contain sm:h-9 sm:max-w-[176px]" />
           </Link>
           <div className="relative hidden w-full max-w-[520px] md:block">
-            <Search size={16} className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-slate-400" />
-            <input id="tad-search" type="search" value={search} onChange={e => setSearch(e.target.value)} placeholder="Buscar no TAD..." aria-label="Buscar serviço" className="w-full rounded-xl border border-white/10 bg-[#0e1b2c] py-2.5 pl-11 pr-16 text-sm text-slate-100 outline-none placeholder:text-slate-500 focus:border-cyan-400/60 focus:shadow-[0_0_0_3px_rgba(34,211,238,.12)]" />
-            <kbd className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 rounded-md border border-white/10 bg-white/[.04] px-2 py-0.5 font-sans text-[10px] font-medium text-slate-400">Ctrl + K</kbd>
+            <Search size={16} className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-muted-foreground" />
+            <input id="tad-search" type="search" value={search} onChange={e => setSearch(e.target.value)} placeholder="Buscar no TAD..." aria-label="Buscar serviço" className="w-full rounded-xl border border-white/10 bg-[#0e1b2c] py-2.5 pl-11 pr-16 text-sm text-muted-foreground outline-none placeholder:text-muted-foreground focus:border-cyan-400/60 focus:shadow-[0_0_0_3px_rgba(34,211,238,.12)]" />
+            <kbd className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 rounded-md border border-white/10 bg-card/[.04] px-2 py-0.5 font-sans text-[10px] font-medium text-muted-foreground">Ctrl + K</kbd>
           </div>
         </div>
         <div className="flex shrink-0 items-center gap-1 sm:gap-2 md:gap-3">
           <CompanySwitcher companyName={companyName} />
-          <Link href="/faq" className={"hidden rounded-lg p-2 text-slate-300 hover:bg-white/5 sm:block " + FOCUS} aria-label="Ajuda e perguntas frequentes"><HelpCircle size={18} /></Link>
+          <Link href="/faq" className={"hidden rounded-lg p-2 text-muted-foreground hover:bg-card/5 sm:block " + FOCUS} aria-label="Ajuda e perguntas frequentes"><HelpCircle size={18} /></Link>
           <NovidadesBell variant="icon" />
           <div ref={menuRef} className="relative">
-            <button type="button" onClick={() => setMenuOpen(o => !o)} className={"flex items-center gap-2 rounded-xl border border-white/10 p-1 hover:bg-white/5 md:py-1.5 md:pl-1.5 md:pr-2 " + FOCUS} aria-haspopup="menu" aria-expanded={menuOpen} aria-label="Menu da conta">
-              <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-gradient-to-br from-cyan-400 to-blue-600 text-xs font-bold text-white">{initials}</span>
-              <span className="hidden text-left leading-tight md:block"><span className="block max-w-[140px] truncate text-xs font-semibold text-white">{user?.name ?? "Usuário"}</span><span className="block text-[10px] text-slate-400">{roleLabel}</span></span>
-              <ChevronDown size={14} className="hidden text-slate-400 md:block" />
+            <button type="button" onClick={() => setMenuOpen(o => !o)} className={"flex items-center gap-2 rounded-xl border border-white/10 p-1 hover:bg-card/5 md:py-1.5 md:pl-1.5 md:pr-2 " + FOCUS} aria-haspopup="menu" aria-expanded={menuOpen} aria-label="Menu da conta">
+              <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-gradient-to-br from-cyan-400 to-blue-500/20 text-xs font-bold text-white">{initials}</span>
+              <span className="hidden text-left leading-tight md:block"><span className="block max-w-[140px] truncate text-xs font-semibold text-white">{user?.name ?? "Usuário"}</span><span className="block text-[10px] text-muted-foreground">{roleLabel}</span></span>
+              <ChevronDown size={14} className="hidden text-muted-foreground md:block" />
             </button>
             {menuOpen && (
               <div role="menu" className="absolute right-0 top-[calc(100%+8px)] z-40 w-52 overflow-hidden rounded-xl border border-white/10 bg-[#0c1829] shadow-2xl">
-                <div className="border-b border-white/10 px-4 py-3"><p className="truncate text-sm font-semibold text-white">{user?.name ?? "Usuário"}</p><p className="truncate text-[11px] text-slate-400">{roleLabel}</p></div>
-                <Link href="/faq" role="menuitem" onClick={() => setMenuOpen(false)} className="flex w-full items-center gap-2 px-4 py-3 text-left text-sm text-slate-200 hover:bg-white/5"><HelpCircle size={15} /> Ajuda</Link>
-                <button type="button" role="menuitem" onClick={() => { setMenuOpen(false); logout(); setLocation("/"); }} className="flex w-full items-center gap-2 px-4 py-3 text-left text-sm text-slate-200 hover:bg-white/5"><LogOut size={15} /> Sair</button>
+                <div className="border-b border-white/10 px-4 py-3"><p className="truncate text-sm font-semibold text-white">{user?.name ?? "Usuário"}</p><p className="truncate text-[11px] text-muted-foreground">{roleLabel}</p></div>
+                <Link href="/faq" role="menuitem" onClick={() => setMenuOpen(false)} className="flex w-full items-center gap-2 px-4 py-3 text-left text-sm text-muted-foreground hover:bg-card/5"><HelpCircle size={15} /> Ajuda</Link>
+                <button type="button" role="menuitem" onClick={() => { setMenuOpen(false); logout(); setLocation("/"); }} className="flex w-full items-center gap-2 px-4 py-3 text-left text-sm text-muted-foreground hover:bg-card/5"><LogOut size={15} /> Sair</button>
               </div>
             )}
           </div>
@@ -346,20 +346,20 @@ export default function TadCentral({ audience, enabledModules, permittedModules,
       <div className="mx-auto max-w-[1520px] px-3 pb-12 pt-4 sm:px-4 md:px-7 md:pt-5">
         {/* Central de Ambientes: cabeçalho compacto, sem banner de setor específico. */}
         <section className="mb-5 rounded-2xl border border-white/10 bg-[#0b1726] px-5 py-6 md:px-8 md:py-7" aria-labelledby="tad-welcome-title">
-          <p className="text-[11px] font-semibold uppercase tracking-[.16em] text-slate-400">Vendor.ai · Central de Ambientes</p>
+          <p className="text-[11px] font-semibold uppercase tracking-[.16em] text-muted-foreground">Vendor.ai · Central de Ambientes</p>
           <h1 id="tad-welcome-title" className={DISPLAY + " mt-2 text-2xl font-semibold tracking-tight text-white md:text-3xl"}>Escolha onde trabalhar</h1>
-          <p className="mt-2 max-w-2xl text-sm leading-relaxed text-slate-300">Cada ambiente reúne suas ferramentas e funcionalidades. Selecione um módulo abaixo para começar.</p>
+          <p className="mt-2 max-w-2xl text-sm leading-relaxed text-muted-foreground">Cada ambiente reúne suas ferramentas e funcionalidades. Selecione um módulo abaixo para começar.</p>
         </section>
 
         {/* ── Busca (mobile) + filtro ────────────────────────────────── */}
         <div className="mb-4 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
           <div className="relative w-full md:hidden">
-            <Search size={16} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
-            <input id="tad-search-mobile" type="search" value={search} onChange={e => setSearch(e.target.value)} placeholder="Buscar no TAD..." aria-label="Buscar serviço" className="w-full rounded-xl border border-white/10 bg-[#0e1b2c] py-2.5 pl-10 pr-3 text-sm text-slate-100 outline-none placeholder:text-slate-500 focus:border-cyan-400/60" />
+            <Search size={16} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground" />
+            <input id="tad-search-mobile" type="search" value={search} onChange={e => setSearch(e.target.value)} placeholder="Buscar no TAD..." aria-label="Buscar serviço" className="w-full rounded-xl border border-white/10 bg-[#0e1b2c] py-2.5 pl-10 pr-3 text-sm text-muted-foreground outline-none placeholder:text-muted-foreground focus:border-cyan-400/60" />
           </div>
           <div className="flex items-center justify-between gap-3 sm:w-full">
             <h2 className={DISPLAY + " text-sm font-semibold text-white"}>{isPlatformSuperAdmin ? "Todos os módulos do ecossistema" : "Seus ambientes"}</h2>
-            <select aria-label="Filtrar por área" value={section} onChange={e => setSection(e.target.value)} className="rounded-lg border border-white/10 bg-[#0e1b2c] px-3 py-2 text-xs text-slate-200 outline-none focus:border-cyan-400/60">
+            <select aria-label="Filtrar por área" value={section} onChange={e => setSection(e.target.value)} className="rounded-lg border border-white/10 bg-[#0e1b2c] px-3 py-2 text-xs text-muted-foreground outline-none focus:border-cyan-400/60">
               {sections.map(group => <option key={group} value={group}>{group}</option>)}
             </select>
           </div>
@@ -391,14 +391,14 @@ export default function TadCentral({ audience, enabledModules, permittedModules,
                       <h3 className={DISPLAY + " mt-0.5 text-[15px] font-semibold leading-tight tracking-tight text-white sm:text-xl"}>{title}</h3>
                     </div>
                   </div>
-                  <p className="mt-2 line-clamp-2 text-xs leading-snug text-slate-400 sm:mt-3 sm:text-[13px] sm:leading-relaxed">{info?.description ?? "Ambiente do ecossistema"}</p>
+                  <p className="mt-2 line-clamp-2 text-xs leading-snug text-muted-foreground sm:mt-3 sm:text-[13px] sm:leading-relaxed">{info?.description ?? "Ambiente do ecossistema"}</p>
                   <div className="mt-auto pt-3 sm:pt-4">
                     {canOpen ? (
-                      <Link href={module.route ?? "/tad"} aria-label={"Acessar " + title} className={"inline-flex items-center gap-2 rounded-full border border-white/15 bg-white/[.05] px-4 py-2 text-xs font-semibold text-white transition after:absolute after:inset-0 after:rounded-2xl after:content-[''] group-hover:border-cyan-300/60 group-hover:text-cyan-100 " + FOCUS}>
+                      <Link href={module.route ?? "/tad"} aria-label={"Acessar " + title} className={"inline-flex items-center gap-2 rounded-full border border-white/15 bg-card/[.05] px-4 py-2 text-xs font-semibold text-white transition after:absolute after:inset-0 after:rounded-2xl after:content-[''] group-hover:border-cyan-300/60 group-hover:text-cyan-100 " + FOCUS}>
                         Acessar<ArrowRight size={14} aria-hidden="true" />
                       </Link>
                     ) : (
-                      <span className="inline-flex cursor-not-allowed items-center gap-2 rounded-full border border-white/10 px-3 py-2 text-[11px] font-semibold text-slate-400">{isPlatformSuperAdmin && module.route === null ? "Tela em integração" : "Acesso em validação"}</span>
+                      <span className="inline-flex cursor-not-allowed items-center gap-2 rounded-full border border-white/10 px-3 py-2 text-[11px] font-semibold text-muted-foreground">{isPlatformSuperAdmin && module.route === null ? "Tela em integração" : "Acesso em validação"}</span>
                     )}
                   </div>
                 </div>
@@ -407,7 +407,7 @@ export default function TadCentral({ audience, enabledModules, permittedModules,
             );
           })}
         </section>
-        {visible.length === 0 && <p role="status" className="mt-10 text-center text-sm text-slate-400">{listed.length === 0 ? "Nenhum serviço habilitado para este perfil. Solicite acesso ao administrador." : "Nenhum serviço corresponde à sua busca."}</p>}
+        {visible.length === 0 && <p role="status" className="mt-10 text-center text-sm text-muted-foreground">{listed.length === 0 ? "Nenhum serviço habilitado para este perfil. Solicite acesso ao administrador." : "Nenhum serviço corresponde à sua busca."}</p>}
       </div>
     </main>
   );

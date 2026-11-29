@@ -103,7 +103,7 @@ function StatusBadge({ status }: { status: Execution["status"] }) {
   if (status === "gerando")
     return (
       <Badge
-        className={`${base} animate-pulse bg-blue-500 text-white hover:bg-blue-500`}
+        className={`${base} animate-pulse bg-blue-500/15 text-white hover:bg-blue-500/15`}
       >
         {STATUS_LABELS[status]}
       </Badge>
@@ -111,7 +111,7 @@ function StatusBadge({ status }: { status: Execution["status"] }) {
   if (status === "enviando")
     return (
       <Badge
-        className={`${base} bg-yellow-400 text-yellow-900 hover:bg-yellow-400`}
+        className={`${base} bg-amber-500/15 text-amber-900 dark:text-amber-200 hover:bg-amber-500/15`}
       >
         {STATUS_LABELS[status]}
       </Badge>
@@ -149,7 +149,7 @@ function CanalBadge({ canal }: { canal: "whatsapp" | "email" }) {
       </Badge>
     );
   return (
-    <Badge className="bg-blue-500 text-white hover:bg-blue-500 text-xs font-medium gap-1">
+    <Badge className="bg-blue-500/15 text-white hover:bg-blue-500/15 text-xs font-medium gap-1">
       <Mail className="h-3 w-3" />
       E-mail
     </Badge>
@@ -478,7 +478,7 @@ export default function FlowExecutions() {
                       {exec.canal === "whatsapp" ? (
                         <MessageCircle className="h-2.5 w-2.5 text-green-500" />
                       ) : (
-                        <Mail className="h-2.5 w-2.5 text-blue-500" />
+                        <Mail className="h-2.5 w-2.5 text-blue-500 dark:text-blue-300" />
                       )}
                     </span>
 

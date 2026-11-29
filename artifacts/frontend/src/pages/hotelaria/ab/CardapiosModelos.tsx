@@ -217,8 +217,8 @@ export default function CardapiosModelos() {
         </Link>
       </header>
 
-      {erro && <div role="alert" className="rounded-md border border-red-200 bg-red-50 p-3 text-sm text-red-800">{erro}</div>}
-      {aviso && <div role="status" className="rounded-md border border-emerald-200 bg-emerald-50 p-3 text-sm text-emerald-800">{aviso}</div>}
+      {erro && <div role="alert" className="rounded-md border border-red-500/30 bg-red-500/10 p-3 text-sm text-red-800 dark:text-red-300">{erro}</div>}
+      {aviso && <div role="status" className="rounded-md border border-emerald-500/30 bg-emerald-500/10 p-3 text-sm text-emerald-800 dark:text-emerald-300">{aviso}</div>}
 
       <div className="flex gap-2 border-b">
         <button type="button" className={`px-3 py-2 text-sm ${aba === "modelos" ? "border-b-2 border-indigo-600 font-medium text-indigo-700" : "text-muted-foreground"}`} onClick={() => setAba("modelos")}>Modelos</button>
@@ -300,7 +300,7 @@ export default function CardapiosModelos() {
                   </div>
                   <div className="flex gap-2">
                     <button type="button" className="rounded-md border px-2 py-1 text-xs" onClick={() => editar(modelo)}>Editar</button>
-                    <button type="button" className="rounded-md border px-2 py-1 text-xs text-red-700" onClick={() => void excluirModelo(modelo)}><Trash2 className="h-3.5 w-3.5" /></button>
+                    <button type="button" className="rounded-md border px-2 py-1 text-xs text-red-700 dark:text-red-300" onClick={() => void excluirModelo(modelo)}><Trash2 className="h-3.5 w-3.5" /></button>
                   </div>
                 </div>
                 <ul className="mt-3 space-y-1 text-sm">
@@ -356,7 +356,7 @@ export default function CardapiosModelos() {
                   <p className="font-medium">{DIAS[regra.diaSemana]} · {SERVICOS.find((item) => item.valor === regra.servico)?.rotulo ?? regra.servico}</p>
                   <p className="text-xs text-muted-foreground">{nomeModelo(regra.modeloId)}</p>
                 </div>
-                <button type="button" className="rounded-md border px-2 py-1 text-xs text-red-700" onClick={() => void removerRegra(regra)}><Trash2 className="h-3.5 w-3.5" /></button>
+                <button type="button" className="rounded-md border px-2 py-1 text-xs text-red-700 dark:text-red-300" onClick={() => void removerRegra(regra)}><Trash2 className="h-3.5 w-3.5" /></button>
               </article>
             ))}
           </section>

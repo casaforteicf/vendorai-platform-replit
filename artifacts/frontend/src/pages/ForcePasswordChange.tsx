@@ -93,8 +93,8 @@ export default function ForcePasswordChange() {
       <Card className="w-full max-w-sm">
         <CardHeader className="text-center">
           <div className="flex justify-center mb-2">
-            <div className="h-12 w-12 rounded-full bg-amber-100 flex items-center justify-center">
-              <KeyRound className="h-6 w-6 text-amber-600" />
+            <div className="h-12 w-12 rounded-full bg-amber-500/15/10 flex items-center justify-center">
+              <KeyRound className="h-6 w-6 text-amber-600 dark:text-amber-300 dark:text-amber-300 dark:text-amber-300" />
             </div>
           </div>
           <CardTitle>{copy.title}</CardTitle>

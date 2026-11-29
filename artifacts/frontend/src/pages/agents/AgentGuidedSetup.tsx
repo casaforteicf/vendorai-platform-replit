@@ -562,7 +562,7 @@ export default function AgentGuidedSetup({ agent, tenantId, teamPosition, onClos
                     <p className="text-sm font-medium">Contexto da empresa analisado pela IA</p>
                     <p className="mt-1 text-xs text-muted-foreground">Usa dados do Perfil do Negócio e catálogo; não precisa repetir o onboarding.</p>
                   </div>
-                  {analyzing ? <Loader2 className="h-4 w-4 animate-spin text-muted-foreground" /> : briefing ? <CheckCircle2 className="h-4 w-4 text-emerald-500" /> : null}
+                  {analyzing ? <Loader2 className="h-4 w-4 animate-spin text-muted-foreground" /> : briefing ? <CheckCircle2 className="h-4 w-4 text-emerald-500 dark:text-emerald-300" /> : null}
                 </div>
                 {briefing && <p className="mt-3 text-sm leading-relaxed text-muted-foreground">{briefing}</p>}
                 {briefingError && (

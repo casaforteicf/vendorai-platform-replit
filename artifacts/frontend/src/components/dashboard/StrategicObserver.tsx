@@ -290,14 +290,14 @@ function confidenceFromSample(sample: number, locationCoverage = 1): number {
 }
 
 function signalTone(severity: Signal["severity"]): string {
-  if (severity === "risk") return "border-red-200 bg-red-50/70 text-red-700";
-  if (severity === "attention") return "border-amber-200 bg-amber-50/70 text-amber-700";
-  return "border-emerald-200 bg-emerald-50/70 text-emerald-700";
+  if (severity === "risk") return "border-red-500/30 bg-red-500/10/70 text-red-700 dark:text-red-300";
+  if (severity === "attention") return "border-amber-500/30 bg-amber-500/10/70 text-amber-700 dark:text-amber-300";
+  return "border-emerald-500/30 bg-emerald-500/10/70 text-emerald-700 dark:text-emerald-300";
 }
 
 function cityTone(score: number): string {
-  if (score >= 70) return "border-emerald-200 bg-emerald-50 text-emerald-700";
-  if (score >= 45) return "border-amber-200 bg-amber-50 text-amber-700";
+  if (score >= 70) return "border-emerald-500/30 bg-emerald-500/10 text-emerald-700 dark:text-emerald-300";
+  if (score >= 45) return "border-amber-500/30 bg-amber-500/10 text-amber-700 dark:text-amber-300";
   return "border-border bg-muted/40 text-muted-foreground";
 }
 
@@ -882,8 +882,8 @@ export default function StrategicObserver({
                 <p className="mt-1 text-xs text-muted-foreground">Mapa geográfico real com base nas coordenadas dos contatos geocodificados. Clique em uma região para abrir sua leitura.</p>
               </div>
               <div className="flex flex-wrap gap-2 text-[11px]">
-                <Badge variant="outline" className="border-emerald-200 bg-emerald-50 text-emerald-700">Alta oportunidade</Badge>
-                <Badge variant="outline" className="border-amber-200 bg-amber-50 text-amber-700">Atenção</Badge>
+                <Badge variant="outline" className="border-emerald-500/30 bg-emerald-500/10 text-emerald-700 dark:text-emerald-300">Alta oportunidade</Badge>
+                <Badge variant="outline" className="border-amber-500/30 bg-amber-500/10 text-amber-700 dark:text-amber-300">Atenção</Badge>
                 <Badge variant="outline">Baixa evidência</Badge>
               </div>
             </div>
@@ -1012,7 +1012,7 @@ export default function StrategicObserver({
                   </div>
                 </a>
               )) : (
-                <div className="flex items-center gap-3 rounded-xl border border-dashed p-5 text-sm text-muted-foreground"><CheckCircle2 className="h-5 w-5 text-emerald-500" />Nenhum sinal relevante foi encontrado com a amostra disponível.</div>
+                <div className="flex items-center gap-3 rounded-xl border border-dashed p-5 text-sm text-muted-foreground"><CheckCircle2 className="h-5 w-5 text-emerald-500 dark:text-emerald-300" />Nenhum sinal relevante foi encontrado com a amostra disponível.</div>
               )}
             </div>
           </CardContent>
@@ -1071,7 +1071,7 @@ export default function StrategicObserver({
       </div>
 
       {raw.unavailable.length ? (
-        <div className="rounded-xl border border-amber-200 bg-amber-50/60 px-4 py-3 text-xs text-amber-800">
+        <div className="rounded-xl border border-amber-500/30 bg-amber-500/10/60 px-4 py-3 text-xs text-amber-800 dark:text-amber-300">
           <div className="flex items-start gap-2"><AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" /><span>Algumas fontes não puderam ser lidas com o acesso atual: {raw.unavailable.join(", ")}. O Observador exibiu somente os sinais disponíveis, sem preencher dados ausentes.</span></div>
         </div>
       ) : null}

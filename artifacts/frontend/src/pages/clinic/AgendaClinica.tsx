@@ -32,11 +32,11 @@ for (let h = 7; h < 20; h++) {
 }
 
 const STATUS_COLORS: Record<string, string> = {
-  agendada:  "bg-blue-100 text-blue-800 border-blue-300",
-  confirmada:"bg-emerald-100 text-emerald-800 border-emerald-300",
-  realizada: "bg-slate-100 text-slate-600 border-slate-300",
-  cancelada: "bg-red-100 text-red-700 border-red-200 line-through opacity-60",
-  faltou:    "bg-orange-100 text-orange-700 border-orange-300",
+  agendada:  "bg-blue-500/10 text-blue-800 dark:text-blue-300 border-blue-500/30",
+  confirmada:"bg-emerald-500/10 text-emerald-800 dark:text-emerald-300 border-emerald-500/30",
+  realizada: "bg-muted/40 text-muted-foreground border-border",
+  cancelada: "bg-red-500/10 text-red-700 dark:text-red-300 border-red-500/30 line-through opacity-60",
+  faltou:    "bg-orange-500/10 text-orange-700 dark:text-orange-300 border-orange-500/30",
 };
 const STATUS_LABELS: Record<string, string> = {
   agendada:  "Agendada",
@@ -235,7 +235,7 @@ export default function AgendaClinica() {
                               slot === "09:00" ? <Skeleton className="h-6 w-full" /> : null
                             ) : c ? (
                               <div className={`rounded px-1.5 py-1 border text-[10px] leading-tight ${
-                                STATUS_COLORS[c.status] ?? "bg-blue-100 text-blue-800"
+                                STATUS_COLORS[c.status] ?? "bg-blue-500/10 text-blue-800 dark:text-blue-300"
                               }`}>
                                 <div className="font-semibold truncate flex items-center gap-0.5">
                                   {c.tipoAtendimento === "telemedicina" && <Video className="h-2.5 w-2.5 shrink-0" />}
