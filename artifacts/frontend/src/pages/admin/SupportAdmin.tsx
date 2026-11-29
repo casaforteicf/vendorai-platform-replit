@@ -43,15 +43,15 @@ interface BugReport {
 }
 
 const PRIORIDADE_CONFIG = {
-  critica: { label: "Crítica",  className: "bg-red-100 text-red-700 border-red-200" },
-  alta:    { label: "Alta",     className: "bg-orange-100 text-orange-700 border-orange-200" },
-  media:   { label: "Média",    className: "bg-yellow-100 text-yellow-700 border-yellow-200" },
-  baixa:   { label: "Baixa",   className: "bg-slate-100 text-slate-600 border-slate-200" },
+  critica: { label: "Crítica",  className: "bg-red-500/10 text-red-700 dark:text-red-300 border-red-500/30" },
+  alta:    { label: "Alta",     className: "bg-orange-500/10 text-orange-700 dark:text-orange-300 border-orange-500/30" },
+  media:   { label: "Média",    className: "bg-amber-500/10 text-amber-700 dark:text-amber-300 border-amber-500/30" },
+  baixa:   { label: "Baixa",   className: "bg-muted/40 text-muted-foreground border-border" },
 };
 
 const STATUS_CONFIG = {
-  aberto:     { label: "Aberto",      className: "bg-red-50 text-red-600 border-red-200",     icon: AlertTriangle },
-  em_analise: { label: "Em análise",  className: "bg-blue-50 text-blue-600 border-blue-200",  icon: Clock },
+  aberto:     { label: "Aberto",      className: "bg-red-500/10 text-red-600 dark:text-red-300 border-red-500/30",     icon: AlertTriangle },
+  em_analise: { label: "Em análise",  className: "bg-blue-500/10 text-blue-600 dark:text-blue-300 border-blue-500/30",  icon: Clock },
   resolvido:  { label: "Resolvido",   className: "bg-green-50 text-green-600 border-green-200", icon: CheckCircle2 },
 };
 
@@ -331,7 +331,7 @@ export default function SupportAdmin() {
                 key={bug.id}
                 className={cn(
                   "cursor-pointer transition-all hover:shadow-md hover:border-primary/30",
-                  bug.status === "aberto" && bug.prioridade === "critica" && "border-red-300"
+                  bug.status === "aberto" && bug.prioridade === "critica" && "border-red-500/30"
                 )}
                 onClick={() => { setSelected(bug); setResposta(bug.respostaSuporte ?? ""); }}
               >
@@ -361,7 +361,7 @@ export default function SupportAdmin() {
                             {bug.resolvidoPor === "agente" ? "Resolvido pelo agente" : "Resolvido pela equipe"}
                           </Badge>
                         )}
-                        <Badge variant="outline" className="text-xs bg-slate-50 text-slate-600">
+                        <Badge variant="outline" className="text-xs bg-muted/40 text-muted-foreground">
                           {bug.tenantName ?? bug.tenantId.substring(0, 8)}
                         </Badge>
                         <span className="text-xs text-muted-foreground ml-auto">
@@ -430,7 +430,7 @@ export default function SupportAdmin() {
                 {selected.erroTecnico && (
                   <div>
                     <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground mb-1">Mensagem de Erro</p>
-                    <pre className="text-xs bg-red-50 border border-red-100 rounded-md p-3 overflow-x-auto whitespace-pre-wrap">
+                    <pre className="text-xs bg-red-500/10 border border-red-500/30 rounded-md p-3 overflow-x-auto whitespace-pre-wrap">
                       {selected.erroTecnico}
                     </pre>
                   </div>
@@ -439,7 +439,7 @@ export default function SupportAdmin() {
                 {selected.stackTrace && (
                   <div>
                     <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground mb-1">Stack Trace</p>
-                    <pre className="text-xs bg-slate-950 text-slate-100 rounded-md p-3 overflow-x-auto whitespace-pre-wrap max-h-40">
+                    <pre className="text-xs bg-muted text-muted-foreground rounded-md p-3 overflow-x-auto whitespace-pre-wrap max-h-40">
                       {selected.stackTrace}
                     </pre>
                   </div>
@@ -497,7 +497,7 @@ export default function SupportAdmin() {
                       disabled={patch.isPending}
                       onClick={() => patch.mutate({ id: selected.id, status: "em_analise", respostaSuporte: resposta || undefined })}
                     >
-                      {patch.isPending ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Clock className="h-3.5 w-3.5 text-blue-600" />}
+                      {patch.isPending ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Clock className="h-3.5 w-3.5 text-blue-600 dark:text-blue-300" />}
                       Marcar em análise
                     </Button>
                   )}

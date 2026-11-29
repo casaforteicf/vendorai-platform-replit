@@ -737,7 +737,7 @@ function ConceptTypologyCardVisual({
   lotDepth: number;
 }) {
   return (
-    <div className="relative h-full w-full overflow-hidden bg-slate-100">
+    <div className="relative h-full w-full overflow-hidden bg-muted/40">
       <ConceptTypologyPreview typology={item.id} lotWidth={lotWidth} lotDepth={lotDepth} />
       {item.imageUrl && (
         <img
@@ -975,9 +975,9 @@ function StepPill({ index, current, label }: { index: number; current: number; l
         className={[
           "grid h-7 w-7 place-items-center rounded-full border text-xs font-bold",
           active
-            ? "border-orange-500 bg-orange-500 text-white"
+            ? "border-orange-500/30 bg-orange-500/15 text-white"
             : complete
-              ? "border-emerald-500 bg-emerald-500 text-white"
+              ? "border-emerald-500/30 bg-emerald-500/15 text-white"
               : "border-border bg-card text-muted-foreground",
         ].join(" ")}
       >
@@ -6298,11 +6298,11 @@ export default function ConceptPlanner({ guestMode = false, guestBrand }: {
   return (
     <div className={`arqdor-reference-ui arqdor-studio-ui arqdor-concept-studio min-h-screen bg-muted/30 ${studio2Enabled ? "arq-studio-active" : ""}`}>
       {projectMaster && step !== RESULT_STEP && (
-        <div className="fixed inset-0 z-[250] grid place-items-center bg-slate-950/55 p-4 backdrop-blur-sm">
-          <div className="w-full max-w-lg rounded-3xl border border-emerald-200 bg-white p-6 shadow-2xl">
-            <div className="text-xs font-bold uppercase tracking-[0.16em] text-emerald-700">Projeto Mestre congelado</div>
-            <h2 className="mt-2 text-xl font-bold text-slate-950">Versão {projectMaster.version} está somente leitura</h2>
-            <p className="mt-2 text-sm leading-6 text-slate-600">
+        <div className="fixed inset-0 z-[250] grid place-items-center bg-muted/55 p-4 backdrop-blur-sm">
+          <div className="w-full max-w-lg rounded-3xl border border-emerald-500/30 bg-card p-6 shadow-2xl">
+            <div className="text-xs font-bold uppercase tracking-[0.16em] text-emerald-700 dark:text-emerald-300">Projeto Mestre congelado</div>
+            <h2 className="mt-2 text-xl font-bold text-foreground">Versão {projectMaster.version} está somente leitura</h2>
+            <p className="mt-2 text-sm leading-6 text-muted-foreground">
               Planta, fachada, cobertura, implantação e renders desta versão não podem ser alterados silenciosamente.
               Para modificar o projeto, crie uma revisão formal.
             </p>
@@ -6310,24 +6310,24 @@ export default function ConceptPlanner({ guestMode = false, guestBrand }: {
               <button
                 type="button"
                 onClick={() => { setStep(RESULT_STEP); window.scrollTo({ top: 0 }); }}
-                className="flex-1 rounded-xl border px-4 py-3 text-sm font-bold text-slate-700"
+                className="flex-1 rounded-xl border px-4 py-3 text-sm font-bold text-foreground"
               >
                 Ver Projeto Mestre
               </button>
               <button
                 type="button"
                 onClick={() => void createProjectRevision()}
-                className="flex-1 rounded-xl bg-emerald-700 px-4 py-3 text-sm font-bold text-white"
+                className="flex-1 rounded-xl bg-emerald-500/15 px-4 py-3 text-sm font-bold text-white"
               >
                 Criar revisão V{projectMaster.version + 1}
               </button>
             </div>
-            {handoffError && <div className="mt-3 rounded-xl bg-red-50 px-3 py-2 text-xs font-semibold text-red-700">{handoffError}</div>}
+            {handoffError && <div className="mt-3 rounded-xl bg-red-500/10 px-3 py-2 text-xs font-semibold text-red-700 dark:text-red-300">{handoffError}</div>}
           </div>
         </div>
       )}
       {revisionAutosaveEnabled && revisionConflictRef.current && (
-        <section role="alert" aria-label="Comparação de conflito" className="mx-auto my-3 max-w-5xl rounded-xl border border-amber-500 p-4">
+        <section role="alert" aria-label="Comparação de conflito" className="mx-auto my-3 max-w-5xl rounded-xl border border-amber-500/30 p-4">
           <h2 className="font-semibold">O servidor possui outra versão deste projeto</h2>
           <p className="text-sm">Suas alterações continuam abertas no editor. O salvamento está bloqueado para impedir substituições.</p>
           {revisionConflictPreview ? (
@@ -6351,7 +6351,7 @@ export default function ConceptPlanner({ guestMode = false, guestBrand }: {
                   <ArrowLeft className="h-4 w-4" />
                   Voltar ao dashboard
                 </a>
-                <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.18em] text-orange-500">
+                <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.18em] text-orange-500 dark:text-orange-300">
                   <Sparkles className="h-4 w-4" />
                   Arqdor Concept
                 </div>
@@ -6368,7 +6368,7 @@ export default function ConceptPlanner({ guestMode = false, guestBrand }: {
                   })}
                 </div>
                 <div className="flex items-center gap-3">
-                  <span className={saveState === "error" ? "text-xs text-red-600" : "text-xs text-muted-foreground"}>
+                  <span className={saveState === "error" ? "text-xs text-red-600 dark:text-red-300" : "text-xs text-muted-foreground"}>
                     {saveState === "loading"
                       ? "Carregando..."
                       : saveState === "saving"
@@ -6398,23 +6398,23 @@ export default function ConceptPlanner({ guestMode = false, guestBrand }: {
       <main className="w-full p-0">
         {step === 0 && (
           <section className="overflow-hidden rounded-2xl border bg-background shadow-sm">
-            <div className="flex min-h-[70px] flex-wrap items-center justify-between gap-3 border-b bg-white px-4 py-3">
+            <div className="flex min-h-[70px] flex-wrap items-center justify-between gap-3 border-b bg-card px-4 py-3">
               <div className="flex min-w-0 items-center gap-3">
-                <div className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-orange-500 text-white shadow-sm">
+                <div className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-orange-500/15 text-white shadow-sm">
                   <Home className="h-5 w-5" />
                 </div>
                 <div className="min-w-0">
-                  <div className="truncate text-sm font-semibold text-slate-950">Novo projeto residencial</div>
-                  <div className="text-xs text-slate-500">Arqdor Concept · Planta 2D</div>
+                  <div className="truncate text-sm font-semibold text-foreground">Novo projeto residencial</div>
+                  <div className="text-xs text-muted-foreground">Arqdor Concept · Planta 2D</div>
                 </div>
               </div>
 
               <div className="flex flex-wrap items-center gap-2">
-                <div className="hidden items-center gap-1 rounded-xl border bg-slate-50 p-1 md:flex">
-                  <button type="button" className="rounded-lg bg-white px-3 py-1.5 text-xs font-semibold text-slate-950 shadow-sm">
+                <div className="hidden items-center gap-1 rounded-xl border bg-muted/40 p-1 md:flex">
+                  <button type="button" className="rounded-lg bg-card px-3 py-1.5 text-xs font-semibold text-foreground shadow-sm">
                     2D
                   </button>
-                  <button type="button" disabled className="rounded-lg px-3 py-1.5 text-xs font-semibold text-slate-400">
+                  <button type="button" disabled className="rounded-lg px-3 py-1.5 text-xs font-semibold text-muted-foreground">
                     3D
                   </button>
                 </div>
@@ -6422,14 +6422,14 @@ export default function ConceptPlanner({ guestMode = false, guestBrand }: {
                   type="button"
                   onClick={() => void saveConcept()}
                   disabled={saveState === "saving" || saveState === "loading"}
-                  className="rounded-xl border bg-white px-3.5 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-50 disabled:opacity-50"
+                  className="rounded-xl border bg-card px-3.5 py-2 text-sm font-semibold text-foreground hover:bg-muted/40 disabled:opacity-50"
                 >
                   Salvar
                 </button>
                 <button
                   type="button"
                   onClick={() => setStep(1)}
-                  className="inline-flex items-center gap-2 rounded-xl bg-orange-500 px-4 py-2 text-sm font-semibold text-white shadow-sm hover:bg-orange-600"
+                  className="inline-flex items-center gap-2 rounded-xl bg-orange-500/15 px-4 py-2 text-sm font-semibold text-white shadow-sm hover:bg-orange-500/15"
                 >
                   Gerar propostas
                   <ArrowRight className="h-4 w-4" />
@@ -6437,20 +6437,20 @@ export default function ConceptPlanner({ guestMode = false, guestBrand }: {
               </div>
             </div>
 
-            <div className="grid min-h-[690px] bg-slate-100/70 xl:grid-cols-[68px_260px_minmax(0,1fr)_300px]">
-              <nav className="flex border-r bg-white p-2 xl:flex-col xl:items-center">
+            <div className="grid min-h-[690px] bg-muted/40/70 xl:grid-cols-[68px_260px_minmax(0,1fr)_300px]">
+              <nav className="flex border-r bg-card p-2 xl:flex-col xl:items-center">
                 <div className="flex gap-2 overflow-x-auto xl:flex-col">
                   <button
                     type="button"
                     title="Selecionar"
-                    className="grid h-11 w-11 shrink-0 place-items-center rounded-xl text-slate-500 transition hover:bg-slate-100 hover:text-slate-900"
+                    className="grid h-11 w-11 shrink-0 place-items-center rounded-xl text-muted-foreground transition hover:bg-muted/40 hover:text-foreground"
                   >
                     <Search className="h-5 w-5" />
                   </button>
                   <button
                     type="button"
                     title="Terreno"
-                    className="grid h-11 w-11 shrink-0 place-items-center rounded-xl bg-orange-500/10 text-orange-600"
+                    className="grid h-11 w-11 shrink-0 place-items-center rounded-xl bg-orange-500/15/10 text-orange-600 dark:text-orange-300"
                   >
                     <Trees className="h-5 w-5" />
                   </button>
@@ -6458,16 +6458,16 @@ export default function ConceptPlanner({ guestMode = false, guestBrand }: {
                     type="button"
                     onClick={() => setStep(1)}
                     title="Modelos"
-                    className="grid h-11 w-11 shrink-0 place-items-center rounded-xl text-slate-500 transition hover:bg-slate-100 hover:text-slate-900"
+                    className="grid h-11 w-11 shrink-0 place-items-center rounded-xl text-muted-foreground transition hover:bg-muted/40 hover:text-foreground"
                   >
                     <LayoutGrid className="h-5 w-5" />
                   </button>
-                  <div className="mx-1 hidden h-px w-8 bg-slate-200 xl:block" />
+                  <div className="mx-1 hidden h-px w-8 bg-muted/60 xl:block" />
                   <button
                     type="button"
                     disabled
                     title="Ambientes — disponível após escolher uma proposta"
-                    className="grid h-11 w-11 shrink-0 place-items-center rounded-xl text-slate-300"
+                    className="grid h-11 w-11 shrink-0 place-items-center rounded-xl text-muted-foreground"
                   >
                     <Layers3 className="h-5 w-5" />
                   </button>
@@ -6475,63 +6475,63 @@ export default function ConceptPlanner({ guestMode = false, guestBrand }: {
                     type="button"
                     disabled
                     title="Visualização 3D — disponível após criar a planta"
-                    className="grid h-11 w-11 shrink-0 place-items-center rounded-xl text-slate-300"
+                    className="grid h-11 w-11 shrink-0 place-items-center rounded-xl text-muted-foreground"
                   >
                     <Maximize2 className="h-5 w-5" />
                   </button>
                 </div>
               </nav>
 
-              <aside className="border-r bg-white p-5">
+              <aside className="border-r bg-card p-5">
                 <div className="flex items-center gap-2">
-                  <Trees className="h-5 w-5 text-orange-500" />
+                  <Trees className="h-5 w-5 text-orange-500 dark:text-orange-300" />
                   <div>
-                    <h2 className="font-semibold text-slate-950">Terreno</h2>
-                    <p className="text-xs text-slate-500">Defina a área de trabalho.</p>
+                    <h2 className="font-semibold text-foreground">Terreno</h2>
+                    <p className="text-xs text-muted-foreground">Defina a área de trabalho.</p>
                   </div>
                 </div>
 
                 <div className="mt-6 space-y-4">
                   <label className="block">
-                    <span className="mb-1.5 block text-xs font-semibold text-slate-600">Largura</span>
-                    <div className="flex h-11 items-center rounded-xl border bg-white px-3 focus-within:border-orange-400 focus-within:ring-2 focus-within:ring-orange-100">
+                    <span className="mb-1.5 block text-xs font-semibold text-muted-foreground">Largura</span>
+                    <div className="flex h-11 items-center rounded-xl border bg-card px-3 focus-within:border-orange-500/30 focus-within:ring-2 focus-within:ring-orange-100">
                       <input
-                        className="w-full bg-transparent text-sm font-semibold text-slate-950 outline-none"
+                        className="w-full bg-transparent text-sm font-semibold text-foreground outline-none"
                         type="number"
                         min={5}
                         value={lotWidth}
                         onChange={(e) => setLotWidth(Math.max(5, Number(e.target.value) || 5))}
                       />
-                      <span className="text-xs font-medium text-slate-400">m</span>
+                      <span className="text-xs font-medium text-muted-foreground">m</span>
                     </div>
                   </label>
 
                   <label className="block">
-                    <span className="mb-1.5 block text-xs font-semibold text-slate-600">Comprimento</span>
-                    <div className="flex h-11 items-center rounded-xl border bg-white px-3 focus-within:border-orange-400 focus-within:ring-2 focus-within:ring-orange-100">
+                    <span className="mb-1.5 block text-xs font-semibold text-muted-foreground">Comprimento</span>
+                    <div className="flex h-11 items-center rounded-xl border bg-card px-3 focus-within:border-orange-500/30 focus-within:ring-2 focus-within:ring-orange-100">
                       <input
-                        className="w-full bg-transparent text-sm font-semibold text-slate-950 outline-none"
+                        className="w-full bg-transparent text-sm font-semibold text-foreground outline-none"
                         type="number"
                         min={10}
                         value={lotDepth}
                         onChange={(e) => setLotDepth(Math.max(10, Number(e.target.value) || 10))}
                       />
-                      <span className="text-xs font-medium text-slate-400">m</span>
+                      <span className="text-xs font-medium text-muted-foreground">m</span>
                     </div>
                   </label>
                 </div>
 
-                <div className="mt-5 rounded-xl border bg-slate-50 p-4">
-                  <div className="text-[11px] font-semibold uppercase tracking-[0.14em] text-slate-400">Área total</div>
-                  <div className="mt-1 text-2xl font-bold tracking-tight text-slate-950">{(lotWidth * lotDepth).toFixed(0)} m²</div>
-                  <div className="mt-2 flex items-center gap-2 text-xs text-emerald-700">
+                <div className="mt-5 rounded-xl border bg-muted/40 p-4">
+                  <div className="text-[11px] font-semibold uppercase tracking-[0.14em] text-muted-foreground">Área total</div>
+                  <div className="mt-1 text-2xl font-bold tracking-tight text-foreground">{(lotWidth * lotDepth).toFixed(0)} m²</div>
+                  <div className="mt-2 flex items-center gap-2 text-xs text-emerald-700 dark:text-emerald-300">
                     <Check className="h-4 w-4" />
                     Medidas válidas
                   </div>
                 </div>
 
                 <div className="mt-6">
-                  <div className="mb-2 text-[11px] font-semibold uppercase tracking-[0.14em] text-slate-400">Configurações rápidas</div>
+                  <div className="mb-2 text-[11px] font-semibold uppercase tracking-[0.14em] text-muted-foreground">Configurações rápidas</div>
                   <div className="space-y-1">
                     {[
                       ["Frente do lote", "Inferior"],
@@ -6539,8 +6539,8 @@ export default function ConceptPlanner({ guestMode = false, guestBrand }: {
                       ["Unidade", "Metros"],
                     ].map(([label, value]) => (
                       <div key={label} className="flex items-center justify-between rounded-lg px-2 py-2 text-xs">
-                        <span className="text-slate-500">{label}</span>
-                        <span className="font-semibold text-slate-800">{value}</span>
+                        <span className="text-muted-foreground">{label}</span>
+                        <span className="font-semibold text-foreground">{value}</span>
                       </div>
                     ))}
                   </div>
@@ -6549,7 +6549,7 @@ export default function ConceptPlanner({ guestMode = false, guestBrand }: {
                 <button
                   type="button"
                   onClick={() => setStep(1)}
-                  className="mt-6 flex w-full items-center justify-center gap-2 rounded-xl bg-slate-950 px-4 py-3 text-sm font-semibold text-white hover:bg-slate-800"
+                  className="mt-6 flex w-full items-center justify-center gap-2 rounded-xl bg-muted px-4 py-3 text-sm font-semibold text-white hover:bg-muted"
                 >
                   Ver modelos para este lote
                   <ArrowRight className="h-4 w-4" />
@@ -6566,20 +6566,20 @@ export default function ConceptPlanner({ guestMode = false, guestBrand }: {
                   }}
                 />
 
-                <div className="absolute left-4 top-4 z-10 flex items-center gap-2 rounded-xl border bg-white/95 p-1 shadow-sm backdrop-blur">
-                  <button type="button" className="rounded-lg bg-slate-950 px-3 py-1.5 text-xs font-semibold text-white">
+                <div className="absolute left-4 top-4 z-10 flex items-center gap-2 rounded-xl border bg-card/95 p-1 shadow-sm backdrop-blur">
+                  <button type="button" className="rounded-lg bg-muted px-3 py-1.5 text-xs font-semibold text-white">
                     Planta
                   </button>
-                  <button type="button" disabled className="rounded-lg px-3 py-1.5 text-xs font-semibold text-slate-400">
+                  <button type="button" disabled className="rounded-lg px-3 py-1.5 text-xs font-semibold text-muted-foreground">
                     Implantação 3D
                   </button>
                 </div>
 
-                <div className="absolute right-4 top-4 z-10 flex items-center gap-1 rounded-xl border bg-white/95 p-1 shadow-sm backdrop-blur">
-                  <button type="button" disabled title="Desfazer" className="grid h-9 w-9 place-items-center rounded-lg text-slate-300">
+                <div className="absolute right-4 top-4 z-10 flex items-center gap-1 rounded-xl border bg-card/95 p-1 shadow-sm backdrop-blur">
+                  <button type="button" disabled title="Desfazer" className="grid h-9 w-9 place-items-center rounded-lg text-muted-foreground">
                     <RotateCcw className="h-4 w-4" />
                   </button>
-                  <button type="button" disabled title="Refazer" className="grid h-9 w-9 place-items-center rounded-lg text-slate-300">
+                  <button type="button" disabled title="Refazer" className="grid h-9 w-9 place-items-center rounded-lg text-muted-foreground">
                     <RotateCw className="h-4 w-4" />
                   </button>
                 </div>
@@ -6656,60 +6656,60 @@ export default function ConceptPlanner({ guestMode = false, guestBrand }: {
                   </svg>
                 </div>
 
-                <div className="absolute bottom-4 left-4 z-10 flex items-center gap-2 rounded-xl border bg-white/95 px-3 py-2 text-xs text-slate-500 shadow-sm backdrop-blur">
+                <div className="absolute bottom-4 left-4 z-10 flex items-center gap-2 rounded-xl border bg-card/95 px-3 py-2 text-xs text-muted-foreground shadow-sm backdrop-blur">
                   <span>Escala 1:100</span>
-                  <span className="text-slate-300">•</span>
+                  <span className="text-muted-foreground">•</span>
                   <span>Grade 0,50 m</span>
-                  <span className="text-slate-300">•</span>
-                  <span className="font-semibold text-emerald-700">Snap ativo</span>
+                  <span className="text-muted-foreground">•</span>
+                  <span className="font-semibold text-emerald-700 dark:text-emerald-300">Snap ativo</span>
                 </div>
               </div>
 
-              <aside className="border-l bg-white p-5">
+              <aside className="border-l bg-card p-5">
                 <div className="flex items-center justify-between">
                   <div>
-                    <h3 className="font-semibold text-slate-950">Propriedades</h3>
-                    <p className="text-xs text-slate-500">Terreno selecionado</p>
+                    <h3 className="font-semibold text-foreground">Propriedades</h3>
+                    <p className="text-xs text-muted-foreground">Terreno selecionado</p>
                   </div>
-                  <div className="grid h-9 w-9 place-items-center rounded-lg bg-orange-500/10 text-orange-600">
+                  <div className="grid h-9 w-9 place-items-center rounded-lg bg-orange-500/15/10 text-orange-600 dark:text-orange-300">
                     <Trees className="h-4 w-4" />
                   </div>
                 </div>
 
                 <div className="mt-5 space-y-4">
                   <div className="rounded-xl border p-3">
-                    <div className="text-[11px] font-semibold uppercase tracking-[0.12em] text-slate-400">Dimensões</div>
+                    <div className="text-[11px] font-semibold uppercase tracking-[0.12em] text-muted-foreground">Dimensões</div>
                     <div className="mt-3 grid grid-cols-2 gap-2">
-                      <div className="rounded-lg bg-slate-50 p-2.5">
-                        <div className="text-[10px] text-slate-400">Largura</div>
-                        <div className="mt-0.5 text-sm font-semibold text-slate-900">{lotWidth.toFixed(1)} m</div>
+                      <div className="rounded-lg bg-muted/40 p-2.5">
+                        <div className="text-[10px] text-muted-foreground">Largura</div>
+                        <div className="mt-0.5 text-sm font-semibold text-foreground">{lotWidth.toFixed(1)} m</div>
                       </div>
-                      <div className="rounded-lg bg-slate-50 p-2.5">
-                        <div className="text-[10px] text-slate-400">Profundidade</div>
-                        <div className="mt-0.5 text-sm font-semibold text-slate-900">{lotDepth.toFixed(1)} m</div>
+                      <div className="rounded-lg bg-muted/40 p-2.5">
+                        <div className="text-[10px] text-muted-foreground">Profundidade</div>
+                        <div className="mt-0.5 text-sm font-semibold text-foreground">{lotDepth.toFixed(1)} m</div>
                       </div>
                     </div>
                   </div>
 
                   <div className="rounded-xl border p-3">
-                    <div className="text-[11px] font-semibold uppercase tracking-[0.12em] text-slate-400">Resumo</div>
+                    <div className="text-[11px] font-semibold uppercase tracking-[0.12em] text-muted-foreground">Resumo</div>
                     <div className="mt-3 space-y-2 text-xs">
                       <div className="flex justify-between">
-                        <span className="text-slate-500">Área</span>
-                        <span className="font-semibold text-slate-900">{(lotWidth * lotDepth).toFixed(0)} m²</span>
+                        <span className="text-muted-foreground">Área</span>
+                        <span className="font-semibold text-foreground">{(lotWidth * lotDepth).toFixed(0)} m²</span>
                       </div>
                       <div className="flex justify-between">
-                        <span className="text-slate-500">Perímetro</span>
-                        <span className="font-semibold text-slate-900">{(2 * (lotWidth + lotDepth)).toFixed(0)} m</span>
+                        <span className="text-muted-foreground">Perímetro</span>
+                        <span className="font-semibold text-foreground">{(2 * (lotWidth + lotDepth)).toFixed(0)} m</span>
                       </div>
                       <div className="flex justify-between">
-                        <span className="text-slate-500">Formato</span>
-                        <span className="font-semibold text-slate-900">Retangular</span>
+                        <span className="text-muted-foreground">Formato</span>
+                        <span className="font-semibold text-foreground">Retangular</span>
                       </div>
                     </div>
                   </div>
 
-                  <div className="rounded-xl bg-orange-50 p-3 text-xs leading-5 text-orange-900">
+                  <div className="rounded-xl bg-orange-500/10 p-3 text-xs leading-5 text-orange-900 dark:text-orange-200">
                     Próximo passo: o Arqdor compara modelos compatíveis com estas dimensões e abre a planta no mesmo editor.
                   </div>
                 </div>
@@ -6717,7 +6717,7 @@ export default function ConceptPlanner({ guestMode = false, guestBrand }: {
                 <button
                   type="button"
                   onClick={() => setStep(1)}
-                  className="mt-5 flex w-full items-center justify-center gap-2 rounded-xl bg-orange-500 px-4 py-3 text-sm font-semibold text-white hover:bg-orange-600"
+                  className="mt-5 flex w-full items-center justify-center gap-2 rounded-xl bg-orange-500/15 px-4 py-3 text-sm font-semibold text-white hover:bg-orange-500/15"
                 >
                   Continuar
                   <ArrowRight className="h-4 w-4" />
@@ -6725,7 +6725,7 @@ export default function ConceptPlanner({ guestMode = false, guestBrand }: {
               </aside>
             </div>
 
-            <div className="flex flex-wrap items-center justify-between gap-2 border-t bg-white px-4 py-2 text-[11px] text-slate-500">
+            <div className="flex flex-wrap items-center justify-between gap-2 border-t bg-card px-4 py-2 text-[11px] text-muted-foreground">
               <div className="flex items-center gap-3">
                 <span>Projeto local</span>
                 <span>•</span>
@@ -6748,7 +6748,7 @@ export default function ConceptPlanner({ guestMode = false, guestBrand }: {
           <section className="grid gap-5 xl:grid-cols-[230px_1fr]">
             <aside className="rounded-3xl border bg-card p-4 shadow-sm">
               <div className="flex items-center gap-2 px-2 py-2">
-                <LayoutGrid className="h-5 w-5 text-orange-500" />
+                <LayoutGrid className="h-5 w-5 text-orange-500 dark:text-orange-300" />
                 <div>
                   <div className="font-semibold">Modelos</div>
                   <div className="text-xs text-muted-foreground">Escolha um ponto de partida</div>
@@ -6767,7 +6767,7 @@ export default function ConceptPlanner({ guestMode = false, guestBrand }: {
                     type="button"
                     onClick={() => setModelCategory(value)}
                     className={modelCategory === value
-                      ? "flex w-full items-center justify-between rounded-xl bg-orange-500/10 px-3 py-2.5 text-left text-sm font-semibold text-orange-700"
+                      ? "flex w-full items-center justify-between rounded-xl bg-orange-500/15/10 px-3 py-2.5 text-left text-sm font-semibold text-orange-700 dark:text-orange-300"
                       : "flex w-full items-center justify-between rounded-xl px-3 py-2.5 text-left text-sm font-medium text-muted-foreground hover:bg-muted"}
                   >
                     <span>{label}</span>
@@ -6793,9 +6793,9 @@ export default function ConceptPlanner({ guestMode = false, guestBrand }: {
                 <button
                   type="button"
                   onClick={() => { startBlankPlan(); closeLibraryOnMobile(); }}
-                  className="mt-2 flex w-full items-center gap-3 rounded-xl border bg-background px-3 py-3 text-left hover:border-orange-300 hover:bg-orange-50/40"
+                  className="mt-2 flex w-full items-center gap-3 rounded-xl border bg-background px-3 py-3 text-left hover:border-orange-500/30 hover:bg-orange-500/10/40"
                 >
-                  <span className="grid h-9 w-9 place-items-center rounded-lg bg-slate-100">
+                  <span className="grid h-9 w-9 place-items-center rounded-lg bg-muted/40">
                     <Plus className="h-4 w-4" />
                   </span>
                   <span>
@@ -6814,7 +6814,7 @@ export default function ConceptPlanner({ guestMode = false, guestBrand }: {
               <div className="rounded-3xl border bg-card p-5 shadow-sm sm:p-6">
                 <div className="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
                   <div>
-                    <div className="text-xs font-semibold uppercase tracking-[0.16em] text-orange-600">Biblioteca Arqdor</div>
+                    <div className="text-xs font-semibold uppercase tracking-[0.16em] text-orange-600 dark:text-orange-300">Biblioteca Arqdor</div>
                     <h2 className="mt-1 text-2xl font-bold">Escolha um modelo para começar</h2>
                     <p className="mt-1 max-w-2xl text-sm text-muted-foreground">
                       Modelos residenciais adaptados ao lote de {lotWidth.toFixed(1)} × {lotDepth.toFixed(1)} m. Abra um modelo e personalize no editor 2D/3D.
@@ -6864,8 +6864,8 @@ export default function ConceptPlanner({ guestMode = false, guestBrand }: {
                         className="group text-left disabled:cursor-not-allowed disabled:opacity-50"
                       >
                         <div className={typology === item.id
-                          ? "relative overflow-hidden rounded-2xl border-2 border-orange-500 bg-slate-50 shadow-sm"
-                          : "relative overflow-hidden rounded-2xl border bg-slate-50 transition group-hover:-translate-y-0.5 group-hover:border-slate-400 group-hover:shadow-lg"}
+                          ? "relative overflow-hidden rounded-2xl border-2 border-orange-500/30 bg-muted/40 shadow-sm"
+                          : "relative overflow-hidden rounded-2xl border bg-muted/40 transition group-hover:-translate-y-0.5 group-hover:border-border group-hover:shadow-lg"}
                         >
                           <div className="aspect-[4/3]">
                             <ConceptTypologyCardVisual
@@ -6877,7 +6877,7 @@ export default function ConceptPlanner({ guestMode = false, guestBrand }: {
 
 
                           {typology === item.id ? (
-                            <div className="absolute right-3 top-3 grid h-8 w-8 place-items-center rounded-full bg-orange-500 text-white shadow">
+                            <div className="absolute right-3 top-3 grid h-8 w-8 place-items-center rounded-full bg-orange-500/15 text-white shadow">
                               <Check className="h-4 w-4" />
                             </div>
                           ) : (
@@ -6899,7 +6899,7 @@ export default function ConceptPlanner({ guestMode = false, guestBrand }: {
                             </div>
                           </div>
                           <div className={typology === item.id
-                            ? "mt-3 text-xs font-semibold text-orange-600"
+                            ? "mt-3 text-xs font-semibold text-orange-600 dark:text-orange-300"
                             : "mt-3 text-xs font-semibold text-muted-foreground group-hover:text-foreground"}
                           >
                             {typology === item.id ? "Modelo selecionado · abrir no editor abaixo" : "Selecionar modelo"}
@@ -6979,7 +6979,7 @@ export default function ConceptPlanner({ guestMode = false, guestBrand }: {
               </div>
               <div className="mt-5 grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
                 {visibleRooms.map((room) => (
-                  <button key={room.id} type="button" onClick={() => setSelectedId(room.id)} className={selectedId === room.id ? "rounded-2xl border border-orange-500 bg-orange-500/5 p-4 text-left" : "rounded-2xl border p-4 text-left hover:bg-muted/50"}>
+                  <button key={room.id} type="button" onClick={() => setSelectedId(room.id)} className={selectedId === room.id ? "rounded-2xl border border-orange-500/30 bg-orange-500/15/5 p-4 text-left" : "rounded-2xl border p-4 text-left hover:bg-muted/50"}>
                     <div className="font-semibold">{room.label}</div>
                     <div className="mt-1 text-xs text-muted-foreground">{room.width.toFixed(1)} × {room.depth.toFixed(1)} m · {(room.width * room.depth).toFixed(1)} m²</div>
                   </button>
@@ -7052,7 +7052,7 @@ export default function ConceptPlanner({ guestMode = false, guestBrand }: {
         {step === 3 && (
           <section className="mx-auto max-w-4xl rounded-3xl border bg-card p-5 shadow-sm sm:p-8">
             <div className="flex items-center gap-3">
-              <Sparkles className="h-7 w-7 text-orange-500" />
+              <Sparkles className="h-7 w-7 text-orange-500 dark:text-orange-300" />
               <div>
                 <h2 className="text-xl font-semibold">4. Prioridades do projeto</h2>
                 <p className="text-sm text-muted-foreground">Estas escolhas agora alteram de verdade a organização da planta.</p>
@@ -7073,11 +7073,11 @@ export default function ConceptPlanner({ guestMode = false, guestBrand }: {
                   type="button"
                   onClick={() => toggleLayoutPreference(key)}
                   className={layoutPreferences[key]
-                    ? "flex items-start gap-3 rounded-2xl border border-orange-500 bg-orange-500/5 p-4 text-left"
+                    ? "flex items-start gap-3 rounded-2xl border border-orange-500/30 bg-orange-500/15/5 p-4 text-left"
                     : "flex items-start gap-3 rounded-2xl border p-4 text-left hover:bg-muted/30"}
                 >
                   <span className={layoutPreferences[key]
-                    ? "mt-0.5 grid h-5 w-5 shrink-0 place-items-center rounded-md bg-orange-500 text-white"
+                    ? "mt-0.5 grid h-5 w-5 shrink-0 place-items-center rounded-md bg-orange-500/15 text-white"
                     : "mt-0.5 grid h-5 w-5 shrink-0 place-items-center rounded-md border"}>
                     {layoutPreferences[key] && <Check className="h-3.5 w-3.5" />}
                   </span>
@@ -7092,7 +7092,7 @@ export default function ConceptPlanner({ guestMode = false, guestBrand }: {
             <button
               type="button"
               onClick={() => organize()}
-              className="mt-6 inline-flex items-center gap-2 rounded-xl bg-orange-500 px-4 py-3 text-sm font-semibold text-white"
+              className="mt-6 inline-flex items-center gap-2 rounded-xl bg-orange-500/15 px-4 py-3 text-sm font-semibold text-white"
             >
               <Sparkles className="h-4 w-4" />
               Recalcular planta com essas prioridades
@@ -7102,25 +7102,25 @@ export default function ConceptPlanner({ guestMode = false, guestBrand }: {
 
         {step === 4 && (
           <section className="min-h-screen overflow-hidden bg-[#eef1f4] arq-workspace-stage">
-            <div className="arq-app-bar sticky top-0 z-50 flex min-h-14 flex-wrap items-center justify-between gap-2 border-b border-slate-200 bg-white/95 px-3 py-1.5 text-slate-900 shadow-sm backdrop-blur sm:px-4 lg:flex-nowrap">
+            <div className="arq-app-bar sticky top-0 z-50 flex min-h-14 flex-wrap items-center justify-between gap-2 border-b border-border bg-card/95 px-3 py-1.5 text-foreground shadow-sm backdrop-blur sm:px-4 lg:flex-nowrap">
               <div className="flex min-w-0 items-center gap-2">
                 {!guestMode && <a
                   href="/arch"
-                  className="grid h-10 w-10 shrink-0 place-items-center rounded-xl border border-slate-200 bg-white text-slate-600 transition hover:bg-slate-50 hover:text-slate-950"
+                  className="grid h-10 w-10 shrink-0 place-items-center rounded-xl border border-border bg-card text-muted-foreground transition hover:bg-muted/40 hover:text-foreground"
                   title="Voltar ao Arqdor"
                 >
                   <ArrowLeft className="h-4 w-4" />
                 </a>}
 
                 <div className="hidden min-w-0 sm:block">
-                  <div className="truncate text-sm font-semibold text-slate-950">{customerProfile.name?.trim() ? `Projeto — ${customerProfile.name.trim()}` : "Projeto"}</div>
-                  <div className="text-[11px] text-slate-400">{guestMode ? `${guestBrand ?? "Projeto"} · projete sua casa` : "Arqdor Pro · editor arquitetônico"}</div>
+                  <div className="truncate text-sm font-semibold text-foreground">{customerProfile.name?.trim() ? `Projeto — ${customerProfile.name.trim()}` : "Projeto"}</div>
+                  <div className="text-[11px] text-muted-foreground">{guestMode ? `${guestBrand ?? "Projeto"} · projete sua casa` : "Arqdor Pro · editor arquitetônico"}</div>
                 </div>
 
                 {!guestMode && <button
                   type="button"
                   onClick={openProjectList}
-                  className="grid h-10 w-10 shrink-0 place-items-center rounded-xl border border-slate-200 bg-white text-slate-600 transition hover:bg-slate-50 hover:text-slate-950"
+                  className="grid h-10 w-10 shrink-0 place-items-center rounded-xl border border-border bg-card text-muted-foreground transition hover:bg-muted/40 hover:text-foreground"
                   title="Meus projetos"
                   aria-label="Meus projetos"
                 >
@@ -7129,7 +7129,7 @@ export default function ConceptPlanner({ guestMode = false, guestBrand }: {
                 {!guestMode && <button
                   type="button"
                   onClick={() => { setPublicLinkOpen(true); void loadPublicLink(); }}
-                  className="grid h-10 w-10 shrink-0 place-items-center rounded-xl border border-slate-200 bg-white text-slate-600 transition hover:bg-slate-50 hover:text-slate-950"
+                  className="grid h-10 w-10 shrink-0 place-items-center rounded-xl border border-border bg-card text-muted-foreground transition hover:bg-muted/40 hover:text-foreground"
                   title="Link para clientes"
                   aria-label="Link para clientes"
                 >
@@ -7140,7 +7140,7 @@ export default function ConceptPlanner({ guestMode = false, guestBrand }: {
                   type="button"
                   onClick={() => void saveConcept(4)}
                   disabled={saveState === "saving" || saveState === "loading"}
-                  className="inline-flex h-10 shrink-0 items-center gap-2 rounded-xl border border-emerald-200 bg-emerald-50 px-3 text-xs font-bold text-emerald-700 transition hover:bg-emerald-100 disabled:cursor-not-allowed disabled:opacity-50"
+                  className="inline-flex h-10 shrink-0 items-center gap-2 rounded-xl border border-emerald-500/30 bg-emerald-500/10 px-3 text-xs font-bold text-emerald-700 dark:text-emerald-300 transition hover:bg-emerald-500/10 disabled:cursor-not-allowed disabled:opacity-50"
                   title="Salvar a planta e todas as edições atuais"
                 >
                   <Check className="h-4 w-4" />
@@ -7149,10 +7149,10 @@ export default function ConceptPlanner({ guestMode = false, guestBrand }: {
                 {saveStatusLabel && (
                   <span
                     className={saveState === "error"
-                      ? "shrink-0 text-[11px] font-semibold text-red-600"
+                      ? "shrink-0 text-[11px] font-semibold text-red-600 dark:text-red-300"
                       : hasUnsavedChanges
-                        ? "shrink-0 text-[11px] text-amber-600"
-                        : "shrink-0 text-[11px] text-slate-500"}
+                        ? "shrink-0 text-[11px] text-amber-600 dark:text-amber-300"
+                        : "shrink-0 text-[11px] text-muted-foreground"}
                     aria-live="polite"
                   >
                     {saveStatusLabel}
@@ -7168,7 +7168,7 @@ export default function ConceptPlanner({ guestMode = false, guestBrand }: {
                       setEditorLibraryTab("brief");
                       setLibraryOpen(true);
                     }}
-                    className="inline-flex h-10 shrink-0 items-center gap-2 rounded-xl border border-emerald-200 bg-emerald-50 px-3 text-xs font-bold text-emerald-700 transition hover:bg-emerald-100"
+                    className="inline-flex h-10 shrink-0 items-center gap-2 rounded-xl border border-emerald-500/30 bg-emerald-500/10 px-3 text-xs font-bold text-emerald-700 dark:text-emerald-300 transition hover:bg-emerald-500/10"
                     title="Abrir o briefing mestre que orienta este projeto"
                   >
                     <Heart className="h-4 w-4" />
@@ -7182,8 +7182,8 @@ export default function ConceptPlanner({ guestMode = false, guestBrand }: {
                   onClick={() => void runAiDevelopment()}
                   disabled={aiDevelopmentState === "running" || saveState === "loading"}
                   className={aiDevelopmentState === "error"
-                    ? "inline-flex h-10 shrink-0 items-center gap-2 rounded-xl border border-red-200 bg-red-50 px-3 text-xs font-bold text-red-700 disabled:opacity-50"
-                    : "inline-flex h-10 shrink-0 items-center gap-2 rounded-xl border border-orange-200 bg-orange-50 px-3 text-xs font-bold text-orange-700 transition hover:bg-orange-100 disabled:opacity-50"}
+                    ? "inline-flex h-10 shrink-0 items-center gap-2 rounded-xl border border-red-500/30 bg-red-500/10 px-3 text-xs font-bold text-red-700 dark:text-red-300 disabled:opacity-50"
+                    : "inline-flex h-10 shrink-0 items-center gap-2 rounded-xl border border-orange-500/30 bg-orange-500/10 px-3 text-xs font-bold text-orange-700 dark:text-orange-300 transition hover:bg-orange-500/10 disabled:opacity-50"}
                   title="Desenvolver layout, paredes, aberturas e fachada com IA"
                 >
                   <Sparkles className={aiDevelopmentState === "running" ? "h-4 w-4 animate-pulse" : "h-4 w-4"} />
@@ -7194,20 +7194,20 @@ export default function ConceptPlanner({ guestMode = false, guestBrand }: {
                 <button
                   type="button"
                   onClick={() => setActiveFloor((current) => floors <= 1 ? 0 : (current + 1) % floors)}
-                  className="ml-1 hidden h-10 items-center gap-2 rounded-xl border border-slate-200 bg-white px-3 text-xs font-semibold text-slate-700 shadow-sm hover:bg-slate-50 sm:inline-flex"
+                  className="ml-1 hidden h-10 items-center gap-2 rounded-xl border border-border bg-card px-3 text-xs font-semibold text-foreground shadow-sm hover:bg-muted/40 sm:inline-flex"
                   title="Alternar pavimento"
                 >
-                  <Layers3 className="h-4 w-4 text-slate-500" />
+                  <Layers3 className="h-4 w-4 text-muted-foreground" />
                   <span>{activeFloor === 0 ? "Térreo" : activeFloor === 1 ? "Superior" : `Pav. ${activeFloor + 1}`}</span>
-                  <ChevronDown className="h-3.5 w-3.5 text-slate-400" />
+                  <ChevronDown className="h-3.5 w-3.5 text-muted-foreground" />
                 </button>
-                <div className="ml-1 flex items-center rounded-xl border border-slate-200 bg-slate-50 p-1">
+                <div className="ml-1 flex items-center rounded-xl border border-border bg-muted/40 p-1">
                   <button
                     type="button"
                     onClick={() => setEditorExperienceMode("guided")}
                     className={editorExperienceMode === "guided"
-                      ? "rounded-lg bg-white px-3 py-2 text-[11px] font-bold text-slate-950 shadow-sm"
-                      : "rounded-lg px-3 py-2 text-[11px] font-semibold text-slate-600 hover:bg-white"}
+                      ? "rounded-lg bg-card px-3 py-2 text-[11px] font-bold text-foreground shadow-sm"
+                      : "rounded-lg px-3 py-2 text-[11px] font-semibold text-muted-foreground hover:bg-card"}
                   >
                     Guiado
                   </button>
@@ -7215,8 +7215,8 @@ export default function ConceptPlanner({ guestMode = false, guestBrand }: {
                     type="button"
                     onClick={() => { setEditorExperienceMode("professional"); if (editorLibraryTab === "brief" || editorLibraryTab === "placement") setEditorLibraryTab("build"); }}
                     className={editorExperienceMode === "professional"
-                      ? "rounded-lg bg-white px-3 py-2 text-[11px] font-bold text-slate-950 shadow-sm"
-                      : "rounded-lg px-3 py-2 text-[11px] font-semibold text-slate-600 hover:bg-white"}
+                      ? "rounded-lg bg-card px-3 py-2 text-[11px] font-bold text-foreground shadow-sm"
+                      : "rounded-lg px-3 py-2 text-[11px] font-semibold text-muted-foreground hover:bg-card"}
                   >
                     <span className="sm:hidden">Pro</span><span className="hidden sm:inline">Profissional</span>
                   </button>
@@ -7231,8 +7231,8 @@ export default function ConceptPlanner({ guestMode = false, guestBrand }: {
                   onClick={() => setShowDimensions((value) => !value)}
                   title="Cotas"
                   className={showDimensions
-                    ? "hidden h-10 w-10 place-items-center rounded-xl bg-orange-500/15 text-orange-300 sm:grid"
-                    : "hidden h-10 w-10 place-items-center rounded-xl text-slate-600 hover:bg-slate-100 sm:grid"}
+                    ? "hidden h-10 w-10 place-items-center rounded-xl bg-orange-500/15/15 text-orange-300 dark:text-orange-300 sm:grid"
+                    : "hidden h-10 w-10 place-items-center rounded-xl text-muted-foreground hover:bg-muted/40 sm:grid"}
                 >
                   <Ruler className="h-4 w-4" />
                 </button>
@@ -7242,7 +7242,7 @@ export default function ConceptPlanner({ guestMode = false, guestBrand }: {
                     type="button"
                     onClick={() => setModelGalleryOpen(true)}
                     title="Abrir galeria de modelos"
-                    className="hidden h-10 items-center gap-2 rounded-xl text-slate-600 hover:bg-slate-100 sm:inline-flex sm:px-3"
+                    className="hidden h-10 items-center gap-2 rounded-xl text-muted-foreground hover:bg-muted/40 sm:inline-flex sm:px-3"
                   >
                     <LayoutGrid className="h-4 w-4" />
                     Modelos
@@ -7257,8 +7257,8 @@ export default function ConceptPlanner({ guestMode = false, guestBrand }: {
                     }}
                     title="Abrir biblioteca de móveis e objetos"
                     className={libraryOpen && editorLibraryTab === "furniture"
-                      ? "hidden h-10 items-center gap-2 rounded-xl bg-white px-3 text-xs font-bold text-slate-950 shadow-sm sm:inline-flex"
-                      : "hidden h-10 items-center gap-2 rounded-xl text-slate-600 hover:bg-slate-100 sm:inline-flex"}
+                      ? "hidden h-10 items-center gap-2 rounded-xl bg-card px-3 text-xs font-bold text-foreground shadow-sm sm:inline-flex"
+                      : "hidden h-10 items-center gap-2 rounded-xl text-muted-foreground hover:bg-muted/40 sm:inline-flex"}
                   >
                     <Box className="h-4 w-4" />
                     Móveis
@@ -7268,7 +7268,7 @@ export default function ConceptPlanner({ guestMode = false, guestBrand }: {
                   type="button"
                   onClick={() => setFloors((value) => Math.min(3, value + 1))}
                   title="Adicionar pavimento"
-                  className="hidden h-10 w-10 place-items-center rounded-xl text-slate-600 hover:bg-slate-100 sm:grid"
+                  className="hidden h-10 w-10 place-items-center rounded-xl text-muted-foreground hover:bg-muted/40 sm:grid"
                 >
                   <Plus className="h-5 w-5" />
                 </button>
@@ -7282,10 +7282,10 @@ export default function ConceptPlanner({ guestMode = false, guestBrand }: {
                       ? "Não foi possível gerar o link"
                       : "Compartilhar Tour 3D com cliente"}
                   className={tourShareState === "error"
-                    ? "hidden h-10 w-10 place-items-center rounded-xl bg-red-500 text-white shadow-sm hover:bg-red-600 disabled:opacity-60 sm:grid"
+                    ? "hidden h-10 w-10 place-items-center rounded-xl bg-red-500/15 text-white shadow-sm hover:bg-red-500/15 disabled:opacity-60 sm:grid"
                     : tourShareState === "copied"
-                      ? "hidden h-10 w-10 place-items-center rounded-xl bg-emerald-500 text-white shadow-sm hover:bg-emerald-600 disabled:opacity-60 sm:grid"
-                      : "hidden h-10 w-10 place-items-center rounded-xl bg-orange-500 text-white shadow-sm hover:bg-orange-600 disabled:opacity-60 sm:grid"}
+                      ? "hidden h-10 w-10 place-items-center rounded-xl bg-emerald-500/15 text-white shadow-sm hover:bg-emerald-500/15 disabled:opacity-60 sm:grid"
+                      : "hidden h-10 w-10 place-items-center rounded-xl bg-orange-500/15 text-white shadow-sm hover:bg-orange-500/15 disabled:opacity-60 sm:grid"}
                 >
                   <Share2 className="h-4 w-4" />
                 </button>
@@ -7300,42 +7300,42 @@ export default function ConceptPlanner({ guestMode = false, guestBrand }: {
                       type="button"
                       aria-label="Fechar validação"
                       onClick={() => setMobileValidationOpen(false)}
-                      className="absolute inset-0 bg-slate-950/35"
+                      className="absolute inset-0 bg-muted/35"
                     />
-                    <div className="absolute inset-x-0 bottom-0 max-h-[68vh] overflow-hidden rounded-t-3xl border-t bg-white shadow-2xl md:bottom-auto md:left-1/2 md:top-24 md:max-h-[70vh] md:w-[520px] md:-translate-x-1/2 md:rounded-3xl md:border">
+                    <div className="absolute inset-x-0 bottom-0 max-h-[68vh] overflow-hidden rounded-t-3xl border-t bg-card shadow-2xl md:bottom-auto md:left-1/2 md:top-24 md:max-h-[70vh] md:w-[520px] md:-translate-x-1/2 md:rounded-3xl md:border">
                       <div className="flex items-center justify-between border-b px-4 py-4">
                         <div>
-                          <div className="text-sm font-bold text-slate-950">Avaliação arquitetônica</div>
-                          <div className="mt-0.5 text-xs font-semibold text-slate-500">
+                          <div className="text-sm font-bold text-foreground">Avaliação arquitetônica</div>
+                          <div className="mt-0.5 text-xs font-semibold text-muted-foreground">
                             Score {architecturalAcceptance.score}/100 · {architecturalAcceptance.status === "approved" ? "aprovado" : architecturalAcceptance.status === "review" ? "revisão recomendada" : "correção necessária"}
                           </div>
                         </div>
                         <button
                           type="button"
                           onClick={() => setMobileValidationOpen(false)}
-                          className="grid h-9 w-9 place-items-center rounded-full border text-slate-500"
+                          className="grid h-9 w-9 place-items-center rounded-full border text-muted-foreground"
                         >
                           <X className="h-4 w-4" />
                         </button>
                       </div>
                       <div className="max-h-[calc(68vh-74px)] space-y-3 overflow-y-auto px-4 py-4">
                         {architecturalRepair.improved && (
-                          <div className="rounded-2xl border border-emerald-200 bg-emerald-50 p-3">
-                            <div className="text-xs font-bold text-emerald-900">
+                          <div className="rounded-2xl border border-emerald-500/30 bg-emerald-500/10 p-3">
+                            <div className="text-xs font-bold text-emerald-900 dark:text-emerald-200">
                               Melhoria segura encontrada · {architecturalAcceptance.score}/100 → {architecturalRepair.after.score}/100
                             </div>
-                            <div className="mt-1 text-[11px] leading-4 text-emerald-800">
+                            <div className="mt-1 text-[11px] leading-4 text-emerald-800 dark:text-emerald-300">
                               A correção foi testada pelos mesmos validadores e só é oferecida quando não aumenta erros arquitetônicos.
                             </div>
                             <div className="mt-2 space-y-1">
                               {architecturalRepair.actions.slice(0, 6).map((action, index) => (
-                                <div key={`${action.type}-${index}`} className="text-[10px] leading-4 text-emerald-900">• {action.description}</div>
+                                <div key={`${action.type}-${index}`} className="text-[10px] leading-4 text-emerald-900 dark:text-emerald-200">• {action.description}</div>
                               ))}
                             </div>
                             <button
                               type="button"
                               onClick={repairArchitecturalLayout}
-                              className="mt-3 w-full rounded-xl bg-emerald-700 px-3 py-2.5 text-xs font-bold text-white"
+                              className="mt-3 w-full rounded-xl bg-emerald-500/15 px-3 py-2.5 text-xs font-bold text-white"
                             >
                               Aplicar melhoria
                             </button>
@@ -7346,29 +7346,29 @@ export default function ConceptPlanner({ guestMode = false, guestBrand }: {
                           <div
                             key={finding.id}
                             className={finding.severity === "error"
-                              ? "rounded-xl border border-red-200 bg-red-50 px-3 py-3"
-                              : "rounded-xl border border-amber-200 bg-amber-50 px-3 py-3"}
+                              ? "rounded-xl border border-red-500/30 bg-red-500/10 px-3 py-3"
+                              : "rounded-xl border border-amber-500/30 bg-amber-500/10 px-3 py-3"}
                           >
-                            <div className={finding.severity === "error" ? "text-xs font-bold text-red-800" : "text-xs font-bold text-amber-900"}>
+                            <div className={finding.severity === "error" ? "text-xs font-bold text-red-800 dark:text-red-300" : "text-xs font-bold text-amber-900 dark:text-amber-200"}>
                               {finding.title}
                             </div>
-                            <div className="mt-2 text-[10px] font-bold uppercase tracking-[0.12em] text-slate-500">Problema</div>
-                            <div className="mt-0.5 text-xs leading-5 text-slate-800">{finding.problem}</div>
-                            <div className="mt-2 text-[10px] font-bold uppercase tracking-[0.12em] text-slate-500">Impacto</div>
-                            <div className="mt-0.5 text-xs leading-5 text-slate-700">{finding.impact}</div>
-                            <div className="mt-2 text-[10px] font-bold uppercase tracking-[0.12em] text-slate-500">Proposta</div>
-                            <div className="mt-0.5 text-xs leading-5 text-slate-700">{finding.proposal}</div>
+                            <div className="mt-2 text-[10px] font-bold uppercase tracking-[0.12em] text-muted-foreground">Problema</div>
+                            <div className="mt-0.5 text-xs leading-5 text-foreground">{finding.problem}</div>
+                            <div className="mt-2 text-[10px] font-bold uppercase tracking-[0.12em] text-muted-foreground">Impacto</div>
+                            <div className="mt-0.5 text-xs leading-5 text-foreground">{finding.impact}</div>
+                            <div className="mt-2 text-[10px] font-bold uppercase tracking-[0.12em] text-muted-foreground">Proposta</div>
+                            <div className="mt-0.5 text-xs leading-5 text-foreground">{finding.proposal}</div>
                             {finding.exactChanges.length > 0 && (
                               <>
-                                <div className="mt-2 text-[10px] font-bold uppercase tracking-[0.12em] text-slate-500">O que será alterado</div>
+                                <div className="mt-2 text-[10px] font-bold uppercase tracking-[0.12em] text-muted-foreground">O que será alterado</div>
                                 <div className="mt-1 space-y-1">
                                   {finding.exactChanges.map((change, index) => (
-                                    <div key={index} className="text-[11px] leading-4 text-slate-700">• {change}</div>
+                                    <div key={index} className="text-[11px] leading-4 text-foreground">• {change}</div>
                                   ))}
                                 </div>
                               </>
                             )}
-                            <button type="button" className="mt-2 text-xs font-semibold text-slate-700 underline" onClick={() => {
+                            <button type="button" className="mt-2 text-xs font-semibold text-foreground underline" onClick={() => {
                               setSelectedId(finding.roomId ?? null);
                               setSelectedObjectId(null);
                               setSelectedOpeningId(null);
@@ -7386,8 +7386,8 @@ export default function ConceptPlanner({ guestMode = false, guestBrand }: {
                           <div
                             key={issue.id}
                             className={issue.severity === "error"
-                              ? "rounded-xl bg-red-50 px-3 py-3 text-sm text-red-700"
-                              : "rounded-xl bg-amber-50 px-3 py-3 text-sm text-amber-900"}
+                              ? "rounded-xl bg-red-500/10 px-3 py-3 text-sm text-red-700 dark:text-red-300"
+                              : "rounded-xl bg-amber-500/10 px-3 py-3 text-sm text-amber-900 dark:text-amber-200"}
                           >
                             <div className="mb-1 text-xs font-bold">{issue.severity === "error" ? "Geometria / visualização" : "Revisão visual"}</div>
                             {issue.message}
@@ -7402,20 +7402,20 @@ export default function ConceptPlanner({ guestMode = false, guestBrand }: {
 
             {saveState !== "loading" && !modelGalleryOpen && !projectMaster &&
               (intakeStage === "kind" || intakeStage === "terrain_choice" || intakeStage === "source") && (
-              <div className="fixed inset-0 z-[110] flex items-end justify-center bg-slate-950/55 sm:items-center sm:p-6">
-                <div className="max-h-[92dvh] w-full max-w-3xl overflow-y-auto rounded-t-3xl bg-white p-5 shadow-2xl sm:rounded-3xl sm:p-7" role="dialog" aria-label="Iniciar projeto">
+              <div className="fixed inset-0 z-[110] flex items-end justify-center bg-muted/55 sm:items-center sm:p-6">
+                <div className="max-h-[92dvh] w-full max-w-3xl overflow-y-auto rounded-t-3xl bg-card p-5 shadow-2xl sm:rounded-3xl sm:p-7" role="dialog" aria-label="Iniciar projeto">
                   {startWizardStage === "kind" && (
                     <>
-                      <div className="text-xs font-semibold uppercase tracking-[0.16em] text-orange-500">Novo projeto</div>
-                      <h2 className="mt-1 text-2xl font-bold text-slate-950">O que você quer projetar?</h2>
-                      <p className="mt-1 text-sm leading-6 text-slate-500">Isso define a jornada correta antes de pedir terreno, planta ou referências.</p>
+                      <div className="text-xs font-semibold uppercase tracking-[0.16em] text-orange-500 dark:text-orange-300">Novo projeto</div>
+                      <h2 className="mt-1 text-2xl font-bold text-foreground">O que você quer projetar?</h2>
+                      <p className="mt-1 text-sm leading-6 text-muted-foreground">Isso define a jornada correta antes de pedir terreno, planta ou referências.</p>
                       <div className="mt-6 grid gap-3 sm:grid-cols-2">
                         <button type="button" onClick={() => { setProjectScope("house"); setStartWithTerrain(null); setTerrainDefined(false); setIntakeStage("terrain_choice"); setStartWizardStage("terrain"); setStartChooserDismissed(false); }}
-                          className="group min-h-36 rounded-2xl border-2 border-orange-400 bg-orange-50 p-5 text-left transition hover:border-orange-500 hover:bg-orange-100/70">
+                          className="group min-h-36 rounded-2xl border-2 border-orange-500/30 bg-orange-500/10 p-5 text-left transition hover:border-orange-500/30 hover:bg-orange-500/10/70">
                           <div className="flex items-start gap-4">
-                            <span className="grid h-11 w-11 shrink-0 place-items-center rounded-xl bg-orange-500 text-white"><Home className="h-5 w-5" /></span>
-                            <span><span className="block text-base font-bold text-slate-950">Casa completa</span>
-                            <span className="mt-1 block text-xs leading-5 text-slate-600">Terreno opcional, planta, ambientes, fachada, 3D e render.</span></span>
+                            <span className="grid h-11 w-11 shrink-0 place-items-center rounded-xl bg-orange-500/15 text-white"><Home className="h-5 w-5" /></span>
+                            <span><span className="block text-base font-bold text-foreground">Casa completa</span>
+                            <span className="mt-1 block text-xs leading-5 text-muted-foreground">Terreno opcional, planta, ambientes, fachada, 3D e render.</span></span>
                           </div>
                         </button>
                         <button type="button" onClick={() => {
@@ -7428,11 +7428,11 @@ export default function ConceptPlanner({ guestMode = false, guestBrand }: {
                           setStartChooserDismissed(false);
                           setEditorView("plan"); setEditorLibraryTab("brief");
                         }}
-                          className="group min-h-36 rounded-2xl border bg-white p-5 text-left transition hover:border-slate-400 hover:shadow-sm">
+                          className="group min-h-36 rounded-2xl border bg-card p-5 text-left transition hover:border-border hover:shadow-sm">
                           <div className="flex items-start gap-4">
-                            <span className="grid h-11 w-11 shrink-0 place-items-center rounded-xl bg-slate-950 text-white"><Sofa className="h-5 w-5" /></span>
-                            <span><span className="block text-base font-bold text-slate-950">Um ambiente</span>
-                            <span className="mt-1 block text-xs leading-5 text-slate-600">Sala, cozinha, suíte, banheiro, gourmet ou outro espaço isolado. Não exige terreno.</span></span>
+                            <span className="grid h-11 w-11 shrink-0 place-items-center rounded-xl bg-muted text-white"><Sofa className="h-5 w-5" /></span>
+                            <span><span className="block text-base font-bold text-foreground">Um ambiente</span>
+                            <span className="mt-1 block text-xs leading-5 text-muted-foreground">Sala, cozinha, suíte, banheiro, gourmet ou outro espaço isolado. Não exige terreno.</span></span>
                           </div>
                         </button>
                       </div>
@@ -7441,10 +7441,10 @@ export default function ConceptPlanner({ guestMode = false, guestBrand }: {
 
                   {startWizardStage === "terrain" && (
                     <>
-                      <button type="button" onClick={() => { setProjectScope(null); setStartWithTerrain(null); setTerrainDefined(false); setIntakeStage("kind"); setStartWizardStage("kind"); setStartChooserDismissed(false); }} className="mb-3 text-xs font-semibold text-slate-500 hover:text-slate-900">← Voltar</button>
-                      <div className="text-xs font-semibold uppercase tracking-[0.16em] text-orange-500">Casa completa</div>
-                      <h2 className="mt-1 text-2xl font-bold text-slate-950">Quer começar pelo terreno?</h2>
-                      <p className="mt-1 text-sm leading-6 text-slate-500">Se você já conhece o lote, o Arqdor usa medidas, frente e recuos desde a primeira proposta. Se não conhece, pode começar pela casa e informar o terreno depois.</p>
+                      <button type="button" onClick={() => { setProjectScope(null); setStartWithTerrain(null); setTerrainDefined(false); setIntakeStage("kind"); setStartWizardStage("kind"); setStartChooserDismissed(false); }} className="mb-3 text-xs font-semibold text-muted-foreground hover:text-foreground">← Voltar</button>
+                      <div className="text-xs font-semibold uppercase tracking-[0.16em] text-orange-500 dark:text-orange-300">Casa completa</div>
+                      <h2 className="mt-1 text-2xl font-bold text-foreground">Quer começar pelo terreno?</h2>
+                      <p className="mt-1 text-sm leading-6 text-muted-foreground">Se você já conhece o lote, o Arqdor usa medidas, frente e recuos desde a primeira proposta. Se não conhece, pode começar pela casa e informar o terreno depois.</p>
                       <div className="mt-6 grid gap-3 sm:grid-cols-2">
                         <button type="button" onClick={() => {
                           setStartWithTerrain(true);
@@ -7452,10 +7452,10 @@ export default function ConceptPlanner({ guestMode = false, guestBrand }: {
                           setIntakeStage("terrain_editor");
                           setStartChooserDismissed(true);
                           setEditorView("plan"); setEditorLibraryTab("site"); setLibraryOpen(true);
-                        }} className="min-h-32 rounded-2xl border-2 border-orange-400 bg-orange-50 p-5 text-left hover:bg-orange-100/70">
-                          <MapPin className="mb-3 h-6 w-6 text-orange-600" />
-                          <span className="block text-base font-bold text-slate-950">Sim, começar pelo terreno</span>
-                          <span className="mt-1 block text-xs leading-5 text-slate-600">Informar largura, profundidade, frente e implantação antes da planta.</span>
+                        }} className="min-h-32 rounded-2xl border-2 border-orange-500/30 bg-orange-500/10 p-5 text-left hover:bg-orange-500/10/70">
+                          <MapPin className="mb-3 h-6 w-6 text-orange-600 dark:text-orange-300" />
+                          <span className="block text-base font-bold text-foreground">Sim, começar pelo terreno</span>
+                          <span className="mt-1 block text-xs leading-5 text-muted-foreground">Informar largura, profundidade, frente e implantação antes da planta.</span>
                         </button>
                         <button type="button" onClick={() => {
                           setStartWithTerrain(false);
@@ -7464,10 +7464,10 @@ export default function ConceptPlanner({ guestMode = false, guestBrand }: {
                           setStartWizardStage("source");
                           setStartChooserDismissed(false);
                           setEditorView("plan"); setEditorLibraryTab("brief");
-                        }} className="min-h-32 rounded-2xl border bg-white p-5 text-left hover:border-slate-400 hover:shadow-sm">
-                          <ArrowRight className="mb-3 h-6 w-6 text-slate-700" />
-                          <span className="block text-base font-bold text-slate-950">Não, começar pela casa</span>
-                          <span className="mt-1 block text-xs leading-5 text-slate-600">Criar a proposta agora e definir ou ajustar o terreno mais tarde.</span>
+                        }} className="min-h-32 rounded-2xl border bg-card p-5 text-left hover:border-border hover:shadow-sm">
+                          <ArrowRight className="mb-3 h-6 w-6 text-foreground" />
+                          <span className="block text-base font-bold text-foreground">Não, começar pela casa</span>
+                          <span className="mt-1 block text-xs leading-5 text-muted-foreground">Criar a proposta agora e definir ou ajustar o terreno mais tarde.</span>
                         </button>
                       </div>
                     </>
@@ -7475,19 +7475,19 @@ export default function ConceptPlanner({ guestMode = false, guestBrand }: {
 
                   {startWizardStage === "source" && (
                     <>
-                      <div className="mb-5 flex flex-col gap-4 border-b border-slate-100 pb-5 sm:flex-row sm:items-center sm:justify-between">
+                      <div className="mb-5 flex flex-col gap-4 border-b border-border pb-5 sm:flex-row sm:items-center sm:justify-between">
                         <div>
-                          <div className="text-xs font-semibold uppercase tracking-[0.16em] text-orange-500">Novo projeto</div>
-                          <h2 className="mt-1 text-2xl font-bold text-slate-950">Como você quer começar?</h2>
-                          <p className="mt-1 text-sm text-slate-500">Escolha o escopo e a origem. Nada aqui bloqueia ajustes posteriores.</p>
+                          <div className="text-xs font-semibold uppercase tracking-[0.16em] text-orange-500 dark:text-orange-300">Novo projeto</div>
+                          <h2 className="mt-1 text-2xl font-bold text-foreground">Como você quer começar?</h2>
+                          <p className="mt-1 text-sm text-muted-foreground">Escolha o escopo e a origem. Nada aqui bloqueia ajustes posteriores.</p>
                         </div>
-                        <div className="flex shrink-0 rounded-xl border bg-slate-50 p-1">
+                        <div className="flex shrink-0 rounded-xl border bg-muted/40 p-1">
                           <button
                             type="button"
                             onClick={() => { setProjectScope("house"); setStartWithTerrain(false); setTerrainDefined(false); }}
                             className={projectScope === "house"
-                              ? "rounded-lg bg-slate-950 px-3 py-2 text-xs font-bold text-white shadow-sm"
-                              : "rounded-lg px-3 py-2 text-xs font-semibold text-slate-600 hover:bg-white"}
+                              ? "rounded-lg bg-muted px-3 py-2 text-xs font-bold text-white shadow-sm"
+                              : "rounded-lg px-3 py-2 text-xs font-semibold text-muted-foreground hover:bg-card"}
                           >
                             Casa completa
                           </button>
@@ -7495,18 +7495,18 @@ export default function ConceptPlanner({ guestMode = false, guestBrand }: {
                             type="button"
                             onClick={() => { setProjectScope("room"); setStartWithTerrain(false); setTerrainDefined(false); setLotWidth(8); setLotDepth(8); setDesiredArea(25); setFloors(1); }}
                             className={projectScope === "room"
-                              ? "rounded-lg bg-slate-950 px-3 py-2 text-xs font-bold text-white shadow-sm"
-                              : "rounded-lg px-3 py-2 text-xs font-semibold text-slate-600 hover:bg-white"}
+                              ? "rounded-lg bg-muted px-3 py-2 text-xs font-bold text-white shadow-sm"
+                              : "rounded-lg px-3 py-2 text-xs font-semibold text-muted-foreground hover:bg-card"}
                           >
                             Um ambiente
                           </button>
                         </div>
                       </div>
-                      <p className="mt-1 text-sm leading-6 text-slate-500">
+                      <p className="mt-1 text-sm leading-6 text-muted-foreground">
                         {projectScope === "room"
                           ? "Você pode descrever o ambiente, enviar uma foto/croqui, desenhar ou importar uma base."
                           : startWithTerrain
-                            ? <>Terreno definido em <strong className="font-semibold text-slate-700">{lotWidth.toFixed(1)} × {lotDepth.toFixed(1)} m</strong>. Agora escolha a origem da planta.</>
+                            ? <>Terreno definido em <strong className="font-semibold text-foreground">{lotWidth.toFixed(1)} × {lotDepth.toFixed(1)} m</strong>. Agora escolha a origem da planta.</>
                             : "O terreno fica opcional por enquanto. Você pode criar a casa primeiro e posicioná-la no lote depois."}
                       </p>
 
@@ -7534,47 +7534,47 @@ export default function ConceptPlanner({ guestMode = false, guestBrand }: {
                         <button type="button" onClick={() => {
                           setStartSourceChosen(true); setIntakeStage("complete"); setStartChooserDismissed(true); setEditorExperienceMode("guided");
                           setEditorView("plan"); setEditorLibraryTab("brief"); setLibraryOpen(true);
-                        }} className="group min-h-32 rounded-2xl border-2 border-orange-400 bg-orange-50 p-5 text-left transition hover:border-orange-500 hover:bg-orange-100/70">
-                          <div className="flex items-start gap-4"><span className="grid h-11 w-11 shrink-0 place-items-center rounded-xl bg-orange-500 text-white"><Sparkles className="h-5 w-5" /></span>
-                            <span><span className="block text-base font-bold text-slate-950">Desenvolver com IA</span>
-                            <span className="mt-1 block text-xs leading-5 text-slate-600">{projectScope === "room" ? "Descreva uso, medidas, estilo, móveis e necessidades. A IA monta a primeira proposta do ambiente." : "Informe ambientes, metragens, estilo e prioridades. A IA arquiteta desenvolve a planta inicial para revisão."}</span>
-                            <span className="mt-2 block text-[10px] font-bold uppercase tracking-[0.12em] text-orange-700">Recomendado</span></span></div>
+                        }} className="group min-h-32 rounded-2xl border-2 border-orange-500/30 bg-orange-500/10 p-5 text-left transition hover:border-orange-500/30 hover:bg-orange-500/10/70">
+                          <div className="flex items-start gap-4"><span className="grid h-11 w-11 shrink-0 place-items-center rounded-xl bg-orange-500/15 text-white"><Sparkles className="h-5 w-5" /></span>
+                            <span><span className="block text-base font-bold text-foreground">Desenvolver com IA</span>
+                            <span className="mt-1 block text-xs leading-5 text-muted-foreground">{projectScope === "room" ? "Descreva uso, medidas, estilo, móveis e necessidades. A IA monta a primeira proposta do ambiente." : "Informe ambientes, metragens, estilo e prioridades. A IA arquiteta desenvolve a planta inicial para revisão."}</span>
+                            <span className="mt-2 block text-[10px] font-bold uppercase tracking-[0.12em] text-orange-700 dark:text-orange-300">Recomendado</span></span></div>
                         </button>
 
                         <button type="button" onClick={() => {
                           if ((safeRooms.length > 0 || safeCustomWalls.length > 0) && !window.confirm("Iniciar do zero substitui a geometria atual deste rascunho. Continuar?")) return;
                           setStartSourceChosen(true); setIntakeStage("complete"); setStartChooserDismissed(true); startBlankPlan(); setLibraryOpen(true);
-                        }} className="group min-h-32 rounded-2xl border bg-white p-5 text-left transition hover:border-slate-400 hover:shadow-sm">
-                          <div className="flex items-start gap-4"><span className="grid h-11 w-11 shrink-0 place-items-center rounded-xl bg-slate-950 text-white"><Plus className="h-5 w-5" /></span>
-                            <span><span className="block text-base font-bold text-slate-950">Desenhar do zero</span>
-                            <span className="mt-1 block text-xs leading-5 text-slate-600">{projectScope === "room" ? "Desenhe o perímetro do ambiente, aberturas, mobiliário e materiais." : "Desenhe paredes, ambientes, portas, janelas e escadas manualmente."}</span></span></div>
+                        }} className="group min-h-32 rounded-2xl border bg-card p-5 text-left transition hover:border-border hover:shadow-sm">
+                          <div className="flex items-start gap-4"><span className="grid h-11 w-11 shrink-0 place-items-center rounded-xl bg-muted text-white"><Plus className="h-5 w-5" /></span>
+                            <span><span className="block text-base font-bold text-foreground">Desenhar do zero</span>
+                            <span className="mt-1 block text-xs leading-5 text-muted-foreground">{projectScope === "room" ? "Desenhe o perímetro do ambiente, aberturas, mobiliário e materiais." : "Desenhe paredes, ambientes, portas, janelas e escadas manualmente."}</span></span></div>
                         </button>
 
                         <button type="button" onClick={() => projectStartImportInputRef.current?.click()}
-                          className="group min-h-32 rounded-2xl border bg-white p-5 text-left transition hover:border-slate-400 hover:shadow-sm">
-                          <div className="flex items-start gap-4"><span className="grid h-11 w-11 shrink-0 place-items-center rounded-xl bg-slate-100 text-slate-800"><FolderOpen className="h-5 w-5" /></span>
-                            <span><span className="block text-base font-bold text-slate-950">Importar projeto</span>
-                            <span className="mt-1 block text-xs leading-5 text-slate-600">DXF, IFC, DWG e SKP passam primeiro por prévia de escala/geometria antes de substituir a planta. RVT fica preservado como fonte vinculada.</span></span></div>
+                          className="group min-h-32 rounded-2xl border bg-card p-5 text-left transition hover:border-border hover:shadow-sm">
+                          <div className="flex items-start gap-4"><span className="grid h-11 w-11 shrink-0 place-items-center rounded-xl bg-muted/40 text-foreground"><FolderOpen className="h-5 w-5" /></span>
+                            <span><span className="block text-base font-bold text-foreground">Importar projeto</span>
+                            <span className="mt-1 block text-xs leading-5 text-muted-foreground">DXF, IFC, DWG e SKP passam primeiro por prévia de escala/geometria antes de substituir a planta. RVT fica preservado como fonte vinculada.</span></span></div>
                         </button>
 
                         <button type="button" onClick={() => chooseProjectStartReferenceMode("real_environment")}
                           className="group min-h-32 rounded-2xl border-2 border-sky-200 bg-sky-50/60 p-5 text-left transition hover:border-sky-400 hover:bg-sky-50">
                           <div className="flex items-start gap-4"><span className="grid h-11 w-11 shrink-0 place-items-center rounded-xl bg-sky-600 text-white"><Camera className="h-5 w-5" /></span>
-                            <span><span className="block text-base font-bold text-slate-950">Foto / ambiente real</span>
-                            <span className="mt-1 block text-xs leading-5 text-slate-600">Terreno, fachada ou ambiente real, preservando o que existe até você confirmar intervenções.</span></span></div>
+                            <span><span className="block text-base font-bold text-foreground">Foto / ambiente real</span>
+                            <span className="mt-1 block text-xs leading-5 text-muted-foreground">Terreno, fachada ou ambiente real, preservando o que existe até você confirmar intervenções.</span></span></div>
                         </button>
                       </div>
 
-                      <div className="mt-5 rounded-xl bg-slate-50 px-4 py-3 text-xs leading-5 text-slate-600">
+                      <div className="mt-5 rounded-xl bg-muted/40 px-4 py-3 text-xs leading-5 text-muted-foreground">
                         Foto real preserva o ambiente. Planta/croqui é calibrada antes de virar geometria editável.
                       </div>
 
-                      <div className="mt-4 flex flex-col gap-3 border-t border-slate-100 pt-4 sm:flex-row sm:items-center sm:justify-between">
+                      <div className="mt-4 flex flex-col gap-3 border-t border-border pt-4 sm:flex-row sm:items-center sm:justify-between">
                         <div className="flex flex-wrap gap-2">
                           <button
                             type="button"
                             onClick={() => chooseProjectStartReferenceMode("floorplan")}
-                            className="inline-flex items-center gap-2 rounded-xl border px-3 py-2.5 text-xs font-bold text-slate-700 hover:bg-slate-50"
+                            className="inline-flex items-center gap-2 rounded-xl border px-3 py-2.5 text-xs font-bold text-foreground hover:bg-muted/40"
                           >
                             <Ruler className="h-4 w-4" />
                             Planta / croqui / PDF
@@ -7591,9 +7591,9 @@ export default function ConceptPlanner({ guestMode = false, guestBrand }: {
                                 setEditorLibraryTab("site");
                                 setLibraryOpen(true);
                               }}
-                              className="inline-flex items-center gap-2 rounded-xl border px-3 py-2.5 text-xs font-bold text-slate-700 hover:border-orange-300 hover:bg-orange-50"
+                              className="inline-flex items-center gap-2 rounded-xl border px-3 py-2.5 text-xs font-bold text-foreground hover:border-orange-500/30 hover:bg-orange-500/10"
                             >
-                              <MapPin className="h-4 w-4 text-orange-600" />
+                              <MapPin className="h-4 w-4 text-orange-600 dark:text-orange-300" />
                               Definir terreno antes
                             </button>
                           )}
@@ -7609,7 +7609,7 @@ export default function ConceptPlanner({ guestMode = false, guestBrand }: {
                               setLibraryOpen(true);
                               setModelGalleryOpen(true);
                             }}
-                            className="inline-flex items-center gap-2 rounded-xl border px-3 py-2.5 text-xs font-bold text-slate-700 hover:border-slate-400 hover:bg-slate-50"
+                            className="inline-flex items-center gap-2 rounded-xl border px-3 py-2.5 text-xs font-bold text-foreground hover:border-border hover:bg-muted/40"
                           >
                             <LayoutGrid className="h-4 w-4" />
                             Usar modelo / inspiração
@@ -7625,7 +7625,7 @@ export default function ConceptPlanner({ guestMode = false, guestBrand }: {
                             setEditorLibraryTab("build");
                             setLibraryOpen(true);
                           }}
-                          className="inline-flex items-center justify-center gap-2 rounded-xl px-3 py-2.5 text-xs font-bold text-slate-600 hover:bg-slate-100"
+                          className="inline-flex items-center justify-center gap-2 rounded-xl px-3 py-2.5 text-xs font-bold text-muted-foreground hover:bg-muted/40"
                         >
                           Entrar direto no editor <ArrowRight className="h-4 w-4" />
                         </button>
@@ -7636,33 +7636,33 @@ export default function ConceptPlanner({ guestMode = false, guestBrand }: {
               </div>
             )}
 
-            <div className="arq-journey-row flex min-h-11 flex-wrap items-center gap-2 border-b bg-white px-3 py-1.5 sm:px-3">
+            <div className="arq-journey-row flex min-h-11 flex-wrap items-center gap-2 border-b bg-card px-3 py-1.5 sm:px-3">
               <div className="min-w-0 flex-1">
-                <div className="text-xs font-bold text-slate-950">
-                  <span className="text-slate-400">Área atual · </span>{journeyStages[journeyIndex].label}
+                <div className="text-xs font-bold text-foreground">
+                  <span className="text-muted-foreground">Área atual · </span>{journeyStages[journeyIndex].label}
                 </div>
-                <div className={journeyIndex === 2 || journeyIndex === 3 ? "hidden truncate text-xs text-slate-500 sm:block" : "truncate text-xs text-slate-500"}>
+                <div className={journeyIndex === 2 || journeyIndex === 3 ? "hidden truncate text-xs text-muted-foreground sm:block" : "truncate text-xs text-muted-foreground"}>
                   {journeyStages[journeyIndex].helper}
                 </div>
               </div>
-              <div className="hidden shrink-0 rounded-xl border bg-slate-50 p-1 sm:flex">
+              <div className="hidden shrink-0 rounded-xl border bg-muted/40 p-1 sm:flex">
                 {journeyStages.map((stage, index) => (
                   <button
                     key={stage.id}
                     type="button"
                     onClick={() => goToJourneyStage(index)}
                     className={journeyIndex === index
-                      ? "min-h-9 rounded-lg bg-slate-950 px-3 text-xs font-bold text-white"
+                      ? "min-h-9 rounded-lg bg-muted px-3 text-xs font-bold text-white"
                       : index < journeyIndex
-                        ? "min-h-9 rounded-lg px-3 text-xs font-semibold text-emerald-700 hover:bg-white"
-                        : "min-h-9 rounded-lg px-3 text-xs font-semibold text-slate-500 hover:bg-white"}
+                        ? "min-h-9 rounded-lg px-3 text-xs font-semibold text-emerald-700 dark:text-emerald-300 hover:bg-card"
+                        : "min-h-9 rounded-lg px-3 text-xs font-semibold text-muted-foreground hover:bg-card"}
                   >
                     {stage.label}
                   </button>
                 ))}
               </div>
               {(journeyIndex === 2 || journeyIndex === 3) && (
-                <div className="flex shrink-0 rounded-xl border bg-slate-50 p-1">
+                <div className="flex shrink-0 rounded-xl border bg-muted/40 p-1">
                   {(journeyIndex === 2
                     ? ([["plan", "Planta 2D"], ["model3d", "3D"]] as const)
                     : projectScope === "room"
@@ -7677,8 +7677,8 @@ export default function ConceptPlanner({ guestMode = false, guestBrand }: {
                         if (value !== "plan") setLibraryOpen(false);
                       }}
                       className={editorView === value
-                        ? "min-h-9 rounded-lg bg-white px-3 text-xs font-bold text-slate-950 shadow-sm"
-                        : "min-h-9 rounded-lg px-3 text-xs font-semibold text-slate-500"}
+                        ? "min-h-9 rounded-lg bg-card px-3 text-xs font-bold text-foreground shadow-sm"
+                        : "min-h-9 rounded-lg px-3 text-xs font-semibold text-muted-foreground"}
                     >
                       {label}
                     </button>
@@ -7687,7 +7687,7 @@ export default function ConceptPlanner({ guestMode = false, guestBrand }: {
               )}
               {layoutIssues.length > 0 && (
                 <button type="button" onClick={() => setMobileValidationOpen(true)}
-                  className={`min-h-10 shrink-0 rounded-xl border px-3 text-xs font-bold ${blockingLayoutIssues.length ? "border-red-200 bg-red-50 text-red-700" : "border-amber-200 bg-amber-50 text-amber-800"}`}>
+                  className={`min-h-10 shrink-0 rounded-xl border px-3 text-xs font-bold ${blockingLayoutIssues.length ? "border-red-500/30 bg-red-500/10 text-red-700 dark:text-red-300" : "border-amber-500/30 bg-amber-500/10 text-amber-800 dark:text-amber-300"}`}>
                   {blockingLayoutIssues.length > 0 ? `${blockingLayoutIssues.length} erro(s)` : `${layoutIssues.length} aviso(s)`}
                 </button>
               )}
@@ -7695,7 +7695,7 @@ export default function ConceptPlanner({ guestMode = false, guestBrand }: {
                 <button
                   type="button"
                   onClick={repairArchitecturalLayout}
-                  className="arq-auto-fix inline-flex min-h-10 shrink-0 items-center gap-1.5 rounded-xl border border-orange-200 bg-orange-50 px-3 text-xs font-bold text-orange-700 hover:bg-orange-100"
+                  className="arq-auto-fix inline-flex min-h-10 shrink-0 items-center gap-1.5 rounded-xl border border-orange-500/30 bg-orange-500/10 px-3 text-xs font-bold text-orange-700 dark:text-orange-300 hover:bg-orange-500/10"
                 >
                   <Sparkles className="h-4 w-4" /> Corrigir planta
                 </button>
@@ -7705,7 +7705,7 @@ export default function ConceptPlanner({ guestMode = false, guestBrand }: {
                   type="button"
                   onClick={() => goToJourneyStage(journeyIndex + 1)}
                   title="Atalho sugerido; você pode abrir qualquer área do projeto diretamente."
-                  className="arq-journey-continue inline-flex min-h-10 shrink-0 items-center gap-1.5 rounded-xl bg-orange-500 px-4 text-sm font-semibold text-white shadow-sm hover:bg-orange-600"
+                  className="arq-journey-continue inline-flex min-h-10 shrink-0 items-center gap-1.5 rounded-xl bg-orange-500/15 px-4 text-sm font-semibold text-white shadow-sm hover:bg-orange-500/15"
                 >
                   Próxima sugestão: {journeyStages[Math.min(journeyIndex + 1, journeyStages.length - 1)]?.label} <ArrowRight className="h-4 w-4" />
                 </button>
@@ -7736,13 +7736,13 @@ export default function ConceptPlanner({ guestMode = false, guestBrand }: {
                   type="button"
                   aria-label="Fechar galeria de modelos"
                   onClick={() => setModelGalleryOpen(false)}
-                  className="absolute inset-0 bg-slate-950/45 backdrop-blur-[2px]"
+                  className="absolute inset-0 bg-muted/45 backdrop-blur-[2px]"
                 />
-                <div className="relative z-10 max-h-[88vh] w-full max-w-6xl overflow-hidden rounded-3xl border border-white/30 bg-white shadow-2xl">
+                <div className="relative z-10 max-h-[88vh] w-full max-w-6xl overflow-hidden rounded-3xl border border-white/30 bg-card shadow-2xl">
                   <div className="flex flex-wrap items-center justify-between gap-3 border-b px-5 py-4 sm:px-6">
                     <div>
-                      <div className="text-lg font-bold text-slate-950">Comece com um modelo</div>
-                      <div className="mt-0.5 text-xs text-slate-500">Escolha uma base e continue editando normalmente no 2D ou 3D.</div>
+                      <div className="text-lg font-bold text-foreground">Comece com um modelo</div>
+                      <div className="mt-0.5 text-xs text-muted-foreground">Escolha uma base e continue editando normalmente no 2D ou 3D.</div>
                     </div>
                     <div className="flex items-center gap-2">
                       {([
@@ -7756,8 +7756,8 @@ export default function ConceptPlanner({ guestMode = false, guestBrand }: {
                           type="button"
                           onClick={() => setModelCategory(value)}
                           className={modelCategory === value
-                            ? "rounded-full bg-slate-950 px-3 py-1.5 text-[11px] font-bold text-white"
-                            : "rounded-full border px-3 py-1.5 text-[11px] font-semibold text-slate-600 hover:bg-slate-50"}
+                            ? "rounded-full bg-muted px-3 py-1.5 text-[11px] font-bold text-white"
+                            : "rounded-full border px-3 py-1.5 text-[11px] font-semibold text-muted-foreground hover:bg-muted/40"}
                         >
                           {label}
                         </button>
@@ -7765,15 +7765,15 @@ export default function ConceptPlanner({ guestMode = false, guestBrand }: {
                       <button
                         type="button"
                         onClick={() => setModelGalleryOpen(false)}
-                        className="ml-1 grid h-9 w-9 place-items-center rounded-full border text-slate-500 hover:bg-slate-50"
+                        className="ml-1 grid h-9 w-9 place-items-center rounded-full border text-muted-foreground hover:bg-muted/40"
                       >
                         <X className="h-4 w-4" />
                       </button>
                     </div>
                   </div>
                   <div className="max-h-[calc(88vh-76px)] overflow-y-auto p-5 sm:p-6">
-                    <label className="mx-auto mb-5 flex h-11 max-w-xl items-center gap-2 rounded-xl border bg-white px-3 shadow-sm">
-                      <Search className="h-4 w-4 text-slate-400" />
+                    <label className="mx-auto mb-5 flex h-11 max-w-xl items-center gap-2 rounded-xl border bg-card px-3 shadow-sm">
+                      <Search className="h-4 w-4 text-muted-foreground" />
                       <input
                         value={modelSearch}
                         onChange={(event) => setModelSearch(event.target.value)}
@@ -7789,16 +7789,16 @@ export default function ConceptPlanner({ guestMode = false, guestBrand }: {
                           startBlankPlan();
                           setModelGalleryOpen(false);
                         }}
-                        className="group overflow-hidden rounded-2xl border bg-white text-left transition hover:-translate-y-0.5 hover:border-slate-400 hover:shadow-lg"
+                        className="group overflow-hidden rounded-2xl border bg-card text-left transition hover:-translate-y-0.5 hover:border-border hover:shadow-lg"
                       >
                         <div className="grid h-24 place-items-center bg-gradient-to-br from-slate-50 to-slate-100 sm:aspect-[4/3] sm:h-auto">
-                          <div className="grid h-16 w-16 place-items-center rounded-2xl border-2 border-dashed border-slate-300 bg-white text-slate-500">
+                          <div className="grid h-16 w-16 place-items-center rounded-2xl border-2 border-dashed border-border bg-card text-muted-foreground">
                             <Plus className="h-7 w-7" />
                           </div>
                         </div>
                         <div className="p-4">
                           <div className="font-semibold">Projeto vazio</div>
-                          <div className="mt-1 text-xs text-slate-500">Começar desenhando do zero.</div>
+                          <div className="mt-1 text-xs text-muted-foreground">Começar desenhando do zero.</div>
                         </div>
                       </button>
                       {filteredTypologies.map((item) => (
@@ -7813,8 +7813,8 @@ export default function ConceptPlanner({ guestMode = false, guestBrand }: {
                             setEditorView("plan");
                           }}
                           className={typology === item.id
-                            ? "group overflow-hidden rounded-2xl border-2 border-orange-500 bg-white text-left shadow-md"
-                            : "group overflow-hidden rounded-2xl border bg-white text-left transition hover:-translate-y-0.5 hover:border-slate-400 hover:shadow-lg disabled:cursor-not-allowed disabled:opacity-50 disabled:hover:translate-y-0 disabled:hover:shadow-none"}
+                            ? "group overflow-hidden rounded-2xl border-2 border-orange-500/30 bg-card text-left shadow-md"
+                            : "group overflow-hidden rounded-2xl border bg-card text-left transition hover:-translate-y-0.5 hover:border-border hover:shadow-lg disabled:cursor-not-allowed disabled:opacity-50 disabled:hover:translate-y-0 disabled:hover:shadow-none"}
                         >
                           <div className="relative aspect-[4/3] overflow-hidden">
                             <ConceptTypologyCardVisual item={item} lotWidth={lotWidth} lotDepth={lotDepth} />
@@ -7822,13 +7822,13 @@ export default function ConceptPlanner({ guestMode = false, guestBrand }: {
                           <div className="p-4">
                             <div className="flex items-start justify-between gap-3">
                               <div>
-                                <div className="font-semibold text-slate-950">{item.title}</div>
-                                <div className="mt-1 text-xs text-slate-500">{item.subtitle}</div>
-                                <div className={lotWidth < item.minLotWidth ? "mt-1 text-[11px] font-semibold text-orange-700" : "mt-1 text-[11px] text-slate-400"}>
+                                <div className="font-semibold text-foreground">{item.title}</div>
+                                <div className="mt-1 text-xs text-muted-foreground">{item.subtitle}</div>
+                                <div className={lotWidth < item.minLotWidth ? "mt-1 text-[11px] font-semibold text-orange-700 dark:text-orange-300" : "mt-1 text-[11px] text-muted-foreground"}>
                                   {lotWidth < item.minLotWidth ? `Precisa de lote com ${item.minLotWidth} m de frente` : `Lote a partir de ${item.minLotWidth} m de frente`}
                                 </div>
                               </div>
-                              <div className="shrink-0 text-sm font-bold text-slate-700">≈ {item.suggestedArea} m²</div>
+                              <div className="shrink-0 text-sm font-bold text-foreground">≈ {item.suggestedArea} m²</div>
                             </div>
                           </div>
                         </button>
@@ -7846,10 +7846,10 @@ export default function ConceptPlanner({ guestMode = false, guestBrand }: {
               <aside className={editorView !== "plan"
                   ? "arq-workspace-sidebar hidden"
                   : (selected || selectedCustomWall || selectedOpening || selectedClosedSpace || selectedWall)
-                    ? "arq-workspace-sidebar absolute inset-y-0 left-0 z-30 hidden max-w-full border-r bg-white shadow-[8px_0_28px_rgba(15,23,42,0.08)] md:block"
-                    : "arq-workspace-sidebar absolute inset-y-0 left-0 z-30 max-w-full border-r bg-white shadow-[8px_0_28px_rgba(15,23,42,0.08)]"}>
+                    ? "arq-workspace-sidebar absolute inset-y-0 left-0 z-30 hidden max-w-full border-r bg-card shadow-[8px_0_28px_rgba(15,23,42,0.08)] md:block"
+                    : "arq-workspace-sidebar absolute inset-y-0 left-0 z-30 max-w-full border-r bg-card shadow-[8px_0_28px_rgba(15,23,42,0.08)]"}>
                 <div className="flex min-h-full">
-                  <div className="arq-tool-rail w-14 shrink-0 border-r bg-white py-3 sm:w-16">
+                  <div className="arq-tool-rail w-14 shrink-0 border-r bg-card py-3 sm:w-16">
                     <div className="flex flex-col items-center gap-2">
                       {([
                         ["site", Ruler, "Terreno"],
@@ -7882,19 +7882,19 @@ export default function ConceptPlanner({ guestMode = false, guestBrand }: {
                           aria-expanded={libraryOpen && editorLibraryTab === value}
                           aria-pressed={libraryOpen && editorLibraryTab === value}
                           className={editorLibraryTab === value
-                            ? "grid h-11 w-11 place-items-center rounded-xl bg-orange-50 text-orange-600 shadow-sm"
-                            : "grid h-11 w-11 place-items-center rounded-xl text-slate-500 transition hover:bg-slate-100 hover:text-slate-900"}
+                            ? "grid h-11 w-11 place-items-center rounded-xl bg-orange-500/10 text-orange-600 dark:text-orange-300 shadow-sm"
+                            : "grid h-11 w-11 place-items-center rounded-xl text-muted-foreground transition hover:bg-muted/40 hover:text-foreground"}
                         >
                           <Icon className="h-4.5 w-4.5" />
                         </button>
                       ))}
-                      <div className="my-1 h-px w-8 bg-slate-200" />
+                      <div className="my-1 h-px w-8 bg-muted/60" />
                     </div>
                   </div>
                   <div id={studioLibraryPanelId} aria-label="Ferramentas do projeto" className={libraryOpen
-                    ? `fixed inset-x-2 bottom-20 z-40 max-h-[68vh] overflow-y-auto rounded-3xl border bg-white shadow-2xl md:static md:inset-auto md:z-auto md:max-h-none md:overflow-visible md:rounded-none md:border-0 md:shadow-none ${editorLibraryTab === "furniture" || editorLibraryTab === "materials" ? "md:w-[340px]" : "md:w-[260px]"}`
+                    ? `fixed inset-x-2 bottom-20 z-40 max-h-[68vh] overflow-y-auto rounded-3xl border bg-card shadow-2xl md:static md:inset-auto md:z-auto md:max-h-none md:overflow-visible md:rounded-none md:border-0 md:shadow-none ${editorLibraryTab === "furniture" || editorLibraryTab === "materials" ? "md:w-[340px]" : "md:w-[260px]"}`
                     : "hidden"}>
-                <div className="sticky top-0 z-10 rounded-t-3xl border-b bg-white px-4 py-3 md:rounded-none md:px-5 md:py-4">
+                <div className="sticky top-0 z-10 rounded-t-3xl border-b bg-card px-4 py-3 md:rounded-none md:px-5 md:py-4">
                   <div className="flex items-start justify-between gap-3">
                     <div>
                       <div className="text-base font-semibold">
@@ -7941,7 +7941,7 @@ export default function ConceptPlanner({ guestMode = false, guestBrand }: {
                     <button
                       type="button"
                       onClick={() => setLibraryOpen(false)}
-                      className="grid h-8 w-8 place-items-center rounded-lg text-slate-500 hover:bg-slate-100"
+                      className="grid h-8 w-8 place-items-center rounded-lg text-muted-foreground hover:bg-muted/40"
                       title="Fechar biblioteca"
                     >
                       <X className="h-4 w-4" />
@@ -7955,7 +7955,7 @@ export default function ConceptPlanner({ guestMode = false, guestBrand }: {
                       <div className="grid grid-cols-2 gap-3">
                         <label className="text-xs font-semibold">
                           Largura
-                          <div className="mt-1 flex h-11 items-center rounded-xl border bg-white px-3">
+                          <div className="mt-1 flex h-11 items-center rounded-xl border bg-card px-3">
                             <input
                               type="number"
                               min={5}
@@ -7964,12 +7964,12 @@ export default function ConceptPlanner({ guestMode = false, guestBrand }: {
                               onChange={(event) => { setTerrainDefined(true); setLotWidth(Math.max(5, Number(event.target.value) || 5)); }}
                               className="w-full bg-transparent text-sm font-semibold outline-none"
                             />
-                            <span className="text-xs text-slate-400">m</span>
+                            <span className="text-xs text-muted-foreground">m</span>
                           </div>
                         </label>
                         <label className="text-xs font-semibold">
                           Profundidade
-                          <div className="mt-1 flex h-11 items-center rounded-xl border bg-white px-3">
+                          <div className="mt-1 flex h-11 items-center rounded-xl border bg-card px-3">
                             <input
                               type="number"
                               min={10}
@@ -7978,34 +7978,34 @@ export default function ConceptPlanner({ guestMode = false, guestBrand }: {
                               onChange={(event) => { setTerrainDefined(true); setLotDepth(Math.max(10, Number(event.target.value) || 10)); }}
                               className="w-full bg-transparent text-sm font-semibold outline-none"
                             />
-                            <span className="text-xs text-slate-400">m</span>
+                            <span className="text-xs text-muted-foreground">m</span>
                           </div>
                         </label>
                       </div>
 
-                      <div className="rounded-xl border bg-slate-50 p-4">
-                        <div className="text-[10px] font-semibold uppercase tracking-[0.14em] text-slate-500">{terrainDefined ? "Área do terreno" : "Área técnica do workspace"}</div>
+                      <div className="rounded-xl border bg-muted/40 p-4">
+                        <div className="text-[10px] font-semibold uppercase tracking-[0.14em] text-muted-foreground">{terrainDefined ? "Área do terreno" : "Área técnica do workspace"}</div>
                         <div className="mt-1 text-2xl font-bold">{(lotWidth * lotDepth).toFixed(0)} m²</div>
-                        <div className="mt-1 text-xs text-slate-500">{lotWidth.toFixed(1)} × {lotDepth.toFixed(1)} m</div>
+                        <div className="mt-1 text-xs text-muted-foreground">{lotWidth.toFixed(1)} × {lotDepth.toFixed(1)} m</div>
                       </div>
 
                       {!terrainDefined ? (
-                        <div className="rounded-xl border border-amber-200 bg-amber-50 p-3">
-                          <div className="text-xs font-bold text-amber-900">Estas medidas ainda não são um terreno real</div>
-                          <p className="mt-1 text-[11px] leading-5 text-amber-800">
+                        <div className="rounded-xl border border-amber-500/30 bg-amber-500/10 p-3">
+                          <div className="text-xs font-bold text-amber-900 dark:text-amber-200">Estas medidas ainda não são um terreno real</div>
+                          <p className="mt-1 text-[11px] leading-5 text-amber-800 dark:text-amber-300">
                             O Arqdor usa 12 × 30 m apenas como área técnica de desenho até você confirmar o lote. Assim a IA não inventa recuos, norte ou implantação.
                           </p>
                           <button
                             type="button"
                             onClick={() => { setTerrainDefined(true); setStartWithTerrain(true); }}
-                            className="mt-3 w-full rounded-xl bg-slate-950 px-3 py-2.5 text-xs font-bold text-white"
+                            className="mt-3 w-full rounded-xl bg-muted px-3 py-2.5 text-xs font-bold text-white"
                           >
                             Usar estas medidas como terreno real
                           </button>
                         </div>
                       ) : (
                         <>
-                          <div className="rounded-xl border border-emerald-200 bg-emerald-50 p-3 text-xs leading-5 text-emerald-800">
+                          <div className="rounded-xl border border-emerald-500/30 bg-emerald-500/10 p-3 text-xs leading-5 text-emerald-800 dark:text-emerald-300">
                             <span className="font-bold">Terreno definido.</span> Frente, recuos, norte, declive e implantação ficam vinculados ao mesmo projeto.
                           </div>
                           <div className="border-t pt-4">
@@ -8025,8 +8025,8 @@ export default function ConceptPlanner({ guestMode = false, guestBrand }: {
 
                   {editorLibraryTab === "models" && (
                     <div className="space-y-3">
-                      <label className="flex h-10 items-center gap-2 rounded-xl border bg-white px-3">
-                        <Search className="h-4 w-4 text-slate-400" />
+                      <label className="flex h-10 items-center gap-2 rounded-xl border bg-card px-3">
+                        <Search className="h-4 w-4 text-muted-foreground" />
                         <input
                           value={modelSearch}
                           onChange={(event) => setModelSearch(event.target.value)}
@@ -8038,7 +8038,7 @@ export default function ConceptPlanner({ guestMode = false, guestBrand }: {
                       <button
                         type="button"
                         onClick={() => setModelGalleryOpen(true)}
-                        className="flex w-full items-center justify-between rounded-xl bg-slate-950 px-3 py-2.5 text-left text-white shadow-sm hover:bg-slate-800"
+                        className="flex w-full items-center justify-between rounded-xl bg-muted px-3 py-2.5 text-left text-white shadow-sm hover:bg-muted"
                       >
                         <span>
                           <span className="block text-xs font-bold">Galeria de modelos</span>
@@ -8050,14 +8050,14 @@ export default function ConceptPlanner({ guestMode = false, guestBrand }: {
                       <button
                         type="button"
                         onClick={startBlankPlan}
-                        className="flex w-full items-center gap-3 rounded-xl border bg-white p-3 text-left hover:bg-slate-50"
+                        className="flex w-full items-center gap-3 rounded-xl border bg-card p-3 text-left hover:bg-muted/40"
                       >
-                        <span className="grid h-12 w-12 place-items-center rounded-xl bg-slate-100">
-                          <Plus className="h-5 w-5 text-slate-600" />
+                        <span className="grid h-12 w-12 place-items-center rounded-xl bg-muted/40">
+                          <Plus className="h-5 w-5 text-muted-foreground" />
                         </span>
                         <span>
                           <span className="block text-sm font-semibold">Projeto vazio</span>
-                          <span className="block text-[11px] text-slate-500">Começar desenhando paredes</span>
+                          <span className="block text-[11px] text-muted-foreground">Começar desenhando paredes</span>
                         </span>
                       </button>
 
@@ -8069,7 +8069,7 @@ export default function ConceptPlanner({ guestMode = false, guestBrand }: {
                             disabled={lotWidth < item.minLotWidth}
                             title={lotWidth < item.minLotWidth ? `Este modelo precisa de lote com pelo menos ${item.minLotWidth} m de frente` : undefined}
                             onClick={() => applyTypology(item.id)}
-                            className="overflow-hidden rounded-xl border bg-white text-left transition hover:border-slate-300 hover:shadow-sm disabled:cursor-not-allowed disabled:opacity-50"
+                            className="overflow-hidden rounded-xl border bg-card text-left transition hover:border-border hover:shadow-sm disabled:cursor-not-allowed disabled:opacity-50"
                           >
                             <div className="aspect-[16/8] overflow-hidden">
                               <ConceptTypologyCardVisual item={item} lotWidth={lotWidth} lotDepth={lotDepth} />
@@ -8077,9 +8077,9 @@ export default function ConceptPlanner({ guestMode = false, guestBrand }: {
                             <div className="p-2.5">
                               <div className="flex items-center justify-between gap-2">
                                 <div className="text-sm font-semibold">{item.title}</div>
-                                <div className="text-[10px] font-semibold text-slate-500">≈ {item.suggestedArea} m²</div>
+                                <div className="text-[10px] font-semibold text-muted-foreground">≈ {item.suggestedArea} m²</div>
                               </div>
-                              <div className="mt-0.5 text-[11px] text-slate-500">{item.subtitle}</div>
+                              <div className="mt-0.5 text-[11px] text-muted-foreground">{item.subtitle}</div>
                             </div>
                           </button>
                         ))}
@@ -8191,22 +8191,22 @@ export default function ConceptPlanner({ guestMode = false, guestBrand }: {
                       <div className="mb-3 flex items-center justify-between">
                         <div>
                           <div className="text-[11px] font-semibold uppercase tracking-[0.16em] text-muted-foreground">Biblioteca de itens</div>
-                          <div className="mt-0.5 text-[10px] text-slate-400">{editorView === "model3d" ? "Clique para inserir sem sair do 3D" : "Arraste para posicionar ou clique para inserir"}</div>
+                          <div className="mt-0.5 text-[10px] text-muted-foreground">{editorView === "model3d" ? "Clique para inserir sem sair do 3D" : "Arraste para posicionar ou clique para inserir"}</div>
                         </div>
-                        <span className="rounded-full bg-slate-100 px-2 py-1 text-[10px] font-bold text-slate-500">
+                        <span className="rounded-full bg-muted/40 px-2 py-1 text-[10px] font-bold text-muted-foreground">
                           {itemLibrarySection === "products"
                             ? visibleRealCatalogProducts.length + filteredFurniture.length
                             : visibleLibraryMaterials.length}
                         </span>
                       </div>
 
-                      <div className="mb-3 grid grid-cols-2 gap-2 rounded-xl bg-slate-100 p-1">
+                      <div className="mb-3 grid grid-cols-2 gap-2 rounded-xl bg-muted/40 p-1">
                         <button
                           type="button"
                           onClick={() => setItemLibrarySection("products")}
                           className={itemLibrarySection === "products"
-                            ? "h-9 rounded-lg bg-white text-xs font-bold text-slate-950 shadow-sm"
-                            : "h-9 rounded-lg text-xs font-semibold text-slate-500 hover:text-slate-800"}
+                            ? "h-9 rounded-lg bg-card text-xs font-bold text-foreground shadow-sm"
+                            : "h-9 rounded-lg text-xs font-semibold text-muted-foreground hover:text-foreground"}
                         >
                           Produtos
                         </button>
@@ -8214,15 +8214,15 @@ export default function ConceptPlanner({ guestMode = false, guestBrand }: {
                           type="button"
                           onClick={() => setItemLibrarySection("materials")}
                           className={itemLibrarySection === "materials"
-                            ? "h-9 rounded-lg bg-white text-xs font-bold text-slate-950 shadow-sm"
-                            : "h-9 rounded-lg text-xs font-semibold text-slate-500 hover:text-slate-800"}
+                            ? "h-9 rounded-lg bg-card text-xs font-bold text-foreground shadow-sm"
+                            : "h-9 rounded-lg text-xs font-semibold text-muted-foreground hover:text-foreground"}
                         >
                           Materiais
                         </button>
                       </div>
 
-                      <label className="mb-3 flex h-10 items-center gap-2 rounded-xl border bg-white px-3">
-                        <Search className="h-4 w-4 text-slate-400" />
+                      <label className="mb-3 flex h-10 items-center gap-2 rounded-xl border bg-card px-3">
+                        <Search className="h-4 w-4 text-muted-foreground" />
                         <input
                           value={furnitureSearch}
                           onChange={(event) => setFurnitureSearch(event.target.value)}
@@ -8248,8 +8248,8 @@ export default function ConceptPlanner({ guestMode = false, guestBrand }: {
                                 if (mode !== "all") setFurnitureCategory("Todos");
                               }}
                               className={libraryMode === mode
-                                ? "flex h-9 items-center justify-center gap-1.5 rounded-xl bg-slate-950 px-2 text-[11px] font-bold text-white"
-                                : "flex h-9 items-center justify-center gap-1.5 rounded-xl border bg-white px-2 text-[11px] font-semibold text-slate-600 hover:bg-slate-50"}
+                                ? "flex h-9 items-center justify-center gap-1.5 rounded-xl bg-muted px-2 text-[11px] font-bold text-white"
+                                : "flex h-9 items-center justify-center gap-1.5 rounded-xl border bg-card px-2 text-[11px] font-semibold text-muted-foreground hover:bg-muted/40"}
                             >
                               <Icon className="h-3.5 w-3.5" />
                               {label}
@@ -8265,8 +8265,8 @@ export default function ConceptPlanner({ guestMode = false, guestBrand }: {
                             type="button"
                             onClick={() => setFurnitureCategory(category)}
                             className={furnitureCategory === category
-                              ? "shrink-0 rounded-full bg-slate-900 px-3 py-1.5 text-[11px] font-semibold text-white"
-                              : "shrink-0 rounded-full border bg-white px-3 py-1.5 text-[11px] font-semibold text-slate-600"}
+                              ? "shrink-0 rounded-full bg-muted px-3 py-1.5 text-[11px] font-semibold text-white"
+                              : "shrink-0 rounded-full border bg-card px-3 py-1.5 text-[11px] font-semibold text-muted-foreground"}
                           >
                             {category}
                           </button>
@@ -8280,10 +8280,10 @@ export default function ConceptPlanner({ guestMode = false, guestBrand }: {
                         <div className="mb-5">
                           <div className="mb-3 flex items-center justify-between gap-2">
                             <div>
-                              <div className="text-xs font-bold text-slate-900">Materiais da biblioteca</div>
-                              <div className="text-[10px] text-slate-500">Mesma fonte usada no projeto e no render · clique para aplicar ao elemento selecionado</div>
+                              <div className="text-xs font-bold text-foreground">Materiais da biblioteca</div>
+                              <div className="text-[10px] text-muted-foreground">Mesma fonte usada no projeto e no render · clique para aplicar ao elemento selecionado</div>
                             </div>
-                            <span className="text-[10px] font-semibold text-slate-400">{visibleLibraryMaterials.length}</span>
+                            <span className="text-[10px] font-semibold text-muted-foreground">{visibleLibraryMaterials.length}</span>
                           </div>
                           <div className="grid grid-cols-2 gap-3">
                             {visibleLibraryMaterials.map((material) => (
@@ -8308,13 +8308,13 @@ export default function ConceptPlanner({ guestMode = false, guestBrand }: {
                                   }
                                   setEditorLibraryTab("materials");
                                 }}
-                                className="overflow-hidden rounded-xl border bg-white text-left transition hover:border-orange-300 hover:shadow-sm"
+                                className="overflow-hidden rounded-xl border bg-card text-left transition hover:border-orange-500/30 hover:shadow-sm"
                               >
                                 <div className="h-16 border-b" style={{ background: material.swatch }} />
                                 <div className="p-2.5">
-                                  <div className="truncate text-xs font-semibold text-slate-900">{material.name}</div>
-                                  <div className="mt-0.5 truncate text-[9px] text-slate-500">{material.category}</div>
-                                  {material.source && <div className="mt-1 truncate text-[9px] font-medium text-slate-400">{material.source}</div>}
+                                  <div className="truncate text-xs font-semibold text-foreground">{material.name}</div>
+                                  <div className="mt-0.5 truncate text-[9px] text-muted-foreground">{material.category}</div>
+                                  {material.source && <div className="mt-1 truncate text-[9px] font-medium text-muted-foreground">{material.source}</div>}
                                 </div>
                               </button>
                             ))}
@@ -8323,7 +8323,7 @@ export default function ConceptPlanner({ guestMode = false, guestBrand }: {
                       )}
 
                       {itemLibrarySection === "materials" && visibleLibraryMaterials.length === 0 && (
-                        <div className="rounded-xl border border-dashed p-4 text-center text-xs text-slate-500">
+                        <div className="rounded-xl border border-dashed p-4 text-center text-xs text-muted-foreground">
                           Nenhum material encontrado para esta busca ou seleção.
                         </div>
                       )}
@@ -8372,10 +8372,10 @@ export default function ConceptPlanner({ guestMode = false, guestBrand }: {
                         <div className="mb-5">
                           <div className="mb-3 flex items-center justify-between gap-2">
                             <div>
-                              <div className="text-xs font-bold text-slate-900">Modelos 3D reais · Poly Haven</div>
-                              <div className="text-[10px] text-slate-500">CC0 · <a href="https://polyhaven.com" target="_blank" rel="noreferrer" className="font-semibold text-slate-600 underline-offset-2 hover:underline">Powered by Poly Haven</a> · clique para inserir</div>
+                              <div className="text-xs font-bold text-foreground">Modelos 3D reais · Poly Haven</div>
+                              <div className="text-[10px] text-muted-foreground">CC0 · <a href="https://polyhaven.com" target="_blank" rel="noreferrer" className="font-semibold text-muted-foreground underline-offset-2 hover:underline">Powered by Poly Haven</a> · clique para inserir</div>
                             </div>
-                            {polyHavenLoading && <span className="text-[10px] font-semibold text-orange-600">Buscando...</span>}
+                            {polyHavenLoading && <span className="text-[10px] font-semibold text-orange-600 dark:text-orange-300">Buscando...</span>}
                           </div>
                           <div className="grid grid-cols-2 gap-3">
                             {polyHavenModels.map((item) => {
@@ -8417,23 +8417,23 @@ export default function ConceptPlanner({ guestMode = false, guestBrand }: {
                                       setPolyHavenInsertSlug(null);
                                     }
                                   }}
-                                  className="group overflow-hidden rounded-2xl border bg-white text-left shadow-sm transition hover:-translate-y-0.5 hover:border-orange-300 hover:shadow-lg disabled:opacity-60"
+                                  className="group overflow-hidden rounded-2xl border bg-card text-left shadow-sm transition hover:-translate-y-0.5 hover:border-orange-500/30 hover:shadow-lg disabled:opacity-60"
                                 >
-                                  <div className="relative aspect-[4/3] overflow-hidden bg-slate-100">
+                                  <div className="relative aspect-[4/3] overflow-hidden bg-muted/40">
                                     {item.thumbnailUrl ? (
                                       <img src={item.thumbnailUrl} alt={item.name} className="h-full w-full object-cover transition duration-300 group-hover:scale-[1.03]" loading="lazy" />
                                     ) : (
-                                      <div className="grid h-full w-full place-items-center bg-gradient-to-br from-slate-50 to-orange-50">
-                                        <Box className="h-10 w-10 text-slate-400" />
+                                      <div className="grid h-full w-full place-items-center bg-gradient-to-br from-slate-50 to-orange-500/20">
+                                        <Box className="h-10 w-10 text-muted-foreground" />
                                       </div>
                                     )}
-                                    <span className="absolute left-2 top-2 rounded-full bg-emerald-600 px-2 py-1 text-[9px] font-bold text-white">CC0</span>
-                                    <span className="absolute right-2 top-2 rounded-full bg-orange-500 px-2 py-1 text-[9px] font-bold text-white">3D</span>
+                                    <span className="absolute left-2 top-2 rounded-full bg-emerald-500/15 px-2 py-1 text-[9px] font-bold text-white">CC0</span>
+                                    <span className="absolute right-2 top-2 rounded-full bg-orange-500/15 px-2 py-1 text-[9px] font-bold text-white">3D</span>
                                   </div>
                                   <div className="p-3">
-                                    <div className="line-clamp-2 text-xs font-semibold text-slate-900">{item.name}</div>
-                                    <div className="mt-1 line-clamp-1 text-[10px] text-slate-500">{item.category ?? "Modelo 3D real"}</div>
-                                    <div className="mt-2 text-[10px] font-semibold text-emerald-700">
+                                    <div className="line-clamp-2 text-xs font-semibold text-foreground">{item.name}</div>
+                                    <div className="mt-1 line-clamp-1 text-[10px] text-muted-foreground">{item.category ?? "Modelo 3D real"}</div>
+                                    <div className="mt-2 text-[10px] font-semibold text-emerald-700 dark:text-emerald-300">
                                       {polyHavenInsertSlug === item.slug ? "Preparando GLB..." : "Inserir modelo real"}
                                     </div>
                                   </div>
@@ -8448,10 +8448,10 @@ export default function ConceptPlanner({ guestMode = false, guestBrand }: {
                         <div className="mb-5">
                           <div className="mb-3 flex items-center justify-between gap-2">
                             <div>
-                              <div className="text-xs font-bold text-slate-900">Itens do catálogo para render</div>
-                              <div className="text-[10px] text-slate-500">Produto mestre do tenant · mesmo cadastro usado no projeto, render, orçamento e proposta</div>
+                              <div className="text-xs font-bold text-foreground">Itens do catálogo para render</div>
+                              <div className="text-[10px] text-muted-foreground">Produto mestre do tenant · mesmo cadastro usado no projeto, render, orçamento e proposta</div>
                             </div>
-                            {realCatalogLoading && <span className="text-[10px] font-semibold text-orange-600">Carregando...</span>}
+                            {realCatalogLoading && <span className="text-[10px] font-semibold text-orange-600 dark:text-orange-300">Carregando...</span>}
                           </div>
 
                           <div className="grid grid-cols-2 gap-3">
@@ -8562,9 +8562,9 @@ export default function ConceptPlanner({ guestMode = false, guestBrand }: {
                                       },
                                     );
                                   }}
-                                  className="group overflow-hidden rounded-2xl border bg-white text-left shadow-sm transition hover:-translate-y-0.5 hover:border-orange-300 hover:shadow-lg"
+                                  className="group overflow-hidden rounded-2xl border bg-card text-left shadow-sm transition hover:-translate-y-0.5 hover:border-orange-500/30 hover:shadow-lg"
                                 >
-                                  <div className="relative aspect-[4/3] overflow-hidden bg-slate-100">
+                                  <div className="relative aspect-[4/3] overflow-hidden bg-muted/40">
                                     <button
                                       type="button"
                                       aria-label="Favoritar produto"
@@ -8573,8 +8573,8 @@ export default function ConceptPlanner({ guestMode = false, guestBrand }: {
                                         toggleFavoriteItem(realLibraryItemKey(item.id));
                                       }}
                                       className={favoriteItemIds.includes(realLibraryItemKey(item.id))
-                                        ? "absolute bottom-2 right-2 z-10 grid h-8 w-8 place-items-center rounded-full bg-white text-rose-500 shadow-md"
-                                        : "absolute bottom-2 right-2 z-10 grid h-8 w-8 place-items-center rounded-full bg-white/90 text-slate-500 shadow-md hover:text-rose-500"}
+                                        ? "absolute bottom-2 right-2 z-10 grid h-8 w-8 place-items-center rounded-full bg-card text-rose-500 shadow-md"
+                                        : "absolute bottom-2 right-2 z-10 grid h-8 w-8 place-items-center rounded-full bg-card/90 text-muted-foreground shadow-md hover:text-rose-500"}
                                     >
                                       <Heart className="h-4 w-4" fill={favoriteItemIds.includes(realLibraryItemKey(item.id)) ? "currentColor" : "none"} />
                                     </button>
@@ -8586,15 +8586,15 @@ export default function ConceptPlanner({ guestMode = false, guestBrand }: {
                                         loading="lazy"
                                       />
                                     ) : (
-                                      <div className="grid h-full w-full place-items-center bg-gradient-to-br from-slate-50 via-white to-orange-50">
-                                        <Box className="h-10 w-10 text-slate-400" />
+                                      <div className="grid h-full w-full place-items-center bg-gradient-to-br from-slate-50 via-white to-orange-500/20">
+                                        <Box className="h-10 w-10 text-muted-foreground" />
                                       </div>
                                     )}
                                     <span className="absolute left-2 top-2 rounded-full bg-black/70 px-2 py-1 text-[9px] font-bold text-white backdrop-blur">
                                       {starter ? "ARQDOR BASE" : "CATÁLOGO"}
                                     </span>
                                     {(getCatalogModel3dUrl(item) || getCatalogPolyHavenSlug(item) || getCatalogPolyHavenQuery(item)) && (
-                                      <span className="absolute right-2 top-2 rounded-full bg-orange-500 px-2 py-1 text-[9px] font-bold text-white shadow">
+                                      <span className="absolute right-2 top-2 rounded-full bg-orange-500/15 px-2 py-1 text-[9px] font-bold text-white shadow">
                                         {getCatalogPolyHavenQuery(item) && !getCatalogModel3dUrl(item) && !getCatalogPolyHavenSlug(item)
                                           ? "3D AUTO"
                                           : "3D REAL"}
@@ -8602,12 +8602,12 @@ export default function ConceptPlanner({ guestMode = false, guestBrand }: {
                                     )}
                                   </div>
                                   <div className="p-3">
-                                    <div className="line-clamp-2 text-xs font-semibold text-slate-900">{item.nome}</div>
-                                    <div className="mt-1 text-[10px] text-slate-500">
+                                    <div className="line-clamp-2 text-xs font-semibold text-foreground">{item.nome}</div>
+                                    <div className="mt-1 text-[10px] text-muted-foreground">
                                       {[item.categoria, item.fornecedor ?? (autoPreview ? "Poly Haven" : null)].filter(Boolean).join(" · ") || "Catálogo"}
                                     </div>
                                     {price > 0 && (
-                                      <div className="mt-2 text-xs font-bold text-slate-900">
+                                      <div className="mt-2 text-xs font-bold text-foreground">
                                         {price.toLocaleString("pt-BR", { style: "currency", currency: "BRL" })}
                                       </div>
                                     )}
@@ -8621,8 +8621,8 @@ export default function ConceptPlanner({ guestMode = false, guestBrand }: {
 
                       <div className="mb-3 flex items-center justify-between">
                         <div>
-                          <div className="text-xs font-bold text-slate-900">Biblioteca paramétrica</div>
-                          <div className="text-[10px] text-slate-500">Itens genéricos editáveis em 2D e 3D</div>
+                          <div className="text-xs font-bold text-foreground">Biblioteca paramétrica</div>
+                          <div className="text-[10px] text-muted-foreground">Itens genéricos editáveis em 2D e 3D</div>
                         </div>
                       </div>
 
@@ -8644,7 +8644,7 @@ export default function ConceptPlanner({ guestMode = false, guestBrand }: {
                               rememberRecentItem(libraryItemKey(label, category));
                               addObjectAt(kind, label, width, depth, libraryInsertPoint);
                             }}
-                            className="cursor-grab overflow-hidden rounded-xl border bg-white text-left transition active:cursor-grabbing hover:border-orange-300 hover:shadow-md"
+                            className="cursor-grab overflow-hidden rounded-xl border bg-card text-left transition active:cursor-grabbing hover:border-orange-500/30 hover:shadow-md"
                           >
                             <div className="relative grid h-24 place-items-center overflow-hidden bg-gradient-to-br from-slate-50 via-white to-stone-100">
                               <button
@@ -8655,51 +8655,51 @@ export default function ConceptPlanner({ guestMode = false, guestBrand }: {
                                   toggleFavoriteItem(libraryItemKey(label, category));
                                 }}
                                 className={favoriteItemIds.includes(libraryItemKey(label, category))
-                                  ? "absolute right-2 top-2 z-10 grid h-7 w-7 place-items-center rounded-full bg-white text-rose-500 shadow-sm"
-                                  : "absolute right-2 top-2 z-10 grid h-7 w-7 place-items-center rounded-full bg-white/90 text-slate-400 shadow-sm hover:text-rose-500"}
+                                  ? "absolute right-2 top-2 z-10 grid h-7 w-7 place-items-center rounded-full bg-card text-rose-500 shadow-sm"
+                                  : "absolute right-2 top-2 z-10 grid h-7 w-7 place-items-center rounded-full bg-card/90 text-muted-foreground shadow-sm hover:text-rose-500"}
                               >
                                 <Heart className="h-3.5 w-3.5" fill={favoriteItemIds.includes(libraryItemKey(label, category)) ? "currentColor" : "none"} />
                               </button>
-                              <div className="absolute left-2 top-2 rounded-full bg-white/90 px-2 py-1 text-[9px] font-semibold text-slate-500 shadow-sm">
+                              <div className="absolute left-2 top-2 rounded-full bg-card/90 px-2 py-1 text-[9px] font-semibold text-muted-foreground shadow-sm">
                                 {category}
                               </div>
                               {kind === "sofa" && (
-                                <div className="relative h-10 w-16 rounded-lg border-2 border-slate-500 bg-slate-200">
-                                  <div className="absolute left-1 right-1 top-1 h-3 rounded bg-slate-300" />
-                                  <div className="absolute bottom-1 left-1 h-4 w-[46%] rounded bg-white/80" />
-                                  <div className="absolute bottom-1 right-1 h-4 w-[46%] rounded bg-white/80" />
+                                <div className="relative h-10 w-16 rounded-lg border-2 border-border bg-muted/60">
+                                  <div className="absolute left-1 right-1 top-1 h-3 rounded bg-muted" />
+                                  <div className="absolute bottom-1 left-1 h-4 w-[46%] rounded bg-card/80" />
+                                  <div className="absolute bottom-1 right-1 h-4 w-[46%] rounded bg-card/80" />
                                 </div>
                               )}
                               {kind === "bed" && (
-                                <div className="relative h-14 w-10 rounded-md border-2 border-slate-400 bg-white">
-                                  <div className="absolute left-1 right-1 top-1 h-3 rounded bg-slate-200" />
+                                <div className="relative h-14 w-10 rounded-md border-2 border-border bg-card">
+                                  <div className="absolute left-1 right-1 top-1 h-3 rounded bg-muted/60" />
                                   <div className="absolute bottom-1 left-1 right-1 top-5 rounded bg-stone-100" />
                                 </div>
                               )}
                               {kind === "table" && (
-                                <div className="h-10 w-14 rounded-xl border-2 border-amber-700/70 bg-amber-100 shadow-sm" />
+                                <div className="h-10 w-14 rounded-xl border-2 border-amber-500/30/70 bg-amber-500/10 shadow-sm" />
                               )}
                               {kind === "chair" && (
                                 <div className="relative h-11 w-10">
-                                  <div className="absolute inset-x-1 top-1 h-7 rounded-lg border-2 border-slate-500 bg-slate-100" />
-                                  <div className="absolute bottom-0 left-1 h-3 w-1 bg-slate-500" />
-                                  <div className="absolute bottom-0 right-1 h-3 w-1 bg-slate-500" />
+                                  <div className="absolute inset-x-1 top-1 h-7 rounded-lg border-2 border-border bg-muted/40" />
+                                  <div className="absolute bottom-0 left-1 h-3 w-1 bg-muted" />
+                                  <div className="absolute bottom-0 right-1 h-3 w-1 bg-muted" />
                                 </div>
                               )}
                               {kind === "plant" && (
                                 <div className="relative h-14 w-12">
-                                  <div className="absolute bottom-0 left-1/2 h-5 w-8 -translate-x-1/2 rounded-b-lg border-2 border-amber-800/60 bg-amber-100" />
-                                  <div className="absolute left-1/2 top-0 h-10 w-10 -translate-x-1/2 rounded-full bg-emerald-200 shadow-inner">
-                                    <div className="absolute left-1 top-3 h-5 w-5 rounded-full bg-emerald-400/80" />
-                                    <div className="absolute right-1 top-1 h-6 w-6 rounded-full bg-emerald-500/70" />
+                                  <div className="absolute bottom-0 left-1/2 h-5 w-8 -translate-x-1/2 rounded-b-lg border-2 border-amber-500/30/60 bg-amber-500/10" />
+                                  <div className="absolute left-1/2 top-0 h-10 w-10 -translate-x-1/2 rounded-full bg-emerald-500/15 shadow-inner">
+                                    <div className="absolute left-1 top-3 h-5 w-5 rounded-full bg-emerald-500/15/80" />
+                                    <div className="absolute right-1 top-1 h-6 w-6 rounded-full bg-emerald-500/15/70" />
                                   </div>
                                 </div>
                               )}
                               {kind === "lamp" && (
                                 <div className="relative h-14 w-12">
-                                  <div className="absolute left-1/2 top-1 h-8 w-8 -translate-x-1/2 rounded-full border-2 border-amber-400 bg-amber-100 shadow-[0_0_14px_rgba(251,191,36,0.45)]" />
-                                  <div className="absolute bottom-1 left-1/2 h-8 w-1 -translate-x-1/2 bg-slate-600" />
-                                  <div className="absolute bottom-0 left-1/2 h-1 w-8 -translate-x-1/2 rounded bg-slate-700" />
+                                  <div className="absolute left-1/2 top-1 h-8 w-8 -translate-x-1/2 rounded-full border-2 border-amber-500/30 bg-amber-500/10 shadow-[0_0_14px_rgba(251,191,36,0.45)]" />
+                                  <div className="absolute bottom-1 left-1/2 h-8 w-1 -translate-x-1/2 bg-muted" />
+                                  <div className="absolute bottom-0 left-1/2 h-1 w-8 -translate-x-1/2 rounded bg-muted" />
                                 </div>
                               )}
                               {kind === "rug" && (
@@ -8708,13 +8708,13 @@ export default function ConceptPlanner({ guestMode = false, guestBrand }: {
                                 </div>
                               )}
                               {kind === "cabinet" && (
-                                <div className="relative h-14 w-12 rounded border-2 border-amber-800/70 bg-amber-100">
-                                  <div className="absolute bottom-1 left-1 top-1 w-[44%] border-r border-amber-800/50" />
+                                <div className="relative h-14 w-12 rounded border-2 border-amber-500/30/70 bg-amber-500/10">
+                                  <div className="absolute bottom-1 left-1 top-1 w-[44%] border-r border-amber-500/30/50" />
                                   <div className="absolute bottom-1 right-1 top-1 w-[44%]" />
                                 </div>
                               )}
                               {kind === "tv" && (
-                                <div className="relative h-10 w-16 rounded border-2 border-slate-700 bg-slate-900 shadow-md">
+                                <div className="relative h-10 w-16 rounded border-2 border-border bg-muted shadow-md">
                                   <div className="absolute inset-1 rounded bg-gradient-to-br from-slate-700 to-slate-950" />
                                 </div>
                               )}
@@ -8730,7 +8730,7 @@ export default function ConceptPlanner({ guestMode = false, guestBrand }: {
                       </div>
 
                       {!filteredFurniture.length && (
-                        <div className="rounded-xl border border-dashed p-4 text-center text-xs text-slate-500">
+                        <div className="rounded-xl border border-dashed p-4 text-center text-xs text-muted-foreground">
                           {libraryMode === "favorites"
                             ? "Nenhum favorito ainda. Toque no coração dos itens que você usa mais."
                             : libraryMode === "recent"
@@ -8747,7 +8747,7 @@ export default function ConceptPlanner({ guestMode = false, guestBrand }: {
                     <>
                       <div className="mb-3 flex items-center justify-between gap-2">
                         <div className="text-[11px] font-semibold uppercase tracking-[0.16em] text-muted-foreground">Materiais</div>
-                        <span className="truncate text-[10px] text-slate-400">
+                        <span className="truncate text-[10px] text-muted-foreground">
                           {selectedObject
                             ? selectedObject.label
                             : selectedCustomWall || selectedWall
@@ -8764,13 +8764,13 @@ export default function ConceptPlanner({ guestMode = false, guestBrand }: {
                         <>
                           {selectedObject.catalogProductId && selectedProductMaterialLinks.length > 0 ? (
                             <div className="space-y-4">
-                              <div className="rounded-xl border bg-slate-50 p-3">
-                                <div className="text-xs font-semibold text-slate-700">Acabamentos disponíveis para este produto</div>
-                                <div className="mt-1 text-[10px] leading-4 text-slate-500">
+                              <div className="rounded-xl border bg-muted/40 p-3">
+                                <div className="text-xs font-semibold text-foreground">Acabamentos disponíveis para este produto</div>
+                                <div className="mt-1 text-[10px] leading-4 text-muted-foreground">
                                   Somente materiais autorizados no Catálogo. A escolha é salva nesta peça e aparece imediatamente no 3D.
                                 </div>
                                 {Number(selectedObject.configuredPrice ?? selectedObject.price ?? 0) > 0 && (
-                                  <div className="mt-2 text-sm font-bold text-slate-800">
+                                  <div className="mt-2 text-sm font-bold text-foreground">
                                     R$ {Number(selectedObject.configuredPrice ?? selectedObject.price ?? 0).toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
                                   </div>
                                 )}
@@ -8785,10 +8785,10 @@ export default function ConceptPlanner({ guestMode = false, guestBrand }: {
                                 return (
                                   <div key={surface} className="space-y-2">
                                     <div className="flex items-center justify-between gap-2">
-                                      <div className="text-xs font-semibold capitalize text-slate-700">{surfaceLabel}</div>
+                                      <div className="text-xs font-semibold capitalize text-foreground">{surfaceLabel}</div>
                                       {current && (
                                         <button type="button" onClick={() => clearProductMaterialSelection(surface)}
-                                          className="text-[10px] font-medium text-slate-400 hover:text-slate-700">
+                                          className="text-[10px] font-medium text-muted-foreground hover:text-foreground">
                                           Usar padrão
                                         </button>
                                       )}
@@ -8806,26 +8806,26 @@ export default function ConceptPlanner({ guestMode = false, guestBrand }: {
                                             type="button"
                                             onClick={() => applyProductMaterialSelection(surface, link)}
                                             className={selectedMaterial
-                                              ? "overflow-hidden rounded-xl border-2 border-orange-500 bg-orange-50 text-left"
-                                              : "overflow-hidden rounded-xl border bg-white text-left hover:border-orange-300 hover:shadow-sm"}
+                                              ? "overflow-hidden rounded-xl border-2 border-orange-500/30 bg-orange-500/10 text-left"
+                                              : "overflow-hidden rounded-xl border bg-card text-left hover:border-orange-500/30 hover:shadow-sm"}
                                           >
-                                            <div className="h-20 border-b bg-slate-100">
+                                            <div className="h-20 border-b bg-muted/40">
                                               {texture ? (
                                                 <img src={texture} alt={material.nome} className="h-full w-full object-cover" />
                                               ) : (
-                                                <div className="grid h-full place-items-center text-[10px] text-slate-400">Sem imagem</div>
+                                                <div className="grid h-full place-items-center text-[10px] text-muted-foreground">Sem imagem</div>
                                               )}
                                             </div>
                                             <div className="p-2.5">
                                               <div className="truncate text-xs font-semibold">{material.nome}</div>
                                               <div className="mt-0.5 truncate text-[9px] text-muted-foreground">{material.fabricante} · {material.linha}</div>
                                               {Number(link.precoAdicional ?? 0) > 0 && (
-                                                <div className="mt-1 text-[10px] font-semibold text-emerald-700">
+                                                <div className="mt-1 text-[10px] font-semibold text-emerald-700 dark:text-emerald-300">
                                                   + R$ {Number(link.precoAdicional).toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
                                                 </div>
                                               )}
                                               {selectedMaterial && (
-                                                <div className="mt-1 text-[9px] font-semibold text-orange-600">Selecionado</div>
+                                                <div className="mt-1 text-[9px] font-semibold text-orange-600 dark:text-orange-300">Selecionado</div>
                                               )}
                                             </div>
                                           </button>
@@ -8837,12 +8837,12 @@ export default function ConceptPlanner({ guestMode = false, guestBrand }: {
                               })}
                             </div>
                           ) : selectedObject.catalogProductId && selectedProductMaterialsLoading ? (
-                            <div className="rounded-xl border border-dashed p-4 text-center text-xs text-slate-500">
+                            <div className="rounded-xl border border-dashed p-4 text-center text-xs text-muted-foreground">
                               Carregando acabamentos do produto…
                             </div>
                           ) : (
                             <>
-                              <div className="mb-3 text-xs font-semibold text-slate-600">Acabamento genérico do objeto</div>
+                              <div className="mb-3 text-xs font-semibold text-muted-foreground">Acabamento genérico do objeto</div>
                               <div className="grid grid-cols-2 gap-3">
                                 {objectMaterialOptions.map((material) => (
                                   <button
@@ -8853,8 +8853,8 @@ export default function ConceptPlanner({ guestMode = false, guestBrand }: {
                                       armPaintTool("object", material);
                                     }}
                                     className={selectedObject.materialId === material.id
-                                      ? "overflow-hidden rounded-xl border-2 border-orange-500 bg-orange-50 text-left"
-                                      : "overflow-hidden rounded-xl border bg-white text-left hover:border-orange-300 hover:shadow-sm"}
+                                      ? "overflow-hidden rounded-xl border-2 border-orange-500/30 bg-orange-500/10 text-left"
+                                      : "overflow-hidden rounded-xl border bg-card text-left hover:border-orange-500/30 hover:shadow-sm"}
                                   >
                                     <div className="h-16 border-b" style={{ background: material.swatch }} />
                                     <div className="p-3">
@@ -8869,7 +8869,7 @@ export default function ConceptPlanner({ guestMode = false, guestBrand }: {
                         </>
                       ) : selectedCustomWall || selectedWall ? (
                         <>
-                          <div className="mb-3 text-xs font-semibold text-slate-600">Acabamento da parede</div>
+                          <div className="mb-3 text-xs font-semibold text-muted-foreground">Acabamento da parede</div>
                           <div className="grid grid-cols-2 gap-3">
                             {wallMaterialOptions.map((material) => {
                               const wallId = selectedCustomWall?.id ?? selectedWall?.id ?? "";
@@ -8883,8 +8883,8 @@ export default function ConceptPlanner({ guestMode = false, guestBrand }: {
                                     armPaintTool("wall", material);
                                   }}
                                   className={currentMaterial === material.id
-                                    ? "overflow-hidden rounded-xl border-2 border-orange-500 bg-orange-50 text-left"
-                                    : "overflow-hidden rounded-xl border bg-white text-left hover:border-orange-300 hover:shadow-sm"}
+                                    ? "overflow-hidden rounded-xl border-2 border-orange-500/30 bg-orange-500/10 text-left"
+                                    : "overflow-hidden rounded-xl border bg-card text-left hover:border-orange-500/30 hover:shadow-sm"}
                                 >
                                   <div className="relative h-16 overflow-hidden border-b" style={{ background: material.swatch }}>
                                     {material.id === "madeira-ripada" && (
@@ -8905,7 +8905,7 @@ export default function ConceptPlanner({ guestMode = false, guestBrand }: {
                         </>
                       ) : selected || selectedClosedSpace ? (
                         <>
-                          <div className="mb-3 text-xs font-semibold text-slate-600">Piso do ambiente</div>
+                          <div className="mb-3 text-xs font-semibold text-muted-foreground">Piso do ambiente</div>
                           <div className="grid grid-cols-2 gap-3">
                             {floorMaterialOptions.map((material) => {
                               const currentMaterial = selected?.floorMaterialId ?? selectedSpaceProfile?.floorMaterialId;
@@ -8918,8 +8918,8 @@ export default function ConceptPlanner({ guestMode = false, guestBrand }: {
                                     armPaintTool("floor", material);
                                   }}
                                   className={currentMaterial === material.id
-                                    ? "overflow-hidden rounded-xl border-2 border-orange-500 bg-orange-50 text-left"
-                                    : "overflow-hidden rounded-xl border bg-white text-left hover:border-orange-300 hover:shadow-sm"}
+                                    ? "overflow-hidden rounded-xl border-2 border-orange-500/30 bg-orange-500/10 text-left"
+                                    : "overflow-hidden rounded-xl border bg-card text-left hover:border-orange-500/30 hover:shadow-sm"}
                                 >
                                   <div className="relative h-16 overflow-hidden border-b" style={{ background: material.swatch }}>
                                     {(material.id.includes("madeira") || material.id === "vinilico-claro") && (
@@ -8952,7 +8952,7 @@ export default function ConceptPlanner({ guestMode = false, guestBrand }: {
                       <div className="grid grid-cols-2 gap-3">
                         {([
                           ["piscina", Waves, "Piscina", "from-sky-50 to-cyan-100"],
-                          ["gourmet", ChefHat, "Gourmet", "from-amber-50 to-orange-100"],
+                          ["gourmet", ChefHat, "Gourmet", "from-amber-500/20 to-orange-500/20"],
                           ["garagem", CarFront, "Garagem", "from-slate-50 to-slate-200"],
                         ] as Array<[RoomKind, typeof Home, string, string]>).map(([kind, Icon, label, gradient]) => {
                           const classifySpace = wallFirstActive && (kind === "gourmet" || kind === "garagem");
@@ -8970,10 +8970,10 @@ export default function ConceptPlanner({ guestMode = false, guestBrand }: {
                                 addRoom(kind);
                                 closeLibraryOnMobile();
                               }}
-                              className="overflow-hidden rounded-xl border bg-white text-left hover:border-orange-300 hover:shadow-sm"
+                              className="overflow-hidden rounded-xl border bg-card text-left hover:border-orange-500/30 hover:shadow-sm"
                             >
                               <div className={`grid h-24 place-items-center bg-gradient-to-br ${gradient}`}>
-                                <Icon className="h-9 w-9 text-slate-700" />
+                                <Icon className="h-9 w-9 text-foreground" />
                               </div>
                               <div className="p-3">
                                 <div className="flex items-center justify-between">
@@ -8993,10 +8993,10 @@ export default function ConceptPlanner({ guestMode = false, guestBrand }: {
                             setEditorView("facade");
                             setLibraryOpen(false);
                           }}
-                          className="overflow-hidden rounded-xl border bg-white text-left hover:border-emerald-300 hover:shadow-sm"
+                          className="overflow-hidden rounded-xl border bg-card text-left hover:border-emerald-500/30 hover:shadow-sm"
                         >
-                          <div className="grid h-24 place-items-center bg-gradient-to-br from-emerald-50 to-green-100">
-                            <Trees className="h-9 w-9 text-emerald-700" />
+                          <div className="grid h-24 place-items-center bg-gradient-to-br from-emerald-500/20 to-green-100">
+                            <Trees className="h-9 w-9 text-emerald-700 dark:text-emerald-300" />
                           </div>
                           <div className="p-3">
                             <div className="text-sm font-semibold">Paisagismo</div>
@@ -9008,10 +9008,10 @@ export default function ConceptPlanner({ guestMode = false, guestBrand }: {
                   )}
 
                   {!terrainOnly && safeObjects.filter((object) => object.floor === activeFloor).length > 0 && (
-                    <div className="mt-5 rounded-xl border bg-slate-50 p-3">
+                    <div className="mt-5 rounded-xl border bg-muted/40 p-3">
                       <div className="flex items-center justify-between text-xs">
-                        <span className="font-semibold text-slate-700">Objetos no pavimento · arraste para editar</span>
-                        <span className="rounded-full bg-white px-2 py-1 font-bold text-slate-600">
+                        <span className="font-semibold text-foreground">Objetos no pavimento · arraste para editar</span>
+                        <span className="rounded-full bg-card px-2 py-1 font-bold text-muted-foreground">
                           {safeObjects.filter((object) => object.floor === activeFloor).length}
                         </span>
                       </div>
@@ -9033,7 +9033,7 @@ export default function ConceptPlanner({ guestMode = false, guestBrand }: {
                                 setEditorView("plan");
                               }}
                               className={selectedClosedSpaceId === space.id
-                                ? "w-full rounded-xl border border-orange-500 bg-orange-500/5 px-3 py-2.5 text-left"
+                                ? "w-full rounded-xl border border-orange-500/30 bg-orange-500/15/5 px-3 py-2.5 text-left"
                                 : "w-full rounded-xl border bg-background px-3 py-2.5 text-left hover:bg-muted/40"}
                             >
                               <div className="truncate text-xs font-semibold">{spaceAssignments.get(space.id)?.label || "Espaço sem nome"}</div>
@@ -9046,7 +9046,7 @@ export default function ConceptPlanner({ guestMode = false, guestBrand }: {
                               type="button"
                               onClick={() => { setSelectedId(room.id); setEditorView("plan"); }}
                               className={selectedId === room.id
-                                ? "w-full rounded-xl border border-orange-500 bg-orange-500/5 px-3 py-2.5 text-left"
+                                ? "w-full rounded-xl border border-orange-500/30 bg-orange-500/15/5 px-3 py-2.5 text-left"
                                 : "w-full rounded-xl border bg-background px-3 py-2.5 text-left hover:bg-muted/40"}
                             >
                               <div className="flex items-center justify-between gap-2">
@@ -9065,15 +9065,15 @@ export default function ConceptPlanner({ guestMode = false, guestBrand }: {
 
               <div className="arq-workspace-center arq-canvas relative min-h-[calc(100dvh-56px)] overflow-hidden bg-[#f6f7f8]">
                   {editorView === "plan" && referenceIsPlanImage && referenceTraceState !== "applied" && (
-                    <div className="absolute left-1/2 top-3 z-[70] w-[min(620px,calc(100%-32px))] -translate-x-1/2 rounded-2xl border border-blue-200 bg-white/95 px-4 py-3 shadow-xl backdrop-blur">
+                    <div className="absolute left-1/2 top-3 z-[70] w-[min(620px,calc(100%-32px))] -translate-x-1/2 rounded-2xl border border-blue-500/30 bg-card/95 px-4 py-3 shadow-xl backdrop-blur">
                       <div className="flex items-center gap-3">
                         <div className={referenceTraceState === "error"
-                          ? "grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-red-50 text-red-600"
-                          : "grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-blue-50 text-blue-700"}>
+                          ? "grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-red-500/10 text-red-600 dark:text-red-300"
+                          : "grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-blue-500/10 text-blue-700 dark:text-blue-300"}>
                           {referenceTraceState === "loading" ? <Sparkles className="h-4 w-4 animate-pulse" /> : <Ruler className="h-4 w-4" />}
                         </div>
                         <div className="min-w-0 flex-1">
-                          <div className="text-xs font-bold text-slate-950">
+                          <div className="text-xs font-bold text-foreground">
                             {referenceTraceState === "loading"
                               ? "Gerando planta editável..."
                               : referenceTraceState === "ready"
@@ -9082,7 +9082,7 @@ export default function ConceptPlanner({ guestMode = false, guestBrand }: {
                                   ? "A leitura da planta precisa de atenção"
                                   : "Imagem importada — preparando leitura"}
                           </div>
-                          <div className="mt-0.5 truncate text-[11px] text-slate-500">
+                          <div className="mt-0.5 truncate text-[11px] text-muted-foreground">
                             {referencePlanMessage ?? "A imagem será convertida em paredes e aberturas editáveis."}
                           </div>
                         </div>
@@ -9090,7 +9090,7 @@ export default function ConceptPlanner({ guestMode = false, guestBrand }: {
                           <button
                             type="button"
                             onClick={() => void traceReferencePlanWithAi()}
-                            className="shrink-0 rounded-xl bg-slate-950 px-3 py-2 text-[11px] font-bold text-white"
+                            className="shrink-0 rounded-xl bg-muted px-3 py-2 text-[11px] font-bold text-white"
                           >
                             Tentar novamente
                           </button>
@@ -9100,7 +9100,7 @@ export default function ConceptPlanner({ guestMode = false, guestBrand }: {
                   )}
 
                   {editorView === "plan" && !terrainOnly && (
-                      <div className={`arq-canvas-toolbar absolute top-3 z-30 flex snap-x items-center gap-1.5 overflow-x-auto rounded-2xl border border-slate-200 bg-white/96 p-1.5 shadow-md backdrop-blur [scrollbar-width:none] [&::-webkit-scrollbar]:hidden
+                      <div className={`arq-canvas-toolbar absolute top-3 z-30 flex snap-x items-center gap-1.5 overflow-x-auto rounded-2xl border border-border bg-card/96 p-1.5 shadow-md backdrop-blur [scrollbar-width:none] [&::-webkit-scrollbar]:hidden
                         left-16 right-3 md:right-auto
                         ${libraryOpen ? (editorLibraryTab === "furniture" || editorLibraryTab === "materials" ? "md:left-[460px]" : "md:left-[380px]") : "md:left-20"}
                       `}>
@@ -9132,7 +9132,7 @@ export default function ConceptPlanner({ guestMode = false, guestBrand }: {
                             setSelectedCustomWallId(null);
                           }}
                           className={interactionMode === "draw-wall"
-                            ? "shrink-0 rounded-xl bg-orange-500 px-3 py-2 text-xs font-semibold text-white"
+                            ? "shrink-0 rounded-xl bg-orange-500/15 px-3 py-2 text-xs font-semibold text-white"
                             : "shrink-0 rounded-xl border bg-background px-3 py-2 text-xs font-semibold"}
                         >
                           + Parede
@@ -9146,7 +9146,7 @@ export default function ConceptPlanner({ guestMode = false, guestBrand }: {
                             setSelectedCustomWallId(null);
                           }}
                           className={(interactionMode === "room" || interactionMode === "space")
-                            ? "shrink-0 rounded-xl bg-orange-500 px-3 py-2 text-xs font-semibold text-white"
+                            ? "shrink-0 rounded-xl bg-orange-500/15 px-3 py-2 text-xs font-semibold text-white"
                             : "shrink-0 rounded-xl border bg-background px-3 py-2 text-xs font-semibold"}
                         >
                           Ambientes
@@ -9160,7 +9160,7 @@ export default function ConceptPlanner({ guestMode = false, guestBrand }: {
                             setSelectedCustomWallId(null);
                           }}
                           className={interactionMode === "opening"
-                            ? "shrink-0 rounded-xl bg-orange-500 px-3 py-2 text-xs font-semibold text-white"
+                            ? "shrink-0 rounded-xl bg-orange-500/15 px-3 py-2 text-xs font-semibold text-white"
                             : "shrink-0 rounded-xl border bg-background px-3 py-2 text-xs font-semibold"}
                         >
                           Portas / janelas
@@ -9174,7 +9174,7 @@ export default function ConceptPlanner({ guestMode = false, guestBrand }: {
                             setLibraryOpen(true);
                           }}
                           className={libraryOpen && editorLibraryTab === "furniture" && itemLibrarySection === "products"
-                            ? "shrink-0 rounded-xl bg-slate-950 px-3 py-2 text-xs font-semibold text-white"
+                            ? "shrink-0 rounded-xl bg-muted px-3 py-2 text-xs font-semibold text-white"
                             : "shrink-0 rounded-xl border bg-background px-3 py-2 text-xs font-semibold"}
                         >
                           Produtos
@@ -9188,7 +9188,7 @@ export default function ConceptPlanner({ guestMode = false, guestBrand }: {
                             setLibraryOpen(true);
                           }}
                           className={libraryOpen && editorLibraryTab === "furniture" && itemLibrarySection === "materials"
-                            ? "shrink-0 rounded-xl bg-slate-950 px-3 py-2 text-xs font-semibold text-white"
+                            ? "shrink-0 rounded-xl bg-muted px-3 py-2 text-xs font-semibold text-white"
                             : "shrink-0 rounded-xl border bg-background px-3 py-2 text-xs font-semibold"}
                         >
                           Materiais
@@ -9212,12 +9212,12 @@ export default function ConceptPlanner({ guestMode = false, guestBrand }: {
                         <div className="absolute right-3 top-16 z-[62] w-[min(330px,calc(100%-24px))] space-y-2">
                           <button type="button" onClick={() => setWallDiagnosticsOpen((open) => !open)}
                             aria-expanded={wallDiagnosticsOpen} aria-controls="arqdor-wall-diagnostics"
-                            className="ml-auto block rounded-lg border border-zinc-700 bg-zinc-900 px-3 py-2 text-xs font-semibold text-emerald-300 shadow-lg">
+                            className="ml-auto block rounded-lg border border-border bg-muted px-3 py-2 text-xs font-semibold text-emerald-300 dark:text-emerald-300 shadow-lg">
                             Revisar paredes {wallDiagnosticReport.hasBlockingIssues ? `(${wallDiagnosticReport.issues.length + wallDiagnosticReport.overlaps.length})` : "✓"}
                           </button>
                           {wallDiagnosticsOpen && (
                             <div id="arqdor-wall-diagnostics">
-                              <Suspense fallback={<div className="rounded bg-zinc-900 p-3 text-xs text-zinc-200">Carregando diagnóstico...</div>}>
+                              <Suspense fallback={<div className="rounded bg-muted p-3 text-xs text-muted-foreground">Carregando diagnóstico...</div>}>
                                 <ConceptWallDiagnosticsPanel report={wallDiagnosticReport} onSelectWall={(wallId) => {
                                   const wall = safeCustomWalls.find((item) => item.id === wallId);
                                   if (!wall) return;
@@ -9236,16 +9236,16 @@ export default function ConceptPlanner({ guestMode = false, guestBrand }: {
                         </div>
                       )}
                       {geometryImportState === "review" && geometryImportPreview && (
-                        <div className="absolute left-1/2 top-16 z-[66] w-[min(680px,calc(100%-24px))] -translate-x-1/2 rounded-2xl border border-amber-300 bg-amber-50/95 px-4 py-3 shadow-xl backdrop-blur">
+                        <div className="absolute left-1/2 top-16 z-[66] w-[min(680px,calc(100%-24px))] -translate-x-1/2 rounded-2xl border border-amber-500/30 bg-amber-500/10/95 px-4 py-3 shadow-xl backdrop-blur">
                           <div className="flex flex-wrap items-start justify-between gap-3">
                             <div className="min-w-0">
-                              <div className="text-sm font-bold text-amber-950">
+                              <div className="text-sm font-bold text-amber-950 dark:text-amber-200">
                                 Prévia da geometria importada — nenhuma alteração aplicada
                               </div>
-                              <div className="mt-1 text-xs leading-5 text-amber-900/80">
+                              <div className="mt-1 text-xs leading-5 text-amber-900 dark:text-amber-200/80">
                                 {geometryImportPreview.summary.format.toUpperCase()} · {geometryImportPreview.summary.walls} paredes · {geometryImportPreview.summary.openings} aberturas · {geometryImportPreview.summary.spaces} espaços · {geometryImportPreview.summary.bounds.width.toFixed(2)} × {geometryImportPreview.summary.bounds.depth.toFixed(2)} m
                               </div>
-                              <div className="mt-1 text-[11px] text-amber-800">
+                              <div className="mt-1 text-[11px] text-amber-800 dark:text-amber-300">
                                 O traçado destacado é somente uma sobreposição de conferência. Revise escala, pavimentos e encaixe no terreno antes de aplicar.
                               </div>
                             </div>
@@ -9254,7 +9254,7 @@ export default function ConceptPlanner({ guestMode = false, guestBrand }: {
                                 type="button"
                                 onClick={() => void applyGeometryImport()}
                                 disabled={Boolean(projectMaster)}
-                                className="rounded-xl bg-emerald-700 px-3 py-2 text-xs font-semibold text-white disabled:opacity-50"
+                                className="rounded-xl bg-emerald-500/15 px-3 py-2 text-xs font-semibold text-white disabled:opacity-50"
                               >
                                 Confirmar e aplicar
                               </button>
@@ -9266,7 +9266,7 @@ export default function ConceptPlanner({ guestMode = false, guestBrand }: {
                                   setGeometryImportState("idle");
                                   setGeometryImportMessage(null);
                                 }}
-                                className="rounded-xl border border-amber-300 bg-white px-3 py-2 text-xs font-semibold text-amber-900"
+                                className="rounded-xl border border-amber-500/30 bg-card px-3 py-2 text-xs font-semibold text-amber-900 dark:text-amber-200"
                               >
                                 Cancelar
                               </button>
@@ -9275,11 +9275,11 @@ export default function ConceptPlanner({ guestMode = false, guestBrand }: {
                         </div>
                       )}
                       {paintTool && (
-                        <div className="absolute left-1/2 top-16 z-[65] flex max-w-[calc(100%-24px)] -translate-x-1/2 items-center gap-3 rounded-2xl border border-orange-200 bg-white/95 px-3 py-2 shadow-xl backdrop-blur">
+                        <div className="absolute left-1/2 top-16 z-[65] flex max-w-[calc(100%-24px)] -translate-x-1/2 items-center gap-3 rounded-2xl border border-orange-500/30 bg-card/95 px-3 py-2 shadow-xl backdrop-blur">
                           <span className="h-7 w-7 shrink-0 rounded-lg border" style={{ background: paintTool.swatch }} />
                           <div className="min-w-0">
-                            <div className="truncate text-xs font-bold text-slate-900">Pintar: {paintTool.name}</div>
-                            <div className="truncate text-[10px] text-slate-500">
+                            <div className="truncate text-xs font-bold text-foreground">Pintar: {paintTool.name}</div>
+                            <div className="truncate text-[10px] text-muted-foreground">
                               {paintTool.target === "wall"
                                 ? "Toque nas paredes para aplicar"
                                 : paintTool.target === "floor"
@@ -9290,7 +9290,7 @@ export default function ConceptPlanner({ guestMode = false, guestBrand }: {
                           <button
                             type="button"
                             onClick={() => setPaintTool(null)}
-                            className="shrink-0 rounded-lg bg-slate-900 px-3 py-2 text-[11px] font-semibold text-white"
+                            className="shrink-0 rounded-lg bg-muted px-3 py-2 text-[11px] font-semibold text-white"
                           >
                             Encerrar
                           </button>
@@ -9483,12 +9483,12 @@ export default function ConceptPlanner({ guestMode = false, guestBrand }: {
                       />
                       </div>
                       <div className="absolute bottom-[calc(5rem+env(safe-area-inset-bottom))] left-3 z-20 flex items-center gap-2 md:bottom-4 md:left-20">
-                        <div className="flex overflow-hidden rounded-xl border bg-white shadow-sm">
+                        <div className="flex overflow-hidden rounded-xl border bg-card shadow-sm">
                           <button
                             type="button"
                             onClick={undoRooms}
                             disabled={!roomHistory.length}
-                            className="grid h-10 w-10 place-items-center border-r text-slate-600 hover:bg-slate-50 disabled:opacity-30"
+                            className="grid h-10 w-10 place-items-center border-r text-muted-foreground hover:bg-muted/40 disabled:opacity-30"
                             title="Desfazer"
                           >
                             <RotateCcw className="h-4 w-4" />
@@ -9497,13 +9497,13 @@ export default function ConceptPlanner({ guestMode = false, guestBrand }: {
                             type="button"
                             onClick={redoRooms}
                             disabled={!roomFuture.length}
-                            className="grid h-10 w-10 place-items-center text-slate-600 hover:bg-slate-50 disabled:opacity-30"
+                            className="grid h-10 w-10 place-items-center text-muted-foreground hover:bg-muted/40 disabled:opacity-30"
                             title="Refazer"
                           >
                             <RotateCw className="h-4 w-4" />
                           </button>
                         </div>
-                        <div className="rounded-xl border bg-white px-3 py-2 text-xs font-semibold text-slate-600 shadow-sm">
+                        <div className="rounded-xl border bg-card px-3 py-2 text-xs font-semibold text-muted-foreground shadow-sm">
                           {currentArea.toFixed(0)} m²
                         </div>
                       </div>
@@ -9640,12 +9640,12 @@ export default function ConceptPlanner({ guestMode = false, guestBrand }: {
                   )}
 
                   {editorView === "render" && (
-                    <div className="min-h-[calc(100dvh-64px)] bg-slate-100 px-3 pb-24 pt-4 md:p-5">
+                    <div className="min-h-[calc(100dvh-64px)] bg-muted/40 px-3 pb-24 pt-4 md:p-5">
                       <div className="mx-auto flex w-full max-w-7xl flex-col gap-4">
-                        <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border bg-white px-4 py-3 shadow-sm">
+                        <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border bg-card px-4 py-3 shadow-sm">
                           <div>
                             <div className="flex items-center gap-2 text-sm font-semibold">
-                              <Sparkles className="h-4 w-4 text-orange-500" />
+                              <Sparkles className="h-4 w-4 text-orange-500 dark:text-orange-300" />
                               Renders do projeto
                             </div>
                             <div className="mt-0.5 text-xs text-muted-foreground">
@@ -9666,7 +9666,7 @@ export default function ConceptPlanner({ guestMode = false, guestBrand }: {
                               onClick={() => {
                                 setEditorView("model3d");
                               }}
-                              className="rounded-xl bg-orange-500 px-3 py-2 text-xs font-semibold text-white"
+                              className="rounded-xl bg-orange-500/15 px-3 py-2 text-xs font-semibold text-white"
                             >
                               Abrir 3D para nova vista
                             </button>
@@ -9674,16 +9674,16 @@ export default function ConceptPlanner({ guestMode = false, guestBrand }: {
                         </div>
 
                         {(renderError || conceptRender?.error) && (
-                          <div className="rounded-2xl border border-red-200 bg-red-50 px-4 py-3 shadow-sm">
-                            <div className="text-sm font-semibold text-red-800">{conceptRender?.status === "error" ? "O render não foi concluído" : "Acompanhamento do render"}</div>
-                            <div className="mt-1 text-xs leading-5 text-red-700">
+                          <div className="rounded-2xl border border-red-500/30 bg-red-500/10 px-4 py-3 shadow-sm">
+                            <div className="text-sm font-semibold text-red-800 dark:text-red-300">{conceptRender?.status === "error" ? "O render não foi concluído" : "Acompanhamento do render"}</div>
+                            <div className="mt-1 text-xs leading-5 text-red-700 dark:text-red-300">
                               {renderError ?? conceptRender?.error}
                             </div>
                             <button
                               type="button"
                               disabled={conceptRender?.status === "processing"}
                               onClick={() => setEditorView(conceptRender?.source === "model3d" ? "model3d" : "facade")}
-                              className="mt-3 rounded-xl bg-red-700 px-3 py-2 text-xs font-semibold text-white"
+                              className="mt-3 rounded-xl bg-red-500/15 px-3 py-2 text-xs font-semibold text-white"
                             >
                               {conceptRender?.status === "processing" ? "Geração em andamento" : "Tentar novamente"}
                             </button>
@@ -9691,14 +9691,14 @@ export default function ConceptPlanner({ guestMode = false, guestBrand }: {
                         )}
 
                         {displayedRender?.resultImageUrl ? (
-                          <div className="overflow-hidden rounded-2xl border bg-white shadow-xl">
+                          <div className="overflow-hidden rounded-2xl border bg-card shadow-xl">
                             <div className="flex flex-wrap items-center justify-between gap-3 border-b px-4 py-3">
                               <div>
                                 <div className="flex flex-wrap items-center gap-2">
                                   <div className="text-sm font-semibold">
                                     {displayedRender.renderView === "interior" ? "Render interior / vista 3D" : "Render de fachada"}
                                   </div>
-                                  <span className="rounded-full bg-emerald-50 px-2.5 py-1 text-[10px] font-bold uppercase tracking-wide text-emerald-700">
+                                  <span className="rounded-full bg-emerald-500/10 px-2.5 py-1 text-[10px] font-bold uppercase tracking-wide text-emerald-700 dark:text-emerald-300">
                                     Imagem gerada
                                   </span>
                                 </div>
@@ -9724,14 +9724,14 @@ export default function ConceptPlanner({ guestMode = false, guestBrand }: {
                               </div>
                               <div className="flex items-center gap-2">
                                 {conceptRender?.status === "processing" && (
-                                  <span className="rounded-full bg-orange-50 px-3 py-1 text-xs font-semibold text-orange-700">{renderQueued ? "Render na fila" : "Gerando render…"}</span>
+                                  <span className="rounded-full bg-orange-500/10 px-3 py-1 text-xs font-semibold text-orange-700 dark:text-orange-300">{renderQueued ? "Render na fila" : "Gerando render…"}</span>
                                 )}
                                 {displayedRender.resultImageUrl && conceptRender?.status !== "processing" && (
                                   <a
                                     href={displayedRender.resultImageUrl}
                                     target="_blank"
                                     rel="noreferrer"
-                                    className="rounded-xl border bg-white px-3 py-2 text-xs font-semibold text-slate-700 hover:border-orange-300 hover:text-orange-700"
+                                    className="rounded-xl border bg-card px-3 py-2 text-xs font-semibold text-foreground hover:border-orange-500/30 hover:text-orange-700 dark:text-orange-300"
                                   >
                                     Abrir imagem
                                   </a>
@@ -9745,9 +9745,9 @@ export default function ConceptPlanner({ guestMode = false, guestBrand }: {
                             />
                           </div>
                         ) : conceptRender?.status === "processing" ? (
-                          <div className="grid min-h-[420px] place-items-center rounded-2xl border border-orange-200 bg-gradient-to-br from-white to-orange-50 text-center shadow-sm">
+                          <div className="grid min-h-[420px] place-items-center rounded-2xl border border-orange-500/30 bg-gradient-to-br from-white to-orange-500/20 text-center shadow-sm">
                             <div className="max-w-md px-6">
-                              <div className="mx-auto h-12 w-12 animate-pulse rounded-2xl bg-orange-500/15 p-3 text-orange-600">
+                              <div className="mx-auto h-12 w-12 animate-pulse rounded-2xl bg-orange-500/15/15 p-3 text-orange-600 dark:text-orange-300">
                                 <Sparkles className="h-6 w-6" />
                               </div>
                               <div className="mt-4 text-lg font-semibold">{renderQueued ? "Render na fila" : "Gerando render arquitetônico"}</div>
@@ -9757,15 +9757,15 @@ export default function ConceptPlanner({ guestMode = false, guestBrand }: {
                             </div>
                           </div>
                         ) : (
-                          <div className="grid min-h-[420px] place-items-center rounded-2xl border bg-white text-center shadow-sm">
+                          <div className="grid min-h-[420px] place-items-center rounded-2xl border bg-card text-center shadow-sm">
                             <div>
-                              <Sparkles className="mx-auto h-8 w-8 text-orange-500" />
+                              <Sparkles className="mx-auto h-8 w-8 text-orange-500 dark:text-orange-300" />
                               <div className="mt-3 font-semibold">{renderHistoryLoading ? "Consultando renders salvos…" : renderError ? "Histórico temporariamente indisponível" : "Ainda não há render"}</div>
                               <p className="mt-1 text-sm text-muted-foreground">Gere uma fachada ou abra o 3D para renderizar a vista atual.</p>
                               <button
                                 type="button"
                                 onClick={() => setEditorView("facade")}
-                                className="mt-4 rounded-xl bg-orange-500 px-4 py-3 text-sm font-semibold text-white"
+                                className="mt-4 rounded-xl bg-orange-500/15 px-4 py-3 text-sm font-semibold text-white"
                               >
                                 Gerar fachada
                               </button>
@@ -9792,13 +9792,13 @@ export default function ConceptPlanner({ guestMode = false, guestBrand }: {
                         )}
 
                         {Array.isArray(conceptRender?.history) && conceptRender.history.length > 0 && (
-                          <div className="rounded-2xl border bg-white p-4 shadow-sm">
+                          <div className="rounded-2xl border bg-card p-4 shadow-sm">
                             <div className="mb-3 flex items-center justify-between">
                               <div>
                                 <div className="text-sm font-semibold">Histórico de renders</div>
                                 <div className="text-[11px] text-muted-foreground">Versões salvas deste projeto.</div>
                               </div>
-                              <span className="rounded-full bg-slate-100 px-2.5 py-1 text-xs font-bold text-slate-600">
+                              <span className="rounded-full bg-muted/40 px-2.5 py-1 text-xs font-bold text-muted-foreground">
                                 {conceptRender.history.length}
                               </span>
                             </div>
@@ -9809,14 +9809,14 @@ export default function ConceptPlanner({ guestMode = false, guestBrand }: {
                                   type="button"
                                   onClick={() => setSelectedRenderVersionId(item.renderId)}
                                   className={selectedGalleryRender?.renderId === item.renderId
-                                    ? "overflow-hidden rounded-xl border-2 border-orange-500 bg-orange-50 text-left"
-                                    : "overflow-hidden rounded-xl border bg-white text-left hover:border-orange-300"}
+                                    ? "overflow-hidden rounded-xl border-2 border-orange-500/30 bg-orange-500/10 text-left"
+                                    : "overflow-hidden rounded-xl border bg-card text-left hover:border-orange-500/30"}
                                 >
                                   <img src={item.resultImageUrl} alt="" loading="lazy" decoding="async" className="aspect-video w-full object-cover" />
                                   <div className="p-2.5">
                                     <div className="text-xs font-semibold">
                                       V{item.versionNumber ?? galleryVersions.indexOf(item) + 1} · {item.source === "model3d" ? "3D" : "Fachada"}
-                                      {item.renderId === primaryRenderId && <span className="ml-1 text-orange-700">· Principal</span>}
+                                      {item.renderId === primaryRenderId && <span className="ml-1 text-orange-700 dark:text-orange-300">· Principal</span>}
                                     </div>
                                     <div className="mt-0.5 text-[10px] text-muted-foreground">
                                       {new Date(item.generatedAt).toLocaleString("pt-BR")}
@@ -9834,28 +9834,28 @@ export default function ConceptPlanner({ guestMode = false, guestBrand }: {
                 </div>
               </div>
 
-              <nav aria-label="Etapas do projeto" className="arq-mobile-stage-nav fixed inset-x-2 bottom-[max(0.5rem,env(safe-area-inset-bottom))] z-30 flex items-center justify-between rounded-xl border bg-white/95 p-1 shadow-lg backdrop-blur md:hidden">
+              <nav aria-label="Etapas do projeto" className="arq-mobile-stage-nav fixed inset-x-2 bottom-[max(0.5rem,env(safe-area-inset-bottom))] z-30 flex items-center justify-between rounded-xl border bg-card/95 p-1 shadow-lg backdrop-blur md:hidden">
                 {journeyStages.map((stage, index) => (
                   <button
                     key={stage.id}
                     type="button"
                     onClick={() => goToJourneyStage(index)}
                     className={journeyIndex === index
-                      ? "flex min-h-11 min-w-0 flex-1 flex-col items-center justify-center rounded-lg bg-slate-950 px-1 py-1 text-[10px] font-bold text-white"
-                       : "flex min-h-11 min-w-0 flex-1 flex-col items-center justify-center rounded-lg px-1 py-1 text-[10px] font-semibold text-slate-500"}
+                      ? "flex min-h-11 min-w-0 flex-1 flex-col items-center justify-center rounded-lg bg-muted px-1 py-1 text-[10px] font-bold text-white"
+                       : "flex min-h-11 min-w-0 flex-1 flex-col items-center justify-center rounded-lg px-1 py-1 text-[10px] font-semibold text-muted-foreground"}
                   >
-                    <span className={index < journeyIndex && journeyIndex !== index ? "text-emerald-600" : ""}>{index < journeyIndex ? "✓" : index + 1}</span>
+                    <span className={index < journeyIndex && journeyIndex !== index ? "text-emerald-600 dark:text-emerald-300" : ""}>{index < journeyIndex ? "✓" : index + 1}</span>
                     <span className="block w-full truncate text-center">{stage.label}</span>
                   </button>
                 ))}
               </nav>
 
               {hasEditorSelection && (editorView === "plan" || editorView === "model3d") && (
-              <aside className="arq-workspace-inspector arq-inspector fixed inset-x-3 bottom-[calc(5rem+env(safe-area-inset-bottom))] z-[70] max-h-[64vh] overflow-y-auto rounded-3xl border bg-white/98 px-4 py-4 shadow-2xl backdrop-blur md:inset-y-3 md:left-auto md:right-3 md:bottom-auto md:w-[340px] md:max-h-[calc(100dvh-24px)] md:rounded-2xl md:border-slate-200 md:px-4 md:py-4 md:shadow-[0_18px_50px_rgba(15,23,42,0.16)]">
+              <aside className="arq-workspace-inspector arq-inspector fixed inset-x-3 bottom-[calc(5rem+env(safe-area-inset-bottom))] z-[70] max-h-[64vh] overflow-y-auto rounded-3xl border bg-card/98 px-4 py-4 shadow-2xl backdrop-blur md:inset-y-3 md:left-auto md:right-3 md:bottom-auto md:w-[340px] md:max-h-[calc(100dvh-24px)] md:rounded-2xl md:border-border md:px-4 md:py-4 md:shadow-[0_18px_50px_rgba(15,23,42,0.16)]">
                 <button
                   type="button"
                   onClick={clearEditorSelection}
-                  className="absolute right-3 top-3 grid h-8 w-8 place-items-center rounded-full border bg-white text-slate-500 shadow-sm hover:bg-slate-50"
+                  className="absolute right-3 top-3 grid h-8 w-8 place-items-center rounded-full border bg-card text-muted-foreground shadow-sm hover:bg-muted/40"
                   aria-label="Fechar propriedades"
                 >
                   <X className="h-4 w-4" />
@@ -9863,20 +9863,20 @@ export default function ConceptPlanner({ guestMode = false, guestBrand }: {
                 {selectedObject ? (
                   <div className="flex flex-wrap items-end gap-2 pr-10 md:pr-0">
                     <div className="mr-2 min-w-[140px]">
-                      <div className="text-[10px] font-semibold uppercase tracking-[0.12em] text-slate-400">Objeto</div>
+                      <div className="text-[10px] font-semibold uppercase tracking-[0.12em] text-muted-foreground">Objeto</div>
                       <div className="mt-1 text-sm font-semibold">{selectedObject.label}</div>
                     </div>
                     {selectedObject.imageUrl && (
-                      <div className="flex w-full items-center gap-3 rounded-xl border bg-slate-50 p-2.5 md:order-first md:w-full">
+                      <div className="flex w-full items-center gap-3 rounded-xl border bg-muted/40 p-2.5 md:order-first md:w-full">
                         <img
                           src={selectedObject.imageUrl}
                           alt={selectedObject.label}
                           className="h-16 w-20 shrink-0 rounded-lg object-cover"
                         />
                         <div className="min-w-0 flex-1">
-                          <div className="text-[10px] font-bold uppercase tracking-[0.12em] text-orange-600">Produto real</div>
-                          <div className="mt-0.5 truncate text-xs font-semibold text-slate-900">{selectedObject.label}</div>
-                          <div className="mt-1 text-[10px] text-slate-500">
+                          <div className="text-[10px] font-bold uppercase tracking-[0.12em] text-orange-600 dark:text-orange-300">Produto real</div>
+                          <div className="mt-0.5 truncate text-xs font-semibold text-foreground">{selectedObject.label}</div>
+                          <div className="mt-1 text-[10px] text-muted-foreground">
                             {[selectedObject.supplier, selectedObject.price
                               ? selectedObject.price.toLocaleString("pt-BR", { style: "currency", currency: "BRL" })
                               : null].filter(Boolean).join(" · ")}
@@ -9888,7 +9888,7 @@ export default function ConceptPlanner({ guestMode = false, guestBrand }: {
                       ["width", "Largura", selectedObject.width],
                       ["depth", "Prof.", selectedObject.depth],
                     ] as const).map(([key, label, value]) => (
-                      <label key={key} className="text-[10px] font-semibold text-slate-500">
+                      <label key={key} className="text-[10px] font-semibold text-muted-foreground">
                         {label} (m)
                         <input
                           type="number"
@@ -9900,7 +9900,7 @@ export default function ConceptPlanner({ guestMode = false, guestBrand }: {
                         />
                       </label>
                     ))}
-                    <label className="text-[10px] font-semibold text-slate-500">
+                    <label className="text-[10px] font-semibold text-muted-foreground">
                       Rotação (°)
                       <input
                         type="number"
@@ -9913,7 +9913,7 @@ export default function ConceptPlanner({ guestMode = false, guestBrand }: {
                           if (!Number.isFinite(value)) return;
                           updateObjectById(selectedObject.id, { rotation: ((value % 360) + 360) % 360 });
                         }}
-                        className="mt-1 h-9 w-[100px] rounded-lg border bg-white px-2 text-xs font-semibold"
+                        className="mt-1 h-9 w-[100px] rounded-lg border bg-card px-2 text-xs font-semibold"
                       />
                     </label>
                     {editorView === "model3d" && (
@@ -9927,12 +9927,12 @@ export default function ConceptPlanner({ guestMode = false, guestBrand }: {
                         </button>
                       </div>
                     )}
-                    <label className="min-w-[150px] text-[10px] font-semibold text-slate-500">
+                    <label className="min-w-[150px] text-[10px] font-semibold text-muted-foreground">
                       Material
                       <select
                         value={selectedObject.materialId ?? ""}
                         onChange={(event) => updateObjectById(selectedObject.id, { materialId: event.target.value || undefined })}
-                        className="mt-1 h-9 w-full rounded-lg border bg-white px-2 text-xs"
+                        className="mt-1 h-9 w-full rounded-lg border bg-card px-2 text-xs"
                       >
                         <option value="">Automático</option>
                         {objectMaterialOptions.map((material) => (
@@ -9941,7 +9941,7 @@ export default function ConceptPlanner({ guestMode = false, guestBrand }: {
                       </select>
                     </label>
                     {selected?.kind === "piscina" ? (
-                      <label className="text-[10px] font-semibold text-slate-500">
+                      <label className="text-[10px] font-semibold text-muted-foreground">
                         Prof. piscina (m)
                         <input
                           type="number"
@@ -9957,7 +9957,7 @@ export default function ConceptPlanner({ guestMode = false, guestBrand }: {
                     ) : null}
                     {selected?.kind === "escada" ? (
                       <>
-                        <label className="text-[10px] font-semibold text-slate-500">
+                        <label className="text-[10px] font-semibold text-muted-foreground">
                           Espelhos
                           <input
                             type="number"
@@ -9970,7 +9970,7 @@ export default function ConceptPlanner({ guestMode = false, guestBrand }: {
                             className="mt-1 h-9 w-[82px] rounded-lg border px-2 text-xs font-semibold"
                           />
                         </label>
-                        <label className="text-[10px] font-semibold text-slate-500">
+                        <label className="text-[10px] font-semibold text-muted-foreground">
                           Piso (m)
                           <input
                             type="number"
@@ -9986,7 +9986,7 @@ export default function ConceptPlanner({ guestMode = false, guestBrand }: {
                       </>
                     ) : null}
                     <div className="mt-2 flex w-full items-center gap-1.5 md:ml-auto md:mt-0 md:w-auto">
-                      <button type="button" onClick={openMaterialsForSelection} className="h-9 rounded-lg border border-orange-200 bg-orange-50 px-3 text-xs font-semibold text-orange-700">Materiais</button>
+                      <button type="button" onClick={openMaterialsForSelection} className="h-9 rounded-lg border border-orange-500/30 bg-orange-500/10 px-3 text-xs font-semibold text-orange-700 dark:text-orange-300">Materiais</button>
                       {editorView === "model3d" && (
                         <button
                           type="button"
@@ -9998,16 +9998,16 @@ export default function ConceptPlanner({ guestMode = false, guestBrand }: {
                       )}
                       <button type="button" onClick={() => rotateObject(selectedObject.id)} className="h-9 rounded-lg border px-3 text-xs font-semibold" title="Girar 90° (R)">Girar</button>
                       <button type="button" onClick={duplicateSelectedObject} className="h-9 rounded-lg border px-3 text-xs font-semibold" title="Duplicar (Ctrl/Cmd+D)">Duplicar</button>
-                      <button type="button" onClick={deleteSelectedObject} className="h-9 rounded-lg border border-red-200 px-3 text-xs font-semibold text-red-600" title="Excluir (Del)">Excluir</button>
+                      <button type="button" onClick={deleteSelectedObject} className="h-9 rounded-lg border border-red-500/30 px-3 text-xs font-semibold text-red-600 dark:text-red-300" title="Excluir (Del)">Excluir</button>
                     </div>
                   </div>
                 ) : selectedCustomWall ? (
                   <div className="flex flex-wrap items-end gap-2">
                     <div className="mr-2 min-w-[130px]">
-                      <div className="text-[10px] font-semibold uppercase tracking-[0.12em] text-slate-400">Parede</div>
+                      <div className="text-[10px] font-semibold uppercase tracking-[0.12em] text-muted-foreground">Parede</div>
                       <div className="mt-1 text-sm font-semibold">Parede livre</div>
                     </div>
-                    <label className="text-[10px] font-semibold text-slate-500">
+                    <label className="text-[10px] font-semibold text-muted-foreground">
                       Comprimento (m)
                       <input
                         key={`${selectedCustomWall.id}-${selectedCustomWall.x1}-${selectedCustomWall.y1}-${selectedCustomWall.x2}-${selectedCustomWall.y2}`}
@@ -10022,12 +10022,12 @@ export default function ConceptPlanner({ guestMode = false, guestBrand }: {
                         className="mt-1 h-9 w-[105px] rounded-lg border px-2 text-xs font-semibold"
                       />
                     </label>
-                    <label className="text-[10px] font-semibold text-slate-500">
+                    <label className="text-[10px] font-semibold text-muted-foreground">
                       Espessura
                       <select
                         value={selectedCustomWall.thickness ?? 0.15}
                         onChange={(event) => updateCustomWall(selectedCustomWall.id, { thickness: Number(event.target.value) }, true)}
-                        className="mt-1 h-9 w-[100px] rounded-lg border bg-white px-2 text-xs"
+                        className="mt-1 h-9 w-[100px] rounded-lg border bg-card px-2 text-xs"
                       >
                         <option value={0.10}>10 cm</option>
                         <option value={0.12}>12 cm</option>
@@ -10037,36 +10037,36 @@ export default function ConceptPlanner({ guestMode = false, guestBrand }: {
                       </select>
                     </label>
                     <div className="mt-2 flex w-full items-center gap-1.5 md:ml-auto md:mt-0 md:w-auto">
-                      <button type="button" onClick={openMaterialsForSelection} className="h-9 rounded-lg border border-orange-200 bg-orange-50 px-3 text-xs font-semibold text-orange-700">Materiais</button>
+                      <button type="button" onClick={openMaterialsForSelection} className="h-9 rounded-lg border border-orange-500/30 bg-orange-500/10 px-3 text-xs font-semibold text-orange-700 dark:text-orange-300">Materiais</button>
                       {editorView === "model3d" && (
                         <button type="button" onClick={() => setEditorView("plan")} className="h-9 rounded-lg border px-3 text-xs font-semibold">Editar no 2D</button>
                       )}
-                      <button type="button" onClick={() => addOpeningToCustomWall(selectedCustomWall.id, "door")} className="h-9 rounded-lg border px-3 text-xs font-semibold hover:bg-slate-50">+ Porta</button>
-                      <button type="button" onClick={() => addOpeningToCustomWall(selectedCustomWall.id, "window")} className="h-9 rounded-lg border px-3 text-xs font-semibold hover:bg-slate-50">+ Janela</button>
+                      <button type="button" onClick={() => addOpeningToCustomWall(selectedCustomWall.id, "door")} className="h-9 rounded-lg border px-3 text-xs font-semibold hover:bg-muted/40">+ Porta</button>
+                      <button type="button" onClick={() => addOpeningToCustomWall(selectedCustomWall.id, "window")} className="h-9 rounded-lg border px-3 text-xs font-semibold hover:bg-muted/40">+ Janela</button>
                       <button
                         type="button"
                         onClick={() => splitCustomWall(selectedCustomWall.id)}
                         disabled={Math.hypot(selectedCustomWall.x2 - selectedCustomWall.x1, selectedCustomWall.y2 - selectedCustomWall.y1) < 1}
-                        className="h-9 rounded-lg border px-3 text-xs font-semibold hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-40"
+                        className="h-9 rounded-lg border px-3 text-xs font-semibold hover:bg-muted/40 disabled:cursor-not-allowed disabled:opacity-40"
                         title="Dividir a parede no ponto médio"
                       >
                         Dividir
                       </button>
-                      <button type="button" onClick={() => duplicateCustomWall(selectedCustomWall.id)} className="h-9 rounded-lg border px-3 text-xs font-semibold hover:bg-slate-50" title="Duplicar parede (Ctrl/Cmd+D)">Duplicar</button>
-                      <button type="button" onClick={() => deleteCustomWall(selectedCustomWall.id)} className="h-9 rounded-lg border border-red-200 px-3 text-xs font-semibold text-red-600 hover:bg-red-50" title="Excluir parede (Del)">Excluir</button>
+                      <button type="button" onClick={() => duplicateCustomWall(selectedCustomWall.id)} className="h-9 rounded-lg border px-3 text-xs font-semibold hover:bg-muted/40" title="Duplicar parede (Ctrl/Cmd+D)">Duplicar</button>
+                      <button type="button" onClick={() => deleteCustomWall(selectedCustomWall.id)} className="h-9 rounded-lg border border-red-500/30 px-3 text-xs font-semibold text-red-600 dark:text-red-300 hover:bg-red-500/10" title="Excluir parede (Del)">Excluir</button>
                     </div>
                   </div>
                 ) : selectedOpening ? (
                   <div className="flex flex-wrap items-end gap-2">
                     <div className="mr-2 min-w-[120px]">
-                      <div className="text-[10px] font-semibold uppercase tracking-[0.12em] text-slate-400">Abertura</div>
-                      <button type="button" onClick={toggleOpeningType} className="mt-1 text-sm font-semibold hover:text-orange-600">
+                      <div className="text-[10px] font-semibold uppercase tracking-[0.12em] text-muted-foreground">Abertura</div>
+                      <button type="button" onClick={toggleOpeningType} className="mt-1 text-sm font-semibold hover:text-orange-600 dark:text-orange-300">
                         {selectedOpening.type === "door" ? "Porta" : "Janela"} ↔
                       </button>
                     </div>
                     {selectedCustomOpening && (
                       <>
-                        <label className="text-[10px] font-semibold text-slate-500">
+                        <label className="text-[10px] font-semibold text-muted-foreground">
                           Largura (m)
                           <input
                             type="number"
@@ -10078,7 +10078,7 @@ export default function ConceptPlanner({ guestMode = false, guestBrand }: {
                             className="mt-1 h-9 w-[90px] rounded-lg border px-2 text-xs font-semibold"
                           />
                         </label>
-                        <label className="text-[10px] font-semibold text-slate-500">
+                        <label className="text-[10px] font-semibold text-muted-foreground">
                           Altura (m)
                           <input
                             type="number"
@@ -10091,7 +10091,7 @@ export default function ConceptPlanner({ guestMode = false, guestBrand }: {
                           />
                         </label>
                         {selectedOpening.type === "window" && (
-                          <label className="text-[10px] font-semibold text-slate-500">
+                          <label className="text-[10px] font-semibold text-muted-foreground">
                             Peitoril (m)
                             <input
                               type="number"
@@ -10104,7 +10104,7 @@ export default function ConceptPlanner({ guestMode = false, guestBrand }: {
                             />
                           </label>
                         )}
-                        <label className="text-[10px] font-semibold text-slate-500">
+                        <label className="text-[10px] font-semibold text-muted-foreground">
                           Posição na parede (%)
                           <input
                             type="number"
@@ -10116,12 +10116,12 @@ export default function ConceptPlanner({ guestMode = false, guestBrand }: {
                             className="mt-1 h-9 w-[110px] rounded-lg border px-2 text-xs font-semibold"
                           />
                         </label>
-                        <label className="text-[10px] font-semibold text-slate-500">
+                        <label className="text-[10px] font-semibold text-muted-foreground">
                           Abertura
                           <select
                             value={selectedCustomOpening.openingStyle ?? (selectedOpening.type === "door" ? "hinged" : "sliding")}
                             onChange={(event) => updateCustomOpeningParams(selectedOpening.id, { openingStyle: event.target.value as CustomOpening["openingStyle"] })}
-                            className="mt-1 h-9 w-[125px] rounded-lg border bg-white px-2 text-xs"
+                            className="mt-1 h-9 w-[125px] rounded-lg border bg-card px-2 text-xs"
                           >
                             <option value="hinged">Giro</option>
                             <option value="sliding">Correr</option>
@@ -10129,17 +10129,17 @@ export default function ConceptPlanner({ guestMode = false, guestBrand }: {
                             {selectedOpening.type === "window" && <option value="tilt_turn">Oscilobatente</option>}
                           </select>
                         </label>
-                        <label className="text-[10px] font-semibold text-slate-500">
+                        <label className="text-[10px] font-semibold text-muted-foreground">
                           Folhas
                           <select
                             value={Math.max(1, Math.min(6, selectedCustomOpening.leafCount ?? (selectedOpening.type === "door" ? 1 : 2)))}
                             onChange={(event) => updateCustomOpeningParams(selectedOpening.id, { leafCount: Number(event.target.value) })}
-                            className="mt-1 h-9 w-[82px] rounded-lg border bg-white px-2 text-xs"
+                            className="mt-1 h-9 w-[82px] rounded-lg border bg-card px-2 text-xs"
                           >
                             {[1, 2, 3, 4, 6].map((count) => <option key={count} value={count}>{count}</option>)}
                           </select>
                         </label>
-                        <label className="min-w-[130px] text-[10px] font-semibold text-slate-500">
+                        <label className="min-w-[130px] text-[10px] font-semibold text-muted-foreground">
                           Perfil
                           <input
                             value={selectedCustomOpening.frameProfile ?? ""}
@@ -10149,12 +10149,12 @@ export default function ConceptPlanner({ guestMode = false, guestBrand }: {
                           />
                         </label>
                         {selectedOpening.type === "window" && (
-                          <label className="min-w-[120px] text-[10px] font-semibold text-slate-500">
+                          <label className="min-w-[120px] text-[10px] font-semibold text-muted-foreground">
                             Vidro
                             <select
                               value={selectedCustomOpening.glassType ?? "Incolor"}
                               onChange={(event) => updateCustomOpeningParams(selectedOpening.id, { glassType: event.target.value })}
-                              className="mt-1 h-9 w-full rounded-lg border bg-white px-2 text-xs"
+                              className="mt-1 h-9 w-full rounded-lg border bg-card px-2 text-xs"
                             >
                               <option value="Incolor">Incolor</option>
                               <option value="Fumê">Fumê</option>
@@ -10164,7 +10164,7 @@ export default function ConceptPlanner({ guestMode = false, guestBrand }: {
                             </select>
                           </label>
                         )}
-                        <label className="min-w-[130px] text-[10px] font-semibold text-slate-500">
+                        <label className="min-w-[130px] text-[10px] font-semibold text-muted-foreground">
                           Fabricante
                           <input
                             value={selectedCustomOpening.manufacturer ?? ""}
@@ -10199,7 +10199,7 @@ export default function ConceptPlanner({ guestMode = false, guestBrand }: {
                             Substituir produto
                           </button>
                           <button type="button" onClick={() => duplicateCustomOpening(selectedOpening.id)} className="h-9 rounded-lg border px-3 text-xs font-semibold" title="Duplicar (Ctrl/Cmd+D)">Duplicar</button>
-                          <button type="button" onClick={() => deleteCustomOpening(selectedOpening.id)} className="h-9 rounded-lg border border-red-200 px-3 text-xs font-semibold text-red-600" title="Excluir (Del)">Excluir</button>
+                          <button type="button" onClick={() => deleteCustomOpening(selectedOpening.id)} className="h-9 rounded-lg border border-red-500/30 px-3 text-xs font-semibold text-red-600 dark:text-red-300" title="Excluir (Del)">Excluir</button>
                         </>
                       )}
                     </div>
@@ -10207,10 +10207,10 @@ export default function ConceptPlanner({ guestMode = false, guestBrand }: {
                 ) : selectedClosedSpace ? (
                   <div className="flex flex-wrap items-end gap-2">
                     <div className="mr-2 min-w-[110px]">
-                      <div className="text-[10px] font-semibold uppercase tracking-[0.12em] text-slate-400">Ambiente</div>
+                      <div className="text-[10px] font-semibold uppercase tracking-[0.12em] text-muted-foreground">Ambiente</div>
                       <div className="mt-1 text-sm font-semibold">{selectedClosedSpace.area.toFixed(1)} m²</div>
                     </div>
-                    <label className="min-w-[220px] flex-1 text-[10px] font-semibold text-slate-500">
+                    <label className="min-w-[220px] flex-1 text-[10px] font-semibold text-muted-foreground">
                       Nome
                       <input
                         value={selectedSpaceProfile?.label ?? ""}
@@ -10219,12 +10219,12 @@ export default function ConceptPlanner({ guestMode = false, guestBrand }: {
                         className="mt-1 h-9 w-full rounded-lg border px-3 text-xs font-semibold"
                       />
                     </label>
-                    <label className="text-[10px] font-semibold text-slate-500">
+                    <label className="text-[10px] font-semibold text-muted-foreground">
                       Tipo
                       <select
                         value={selectedSpaceProfile?.kind ?? "outro"}
                         onChange={(event) => updateSelectedSpaceProfile({ kind: event.target.value })}
-                        className="mt-1 h-9 w-[150px] rounded-lg border bg-white px-2 text-xs"
+                        className="mt-1 h-9 w-[150px] rounded-lg border bg-card px-2 text-xs"
                       >
                         <option value="sala">Sala / estar</option>
                         <option value="cozinha">Cozinha</option>
@@ -10239,7 +10239,7 @@ export default function ConceptPlanner({ guestMode = false, guestBrand }: {
                         <option value="outro">Outro</option>
                       </select>
                     </label>
-                    <button type="button" onClick={openMaterialsForSelection} className="h-9 rounded-lg border border-orange-200 bg-orange-50 px-3 text-xs font-semibold text-orange-700">Piso / materiais</button>
+                    <button type="button" onClick={openMaterialsForSelection} className="h-9 rounded-lg border border-orange-500/30 bg-orange-500/10 px-3 text-xs font-semibold text-orange-700 dark:text-orange-300">Piso / materiais</button>
                     <button
                       type="button"
                       onClick={() => addOpeningToSelectedSpace("door")}
@@ -10257,7 +10257,7 @@ export default function ConceptPlanner({ guestMode = false, guestBrand }: {
                     <button
                       type="button"
                       onClick={furnishSelectedSpace}
-                      className="h-9 rounded-lg border border-slate-800 bg-slate-900 px-3 text-xs font-semibold text-white"
+                      className="h-9 rounded-lg border border-border bg-muted px-3 text-xs font-semibold text-white"
                     >
                       {furnishLayoutOptions.length && furnishLayoutSpaceId === selectedClosedSpace.id ? "Recalcular layouts" : "Mobiliar"}
                     </button>
@@ -10270,7 +10270,7 @@ export default function ConceptPlanner({ guestMode = false, guestBrand }: {
                           onClick={() => setPreviewFurnishLayoutId(option.id)}
                           onMouseEnter={() => setPreviewFurnishLayoutId(option.id)}
                           className={activePreview
-                            ? "h-9 rounded-lg border border-orange-400 bg-orange-50 px-3 text-xs font-semibold text-orange-700"
+                            ? "h-9 rounded-lg border border-orange-500/30 bg-orange-500/10 px-3 text-xs font-semibold text-orange-700 dark:text-orange-300"
                             : "h-9 rounded-lg border px-3 text-xs font-semibold"}
                           title={`Pré-visualizar · pontuação ${option.score.toFixed(0)}`}
                         >
@@ -10282,7 +10282,7 @@ export default function ConceptPlanner({ guestMode = false, guestBrand }: {
                       <button
                         type="button"
                         onClick={() => applyFurnishLayoutOption(previewFurnishLayoutId)}
-                        className="h-9 rounded-lg bg-orange-500 px-3 text-xs font-semibold text-white"
+                        className="h-9 rounded-lg bg-orange-500/15 px-3 text-xs font-semibold text-white"
                       >
                         Confirmar layout
                       </button>
@@ -10291,7 +10291,7 @@ export default function ConceptPlanner({ guestMode = false, guestBrand }: {
                       <button
                         type="button"
                         onClick={cancelFurnishLayoutOptions}
-                        className="h-9 rounded-lg border px-3 text-xs font-semibold text-slate-500"
+                        className="h-9 rounded-lg border px-3 text-xs font-semibold text-muted-foreground"
                       >
                         Cancelar
                       </button>
@@ -10303,23 +10303,23 @@ export default function ConceptPlanner({ guestMode = false, guestBrand }: {
                 ) : selectedWall ? (
                   <div className="flex flex-wrap items-center gap-2">
                     <div className="mr-2 min-w-[170px]">
-                      <div className="text-[10px] font-semibold uppercase tracking-[0.12em] text-slate-400">Parede</div>
+                      <div className="text-[10px] font-semibold uppercase tracking-[0.12em] text-muted-foreground">Parede</div>
                       <div className="mt-1 text-sm font-semibold">
                         {selectedWall.exterior ? "Externa" : "Interna"} · {Math.hypot(selectedWall.x2 - selectedWall.x1, selectedWall.y2 - selectedWall.y1).toFixed(2)} m
                       </div>
                     </div>
-                    <button type="button" onClick={openMaterialsForSelection} className="h-9 rounded-lg border border-orange-200 bg-orange-50 px-3 text-xs font-semibold text-orange-700">Materiais</button>
+                    <button type="button" onClick={openMaterialsForSelection} className="h-9 rounded-lg border border-orange-500/30 bg-orange-500/10 px-3 text-xs font-semibold text-orange-700 dark:text-orange-300">Materiais</button>
                     {editorView === "model3d" && (
                       <button type="button" onClick={() => setEditorView("plan")} className="h-9 rounded-lg border px-3 text-xs font-semibold">Editar no 2D</button>
                     )}
                     <button type="button" onClick={() => nudgeSelectedWall(-0.25)} className="h-9 rounded-lg border px-3 text-xs font-semibold">− 25 cm</button>
                     <button type="button" onClick={() => nudgeSelectedWall(0.25)} className="h-9 rounded-lg border px-3 text-xs font-semibold">+ 25 cm</button>
-                    <button type="button" onClick={() => setSelectedWallId(null)} className="ml-auto h-9 rounded-lg border px-3 text-xs font-semibold text-slate-500">Fechar</button>
+                    <button type="button" onClick={() => setSelectedWallId(null)} className="ml-auto h-9 rounded-lg border px-3 text-xs font-semibold text-muted-foreground">Fechar</button>
                   </div>
                 ) : selected ? (
                   <div className="flex flex-wrap items-end gap-2">
                     <div className="mr-2 min-w-[145px]">
-                      <div className="text-[10px] font-semibold uppercase tracking-[0.12em] text-slate-400">Ambiente</div>
+                      <div className="text-[10px] font-semibold uppercase tracking-[0.12em] text-muted-foreground">Ambiente</div>
                       <div className="mt-1 text-sm font-semibold">{selected.label} · {(selected.width * selected.depth).toFixed(1)} m²</div>
                     </div>
                     {([
@@ -10328,7 +10328,7 @@ export default function ConceptPlanner({ guestMode = false, guestBrand }: {
                       ["x", "X", selected.x],
                       ["y", "Y", selected.y],
                     ] as const).map(([key, label, value]) => (
-                      <label key={key} className="text-[10px] font-semibold text-slate-500">
+                      <label key={key} className="text-[10px] font-semibold text-muted-foreground">
                         {label} (m)
                         <input
                           type="number"
@@ -10344,12 +10344,12 @@ export default function ConceptPlanner({ guestMode = false, guestBrand }: {
                       </label>
                     ))}
                     <div className="mt-2 flex w-full items-center gap-1.5 md:ml-auto md:mt-0 md:w-auto">
-                      <button type="button" onClick={openMaterialsForSelection} className="h-9 rounded-lg border border-orange-200 bg-orange-50 px-3 text-xs font-semibold text-orange-700">Piso / materiais</button>
+                      <button type="button" onClick={openMaterialsForSelection} className="h-9 rounded-lg border border-orange-500/30 bg-orange-500/10 px-3 text-xs font-semibold text-orange-700 dark:text-orange-300">Piso / materiais</button>
                       <button type="button" onClick={() => updateSelected({ locked: !selected.locked })} className="h-9 rounded-lg border px-3 text-xs font-semibold">
                         {selected.locked ? "Desbloquear" : "Bloquear"}
                       </button>
                       <button type="button" onClick={duplicateSelectedRoom} disabled={SINGLETON_ROOM_KINDS.has(selected.kind)} className="h-9 rounded-lg border px-3 text-xs font-semibold disabled:opacity-40">Duplicar</button>
-                      <button type="button" onClick={deleteSelectedRoom} className="h-9 rounded-lg border border-red-200 px-3 text-xs font-semibold text-red-600">Excluir</button>
+                      <button type="button" onClick={deleteSelectedRoom} className="h-9 rounded-lg border border-red-500/30 px-3 text-xs font-semibold text-red-600 dark:text-red-300">Excluir</button>
                     </div>
                   </div>
                 ) : null}
@@ -10362,7 +10362,7 @@ export default function ConceptPlanner({ guestMode = false, guestBrand }: {
           <section className="grid gap-5 xl:grid-cols-[360px_1fr]">
             <aside className="rounded-3xl border bg-card p-5 shadow-sm">
               <div className="flex items-center gap-2">
-                <Sparkles className="h-5 w-5 text-orange-500" />
+                <Sparkles className="h-5 w-5 text-orange-500 dark:text-orange-300" />
                 <div>
                   <h2 className="text-lg font-semibold">6. Fachada</h2>
                   <p className="text-xs text-muted-foreground">Agora a fachada é tratada como composição frontal, não como caixas 3D pintadas.</p>
@@ -10385,7 +10385,7 @@ export default function ConceptPlanner({ guestMode = false, guestBrand }: {
                         key={value}
                         type="button"
                         onClick={() => setFacadePreferences((prev) => ({ ...prev, style: value }))}
-                        className={facadePreferences.style === value ? "rounded-xl border border-orange-500 bg-orange-500/5 p-3 text-left text-xs font-semibold" : "rounded-xl border p-3 text-left text-xs font-semibold"}
+                        className={facadePreferences.style === value ? "rounded-xl border border-orange-500/30 bg-orange-500/15/5 p-3 text-left text-xs font-semibold" : "rounded-xl border p-3 text-left text-xs font-semibold"}
                       >
                         {label}
                       </button>
@@ -10405,7 +10405,7 @@ export default function ConceptPlanner({ guestMode = false, guestBrand }: {
                         key={value}
                         type="button"
                         onClick={() => setFacadePreferences((prev) => ({ ...prev, roof: value }))}
-                        className={facadePreferences.roof === value ? "rounded-xl border border-orange-500 bg-orange-500/5 px-3 py-2 text-xs font-semibold" : "rounded-xl border px-3 py-2 text-xs font-semibold"}
+                        className={facadePreferences.roof === value ? "rounded-xl border border-orange-500/30 bg-orange-500/15/5 px-3 py-2 text-xs font-semibold" : "rounded-xl border px-3 py-2 text-xs font-semibold"}
                       >
                         {label}
                       </button>
@@ -10449,7 +10449,7 @@ export default function ConceptPlanner({ guestMode = false, guestBrand }: {
                         key={value}
                         type="button"
                         onClick={() => setFacadePreferences((prev) => ({ ...prev, facadeTone: value }))}
-                        className={facadePreferences.facadeTone === value ? "rounded-xl border border-orange-500 bg-orange-500/5 px-3 py-2 text-xs font-semibold capitalize" : "rounded-xl border px-3 py-2 text-xs font-semibold capitalize"}
+                        className={facadePreferences.facadeTone === value ? "rounded-xl border border-orange-500/30 bg-orange-500/15/5 px-3 py-2 text-xs font-semibold capitalize" : "rounded-xl border px-3 py-2 text-xs font-semibold capitalize"}
                       >
                         {value === "medio" ? "Médio" : value}
                       </button>
@@ -10465,7 +10465,7 @@ export default function ConceptPlanner({ guestMode = false, guestBrand }: {
                         key={value}
                         type="button"
                         onClick={() => setFacadePreferences((prev) => ({ ...prev, frameTone: value }))}
-                        className={facadePreferences.frameTone === value ? "rounded-xl border border-orange-500 bg-orange-500/5 px-3 py-2 text-xs font-semibold capitalize" : "rounded-xl border px-3 py-2 text-xs font-semibold capitalize"}
+                        className={facadePreferences.frameTone === value ? "rounded-xl border border-orange-500/30 bg-orange-500/15/5 px-3 py-2 text-xs font-semibold capitalize" : "rounded-xl border px-3 py-2 text-xs font-semibold capitalize"}
                       >
                         {value}
                       </button>
@@ -10481,7 +10481,7 @@ export default function ConceptPlanner({ guestMode = false, guestBrand }: {
                         key={value}
                         type="button"
                         onClick={() => setFacadePreferences((prev) => ({ ...prev, landscaping: value }))}
-                        className={facadePreferences.landscaping === value ? "rounded-xl border border-orange-500 bg-orange-500/5 px-3 py-2 text-xs font-semibold capitalize" : "rounded-xl border px-3 py-2 text-xs font-semibold capitalize"}
+                        className={facadePreferences.landscaping === value ? "rounded-xl border border-orange-500/30 bg-orange-500/15/5 px-3 py-2 text-xs font-semibold capitalize" : "rounded-xl border px-3 py-2 text-xs font-semibold capitalize"}
                       >
                         {value === "medio" ? "Médio" : value}
                       </button>
@@ -10497,12 +10497,12 @@ export default function ConceptPlanner({ guestMode = false, guestBrand }: {
                   <h3 className="font-semibold">Elevação frontal conceitual</h3>
                   <p className="text-sm text-muted-foreground">Garagem, entrada, pavimentos, cobertura e aberturas são compostos como fachada frontal.</p>
                 </div>
-                <div className="rounded-full bg-orange-500/10 px-3 py-1 text-xs font-semibold capitalize text-orange-700">
+                <div className="rounded-full bg-orange-500/15/10 px-3 py-1 text-xs font-semibold capitalize text-orange-700 dark:text-orange-300">
                   {String(facadePreferences.style ?? "").replaceAll("_", " ")}
                 </div>
               </div>
 
-              <div data-concept-render-source="true" className="mt-4 overflow-hidden rounded-2xl border bg-slate-50">
+              <div data-concept-render-source="true" className="mt-4 overflow-hidden rounded-2xl border bg-muted/40">
                 <ConceptDerivedFacade viewMode="material" lotWidth={lotWidth} levels={modelLevels} rooms={safeRooms} sitePlacement={normalizeSitePlacement(sitePlacement)} facade={facadePreferences} design={facadeDesign} />
               </div>
 
@@ -10530,7 +10530,7 @@ export default function ConceptPlanner({ guestMode = false, guestBrand }: {
                     type="button"
                     onClick={() => void generateConceptRender({ source: "facade", renderView: "exterior" })}
                     disabled={conceptRender?.status === "processing"}
-                    className="inline-flex items-center gap-2 rounded-xl bg-orange-500 px-4 py-3 text-sm font-semibold text-white disabled:opacity-50"
+                    className="inline-flex items-center gap-2 rounded-xl bg-orange-500/15 px-4 py-3 text-sm font-semibold text-white disabled:opacity-50"
                   >
                     <Sparkles className="h-4 w-4" />
                     {conceptRender?.status === "processing"
@@ -10542,11 +10542,11 @@ export default function ConceptPlanner({ guestMode = false, guestBrand }: {
                 </div>
 
                 {renderError && (
-                  <div className="mt-3 rounded-xl bg-red-50 px-3 py-2 text-xs text-red-700">{renderError}</div>
+                  <div className="mt-3 rounded-xl bg-red-500/10 px-3 py-2 text-xs text-red-700 dark:text-red-300">{renderError}</div>
                 )}
 
                 {conceptRender?.status === "processing" && (
-                  <div className="mt-4 rounded-xl border border-orange-200 bg-orange-50 p-4 text-sm text-orange-900">
+                  <div className="mt-4 rounded-xl border border-orange-500/30 bg-orange-500/10 p-4 text-sm text-orange-900 dark:text-orange-200">
                     Render em processamento com preservação da tipologia e da composição frontal.
                   </div>
                 )}
@@ -10582,15 +10582,15 @@ export default function ConceptPlanner({ guestMode = false, guestBrand }: {
               <button
                 type="button"
                 onClick={() => document.getElementById(startContactValid ? "enviar-profissional" : "dados-cliente")?.scrollIntoView({ behavior: "smooth", block: "start" })}
-                className="arq-result-send fixed inset-x-3 bottom-[max(0.75rem,env(safe-area-inset-bottom))] z-30 inline-flex min-h-12 items-center justify-center gap-2 rounded-xl bg-emerald-800 px-4 text-sm font-semibold text-white shadow-xl md:hidden print:hidden"
+                className="arq-result-send fixed inset-x-3 bottom-[max(0.75rem,env(safe-area-inset-bottom))] z-30 inline-flex min-h-12 items-center justify-center gap-2 rounded-xl bg-emerald-500/15 px-4 text-sm font-semibold text-white shadow-xl md:hidden print:hidden"
               >
                 <Send className="h-4 w-4" /> {startContactValid ? "Enviar ao profissional" : "Informar contato e enviar"}
               </button>
             )}
-            <div className="rounded-3xl border border-slate-200 bg-white p-6 text-slate-900 shadow-sm sm:p-8">
+            <div className="rounded-3xl border border-border bg-card p-6 text-foreground shadow-sm sm:p-8">
               <div className="flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
                 <div>
-                  <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.18em] text-orange-500">
+                  <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.18em] text-orange-500 dark:text-orange-300">
                     <FileText className="h-4 w-4" />
                     Resultado do projeto
                   </div>
@@ -10713,17 +10713,17 @@ export default function ConceptPlanner({ guestMode = false, guestBrand }: {
                 </div>
                 {geometryImportMessage && (
                   <div className={geometryImportState === "error"
-                    ? "mt-3 rounded-xl border border-red-200 bg-red-50 px-3 py-2 text-xs text-red-700"
+                    ? "mt-3 rounded-xl border border-red-500/30 bg-red-500/10 px-3 py-2 text-xs text-red-700 dark:text-red-300"
                     : geometryImportState === "review"
-                      ? "mt-3 rounded-xl border border-amber-200 bg-amber-50 px-3 py-3 text-xs text-amber-900"
-                      : "mt-3 rounded-xl border border-emerald-200 bg-emerald-50 px-3 py-2 text-xs text-emerald-800"}
+                      ? "mt-3 rounded-xl border border-amber-500/30 bg-amber-500/10 px-3 py-3 text-xs text-amber-900 dark:text-amber-200"
+                      : "mt-3 rounded-xl border border-emerald-500/30 bg-emerald-500/10 px-3 py-2 text-xs text-emerald-800 dark:text-emerald-300"}
                   >
                     <div>{geometryImportMessage}</div>
                     {geometryImportState === "success" && geometryImportBackup && (
                       <button
                         type="button"
                         onClick={() => void restoreGeometryBeforeImport()}
-                        className="mt-2 rounded-lg border border-emerald-300 bg-white px-3 py-1.5 font-semibold text-emerald-900"
+                        className="mt-2 rounded-lg border border-emerald-500/30 bg-card px-3 py-1.5 font-semibold text-emerald-900 dark:text-emerald-200"
                       >
                         Restaurar geometria anterior
                       </button>
@@ -10734,7 +10734,7 @@ export default function ConceptPlanner({ guestMode = false, guestBrand }: {
                           type="button"
                           onClick={() => void applyGeometryImport()}
                           disabled={Boolean(projectMaster)}
-                          className="rounded-lg bg-emerald-700 px-3 py-1.5 font-semibold text-white disabled:opacity-50"
+                          className="rounded-lg bg-emerald-500/15 px-3 py-1.5 font-semibold text-white disabled:opacity-50"
                         >
                           Confirmar e aplicar geometria
                         </button>
@@ -10746,11 +10746,11 @@ export default function ConceptPlanner({ guestMode = false, guestBrand }: {
                             setGeometryImportState("idle");
                             setGeometryImportMessage(null);
                           }}
-                          className="rounded-lg border border-amber-300 bg-white px-3 py-1.5 font-semibold text-amber-900"
+                          className="rounded-lg border border-amber-500/30 bg-card px-3 py-1.5 font-semibold text-amber-900 dark:text-amber-200"
                         >
                           Cancelar
                         </button>
-                        <span className="text-[10px] text-amber-800">
+                        <span className="text-[10px] text-amber-800 dark:text-amber-300">
                           Nenhuma geometria foi alterada até você confirmar.
                         </span>
                       </div>
@@ -10759,16 +10759,16 @@ export default function ConceptPlanner({ guestMode = false, guestBrand }: {
                 )}
                 {dxfImportMessage && (
                   <div className={dxfImportState === "error"
-                    ? "mt-3 rounded-xl border border-red-200 bg-red-50 px-3 py-2 text-xs text-red-700"
-                    : "mt-3 rounded-xl border border-emerald-200 bg-emerald-50 px-3 py-2 text-xs text-emerald-800"}
+                    ? "mt-3 rounded-xl border border-red-500/30 bg-red-500/10 px-3 py-2 text-xs text-red-700 dark:text-red-300"
+                    : "mt-3 rounded-xl border border-emerald-500/30 bg-emerald-500/10 px-3 py-2 text-xs text-emerald-800 dark:text-emerald-300"}
                   >
                     {dxfImportMessage}
                   </div>
                 )}
                 {referencePlanMessage && (
                   <div className={referencePlanState === "error"
-                    ? "mt-3 rounded-xl border border-red-200 bg-red-50 px-3 py-2 text-xs text-red-700"
-                    : "mt-3 rounded-xl border border-blue-200 bg-blue-50 px-3 py-2 text-xs text-blue-800"}
+                    ? "mt-3 rounded-xl border border-red-500/30 bg-red-500/10 px-3 py-2 text-xs text-red-700 dark:text-red-300"
+                    : "mt-3 rounded-xl border border-blue-500/30 bg-blue-500/10 px-3 py-2 text-xs text-blue-800 dark:text-blue-300"}
                   >
                     {referencePlanMessage}
                   </div>
@@ -10793,11 +10793,11 @@ export default function ConceptPlanner({ guestMode = false, guestBrand }: {
                   </Suspense>
                 )}
                 {referenceIsPlanImage && (
-                  <div className="mt-3 rounded-xl border border-blue-200 bg-blue-50/60 p-3 text-xs">
+                  <div className="mt-3 rounded-xl border border-blue-500/30 bg-blue-500/10/60 p-3 text-xs">
                     <div className="flex flex-wrap items-center justify-between gap-2">
                       <div>
-                        <div className="font-semibold text-blue-950">Importação da planta</div>
-                        <div className="mt-0.5 text-blue-800/80">
+                        <div className="font-semibold text-blue-950 dark:text-blue-200">Importação da planta</div>
+                        <div className="mt-0.5 text-blue-800 dark:text-blue-300/80">
                           {referenceImportStage === "uploading"
                             ? "Enviando a referência..."
                             : referenceImportStage === "analyzing"
@@ -10822,8 +10822,8 @@ export default function ConceptPlanner({ guestMode = false, guestBrand }: {
                             const target = order[stage as keyof typeof order];
                             return (
                               <span key={stage} className={current >= target
-                                ? "rounded-full bg-blue-700 px-2 py-1 text-[10px] font-bold text-white"
-                                : "rounded-full border border-blue-200 bg-white px-2 py-1 text-[10px] font-semibold text-blue-500"}>
+                                ? "rounded-full bg-blue-500/15 px-2 py-1 text-[10px] font-bold text-white"
+                                : "rounded-full border border-blue-500/30 bg-card px-2 py-1 text-[10px] font-semibold text-blue-500 dark:text-blue-300"}>
                                 {label}
                               </span>
                             );
@@ -10835,7 +10835,7 @@ export default function ConceptPlanner({ guestMode = false, guestBrand }: {
                           type="button"
                           onClick={() => void traceReferencePlanWithAi()}
                           disabled={referenceTraceState === "loading"}
-                          className="rounded-lg border border-blue-300 bg-white px-3 py-1.5 font-semibold text-blue-800 disabled:opacity-50"
+                          className="rounded-lg border border-blue-500/30 bg-card px-3 py-1.5 font-semibold text-blue-800 dark:text-blue-300 disabled:opacity-50"
                         >
                           {referenceTraceState === "loading" ? "Analisando..." : referenceTraceState === "applied" ? "Analisar novamente" : "Tentar leitura novamente"}
                         </button>
@@ -10844,14 +10844,14 @@ export default function ConceptPlanner({ guestMode = false, guestBrand }: {
                             type="button"
                             onClick={() => void applyReferenceTrace()}
                             disabled={Boolean(projectMaster)}
-                            className="rounded-lg bg-emerald-600 px-3 py-1.5 font-semibold text-white disabled:opacity-50"
+                            className="rounded-lg bg-emerald-500/15 px-3 py-1.5 font-semibold text-white disabled:opacity-50"
                           >
                             Usar como planta editável
                           </button>
                         )}
                       </div>
                     </div>
-                    <div className="mt-2 inline-flex rounded-lg border border-blue-200 bg-white p-1" role="group" aria-label="Modo de conferência da planta importada">
+                    <div className="mt-2 inline-flex rounded-lg border border-blue-500/30 bg-card p-1" role="group" aria-label="Modo de conferência da planta importada">
                       {([
                         ["reference", "Referência"],
                         ["vector", "Vetorizado"],
@@ -10861,17 +10861,17 @@ export default function ConceptPlanner({ guestMode = false, guestBrand }: {
                           key={mode}
                           type="button"
                           onClick={() => setReferenceDisplayMode(mode)}
-                          className={`rounded-md px-2.5 py-1 text-[10px] font-semibold transition-colors ${referenceDisplayMode === mode ? "bg-blue-700 text-white" : "text-blue-800 hover:bg-blue-50"}`}
+                          className={`rounded-md px-2.5 py-1 text-[10px] font-semibold transition-colors ${referenceDisplayMode === mode ? "bg-blue-500/15 text-white" : "text-blue-800 dark:text-blue-300 hover:bg-blue-500/10"}`}
                         >
                           {label}
                         </button>
                       ))}
                     </div>
-                    <div className="mt-1 text-[10px] text-blue-800/75">
+                    <div className="mt-1 text-[10px] text-blue-800 dark:text-blue-300/75">
                       Use Sobreposição para conferir o traçado antes de aplicar.
                     </div>
                     {referenceTracePreview && (
-                      <div className="mt-2 space-y-1 text-[11px] text-blue-900">
+                      <div className="mt-2 space-y-1 text-[11px] text-blue-900 dark:text-blue-200">
                         <div>
                           {referenceTracePreview.walls.length} paredes · {referenceTracePreview.openings.length} aberturas · confiança {Math.round(referenceTracePreview.confidence * 100)}%
                           {typeof referenceTracePreview.alignmentScore === "number"
@@ -10882,7 +10882,7 @@ export default function ConceptPlanner({ guestMode = false, guestBrand }: {
                             : ""}
                         </div>
                         {referenceTracePreview.alignmentCorrection && (
-                          <div className="text-[10px] text-blue-800/75">
+                          <div className="text-[10px] text-blue-800 dark:text-blue-300/75">
                             Registro automático: escala ×{referenceTracePreview.alignmentCorrection.scale.toFixed(2)} · ΔX {(referenceTracePreview.alignmentCorrection.translateX * 100).toFixed(1)}% · ΔY {(referenceTracePreview.alignmentCorrection.translateY * 100).toFixed(1)}%.
                           </div>
                         )}
@@ -10891,21 +10891,21 @@ export default function ConceptPlanner({ guestMode = false, guestBrand }: {
                           const lowConfidenceOpenings = referenceTracePreview.openings.filter((opening) => (opening.confidence ?? 0.5) < 0.65).length;
                           const reviewCount = lowConfidenceWalls + lowConfidenceOpenings;
                           return reviewCount > 0 ? (
-                            <div className="rounded-md border border-orange-200 bg-orange-50 px-2 py-1 text-orange-800">
+                            <div className="rounded-md border border-orange-500/30 bg-orange-500/10 px-2 py-1 text-orange-800 dark:text-orange-300">
                               Revisar em laranja: {lowConfidenceWalls} parede(s) e {lowConfidenceOpenings} abertura(s) com confiança abaixo de 65%.
                             </div>
                           ) : (
-                            <div className="text-emerald-700">Prévia sem elementos abaixo de 65% de confiança.</div>
+                            <div className="text-emerald-700 dark:text-emerald-300">Prévia sem elementos abaixo de 65% de confiança.</div>
                           );
                         })()}
-                        <div className="text-[10px] text-blue-800/75">
+                        <div className="text-[10px] text-blue-800 dark:text-blue-300/75">
                           Azul = parede · verde/roxo = abertura · laranja = revisar.
                         </div>
-                        <div className="mt-2 rounded-lg border border-blue-200 bg-white/80 p-2">
+                        <div className="mt-2 rounded-lg border border-blue-500/30 bg-card/80 p-2">
                           <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
                             <div>
-                              <div className="font-semibold text-blue-950">Revisar traçado antes de aplicar</div>
-                              <div className="text-[10px] text-blue-800/75">Edite medidas e aberturas; excluir parede remove suas aberturas.</div>
+                              <div className="font-semibold text-blue-950 dark:text-blue-200">Revisar traçado antes de aplicar</div>
+                              <div className="text-[10px] text-blue-800 dark:text-blue-300/75">Edite medidas e aberturas; excluir parede remove suas aberturas.</div>
                             </div>
                             {selectedTraceElement ? (
                               <button
@@ -10920,12 +10920,12 @@ export default function ConceptPlanner({ guestMode = false, guestBrand }: {
 
                           <div className="grid gap-2 lg:grid-cols-2">
                             <details className="rounded-md border bg-background p-2" open>
-                              <summary className="cursor-pointer font-semibold text-slate-800">Paredes ({referenceTracePreview.walls.length})</summary>
+                              <summary className="cursor-pointer font-semibold text-foreground">Paredes ({referenceTracePreview.walls.length})</summary>
                               <div className="mt-2 max-h-56 space-y-2 overflow-auto pr-1">
                                 {referenceTracePreview.walls.map((wall, index) => {
                                   const selected = selectedTraceElement?.kind === "wall" && selectedTraceElement.id === wall.id;
                                   return (
-                                    <div key={wall.id} className={`rounded-md border p-2 ${selected ? "border-orange-300 bg-orange-50" : "bg-white"}`}>
+                                    <div key={wall.id} className={`rounded-md border p-2 ${selected ? "border-orange-500/30 bg-orange-500/10" : "bg-card"}`}>
                                       <div className="flex items-center justify-between gap-2">
                                         <button
                                           type="button"
@@ -10937,7 +10937,7 @@ export default function ConceptPlanner({ guestMode = false, guestBrand }: {
                                         <button
                                           type="button"
                                           onClick={() => removeReferenceTraceWall(wall.id)}
-                                          className="rounded border border-red-200 px-2 py-1 text-[10px] font-semibold text-red-700"
+                                          className="rounded border border-red-500/30 px-2 py-1 text-[10px] font-semibold text-red-700 dark:text-red-300"
                                         >
                                           Excluir
                                         </button>
@@ -10976,12 +10976,12 @@ export default function ConceptPlanner({ guestMode = false, guestBrand }: {
                             </details>
 
                             <details className="rounded-md border bg-background p-2" open>
-                              <summary className="cursor-pointer font-semibold text-slate-800">Portas e janelas ({referenceTracePreview.openings.length})</summary>
+                              <summary className="cursor-pointer font-semibold text-foreground">Portas e janelas ({referenceTracePreview.openings.length})</summary>
                               <div className="mt-2 max-h-56 space-y-2 overflow-auto pr-1">
                                 {referenceTracePreview.openings.map((opening, index) => {
                                   const selected = selectedTraceElement?.kind === "opening" && selectedTraceElement.id === opening.id;
                                   return (
-                                    <div key={opening.id} className={`rounded-md border p-2 ${selected ? "border-orange-300 bg-orange-50" : "bg-white"}`}>
+                                    <div key={opening.id} className={`rounded-md border p-2 ${selected ? "border-orange-500/30 bg-orange-500/10" : "bg-card"}`}>
                                       <div className="flex items-center justify-between gap-2">
                                         <button
                                           type="button"
@@ -10993,7 +10993,7 @@ export default function ConceptPlanner({ guestMode = false, guestBrand }: {
                                         <button
                                           type="button"
                                           onClick={() => removeReferenceTraceOpening(opening.id)}
-                                          className="rounded border border-red-200 px-2 py-1 text-[10px] font-semibold text-red-700"
+                                          className="rounded border border-red-500/30 px-2 py-1 text-[10px] font-semibold text-red-700 dark:text-red-300"
                                         >
                                           Excluir
                                         </button>
@@ -11056,7 +11056,7 @@ export default function ConceptPlanner({ guestMode = false, guestBrand }: {
                           </div>
                         </div>
                         {referenceTracePreview.warnings?.length ? (
-                          <div className="text-amber-800">{referenceTracePreview.warnings.join(" ")}</div>
+                          <div className="text-amber-800 dark:text-amber-300">{referenceTracePreview.warnings.join(" ")}</div>
                         ) : null}
                       </div>
                     )}
@@ -11130,14 +11130,14 @@ export default function ConceptPlanner({ guestMode = false, guestBrand }: {
                         </div>
                       ) : null}
                     </div>
-                    <a href={referencePlan.url} target="_blank" rel="noopener noreferrer" className="font-semibold text-orange-600 hover:underline">
+                    <a href={referencePlan.url} target="_blank" rel="noopener noreferrer" className="font-semibold text-orange-600 dark:text-orange-300 hover:underline">
                       Abrir arquivo
                     </a>
                   </div>
                 )}
                 {sourceFileMessage && (
                   <div className={sourceFileState === "error"
-                    ? "mt-3 rounded-xl border border-red-200 bg-red-50 px-3 py-2 text-xs text-red-700"
+                    ? "mt-3 rounded-xl border border-red-500/30 bg-red-500/10 px-3 py-2 text-xs text-red-700 dark:text-red-300"
                     : "mt-3 rounded-xl border border-violet-200 bg-violet-50 px-3 py-2 text-xs text-violet-800"}
                   >
                     {sourceFileMessage}
@@ -11160,7 +11160,7 @@ export default function ConceptPlanner({ guestMode = false, guestBrand }: {
                                   : "aguardando conversão"}
                           </div>
                           {source.ifcMetadata && (
-                            <div className="mt-1 text-[11px] text-slate-600">
+                            <div className="mt-1 text-[11px] text-muted-foreground">
                               {source.ifcMetadata.storeys.length} pav. · {source.ifcMetadata.counts.walls} paredes · {source.ifcMetadata.counts.doors} portas · {source.ifcMetadata.counts.windows} janelas · {source.ifcMetadata.counts.spaces} espaços
                             </div>
                           )}
@@ -11187,7 +11187,7 @@ export default function ConceptPlanner({ guestMode = false, guestBrand }: {
                               href={source.model3d.url}
                               target="_blank"
                               rel="noopener noreferrer"
-                              className="rounded-lg border px-2.5 py-1.5 font-semibold text-emerald-700 hover:bg-emerald-50"
+                              className="rounded-lg border px-2.5 py-1.5 font-semibold text-emerald-700 dark:text-emerald-300 hover:bg-emerald-500/10"
                             >
                               Abrir modelo 3D
                             </a>
@@ -11207,13 +11207,13 @@ export default function ConceptPlanner({ guestMode = false, guestBrand }: {
                               type="button"
                               onClick={() => void convertIfcSourceFile(source)}
                               disabled={convertingIfcId === source.id || Boolean(projectMaster)}
-                              className="rounded-lg border px-2.5 py-1.5 font-semibold text-emerald-700 disabled:opacity-50"
+                              className="rounded-lg border px-2.5 py-1.5 font-semibold text-emerald-700 dark:text-emerald-300 disabled:opacity-50"
                               title={projectMaster ? "Crie uma revisão antes de substituir a geometria." : "Extrair paredes IFC compatíveis e tornar editáveis no Arqdor"}
                             >
                               {convertingIfcId === source.id ? "Convertendo..." : "Converter IFC"}
                             </button>
                           )}
-                          <a href={source.url} target="_blank" rel="noopener noreferrer" className="font-semibold text-orange-600 hover:underline">
+                          <a href={source.url} target="_blank" rel="noopener noreferrer" className="font-semibold text-orange-600 dark:text-orange-300 hover:underline">
                             Abrir
                           </a>
                         </div>
@@ -11240,13 +11240,13 @@ export default function ConceptPlanner({ guestMode = false, guestBrand }: {
                   </div>
                 ) : (
                   <div className="rounded-3xl border border-dashed bg-card p-8 text-center">
-                    <Sparkles className="mx-auto h-8 w-8 text-orange-500" />
+                    <Sparkles className="mx-auto h-8 w-8 text-orange-500 dark:text-orange-300" />
                     <div className="mt-3 font-semibold">Render ainda não gerado</div>
                     <p className="mt-1 text-sm text-muted-foreground">A imagem realista da fachada valoriza muito o projeto para o cliente.</p>
                     <button
                       type="button"
                       onClick={() => { goToJourneyStage(3); setEditorView("render"); window.scrollTo({ top: 0 }); }}
-                      className="mt-4 inline-flex min-h-11 items-center gap-2 rounded-xl bg-orange-500 px-4 text-sm font-semibold text-white print:hidden"
+                      className="mt-4 inline-flex min-h-11 items-center gap-2 rounded-xl bg-orange-500/15 px-4 text-sm font-semibold text-white print:hidden"
                     >
                       <Sparkles className="h-4 w-4" /> Gerar imagem realista
                     </button>
@@ -11259,9 +11259,9 @@ export default function ConceptPlanner({ guestMode = false, guestBrand }: {
                       <h3 className="font-semibold">Fachada conceitual</h3>
                       <p className="text-xs text-muted-foreground">Elevação frontal derivada da geometria do modelo, dos pavimentos e das preferências aprovadas.</p>
                     </div>
-                    <span className="rounded-full bg-emerald-100 px-3 py-1 text-xs font-semibold text-emerald-700">Conceitual</span>
+                    <span className="rounded-full bg-emerald-500/10 px-3 py-1 text-xs font-semibold text-emerald-700 dark:text-emerald-300">Conceitual</span>
                   </div>
-                  <div className="mt-4 overflow-hidden rounded-2xl border bg-slate-50">
+                  <div className="mt-4 overflow-hidden rounded-2xl border bg-muted/40">
                     <ConceptDerivedFacade viewMode="material" lotWidth={lotWidth} levels={modelLevels} rooms={safeRooms} sitePlacement={normalizeSitePlacement(sitePlacement)} facade={facadePreferences} design={facadeDesign} />
                   </div>
                 </div>
@@ -11421,32 +11421,32 @@ export default function ConceptPlanner({ guestMode = false, guestBrand }: {
                   </div>
                 </div>
 
-                <div id="enviar-profissional" className="scroll-mt-4 rounded-3xl border border-orange-200 bg-orange-50 p-5 shadow-sm print:hidden">
+                <div id="enviar-profissional" className="scroll-mt-4 rounded-3xl border border-orange-500/30 bg-orange-500/10 p-5 shadow-sm print:hidden">
                   <div className="flex items-start gap-3">
-                    <Send className="mt-0.5 h-5 w-5 text-orange-600" />
+                    <Send className="mt-0.5 h-5 w-5 text-orange-600 dark:text-orange-300" />
                     <div className="flex-1">
-                      <h3 className="font-semibold text-orange-950">Enviar para o profissional</h3>
-                      <p className="mt-1 text-sm text-orange-900/80">
+                      <h3 className="font-semibold text-orange-950 dark:text-orange-200">Enviar para o profissional</h3>
+                      <p className="mt-1 text-sm text-orange-900 dark:text-orange-200/80">
                         Cria um Projeto Arqdor canônico com este briefing, sem duplicar CRM, orçamento ou obra.
                       </p>
 
                       {handoffError && (
-                        <div className="mt-3 rounded-xl bg-red-100 px-3 py-2 text-xs text-red-700">{handoffError}</div>
+                        <div className="mt-3 rounded-xl bg-red-500/10 px-3 py-2 text-xs text-red-700 dark:text-red-300">{handoffError}</div>
                       )}
                       {handoffState !== "sent" &&
                         (!customerProfile.name?.trim() || !(customerProfile.phone?.trim() || customerProfile.email?.trim())) && (
-                          <div className="mt-3 rounded-xl bg-white/70 px-3 py-2 text-xs text-orange-900">
+                          <div className="mt-3 rounded-xl bg-card/70 px-3 py-2 text-xs text-orange-900 dark:text-orange-200">
                             Informe o nome e pelo menos um contato (WhatsApp/telefone ou e-mail) para habilitar o envio ao profissional.
                           </div>
                         )}
 
                       {handoffState === "sent" && archProjetoId ? (
                         <div className="mt-4 space-y-3">
-                          <div className="rounded-xl bg-emerald-100 px-3 py-2 text-sm font-semibold text-emerald-800">
+                          <div className="rounded-xl bg-emerald-500/10 px-3 py-2 text-sm font-semibold text-emerald-800 dark:text-emerald-300">
                             Projeto Mestre aprovado e congelado.
                           </div>
                           {projectMaster && (
-                            <div className="rounded-xl border border-emerald-200 bg-white/70 px-3 py-2 text-xs text-emerald-950">
+                            <div className="rounded-xl border border-emerald-500/30 bg-card/70 px-3 py-2 text-xs text-emerald-950 dark:text-emerald-200">
                               Versão {projectMaster.version} · Obra, orçamento e projeto profissional vinculados ao mesmo snapshot.
                             </div>
                           )}
@@ -11469,7 +11469,7 @@ export default function ConceptPlanner({ guestMode = false, guestBrand }: {
                           !customerProfile.name?.trim() ||
                           !(customerProfile.phone?.trim() || customerProfile.email?.trim())
                         }
-                          className="mt-4 inline-flex items-center gap-2 rounded-xl bg-orange-500 px-4 py-3 text-sm font-semibold text-white disabled:opacity-50"
+                          className="mt-4 inline-flex items-center gap-2 rounded-xl bg-orange-500/15 px-4 py-3 text-sm font-semibold text-white disabled:opacity-50"
                         >
                           <Send className="h-4 w-4" />
                           {handoffState === "sending" ? "Aprovando..." : "Aprovar Projeto Mestre"}
@@ -11519,7 +11519,7 @@ export default function ConceptPlanner({ guestMode = false, guestBrand }: {
                   setStep(nextStep);
                   void saveConcept(nextStep);
                 }}
-                className="inline-flex items-center gap-2 rounded-xl bg-orange-500 px-5 py-3 text-sm font-semibold text-white"
+                className="inline-flex items-center gap-2 rounded-xl bg-orange-500/15 px-5 py-3 text-sm font-semibold text-white"
               >
                 {conceptStepCta(step)} <ArrowRight className="h-4 w-4" />
               </button>
@@ -11537,7 +11537,7 @@ export default function ConceptPlanner({ guestMode = false, guestBrand }: {
       </main>
 
       {publicLinkOpen && !guestMode && (
-        <div className="fixed inset-0 z-[120] flex items-end justify-center bg-slate-950/60 sm:items-center sm:p-6" onClick={() => setPublicLinkOpen(false)}>
+        <div className="fixed inset-0 z-[120] flex items-end justify-center bg-muted/60 sm:items-center sm:p-6" onClick={() => setPublicLinkOpen(false)}>
           <div className="w-full max-w-lg rounded-t-3xl bg-background p-5 shadow-2xl sm:rounded-3xl" onClick={(event) => event.stopPropagation()} role="dialog" aria-label="Link para clientes">
             <div className="flex items-start justify-between gap-3">
               <div>
@@ -11549,7 +11549,7 @@ export default function ConceptPlanner({ guestMode = false, guestBrand }: {
               <button type="button" onClick={() => setPublicLinkOpen(false)} className="grid h-9 w-9 shrink-0 place-items-center rounded-xl border" aria-label="Fechar"><X className="h-4 w-4" /></button>
             </div>
             {publicLinkState === "loading" && !publicLink && <p className="mt-4 text-sm text-muted-foreground">Carregando…</p>}
-            {publicLinkState === "error" && <p className="mt-4 rounded-xl bg-red-50 px-3 py-2 text-sm text-red-700">Não foi possível carregar ou salvar. Tente de novo.</p>}
+            {publicLinkState === "error" && <p className="mt-4 rounded-xl bg-red-500/10 px-3 py-2 text-sm text-red-700 dark:text-red-300">Não foi possível carregar ou salvar. Tente de novo.</p>}
             {publicLink && (
               <div className="mt-4 space-y-3">
                 <label className="flex items-center justify-between gap-3 rounded-2xl border p-3">
@@ -11567,7 +11567,7 @@ export default function ConceptPlanner({ guestMode = false, guestBrand }: {
                   <div className="text-xs font-semibold text-muted-foreground">Endereço</div>
                   <div className="mt-1 break-all text-sm font-medium">{publicLinkUrl}</div>
                   <div className="mt-2 flex flex-wrap gap-2">
-                    <button type="button" onClick={() => void copyPublicLink("link")} className="min-h-9 rounded-xl bg-slate-950 px-3 text-xs font-semibold text-white">
+                    <button type="button" onClick={() => void copyPublicLink("link")} className="min-h-9 rounded-xl bg-muted px-3 text-xs font-semibold text-white">
                       {publicLinkCopied === "link" ? "Copiado!" : "Copiar link"}
                     </button>
                     {publicLink.enabled && <a href={publicLinkUrl} target="_blank" rel="noopener" className="inline-flex min-h-9 items-center rounded-xl border px-3 text-xs font-semibold">Abrir</a>}
@@ -11640,7 +11640,7 @@ export default function ConceptPlanner({ guestMode = false, guestBrand }: {
       )}
 
       {projectListOpen && (
-        <div className="fixed inset-0 z-[120] flex items-end justify-center bg-slate-950/60 p-0 sm:items-center sm:p-6" onClick={() => setProjectListOpen(false)}>
+        <div className="fixed inset-0 z-[120] flex items-end justify-center bg-muted/60 p-0 sm:items-center sm:p-6" onClick={() => setProjectListOpen(false)}>
           <div
             className="flex max-h-[88vh] w-full max-w-5xl flex-col overflow-hidden rounded-t-3xl bg-background shadow-2xl sm:rounded-3xl"
             onClick={(event) => event.stopPropagation()}
@@ -11661,7 +11661,7 @@ export default function ConceptPlanner({ guestMode = false, guestBrand }: {
               <button
                 type="button"
                 onClick={() => void goToConcept({ isNew: true })}
-                className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-orange-500 px-4 py-3 text-sm font-semibold text-white"
+                className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-orange-500/15 px-4 py-3 text-sm font-semibold text-white"
               >
                 <Plus className="h-4 w-4" /> Novo projeto
               </button>
@@ -11669,13 +11669,13 @@ export default function ConceptPlanner({ guestMode = false, guestBrand }: {
 
             <div className="flex-1 overflow-y-auto px-3 py-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
               {projectListError && (
-                <div className="mx-2 mb-2 rounded-xl bg-red-50 px-3 py-2 text-xs text-red-700">{projectListError}</div>
+                <div className="mx-2 mb-2 rounded-xl bg-red-500/10 px-3 py-2 text-xs text-red-700 dark:text-red-300">{projectListError}</div>
               )}
               {projectListState === "loading" && projectList.length === 0 && (
                 <div className="px-2 py-8 text-center text-sm text-muted-foreground">Carregando…</div>
               )}
               {projectListState === "error" && (
-                <div className="px-2 py-8 text-center text-sm text-red-600">
+                <div className="px-2 py-8 text-center text-sm text-red-600 dark:text-red-300">
                   Não foi possível carregar a lista.{" "}
                   <button type="button" className="font-semibold underline" onClick={() => void loadProjectList()}>Tentar de novo</button>
                 </div>
@@ -11688,48 +11688,48 @@ export default function ConceptPlanner({ guestMode = false, guestBrand }: {
                   const isCurrent = item.id === (conceptIdRef.current ?? conceptId);
                   const label = item.customerName ?? (item.title && item.title !== "Meu projeto" && item.title !== "Meu pré-projeto" ? item.title : "Sem cliente definido");
                   return (
-                    <li key={item.id} className={isCurrent ? "relative overflow-hidden rounded-2xl border border-orange-300 bg-orange-50/60" : "relative overflow-hidden rounded-2xl border bg-white"}>
+                    <li key={item.id} className={isCurrent ? "relative overflow-hidden rounded-2xl border border-orange-500/30 bg-orange-500/10/60" : "relative overflow-hidden rounded-2xl border bg-card"}>
                       <button
                         type="button"
                         onClick={() => { if (isCurrent) setProjectListOpen(false); else void goToConcept({ id: item.id }); }}
                         className="block w-full text-left"
                       >
-                        <div className="relative h-36 w-full overflow-hidden bg-slate-100">
+                        <div className="relative h-36 w-full overflow-hidden bg-muted/40">
                           {item.thumbnailUrl
                             ? <img src={item.thumbnailUrl} alt="" className="h-full w-full object-cover" loading="lazy" />
-                            : <div className="grid h-full w-full place-items-center bg-gradient-to-br from-slate-50 to-slate-100 text-slate-400"><Home className="h-8 w-8" /></div>}
+                            : <div className="grid h-full w-full place-items-center bg-gradient-to-br from-slate-50 to-slate-100 text-muted-foreground"><Home className="h-8 w-8" /></div>}
                           <div className="absolute inset-x-0 bottom-0 h-16 bg-gradient-to-t from-slate-950/55 to-transparent" />
                           <div className="absolute bottom-3 left-3 flex flex-wrap gap-1.5">
-                            <span className="rounded-full bg-white/95 px-2 py-1 text-[10px] font-bold text-slate-700">
+                            <span className="rounded-full bg-card/95 px-2 py-1 text-[10px] font-bold text-foreground">
                               {item.projectScope === "room" ? "Ambiente" : "Casa"}
                             </span>
-                            {item.terrainDefined && <span className="rounded-full bg-white/95 px-2 py-1 text-[10px] font-bold text-slate-700">Terreno definido</span>}
-                            {isCurrent && <span className="rounded-full bg-orange-500 px-2 py-1 text-[10px] font-bold text-white">Aberto</span>}
+                            {item.terrainDefined && <span className="rounded-full bg-card/95 px-2 py-1 text-[10px] font-bold text-foreground">Terreno definido</span>}
+                            {isCurrent && <span className="rounded-full bg-orange-500/15 px-2 py-1 text-[10px] font-bold text-white">Aberto</span>}
                           </div>
                         </div>
                         <div className="p-4">
-                          <div className="truncate text-sm font-bold text-slate-950">{label}</div>
-                          <div className="mt-2 flex flex-wrap gap-x-3 gap-y-1 text-[11px] text-slate-500">
+                          <div className="truncate text-sm font-bold text-foreground">{label}</div>
+                          <div className="mt-2 flex flex-wrap gap-x-3 gap-y-1 text-[11px] text-muted-foreground">
                             {typeof item.desiredArea === "number" && item.desiredArea > 0 && <span>≈ {Math.round(item.desiredArea)} m²</span>}
                             {typeof item.floors === "number" && item.floors > 0 && <span>{item.floors === 1 ? "Térreo" : `${item.floors} pavimentos`}</span>}
                             {typeof item.roomCount === "number" && <span>{item.roomCount} ambientes</span>}
                             {item.updatedAt && <span>Editado {new Date(item.updatedAt).toLocaleDateString("pt-BR", { day: "2-digit", month: "2-digit", year: "2-digit" })}</span>}
                           </div>
                           <div className="mt-3 flex items-center justify-between gap-2">
-                            <span className="text-[11px] font-semibold text-slate-600">
+                            <span className="text-[11px] font-semibold text-muted-foreground">
                               {item.sentToProfessional ? "Projeto enviado" : item.status === "submitted" ? "Aguardando continuidade" : "Rascunho editável"}
                             </span>
-                            <span className="text-[11px] font-bold text-orange-600">Abrir →</span>
+                            <span className="text-[11px] font-bold text-orange-600 dark:text-orange-300">Abrir →</span>
                           </div>
                         </div>
                       </button>
                       {!item.sentToProfessional && confirmDeleteId === item.id && (
-                        <div className="flex items-center justify-end gap-1 border-t bg-white px-3 py-2">
+                        <div className="flex items-center justify-end gap-1 border-t bg-card px-3 py-2">
                           <button
                             type="button"
                             onClick={() => void deleteConceptFromList(item)}
                             disabled={deletingProjectId === item.id}
-                            className="min-h-9 rounded-xl bg-red-600 px-3 text-xs font-semibold text-white disabled:opacity-50"
+                            className="min-h-9 rounded-xl bg-red-500/15 px-3 text-xs font-semibold text-white disabled:opacity-50"
                           >
                             {deletingProjectId === item.id ? "Excluindo…" : "Excluir"}
                           </button>
@@ -11743,7 +11743,7 @@ export default function ConceptPlanner({ guestMode = false, guestBrand }: {
                           type="button"
                           onClick={() => setConfirmDeleteId(item.id)}
                           disabled={deletingProjectId === item.id}
-                          className="absolute right-3 top-3 grid h-9 w-9 shrink-0 place-items-center rounded-xl border border-white/70 bg-white/90 text-slate-500 shadow-sm hover:text-red-600 disabled:opacity-50"
+                          className="absolute right-3 top-3 grid h-9 w-9 shrink-0 place-items-center rounded-xl border border-white/70 bg-card/90 text-muted-foreground shadow-sm hover:text-red-600 dark:text-red-300 disabled:opacity-50"
                           aria-label="Excluir projeto"
                           title="Excluir"
                         >

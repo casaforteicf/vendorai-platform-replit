@@ -34,10 +34,10 @@ function formatBRL(v: string | null | undefined) {
 }
 
 const STATUS_BADGE: Record<string, string> = {
-  pendente:  "bg-yellow-100 text-yellow-700 dark:bg-yellow-900/40 dark:text-yellow-400",
-  aprovada:  "bg-blue-100 text-blue-700 dark:bg-blue-900/40 dark:text-blue-400",
-  paga:      "bg-emerald-100 text-emerald-700 dark:bg-emerald-900/40 dark:text-emerald-400",
-  cancelada: "bg-red-100 text-red-700 dark:bg-red-900/40 dark:text-red-400",
+  pendente:  "bg-amber-500/10 text-amber-700 dark:text-amber-300 dark:bg-amber-500/15/40 dark:text-amber-400 dark:text-amber-300",
+  aprovada:  "bg-blue-500/10 text-blue-700 dark:text-blue-300 dark:bg-blue-500/15/40 dark:text-blue-400 dark:text-blue-300",
+  paga:      "bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 dark:bg-emerald-500/15/40 dark:text-emerald-400 dark:text-emerald-300",
+  cancelada: "bg-red-500/10 text-red-700 dark:text-red-300 dark:bg-red-500/15/40 dark:text-red-400 dark:text-red-300",
 };
 
 const STATUS_OPTIONS = [
@@ -143,7 +143,7 @@ export default function PartnerCommissions() {
               {summaryLoading ? (
                 <Skeleton className="h-8 w-32" />
               ) : (
-                <p className="text-3xl font-bold text-emerald-600">
+                <p className="text-3xl font-bold text-emerald-600 dark:text-emerald-300">
                   {totalPago.toLocaleString("pt-BR", {
                     style: "currency",
                     currency: "BRL",
@@ -162,7 +162,7 @@ export default function PartnerCommissions() {
               {summaryLoading ? (
                 <Skeleton className="h-8 w-32" />
               ) : (
-                <p className="text-3xl font-bold text-amber-600">
+                <p className="text-3xl font-bold text-amber-600 dark:text-amber-300">
                   {totalPendente.toLocaleString("pt-BR", {
                     style: "currency",
                     currency: "BRL",
@@ -259,7 +259,7 @@ export default function PartnerCommissions() {
                     <TableCell className="text-right">
                       {c.percentual ? `${c.percentual}%` : "—"}
                     </TableCell>
-                    <TableCell className="text-right font-medium text-emerald-600">
+                    <TableCell className="text-right font-medium text-emerald-600 dark:text-emerald-300">
                       {formatBRL(c.valor)}
                     </TableCell>
                     <TableCell>{c.dataReferencia ?? "—"}</TableCell>

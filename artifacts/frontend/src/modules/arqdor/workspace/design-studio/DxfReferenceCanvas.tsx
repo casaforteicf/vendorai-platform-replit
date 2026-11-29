@@ -26,23 +26,23 @@ export function DxfReferenceCanvas({layers,onRemove,onToggle}:{
     const xs=all.map(p=>p.x),ys=all.map(p=>p.y),x=Math.min(...xs),y=Math.min(...ys),w=Math.max(1,Math.max(...xs)-x),h=Math.max(1,Math.max(...ys)-y);
     return {x:x-.05*w,y:y-.05*h,w:w*1.1,h:h*1.1};
   },[layers]);
-  return <section className="flex h-full min-h-[460px] flex-col gap-3 rounded-[28px] bg-slate-900 p-4 text-white">
+  return <section className="flex h-full min-h-[460px] flex-col gap-3 rounded-[28px] bg-muted p-4 text-white">
     <div className="flex flex-wrap items-center gap-3">
       <strong className="text-sm">Referências DXF</strong>
-      <span className="text-xs text-slate-300">Somente visualização 2D · não salvo no projeto</span>
+      <span className="text-xs text-muted-foreground">Somente visualização 2D · não salvo no projeto</span>
     </div>
-    <div className="flex flex-wrap gap-2">{layers.map(l=><div key={l.id} className="flex items-center gap-2 rounded-lg bg-slate-700 px-2 py-1 text-xs">
+    <div className="flex flex-wrap gap-2">{layers.map(l=><div key={l.id} className="flex items-center gap-2 rounded-lg bg-muted px-2 py-1 text-xs">
       <label className="flex items-center gap-1"><input type="checkbox" checked={l.visible} onChange={()=>onToggle(l.id)}/>{l.fileName}</label>
-      <button type="button" aria-label={`Remover ${l.fileName}`} onClick={()=>onRemove(l.id)} className="rounded px-1 hover:bg-red-700">×</button>
+      <button type="button" aria-label={`Remover ${l.fileName}`} onClick={()=>onRemove(l.id)} className="rounded px-1 hover:bg-red-500/15">×</button>
     </div>)}</div>
-    {visible.length===0?<p className="m-auto text-slate-300">Nenhuma referência visível.</p>:
-    <svg role="img" aria-label="Geometria CAD de referência" className="min-h-0 w-full flex-1 rounded-lg bg-white" viewBox={`${view.x} ${view.y} ${view.w} ${view.h}`} preserveAspectRatio="xMidYMid meet">
+    {visible.length===0?<p className="m-auto text-muted-foreground">Nenhuma referência visível.</p>:
+    <svg role="img" aria-label="Geometria CAD de referência" className="min-h-0 w-full flex-1 rounded-lg bg-card" viewBox={`${view.x} ${view.y} ${view.w} ${view.h}`} preserveAspectRatio="xMidYMid meet">
       <g transform={`translate(0 ${2*view.y+view.h}) scale(1 -1)`} fill="none" strokeWidth={Math.max(view.w,view.h)/600}>
         {visible.flatMap((l,layerIndex)=>l.reference.entities.map((entity,index)=>{
           const pts=points(entity);return <polyline key={l.id+":"+index} points={pts.map(p=>`${p.x},${p.y}`).join(" ")} stroke={["#1d4ed8","#b91c1c","#047857","#7c3aed"][layerIndex%4]} strokeLinecap="round" strokeLinejoin="round"/>;
         }))}
       </g>
     </svg>}
-    <p className="text-xs text-amber-200">Escala, compatibilidade e unidades exigem conferência. Não utilizar esta pré-visualização para fabricação.</p>
+    <p className="text-xs text-amber-200 dark:text-amber-300">Escala, compatibilidade e unidades exigem conferência. Não utilizar esta pré-visualização para fabricação.</p>
   </section>;
 }

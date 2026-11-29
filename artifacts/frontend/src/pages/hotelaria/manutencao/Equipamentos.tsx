@@ -143,7 +143,7 @@ export default function Equipamentos({ api }: { api: MaintenanceApi }) {
                     <p className="font-medium">{asset.code} · {asset.name}</p>
                     <p className="text-xs text-muted-foreground">{asset.category} · {asset.location_type === "room" ? "UH" : "Área"} {asset.area_name ?? ""}</p>
                   </div>
-                  <span className={`rounded-full px-2 py-0.5 text-[10px] font-semibold ${asset.status === "active" ? "bg-emerald-100 text-emerald-800" : "bg-slate-100 text-slate-600"}`}>{asset.status === "active" ? "Ativo" : "Inativo"}</span>
+                  <span className={`rounded-full px-2 py-0.5 text-[10px] font-semibold ${asset.status === "active" ? "bg-emerald-500/10 text-emerald-800 dark:text-emerald-300" : "bg-muted/40 text-muted-foreground"}`}>{asset.status === "active" ? "Ativo" : "Inativo"}</span>
                 </div>
                 <div className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-xs text-muted-foreground">
                   {asset.brand && <span>{asset.brand}{asset.model ? ` ${asset.model}` : ""}</span>}
@@ -154,7 +154,7 @@ export default function Equipamentos({ api }: { api: MaintenanceApi }) {
                 {asset.notes && <p className="mt-2 text-xs text-muted-foreground">{asset.notes}</p>}
                 <div className="mt-3 flex gap-2">
                   <button type="button" onClick={() => openEdit(asset)} className="inline-flex items-center gap-1 rounded-md border px-3 py-1.5 text-xs hover:bg-muted"><Pencil className="h-3.5 w-3.5" />Editar</button>
-                  <button type="button" onClick={() => void remove(asset)} disabled={busy} className="inline-flex items-center gap-1 rounded-md border border-red-200 px-3 py-1.5 text-xs text-red-700 hover:bg-red-50"><Trash2 className="h-3.5 w-3.5" />Excluir</button>
+                  <button type="button" onClick={() => void remove(asset)} disabled={busy} className="inline-flex items-center gap-1 rounded-md border border-red-500/30 px-3 py-1.5 text-xs text-red-700 dark:text-red-300 hover:bg-red-500/10"><Trash2 className="h-3.5 w-3.5" />Excluir</button>
                 </div>
               </article>
             ))}

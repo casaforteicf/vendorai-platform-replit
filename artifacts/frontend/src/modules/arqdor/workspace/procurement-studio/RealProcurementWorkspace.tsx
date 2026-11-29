@@ -289,12 +289,12 @@ function statusLabel(status: string) {
 }
 
 function statusClass(status: string) {
-  if (["recebido", "delivered", "efetuada"].includes(status)) return "bg-emerald-100 text-emerald-800";
-  if (["aprovado", "aprovada", "approved"].includes(status)) return "bg-emerald-50 text-emerald-700";
+  if (["recebido", "delivered", "efetuada"].includes(status)) return "bg-emerald-500/10 text-emerald-800 dark:text-emerald-300";
+  if (["aprovado", "aprovada", "approved"].includes(status)) return "bg-emerald-500/10 text-emerald-700 dark:text-emerald-300";
   if (["pedido_emitido", "ordered", "partial", "parcial"].includes(status)) return "bg-violet-50 text-violet-700";
-  if (["cotacao", "quoted"].includes(status)) return "bg-blue-50 text-blue-700";
+  if (["cotacao", "quoted"].includes(status)) return "bg-blue-500/10 text-blue-700 dark:text-blue-300";
   if (["cancelado", "cancelada", "rejected"].includes(status)) return "bg-rose-50 text-rose-700";
-  return "bg-amber-50 text-amber-700";
+  return "bg-amber-500/10 text-amber-700 dark:text-amber-300";
 }
 
 function rfqStatusLabel(status: string) {
@@ -310,12 +310,12 @@ function rfqStatusLabel(status: string) {
 }
 
 function rfqStatusClass(status: string) {
-  if (status === "quote_received") return "bg-emerald-100 text-emerald-800";
+  if (status === "quote_received") return "bg-emerald-500/10 text-emerald-800 dark:text-emerald-300";
   if (status === "responded") return "bg-violet-100 text-violet-800";
-  if (status === "viewed") return "bg-blue-100 text-blue-800";
+  if (status === "viewed") return "bg-blue-500/10 text-blue-800 dark:text-blue-300";
   if (status === "sent") return "bg-sky-50 text-sky-700";
   if (status === "failed") return "bg-rose-100 text-rose-700";
-  return "bg-slate-100 text-slate-600";
+  return "bg-muted/40 text-muted-foreground";
 }
 
 
@@ -447,7 +447,7 @@ function escapeHtml(value: string) {
 }
 
 function Metric({ label, value, hint }: { label: string; value: string; hint: string }) {
-  return <div className="rounded-[26px] border border-slate-100 bg-white p-4 shadow-sm"><p className="text-[10px] font-bold uppercase tracking-[0.14em] text-slate-400">{label}</p><p className="mt-2 text-2xl font-semibold text-slate-950">{value}</p><p className="mt-1 text-xs text-slate-500">{hint}</p></div>;
+  return <div className="rounded-[26px] border border-border bg-card p-4 shadow-sm"><p className="text-[10px] font-bold uppercase tracking-[0.14em] text-muted-foreground">{label}</p><p className="mt-2 text-2xl font-semibold text-foreground">{value}</p><p className="mt-1 text-xs text-muted-foreground">{hint}</p></div>;
 }
 
 export default function RealProcurementWorkspace({ arqState = {}, onNavigate, obraId: directObraId = "", compact = false }: Props) {
@@ -802,24 +802,24 @@ button{border:0;border-radius:10px;padding:10px 16px;font-weight:700;cursor:poin
     finally { setBusy(null); }
   }
 
-  if (!directObraId && !meta.id) return <div className="rounded-3xl border border-dashed p-8 text-center text-sm text-slate-500">Selecione um projeto ou obra para abrir Compras.</div>;
-  if (loading) return <div className="p-8 text-sm text-slate-500">Carregando Compras da obra…</div>;
-  if (!bundle) return <div className="rounded-3xl border border-amber-200 bg-amber-50 p-6 text-sm text-amber-800">{error || "Não foi possível carregar Compras."}</div>;
+  if (!directObraId && !meta.id) return <div className="rounded-3xl border border-dashed p-8 text-center text-sm text-muted-foreground">Selecione um projeto ou obra para abrir Compras.</div>;
+  if (loading) return <div className="p-8 text-sm text-muted-foreground">Carregando Compras da obra…</div>;
+  if (!bundle) return <div className="rounded-3xl border border-amber-500/30 bg-amber-500/10 p-6 text-sm text-amber-800 dark:text-amber-300">{error || "Não foi possível carregar Compras."}</div>;
 
   return (
-    <div className={compact ? "text-slate-950" : "min-h-screen bg-[#f7f7f8] text-slate-950"}>
+    <div className={compact ? "text-foreground" : "min-h-screen bg-[#f7f7f8] text-foreground"}>
       <div className={compact ? "flex w-full flex-col gap-5" : "mx-auto flex w-full max-w-[1760px] flex-col gap-5 px-6 py-6"}>
-        <header className="rounded-[34px] border border-slate-100 bg-white p-5 shadow-sm">
+        <header className="rounded-[34px] border border-border bg-card p-5 shadow-sm">
           <div className="flex flex-col gap-4 xl:flex-row xl:items-end xl:justify-between">
-            <div><p className="text-xs font-semibold uppercase tracking-wide text-violet-600">Compras da Obra</p><h1 className="mt-1 text-3xl font-semibold tracking-tight">{bundle.obra.nome}</h1><p className="mt-1 text-sm text-slate-500">Solicitação → Cotação → Aprovação → Pedido → Recebimento → Financeiro</p></div>
+            <div><p className="text-xs font-semibold uppercase tracking-wide text-violet-600">Compras da Obra</p><h1 className="mt-1 text-3xl font-semibold tracking-tight">{bundle.obra.nome}</h1><p className="mt-1 text-sm text-muted-foreground">Solicitação → Cotação → Aprovação → Pedido → Recebimento → Financeiro</p></div>
             <div className="flex flex-wrap gap-2">
-              {([['requests','Solicitações'],['quotes','Cotações'],['orders','Pedidos'],['receiving','Recebimento'],['finance','Financeiro']] as Array<[View,string]>).map(([id,label]) => <button key={id} type="button" onClick={() => setView(id)} className={`rounded-2xl px-4 py-2 text-sm font-semibold ${view === id ? "bg-slate-950 text-white" : "bg-slate-50 text-slate-600 hover:bg-violet-50 hover:text-violet-700"}`}>{label}</button>)}
-              {onNavigate ? <button type="button" onClick={() => onNavigate("real-budget")} className="rounded-2xl border border-slate-200 px-4 py-2 text-sm font-semibold">Orçamento</button> : null}
+              {([['requests','Solicitações'],['quotes','Cotações'],['orders','Pedidos'],['receiving','Recebimento'],['finance','Financeiro']] as Array<[View,string]>).map(([id,label]) => <button key={id} type="button" onClick={() => setView(id)} className={`rounded-2xl px-4 py-2 text-sm font-semibold ${view === id ? "bg-muted text-white" : "bg-muted/40 text-muted-foreground hover:bg-violet-50 hover:text-violet-700"}`}>{label}</button>)}
+              {onNavigate ? <button type="button" onClick={() => onNavigate("real-budget")} className="rounded-2xl border border-border px-4 py-2 text-sm font-semibold">Orçamento</button> : null}
             </div>
           </div>
         </header>
 
-        {error ? <div className="rounded-2xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-800">{error}</div> : null}
+        {error ? <div className="rounded-2xl border border-amber-500/30 bg-amber-500/10 px-4 py-3 text-sm text-amber-800 dark:text-amber-300">{error}</div> : null}
 
         <section className="grid gap-3 sm:grid-cols-2 xl:grid-cols-5">
           <Metric label="Solicitações" value={String(metrics.requests)} hint="itens da obra" />
@@ -831,10 +831,10 @@ button{border:0;border-radius:10px;padding:10px 16px;font-weight:700;cursor:poin
 
         {view === "requests" ? (
           <div className="grid gap-5 2xl:grid-cols-[460px_1fr]">
-            <section className="self-start rounded-[30px] border border-slate-100 bg-white p-5 shadow-sm">
+            <section className="self-start rounded-[30px] border border-border bg-card p-5 shadow-sm">
               <div>
                 <h2 className="text-lg font-semibold">Nova solicitação de compra</h2>
-                <p className="mt-1 text-xs text-slate-500">Digite os dados ou anexe um orçamento/pedido para importar as informações.</p>
+                <p className="mt-1 text-xs text-muted-foreground">Digite os dados ou anexe um orçamento/pedido para importar as informações.</p>
               </div>
 
               <label className="mt-4 block cursor-pointer rounded-2xl border border-dashed border-violet-200 bg-violet-50/50 p-4 text-center transition hover:bg-violet-50">
@@ -845,27 +845,27 @@ button{border:0;border-radius:10px;padding:10px 16px;font-weight:700;cursor:poin
                   onChange={(e) => { const file = e.target.files?.[0]; void importRequestDocument(file); e.currentTarget.value = ""; }}
                 />
                 <span className="block text-sm font-semibold text-violet-700">{requestImporting ? "Lendo documento…" : "Anexar orçamento ou pedido"}</span>
-                <span className="mt-1 block text-[11px] text-slate-500">PDF, imagem, Excel, CSV, TXT ou XML · os campos são preenchidos para revisão</span>
+                <span className="mt-1 block text-[11px] text-muted-foreground">PDF, imagem, Excel, CSV, TXT ou XML · os campos são preenchidos para revisão</span>
               </label>
 
               {requestDocuments.length ? (
                 <div className="mt-3 space-y-1.5">
                   {requestDocuments.map((doc, index) => (
-                    <div key={`${doc.url ?? doc.name}-${index}`} className="flex items-center justify-between gap-2 rounded-xl bg-slate-50 px-3 py-2 text-xs">
+                    <div key={`${doc.url ?? doc.name}-${index}`} className="flex items-center justify-between gap-2 rounded-xl bg-muted/40 px-3 py-2 text-xs">
                       <a href={doc.url} target="_blank" rel="noreferrer" className="min-w-0 truncate font-medium text-violet-700 hover:underline">{doc.name ?? "Documento anexado"}</a>
-                      <button type="button" className="shrink-0 text-slate-400 hover:text-rose-600" onClick={() => setRequestDocuments((docs) => docs.filter((_, i) => i !== index))}>Remover</button>
+                      <button type="button" className="shrink-0 text-muted-foreground hover:text-rose-600" onClick={() => setRequestDocuments((docs) => docs.filter((_, i) => i !== index))}>Remover</button>
                     </div>
                   ))}
                 </div>
               ) : null}
 
               {requestExtraction?.itens && requestExtraction.itens.length > 1 ? (
-                <label className="mt-3 block text-[11px] font-medium text-slate-500">
+                <label className="mt-3 block text-[11px] font-medium text-muted-foreground">
                   Item importado
                   <select
                     value={requestItemIndex}
                     onChange={(e) => applyRequestExtraction(requestExtraction, Number(e.target.value))}
-                    className="mt-1 w-full rounded-xl border px-3 py-2 text-sm text-slate-800"
+                    className="mt-1 w-full rounded-xl border px-3 py-2 text-sm text-foreground"
                   >
                     {requestExtraction.itens.map((item, index) => <option key={index} value={index}>{index + 1}. {item.descricao || "Item sem descrição"}</option>)}
                   </select>
@@ -892,7 +892,7 @@ button{border:0;border-radius:10px;padding:10px 16px;font-weight:700;cursor:poin
                   <input value={requestDraft.environment} onChange={(e) => setRequestDraft((v) => ({ ...v, environment: e.target.value }))} placeholder="Ambiente/local" className="rounded-xl border px-3 py-2 text-sm" />
                   <input value={requestDraft.discipline} onChange={(e) => setRequestDraft((v) => ({ ...v, discipline: e.target.value }))} placeholder="Disciplina" className="rounded-xl border px-3 py-2 text-sm" />
                 </div>
-                <label className="block text-[11px] text-slate-500">Necessário até
+                <label className="block text-[11px] text-muted-foreground">Necessário até
                   <input type="date" value={requestDraft.needDate} onChange={(e) => setRequestDraft((v) => ({ ...v, needDate: e.target.value }))} className="mt-1 w-full rounded-xl border px-3 py-2 text-sm" />
                 </label>
                 <textarea rows={3} value={requestDraft.notes} onChange={(e) => setRequestDraft((v) => ({ ...v, notes: e.target.value }))} placeholder="Observações" className="w-full rounded-xl border px-3 py-2 text-sm" />
@@ -904,14 +904,14 @@ button{border:0;border-radius:10px;padding:10px 16px;font-weight:700;cursor:poin
 
             <section className="space-y-3">
               {selected ? (
-                <div className="rounded-[30px] border border-violet-100 bg-white p-5 shadow-sm">
+                <div className="rounded-[30px] border border-violet-100 bg-card p-5 shadow-sm">
                   <div className="flex flex-col gap-2 lg:flex-row lg:items-start lg:justify-between">
                     <div>
                       <p className="text-[11px] font-bold uppercase tracking-[0.12em] text-violet-600">Tomada de preços</p>
                       <h2 className="mt-1 text-lg font-semibold">Enviar solicitação aos fornecedores</h2>
-                      <p className="mt-1 text-xs text-slate-500">{selected.code} · {selected.item}</p>
+                      <p className="mt-1 text-xs text-muted-foreground">{selected.code} · {selected.item}</p>
                     </div>
-                    <span className="rounded-full bg-slate-100 px-3 py-1 text-[11px] font-semibold text-slate-600">{selectedDeliveries.length} fornecedor(es) contatado(s)</span>
+                    <span className="rounded-full bg-muted/40 px-3 py-1 text-[11px] font-semibold text-muted-foreground">{selectedDeliveries.length} fornecedor(es) contatado(s)</span>
                   </div>
 
                   <div className="mt-4 grid gap-3 md:grid-cols-2">
@@ -953,32 +953,32 @@ button{border:0;border-radius:10px;padding:10px 16px;font-weight:700;cursor:poin
                     >
                       {busy === "send-rfq" ? "Enviando…" : rfqDraft.channel === "whatsapp" ? "Enviar por WhatsApp" : "Enviar por e-mail"}
                     </button>
-                    <button type="button" onClick={() => openRfq(selected)} className="rounded-xl border border-slate-200 px-3 py-2.5 text-xs font-semibold">Visualizar modelo</button>
-                    <button type="button" onClick={() => void copyRfq(selected)} className="rounded-xl border border-slate-200 px-3 py-2.5 text-xs font-semibold">Copiar texto</button>
+                    <button type="button" onClick={() => openRfq(selected)} className="rounded-xl border border-border px-3 py-2.5 text-xs font-semibold">Visualizar modelo</button>
+                    <button type="button" onClick={() => void copyRfq(selected)} className="rounded-xl border border-border px-3 py-2.5 text-xs font-semibold">Copiar texto</button>
                   </div>
 
                   {selectedDeliveries.length ? (
                     <div className="mt-5 border-t pt-4">
                       <div className="mb-2 flex items-center justify-between gap-2">
                         <h3 className="text-sm font-semibold">Fornecedores acionados</h3>
-                        <span className="text-[11px] text-slate-400">Enviado → Visualizado → Respondido → Cotação recebida</span>
+                        <span className="text-[11px] text-muted-foreground">Enviado → Visualizado → Respondido → Cotação recebida</span>
                       </div>
                       <div className="space-y-2">
                         {selectedDeliveries.map((delivery) => (
-                          <div key={delivery.id} className="rounded-2xl border border-slate-100 bg-slate-50/60 p-3">
+                          <div key={delivery.id} className="rounded-2xl border border-border bg-muted/40/60 p-3">
                             <div className="flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between">
                               <div className="min-w-0">
                                 <div className="flex flex-wrap items-center gap-2">
                                   <span className="font-medium text-sm">{delivery.supplier}</span>
                                   <span className={`rounded-full px-2 py-0.5 text-[10px] font-bold uppercase ${rfqStatusClass(delivery.status)}`}>{rfqStatusLabel(delivery.status)}</span>
                                 </div>
-                                <p className="mt-1 truncate text-xs text-slate-500">{delivery.channel === "whatsapp" ? "WhatsApp" : "E-mail"} · {delivery.destination}</p>
-                                {delivery.sentAt ? <p className="mt-1 text-[10px] text-slate-400">Enviado em {new Date(delivery.sentAt).toLocaleString("pt-BR")}</p> : null}
+                                <p className="mt-1 truncate text-xs text-muted-foreground">{delivery.channel === "whatsapp" ? "WhatsApp" : "E-mail"} · {delivery.destination}</p>
+                                {delivery.sentAt ? <p className="mt-1 text-[10px] text-muted-foreground">Enviado em {new Date(delivery.sentAt).toLocaleString("pt-BR")}</p> : null}
                                 {delivery.errorMessage ? <p className="mt-1 text-[11px] text-rose-600">{delivery.errorMessage}</p> : null}
                               </div>
                               <div className="flex flex-wrap gap-1.5 sm:justify-end">
-                                {delivery.status === "sent" ? <button type="button" disabled={busy === `rfq-${delivery.id}-viewed`} onClick={() => void updateRfqStatus(delivery, "viewed")} className="rounded-lg border bg-white px-2.5 py-1.5 text-[11px] font-semibold">Marcar visualizado</button> : null}
-                                {["sent", "viewed"].includes(delivery.status) ? <button type="button" disabled={busy === `rfq-${delivery.id}-responded`} onClick={() => void updateRfqStatus(delivery, "responded")} className="rounded-lg border bg-white px-2.5 py-1.5 text-[11px] font-semibold">Marcar respondido</button> : null}
+                                {delivery.status === "sent" ? <button type="button" disabled={busy === `rfq-${delivery.id}-viewed`} onClick={() => void updateRfqStatus(delivery, "viewed")} className="rounded-lg border bg-card px-2.5 py-1.5 text-[11px] font-semibold">Marcar visualizado</button> : null}
+                                {["sent", "viewed"].includes(delivery.status) ? <button type="button" disabled={busy === `rfq-${delivery.id}-responded`} onClick={() => void updateRfqStatus(delivery, "responded")} className="rounded-lg border bg-card px-2.5 py-1.5 text-[11px] font-semibold">Marcar respondido</button> : null}
                                 {!delivery.quoteId && delivery.status !== "failed" ? <button type="button" onClick={() => prepareQuoteFromDelivery(delivery)} className="rounded-lg bg-violet-600 px-2.5 py-1.5 text-[11px] font-semibold text-white">Registrar cotação</button> : null}
                               </div>
                             </div>
@@ -991,41 +991,41 @@ button{border:0;border-radius:10px;padding:10px 16px;font-weight:700;cursor:poin
               ) : null}
 
               {bundle.requests.length ? bundle.requests.map((request) => (
-                <article key={request.id} onClick={() => setSelectedId(request.id)} className={`cursor-pointer rounded-[28px] border bg-white p-5 shadow-sm ${selectedId === request.id ? "border-violet-300 ring-2 ring-violet-100" : "border-slate-100"}`}>
+                <article key={request.id} onClick={() => setSelectedId(request.id)} className={`cursor-pointer rounded-[28px] border bg-card p-5 shadow-sm ${selectedId === request.id ? "border-violet-300 ring-2 ring-violet-100" : "border-border"}`}>
                   <div className="flex flex-col gap-3 lg:flex-row lg:items-start lg:justify-between">
                     <div>
                       <div className="flex flex-wrap items-center gap-2">
-                        <span className="text-xs font-mono text-slate-400">{request.code}</span>
+                        <span className="text-xs font-mono text-muted-foreground">{request.code}</span>
                         <span className={`rounded-full px-2.5 py-1 text-[10px] font-bold uppercase ${statusClass(request.status)}`}>{statusLabel(request.status)}</span>
-                        <span className="rounded-full bg-slate-100 px-2.5 py-1 text-[10px] font-bold uppercase text-slate-600">{request.priority}</span>
+                        <span className="rounded-full bg-muted/40 px-2.5 py-1 text-[10px] font-bold uppercase text-muted-foreground">{request.priority}</span>
                       </div>
                       <h3 className="mt-2 text-lg font-semibold">{request.item}</h3>
-                      <p className="mt-1 text-xs text-slate-500">{request.quantity} {request.unit}{request.environment ? ` · ${request.environment}` : ""}{request.discipline ? ` · ${request.discipline}` : ""}</p>
+                      <p className="mt-1 text-xs text-muted-foreground">{request.quantity} {request.unit}{request.environment ? ` · ${request.environment}` : ""}{request.discipline ? ` · ${request.discipline}` : ""}</p>
                       {request.documents?.length ? (
                         <div className="mt-2 flex flex-wrap gap-2">
-                          {request.documents.map((doc, index) => <a key={`${doc.url ?? doc.name}-${index}`} href={doc.url} target="_blank" rel="noreferrer" onClick={(e) => e.stopPropagation()} className="rounded-lg bg-slate-50 px-2 py-1 text-[11px] font-medium text-violet-700 hover:underline">{doc.name ?? "Anexo"}</a>)}
+                          {request.documents.map((doc, index) => <a key={`${doc.url ?? doc.name}-${index}`} href={doc.url} target="_blank" rel="noreferrer" onClick={(e) => e.stopPropagation()} className="rounded-lg bg-muted/40 px-2 py-1 text-[11px] font-medium text-violet-700 hover:underline">{doc.name ?? "Anexo"}</a>)}
                         </div>
                       ) : null}
                     </div>
-                    <div className="text-right"><p className="font-semibold">{money(request.estimatedValue)}</p><p className="text-xs text-slate-400">{bundle.quotes.filter((quote) => quote.requestId === request.id).length} cotação(ões) · {bundle.rfqDeliveries.filter((delivery) => delivery.requestId === request.id).length} fornecedor(es)</p></div>
+                    <div className="text-right"><p className="font-semibold">{money(request.estimatedValue)}</p><p className="text-xs text-muted-foreground">{bundle.quotes.filter((quote) => quote.requestId === request.id).length} cotação(ões) · {bundle.rfqDeliveries.filter((delivery) => delivery.requestId === request.id).length} fornecedor(es)</p></div>
                   </div>
                   <div className="mt-4 flex flex-wrap gap-2">
-                    <button type="button" onClick={(e) => { e.stopPropagation(); openRfq(request); }} className="rounded-xl border border-slate-200 px-3 py-2 text-xs font-semibold">Gerar solicitação de cotação</button>
-                    <button type="button" onClick={(e) => { e.stopPropagation(); void copyRfq(request); }} className="rounded-xl border border-slate-200 px-3 py-2 text-xs font-semibold">Copiar texto</button>
+                    <button type="button" onClick={(e) => { e.stopPropagation(); openRfq(request); }} className="rounded-xl border border-border px-3 py-2 text-xs font-semibold">Gerar solicitação de cotação</button>
+                    <button type="button" onClick={(e) => { e.stopPropagation(); void copyRfq(request); }} className="rounded-xl border border-border px-3 py-2 text-xs font-semibold">Copiar texto</button>
                     <button type="button" onClick={(e) => { e.stopPropagation(); setSelectedId(request.id); setView("quotes"); }} className="rounded-xl border border-violet-200 bg-violet-50 px-3 py-2 text-xs font-semibold text-violet-700">Abrir cotações</button>
                     {!request.supplierOrderId && !request.financeId ? <button type="button" onClick={(e) => { e.stopPropagation(); void deleteRequest(request); }} disabled={busy === request.id} className="rounded-xl border border-rose-100 px-3 py-2 text-xs font-semibold text-rose-600">Excluir</button> : null}
                   </div>
                 </article>
-              )) : <div className="rounded-3xl border border-dashed p-10 text-center text-sm text-slate-500">Nenhuma solicitação cadastrada.</div>}
+              )) : <div className="rounded-3xl border border-dashed p-10 text-center text-sm text-muted-foreground">Nenhuma solicitação cadastrada.</div>}
             </section>
           </div>
         ) : null}
 
         {view === "quotes" ? (
           <div className="grid gap-5 2xl:grid-cols-[460px_1fr]">
-            <section className="self-start rounded-[30px] border border-slate-100 bg-white p-5 shadow-sm">
+            <section className="self-start rounded-[30px] border border-border bg-card p-5 shadow-sm">
               <h2 className="text-lg font-semibold">Registrar cotação recebida</h2>
-              <p className="mt-1 text-xs text-slate-500">Anexe o orçamento do fornecedor para preencher preço, prazo e condições automaticamente.</p>
+              <p className="mt-1 text-xs text-muted-foreground">Anexe o orçamento do fornecedor para preencher preço, prazo e condições automaticamente.</p>
               <select value={selectedId} onChange={(e) => setSelectedId(e.target.value)} className="mt-3 w-full rounded-xl border px-3 py-2 text-sm">
                 <option value="">Selecione a solicitação</option>
                 {bundle.requests.map((request) => <option key={request.id} value={request.id}>{request.code} · {request.item}</option>)}
@@ -1033,12 +1033,12 @@ button{border:0;border-radius:10px;padding:10px 16px;font-weight:700;cursor:poin
               {selected ? (
                 <div className="mt-4 space-y-3">
                   {selectedDeliveries.length ? (
-                    <label className="block text-[11px] font-medium text-slate-500">
+                    <label className="block text-[11px] font-medium text-muted-foreground">
                       Tomada de preços relacionada
                       <select
                         value={quoteDeliveryId}
                         onChange={(e) => selectQuoteDelivery(e.target.value)}
-                        className="mt-1 w-full rounded-xl border px-3 py-2 text-sm text-slate-800"
+                        className="mt-1 w-full rounded-xl border px-3 py-2 text-sm text-foreground"
                       >
                         <option value="">Cotação recebida sem envio vinculado</option>
                         {selectedDeliveries.map((delivery) => (
@@ -1058,15 +1058,15 @@ button{border:0;border-radius:10px;padding:10px 16px;font-weight:700;cursor:poin
                       onChange={(e) => { const file = e.target.files?.[0]; void importQuoteDocument(file); e.currentTarget.value = ""; }}
                     />
                     <span className="block text-sm font-semibold text-violet-700">{quoteImporting ? "Lendo cotação…" : "Anexar orçamento do fornecedor"}</span>
-                    <span className="mt-1 block text-[11px] text-slate-500">O arquivo fica vinculado à cotação para consulta futura</span>
+                    <span className="mt-1 block text-[11px] text-muted-foreground">O arquivo fica vinculado à cotação para consulta futura</span>
                   </label>
 
                   {quoteDocuments.length ? (
                     <div className="space-y-1.5">
                       {quoteDocuments.map((doc, index) => (
-                        <div key={`${doc.url ?? doc.name}-${index}`} className="flex items-center justify-between gap-2 rounded-xl bg-slate-50 px-3 py-2 text-xs">
+                        <div key={`${doc.url ?? doc.name}-${index}`} className="flex items-center justify-between gap-2 rounded-xl bg-muted/40 px-3 py-2 text-xs">
                           <a href={doc.url} target="_blank" rel="noreferrer" className="min-w-0 truncate font-medium text-violet-700 hover:underline">{doc.name ?? "Cotação anexada"}</a>
-                          <button type="button" className="shrink-0 text-slate-400 hover:text-rose-600" onClick={() => setQuoteDocuments((docs) => docs.filter((_, i) => i !== index))}>Remover</button>
+                          <button type="button" className="shrink-0 text-muted-foreground hover:text-rose-600" onClick={() => setQuoteDocuments((docs) => docs.filter((_, i) => i !== index))}>Remover</button>
                         </div>
                       ))}
                     </div>
@@ -1091,46 +1091,46 @@ button{border:0;border-radius:10px;padding:10px 16px;font-weight:700;cursor:poin
                     {busy === "new-quote" ? "Salvando…" : "Adicionar cotação"}
                   </button>
                 </div>
-              ) : <p className="mt-4 text-sm text-slate-500">Selecione uma solicitação.</p>}
+              ) : <p className="mt-4 text-sm text-muted-foreground">Selecione uma solicitação.</p>}
             </section>
 
             <section className="space-y-3">
-              {selected ? <div className="rounded-[28px] border border-slate-100 bg-white p-5 shadow-sm"><p className="text-xs font-semibold uppercase text-violet-600">{selected.code}</p><h2 className="mt-1 text-xl font-semibold">{selected.item}</h2><p className="mt-1 text-sm text-slate-500">Compare valor final, prazo, frete e condições; selecione a cotação que seguirá para o pedido.</p></div> : null}
+              {selected ? <div className="rounded-[28px] border border-border bg-card p-5 shadow-sm"><p className="text-xs font-semibold uppercase text-violet-600">{selected.code}</p><h2 className="mt-1 text-xl font-semibold">{selected.item}</h2><p className="mt-1 text-sm text-muted-foreground">Compare valor final, prazo, frete e condições; selecione a cotação que seguirá para o pedido.</p></div> : null}
               {selectedQuotes.length ? selectedQuotes.map((quote, index) => (
-                <article key={quote.id} className={`rounded-[28px] border bg-white p-5 shadow-sm ${selected?.selectedQuoteId === quote.id ? "border-emerald-300 ring-2 ring-emerald-50" : "border-slate-100"}`}>
+                <article key={quote.id} className={`rounded-[28px] border bg-card p-5 shadow-sm ${selected?.selectedQuoteId === quote.id ? "border-emerald-500/30 ring-2 ring-emerald-50" : "border-border"}`}>
                   <div className="flex flex-col gap-3 lg:flex-row lg:items-start lg:justify-between">
                     <div>
                       <div className="flex flex-wrap items-center gap-2">
                         <h3 className="text-lg font-semibold">{quote.supplier}</h3>
                         <span className={`rounded-full px-2.5 py-1 text-[10px] font-bold uppercase ${statusClass(quote.status)}`}>{statusLabel(quote.status)}</span>
-                        {index === 0 ? <span className="rounded-full bg-blue-50 px-2.5 py-1 text-[10px] font-bold uppercase text-blue-700">Menor valor atual</span> : null}
-                        {selected?.selectedQuoteId === quote.id ? <span className="rounded-full bg-emerald-100 px-2.5 py-1 text-[10px] font-bold uppercase text-emerald-800">Selecionada para compra</span> : null}
+                        {index === 0 ? <span className="rounded-full bg-blue-500/10 px-2.5 py-1 text-[10px] font-bold uppercase text-blue-700 dark:text-blue-300">Menor valor atual</span> : null}
+                        {selected?.selectedQuoteId === quote.id ? <span className="rounded-full bg-emerald-500/10 px-2.5 py-1 text-[10px] font-bold uppercase text-emerald-800 dark:text-emerald-300">Selecionada para compra</span> : null}
                       </div>
-                      <p className="mt-1 text-xs text-slate-500">{quote.leadTimeDays != null ? `${quote.leadTimeDays} dias` : "Prazo não informado"}{quote.expectedDelivery ? ` · entrega ${new Date(`${quote.expectedDelivery}T12:00:00`).toLocaleDateString("pt-BR")}` : ""}{quote.paymentTerms ? ` · ${quote.paymentTerms}` : ""}</p>
-                      {quote.documents?.length ? <div className="mt-2 flex flex-wrap gap-2">{quote.documents.map((doc, docIndex) => <a key={`${doc.url ?? doc.name}-${docIndex}`} href={doc.url} target="_blank" rel="noreferrer" className="rounded-lg bg-slate-50 px-2 py-1 text-[11px] font-medium text-violet-700 hover:underline">{doc.name ?? "Cotação"}</a>)}</div> : null}
+                      <p className="mt-1 text-xs text-muted-foreground">{quote.leadTimeDays != null ? `${quote.leadTimeDays} dias` : "Prazo não informado"}{quote.expectedDelivery ? ` · entrega ${new Date(`${quote.expectedDelivery}T12:00:00`).toLocaleDateString("pt-BR")}` : ""}{quote.paymentTerms ? ` · ${quote.paymentTerms}` : ""}</p>
+                      {quote.documents?.length ? <div className="mt-2 flex flex-wrap gap-2">{quote.documents.map((doc, docIndex) => <a key={`${doc.url ?? doc.name}-${docIndex}`} href={doc.url} target="_blank" rel="noreferrer" className="rounded-lg bg-muted/40 px-2 py-1 text-[11px] font-medium text-violet-700 hover:underline">{doc.name ?? "Cotação"}</a>)}</div> : null}
                     </div>
-                    <div className="text-right"><p className="text-xl font-semibold">{money(quoteTotal(quote))}</p><p className="text-[11px] text-slate-400">base {money(quote.value)} · frete {money(quote.freight)}{quote.discount ? ` · desconto ${money(quote.discount)}` : ""}</p></div>
+                    <div className="text-right"><p className="text-xl font-semibold">{money(quoteTotal(quote))}</p><p className="text-[11px] text-muted-foreground">base {money(quote.value)} · frete {money(quote.freight)}{quote.discount ? ` · desconto ${money(quote.discount)}` : ""}</p></div>
                   </div>
                   <div className="mt-4 flex flex-wrap gap-2">
-                    {quote.status === "quoted" ? <button disabled={busy === quote.id} onClick={() => void approveQuote(quote)} className="rounded-xl bg-emerald-600 px-3 py-2 text-xs font-semibold text-white">Selecionar cotação</button> : null}
+                    {quote.status === "quoted" ? <button disabled={busy === quote.id} onClick={() => void approveQuote(quote)} className="rounded-xl bg-emerald-500/15 px-3 py-2 text-xs font-semibold text-white">Selecionar cotação</button> : null}
                     {quote.status === "approved" && selected?.selectedQuoteId === quote.id ? <button disabled={busy === `order-${selected.id}`} onClick={() => void issueOrder(selected)} className="rounded-xl bg-violet-600 px-3 py-2 text-xs font-semibold text-white">Dar sequência · Emitir pedido</button> : null}
                   </div>
                 </article>
-              )) : <div className="rounded-3xl border border-dashed p-10 text-center text-sm text-slate-500">Nenhuma cotação para a solicitação selecionada.</div>}
+              )) : <div className="rounded-3xl border border-dashed p-10 text-center text-sm text-muted-foreground">Nenhuma cotação para a solicitação selecionada.</div>}
             </section>
           </div>
         ) : null}
 
-        {view === "orders" ? <section className="space-y-3">{orderedRequests.length ? orderedRequests.map((request) => { const order = bundle.quotes.find((quote) => quote.id === request.supplierOrderId); return <article key={request.id} className="rounded-[28px] border border-slate-100 bg-white p-5 shadow-sm"><div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between"><div><div className="flex gap-2"><span className="font-mono text-xs text-slate-400">{request.code}</span><span className={`rounded-full px-2.5 py-1 text-[10px] font-bold uppercase ${statusClass(request.status)}`}>{statusLabel(request.status)}</span></div><h3 className="mt-2 text-lg font-semibold">{request.item}</h3><p className="text-sm text-slate-500">{order?.supplier || request.supplier}{order?.expectedDelivery ? ` · entrega ${new Date(`${order.expectedDelivery}T12:00:00`).toLocaleDateString("pt-BR")}` : ""}</p></div><div className="flex flex-wrap items-center gap-2"><p className="mr-2 text-lg font-semibold">{money(order ? quoteTotal(order) : request.estimatedValue)}</p>{request.financeId ? <span className="rounded-full bg-emerald-50 px-3 py-2 text-xs font-semibold text-emerald-700">Financeiro vinculado</span> : <button onClick={() => { setSelectedId(request.id); setView("finance"); }} className="rounded-xl border border-slate-200 px-3 py-2 text-xs font-semibold">Enviar ao financeiro</button>}<button onClick={() => { setSelectedId(request.id); setReceiptDraft((v) => ({ ...v, received: String(Math.max(0, request.quantity - selectedReceipts.reduce((sum, r) => sum + r.approved, 0))) })); setView("receiving"); }} className="rounded-xl bg-violet-600 px-3 py-2 text-xs font-semibold text-white">Registrar recebimento</button></div></div></article>; }) : <div className="rounded-3xl border border-dashed p-10 text-center text-sm text-slate-500">Nenhum pedido emitido ainda.</div>}</section> : null}
+        {view === "orders" ? <section className="space-y-3">{orderedRequests.length ? orderedRequests.map((request) => { const order = bundle.quotes.find((quote) => quote.id === request.supplierOrderId); return <article key={request.id} className="rounded-[28px] border border-border bg-card p-5 shadow-sm"><div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between"><div><div className="flex gap-2"><span className="font-mono text-xs text-muted-foreground">{request.code}</span><span className={`rounded-full px-2.5 py-1 text-[10px] font-bold uppercase ${statusClass(request.status)}`}>{statusLabel(request.status)}</span></div><h3 className="mt-2 text-lg font-semibold">{request.item}</h3><p className="text-sm text-muted-foreground">{order?.supplier || request.supplier}{order?.expectedDelivery ? ` · entrega ${new Date(`${order.expectedDelivery}T12:00:00`).toLocaleDateString("pt-BR")}` : ""}</p></div><div className="flex flex-wrap items-center gap-2"><p className="mr-2 text-lg font-semibold">{money(order ? quoteTotal(order) : request.estimatedValue)}</p>{request.financeId ? <span className="rounded-full bg-emerald-500/10 px-3 py-2 text-xs font-semibold text-emerald-700 dark:text-emerald-300">Financeiro vinculado</span> : <button onClick={() => { setSelectedId(request.id); setView("finance"); }} className="rounded-xl border border-border px-3 py-2 text-xs font-semibold">Enviar ao financeiro</button>}<button onClick={() => { setSelectedId(request.id); setReceiptDraft((v) => ({ ...v, received: String(Math.max(0, request.quantity - selectedReceipts.reduce((sum, r) => sum + r.approved, 0))) })); setView("receiving"); }} className="rounded-xl bg-violet-600 px-3 py-2 text-xs font-semibold text-white">Registrar recebimento</button></div></div></article>; }) : <div className="rounded-3xl border border-dashed p-10 text-center text-sm text-muted-foreground">Nenhum pedido emitido ainda.</div>}</section> : null}
 
         {view === "receiving" ? <div className="grid gap-5 2xl:grid-cols-[430px_1fr]">
-          <section className="self-start rounded-[30px] border border-slate-100 bg-white p-5 shadow-sm"><h2 className="text-lg font-semibold">Registrar recebimento</h2><select value={selectedId} onChange={(e) => setSelectedId(e.target.value)} className="mt-3 w-full rounded-xl border px-3 py-2 text-sm"><option value="">Selecione um pedido</option>{orderedRequests.map((request) => <option key={request.id} value={request.id}>{request.code} · {request.item}</option>)}</select>{selected?.supplierOrderId ? <div className="mt-4 space-y-3"><div className="grid grid-cols-3 gap-2"><input type="number" min="0" value={receiptDraft.received} onChange={(e) => setReceiptDraft((v) => ({ ...v, received: e.target.value }))} placeholder="Recebido" className="rounded-xl border px-3 py-2 text-sm" /><input type="number" min="0" value={receiptDraft.approved} onChange={(e) => setReceiptDraft((v) => ({ ...v, approved: e.target.value }))} placeholder="Aprovado" className="rounded-xl border px-3 py-2 text-sm" /><input type="number" min="0" value={receiptDraft.rejected} onChange={(e) => setReceiptDraft((v) => ({ ...v, rejected: e.target.value }))} placeholder="Rejeitado" className="rounded-xl border px-3 py-2 text-sm" /></div><textarea rows={3} value={receiptDraft.notes} onChange={(e) => setReceiptDraft((v) => ({ ...v, notes: e.target.value }))} placeholder="Observações da conferência" className="w-full rounded-xl border px-3 py-2 text-sm" /><button disabled={!receiptDraft.received || busy === `receive-${selected.id}`} onClick={() => void receive(selected)} className="w-full rounded-2xl bg-violet-600 px-4 py-3 text-sm font-semibold text-white disabled:opacity-50">Confirmar recebimento</button></div> : <p className="mt-4 text-sm text-slate-500">Selecione um pedido emitido.</p>}</section>
-          <section className="space-y-3">{selected ? <div className="rounded-[28px] border border-slate-100 bg-white p-5 shadow-sm"><h2 className="text-xl font-semibold">{selected.item}</h2><p className="mt-1 text-sm text-slate-500">Pedido: {selected.quantity} {selected.unit} · já aprovado: {selectedReceipts.reduce((sum, item) => sum + item.approved, 0)} {selected.unit}</p></div> : null}{selectedReceipts.length ? selectedReceipts.map((receipt) => <article key={receipt.id} className="rounded-[24px] border border-slate-100 bg-white p-4 shadow-sm"><div className="flex justify-between gap-3"><div><p className="font-semibold">Recebimento {new Date(receipt.receivedAt).toLocaleString("pt-BR")}</p><p className="mt-1 text-xs text-slate-500">Recebido {receipt.received} · aprovado {receipt.approved} · rejeitado {receipt.rejected}</p></div><span className="rounded-full bg-slate-100 px-2.5 py-1 text-[10px] font-bold uppercase text-slate-600">{receipt.status}</span></div>{receipt.notes ? <p className="mt-3 text-sm text-slate-600">{receipt.notes}</p> : null}</article>) : <div className="rounded-3xl border border-dashed p-10 text-center text-sm text-slate-500">Nenhum recebimento registrado para este pedido.</div>}</section>
+          <section className="self-start rounded-[30px] border border-border bg-card p-5 shadow-sm"><h2 className="text-lg font-semibold">Registrar recebimento</h2><select value={selectedId} onChange={(e) => setSelectedId(e.target.value)} className="mt-3 w-full rounded-xl border px-3 py-2 text-sm"><option value="">Selecione um pedido</option>{orderedRequests.map((request) => <option key={request.id} value={request.id}>{request.code} · {request.item}</option>)}</select>{selected?.supplierOrderId ? <div className="mt-4 space-y-3"><div className="grid grid-cols-3 gap-2"><input type="number" min="0" value={receiptDraft.received} onChange={(e) => setReceiptDraft((v) => ({ ...v, received: e.target.value }))} placeholder="Recebido" className="rounded-xl border px-3 py-2 text-sm" /><input type="number" min="0" value={receiptDraft.approved} onChange={(e) => setReceiptDraft((v) => ({ ...v, approved: e.target.value }))} placeholder="Aprovado" className="rounded-xl border px-3 py-2 text-sm" /><input type="number" min="0" value={receiptDraft.rejected} onChange={(e) => setReceiptDraft((v) => ({ ...v, rejected: e.target.value }))} placeholder="Rejeitado" className="rounded-xl border px-3 py-2 text-sm" /></div><textarea rows={3} value={receiptDraft.notes} onChange={(e) => setReceiptDraft((v) => ({ ...v, notes: e.target.value }))} placeholder="Observações da conferência" className="w-full rounded-xl border px-3 py-2 text-sm" /><button disabled={!receiptDraft.received || busy === `receive-${selected.id}`} onClick={() => void receive(selected)} className="w-full rounded-2xl bg-violet-600 px-4 py-3 text-sm font-semibold text-white disabled:opacity-50">Confirmar recebimento</button></div> : <p className="mt-4 text-sm text-muted-foreground">Selecione um pedido emitido.</p>}</section>
+          <section className="space-y-3">{selected ? <div className="rounded-[28px] border border-border bg-card p-5 shadow-sm"><h2 className="text-xl font-semibold">{selected.item}</h2><p className="mt-1 text-sm text-muted-foreground">Pedido: {selected.quantity} {selected.unit} · já aprovado: {selectedReceipts.reduce((sum, item) => sum + item.approved, 0)} {selected.unit}</p></div> : null}{selectedReceipts.length ? selectedReceipts.map((receipt) => <article key={receipt.id} className="rounded-[24px] border border-border bg-card p-4 shadow-sm"><div className="flex justify-between gap-3"><div><p className="font-semibold">Recebimento {new Date(receipt.receivedAt).toLocaleString("pt-BR")}</p><p className="mt-1 text-xs text-muted-foreground">Recebido {receipt.received} · aprovado {receipt.approved} · rejeitado {receipt.rejected}</p></div><span className="rounded-full bg-muted/40 px-2.5 py-1 text-[10px] font-bold uppercase text-muted-foreground">{receipt.status}</span></div>{receipt.notes ? <p className="mt-3 text-sm text-muted-foreground">{receipt.notes}</p> : null}</article>) : <div className="rounded-3xl border border-dashed p-10 text-center text-sm text-muted-foreground">Nenhum recebimento registrado para este pedido.</div>}</section>
         </div> : null}
 
         {view === "finance" ? <div className="grid gap-5 2xl:grid-cols-[430px_1fr]">
-          <section className="self-start rounded-[30px] border border-slate-100 bg-white p-5 shadow-sm"><h2 className="text-lg font-semibold">Enviar conta a pagar</h2><select value={selectedId} onChange={(e) => setSelectedId(e.target.value)} className="mt-3 w-full rounded-xl border px-3 py-2 text-sm"><option value="">Selecione um pedido</option>{orderedRequests.map((request) => <option key={request.id} value={request.id}>{request.code} · {request.item}</option>)}</select>{selected?.supplierOrderId ? <div className="mt-4 space-y-3"><label className="block text-xs text-slate-500">Vencimento<input type="date" value={financeDueDate} onChange={(e) => setFinanceDueDate(e.target.value)} className="mt-1 w-full rounded-xl border px-3 py-2 text-sm" /></label>{selected.financeId ? <div className="rounded-2xl bg-emerald-50 p-4 text-sm text-emerald-800">Este pedido já está vinculado ao financeiro.</div> : <button disabled={busy === `finance-${selected.id}`} onClick={() => void sendFinance(selected)} className="w-full rounded-2xl bg-slate-950 px-4 py-3 text-sm font-semibold text-white disabled:opacity-50">Enviar ao Financeiro da Obra</button>}</div> : <p className="mt-4 text-sm text-slate-500">Selecione um pedido emitido.</p>}</section>
-          <section className="space-y-3">{bundle.finance.length ? bundle.finance.map((item) => <article key={item.id} className="rounded-[26px] border border-slate-100 bg-white p-5 shadow-sm"><div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between"><div><h3 className="font-semibold">{item.supplier || "Fornecedor"}</h3><p className="mt-1 text-xs text-slate-500">{item.description || "Compra da obra"}{item.dueDate ? ` · vence ${new Date(`${item.dueDate}T12:00:00`).toLocaleDateString("pt-BR")}` : ""}</p></div><div className="text-right"><p className="text-lg font-semibold">{money(item.value)}</p><span className="text-xs text-slate-500">{item.status}</span></div></div></article>) : <div className="rounded-3xl border border-dashed p-10 text-center text-sm text-slate-500">Nenhuma conta de compra vinculada ainda.</div>}</section>
+          <section className="self-start rounded-[30px] border border-border bg-card p-5 shadow-sm"><h2 className="text-lg font-semibold">Enviar conta a pagar</h2><select value={selectedId} onChange={(e) => setSelectedId(e.target.value)} className="mt-3 w-full rounded-xl border px-3 py-2 text-sm"><option value="">Selecione um pedido</option>{orderedRequests.map((request) => <option key={request.id} value={request.id}>{request.code} · {request.item}</option>)}</select>{selected?.supplierOrderId ? <div className="mt-4 space-y-3"><label className="block text-xs text-muted-foreground">Vencimento<input type="date" value={financeDueDate} onChange={(e) => setFinanceDueDate(e.target.value)} className="mt-1 w-full rounded-xl border px-3 py-2 text-sm" /></label>{selected.financeId ? <div className="rounded-2xl bg-emerald-500/10 p-4 text-sm text-emerald-800 dark:text-emerald-300">Este pedido já está vinculado ao financeiro.</div> : <button disabled={busy === `finance-${selected.id}`} onClick={() => void sendFinance(selected)} className="w-full rounded-2xl bg-muted px-4 py-3 text-sm font-semibold text-white disabled:opacity-50">Enviar ao Financeiro da Obra</button>}</div> : <p className="mt-4 text-sm text-muted-foreground">Selecione um pedido emitido.</p>}</section>
+          <section className="space-y-3">{bundle.finance.length ? bundle.finance.map((item) => <article key={item.id} className="rounded-[26px] border border-border bg-card p-5 shadow-sm"><div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between"><div><h3 className="font-semibold">{item.supplier || "Fornecedor"}</h3><p className="mt-1 text-xs text-muted-foreground">{item.description || "Compra da obra"}{item.dueDate ? ` · vence ${new Date(`${item.dueDate}T12:00:00`).toLocaleDateString("pt-BR")}` : ""}</p></div><div className="text-right"><p className="text-lg font-semibold">{money(item.value)}</p><span className="text-xs text-muted-foreground">{item.status}</span></div></div></article>) : <div className="rounded-3xl border border-dashed p-10 text-center text-sm text-muted-foreground">Nenhuma conta de compra vinculada ainda.</div>}</section>
         </div> : null}
       </div>
     </div>

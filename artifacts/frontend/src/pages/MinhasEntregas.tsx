@@ -63,11 +63,11 @@ import { format, parseISO } from "date-fns";
 import { ptBR } from "date-fns/locale";
 
 const STATUS_CONFIG: Record<EntregaStatus, { label: string; className: string }> = {
-  aguardando: { label: "Aguardando", className: "bg-slate-100 text-slate-600 border-slate-200" },
-  agendada: { label: "Agendada", className: "border-blue-300 text-blue-600 bg-blue-50" },
-  em_transito: { label: "Em trânsito", className: "bg-amber-100 text-amber-700 border-amber-200" },
-  entregue: { label: "Entregue", className: "bg-emerald-100 text-emerald-700 border-emerald-200" },
-  cancelada: { label: "Cancelada", className: "bg-red-100 text-red-600 border-red-200" },
+  aguardando: { label: "Aguardando", className: "bg-muted/40 text-muted-foreground border-border" },
+  agendada: { label: "Agendada", className: "border-blue-500/30/30 text-blue-600 dark:text-blue-300 dark:text-blue-300 dark:text-blue-300 bg-blue-500/15/10" },
+  em_transito: { label: "Em trânsito", className: "bg-amber-500/15/10 text-amber-700 dark:text-amber-300 dark:text-amber-300 dark:text-amber-300 border-amber-500/30/30" },
+  entregue: { label: "Entregue", className: "bg-emerald-500/15/10 text-emerald-700 dark:text-emerald-300 dark:text-emerald-300 dark:text-emerald-300 border-emerald-500/30/30" },
+  cancelada: { label: "Cancelada", className: "bg-red-500/15/10 text-red-600 dark:text-red-300 dark:text-red-300 dark:text-red-300 border-red-500/30/30" },
 };
 
 const PERIODO_LABEL: Record<string, string> = {
@@ -125,7 +125,7 @@ function EntregaCard({
       )}
 
       {entrega.feedbackStatus === "negativo" && (
-        <div className="flex items-start gap-1.5 text-xs bg-red-50 border border-red-200 text-red-700 rounded-md p-2">
+        <div className="flex items-start gap-1.5 text-xs bg-red-500/15/10 border border-red-500/30/30 text-red-700 dark:text-red-300 dark:text-red-300 dark:text-red-300 rounded-md p-2">
           <ThumbsDown className="h-3.5 w-3.5 mt-0.5 shrink-0" />
           <div>
             <span className="font-semibold">Cliente insatisfeito com a entrega</span>
@@ -135,7 +135,7 @@ function EntregaCard({
       )}
 
       {entrega.feedbackStatus === "positivo" && (
-        <div className="flex items-center gap-1.5 text-xs bg-emerald-50 border border-emerald-200 text-emerald-700 rounded-md p-2">
+        <div className="flex items-center gap-1.5 text-xs bg-emerald-500/15/10 border border-emerald-500/30/30 text-emerald-700 dark:text-emerald-300 dark:text-emerald-300 dark:text-emerald-300 rounded-md p-2">
           <ThumbsUp className="h-3.5 w-3.5 shrink-0" />
           <span className="font-semibold">
             Cliente satisfeito{entrega.avaliacaoSolicitada ? " — avaliação solicitada" : ""}
@@ -559,10 +559,10 @@ export default function MinhasEntregas() {
 
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
         {[
-          { label: "Na fila", value: queueCount, icon: ListChecks, tone: "text-blue-600 bg-blue-50" },
-          { label: "Em rota", value: transitCount, icon: Navigation, tone: "text-amber-600 bg-amber-50" },
-          { label: "Entregues hoje", value: deliveredToday, icon: CheckCircle2, tone: "text-emerald-600 bg-emerald-50" },
-          { label: "Precisam atenção", value: attentionCount, icon: AlertTriangle, tone: "text-red-600 bg-red-50" },
+          { label: "Na fila", value: queueCount, icon: ListChecks, tone: "text-blue-600 dark:text-blue-300 dark:text-blue-300 dark:text-blue-300 bg-blue-500/15/10" },
+          { label: "Em rota", value: transitCount, icon: Navigation, tone: "text-amber-600 dark:text-amber-300 dark:text-amber-300 dark:text-amber-300 bg-amber-500/15/10" },
+          { label: "Entregues hoje", value: deliveredToday, icon: CheckCircle2, tone: "text-emerald-600 dark:text-emerald-300 dark:text-emerald-300 dark:text-emerald-300 bg-emerald-500/15/10" },
+          { label: "Precisam atenção", value: attentionCount, icon: AlertTriangle, tone: "text-red-600 dark:text-red-300 dark:text-red-300 dark:text-red-300 bg-red-500/15/10" },
         ].map(({ label, value, icon: Icon, tone }) => (
           <div key={label} className="rounded-xl border bg-card p-4 flex items-center gap-3">
             <div className={`h-10 w-10 rounded-lg flex items-center justify-center ${tone}`}><Icon className="h-5 w-5" /></div>
@@ -571,9 +571,9 @@ export default function MinhasEntregas() {
         ))}
       </div>
 
-      {isAdmin && <div className="rounded-xl border border-blue-200 bg-blue-50/70 p-3 text-sm text-blue-900 flex items-center justify-between gap-3 flex-wrap">
+      {isAdmin && <div className="rounded-xl border border-blue-500/30/30 bg-blue-500/15/10/70 p-3 text-sm text-blue-900 dark:text-blue-200 dark:text-blue-200 dark:text-blue-300 flex items-center justify-between gap-3 flex-wrap">
         <span><RefreshCw className="h-4 w-4 inline mr-2" />A fila é distribuída automaticamente às 11h e 17h, respeitando bloqueios e capacidade dos motoristas.</span>
-        <Badge variant="outline" className="border-blue-300">Automação ativa</Badge>
+        <Badge variant="outline" className="border-blue-500/30/30">Automação ativa</Badge>
       </div>}
 
       <Tabs defaultValue="entregas">

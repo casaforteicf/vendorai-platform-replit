@@ -67,11 +67,11 @@ const projectStatusLabel: Record<string, string> = {
 };
 
 const projectStatusClass: Record<string, string> = {
-  briefing: "bg-slate-100 text-slate-700",
-  orcamento: "bg-amber-50 text-amber-700",
-  aprovado: "bg-emerald-50 text-emerald-700",
-  em_execucao: "bg-blue-50 text-blue-700",
-  entregue: "bg-emerald-100 text-emerald-800",
+  briefing: "bg-muted/40 text-foreground",
+  orcamento: "bg-amber-500/10 text-amber-700 dark:text-amber-300",
+  aprovado: "bg-emerald-500/10 text-emerald-700 dark:text-emerald-300",
+  em_execucao: "bg-blue-500/10 text-blue-700 dark:text-blue-300",
+  entregue: "bg-emerald-500/10 text-emerald-800 dark:text-emerald-300",
   cancelado: "bg-rose-50 text-rose-700",
 };
 
@@ -104,7 +104,7 @@ function getStatus(project?: ProjectLike | null): string {
 
 function getStatusClass(project?: ProjectLike | null): string {
   const status = String(project?.status || "briefing");
-  return projectStatusClass[status] || "bg-slate-100 text-slate-700";
+  return projectStatusClass[status] || "bg-muted/40 text-foreground";
 }
 
 function getArea(project?: ProjectLike | null): string {
@@ -282,11 +282,11 @@ function StatusBadge({ project }: { project?: ProjectLike | null }) {
 function Progress({ value }: { value: number }) {
   return (
     <div>
-      <div className="mb-2 flex items-center justify-between text-xs text-slate-500">
+      <div className="mb-2 flex items-center justify-between text-xs text-muted-foreground">
         <span>Progresso inteligente</span>
         <span>{value}%</span>
       </div>
-      <div className="h-2 overflow-hidden rounded-full bg-slate-100">
+      <div className="h-2 overflow-hidden rounded-full bg-muted/40">
         <div className="h-full rounded-full bg-violet-600" style={{ width: `${value}%` }} />
       </div>
     </div>
@@ -295,29 +295,29 @@ function Progress({ value }: { value: number }) {
 
 function MetricCard({ label, value, description }: { label: string; value: string; description?: string }) {
   return (
-    <div className="rounded-3xl border border-slate-100 bg-white p-5 shadow-sm">
-      <p className="text-xs font-medium uppercase tracking-wide text-slate-400">{label}</p>
-      <p className="mt-2 text-2xl font-semibold text-slate-950">{value}</p>
-      {description ? <p className="mt-1 text-sm text-slate-500">{description}</p> : null}
+    <div className="rounded-3xl border border-border bg-card p-5 shadow-sm">
+      <p className="text-xs font-medium uppercase tracking-wide text-muted-foreground">{label}</p>
+      <p className="mt-2 text-2xl font-semibold text-foreground">{value}</p>
+      {description ? <p className="mt-1 text-sm text-muted-foreground">{description}</p> : null}
     </div>
   );
 }
 
 function EmptyProject({ onNavigate }: { onNavigate?: (module: string) => void }) {
   return (
-    <div className="min-h-screen bg-[#f7f7f8] p-8 text-slate-950">
+    <div className="min-h-screen bg-[#f7f7f8] p-8 text-foreground">
       <div className="mx-auto flex min-h-[520px] max-w-4xl items-center justify-center">
-        <div className="rounded-[32px] border border-dashed border-slate-200 bg-white p-10 text-center shadow-sm">
+        <div className="rounded-[32px] border border-dashed border-border bg-card p-10 text-center shadow-sm">
           <p className="text-sm font-medium text-violet-600">Projeto Inteligente</p>
           <h1 className="mt-3 text-3xl font-semibold tracking-tight">Nenhum projeto ativo</h1>
-          <p className="mx-auto mt-3 max-w-xl text-sm leading-6 text-slate-500">
+          <p className="mx-auto mt-3 max-w-xl text-sm leading-6 text-muted-foreground">
             Selecione um projeto existente ou crie um novo projeto para acessar briefing, ambientes, timeline,
             radar e próximas etapas.
           </p>
           <button
             type="button"
             onClick={() => onNavigate?.("home")}
-            className="mt-6 rounded-2xl bg-slate-950 px-5 py-3 text-sm font-semibold text-white transition hover:bg-violet-700"
+            className="mt-6 rounded-2xl bg-muted px-5 py-3 text-sm font-semibold text-white transition hover:bg-violet-700"
           >
             Voltar para projetos
           </button>
@@ -391,14 +391,14 @@ function TechnicalApprovalHistory({objectId}:{objectId:string}) {
   },[objectId,expanded]);
   return <div className="mt-2">
     <button type="button" aria-expanded={expanded} onClick={()=>setExpanded(value=>!value)}
-      className="rounded border border-slate-200 px-2 py-1 text-xs font-medium text-slate-700">
+      className="rounded border border-border px-2 py-1 text-xs font-medium text-foreground">
       {expanded?"Ocultar aprovações":"Ver histórico de aprovações"}
     </button>
     {expanded&&<div className="mt-2 grid gap-2" aria-live="polite">
-      {loading&&<p className="text-xs text-slate-600">Consultando histórico…</p>}
-      {error&&<p role="alert" className="text-xs text-red-700">{error}</p>}
-      {!loading&&!error&&entries.length===0&&<p className="text-xs text-slate-500">Nenhuma decisão registrada.</p>}
-      {entries.map(entry=><div key={entry.id} className="break-words rounded bg-slate-50 p-2 text-xs text-slate-700">
+      {loading&&<p className="text-xs text-muted-foreground">Consultando histórico…</p>}
+      {error&&<p role="alert" className="text-xs text-red-700 dark:text-red-300">{error}</p>}
+      {!loading&&!error&&entries.length===0&&<p className="text-xs text-muted-foreground">Nenhuma decisão registrada.</p>}
+      {entries.map(entry=><div key={entry.id} className="break-words rounded bg-muted/40 p-2 text-xs text-foreground">
         <strong>{entry.approval_context||"Aprovação"}: {entry.decision||"sem decisão"}</strong>
         <p>Responsável: {entry.actor_name||"não informado"} · Revisão: {entry.project_revision||"—"} · {entry.created_at?new Date(entry.created_at).toLocaleString("pt-BR"):"Data não informada"}</p>
         {entry.note&&<p className="mt-1">{entry.note}</p>}
@@ -414,12 +414,12 @@ function TechnicalProvenance({item}:{item:TechnicalObject}) {
     ["Produto do catálogo",item.catalog_product_id],
   ].filter((entry):entry is [string,string]=>typeof entry[1]==="string" && entry[1].length>0);
   return <div className="mt-2 flex flex-wrap gap-1.5" aria-label="Rastreabilidade do componente">
-    <span className="rounded bg-slate-100 px-2 py-1 text-[11px] text-slate-600" title={item.id}>ID técnico: {item.id.slice(0,8)}</span>
-    {links.map(([label,value])=><span key={label} title={value} className="max-w-full break-all rounded bg-slate-100 px-2 py-1 text-[11px] text-slate-600">{label}: {value}</span>)}
-    <span className={item.technical_approval_status === "approved" ? "rounded bg-emerald-50 px-2 py-1 text-[11px] text-emerald-800" : "rounded bg-amber-50 px-2 py-1 text-[11px] text-amber-800"}>
+    <span className="rounded bg-muted/40 px-2 py-1 text-[11px] text-muted-foreground" title={item.id}>ID técnico: {item.id.slice(0,8)}</span>
+    {links.map(([label,value])=><span key={label} title={value} className="max-w-full break-all rounded bg-muted/40 px-2 py-1 text-[11px] text-muted-foreground">{label}: {value}</span>)}
+    <span className={item.technical_approval_status === "approved" ? "rounded bg-emerald-500/10 px-2 py-1 text-[11px] text-emerald-800 dark:text-emerald-300" : "rounded bg-amber-500/10 px-2 py-1 text-[11px] text-amber-800 dark:text-amber-300"}>
       Aprovação técnica: {item.technical_approval_status === "approved" ? "aprovada" : "pendente ou não registrada"}
     </span>
-    {!item.source_object_id && <span className="rounded bg-amber-50 px-2 py-1 text-[11px] text-amber-800">Sem vínculo BIM identificado</span>}
+    {!item.source_object_id && <span className="rounded bg-amber-500/10 px-2 py-1 text-[11px] text-amber-800 dark:text-amber-300">Sem vínculo BIM identificado</span>}
     <TechnicalApprovalHistory objectId={item.id} />
   </div>;
 }
@@ -427,25 +427,25 @@ function ProjectMeasurements({ projectId, snapshot }: {projectId:string|null; sn
   const {items,loading,error}=snapshot;
   const measured = items.filter(item => [item.width_mm,item.height_mm,item.depth_mm,item.length_mm].some(v => v != null));
   const format = (value: number | string | null | undefined) => value == null ? "—" : `${Number(value).toLocaleString("pt-BR")} mm`;
-  return <section className="min-w-0 rounded-2xl border border-slate-200 bg-slate-50 p-4 md:p-5" aria-label="Medições técnicas do projeto">
-    <h3 className="text-lg font-semibold text-slate-900">Medidas técnicas do projeto</h3>
-    <p className="mt-2 text-sm text-slate-600">Dimensões registradas nos objetos de especificação deste projeto. Medidas estimadas ou não verificadas não são tratadas como conferência em campo.</p>
-    {!projectId && <p className="mt-4 text-sm text-amber-700">Selecione um projeto para consultar os registros.</p>}
-    {loading && <p className="mt-4 text-sm text-slate-600">Carregando medidas…</p>}
-    {error && <p role="alert" className="mt-4 text-sm text-red-700">{error}</p>}
-    {!loading && !error && projectId && <p className="mt-4 text-sm font-medium text-slate-700">{measured.length} objeto(s) com alguma dimensão registrada · {items.length} objeto(s) no projeto</p>}
+  return <section className="min-w-0 rounded-2xl border border-border bg-muted/40 p-4 md:p-5" aria-label="Medições técnicas do projeto">
+    <h3 className="text-lg font-semibold text-foreground">Medidas técnicas do projeto</h3>
+    <p className="mt-2 text-sm text-muted-foreground">Dimensões registradas nos objetos de especificação deste projeto. Medidas estimadas ou não verificadas não são tratadas como conferência em campo.</p>
+    {!projectId && <p className="mt-4 text-sm text-amber-700 dark:text-amber-300">Selecione um projeto para consultar os registros.</p>}
+    {loading && <p className="mt-4 text-sm text-muted-foreground">Carregando medidas…</p>}
+    {error && <p role="alert" className="mt-4 text-sm text-red-700 dark:text-red-300">{error}</p>}
+    {!loading && !error && projectId && <p className="mt-4 text-sm font-medium text-foreground">{measured.length} objeto(s) com alguma dimensão registrada · {items.length} objeto(s) no projeto</p>}
     <div className="mt-3 grid gap-3">
-      {measured.map(item => <article key={item.id} className="min-w-0 rounded-xl border border-slate-200 bg-white p-3">
-        <h4 className="break-words text-sm font-semibold text-slate-900">{item.name || "Componente sem nome"}</h4>
+      {measured.map(item => <article key={item.id} className="min-w-0 rounded-xl border border-border bg-card p-3">
+        <h4 className="break-words text-sm font-semibold text-foreground">{item.name || "Componente sem nome"}</h4>
         <TechnicalProvenance item={item} />
-        <p className="mt-1 text-xs text-slate-500">Ambiente: {item.ambiente_id || "não informado"} · Origem: {item.measurement_source || "não informada"} · Revisão: {item.measurement_revision || "—"}</p>
-        <div className="mt-2 grid grid-cols-2 gap-2 text-xs text-slate-700 sm:grid-cols-4">
+        <p className="mt-1 text-xs text-muted-foreground">Ambiente: {item.ambiente_id || "não informado"} · Origem: {item.measurement_source || "não informada"} · Revisão: {item.measurement_revision || "—"}</p>
+        <div className="mt-2 grid grid-cols-2 gap-2 text-xs text-foreground sm:grid-cols-4">
           <span>Largura: {format(item.width_mm)}</span><span>Altura: {format(item.height_mm)}</span>
           <span>Profundidade: {format(item.depth_mm)}</span><span>Comprimento: {format(item.length_mm)}</span>
         </div>
       </article>)}
     </div>
-    {!loading && !error && projectId && measured.length === 0 && <p className="mt-3 text-sm text-slate-500">Nenhuma dimensão registrada. A integração de captura e conferência do Arqdor Measure continua pendente.</p>}
+    {!loading && !error && projectId && measured.length === 0 && <p className="mt-3 text-sm text-muted-foreground">Nenhuma dimensão registrada. A integração de captura e conferência do Arqdor Measure continua pendente.</p>}
   </section>;
 }
 
@@ -454,28 +454,28 @@ function ProjectQuantities({projectId,snapshot}:{projectId:string|null;snapshot:
   const {items,loading,error}=snapshot;
   const fmt=(x:string|number|null|undefined)=>x==null?"Não informado":Number.isFinite(Number(x))?Number(x).toLocaleString("pt-BR",{maximumFractionDigits:3}):"Valor inválido";
   const withQuantity=items.filter(x=>x.quantity!=null && Number.isFinite(Number(x.quantity)));
-  return <section aria-label="Quantitativos e materiais do projeto" className="min-w-0 rounded-2xl bg-slate-50 p-4 md:p-5">
-    <h3 className="text-lg font-semibold text-slate-900">Quantitativos e materiais</h3>
-    <p className="mt-2 text-sm text-slate-600">Dados registrados nos objetos técnicos do projeto. Quantidades e áreas não são calculadas automaticamente a partir de um render.</p>
-    {!projectId&&<p className="mt-3 text-sm text-amber-700">Selecione um projeto para consultar os quantitativos.</p>}
-    {loading&&<p className="mt-3 text-sm text-slate-600">Carregando quantitativos…</p>}
-    {error&&<p role="alert" className="mt-3 text-sm text-red-700">{error}</p>}
-    {!loading&&!error&&projectId&&<p className="mt-3 text-sm font-medium text-slate-800">{items.length} componente(s) · {withQuantity.length} com quantidade registrada</p>}
+  return <section aria-label="Quantitativos e materiais do projeto" className="min-w-0 rounded-2xl bg-muted/40 p-4 md:p-5">
+    <h3 className="text-lg font-semibold text-foreground">Quantitativos e materiais</h3>
+    <p className="mt-2 text-sm text-muted-foreground">Dados registrados nos objetos técnicos do projeto. Quantidades e áreas não são calculadas automaticamente a partir de um render.</p>
+    {!projectId&&<p className="mt-3 text-sm text-amber-700 dark:text-amber-300">Selecione um projeto para consultar os quantitativos.</p>}
+    {loading&&<p className="mt-3 text-sm text-muted-foreground">Carregando quantitativos…</p>}
+    {error&&<p role="alert" className="mt-3 text-sm text-red-700 dark:text-red-300">{error}</p>}
+    {!loading&&!error&&projectId&&<p className="mt-3 text-sm font-medium text-foreground">{items.length} componente(s) · {withQuantity.length} com quantidade registrada</p>}
     <div className="mt-4 grid gap-3">
-    {items.map(item=><article key={item.id} className="min-w-0 rounded-xl border border-slate-200 bg-white p-3">
-      <div className="flex flex-wrap items-center justify-between gap-2"><h4 className="break-words text-sm font-semibold text-slate-900">{item.name||"Componente"}</h4><span className="text-xs text-slate-500">{item.status||"Sem status"}</span></div>
+    {items.map(item=><article key={item.id} className="min-w-0 rounded-xl border border-border bg-card p-3">
+      <div className="flex flex-wrap items-center justify-between gap-2"><h4 className="break-words text-sm font-semibold text-foreground">{item.name||"Componente"}</h4><span className="text-xs text-muted-foreground">{item.status||"Sem status"}</span></div>
       <TechnicalProvenance item={item} />
-      <p className="mt-1 break-words text-xs text-slate-600">{item.category||"Categoria não definida"} · Ambiente {item.ambiente_id||"não informado"}</p>
-      <div className="mt-2 grid grid-cols-2 gap-2 text-xs text-slate-700 sm:grid-cols-4">
+      <p className="mt-1 break-words text-xs text-muted-foreground">{item.category||"Categoria não definida"} · Ambiente {item.ambiente_id||"não informado"}</p>
+      <div className="mt-2 grid grid-cols-2 gap-2 text-xs text-foreground sm:grid-cols-4">
         <span>Quantidade: {fmt(item.quantity)} {item.unit||""}</span>
         <span>Área: {fmt(item.area_m2)} m²</span>
         <span>Volume: {fmt(item.volume_m3)} m³</span>
         <span>Origem: {item.quantity_source||"não informada"}</span>
       </div>
-      <p className="mt-2 break-words text-xs text-slate-600">Material: {item.material_name||"não definido"} · Produto: {item.product_name||"não definido"} · Medida: {item.measurement_source||"não informada"}</p>
+      <p className="mt-2 break-words text-xs text-muted-foreground">Material: {item.material_name||"não definido"} · Produto: {item.product_name||"não definido"} · Medida: {item.measurement_source||"não informada"}</p>
     </article>)}
     </div>
-    {!loading&&!error&&projectId&&items.length===0&&<p className="mt-3 text-sm text-slate-500">Nenhum objeto técnico registrado para este projeto.</p>}
+    {!loading&&!error&&projectId&&items.length===0&&<p className="mt-3 text-sm text-muted-foreground">Nenhum objeto técnico registrado para este projeto.</p>}
   </section>;
 }
 export default function SmartProjectModule({ arqState, onNavigate, projectId }: SmartProjectModuleProps) {
@@ -523,14 +523,14 @@ export default function SmartProjectModule({ arqState, onNavigate, projectId }: 
   const technicalSnapshot = useProjectTechnicalObjects(project?.id ?? null);
 
   if (!project) {
-    if (projectId) return <section className="p-6 text-sm text-slate-700" role="status">{projectLoading ? "Carregando projeto solicitado…" : projectError ?? "Projeto não encontrado ou indisponível. Verifique o acesso e selecione-o novamente."}</section>;
+    if (projectId) return <section className="p-6 text-sm text-foreground" role="status">{projectLoading ? "Carregando projeto solicitado…" : projectError ?? "Projeto não encontrado ou indisponível. Verifique o acesso e selecione-o novamente."}</section>;
     return <EmptyProject onNavigate={onNavigate} />;
   }
 
   return (
-    <div className="min-h-screen bg-[#f7f7f8] text-slate-950">
+    <div className="min-h-screen bg-[#f7f7f8] text-foreground">
       <div className="mx-auto flex w-full max-w-[1440px] flex-col gap-6 px-6 py-6 lg:px-10">
-        <header className="rounded-[32px] border border-slate-100 bg-white p-6 shadow-sm">
+        <header className="rounded-[32px] border border-border bg-card p-6 shadow-sm">
           <div className="flex flex-col gap-6 lg:flex-row lg:items-start lg:justify-between">
             <div>
               <div className="flex flex-wrap items-center gap-3">
@@ -538,16 +538,16 @@ export default function SmartProjectModule({ arqState, onNavigate, projectId }: 
                 <StatusBadge project={project} />
               </div>
 
-              <h1 className="mt-3 text-4xl font-semibold tracking-tight text-slate-950">
+              <h1 className="mt-3 text-4xl font-semibold tracking-tight text-foreground">
                 {getTitle(project)}
               </h1>
 
-              <p className="mt-2 text-base text-slate-500">{getClient(project)}</p>
+              <p className="mt-2 text-base text-muted-foreground">{getClient(project)}</p>
 
               {project.descricao ? (
-                <p className="mt-4 max-w-3xl text-sm leading-6 text-slate-600">{String(project.descricao)}</p>
+                <p className="mt-4 max-w-3xl text-sm leading-6 text-muted-foreground">{String(project.descricao)}</p>
               ) : (
-                <p className="mt-4 max-w-3xl text-sm leading-6 text-slate-500">
+                <p className="mt-4 max-w-3xl text-sm leading-6 text-muted-foreground">
                   Briefing ainda não detalhado. Complete as informações para melhorar recomendações, renders e especificações.
                 </p>
               )}
@@ -557,7 +557,7 @@ export default function SmartProjectModule({ arqState, onNavigate, projectId }: 
               <button
                 type="button"
                 onClick={() => onNavigate?.("home")}
-                className="rounded-2xl border border-slate-200 bg-white px-5 py-3 text-sm font-semibold text-slate-700 transition hover:border-violet-200 hover:text-violet-700"
+                className="rounded-2xl border border-border bg-card px-5 py-3 text-sm font-semibold text-foreground transition hover:border-violet-200 hover:text-violet-700"
               >
                 Projetos
               </button>
@@ -565,7 +565,7 @@ export default function SmartProjectModule({ arqState, onNavigate, projectId }: 
               <button
                 type="button"
                 onClick={() => onNavigate?.("render")}
-                className="rounded-2xl bg-slate-950 px-5 py-3 text-sm font-semibold text-white transition hover:bg-violet-700"
+                className="rounded-2xl bg-muted px-5 py-3 text-sm font-semibold text-white transition hover:bg-violet-700"
               >
                 Abrir Studio
               </button>
@@ -585,7 +585,7 @@ export default function SmartProjectModule({ arqState, onNavigate, projectId }: 
         </section>
 
         <section className="grid gap-6 xl:grid-cols-[1.4fr_0.8fr]">
-          <div className="rounded-[32px] border border-slate-100 bg-white p-6 shadow-sm">
+          <div className="rounded-[32px] border border-border bg-card p-6 shadow-sm">
             <nav className="mb-6 flex flex-wrap gap-2">
               {[
                 ["overview", "Visão geral"],
@@ -605,8 +605,8 @@ export default function SmartProjectModule({ arqState, onNavigate, projectId }: 
                   className={[
                     "rounded-2xl px-4 py-2 text-sm font-semibold transition",
                     activeTab === key
-                      ? "bg-slate-950 text-white"
-                      : "bg-slate-50 text-slate-600 hover:bg-violet-50 hover:text-violet-700",
+                      ? "bg-muted text-white"
+                      : "bg-muted/40 text-muted-foreground hover:bg-violet-50 hover:text-violet-700",
                   ].join(" ")}
                 >
                   {label}
@@ -615,29 +615,29 @@ export default function SmartProjectModule({ arqState, onNavigate, projectId }: 
             </nav>
 
             {activeTab === "documentacao" ? (
-              <section className="min-w-0 rounded-2xl border border-slate-200 bg-slate-50 p-4 md:p-5" aria-label="Documentação do projeto">
-                <h3 className="text-lg font-semibold text-slate-900">Documentação e anexos</h3>
-                <p className="mt-2 text-sm text-slate-600">Arquivos do dossiê existente do projeto. Para enviar ou editar anexos, utilize a página de detalhes do projeto; esta aba apenas consulta os registros disponíveis.</p>
+              <section className="min-w-0 rounded-2xl border border-border bg-muted/40 p-4 md:p-5" aria-label="Documentação do projeto">
+                <h3 className="text-lg font-semibold text-foreground">Documentação e anexos</h3>
+                <p className="mt-2 text-sm text-muted-foreground">Arquivos do dossiê existente do projeto. Para enviar ou editar anexos, utilize a página de detalhes do projeto; esta aba apenas consulta os registros disponíveis.</p>
                 <div className="mt-4 grid gap-3">
                   {(project.dossieProjeto?.arquivos ?? []).map(arquivo => (
-                    <div key={arquivo.id} className="min-w-0 rounded-xl border border-slate-200 bg-white p-3">
-                      <p className="break-words text-sm font-semibold text-slate-900">{arquivo.nome}</p>
-                      <p className="mt-1 text-xs text-slate-500">{arquivo.tipo} · {arquivo.ambienteId ? `Ambiente: ${arquivo.ambienteId}` : "Documento geral"} · {arquivo.createdAt ? new Date(arquivo.createdAt).toLocaleDateString("pt-BR") : "Data não informada"}</p>
+                    <div key={arquivo.id} className="min-w-0 rounded-xl border border-border bg-card p-3">
+                      <p className="break-words text-sm font-semibold text-foreground">{arquivo.nome}</p>
+                      <p className="mt-1 text-xs text-muted-foreground">{arquivo.tipo} · {arquivo.ambienteId ? `Ambiente: ${arquivo.ambienteId}` : "Documento geral"} · {arquivo.createdAt ? new Date(arquivo.createdAt).toLocaleDateString("pt-BR") : "Data não informada"}</p>
                       {arquivo.url && (/^https?:\/\//i.test(arquivo.url) || arquivo.url.startsWith("/")) && (
                         <a className="mt-2 inline-block break-all text-sm font-medium text-violet-700 underline" href={arquivo.url} target="_blank" rel="noopener noreferrer">Abrir arquivo</a>
                       )}
                     </div>
                   ))}
                 </div>
-                {(project.dossieProjeto?.arquivos ?? []).length === 0 && <p className="mt-4 text-sm text-slate-500">Nenhum anexo disponível no contexto atual. O dossiê completo pode ser consultado nos detalhes do projeto.</p>}
-                <p className="mt-4 text-xs text-amber-700">Controle de revisões e histórico imutável de documentos ainda não integrados nesta aba.</p>
+                {(project.dossieProjeto?.arquivos ?? []).length === 0 && <p className="mt-4 text-sm text-muted-foreground">Nenhum anexo disponível no contexto atual. O dossiê completo pode ser consultado nos detalhes do projeto.</p>}
+                <p className="mt-4 text-xs text-amber-700 dark:text-amber-300">Controle de revisões e histórico imutável de documentos ainda não integrados nesta aba.</p>
               </section>
             ) : null}
 
             {activeTab === "orcamento" ? (
-              <section className="min-w-0 overflow-hidden rounded-2xl bg-white" aria-label="Orçamento técnico do projeto">
-                <p className="px-4 pt-4 text-xs text-slate-600">Orçamento integrado ao projeto, utilizando o motor comercial existente. Confira medidas, composições e valores antes de aprovar ou enviar à execução.</p>
-                <Suspense fallback={<p className="p-5 text-sm text-slate-600">Carregando orçamento…</p>}>
+              <section className="min-w-0 overflow-hidden rounded-2xl bg-card" aria-label="Orçamento técnico do projeto">
+                <p className="px-4 pt-4 text-xs text-muted-foreground">Orçamento integrado ao projeto, utilizando o motor comercial existente. Confira medidas, composições e valores antes de aprovar ou enviar à execução.</p>
+                <Suspense fallback={<p className="p-5 text-sm text-muted-foreground">Carregando orçamento…</p>}>
                   <RealBudgetEngineStudio arqState={{ ...arqState, currentProject: project, projectId: project.id }} onNavigate={onNavigate} />
                 </Suspense>
               </section>
@@ -648,16 +648,16 @@ export default function SmartProjectModule({ arqState, onNavigate, projectId }: 
             {activeTab === "medicoes" ? <ProjectMeasurements projectId={project.id ?? null} snapshot={technicalSnapshot} /> : null}
 
             {activeTab === "especificacoes" ? (
-              <div className="min-w-0 overflow-hidden rounded-2xl bg-slate-950" style={{ minHeight: 540 }}>
+              <div className="min-w-0 overflow-hidden rounded-2xl bg-muted" style={{ minHeight: 540 }}>
                 <SmartSpecModule projectId={project.id ?? null} onOpenRender={() => onNavigate?.("renders")} />
               </div>
             ) : null}
 
             {activeTab === "overview" ? (
               <div className="grid gap-4 md:grid-cols-2">
-                <div className="rounded-3xl bg-slate-50 p-5">
-                  <p className="text-sm font-semibold text-slate-950">Próxima ação</p>
-                  <p className="mt-2 text-sm leading-6 text-slate-600">{getNextAction(project)}</p>
+                <div className="rounded-3xl bg-muted/40 p-5">
+                  <p className="text-sm font-semibold text-foreground">Próxima ação</p>
+                  <p className="mt-2 text-sm leading-6 text-muted-foreground">{getNextAction(project)}</p>
                   <button
                     type="button"
                     onClick={() => onNavigate?.("render")}
@@ -667,9 +667,9 @@ export default function SmartProjectModule({ arqState, onNavigate, projectId }: 
                   </button>
                 </div>
 
-                <div className="rounded-3xl bg-slate-50 p-5">
-                  <p className="text-sm font-semibold text-slate-950">Memória do projeto</p>
-                  <p className="mt-2 text-sm leading-6 text-slate-600">
+                <div className="rounded-3xl bg-muted/40 p-5">
+                  <p className="text-sm font-semibold text-foreground">Memória do projeto</p>
+                  <p className="mt-2 text-sm leading-6 text-muted-foreground">
                     A memória será alimentada por briefing, renders, aprovações, especificações e decisões registradas.
                   </p>
                 </div>
@@ -682,11 +682,11 @@ export default function SmartProjectModule({ arqState, onNavigate, projectId }: 
                   environments.map((environment) => (
                     <div
                       key={String(environment.id || getEnvironmentName(environment))}
-                      className="flex flex-col gap-3 rounded-3xl border border-slate-100 bg-slate-50 p-5 sm:flex-row sm:items-center sm:justify-between"
+                      className="flex flex-col gap-3 rounded-3xl border border-border bg-muted/40 p-5 sm:flex-row sm:items-center sm:justify-between"
                     >
                       <div>
-                        <p className="font-semibold text-slate-950">{getEnvironmentName(environment)}</p>
-                        <p className="mt-1 text-sm text-slate-500">{getEnvironmentStatus(environment)}</p>
+                        <p className="font-semibold text-foreground">{getEnvironmentName(environment)}</p>
+                        <p className="mt-1 text-sm text-muted-foreground">{getEnvironmentStatus(environment)}</p>
                       </div>
                       <button
                         type="button"
@@ -697,16 +697,16 @@ export default function SmartProjectModule({ arqState, onNavigate, projectId }: 
                           } catch {}
                           onNavigate?.("render");
                         }}
-                        className="rounded-2xl bg-white px-4 py-2 text-sm font-semibold text-slate-700 shadow-sm transition hover:text-violet-700"
+                        className="rounded-2xl bg-card px-4 py-2 text-sm font-semibold text-foreground shadow-sm transition hover:text-violet-700"
                       >
                         Abrir ambiente
                       </button>
                     </div>
                   ))
                 ) : (
-                  <div className="rounded-3xl border border-dashed border-slate-200 bg-slate-50 p-8 text-center">
-                    <p className="text-sm font-semibold text-slate-950">Nenhum ambiente cadastrado.</p>
-                    <p className="mt-2 text-sm text-slate-500">
+                  <div className="rounded-3xl border border-dashed border-border bg-muted/40 p-8 text-center">
+                    <p className="text-sm font-semibold text-foreground">Nenhum ambiente cadastrado.</p>
+                    <p className="mt-2 text-sm text-muted-foreground">
                       Adicione uma cozinha, sala, suíte, banheiro ou qualquer outro ambiente do projeto.
                     </p>
                   </div>
@@ -720,12 +720,12 @@ export default function SmartProjectModule({ arqState, onNavigate, projectId }: 
                   <div key={`${item.title}-${index}`} className="flex gap-4">
                     <div className="flex flex-col items-center">
                       <span className="h-3 w-3 rounded-full bg-violet-600" />
-                      {index < timeline.length - 1 ? <span className="mt-2 h-full min-h-[48px] w-px bg-slate-200" /> : null}
+                      {index < timeline.length - 1 ? <span className="mt-2 h-full min-h-[48px] w-px bg-muted/60" /> : null}
                     </div>
                     <div className="pb-4">
-                      <p className="text-sm font-semibold text-slate-950">{item.title}</p>
-                      <p className="mt-1 text-sm text-slate-500">{item.description}</p>
-                      <p className="mt-1 text-xs text-slate-400">{item.date}</p>
+                      <p className="text-sm font-semibold text-foreground">{item.title}</p>
+                      <p className="mt-1 text-sm text-muted-foreground">{item.description}</p>
+                      <p className="mt-1 text-xs text-muted-foreground">{item.date}</p>
                     </div>
                   </div>
                 ))}
@@ -733,9 +733,9 @@ export default function SmartProjectModule({ arqState, onNavigate, projectId }: 
             ) : null}
 
             {activeTab === "briefing" ? (
-              <div className="rounded-3xl bg-slate-50 p-5">
-                <p className="text-sm font-semibold text-slate-950">Briefing Vivo</p>
-                <p className="mt-3 whitespace-pre-wrap text-sm leading-6 text-slate-600">
+              <div className="rounded-3xl bg-muted/40 p-5">
+                <p className="text-sm font-semibold text-foreground">Briefing Vivo</p>
+                <p className="mt-3 whitespace-pre-wrap text-sm leading-6 text-muted-foreground">
                   {project.descricao
                     ? String(project.descricao)
                     : "O briefing ainda está vazio. Ele será construído ao longo do projeto e servirá como fonte de verdade para a IA."}
@@ -744,29 +744,29 @@ export default function SmartProjectModule({ arqState, onNavigate, projectId }: 
             ) : null}
           </div>
 
-          <aside className="rounded-[32px] border border-slate-100 bg-white p-6 shadow-sm">
+          <aside className="rounded-[32px] border border-border bg-card p-6 shadow-sm">
             <div className="mb-5 flex items-center justify-between">
-              <h2 className="text-lg font-semibold text-slate-950">Radar</h2>
+              <h2 className="text-lg font-semibold text-foreground">Radar</h2>
               <span className="rounded-full bg-violet-50 px-3 py-1 text-xs font-medium text-violet-700">IA</span>
             </div>
 
             <div className="space-y-3">
               {radar.map((item) => (
-                <div key={item.id} className="rounded-3xl border border-slate-100 bg-slate-50 p-4">
+                <div key={item.id} className="rounded-3xl border border-border bg-muted/40 p-4">
                   <div className="flex gap-3">
                     <span
                       className={[
                         "mt-1 h-2.5 w-2.5 shrink-0 rounded-full",
                         item.severity === "warning"
-                          ? "bg-amber-500"
+                          ? "bg-amber-500/15"
                           : item.severity === "success"
-                            ? "bg-emerald-500"
-                            : "bg-blue-500",
+                            ? "bg-emerald-500/15"
+                            : "bg-blue-500/15",
                       ].join(" ")}
                     />
                     <div>
-                      <p className="text-sm font-semibold text-slate-950">{item.title}</p>
-                      <p className="mt-1 text-xs leading-5 text-slate-500">{item.description}</p>
+                      <p className="text-sm font-semibold text-foreground">{item.title}</p>
+                      <p className="mt-1 text-xs leading-5 text-muted-foreground">{item.description}</p>
                     </div>
                   </div>
                 </div>

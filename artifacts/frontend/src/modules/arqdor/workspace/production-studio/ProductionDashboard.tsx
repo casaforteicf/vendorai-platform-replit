@@ -17,10 +17,10 @@ export function ProductionDashboard({ selectedOrder, setSelectedOrder }: { selec
         <MetricCard label="Alertas IA" value="3" description="Riscos e gargalos detectados." />
       </section>
 
-      <section className="rounded-[34px] border border-slate-100 bg-white p-5 shadow-sm">
+      <section className="rounded-[34px] border border-border bg-card p-5 shadow-sm">
         <div className="mb-5">
           <p className="text-xs font-semibold uppercase tracking-wide text-violet-600">Produção ativa</p>
-          <h2 className="mt-1 text-xl font-semibold text-slate-950">Ordens de Produção</h2>
+          <h2 className="mt-1 text-xl font-semibold text-foreground">Ordens de Produção</h2>
         </div>
 
         <div className="grid gap-5 md:grid-cols-2 xl:grid-cols-4">

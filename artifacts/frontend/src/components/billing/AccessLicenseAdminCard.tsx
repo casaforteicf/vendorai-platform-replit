@@ -461,12 +461,12 @@ export function AccessLicenseAdminCard({ tenantId }: { tenantId: string }) {
           </div>
           <div className="flex flex-wrap gap-2">
             {commercial && (
-              <Badge variant="outline" className={hasGrowth ? "border-orange-200 text-orange-700" : "border-blue-200 text-blue-700"}>
+              <Badge variant="outline" className={hasGrowth ? "border-orange-500/30 text-orange-700 dark:text-orange-300" : "border-blue-500/30 text-blue-700 dark:text-blue-300"}>
                 {currentAccessLabel}
               </Badge>
             )}
             {license && (
-              <Badge variant="outline" className={license.active ? "border-emerald-200 text-emerald-600" : "border-orange-200 text-orange-600"}>
+              <Badge variant="outline" className={license.active ? "border-emerald-500/30 text-emerald-600 dark:text-emerald-300" : "border-orange-500/30 text-orange-600 dark:text-orange-300"}>
                 {license.mode === "legacy" ? "Legado — contínuo" : license.mode === "annual" ? "Contrato anual" : license.active ? "Pré-pago ativo" : "Somente leitura"}
               </Badge>
             )}
@@ -477,7 +477,7 @@ export function AccessLicenseAdminCard({ tenantId }: { tenantId: string }) {
         {licenseQuery.isLoading ? (
           <div className="flex justify-center py-6"><Loader2 className="h-5 w-5 animate-spin" /></div>
         ) : licenseQuery.isError || !license ? (
-          <div className="flex items-center gap-2 text-sm text-red-600">
+          <div className="flex items-center gap-2 text-sm text-red-600 dark:text-red-300">
             <TriangleAlert className="h-4 w-4" />
             {licenseQuery.error instanceof Error ? licenseQuery.error.message : "Licença indisponível"}
           </div>
@@ -499,10 +499,10 @@ export function AccessLicenseAdminCard({ tenantId }: { tenantId: string }) {
             </div>
 
             {!license.enrolled && (
-              <div className="space-y-3 rounded-lg border border-orange-200 bg-orange-50/60 p-4">
+              <div className="space-y-3 rounded-lg border border-orange-500/30 bg-orange-500/10/60 p-4">
                 <div className="flex gap-2">
-                  <TriangleAlert className="mt-0.5 h-4 w-4 shrink-0 text-orange-600" />
-                  <p className="text-sm text-orange-900">
+                  <TriangleAlert className="mt-0.5 h-4 w-4 shrink-0 text-orange-600 dark:text-orange-300" />
+                  <p className="text-sm text-orange-900 dark:text-orange-200">
                     Esta empresa ainda está no acesso legado. Ao matricular no pré-pago, ficará somente leitura até ativar os 5 dias gratuitos do mês ou comprar acesso.
                   </p>
                 </div>
@@ -531,7 +531,7 @@ export function AccessLicenseAdminCard({ tenantId }: { tenantId: string }) {
         <div className="space-y-3">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div>
-              <p className="flex items-center gap-2 text-sm font-semibold"><Layers3 className="h-4 w-4 text-blue-600" /> Produtos com acesso efetivo</p>
+              <p className="flex items-center gap-2 text-sm font-semibold"><Layers3 className="h-4 w-4 text-blue-600 dark:text-blue-300" /> Produtos com acesso efetivo</p>
               <p className="mt-0.5 text-xs text-muted-foreground">Mostra de onde cada acesso veio: Free, assinatura, módulo, passe, promoção ou cortesia.</p>
             </div>
             <div className="flex flex-wrap gap-2">
@@ -545,7 +545,7 @@ export function AccessLicenseAdminCard({ tenantId }: { tenantId: string }) {
           </div>
 
           {showGrantForm && (
-            <div className="rounded-xl border border-blue-200 bg-blue-50/40 p-4">
+            <div className="rounded-xl border border-blue-500/30 bg-blue-500/10/40 p-4">
               <div className="grid gap-3 lg:grid-cols-4">
                 <label className="space-y-1.5 text-xs font-medium">
                   Produto / plano
@@ -620,7 +620,7 @@ export function AccessLicenseAdminCard({ tenantId }: { tenantId: string }) {
                       Desde {formatDate(entitlement.startsAt)} · {entitlement.endsAt ? `até ${formatDate(entitlement.endsAt)}` : "sem vencimento definido"}
                     </p>
                     {entitlement.commercialKey === "vendor.growth" && (
-                      <p className="mt-2 flex items-center gap-1 text-xs font-medium text-orange-700"><Users className="h-3.5 w-3.5" /> Usuários ilimitados</p>
+                      <p className="mt-2 flex items-center gap-1 text-xs font-medium text-orange-700 dark:text-orange-300"><Users className="h-3.5 w-3.5" /> Usuários ilimitados</p>
                     )}
                     {adminGranted && (
                       <Button
@@ -645,7 +645,7 @@ export function AccessLicenseAdminCard({ tenantId }: { tenantId: string }) {
 
         <div className="space-y-3">
           <div>
-            <p className="flex items-center gap-2 text-sm font-semibold"><Sparkles className="h-4 w-4 text-orange-600" /> Revenue Scout — expansão da conta</p>
+            <p className="flex items-center gap-2 text-sm font-semibold"><Sparkles className="h-4 w-4 text-orange-600 dark:text-orange-300" /> Revenue Scout — expansão da conta</p>
             <p className="mt-0.5 text-xs text-muted-foreground">Oportunidades calculadas por uso e composição atual. O Scout recomenda; nenhuma ferramenta é liberada automaticamente.</p>
           </div>
 
@@ -654,7 +654,7 @@ export function AccessLicenseAdminCard({ tenantId }: { tenantId: string }) {
           ) : expansionQuery.isError ? (
             <div className="rounded-lg border border-dashed p-3 text-sm text-muted-foreground">Análise de expansão indisponível neste ambiente.</div>
           ) : expansion?.fullPackageActive ? (
-            <div className="rounded-lg border border-emerald-200 bg-emerald-50/40 p-3 text-sm text-emerald-800">
+            <div className="rounded-lg border border-emerald-500/30 bg-emerald-500/10/40 p-3 text-sm text-emerald-800 dark:text-emerald-300">
               Tenant já está no pacote completo. O Revenue Scout não gera upsell de módulos individuais.
             </div>
           ) : !expansion?.opportunities?.length ? (
@@ -746,7 +746,7 @@ export function AccessLicenseAdminCard({ tenantId }: { tenantId: string }) {
         <div className="space-y-3">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div>
-              <p className="flex items-center gap-2 text-sm font-semibold"><Layers3 className="h-4 w-4 text-emerald-600" /> Preview de provisionamento técnico</p>
+              <p className="flex items-center gap-2 text-sm font-semibold"><Layers3 className="h-4 w-4 text-emerald-600 dark:text-emerald-300" /> Preview de provisionamento técnico</p>
               <p className="mt-0.5 text-xs text-muted-foreground">Compara Produto → Entitlement → módulos esperados com overrides técnicos atuais. Nenhuma alteração é aplicada automaticamente.</p>
             </div>
             <Badge variant="outline">Preview somente</Badge>
@@ -761,7 +761,7 @@ export function AccessLicenseAdminCard({ tenantId }: { tenantId: string }) {
               <div className="grid gap-2 sm:grid-cols-3">
                 <div className="rounded-lg border p-3"><p className="text-xs text-muted-foreground">Produtos efetivos</p><p className="mt-1 text-xl font-semibold">{provisioning.effectiveProducts.length}</p></div>
                 <div className="rounded-lg border p-3"><p className="text-xs text-muted-foreground">Módulos de navegação esperados</p><p className="mt-1 text-xl font-semibold">{provisioning.expectedNavModules.length}</p></div>
-                <div className="rounded-lg border p-3"><p className="text-xs text-muted-foreground">Conflitos a revisar</p><p className={`mt-1 text-xl font-semibold ${provisioning.conflicts.blockedExpected.length > 0 ? "text-orange-700" : "text-emerald-700"}`}>{provisioning.conflicts.blockedExpected.length + provisioning.conflicts.enabledOutsideCommercialModel.length}</p></div>
+                <div className="rounded-lg border p-3"><p className="text-xs text-muted-foreground">Conflitos a revisar</p><p className={`mt-1 text-xl font-semibold ${provisioning.conflicts.blockedExpected.length > 0 ? "text-orange-700 dark:text-orange-300" : "text-emerald-700 dark:text-emerald-300"}`}>{provisioning.conflicts.blockedExpected.length + provisioning.conflicts.enabledOutsideCommercialModel.length}</p></div>
               </div>
 
               <div className="rounded-lg border bg-muted/10 p-3">
@@ -783,7 +783,7 @@ export function AccessLicenseAdminCard({ tenantId }: { tenantId: string }) {
               )}
 
               {(provisioning.conflicts.blockedExpected.length > 0 || provisioning.conflicts.enabledOutsideCommercialModel.length > 0) && (
-                <div className="rounded-lg border border-orange-200 bg-orange-50/50 p-3 text-xs text-orange-900">
+                <div className="rounded-lg border border-orange-500/30 bg-orange-500/10/50 p-3 text-xs text-orange-900 dark:text-orange-200">
                   {provisioning.conflicts.blockedExpected.length > 0 && <p><strong>Esperados, mas bloqueados por override:</strong> {provisioning.conflicts.blockedExpected.join(", ")}.</p>}
                   {provisioning.conflicts.enabledOutsideCommercialModel.length > 0 && <p className={provisioning.conflicts.blockedExpected.length > 0 ? "mt-1" : ""}><strong>Ativos fora do modelo comercial:</strong> {provisioning.conflicts.enabledOutsideCommercialModel.join(", ")}. Revisar antes de desligar.</p>}
                 </div>

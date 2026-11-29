@@ -18,10 +18,10 @@ export function OperationsDashboard({ selectedTask, setSelectedTask }: { selecte
         <MetricCard label="Workflows" value={String(activeWorkflows)} description="Automações ativas." />
       </section>
 
-      <section className="rounded-[34px] border border-slate-100 bg-white p-5 shadow-sm">
+      <section className="rounded-[34px] border border-border bg-card p-5 shadow-sm">
         <div className="mb-5">
           <p className="text-xs font-semibold uppercase tracking-wide text-violet-600">Centro operacional</p>
-          <h2 className="mt-1 text-xl font-semibold text-slate-950">Tarefas prioritárias</h2>
+          <h2 className="mt-1 text-xl font-semibold text-foreground">Tarefas prioritárias</h2>
         </div>
 
         <div className="grid gap-5 md:grid-cols-2 xl:grid-cols-4">

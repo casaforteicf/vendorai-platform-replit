@@ -114,21 +114,21 @@ export function MediaContentStudioBridge() {
     <>
       <div className="fixed bottom-5 right-5 z-[80] w-[min(390px,calc(100vw-2rem))] rounded-2xl border border-white/10 bg-[#171126]/95 p-3 text-[#e8e4f8] shadow-xl backdrop-blur">
         <div className="flex items-start gap-3">
-          <div className="flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden rounded-xl bg-white/5">
+          <div className="flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden rounded-xl bg-card/5">
             {assets[0] ? (
               <img src={mediaAssetUrl(assets[0].storageUrl)} alt={assets[0].originalFilename || "Foto selecionada"} className="h-full w-full object-cover" />
             ) : (
-              <Library className="h-5 w-5 text-gray-400" />
+              <Library className="h-5 w-5 text-muted-foreground" />
             )}
           </div>
           <div className="min-w-0 flex-1">
             <p className="text-xs font-semibold">Fotos do vídeo de produto</p>
-            <p className="mt-0.5 text-xs text-gray-400">
+            <p className="mt-0.5 text-xs text-muted-foreground">
               {assets.length ? `${assets.length} foto(s) da Biblioteca serão usadas no próximo storyboard` : "Escolha fotos já existentes na Central de Mídias"}
             </p>
           </div>
           {assets.length > 0 && (
-            <button type="button" onClick={() => setAssets([])} className="rounded-lg p-1.5 text-gray-400 hover:bg-white/10" title="Limpar fotos da Biblioteca">
+            <button type="button" onClick={() => setAssets([])} className="rounded-lg p-1.5 text-muted-foreground hover:bg-card/10" title="Limpar fotos da Biblioteca">
               <X className="h-4 w-4" />
             </button>
           )}
@@ -145,19 +145,19 @@ export function MediaContentStudioBridge() {
         <button
           type="button"
           onClick={() => setPickerOpen(true)}
-          className="mt-3 flex h-9 w-full items-center justify-center gap-2 rounded-xl border border-white/10 bg-white/5 text-xs font-medium hover:bg-white/10"
+          className="mt-3 flex h-9 w-full items-center justify-center gap-2 rounded-xl border border-white/10 bg-card/5 text-xs font-medium hover:bg-card/10"
         >
           <ImageIcon className="h-4 w-4" />
           {assets.length ? "Alterar fotos da Biblioteca" : "Escolher da Biblioteca"}
         </button>
-        <p className="mt-2 text-[10px] leading-relaxed text-gray-500">
+        <p className="mt-2 text-[10px] leading-relaxed text-muted-foreground">
           Pode combinar com o upload atual. O VendorAI usa no máximo 8 fotos no total e valida isso no servidor.
         </p>
 
         {contextSources.length > 0 && (
           <div className="mt-3 border-t border-white/10 pt-3">
-            <div className="flex items-center gap-1.5 text-[11px] font-semibold text-emerald-300"><BookOpen className="h-3.5 w-3.5" /> Fontes usadas pela IA</div>
-            <p className="mt-1 line-clamp-2 text-[10px] leading-relaxed text-gray-400">
+            <div className="flex items-center gap-1.5 text-[11px] font-semibold text-emerald-300 dark:text-emerald-300"><BookOpen className="h-3.5 w-3.5" /> Fontes usadas pela IA</div>
+            <p className="mt-1 line-clamp-2 text-[10px] leading-relaxed text-muted-foreground">
               {contextSources.slice(0, 4).map((source) => source.title).join(" · ")}
               {contextSources.length > 4 ? ` +${contextSources.length - 4}` : ""}
             </p>

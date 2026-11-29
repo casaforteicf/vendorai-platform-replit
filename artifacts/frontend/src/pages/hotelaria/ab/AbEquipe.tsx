@@ -135,8 +135,8 @@ export default function AbEquipe() {
         <Link href="/hotelaria/restaurante/cargos" className="mt-2 inline-flex rounded-md border px-3 py-1.5 text-sm hover:bg-muted">Voltar aos cargos</Link>
       </header>
 
-      {erro && <div role="alert" className="rounded-md border border-red-200 bg-red-50 p-3 text-sm text-red-800">{erro}</div>}
-      {aviso && <div role="status" className="rounded-md border border-emerald-200 bg-emerald-50 p-3 text-sm text-emerald-800">{aviso}</div>}
+      {erro && <div role="alert" className="rounded-md border border-red-500/30 bg-red-500/10 p-3 text-sm text-red-800 dark:text-red-300">{erro}</div>}
+      {aviso && <div role="status" className="rounded-md border border-emerald-500/30 bg-emerald-500/10 p-3 text-sm text-emerald-800 dark:text-emerald-300">{aviso}</div>}
 
       <div className="grid gap-5 lg:grid-cols-[400px_1fr]">
         <section className="space-y-3 rounded-lg border p-4">
@@ -194,7 +194,7 @@ export default function AbEquipe() {
                 </div>
                 <div className="flex gap-2">
                   <button type="button" onClick={() => editar(pessoa)} className="rounded-md border px-2 py-1 text-xs">Editar</button>
-                  <button type="button" onClick={() => void remover(pessoa)} className="rounded-md border px-2 py-1 text-xs text-red-700">Excluir</button>
+                  <button type="button" onClick={() => void remover(pessoa)} className="rounded-md border px-2 py-1 text-xs text-red-700 dark:text-red-300">Excluir</button>
                 </div>
               </div>
               <p className="mt-2 text-sm">

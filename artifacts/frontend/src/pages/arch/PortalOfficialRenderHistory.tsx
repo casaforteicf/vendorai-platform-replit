@@ -97,7 +97,7 @@ export default function PortalOfficialRenderHistory({ token, cenas }: { token: s
 
   if (loading) {
     return (
-      <section className="rounded-xl border bg-white p-5 flex items-center gap-3 text-sm text-gray-500">
+      <section className="rounded-xl border bg-card p-5 flex items-center gap-3 text-sm text-muted-foreground">
         <Loader2 className="h-4 w-4 animate-spin text-violet-600" /> Carregando histórico oficial do projeto…
       </section>
     );
@@ -113,11 +113,11 @@ export default function PortalOfficialRenderHistory({ token, cenas }: { token: s
           <ImageIcon className="h-5 w-5 text-violet-600" />
           <div>
             <h2 className="text-lg font-semibold">Versões oficiais</h2>
-            <p className="text-xs text-gray-500">Histórico persistido do Render Studio</p>
+            <p className="text-xs text-muted-foreground">Histórico persistido do Render Studio</p>
           </div>
         </div>
         {latest?.approvedAt && (
-          <span className="inline-flex items-center gap-1 rounded-full bg-emerald-50 text-emerald-700 px-3 py-1 text-xs font-medium">
+          <span className="inline-flex items-center gap-1 rounded-full bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 px-3 py-1 text-xs font-medium">
             <CheckCircle2 className="h-3.5 w-3.5" /> Versão aprovada
           </span>
         )}
@@ -136,19 +136,19 @@ export default function PortalOfficialRenderHistory({ token, cenas }: { token: s
                 setSent(false);
                 setSelectedCenaId((current) => current || cenas[0]?.id || "");
               }}
-              className={`shrink-0 w-44 text-left rounded-xl border bg-white overflow-hidden transition-shadow hover:shadow-md ${selectedVersion?.id === version.id ? "ring-2 ring-violet-500" : ""}`}
+              className={`shrink-0 w-44 text-left rounded-xl border bg-card overflow-hidden transition-shadow hover:shadow-md ${selectedVersion?.id === version.id ? "ring-2 ring-violet-500" : ""}`}
             >
               {url ? (
                 <img src={url} alt={`Versão ${version.versionNumber}`} className="w-full h-28 object-cover" />
               ) : (
-                <div className="w-full h-28 bg-gray-100 flex items-center justify-center"><ImageIcon className="h-6 w-6 text-gray-300" /></div>
+                <div className="w-full h-28 bg-muted/40 flex items-center justify-center"><ImageIcon className="h-6 w-6 text-muted-foreground" /></div>
               )}
               <div className="p-3">
                 <div className="flex items-center justify-between gap-2">
                   <span className="font-semibold text-sm">V{version.versionNumber}</span>
-                  {approved && <CheckCircle2 className="h-4 w-4 text-emerald-500" />}
+                  {approved && <CheckCircle2 className="h-4 w-4 text-emerald-500 dark:text-emerald-300" />}
                 </div>
-                <p className="text-[11px] text-gray-500 truncate mt-1">{version.ambiente || "Ambiente"}</p>
+                <p className="text-[11px] text-muted-foreground truncate mt-1">{version.ambiente || "Ambiente"}</p>
                 {version.materialName && <p className="text-[11px] text-violet-600 truncate">{version.materialName}</p>}
               </div>
             </button>
@@ -157,27 +157,27 @@ export default function PortalOfficialRenderHistory({ token, cenas }: { token: s
       </div>
 
       {selectedVersion && (
-        <div className="mt-4 rounded-xl border bg-white p-4">
+        <div className="mt-4 rounded-xl border bg-card p-4">
           <div className="flex items-center gap-2 mb-3">
             <MessageSquarePlus className="h-4 w-4 text-violet-600" />
             <p className="font-semibold text-sm">Solicitar revisão da V{selectedVersion.versionNumber}</p>
           </div>
           <div className="grid sm:grid-cols-[220px_1fr] gap-3">
-            <label className="text-xs text-gray-500">
+            <label className="text-xs text-muted-foreground">
               Cena/ambiente
               <div className="relative mt-1">
                 <select
                   value={selectedCenaId}
                   onChange={(e) => setSelectedCenaId(e.target.value)}
-                  className="w-full appearance-none rounded-lg border px-3 py-2 pr-8 text-sm bg-white"
+                  className="w-full appearance-none rounded-lg border px-3 py-2 pr-8 text-sm bg-card"
                 >
                   <option value="">Selecione</option>
                   {cenas.map((cena) => <option key={cena.id} value={cena.id}>{cena.nome ?? "Cena"}</option>)}
                 </select>
-                <ChevronDown className="h-4 w-4 text-gray-400 absolute right-2 top-1/2 -translate-y-1/2 pointer-events-none" />
+                <ChevronDown className="h-4 w-4 text-muted-foreground absolute right-2 top-1/2 -translate-y-1/2 pointer-events-none" />
               </div>
             </label>
-            <label className="text-xs text-gray-500">
+            <label className="text-xs text-muted-foreground">
               O que deve ser revisado?
               <textarea
                 value={notes}
@@ -190,7 +190,7 @@ export default function PortalOfficialRenderHistory({ token, cenas }: { token: s
           </div>
           <div className="mt-3 flex items-center justify-between gap-3">
             <div className="text-xs">
-              {sent ? <span className="text-emerald-600">✓ Revisão registrada e vinculada a esta versão.</span> : error ? <span className="text-red-600">{error}</span> : <span className="text-gray-400">A equipe verá exatamente qual versão originou o pedido.</span>}
+              {sent ? <span className="text-emerald-600 dark:text-emerald-300">✓ Revisão registrada e vinculada a esta versão.</span> : error ? <span className="text-red-600 dark:text-red-300">{error}</span> : <span className="text-muted-foreground">A equipe verá exatamente qual versão originou o pedido.</span>}
             </div>
             <button
               type="button"

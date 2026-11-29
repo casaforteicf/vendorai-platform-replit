@@ -449,11 +449,11 @@ export default function PropostaPrint() {
   const editTotal = eItens.reduce((s, i) => s + i.quantidade * i.valorUnitario, 0);
 
   return (
-    <div className="min-h-screen bg-gray-50">
+    <div className="min-h-screen bg-muted/40">
       <CompleteBudgetPrint id={proposta.id} open={completePrintOpen} onOpenChange={setCompletePrintOpen} />
 
       {/* ── Action bar (hidden on print) ── */}
-      <div className="no-print fixed top-0 left-0 right-0 z-50 bg-white border-b px-3 sm:px-6 py-2.5 flex items-center gap-2 shadow-sm flex-wrap">
+      <div className="no-print fixed top-0 left-0 right-0 z-50 bg-card border-b px-3 sm:px-6 py-2.5 flex items-center gap-2 shadow-sm flex-wrap">
         <Button variant="outline" size="sm" onClick={() => navigate(proposta.leadId ? `/leads/${proposta.leadId}` : "/propostas")}>
           ← Voltar
         </Button>
@@ -495,7 +495,7 @@ export default function PropostaPrint() {
           <Button
             size="sm"
             variant="outline"
-            className="gap-1.5 text-emerald-700 border-emerald-300 hover:bg-emerald-50"
+            className="gap-1.5 text-emerald-700 dark:text-emerald-300 dark:text-emerald-300 dark:text-emerald-300 border-emerald-500/30/30 hover:bg-emerald-500/15/10"
             onClick={handleMarcarVendido}
             disabled={markingVendido}
           >
@@ -509,7 +509,7 @@ export default function PropostaPrint() {
         )}
 
         {jaVendido && (
-          <span className="text-xs font-medium text-emerald-700 bg-emerald-50 border border-emerald-200 rounded-md px-2.5 py-1.5 flex items-center gap-1">
+          <span className="text-xs font-medium text-emerald-700 dark:text-emerald-300 dark:text-emerald-300 dark:text-emerald-300 bg-emerald-500/15/10 border border-emerald-500/30/30 rounded-md px-2.5 py-1.5 flex items-center gap-1">
             <CheckCircle2 className="h-3.5 w-3.5" />
             Vendido
           </span>
@@ -535,12 +535,12 @@ export default function PropostaPrint() {
       <div className="pt-16 sm:pt-20 no-print-padding px-0 sm:px-4">
         <div
           id="proposta-print"
-          className="max-w-[210mm] mx-auto bg-white shadow-lg sm:my-6 p-6 sm:p-12"
+          className="max-w-[210mm] mx-auto bg-card shadow-lg sm:my-6 p-6 sm:p-12"
           style={{ minHeight: "297mm" }}
         >
 
           {/* ── Header ── */}
-          <div className="flex items-start justify-between mb-8 pb-6 border-b-2 border-gray-200 gap-4">
+          <div className="flex items-start justify-between mb-8 pb-6 border-b-2 border-border gap-4">
 
             {/* Esquerda: logo + dados da empresa */}
             <div className="flex items-start gap-3 min-w-0 flex-1">
@@ -555,21 +555,21 @@ export default function PropostaPrint() {
               )}
               <div className="min-w-0">
                 {nomeEmpresa && (
-                  <h1 className="text-lg sm:text-xl font-bold text-gray-900 leading-tight">
+                  <h1 className="text-lg sm:text-xl font-bold text-foreground leading-tight">
                     {nomeEmpresa}
                   </h1>
                 )}
                 {bp?.razaoSocial && bp.razaoSocial !== nomeEmpresa && (
-                  <p className="text-xs text-gray-500 mt-0.5">{bp.razaoSocial}</p>
+                  <p className="text-xs text-muted-foreground mt-0.5">{bp.razaoSocial}</p>
                 )}
                 {bp?.cnpj && (
-                  <p className="text-xs text-gray-500 mt-0.5">CNPJ: {bp.cnpj}</p>
+                  <p className="text-xs text-muted-foreground mt-0.5">CNPJ: {bp.cnpj}</p>
                 )}
                 {bp?.endereco && (
-                  <p className="text-xs text-gray-500 mt-1 leading-snug">{bp.endereco}</p>
+                  <p className="text-xs text-muted-foreground mt-1 leading-snug">{bp.endereco}</p>
                 )}
                 {(bp?.telefone || bp?.email) && (
-                  <p className="text-xs text-gray-500 mt-0.5">
+                  <p className="text-xs text-muted-foreground mt-0.5">
                     {[bp.telefone, bp.email].filter(Boolean).join("  ·  ")}
                   </p>
                 )}
@@ -587,26 +587,26 @@ export default function PropostaPrint() {
                   onError={(e) => { (e.target as HTMLImageElement).style.display = "none"; }}
                 />
               )}
-              <div className="inline-block bg-gray-100 rounded-lg px-3 py-2">
-                <p className="text-xs text-gray-500 uppercase tracking-wide font-medium">Orçamento</p>
-                <p className="text-base sm:text-lg font-bold text-gray-900 font-mono">
+              <div className="inline-block bg-muted/40 rounded-lg px-3 py-2">
+                <p className="text-xs text-muted-foreground uppercase tracking-wide font-medium">Orçamento</p>
+                <p className="text-base sm:text-lg font-bold text-foreground font-mono">
                   {proposta.numero ?? proposta.id.slice(0, 8).toUpperCase()}
                 </p>
               </div>
-              <p className="text-xs text-gray-500 mt-2">
+              <p className="text-xs text-muted-foreground mt-2">
                 Emitido em {fmtDateTime(proposta.createdAt)}
               </p>
               {proposta.validadeAte && (
-                <p className="text-xs text-gray-500">
+                <p className="text-xs text-muted-foreground">
                   Válido até {fmtDate(proposta.validadeAte)}
                 </p>
               )}
               <span className={`inline-block mt-2 text-xs font-medium px-2 py-0.5 rounded-full ${
                 proposta.status === "aceita" ? "bg-green-100 text-green-700" :
-                proposta.status === "enviada" ? "bg-blue-100 text-blue-700" :
+                proposta.status === "enviada" ? "bg-blue-500/15/10 text-blue-700 dark:text-blue-300 dark:text-blue-300 dark:text-blue-300" :
                 proposta.status === "pendente" ? "bg-violet-100 text-violet-700" :
-                proposta.status === "rejeitada" ? "bg-red-100 text-red-700" :
-                "bg-gray-100 text-gray-600"
+                proposta.status === "rejeitada" ? "bg-red-500/15/10 text-red-700 dark:text-red-300 dark:text-red-300 dark:text-red-300" :
+                "bg-muted/40 text-muted-foreground"
               }`}>
                 {STATUS_LABELS[proposta.status] ?? proposta.status}
               </span>
@@ -621,20 +621,20 @@ export default function PropostaPrint() {
           )}
           {/* ── Cliente ── */}
           <div className="mb-8">
-            <h2 className="text-xs font-semibold text-gray-500 uppercase tracking-wide mb-2">
+            <h2 className="text-xs font-semibold text-muted-foreground uppercase tracking-wide mb-2">
               Cliente
             </h2>
-            <div className="bg-gray-50 rounded-lg p-4">
-              <p className="font-semibold text-gray-900 text-lg">{lead?.nome ?? "—"}</p>
-              {lead?.email && <p className="text-sm text-gray-600">{lead.email}</p>}
-              {lead?.telefone && <p className="text-sm text-gray-600">{lead.telefone}</p>}
-              {(lead as any)?.empresa && <p className="text-sm text-gray-600">{(lead as any).empresa}</p>}
+            <div className="bg-muted/40 rounded-lg p-4">
+              <p className="font-semibold text-foreground text-lg">{lead?.nome ?? "—"}</p>
+              {lead?.email && <p className="text-sm text-muted-foreground">{lead.email}</p>}
+              {lead?.telefone && <p className="text-sm text-muted-foreground">{lead.telefone}</p>}
+              {(lead as any)?.empresa && <p className="text-sm text-muted-foreground">{(lead as any).empresa}</p>}
             </div>
           </div>
 
           {/* ── Título ── */}
           <div className="mb-6">
-            <h2 className="text-xl font-bold text-gray-900">{proposta.titulo}</h2>
+            <h2 className="text-xl font-bold text-foreground">{proposta.titulo}</h2>
           </div>
 
           {/* ── Execução operacional: itens concluídos somem da fila ativa ── */}
@@ -642,23 +642,23 @@ export default function PropostaPrint() {
             <div className="screen-execution mb-6 space-y-3">
               <div className="flex flex-wrap items-start justify-between gap-3">
                 <div>
-                  <h3 className="text-sm font-semibold text-gray-900">Execução do orçamento</h3>
-                  <p className="text-xs text-gray-500 mt-0.5">
+                  <h3 className="text-sm font-semibold text-foreground">Execução do orçamento</h3>
+                  <p className="text-xs text-muted-foreground mt-0.5">
                     A sequência é obrigatória: conclua a etapa atual para liberar a próxima.
                   </p>
                 </div>
-                <div className="text-right text-xs text-gray-500">
+                <div className="text-right text-xs text-muted-foreground">
                   <p>{etapasConcluidas} concluída{etapasConcluidas === 1 ? "" : "s"} · {itensAtivosExecucao.length} restante{itensAtivosExecucao.length === 1 ? "" : "s"}</p>
-                  <p className="font-medium text-gray-700 mt-0.5">Saldo a executar: {fmtCurrency(valorRestanteExecucao)}</p>
+                  <p className="font-medium text-foreground mt-0.5">Saldo a executar: {fmtCurrency(valorRestanteExecucao)}</p>
                 </div>
               </div>
 
               {itensAtivosExecucao.length === 0 ? (
-                <div className="rounded-lg border border-emerald-200 bg-emerald-50 p-4 flex items-center gap-3">
-                  <CheckCircle2 className="h-5 w-5 text-emerald-600 shrink-0" />
+                <div className="rounded-lg border border-emerald-500/30/30 bg-emerald-500/15/10 p-4 flex items-center gap-3">
+                  <CheckCircle2 className="h-5 w-5 text-emerald-600 dark:text-emerald-300 dark:text-emerald-300 dark:text-emerald-300 shrink-0" />
                   <div>
-                    <p className="text-sm font-semibold text-emerald-800">Todas as etapas foram executadas.</p>
-                    <p className="text-xs text-emerald-700 mt-0.5">Os itens concluídos permanecem preservados no histórico e no PDF do orçamento.</p>
+                    <p className="text-sm font-semibold text-emerald-800 dark:text-emerald-300 dark:text-emerald-300 dark:text-emerald-300">Todas as etapas foram executadas.</p>
+                    <p className="text-xs text-emerald-700 dark:text-emerald-300 dark:text-emerald-300 dark:text-emerald-300 mt-0.5">Os itens concluídos permanecem preservados no histórico e no PDF do orçamento.</p>
                   </div>
                 </div>
               ) : (
@@ -672,18 +672,18 @@ export default function PropostaPrint() {
                       <div
                         key={item.originalIndex}
                         className={`rounded-lg border p-3 flex flex-col sm:flex-row sm:items-center gap-3 ${
-                          isCurrent ? "border-violet-300 bg-violet-50/60" : "border-gray-200 bg-gray-50/60"
+                          isCurrent ? "border-violet-300 bg-violet-50/60" : "border-border bg-muted/40/60"
                         }`}
                       >
                         <div className="flex items-center gap-3 min-w-0 flex-1">
                           <div className={`h-9 min-w-16 rounded-md flex items-center justify-center text-xs font-bold ${
-                            isCurrent ? "bg-violet-600 text-white" : "bg-gray-200 text-gray-600"
+                            isCurrent ? "bg-violet-600 text-white" : "bg-muted/60 text-muted-foreground"
                           }`}>
                             Etapa {item.ordemExecucao}
                           </div>
                           <div className="min-w-0">
-                            <p className="text-sm font-semibold text-gray-900 truncate">{item.nome}</p>
-                            <p className="text-xs text-gray-500 mt-0.5">
+                            <p className="text-sm font-semibold text-foreground truncate">{item.nome}</p>
+                            <p className="text-xs text-muted-foreground mt-0.5">
                               {item.quantidade} {item.unidade ?? "un"} × {fmtCurrency(item.valorUnitario)}
                               <span className="mx-1.5">·</span>
                               {fmtCurrency(item.quantidade * item.valorUnitario)}
@@ -693,19 +693,19 @@ export default function PropostaPrint() {
 
                         <div className="flex items-center gap-2 sm:justify-end">
                           {!isCurrent ? (
-                            <span className="inline-flex items-center gap-1.5 text-xs text-gray-500">
+                            <span className="inline-flex items-center gap-1.5 text-xs text-muted-foreground">
                               <LockKeyhole className="h-3.5 w-3.5" />
                               Aguardando etapa anterior
                             </span>
                           ) : isRunning ? (
                             <>
-                              <span className="text-xs font-medium text-amber-700 bg-amber-50 border border-amber-200 rounded-md px-2 py-1">
+                              <span className="text-xs font-medium text-amber-700 dark:text-amber-300 dark:text-amber-300 dark:text-amber-300 bg-amber-500/15/10 border border-amber-500/30/30 rounded-md px-2 py-1">
                                 Em execução
                               </span>
                               <Button
                                 type="button"
                                 size="sm"
-                                className="gap-1.5 bg-emerald-600 hover:bg-emerald-700"
+                                className="gap-1.5 bg-emerald-500/15/15 hover:bg-emerald-500/15/15"
                                 disabled={isUpdating}
                                 onClick={() => updateExecutionStatus(item.originalIndex, "concluida")}
                               >
@@ -739,7 +739,7 @@ export default function PropostaPrint() {
               )}
 
               {etapasConcluidas > 0 && (
-                <p className="text-[11px] text-gray-400">
+                <p className="text-[11px] text-muted-foreground">
                   Etapas já executadas ficam ocultas desta fila para não poluir a operação.
                 </p>
               )}
@@ -750,7 +750,7 @@ export default function PropostaPrint() {
           <div className={`mb-6 -mx-6 sm:mx-0 overflow-x-auto ${jaVendido ? "sold-historical-table" : ""}`}>
             <table className="w-full text-sm min-w-[560px]">
               <thead>
-                <tr className="bg-gray-900 text-white">
+                <tr className="bg-muted text-white">
                   <th className="text-center px-3 py-2.5 rounded-tl-lg font-medium w-20">Etapa</th>
                   <th className="text-left px-4 py-2.5 font-medium">Descrição</th>
                   <th className="text-center px-4 py-2.5 font-medium w-20">Qtd</th>
@@ -760,25 +760,25 @@ export default function PropostaPrint() {
               </thead>
               <tbody>
                 {itensExecucao.map((item, i) => (
-                  <tr key={item.originalIndex} className={i % 2 === 0 ? "bg-white" : "bg-gray-50"}>
-                    <td className="px-3 py-2.5 text-center text-gray-500 font-semibold">{item.ordemExecucao}</td>
-                    <td className="px-4 py-2.5 text-gray-800 font-medium">{item.nome}</td>
-                    <td className="px-4 py-2.5 text-center text-gray-600">{item.quantidade}</td>
-                    <td className="px-4 py-2.5 text-right text-gray-600 font-mono">
+                  <tr key={item.originalIndex} className={i % 2 === 0 ? "bg-card" : "bg-muted/40"}>
+                    <td className="px-3 py-2.5 text-center text-muted-foreground font-semibold">{item.ordemExecucao}</td>
+                    <td className="px-4 py-2.5 text-foreground font-medium">{item.nome}</td>
+                    <td className="px-4 py-2.5 text-center text-muted-foreground">{item.quantidade}</td>
+                    <td className="px-4 py-2.5 text-right text-muted-foreground font-mono">
                       {fmtCurrency(item.valorUnitario)}
                     </td>
-                    <td className="px-4 py-2.5 text-right text-gray-900 font-semibold font-mono">
+                    <td className="px-4 py-2.5 text-right text-foreground font-semibold font-mono">
                       {fmtCurrency(item.quantidade * item.valorUnitario)}
                     </td>
                   </tr>
                 ))}
               </tbody>
               <tfoot>
-                <tr className="border-t-2 border-gray-900">
-                  <td colSpan={4} className="px-4 py-3 text-right font-semibold text-gray-700">
+                <tr className="border-t-2 border-border">
+                  <td colSpan={4} className="px-4 py-3 text-right font-semibold text-foreground">
                     Total
                   </td>
-                  <td className="px-4 py-3 text-right font-bold text-gray-900 text-lg font-mono">
+                  <td className="px-4 py-3 text-right font-bold text-foreground text-lg font-mono">
                     {fmtCurrency(totalExibido)}
                   </td>
                 </tr>
@@ -817,7 +817,7 @@ export default function PropostaPrint() {
           {(proposta.formaPagamento || proposta.condPagamento || proposta.prazoEntrega ||
             (proposta as any).formaPagamentoMensalidade || (proposta as any).condPagamentoMensalidade) && (
             <div className="mb-6">
-              <h3 className="text-xs font-semibold text-gray-500 uppercase tracking-wide mb-3">
+              <h3 className="text-xs font-semibold text-muted-foreground uppercase tracking-wide mb-3">
                 Condições Comerciais
               </h3>
 
@@ -825,29 +825,29 @@ export default function PropostaPrint() {
               {(proposta.formaPagamento || proposta.condPagamento || proposta.prazoEntrega) && (
                 <div className="mb-3">
                   {proposta.recorrente && (
-                    <p className="text-xs font-semibold text-gray-400 uppercase tracking-wide mb-2">
+                    <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wide mb-2">
                       Licença / Implantação
                     </p>
                   )}
                   <div className="grid grid-cols-2 sm:grid-cols-3 gap-4 text-sm">
                     {proposta.formaPagamento && (
                       <div>
-                        <p className="text-xs text-gray-500 uppercase tracking-wide mb-0.5">Forma de Pagamento</p>
-                        <p className="font-medium text-gray-800">
+                        <p className="text-xs text-muted-foreground uppercase tracking-wide mb-0.5">Forma de Pagamento</p>
+                        <p className="font-medium text-foreground">
                           {FORMA_PAGAMENTO_LABELS[proposta.formaPagamento] ?? proposta.formaPagamento}
                         </p>
                       </div>
                     )}
                     {proposta.condPagamento && (
                       <div>
-                        <p className="text-xs text-gray-500 uppercase tracking-wide mb-0.5">Condição</p>
-                        <p className="font-medium text-gray-800">{proposta.condPagamento}</p>
+                        <p className="text-xs text-muted-foreground uppercase tracking-wide mb-0.5">Condição</p>
+                        <p className="font-medium text-foreground">{proposta.condPagamento}</p>
                       </div>
                     )}
                     {proposta.prazoEntrega && (
                       <div>
-                        <p className="text-xs text-gray-500 uppercase tracking-wide mb-0.5">Prazo de Entrega</p>
-                        <p className="font-medium text-gray-800">
+                        <p className="text-xs text-muted-foreground uppercase tracking-wide mb-0.5">Prazo de Entrega</p>
+                        <p className="font-medium text-foreground">
                           {isIsoDate(proposta.prazoEntrega) ? fmtDate(proposta.prazoEntrega) : proposta.prazoEntrega}
                         </p>
                       </div>
@@ -866,7 +866,7 @@ export default function PropostaPrint() {
                     {(proposta as any).formaPagamentoMensalidade && (
                       <div>
                         <p className="text-xs text-violet-500 uppercase tracking-wide mb-0.5">Forma de Pagamento</p>
-                        <p className="font-medium text-gray-800">
+                        <p className="font-medium text-foreground">
                           {FORMA_PAGAMENTO_LABELS[(proposta as any).formaPagamentoMensalidade] ?? (proposta as any).formaPagamentoMensalidade}
                         </p>
                       </div>
@@ -874,7 +874,7 @@ export default function PropostaPrint() {
                     {(proposta as any).condPagamentoMensalidade && (
                       <div>
                         <p className="text-xs text-violet-500 uppercase tracking-wide mb-0.5">Condição</p>
-                        <p className="font-medium text-gray-800">{(proposta as any).condPagamentoMensalidade}</p>
+                        <p className="font-medium text-foreground">{(proposta as any).condPagamentoMensalidade}</p>
                       </div>
                     )}
                   </div>
@@ -886,30 +886,30 @@ export default function PropostaPrint() {
           {/* ── Observações ── */}
           {proposta.observacoes && (
             <div className="mb-6">
-              <h3 className="text-xs font-semibold text-gray-500 uppercase tracking-wide mb-2">
+              <h3 className="text-xs font-semibold text-muted-foreground uppercase tracking-wide mb-2">
                 Observações
               </h3>
-              <div className="bg-gray-50 rounded-lg p-4 text-sm text-gray-700 whitespace-pre-line">
+              <div className="bg-muted/40 rounded-lg p-4 text-sm text-foreground whitespace-pre-line">
                 {proposta.observacoes}
               </div>
             </div>
           )}
 
           {/* ── Footer: vendedor + número ── */}
-          <div className="mt-12 pt-6 border-t border-gray-200">
+          <div className="mt-12 pt-6 border-t border-border">
             <div className="flex flex-col sm:flex-row items-start sm:items-end justify-between gap-3">
               {user?.name && (
                 <div>
-                  <p className="text-xs text-gray-400 uppercase tracking-wide mb-0.5">Responsável / Vendedor</p>
-                  <p className="text-sm font-medium text-gray-700">{user.name}</p>
-                  {user.email && <p className="text-xs text-gray-500">{user.email}</p>}
+                  <p className="text-xs text-muted-foreground uppercase tracking-wide mb-0.5">Responsável / Vendedor</p>
+                  <p className="text-sm font-medium text-foreground">{user.name}</p>
+                  {user.email && <p className="text-xs text-muted-foreground">{user.email}</p>}
                 </div>
               )}
               <div className="text-right">
-                <p className="text-xs text-gray-400">
+                <p className="text-xs text-muted-foreground">
                   Emitido em {fmtDateTime(proposta.createdAt)}
                 </p>
-                <p className="text-xs text-gray-400 font-mono">
+                <p className="text-xs text-muted-foreground font-mono">
                   Nº {proposta.numero ?? proposta.id.slice(0, 8).toUpperCase()}
                 </p>
               </div>
@@ -962,7 +962,7 @@ export default function PropostaPrint() {
 
                 <div className="border rounded-lg overflow-hidden">
                   {/* Header */}
-                  <div className="grid grid-cols-[1fr_72px_96px_36px] gap-1 bg-gray-50 px-3 py-2 text-xs font-medium text-gray-500 border-b">
+                  <div className="grid grid-cols-[1fr_72px_96px_36px] gap-1 bg-muted/40 px-3 py-2 text-xs font-medium text-muted-foreground border-b">
                     <span>Descrição</span>
                     <span className="text-center">Qtd</span>
                     <span className="text-right">Valor Unit.</span>
@@ -1006,7 +1006,7 @@ export default function PropostaPrint() {
                         type="button"
                         size="icon"
                         variant="ghost"
-                        className="h-8 w-8 text-red-400 hover:text-red-600 hover:bg-red-50"
+                        className="h-8 w-8 text-red-400 dark:text-red-300 dark:text-red-300 dark:text-red-300 hover:text-red-600 dark:text-red-300 dark:text-red-300 dark:text-red-300 hover:bg-red-500/15/10"
                         onClick={() => removeItem(i)}
                       >
                         <X className="h-3.5 w-3.5" />
@@ -1015,7 +1015,7 @@ export default function PropostaPrint() {
                   ))}
 
                   {eItens.length > 0 && (
-                    <div className="flex justify-end px-3 py-2 bg-gray-50 border-t text-sm font-semibold">
+                    <div className="flex justify-end px-3 py-2 bg-muted/40 border-t text-sm font-semibold">
                       Total: {fmtCurrency(editTotal)}
                     </div>
                   )}
@@ -1024,7 +1024,7 @@ export default function PropostaPrint() {
 
               {/* Condições Comerciais — Licença / Implantação */}
               <div>
-                <p className="text-xs font-semibold text-gray-500 uppercase tracking-wide mb-2">
+                <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wide mb-2">
                   {eRecorrente ? "Condições — Licença / Implantação" : "Condições Comerciais"}
                 </p>
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
@@ -1119,9 +1119,9 @@ export default function PropostaPrint() {
                           window.open(buildGoogleCalendarUrl(eTitulo, ePrazoEntrega, desc), "_blank");
                         }}
                       >
-                        <CalendarIcon className="h-3.5 w-3.5 text-blue-600" />
-                        <span className="hidden sm:inline text-blue-600">Google Agenda</span>
-                        <ExternalLink className="h-3 w-3 text-blue-500" />
+                        <CalendarIcon className="h-3.5 w-3.5 text-blue-600 dark:text-blue-300 dark:text-blue-300 dark:text-blue-300" />
+                        <span className="hidden sm:inline text-blue-600 dark:text-blue-300 dark:text-blue-300 dark:text-blue-300">Google Agenda</span>
+                        <ExternalLink className="h-3 w-3 text-blue-500 dark:text-blue-300 dark:text-blue-300 dark:text-blue-300" />
                       </Button>
                     )}
                   </div>

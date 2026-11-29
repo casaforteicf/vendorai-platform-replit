@@ -115,7 +115,7 @@ function downloadCsv(filename: string, rows: Array<Array<string | number>>) {
 
 function EmptyState({ children }: { children: React.ReactNode }) {
   return (
-    <div className="rounded-3xl border border-dashed border-slate-300 bg-slate-50 p-10 text-center text-sm text-slate-500">
+    <div className="rounded-3xl border border-dashed border-border bg-muted/40 p-10 text-center text-sm text-muted-foreground">
       {children}
     </div>
   );
@@ -231,20 +231,20 @@ export default function DocumentationStudio({ arqState, onNavigate }: Documentat
 
   if (!projectId) {
     return (
-      <div className="h-full overflow-auto bg-slate-50 p-8">
+      <div className="h-full overflow-auto bg-muted/40 p-8">
         <EmptyState>Abra um projeto para gerar documentação real.</EmptyState>
       </div>
     );
   }
 
   return (
-    <div className="h-full overflow-auto bg-slate-50">
-      <header className="sticky top-0 z-10 border-b border-slate-200 bg-white px-6 py-5">
+    <div className="h-full overflow-auto bg-muted/40">
+      <header className="sticky top-0 z-10 border-b border-border bg-card px-6 py-5">
         <div className="flex flex-col gap-4 xl:flex-row xl:items-center xl:justify-between">
           <div>
             <p className="text-xs font-semibold uppercase tracking-wide text-violet-600">Documentação do projeto</p>
-            <h1 className="mt-1 text-2xl font-semibold text-slate-950">{projectTitle(project)}</h1>
-            <p className="mt-1 text-sm text-slate-500">{clientName(project)} • dados vindos das especificações e do orçamento real</p>
+            <h1 className="mt-1 text-2xl font-semibold text-foreground">{projectTitle(project)}</h1>
+            <p className="mt-1 text-sm text-muted-foreground">{clientName(project)} • dados vindos das especificações e do orçamento real</p>
           </div>
           <div className="flex flex-wrap gap-2">
             {([
@@ -256,12 +256,12 @@ export default function DocumentationStudio({ arqState, onNavigate }: Documentat
               <button
                 key={id}
                 onClick={() => setView(id)}
-                className={`rounded-2xl px-4 py-2 text-sm font-semibold ${view === id ? "bg-slate-950 text-white" : "bg-slate-100 text-slate-600 hover:bg-violet-50 hover:text-violet-700"}`}
+                className={`rounded-2xl px-4 py-2 text-sm font-semibold ${view === id ? "bg-muted text-white" : "bg-muted/40 text-muted-foreground hover:bg-violet-50 hover:text-violet-700"}`}
               >
                 {label}
               </button>
             ))}
-            <button onClick={() => onNavigate?.("renders")} className="rounded-2xl border border-slate-200 bg-white px-4 py-2 text-sm font-semibold text-slate-700">
+            <button onClick={() => onNavigate?.("renders")} className="rounded-2xl border border-border bg-card px-4 py-2 text-sm font-semibold text-foreground">
               Voltar ao Render Studio
             </button>
           </div>
@@ -276,30 +276,30 @@ export default function DocumentationStudio({ arqState, onNavigate }: Documentat
             ["Pendentes", pendingCount],
             ["Orçamento", money(budget.totals.grandTotal)],
           ].map(([label, value]) => (
-            <div key={String(label)} className="rounded-3xl border border-slate-100 bg-white p-5 shadow-sm">
-              <p className="text-xs font-semibold uppercase tracking-wide text-slate-400">{label}</p>
-              <p className="mt-2 text-2xl font-semibold text-slate-950">{value}</p>
+            <div key={String(label)} className="rounded-3xl border border-border bg-card p-5 shadow-sm">
+              <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">{label}</p>
+              <p className="mt-2 text-2xl font-semibold text-foreground">{value}</p>
             </div>
           ))}
         </section>
 
-        {loading && <div className="rounded-3xl bg-white p-8 text-sm text-slate-500">Carregando dados reais do projeto…</div>}
-        {error && <div className="rounded-3xl border border-red-200 bg-red-50 p-5 text-sm text-red-700">{error}</div>}
+        {loading && <div className="rounded-3xl bg-card p-8 text-sm text-muted-foreground">Carregando dados reais do projeto…</div>}
+        {error && <div className="rounded-3xl border border-red-500/30 bg-red-500/10 p-5 text-sm text-red-700 dark:text-red-300">{error}</div>}
 
         {!loading && !error && view === "conferencia" && (
-          <section className="rounded-[32px] border border-slate-100 bg-white p-6 shadow-sm">
+          <section className="rounded-[32px] border border-border bg-card p-6 shadow-sm">
             <p className="text-xs font-semibold uppercase tracking-wide text-violet-600">Rastreabilidade • Anexos A, B e C</p>
-            <h2 className="mt-1 text-xl font-semibold text-slate-950">Conferência de especificações e orçamento</h2>
-            <p className="mt-2 text-sm text-slate-600">Dados consultados no projeto atual. A correspondência por código de catálogo é apenas indicativa e não comprova contrato, revisão assinada ou aprovação do cliente.</p>
-            <div className="mt-5 rounded-2xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900">
+            <h2 className="mt-1 text-xl font-semibold text-foreground">Conferência de especificações e orçamento</h2>
+            <p className="mt-2 text-sm text-muted-foreground">Dados consultados no projeto atual. A correspondência por código de catálogo é apenas indicativa e não comprova contrato, revisão assinada ou aprovação do cliente.</p>
+            <div className="mt-5 rounded-2xl border border-amber-500/30 bg-amber-500/10 p-4 text-sm text-amber-900 dark:text-amber-200">
               Emissão contratual bloqueada nesta tela: a validação da proposta aprovada, do tenant, da revisão e dos vínculos oficiais deverá ocorrer no servidor. Dados ausentes não são preenchidos pela IA.
             </div>
             {conference.length === 0 ? <EmptyState>Nenhuma especificação persistida encontrada para conferir.</EmptyState> : (
               <div className="mt-5 overflow-x-auto">
                 <table className="w-full text-left text-sm">
-                  <thead><tr className="border-b text-xs uppercase text-slate-400"><th className="p-3">Especificação</th><th className="p-3">Código</th><th className="p-3">Orçamento</th><th className="p-3">Conferência</th></tr></thead>
+                  <thead><tr className="border-b text-xs uppercase text-muted-foreground"><th className="p-3">Especificação</th><th className="p-3">Código</th><th className="p-3">Orçamento</th><th className="p-3">Conferência</th></tr></thead>
                   <tbody>{conference.map(({ spec, matches, status }) => (
-                    <tr key={spec.id} className="border-b border-slate-100">
+                    <tr key={spec.id} className="border-b border-border">
                       <td className="p-3 font-medium">{spec.name}</td>
                       <td className="p-3">{spec.catalog_code || "Pendente"}</td>
                       <td className="p-3">{matches.length === 1 ? matches[0].item : matches.length ? `${matches.length} itens candidatos` : "Não localizado"}</td>
@@ -313,25 +313,25 @@ export default function DocumentationStudio({ arqState, onNavigate }: Documentat
         )}
 
         {!loading && !error && view === "memorial" && (
-          <section className="rounded-[32px] border border-slate-100 bg-white p-6 shadow-sm">
+          <section className="rounded-[32px] border border-border bg-card p-6 shadow-sm">
             <div className="mb-6">
               <p className="text-xs font-semibold uppercase tracking-wide text-violet-600">Memorial descritivo</p>
-              <h2 className="mt-1 text-xl font-semibold text-slate-950">Itens especificados no projeto</h2>
-              <p className="mt-1 text-sm text-slate-500">O memorial só mostra dados persistidos. Campos ausentes permanecem pendentes.</p>
+              <h2 className="mt-1 text-xl font-semibold text-foreground">Itens especificados no projeto</h2>
+              <p className="mt-1 text-sm text-muted-foreground">O memorial só mostra dados persistidos. Campos ausentes permanecem pendentes.</p>
             </div>
             {specs.length === 0 ? (
               <EmptyState>Nenhuma especificação foi criada ainda. Aprove uma versão do render e complete os materiais antes de emitir o memorial.</EmptyState>
             ) : (
               <div className="space-y-4">
                 {specs.map((s, index) => (
-                  <article key={s.id} className="rounded-3xl border border-slate-200 p-5">
+                  <article key={s.id} className="rounded-3xl border border-border p-5">
                     <div className="flex items-start justify-between gap-4">
                       <div>
-                        <p className="text-xs font-semibold uppercase tracking-wide text-slate-400">Item {index + 1}</p>
-                        <h3 className="mt-1 text-lg font-semibold text-slate-950">{s.name}</h3>
-                        <p className="mt-1 text-sm text-slate-500">{s.category ?? "Categoria pendente"}{s.region ? ` • ${s.region}` : ""}</p>
+                        <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">Item {index + 1}</p>
+                        <h3 className="mt-1 text-lg font-semibold text-foreground">{s.name}</h3>
+                        <p className="mt-1 text-sm text-muted-foreground">{s.category ?? "Categoria pendente"}{s.region ? ` • ${s.region}` : ""}</p>
                       </div>
-                      <span className={`rounded-full px-3 py-1 text-xs font-semibold ${s.material_name || s.product_name ? "bg-emerald-50 text-emerald-700" : "bg-amber-50 text-amber-700"}`}>
+                      <span className={`rounded-full px-3 py-1 text-xs font-semibold ${s.material_name || s.product_name ? "bg-emerald-500/10 text-emerald-700 dark:text-emerald-300" : "bg-amber-500/10 text-amber-700 dark:text-amber-300"}`}>
                         {s.material_name || s.product_name ? "Especificado" : "Pendente"}
                       </span>
                     </div>
@@ -346,7 +346,7 @@ export default function DocumentationStudio({ arqState, onNavigate }: Documentat
                       <Info label="Mão de obra" value={money(s.labor_value)} />
                       <Info label="Total" value={money(s.total_value)} />
                     </div>
-                    {(s.description || s.notes) && <p className="mt-4 rounded-2xl bg-slate-50 p-4 text-sm leading-6 text-slate-600">{s.description || s.notes}</p>}
+                    {(s.description || s.notes) && <p className="mt-4 rounded-2xl bg-muted/40 p-4 text-sm leading-6 text-muted-foreground">{s.description || s.notes}</p>}
                   </article>
                 ))}
               </div>
@@ -355,21 +355,21 @@ export default function DocumentationStudio({ arqState, onNavigate }: Documentat
         )}
 
         {!loading && !error && view === "materiais" && (
-          <section className="rounded-[32px] border border-slate-100 bg-white p-6 shadow-sm">
+          <section className="rounded-[32px] border border-border bg-card p-6 shadow-sm">
             <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
               <div>
                 <p className="text-xs font-semibold uppercase tracking-wide text-violet-600">Caderno de materiais</p>
-                <h2 className="mt-1 text-xl font-semibold text-slate-950">Materiais vinculados às especificações</h2>
+                <h2 className="mt-1 text-xl font-semibold text-foreground">Materiais vinculados às especificações</h2>
               </div>
-              <button onClick={exportMaterials} disabled={materialRows.length === 0} className="rounded-2xl bg-slate-950 px-4 py-2 text-sm font-semibold text-white disabled:opacity-40">Exportar CSV</button>
+              <button onClick={exportMaterials} disabled={materialRows.length === 0} className="rounded-2xl bg-muted px-4 py-2 text-sm font-semibold text-white disabled:opacity-40">Exportar CSV</button>
             </div>
             {materialRows.length === 0 ? (
               <EmptyState>Nenhum material ou produto está especificado ainda.</EmptyState>
             ) : (
               <div className="overflow-x-auto">
                 <table className="w-full text-left text-sm">
-                  <thead><tr className="border-b text-xs uppercase text-slate-400"><th className="p-3">Item</th><th className="p-3">Código / SKU</th><th className="p-3">Material / Produto</th><th className="p-3">Fabricante</th><th className="p-3">Fornecedor</th><th className="p-3">Qtd.</th><th className="p-3">Região</th></tr></thead>
-                  <tbody>{materialRows.map((s) => <tr key={s.id} className="border-b border-slate-100"><td className="p-3 font-medium text-slate-900">{s.name}</td><td className="p-3 text-slate-600">{s.catalog_code ?? "—"}</td><td className="p-3 text-slate-600">{s.material_name ?? s.product_name ?? "Pendente"}</td><td className="p-3 text-slate-600">{s.manufacturer_name ?? "—"}</td><td className="p-3 text-slate-600">{s.supplier_name ?? "—"}</td><td className="p-3 text-slate-600">{Number(s.quantity ?? 1)} {s.unit ?? "un"}</td><td className="p-3 text-slate-600">{s.region ?? "—"}</td></tr>)}</tbody>
+                  <thead><tr className="border-b text-xs uppercase text-muted-foreground"><th className="p-3">Item</th><th className="p-3">Código / SKU</th><th className="p-3">Material / Produto</th><th className="p-3">Fabricante</th><th className="p-3">Fornecedor</th><th className="p-3">Qtd.</th><th className="p-3">Região</th></tr></thead>
+                  <tbody>{materialRows.map((s) => <tr key={s.id} className="border-b border-border"><td className="p-3 font-medium text-foreground">{s.name}</td><td className="p-3 text-muted-foreground">{s.catalog_code ?? "—"}</td><td className="p-3 text-muted-foreground">{s.material_name ?? s.product_name ?? "Pendente"}</td><td className="p-3 text-muted-foreground">{s.manufacturer_name ?? "—"}</td><td className="p-3 text-muted-foreground">{s.supplier_name ?? "—"}</td><td className="p-3 text-muted-foreground">{Number(s.quantity ?? 1)} {s.unit ?? "un"}</td><td className="p-3 text-muted-foreground">{s.region ?? "—"}</td></tr>)}</tbody>
                 </table>
               </div>
             )}
@@ -377,13 +377,13 @@ export default function DocumentationStudio({ arqState, onNavigate }: Documentat
         )}
 
         {!loading && !error && view === "compras" && (
-          <section className="rounded-[32px] border border-slate-100 bg-white p-6 shadow-sm">
+          <section className="rounded-[32px] border border-border bg-card p-6 shadow-sm">
             <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
               <div>
                 <p className="text-xs font-semibold uppercase tracking-wide text-violet-600">Lista de compras</p>
-                <h2 className="mt-1 text-xl font-semibold text-slate-950">Itens do orçamento real</h2>
+                <h2 className="mt-1 text-xl font-semibold text-foreground">Itens do orçamento real</h2>
               </div>
-              <button onClick={exportPurchases} disabled={budget.items.length === 0} className="rounded-2xl bg-slate-950 px-4 py-2 text-sm font-semibold text-white disabled:opacity-40">Exportar CSV</button>
+              <button onClick={exportPurchases} disabled={budget.items.length === 0} className="rounded-2xl bg-muted px-4 py-2 text-sm font-semibold text-white disabled:opacity-40">Exportar CSV</button>
             </div>
             {budget.items.length === 0 ? (
               <EmptyState>Nenhum item foi enviado ao orçamento ainda.</EmptyState>
@@ -391,15 +391,15 @@ export default function DocumentationStudio({ arqState, onNavigate }: Documentat
               <>
                 <div className="overflow-x-auto">
                   <table className="w-full text-left text-sm">
-                    <thead><tr className="border-b text-xs uppercase text-slate-400"><th className="p-3">Item</th><th className="p-3">Código / SKU</th><th className="p-3">Produto / Material</th><th className="p-3">Fornecedor</th><th className="p-3">Qtd.</th><th className="p-3 text-right">Material</th><th className="p-3 text-right">Mão de obra</th><th className="p-3 text-right">Total</th></tr></thead>
-                    <tbody>{budget.items.map((item) => <tr key={item.id} className="border-b border-slate-100"><td className="p-3 font-medium text-slate-900">{item.item}</td><td className="p-3 text-slate-600">{item.catalog_code ?? "—"}</td><td className="p-3 text-slate-600">{item.product_name ?? item.material_name ?? "—"}</td><td className="p-3 text-slate-600">{item.supplier_name ?? item.manufacturer_name ?? "—"}</td><td className="p-3 text-slate-600">{Number(item.quantity ?? 1)} {item.unit ?? "un"}</td><td className="p-3 text-right text-slate-600">{money(item.material_value)}</td><td className="p-3 text-right text-slate-600">{money(item.labor_value)}</td><td className="p-3 text-right font-semibold text-slate-900">{money(item.total)}</td></tr>)}</tbody>
+                    <thead><tr className="border-b text-xs uppercase text-muted-foreground"><th className="p-3">Item</th><th className="p-3">Código / SKU</th><th className="p-3">Produto / Material</th><th className="p-3">Fornecedor</th><th className="p-3">Qtd.</th><th className="p-3 text-right">Material</th><th className="p-3 text-right">Mão de obra</th><th className="p-3 text-right">Total</th></tr></thead>
+                    <tbody>{budget.items.map((item) => <tr key={item.id} className="border-b border-border"><td className="p-3 font-medium text-foreground">{item.item}</td><td className="p-3 text-muted-foreground">{item.catalog_code ?? "—"}</td><td className="p-3 text-muted-foreground">{item.product_name ?? item.material_name ?? "—"}</td><td className="p-3 text-muted-foreground">{item.supplier_name ?? item.manufacturer_name ?? "—"}</td><td className="p-3 text-muted-foreground">{Number(item.quantity ?? 1)} {item.unit ?? "un"}</td><td className="p-3 text-right text-muted-foreground">{money(item.material_value)}</td><td className="p-3 text-right text-muted-foreground">{money(item.labor_value)}</td><td className="p-3 text-right font-semibold text-foreground">{money(item.total)}</td></tr>)}</tbody>
                   </table>
                 </div>
-                <div className="mt-5 ml-auto max-w-sm space-y-2 rounded-3xl bg-slate-50 p-5 text-sm">
+                <div className="mt-5 ml-auto max-w-sm space-y-2 rounded-3xl bg-muted/40 p-5 text-sm">
                   <TotalRow label="Materiais" value={money(budget.totals.subtotalMaterial)} />
                   <TotalRow label="Mão de obra" value={money(budget.totals.subtotalLabor)} />
                   <TotalRow label="Desconto" value={money(budget.totals.discountTotal)} />
-                  <div className="border-t border-slate-200 pt-2"><TotalRow label="Total geral" value={money(budget.totals.grandTotal)} strong /></div>
+                  <div className="border-t border-border pt-2"><TotalRow label="Total geral" value={money(budget.totals.grandTotal)} strong /></div>
                 </div>
               </>
             )}
@@ -411,9 +411,9 @@ export default function DocumentationStudio({ arqState, onNavigate }: Documentat
 }
 
 function Info({ label, value }: { label: string; value: string }) {
-  return <div className="rounded-2xl bg-slate-50 p-3"><p className="text-[11px] font-semibold uppercase tracking-wide text-slate-400">{label}</p><p className="mt-1 text-sm font-medium text-slate-800">{value}</p></div>;
+  return <div className="rounded-2xl bg-muted/40 p-3"><p className="text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">{label}</p><p className="mt-1 text-sm font-medium text-foreground">{value}</p></div>;
 }
 
 function TotalRow({ label, value, strong = false }: { label: string; value: string; strong?: boolean }) {
-  return <div className={`flex items-center justify-between ${strong ? "text-base font-bold text-slate-950" : "text-slate-600"}`}><span>{label}</span><span>{value}</span></div>;
+  return <div className={`flex items-center justify-between ${strong ? "text-base font-bold text-foreground" : "text-muted-foreground"}`}><span>{label}</span><span>{value}</span></div>;
 }

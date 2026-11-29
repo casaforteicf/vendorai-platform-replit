@@ -93,7 +93,7 @@ export default function Quartos() {
           subtitle="Disponibilidade, manutenção do quarto, governança e histórico auditável."
           action={<button type="button" onClick={() => void loadRooms()} className="inline-flex items-center gap-2 rounded-md border px-3 py-2 text-sm hover:bg-muted"><RefreshCw className="h-4 w-4" />Atualizar</button>}
         />
-        {erro && <div role="alert" className="mb-3 rounded-md border border-red-200 bg-red-50 p-3 text-sm text-red-800">{erro}</div>}
+        {erro && <div role="alert" className="mb-3 rounded-md border border-red-500/30 bg-red-500/10 p-3 text-sm text-red-800 dark:text-red-300">{erro}</div>}
 
         <div className="mb-3 flex flex-wrap gap-2">
           {([["all", "Todos"], ["maintenance", "Em manutenção"], ["pending", "Limpeza pendente"]] as const).map(([value, label]) => (
@@ -110,7 +110,7 @@ export default function Quartos() {
                 <button type="button" className="w-full text-left" onClick={() => setSelected(room)}>
                   <div className="flex items-center justify-between gap-2">
                     <strong>{room.code} · {room.name}</strong>
-                    <span className={`rounded-full px-2 py-0.5 text-[10px] font-semibold ${room.status === "maintenance" ? "bg-amber-100 text-amber-900" : room.status === "active" ? "bg-emerald-100 text-emerald-900" : "bg-muted text-muted-foreground"}`}>{STATUS[room.status] ?? room.status}</span>
+                    <span className={`rounded-full px-2 py-0.5 text-[10px] font-semibold ${room.status === "maintenance" ? "bg-amber-500/10 text-amber-900 dark:text-amber-200" : room.status === "active" ? "bg-emerald-500/10 text-emerald-900 dark:text-emerald-200" : "bg-muted text-muted-foreground"}`}>{STATUS[room.status] ?? room.status}</span>
                   </div>
                   <p className="mt-1 text-xs text-muted-foreground">{room.category} · Limpeza: {HOUSEKEEPING[room.housekeeping_status] ?? room.housekeeping_status}</p>
                 </button>

@@ -19,10 +19,10 @@ type Resposta = {
 };
 
 const ESTILO: Record<Recomendacao["prioridade"], string> = {
-  critico: "border-red-300 bg-red-50",
-  alto: "border-amber-300 bg-amber-50",
-  medio: "border-blue-300 bg-blue-50",
-  baixo: "border-slate-200 bg-slate-50",
+  critico: "border-red-500/30 bg-red-500/10",
+  alto: "border-amber-500/30 bg-amber-500/10",
+  medio: "border-blue-500/30 bg-blue-500/10",
+  baixo: "border-border bg-muted/40",
 };
 
 export default function Recomendacoes() {

@@ -186,12 +186,12 @@ type BudgetIntegrityReport = {
 };
 
 const STATUS_CONFIG: Record<string, { label: string; className: string }> = {
-  rascunho:  { label: "Rascunho",  className: "bg-zinc-100 text-zinc-600 border-zinc-200" },
-  enviada:   { label: "Enviada",   className: "bg-blue-100 text-blue-700 border-blue-200" },
+  rascunho:  { label: "Rascunho",  className: "bg-muted/40 text-muted-foreground border-border" },
+  enviada:   { label: "Enviada",   className: "bg-blue-500/15/10 text-blue-700 dark:text-blue-300 dark:text-blue-300 dark:text-blue-300 border-blue-500/30/30" },
   pendente:  { label: "Pendente",  className: "bg-violet-100 text-violet-700 border-violet-200" },
-  aceita:    { label: "Aceita",    className: "bg-emerald-100 text-emerald-700 border-emerald-200" },
-  rejeitada: { label: "Rejeitada", className: "bg-red-100 text-red-600 border-red-200" },
-  expirada:  { label: "Expirada",  className: "bg-orange-100 text-orange-700 border-orange-200" },
+  aceita:    { label: "Aceita",    className: "bg-emerald-500/15/10 text-emerald-700 dark:text-emerald-300 dark:text-emerald-300 dark:text-emerald-300 border-emerald-500/30/30" },
+  rejeitada: { label: "Rejeitada", className: "bg-red-500/15/10 text-red-600 dark:text-red-300 dark:text-red-300 dark:text-red-300 border-red-500/30/30" },
+  expirada:  { label: "Expirada",  className: "bg-orange-500/15/10 text-orange-700 dark:text-orange-300 dark:text-orange-300 dark:text-orange-300 border-orange-500/30/30" },
 };
 
 function fmtDate(iso: string | null | undefined) {
@@ -495,7 +495,7 @@ function ProductInteractionsDialog({
                 <Card key={review.id}><CardContent className="space-y-3 pt-5">
                   <div className="flex flex-wrap items-center gap-2">
                     <span className="font-bold">{review.nota} / 10</span>
-                    {review.compraVerificada && <Badge className="bg-emerald-600">Compra verificada</Badge>}
+                    {review.compraVerificada && <Badge className="bg-emerald-500/15/15">Compra verificada</Badge>}
                     <Badge variant="outline">{review.status}</Badge>
                   </div>
                   {review.comentario && <p className="text-sm">{review.comentario}</p>}
@@ -1192,7 +1192,7 @@ export function CatalogoModal({
             </div>
           ) : !tenantId ? (
             <div className="flex flex-col items-center gap-3 py-12 text-center">
-              <AlertTriangle className="h-10 w-10 text-amber-500/80" />
+              <AlertTriangle className="h-10 w-10 text-amber-500 dark:text-amber-300 dark:text-amber-300 dark:text-amber-300/80" />
               <p className="text-sm font-medium">Não foi possível identificar a empresa atual</p>
               <p className="max-w-xl text-xs text-muted-foreground">
                 O catálogo não será tratado como vazio sem um tenant válido. Recarregue a sessão ou selecione uma empresa real.
@@ -1210,14 +1210,14 @@ export function CatalogoModal({
               <button
                 onClick={() => setShowOnlyPending((v) => !v)}
                 className={`w-full mb-3 flex items-center justify-between rounded-lg border px-3 py-2 text-sm transition-colors ${
-                  showOnlyPending ? "border-amber-400 bg-amber-100" : "border-amber-300 bg-amber-50 hover:bg-amber-100"
+                  showOnlyPending ? "border-amber-500/30/30 bg-amber-500/15/10" : "border-amber-500/30/30 bg-amber-500/15/10 hover:bg-amber-500/15/10"
                 }`}
               >
-                <span className="flex items-center gap-2 text-amber-800">
+                <span className="flex items-center gap-2 text-amber-800 dark:text-amber-300 dark:text-amber-300 dark:text-amber-300">
                   <Sparkles className="h-4 w-4" />
                   {pendentesRevisao.length} produto{pendentesRevisao.length > 1 ? "s" : ""} criado{pendentesRevisao.length > 1 ? "s" : ""} automaticamente pelo sync de estoque, aguardando revisão
                 </span>
-                <span className="text-xs text-amber-700 underline underline-offset-2">
+                <span className="text-xs text-amber-700 dark:text-amber-300 dark:text-amber-300 dark:text-amber-300 underline underline-offset-2">
                   {showOnlyPending ? "Ver todos" : "Ver pendentes"}
                 </span>
               </button>
@@ -1247,7 +1247,7 @@ export function CatalogoModal({
                   const isPending = (p as any).statusRevisao === "pendente_revisao";
                   const avisos: string[] = (p as any).avisosRevisao ?? [];
                   return (
-                  <TableRow key={p.id} className={isPending ? "bg-amber-50/50" : undefined}>
+                  <TableRow key={p.id} className={isPending ? "bg-amber-500/15/10/50" : undefined}>
                                         <TableCell>
                       <Checkbox
                         checked={selectedIds.has(p.id)}
@@ -1276,14 +1276,14 @@ export function CatalogoModal({
                       <div className="flex items-center gap-1.5">
                         {p.nome}
                         {isPending && (
-                          <Badge variant="outline" className="bg-amber-100 text-amber-800 border-amber-300 text-[10px] px-1.5 py-0">
+                          <Badge variant="outline" className="bg-amber-500/15/10 text-amber-800 dark:text-amber-300 dark:text-amber-300 dark:text-amber-300 border-amber-500/30/30 text-[10px] px-1.5 py-0">
                             Pendente
                           </Badge>
                         )}
                       </div>
                       {p.sku && <div className="text-xs text-muted-foreground">SKU: {p.sku}</div>}
                       {avisos.length > 0 && (
-                        <div className="text-xs text-amber-700 mt-0.5" title={avisos.join(" · ")}>
+                        <div className="text-xs text-amber-700 dark:text-amber-300 dark:text-amber-300 dark:text-amber-300 mt-0.5" title={avisos.join(" · ")}>
                           ⚠ {avisos[0]}{avisos.length > 1 ? ` (+${avisos.length - 1})` : ""}
                         </div>
                       )}
@@ -1310,7 +1310,7 @@ export function CatalogoModal({
                       )}
                     </TableCell>
                     <TableCell>
-                      <Badge variant="outline" className={p.ativo ? "bg-emerald-50 text-emerald-700 border-emerald-200" : "bg-zinc-100 text-zinc-500 border-zinc-200"}>
+                      <Badge variant="outline" className={p.ativo ? "bg-emerald-500/15/10 text-emerald-700 dark:text-emerald-300 dark:text-emerald-300 dark:text-emerald-300 border-emerald-500/30/30" : "bg-muted/40 text-muted-foreground border-border"}>
                         {p.ativo ? "Sim" : "Não"}
                       </Badge>
                     </TableCell>
@@ -1514,7 +1514,7 @@ export function CatalogoModal({
                 <FormItem>
                   <FormLabel>Preço final ao cliente (R$)</FormLabel>
                   <FormControl>
-                    <Input type="number" step="0.01" min="0" value={Number.isFinite(precoFinalCalculado) ? precoFinalCalculado.toFixed(2) : "0.00"} readOnly className="bg-emerald-50 font-semibold" />
+                    <Input type="number" step="0.01" min="0" value={Number.isFinite(precoFinalCalculado) ? precoFinalCalculado.toFixed(2) : "0.00"} readOnly className="bg-emerald-500/15/10 font-semibold" />
                   </FormControl>
                   <p className="text-xs text-muted-foreground">Calculado automaticamente pela composição de custo abaixo.</p>
                   <FormMessage />
@@ -1667,9 +1667,9 @@ export function CatalogoModal({
                   )} />
                 ))}
               </div>
-              <div className="rounded-md bg-emerald-50 border border-emerald-200 p-3 flex items-center justify-between gap-3">
-                <span className="text-sm text-emerald-800">Preço final ao cliente</span>
-                <strong className="text-lg text-emerald-900">{fmtCurrency(precoFinalCalculado)}</strong>
+              <div className="rounded-md bg-emerald-500/15/10 border border-emerald-500/30/30 p-3 flex items-center justify-between gap-3">
+                <span className="text-sm text-emerald-800 dark:text-emerald-300 dark:text-emerald-300 dark:text-emerald-300">Preço final ao cliente</span>
+                <strong className="text-lg text-emerald-900 dark:text-emerald-200 dark:text-emerald-200 dark:text-emerald-300">{fmtCurrency(precoFinalCalculado)}</strong>
               </div>
               <div className="grid grid-cols-2 gap-3">
                 <FormField control={form.control} name="rendimentoPorUnidade" render={({ field }) => (
@@ -2167,9 +2167,9 @@ export function CatalogoModal({
             </p>
             <div className="flex flex-wrap gap-2 text-xs">
               <Badge variant="outline">{pdfPreview?.products.length ?? 0} identificados</Badge>
-              <Badge variant="outline" className="border-emerald-200 bg-emerald-50 text-emerald-700">{pdfPreview?.importableCount ?? 0} prontos</Badge>
-              {(pdfPreview?.duplicateCount ?? 0) > 0 && <Badge variant="outline" className="border-amber-200 bg-amber-50 text-amber-700">{pdfPreview?.duplicateCount} já existentes</Badge>}
-              {(pdfPreview?.reviewCount ?? 0) > 0 && <Badge variant="outline" className="border-orange-200 bg-orange-50 text-orange-700">{pdfPreview?.reviewCount} pedem revisão</Badge>}
+              <Badge variant="outline" className="border-emerald-500/30/30 bg-emerald-500/15/10 text-emerald-700 dark:text-emerald-300 dark:text-emerald-300 dark:text-emerald-300">{pdfPreview?.importableCount ?? 0} prontos</Badge>
+              {(pdfPreview?.duplicateCount ?? 0) > 0 && <Badge variant="outline" className="border-amber-500/30/30 bg-amber-500/15/10 text-amber-700 dark:text-amber-300 dark:text-amber-300 dark:text-amber-300">{pdfPreview?.duplicateCount} já existentes</Badge>}
+              {(pdfPreview?.reviewCount ?? 0) > 0 && <Badge variant="outline" className="border-orange-500/30/30 bg-orange-500/15/10 text-orange-700 dark:text-orange-300 dark:text-orange-300 dark:text-orange-300">{pdfPreview?.reviewCount} pedem revisão</Badge>}
             </div>
             <p className="text-xs text-muted-foreground">
               O PDF foi convertido para o padrão oficial do Vendor.ai. Produtos já existentes e itens sem preço confiável ficam fora da importação automática para evitar duplicidade ou cadastro incorreto.
@@ -2189,22 +2189,22 @@ export function CatalogoModal({
               </TableHeader>
               <TableBody>
                 {(pdfPreview?.products ?? []).map((product, index) => (
-                  <TableRow key={`${product.sku || product.nome}-${index}`} className={product.duplicate || product.precoBase == null ? "bg-amber-50/40" : undefined}>
+                  <TableRow key={`${product.sku || product.nome}-${index}`} className={product.duplicate || product.precoBase == null ? "bg-amber-500/15/10/40" : undefined}>
                     <TableCell>
                       <div className="font-medium">{product.nome}</div>
                       {(product.marca || product.cor) && <div className="text-xs text-muted-foreground">{[product.marca, product.cor].filter(Boolean).join(" · ")}</div>}
                     </TableCell>
                     <TableCell className="text-xs text-muted-foreground">{product.sku || "—"}</TableCell>
                     <TableCell className="text-xs">{product.categoria}</TableCell>
-                    <TableCell className="font-mono text-xs">{product.precoBase == null ? <span className="text-amber-700">revisar</span> : fmtCurrency(String(product.precoBase))}</TableCell>
+                    <TableCell className="font-mono text-xs">{product.precoBase == null ? <span className="text-amber-700 dark:text-amber-300 dark:text-amber-300 dark:text-amber-300">revisar</span> : fmtCurrency(String(product.precoBase))}</TableCell>
                     <TableCell className="text-xs">{Math.round(product.confianca * 100)}%</TableCell>
                     <TableCell className="max-w-[340px] text-xs">
                       {product.duplicate ? (
-                        <span className="text-amber-700">Já existe: {product.duplicate.nome}</span>
+                        <span className="text-amber-700 dark:text-amber-300 dark:text-amber-300 dark:text-amber-300">Já existe: {product.duplicate.nome}</span>
                       ) : product.avisos.length > 0 ? (
-                        <span className="text-amber-700">{product.avisos.join(" · ")}</span>
+                        <span className="text-amber-700 dark:text-amber-300 dark:text-amber-300 dark:text-amber-300">{product.avisos.join(" · ")}</span>
                       ) : (
-                        <span className="text-emerald-700">Pronto para importar</span>
+                        <span className="text-emerald-700 dark:text-emerald-300 dark:text-emerald-300 dark:text-emerald-300">Pronto para importar</span>
                       )}
                     </TableCell>
                   </TableRow>
@@ -2284,15 +2284,15 @@ export function CatalogoModal({
             <DialogTitle>Resultado da importação</DialogTitle>
           </DialogHeader>
           <div className="space-y-3">
-            <div className="flex items-center gap-3 p-3 rounded-lg bg-emerald-50 border border-emerald-200">
-              <CheckCircle2 className="h-5 w-5 text-emerald-600 shrink-0" />
-              <span className="text-sm text-emerald-800 font-medium">
+            <div className="flex items-center gap-3 p-3 rounded-lg bg-emerald-500/15/10 border border-emerald-500/30/30">
+              <CheckCircle2 className="h-5 w-5 text-emerald-600 dark:text-emerald-300 dark:text-emerald-300 dark:text-emerald-300 shrink-0" />
+              <span className="text-sm text-emerald-800 dark:text-emerald-300 dark:text-emerald-300 dark:text-emerald-300 font-medium">
                 {importResult?.imported ?? 0} produto{(importResult?.imported ?? 0) !== 1 ? "s" : ""} importado{(importResult?.imported ?? 0) !== 1 ? "s" : ""} com sucesso
               </span>
             </div>
             {(importResult?.errors?.length ?? 0) > 0 && (
               <div className="space-y-1">
-                <div className="flex items-center gap-2 text-sm text-amber-700">
+                <div className="flex items-center gap-2 text-sm text-amber-700 dark:text-amber-300 dark:text-amber-300 dark:text-amber-300">
                   <AlertTriangle className="h-4 w-4" />
                   <span>{importResult!.errors.length} linha{importResult!.errors.length !== 1 ? "s" : ""} ignorada{importResult!.errors.length !== 1 ? "s" : ""}:</span>
                 </div>
@@ -6252,7 +6252,7 @@ function newFreeItem(): FreeItem {
                                       <TableCell className="text-right">{row.fisico.toFixed(2)}%</TableCell>
                                       <TableCell className="text-right">{row.fisicoAcumulado.toFixed(2)}%</TableCell>
                                       <TableCell className="text-right">{fmtCurrency(row.bruto)}</TableCell>
-                                      <TableCell className="text-right text-amber-700">-{fmtCurrency(row.amortizacao)}</TableCell>
+                                      <TableCell className="text-right text-amber-700 dark:text-amber-300 dark:text-amber-300 dark:text-amber-300">-{fmtCurrency(row.amortizacao)}</TableCell>
                                       <TableCell className="text-right font-semibold">{fmtCurrency(row.liquido)}</TableCell>
                                       <TableCell className="text-right">{fmtCurrency(row.saldoEntrada)}</TableCell>
                                     </TableRow>
@@ -6297,7 +6297,7 @@ function newFreeItem(): FreeItem {
                     <div className="space-y-2 pt-1">
                       <Textarea
                         placeholder="Descreva o que o cliente precisa (opcional)…  Ex: instalação de câmeras de segurança para escritório de 200m²"
-                        className="resize-none text-sm h-20 bg-white"
+                        className="resize-none text-sm h-20 bg-card"
                         value={contextoIA}
                         onChange={(e) => setContextoIA(e.target.value)}
                       />
@@ -6725,7 +6725,7 @@ function newFreeItem(): FreeItem {
                       const arr = form.getValues("paymentCompositions") || [];
                       form.setValue("paymentCompositions", arr.filter((_, i) => i !== idx));
                     }}>
-                    <Trash2 className="h-4 w-4 text-red-500" />
+                    <Trash2 className="h-4 w-4 text-red-500 dark:text-red-300 dark:text-red-300 dark:text-red-300" />
                   </Button>
                 </div>
               ))}
@@ -6757,7 +6757,7 @@ function newFreeItem(): FreeItem {
                   <div className="flex items-center gap-2">
                     {integrityReport?.blockers
                       ? <AlertTriangle className="h-4 w-4 text-destructive" />
-                      : <CheckCircle2 className="h-4 w-4 text-emerald-600" />}
+                      : <CheckCircle2 className="h-4 w-4 text-emerald-600 dark:text-emerald-300 dark:text-emerald-300 dark:text-emerald-300" />}
                     <div>
                       <p className="text-sm font-semibold">
                         {integrityReport?.validatorLabel
@@ -6790,7 +6790,7 @@ function newFreeItem(): FreeItem {
                         className="flex w-full items-start gap-2 rounded-md border px-2.5 py-2 text-left text-xs transition-colors hover:bg-muted/60"
                         title="Ir para o campo que precisa ser corrigido"
                       >
-                        <span className={issue.severity === "blocker" ? "font-semibold text-destructive" : "font-semibold text-amber-700"}>
+                        <span className={issue.severity === "blocker" ? "font-semibold text-destructive" : "font-semibold text-amber-700 dark:text-amber-300 dark:text-amber-300 dark:text-amber-300"}>
                           {issue.severity === "blocker" ? "Erro" : "Alerta"}
                         </span>
                         <span className="min-w-0 flex-1 text-foreground">{issue.message}</span>
@@ -6801,7 +6801,7 @@ function newFreeItem(): FreeItem {
                 )}
 
                 {integrityReport && integrityReport.blockers === 0 && integrityReport.warnings === 0 && (
-                  <p className="text-xs text-emerald-700">Orçamento consistente e pronto para concluir.</p>
+                  <p className="text-xs text-emerald-700 dark:text-emerald-300 dark:text-emerald-300 dark:text-emerald-300">Orçamento consistente e pronto para concluir.</p>
                 )}
               </div>
             )}
@@ -7188,7 +7188,7 @@ function PropostaViewer({
             <Badge variant="outline" className={`text-xs ${statusCfg.className}`}>{statusCfg.label}</Badge>
           </div>
           <div className="flex items-center gap-1.5">
-            <Button variant="outline" size="sm" onClick={handleWhatsApp} className="text-emerald-700 border-emerald-300 hover:bg-emerald-50 hidden sm:inline-flex">
+            <Button variant="outline" size="sm" onClick={handleWhatsApp} className="text-emerald-700 dark:text-emerald-300 dark:text-emerald-300 dark:text-emerald-300 border-emerald-500/30/30 hover:bg-emerald-500/15/10 hidden sm:inline-flex">
               <MessageCircle className="h-4 w-4 mr-1.5" /> WhatsApp
             </Button>
             <Button variant="outline" size="sm" onClick={handleEmail} className="hidden sm:inline-flex">
@@ -7205,7 +7205,7 @@ function PropostaViewer({
                 </Button>
               </DropdownMenuTrigger>
               <DropdownMenuContent align="end">
-                <DropdownMenuItem onClick={handleWhatsApp}><MessageCircle className="h-4 w-4 mr-2 text-emerald-600" />Enviar WhatsApp</DropdownMenuItem>
+                <DropdownMenuItem onClick={handleWhatsApp}><MessageCircle className="h-4 w-4 mr-2 text-emerald-600 dark:text-emerald-300 dark:text-emerald-300 dark:text-emerald-300" />Enviar WhatsApp</DropdownMenuItem>
                 <DropdownMenuItem onClick={handleEmail}><Mail className="h-4 w-4 mr-2" />Enviar E-mail</DropdownMenuItem>
                 <DropdownMenuSeparator />
                 <DropdownMenuItem onClick={handleDownloadPdf}><Download className="h-4 w-4 mr-2" />Baixar PDF</DropdownMenuItem>
@@ -7219,16 +7219,16 @@ function PropostaViewer({
         </div>
 
         {/* Document */}
-        <div id="proposta-print" className="bg-white text-gray-900 p-8 md:p-12 space-y-8 min-h-[800px]">
+        <div id="proposta-print" className="bg-card text-foreground p-8 md:p-12 space-y-8 min-h-[800px]">
 
           {/* Header: logo + company */}
-          <div className="flex items-start justify-between gap-6 pb-6 border-b-2 border-gray-900">
+          <div className="flex items-start justify-between gap-6 pb-6 border-b-2 border-border">
             <div className="flex items-center gap-4">
               {biz?.logoUrl ? (
                 <img src={biz.logoUrl} alt="Logo" className="h-14 w-auto object-contain max-w-[120px]" />
               ) : (
-                <div className="h-14 w-14 rounded-lg bg-gray-100 flex items-center justify-center">
-                  <Building2 className="h-7 w-7 text-gray-400" />
+                <div className="h-14 w-14 rounded-lg bg-muted/40 flex items-center justify-center">
+                  <Building2 className="h-7 w-7 text-muted-foreground" />
                 </div>
               )}
               <div>
@@ -7236,12 +7236,12 @@ function PropostaViewer({
                   {biz?.nomeFantasia || biz?.razaoSocial || "Empresa"}
                 </h2>
                 {biz?.razaoSocial && biz.nomeFantasia && biz.razaoSocial !== biz.nomeFantasia && (
-                  <p className="text-xs text-gray-500">{biz.razaoSocial}</p>
+                  <p className="text-xs text-muted-foreground">{biz.razaoSocial}</p>
                 )}
-                {biz?.cnpj && <p className="text-xs text-gray-500">CNPJ: {biz.cnpj}</p>}
+                {biz?.cnpj && <p className="text-xs text-muted-foreground">CNPJ: {biz.cnpj}</p>}
               </div>
             </div>
-            <div className="text-right text-xs text-gray-500 space-y-0.5">
+            <div className="text-right text-xs text-muted-foreground space-y-0.5">
               {biz?.endereco && <p className="flex items-center gap-1 justify-end"><MapPin className="h-3 w-3" />{biz.endereco}</p>}
               {biz?.telefone && <p className="flex items-center gap-1 justify-end"><Phone className="h-3 w-3" />{biz.telefone}</p>}
               {biz?.email && <p className="flex items-center gap-1 justify-end"><Mail className="h-3 w-3" />{biz.email}</p>}
@@ -7252,40 +7252,40 @@ function PropostaViewer({
           <div className="space-y-1">
             <div className="flex items-baseline justify-between gap-4">
               <h1 className="text-2xl font-bold tracking-tight">{proposta.titulo}</h1>
-              <span className="text-sm text-gray-500 whitespace-nowrap">Nº {propNum}</span>
+              <span className="text-sm text-muted-foreground whitespace-nowrap">Nº {propNum}</span>
             </div>
-            <div className="flex flex-wrap gap-4 text-sm text-gray-500">
-              <span>Data: <strong className="text-gray-700">{fmtDate(proposta.createdAt)}</strong></span>
+            <div className="flex flex-wrap gap-4 text-sm text-muted-foreground">
+              <span>Data: <strong className="text-foreground">{fmtDate(proposta.createdAt)}</strong></span>
               {proposta.validadeAte && (
-                <span>Válida até: <strong className="text-gray-700">{fmtDate(proposta.validadeAte)}</strong></span>
+                <span>Válida até: <strong className="text-foreground">{fmtDate(proposta.validadeAte)}</strong></span>
               )}
             </div>
           </div>
 
           {/* Para / Vendedor */}
-          <div className="grid grid-cols-2 gap-6 bg-gray-50 rounded-lg p-5 border border-gray-200">
+          <div className="grid grid-cols-2 gap-6 bg-muted/40 rounded-lg p-5 border border-border">
             <div>
-              <p className="text-xs font-semibold uppercase tracking-widest text-gray-400 mb-2">Cliente</p>
+              <p className="text-xs font-semibold uppercase tracking-widest text-muted-foreground mb-2">Cliente</p>
               <p className="font-semibold text-base">{lead?.nome ?? "—"}</p>
-              {lead?.empresa && <p className="text-sm text-gray-600">{lead.empresa}</p>}
+              {lead?.empresa && <p className="text-sm text-muted-foreground">{lead.empresa}</p>}
               {lead?.telefone && (
-                <p className="text-sm text-gray-500 flex items-center gap-1 mt-0.5">
+                <p className="text-sm text-muted-foreground flex items-center gap-1 mt-0.5">
                   <Phone className="h-3 w-3" /> {lead.telefone}
                 </p>
               )}
               {lead?.email && (
-                <p className="text-sm text-gray-500 flex items-center gap-1">
+                <p className="text-sm text-muted-foreground flex items-center gap-1">
                   <Mail className="h-3 w-3" /> {lead.email}
                 </p>
               )}
             </div>
             <div>
-              <p className="text-xs font-semibold uppercase tracking-widest text-gray-400 mb-2">Vendedor</p>
+              <p className="text-xs font-semibold uppercase tracking-widest text-muted-foreground mb-2">Vendedor</p>
               <p className="font-semibold text-base flex items-center gap-1.5">
-                <User className="h-4 w-4 text-gray-400" /> {sellerName || "—"}
+                <User className="h-4 w-4 text-muted-foreground" /> {sellerName || "—"}
               </p>
               {sellerEmail && (
-                <p className="text-sm text-gray-500 flex items-center gap-1 mt-0.5">
+                <p className="text-sm text-muted-foreground flex items-center gap-1 mt-0.5">
                   <Mail className="h-3 w-3" /> {sellerEmail}
                 </p>
               )}
@@ -7294,51 +7294,51 @@ function PropostaViewer({
 
           {/* Items table */}
           <div>
-            <p className="text-xs font-semibold uppercase tracking-widest text-gray-400 mb-3">Itens</p>
+            <p className="text-xs font-semibold uppercase tracking-widest text-muted-foreground mb-3">Itens</p>
             {/* Mobile cards */}
             <div className="md:hidden space-y-2">
               {proposta.itens.map((item, i) => (
-                <div key={i} className="rounded border border-gray-200 p-3 text-sm">
-                  <p className="font-medium text-gray-800">{item.nome}</p>
-                  <div className="flex items-center justify-between mt-1.5 text-xs text-gray-500">
+                <div key={i} className="rounded border border-border p-3 text-sm">
+                  <p className="font-medium text-foreground">{item.nome}</p>
+                  <div className="flex items-center justify-between mt-1.5 text-xs text-muted-foreground">
                     <span>{item.quantidade}× {fmtCurrency(item.valorUnitario)}</span>
-                    <span className="font-mono font-semibold text-gray-800">{fmtCurrency(item.quantidade * item.valorUnitario)}</span>
+                    <span className="font-mono font-semibold text-foreground">{fmtCurrency(item.quantidade * item.valorUnitario)}</span>
                   </div>
                 </div>
               ))}
-              <div className="flex justify-end pt-2 border-t-2 border-gray-900">
+              <div className="flex justify-end pt-2 border-t-2 border-border">
                 <div className="text-right">
-                  <span className="text-xs font-semibold uppercase tracking-wide text-gray-500 mr-3">Total</span>
-                  <span className="font-mono text-lg font-bold text-gray-900">{fmtCurrency(total)}</span>
+                  <span className="text-xs font-semibold uppercase tracking-wide text-muted-foreground mr-3">Total</span>
+                  <span className="font-mono text-lg font-bold text-foreground">{fmtCurrency(total)}</span>
                 </div>
               </div>
             </div>
             {/* Desktop table */}
             <table className="hidden md:table w-full border-collapse text-sm">
               <thead>
-                <tr className="border-b-2 border-gray-900">
-                  <th className="text-left py-2 font-semibold text-gray-700">Descrição</th>
-                  <th className="text-center py-2 font-semibold text-gray-700 w-20">Qtd</th>
-                  <th className="text-right py-2 font-semibold text-gray-700 w-28">Valor Unit.</th>
-                  <th className="text-right py-2 font-semibold text-gray-700 w-28">Subtotal</th>
+                <tr className="border-b-2 border-border">
+                  <th className="text-left py-2 font-semibold text-foreground">Descrição</th>
+                  <th className="text-center py-2 font-semibold text-foreground w-20">Qtd</th>
+                  <th className="text-right py-2 font-semibold text-foreground w-28">Valor Unit.</th>
+                  <th className="text-right py-2 font-semibold text-foreground w-28">Subtotal</th>
                 </tr>
               </thead>
               <tbody>
                 {proposta.itens.map((item, i) => (
-                  <tr key={i} className={i % 2 === 0 ? "bg-white" : "bg-gray-50/60"}>
-                    <td className="py-2.5 pr-4 text-gray-800">{item.nome}</td>
-                    <td className="py-2.5 text-center text-gray-600">{item.quantidade}</td>
-                    <td className="py-2.5 text-right font-mono text-gray-600">{fmtCurrency(item.valorUnitario)}</td>
+                  <tr key={i} className={i % 2 === 0 ? "bg-card" : "bg-muted/40/60"}>
+                    <td className="py-2.5 pr-4 text-foreground">{item.nome}</td>
+                    <td className="py-2.5 text-center text-muted-foreground">{item.quantidade}</td>
+                    <td className="py-2.5 text-right font-mono text-muted-foreground">{fmtCurrency(item.valorUnitario)}</td>
                     <td className="py-2.5 text-right font-mono font-medium">{fmtCurrency(item.quantidade * item.valorUnitario)}</td>
                   </tr>
                 ))}
               </tbody>
               <tfoot>
-                <tr className="border-t-2 border-gray-900">
-                  <td colSpan={3} className="pt-3 pr-4 text-right text-sm font-semibold text-gray-700 uppercase tracking-wide">
+                <tr className="border-t-2 border-border">
+                  <td colSpan={3} className="pt-3 pr-4 text-right text-sm font-semibold text-foreground uppercase tracking-wide">
                     Total
                   </td>
-                  <td className="pt-3 text-right font-mono text-lg font-bold text-gray-900">
+                  <td className="pt-3 text-right font-mono text-lg font-bold text-foreground">
                     {fmtCurrency(total)}
                   </td>
                 </tr>
@@ -7393,27 +7393,27 @@ function PropostaViewer({
 
           {/* Condições comerciais */}
           {(proposta.formaPagamento || proposta.condPagamento || proposta.prazoEntrega) && (
-            <div className="border border-gray-200 rounded-lg p-5">
-              <p className="text-xs font-semibold uppercase tracking-widest text-gray-400 mb-3">
+            <div className="border border-border rounded-lg p-5">
+              <p className="text-xs font-semibold uppercase tracking-widest text-muted-foreground mb-3">
                 {proposta.recorrente ? "Condições — Licença / Implantação" : "Condições Comerciais"}
               </p>
               <div className="grid grid-cols-3 gap-6 text-sm">
                 {proposta.formaPagamento && (
                   <div>
-                    <p className="text-xs text-gray-500 mb-0.5">Forma de Pagamento</p>
-                    <p className="font-medium text-gray-800">{getPaymentLabel(proposta.formaPagamento)}</p>
+                    <p className="text-xs text-muted-foreground mb-0.5">Forma de Pagamento</p>
+                    <p className="font-medium text-foreground">{getPaymentLabel(proposta.formaPagamento)}</p>
                   </div>
                 )}
                 {proposta.condPagamento && (
                   <div>
-                    <p className="text-xs text-gray-500 mb-0.5">Condição de Pagamento</p>
-                    <p className="font-medium text-gray-800">{proposta.condPagamento}</p>
+                    <p className="text-xs text-muted-foreground mb-0.5">Condição de Pagamento</p>
+                    <p className="font-medium text-foreground">{proposta.condPagamento}</p>
                   </div>
                 )}
                 {proposta.prazoEntrega && (
                   <div>
-                    <p className="text-xs text-gray-500 mb-0.5">Prazo de Entrega</p>
-                    <p className="font-medium text-gray-800">{proposta.prazoEntrega}</p>
+                    <p className="text-xs text-muted-foreground mb-0.5">Prazo de Entrega</p>
+                    <p className="font-medium text-foreground">{proposta.prazoEntrega}</p>
                   </div>
                 )}
               </div>
@@ -7423,13 +7423,13 @@ function PropostaViewer({
           {/* Observações */}
           {proposta.observacoes && (
             <div>
-              <p className="text-xs font-semibold uppercase tracking-widest text-gray-400 mb-2">Observações</p>
-              <p className="text-sm text-gray-700 leading-relaxed whitespace-pre-line">{proposta.observacoes}</p>
+              <p className="text-xs font-semibold uppercase tracking-widest text-muted-foreground mb-2">Observações</p>
+              <p className="text-sm text-foreground leading-relaxed whitespace-pre-line">{proposta.observacoes}</p>
             </div>
           )}
 
           {/* Footer */}
-          <div className="pt-6 border-t border-gray-200 flex items-center justify-between text-xs text-gray-400">
+          <div className="pt-6 border-t border-border flex items-center justify-between text-xs text-muted-foreground">
             <span>{biz?.nomeFantasia || biz?.razaoSocial || ""}</span>
             <span>Orçamento #{propNum}</span>
           </div>
@@ -7726,8 +7726,8 @@ export default function Propostas() {
                             <DropdownMenuItem onClick={(e) => { e.stopPropagation(); setViewProposta(p); }}><Printer className="h-4 w-4 mr-2" />Visualizar modelo</DropdownMenuItem>
                             {canSend && <DropdownMenuItem onClick={() => changeStatus(p, "enviada")} disabled={statusUpdatingPropostaId !== null}>{statusUpdatingPropostaId === p.id ? <Loader2 className="h-4 w-4 mr-2 animate-spin" /> : <Send className="h-4 w-4 mr-2" />}{statusUpdatingPropostaId === p.id ? "Atualizando..." : "Enviar proposta"}</DropdownMenuItem>}
                             {canPendente && <DropdownMenuItem onClick={() => changeStatus(p, "pendente")} disabled={statusUpdatingPropostaId !== null}>{statusUpdatingPropostaId === p.id ? <Loader2 className="h-4 w-4 mr-2 animate-spin" /> : <Clock className="h-4 w-4 mr-2 text-violet-600" />}{statusUpdatingPropostaId === p.id ? "Atualizando..." : "Marcar pendente"}</DropdownMenuItem>}
-                            {canAccept && <DropdownMenuItem onClick={() => changeStatus(p, "aceita")} disabled={statusUpdatingPropostaId !== null}>{statusUpdatingPropostaId === p.id ? <Loader2 className="h-4 w-4 mr-2 animate-spin" /> : <CheckCircle2 className="h-4 w-4 mr-2 text-emerald-600" />}{statusUpdatingPropostaId === p.id ? "Atualizando..." : "Marcar aceita"}</DropdownMenuItem>}
-                            {canReject && <DropdownMenuItem onClick={() => changeStatus(p, "rejeitada")} disabled={statusUpdatingPropostaId !== null}>{statusUpdatingPropostaId === p.id ? <Loader2 className="h-4 w-4 mr-2 animate-spin" /> : <XCircle className="h-4 w-4 mr-2 text-red-500" />}{statusUpdatingPropostaId === p.id ? "Atualizando..." : "Marcar rejeitada"}</DropdownMenuItem>}
+                            {canAccept && <DropdownMenuItem onClick={() => changeStatus(p, "aceita")} disabled={statusUpdatingPropostaId !== null}>{statusUpdatingPropostaId === p.id ? <Loader2 className="h-4 w-4 mr-2 animate-spin" /> : <CheckCircle2 className="h-4 w-4 mr-2 text-emerald-600 dark:text-emerald-300 dark:text-emerald-300 dark:text-emerald-300" />}{statusUpdatingPropostaId === p.id ? "Atualizando..." : "Marcar aceita"}</DropdownMenuItem>}
+                            {canReject && <DropdownMenuItem onClick={() => changeStatus(p, "rejeitada")} disabled={statusUpdatingPropostaId !== null}>{statusUpdatingPropostaId === p.id ? <Loader2 className="h-4 w-4 mr-2 animate-spin" /> : <XCircle className="h-4 w-4 mr-2 text-red-500 dark:text-red-300 dark:text-red-300 dark:text-red-300" />}{statusUpdatingPropostaId === p.id ? "Atualizando..." : "Marcar rejeitada"}</DropdownMenuItem>}
                             {canDelete && (<><DropdownMenuSeparator /><DropdownMenuItem className="text-destructive focus:text-destructive" onClick={() => setDeleteTarget(p)}><Trash2 className="h-4 w-4 mr-2" />Excluir</DropdownMenuItem></>)}
                           </DropdownMenuContent>
                         </DropdownMenu>
@@ -7818,13 +7818,13 @@ export default function Propostas() {
                             )}
                             {canAccept && (
                               <DropdownMenuItem onClick={() => changeStatus(p, "aceita")} disabled={statusUpdatingPropostaId !== null}>
-                                {statusUpdatingPropostaId === p.id ? <Loader2 className="h-4 w-4 mr-2 animate-spin" /> : <CheckCircle2 className="h-4 w-4 mr-2 text-emerald-600" />}
+                                {statusUpdatingPropostaId === p.id ? <Loader2 className="h-4 w-4 mr-2 animate-spin" /> : <CheckCircle2 className="h-4 w-4 mr-2 text-emerald-600 dark:text-emerald-300 dark:text-emerald-300 dark:text-emerald-300" />}
                                 {statusUpdatingPropostaId === p.id ? "Atualizando..." : "Marcar aceita"}
                               </DropdownMenuItem>
                             )}
                             {canReject && (
                               <DropdownMenuItem onClick={() => changeStatus(p, "rejeitada")} disabled={statusUpdatingPropostaId !== null}>
-                                {statusUpdatingPropostaId === p.id ? <Loader2 className="h-4 w-4 mr-2 animate-spin" /> : <XCircle className="h-4 w-4 mr-2 text-red-500" />}
+                                {statusUpdatingPropostaId === p.id ? <Loader2 className="h-4 w-4 mr-2 animate-spin" /> : <XCircle className="h-4 w-4 mr-2 text-red-500 dark:text-red-300 dark:text-red-300 dark:text-red-300" />}
                                 {statusUpdatingPropostaId === p.id ? "Atualizando..." : "Marcar rejeitada"}
                               </DropdownMenuItem>
                             )}

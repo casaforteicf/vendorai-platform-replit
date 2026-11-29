@@ -129,7 +129,7 @@ export default function RealSpecificationCatalogStudio({ arqState, onNavigate }:
                   setSelectedObject(null);
                   setPanel("details");
                 }}
-                className="rounded-xl bg-slate-950 px-4 py-2 text-sm font-semibold text-white hover:bg-slate-800"
+                className="rounded-xl bg-muted px-4 py-2 text-sm font-semibold text-white hover:bg-muted"
               >
                 + Novo item
               </button>
@@ -192,7 +192,7 @@ export default function RealSpecificationCatalogStudio({ arqState, onNavigate }:
         ) : null}
 
         {lastSync && (Number(lastSync["created"] || 0) > 0 || Number(lastSync["updated"] || 0) > 0 || Number(lastSync["removed"] || 0) > 0) ? (
-          <div className="rounded-2xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900">
+          <div className="rounded-2xl border border-amber-500/30 bg-amber-500/10 px-4 py-3 text-sm text-amber-900 dark:text-amber-200">
             Projeto sincronizado: {Number(lastSync["created"] || 0)} novo(s), {Number(lastSync["updated"] || 0)} alterado(s) e {Number(lastSync["removed"] || 0)} removido(s). Revise os itens afetados antes de atualizar orçamento ou cotação.
           </div>
         ) : null}
@@ -258,7 +258,7 @@ export default function RealSpecificationCatalogStudio({ arqState, onNavigate }:
         </section>
 
         {panel ? (
-          <div className="fixed inset-0 z-50 flex justify-end bg-slate-950/30 backdrop-blur-[1px]" role="dialog" aria-modal="true">
+          <div className="fixed inset-0 z-50 flex justify-end bg-muted/30 backdrop-blur-[1px]" role="dialog" aria-modal="true">
             <button type="button" aria-label="Fechar painel" className="min-w-0 flex-1" onClick={() => setPanel(null)} />
             <aside className="h-full w-full max-w-3xl overflow-y-auto border-l border-[var(--arq-border)] bg-[var(--arq-background)] shadow-2xl">
               <div className="sticky top-0 z-10 flex items-center justify-between border-b border-[var(--arq-border)] bg-[var(--arq-background)]/95 px-5 py-4 backdrop-blur">
@@ -331,7 +331,7 @@ export default function RealSpecificationCatalogStudio({ arqState, onNavigate }:
                         });
                         onNavigate?.("real-budget");
                       }}
-                      className="w-full rounded-2xl bg-slate-950 px-4 py-3 text-sm font-semibold text-white hover:bg-slate-800"
+                      className="w-full rounded-2xl bg-muted px-4 py-3 text-sm font-semibold text-white hover:bg-muted"
                     >
                       Abrir orçamento sincronizado
                     </button>
@@ -355,7 +355,7 @@ export default function RealSpecificationCatalogStudio({ arqState, onNavigate }:
               type="button"
               disabled={!renderId || extracting}
               onClick={() => void extractFromRender()}
-              className="rounded-xl bg-slate-950 px-4 py-2.5 text-sm font-semibold text-white disabled:opacity-50"
+              className="rounded-xl bg-muted px-4 py-2.5 text-sm font-semibold text-white disabled:opacity-50"
             >
               {extracting ? "Analisando..." : "Extrair"}
             </button>

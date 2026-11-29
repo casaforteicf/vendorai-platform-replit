@@ -48,7 +48,7 @@ export function MaterialChangePanel({
       <button
         type="button"
         onClick={addChange}
-        className="mt-4 rounded-2xl bg-slate-950 px-4 py-2 text-sm font-semibold text-white hover:bg-slate-800"
+        className="mt-4 rounded-2xl bg-muted px-4 py-2 text-sm font-semibold text-white hover:bg-muted"
       >
         Adicionar alteração
       </button>

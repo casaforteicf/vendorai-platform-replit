@@ -100,13 +100,13 @@ export function AdsMediaPlanContextBanner({ pathname }: { pathname: string }) {
           <div className="flex items-start justify-between gap-3 flex-wrap">
             <div>
               <div className="flex items-center gap-2 flex-wrap">
-                <Badge className={approved ? "bg-emerald-600" : ""}>{approved ? "Plano aprovado" : "Plano em revisão"}</Badge>
+                <Badge className={approved ? "bg-emerald-500/15" : ""}>{approved ? "Plano aprovado" : "Plano em revisão"}</Badge>
                 <Badge variant="outline" className="gap-1"><Sparkles className="h-3 w-3" />Origem: Plano de Mídia</Badge>
               </div>
               <p className="mt-2 font-semibold">{campaign?.nome || briefing?.campaignName || plan?.conteudo?.nomeCampanha || "Campanha de mídia paga"}</p>
               <p className="mt-1 text-sm text-muted-foreground">{campaign?.objetivo || briefing?.marketingContext?.campaignGoal || "Direção estratégica preservada do planejamento aprovado."}</p>
             </div>
-            <div className="flex items-center gap-1.5 text-xs text-emerald-700 dark:text-emerald-300">
+            <div className="flex items-center gap-1.5 text-xs text-emerald-700 dark:text-emerald-300 dark:text-emerald-300 dark:text-emerald-300">
               <ShieldCheck className="h-4 w-4" />
               Orçamento protegido por teto rígido
             </div>

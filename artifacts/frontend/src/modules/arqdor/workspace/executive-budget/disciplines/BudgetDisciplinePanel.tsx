@@ -8,7 +8,7 @@ export function BudgetDisciplinePanel() {
 
   return (
     <div className="grid gap-5 xl:grid-cols-[280px_1fr]">
-      <aside className="rounded-[28px] border border-slate-100 bg-white p-4 shadow-sm">
+      <aside className="rounded-[28px] border border-border bg-card p-4 shadow-sm">
         <p className="mb-3 text-xs font-medium uppercase tracking-wide text-violet-600">Disciplinas</p>
         <div className="space-y-1">
           {disciplineBudgets.map((item) => (
@@ -18,7 +18,7 @@ export function BudgetDisciplinePanel() {
               onClick={() => setActiveId(item.id)}
               className={[
                 "w-full rounded-2xl px-3 py-3 text-left text-sm font-semibold transition",
-                activeId === item.id ? "bg-slate-950 text-white" : "text-slate-600 hover:bg-violet-50 hover:text-violet-700",
+                activeId === item.id ? "bg-muted text-white" : "text-muted-foreground hover:bg-violet-50 hover:text-violet-700",
               ].join(" ")}
             >
               {item.label}

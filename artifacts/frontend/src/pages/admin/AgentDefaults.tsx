@@ -235,7 +235,7 @@ export default function AgentDefaults() {
                     <TableCell>
                       <Badge
                         variant={agent.ativo ? "default" : "secondary"}
-                        className={agent.ativo ? "bg-emerald-100 text-emerald-700 border-emerald-200" : ""}
+                        className={agent.ativo ? "bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 border-emerald-500/30" : ""}
                       >
                         {agent.ativo ? "Ativo" : "Inativo"}
                       </Badge>

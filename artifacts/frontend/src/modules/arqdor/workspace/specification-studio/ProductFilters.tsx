@@ -17,7 +17,7 @@ export function ProductFilters({ category, setCategory }: ProductFiltersProps) {
           onClick={() => setCategory(item.id)}
           className={[
             "rounded-2xl px-4 py-2 text-sm font-semibold transition",
-            category === item.id ? "bg-slate-950 text-white" : "bg-slate-50 text-slate-600 hover:bg-violet-50 hover:text-violet-700",
+            category === item.id ? "bg-muted text-white" : "bg-muted/40 text-muted-foreground hover:bg-violet-50 hover:text-violet-700",
           ].join(" ")}
         >
           {item.label}

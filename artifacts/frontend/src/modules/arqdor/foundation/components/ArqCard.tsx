@@ -8,7 +8,7 @@ export function ArqCard({
   return (
     <div
       {...props}
-      className={["rounded-[28px] border border-slate-100 bg-white shadow-sm", className].join(" ")}
+      className={["rounded-[28px] border border-border bg-card shadow-sm", className].join(" ")}
     >
       {children}
     </div>

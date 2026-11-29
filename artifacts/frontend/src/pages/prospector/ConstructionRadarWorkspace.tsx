@@ -151,14 +151,14 @@ function privateScore(result: ProspectorSearchResult) {
 }
 
 function scoreClass(score: number) {
-  if (score >= 80) return "border-emerald-200 bg-emerald-50 text-emerald-700";
-  if (score >= 65) return "border-amber-200 bg-amber-50 text-amber-800";
+  if (score >= 80) return "border-emerald-500/30 bg-emerald-500/10 text-emerald-700 dark:text-emerald-300";
+  if (score >= 65) return "border-amber-500/30 bg-amber-500/10 text-amber-800 dark:text-amber-300";
   return "border-border bg-muted text-muted-foreground";
 }
 
 function workPriorityClass(priority: ConstructionWorkSignal["priority"]) {
-  if (priority === "alta") return "border-emerald-200 bg-emerald-50 text-emerald-700";
-  if (priority === "media") return "border-amber-200 bg-amber-50 text-amber-800";
+  if (priority === "alta") return "border-emerald-500/30 bg-emerald-500/10 text-emerald-700 dark:text-emerald-300";
+  if (priority === "media") return "border-amber-500/30 bg-amber-500/10 text-amber-800 dark:text-amber-300";
   return "border-border bg-muted text-muted-foreground";
 }
 
@@ -524,9 +524,9 @@ export default function ConstructionRadarWorkspace() {
 
       {category === "publica" ? (
         <div className="space-y-3">
-          <Card className="border-blue-200 bg-blue-50/40">
+          <Card className="border-blue-500/30 bg-blue-500/10/40">
             <CardContent className="flex items-start gap-3 p-4 text-sm">
-              <HardHat className="mt-0.5 h-4 w-4 shrink-0 text-blue-700" />
+              <HardHat className="mt-0.5 h-4 w-4 shrink-0 text-blue-700 dark:text-blue-300" />
               <div>
                 <p className="font-semibold">Obras públicas confirmadas</p>
                 <p className="mt-0.5 text-xs text-muted-foreground">
@@ -764,7 +764,7 @@ export default function ConstructionRadarWorkspace() {
               </Card>
 
               {sourceWarnings.length > 0 && (
-                <Card className="border-amber-200 bg-amber-50/40"><CardContent className="p-3 text-xs text-amber-900">{sourceWarnings.join(" ")}</CardContent></Card>
+                <Card className="border-amber-500/30 bg-amber-500/10/40"><CardContent className="p-3 text-xs text-amber-900 dark:text-amber-200">{sourceWarnings.join(" ")}</CardContent></Card>
               )}
 
               <div className="grid gap-4 lg:grid-cols-2">

@@ -19,7 +19,7 @@ export function ContinueProjectCard({
   onCreate?: () => void;
 }) {
   return (
-    <section className="overflow-hidden rounded-[32px] bg-slate-950 shadow-sm">
+    <section className="overflow-hidden rounded-[32px] bg-muted shadow-sm">
       <div className="grid min-h-[320px] lg:grid-cols-[1fr_0.85fr]">
         <div className="flex flex-col justify-between p-8 text-white">
           <div>
@@ -27,14 +27,14 @@ export function ContinueProjectCard({
             <h2 className="mt-4 text-3xl font-semibold tracking-tight">
               {project ? getProjectTitle(project) : "Comece seu primeiro projeto"}
             </h2>
-            <p className="mt-2 text-slate-300">
+            <p className="mt-2 text-muted-foreground">
               {project ? getClientName(project) : "Crie um projeto para iniciar o ARQDOR Studio."}
             </p>
 
             {project ? (
               <div className="mt-5 flex flex-wrap gap-2">
                 <StatusBadge project={project} />
-                <span className="rounded-full bg-white/10 px-3 py-1 text-xs font-medium text-white">
+                <span className="rounded-full bg-card/10 px-3 py-1 text-xs font-medium text-white">
                   {formatProjectDate(project.updatedAt || project.updated_at)}
                 </span>
               </div>
@@ -42,7 +42,7 @@ export function ContinueProjectCard({
           </div>
 
           <div className="mt-8">
-            <p className="mb-3 text-sm text-slate-300">
+            <p className="mb-3 text-sm text-muted-foreground">
               Próxima etapa: <span className="font-semibold text-white">{getNextStep(project)}</span>
             </p>
 
@@ -52,7 +52,7 @@ export function ContinueProjectCard({
           </div>
         </div>
 
-        <div className="hidden bg-slate-900 lg:block">
+        <div className="hidden bg-muted lg:block">
           {getProjectCover(project) ? (
             <img src={getProjectCover(project)} alt={getProjectTitle(project)} className="h-full w-full object-cover opacity-90" />
           ) : (

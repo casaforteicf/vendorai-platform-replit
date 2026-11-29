@@ -45,12 +45,12 @@ export function ProjectCommercialFlowBar({
               className={[
                 "flex items-center justify-between rounded-xl px-4 py-3 text-left transition",
                 active
-                  ? "bg-slate-950 text-white"
+                  ? "bg-muted text-white"
                   : "bg-[var(--arq-card-soft)] text-[var(--arq-foreground)] hover:ring-1 hover:ring-violet-200",
               ].join(" ")}
             >
               <span className="text-sm font-semibold">{step.label}</span>
-              <span className={active ? "text-xs text-white/70" : ready ? "text-xs text-emerald-600" : "text-xs text-amber-600"}>
+              <span className={active ? "text-xs text-white/70" : ready ? "text-xs text-emerald-600 dark:text-emerald-300" : "text-xs text-amber-600 dark:text-amber-300"}>
                 {active ? "Agora" : ready ? "Pronto" : "Pendente"}
               </span>
             </button>

@@ -256,43 +256,43 @@ export default function MultilingualVoicePanel({ tenantId, identityId, identityN
       <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
         <div>
           <div className="flex items-center gap-2"><Globe2 className="h-4 w-4 text-cyan-300" /><p className="text-sm font-semibold">Vozes por idioma · Mercosul</p></div>
-          <p className="text-[11px] text-gray-500 mt-1">A mesma pessoa pode manter referências próprias em português e espanhol. O rosto e o Dublê não precisam ser recriados.</p>
+          <p className="text-[11px] text-muted-foreground mt-1">A mesma pessoa pode manter referências próprias em português e espanhol. O rosto e o Dublê não precisam ser recriados.</p>
         </div>
         <button type="button" onClick={() => setOpen((value) => !value)} className="inline-flex items-center justify-center gap-2 rounded-lg border border-cyan-500/30 bg-cyan-500/10 px-3 py-2 text-xs font-semibold text-cyan-100"><Plus className="h-3.5 w-3.5" /> Adicionar idioma</button>
       </div>
 
       <div className="flex flex-wrap gap-2">
-        {voices.length === 0 ? <span className="text-[11px] text-gray-500">Nenhum perfil de voz cadastrado.</span> : voices.filter((voice) => voice.status !== "archived").map((voice) => {
+        {voices.length === 0 ? <span className="text-[11px] text-muted-foreground">Nenhum perfil de voz cadastrado.</span> : voices.filter((voice) => voice.status !== "archived").map((voice) => {
           const locale = metadataLocale(voice) ?? "locale não informado";
-          return <span key={voice.id} className={cn("inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-[11px]", voice.status === "ready" ? "border-emerald-500/25 bg-emerald-500/10 text-emerald-200" : "border-white/10 text-gray-400")}>{voice.status === "ready" && <CheckCircle2 className="h-3 w-3" />}{locale}</span>;
+          return <span key={voice.id} className={cn("inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-[11px]", voice.status === "ready" ? "border-emerald-500/30/25 bg-emerald-500/15/10 text-emerald-200 dark:text-emerald-300" : "border-white/10 text-muted-foreground")}>{voice.status === "ready" && <CheckCircle2 className="h-3 w-3" />}{locale}</span>;
         })}
       </div>
 
       {open && (
         <div className="rounded-xl border border-white/10 bg-black/20 p-4 space-y-4">
           <div className="grid gap-3 sm:grid-cols-2">
-            <label className="space-y-1.5"><span className="text-xs font-medium text-gray-300">Novo perfil de voz</span><select value={market} disabled={recording} onChange={(event) => { setMarket(event.target.value as MarketCode); reset(); }} className="w-full rounded-lg border border-white/10 bg-[#171126] px-3 py-2 text-xs outline-none focus:border-cyan-500/50">{Object.values(MARKETS).map((item) => <option key={item.code} value={item.code}>{item.name} · {item.locale}</option>)}</select></label>
-            <div className="rounded-lg border border-white/10 p-3"><p className="text-[11px] text-gray-500">Status</p><p className={cn("text-xs font-medium mt-1", hasExactLocale ? "text-amber-200" : "text-emerald-200")}>{hasExactLocale ? `Já existe uma voz em ${selected.locale}; você pode adicionar uma nova versão.` : `Ainda não há referência em ${selected.locale}.`}</p></div>
+            <label className="space-y-1.5"><span className="text-xs font-medium text-muted-foreground">Novo perfil de voz</span><select value={market} disabled={recording} onChange={(event) => { setMarket(event.target.value as MarketCode); reset(); }} className="w-full rounded-lg border border-white/10 bg-[#171126] px-3 py-2 text-xs outline-none focus:border-cyan-500/50">{Object.values(MARKETS).map((item) => <option key={item.code} value={item.code}>{item.name} · {item.locale}</option>)}</select></label>
+            <div className="rounded-lg border border-white/10 p-3"><p className="text-[11px] text-muted-foreground">Status</p><p className={cn("text-xs font-medium mt-1", hasExactLocale ? "text-amber-200 dark:text-amber-300" : "text-emerald-200 dark:text-emerald-300")}>{hasExactLocale ? `Já existe uma voz em ${selected.locale}; você pode adicionar uma nova versão.` : `Ainda não há referência em ${selected.locale}.`}</p></div>
           </div>
 
           <div className="rounded-lg border border-cyan-500/15 bg-cyan-500/5 p-3">
             <p className="text-xs font-semibold text-cyan-100">Roteiro curto · {selected.locale}</p>
-            <p className="text-[10px] text-gray-500 mt-1">Grave aproximadamente 45–90 segundos. Fale no seu sotaque natural; não tente imitar outro país.</p>
-            <div className="mt-3 max-h-40 overflow-y-auto space-y-2 pr-2">{selected.script.map((paragraph, index) => <p key={index} className="text-xs leading-5 text-gray-300">{paragraph.replace("[NOME]", identityName)}</p>)}</div>
+            <p className="text-[10px] text-muted-foreground mt-1">Grave aproximadamente 45–90 segundos. Fale no seu sotaque natural; não tente imitar outro país.</p>
+            <div className="mt-3 max-h-40 overflow-y-auto space-y-2 pr-2">{selected.script.map((paragraph, index) => <p key={index} className="text-xs leading-5 text-muted-foreground">{paragraph.replace("[NOME]", identityName)}</p>)}</div>
           </div>
 
           <div className="grid grid-cols-2 gap-2">
-            <button type="button" onClick={() => recording ? stopRecording() : void startRecording()} className={cn("inline-flex items-center justify-center gap-2 rounded-lg px-3 py-2 text-xs font-semibold text-white", recording ? "bg-red-600 hover:bg-red-500" : "bg-cyan-600 hover:bg-cyan-500")}>{recording ? <CircleStop className="h-3.5 w-3.5" /> : <Mic2 className="h-3.5 w-3.5" />}{recording ? `Parar · ${formatDuration(elapsed)}` : "Gravar áudio"}</button>
-            <button type="button" disabled={recording} onClick={() => fileInput.current?.click()} className="inline-flex items-center justify-center gap-2 rounded-lg border border-white/10 px-3 py-2 text-xs text-gray-300 hover:bg-white/5 disabled:opacity-40"><Upload className="h-3.5 w-3.5" /> Enviar áudio</button>
+            <button type="button" onClick={() => recording ? stopRecording() : void startRecording()} className={cn("inline-flex items-center justify-center gap-2 rounded-lg px-3 py-2 text-xs font-semibold text-white", recording ? "bg-red-500/15 hover:bg-red-500/15" : "bg-cyan-600 hover:bg-cyan-500")}>{recording ? <CircleStop className="h-3.5 w-3.5" /> : <Mic2 className="h-3.5 w-3.5" />}{recording ? `Parar · ${formatDuration(elapsed)}` : "Gravar áudio"}</button>
+            <button type="button" disabled={recording} onClick={() => fileInput.current?.click()} className="inline-flex items-center justify-center gap-2 rounded-lg border border-white/10 px-3 py-2 text-xs text-muted-foreground hover:bg-card/5 disabled:opacity-40"><Upload className="h-3.5 w-3.5" /> Enviar áudio</button>
           </div>
           <input ref={fileInput} type="file" accept="audio/*" className="hidden" onChange={(event) => void chooseFile(event.target.files?.[0] ?? null)} />
-          <p className="text-[11px] text-gray-500">{file ? `${file.name} · ${formatDuration(duration)}` : "Nenhum áudio selecionado"}</p>
+          <p className="text-[11px] text-muted-foreground">{file ? `${file.name} · ${formatDuration(duration)}` : "Nenhum áudio selecionado"}</p>
 
-          {!voiceUseAuthorized && <div className="rounded-lg border border-amber-500/20 bg-amber-500/5 px-3 py-2 text-[11px] text-amber-200">A autorização “Uso de voz” precisa estar ativa para cadastrar outra referência.</div>}
-          {duration !== null && (duration < 30 || duration > 150) && <div className="rounded-lg border border-amber-500/20 bg-amber-500/5 px-3 py-2 text-[11px] text-amber-200">Duração fora da faixa ideal. Recomendado: 45–90 segundos.</div>}
+          {!voiceUseAuthorized && <div className="rounded-lg border border-amber-500/30/20 bg-amber-500/15/5 px-3 py-2 text-[11px] text-amber-200 dark:text-amber-300">A autorização “Uso de voz” precisa estar ativa para cadastrar outra referência.</div>}
+          {duration !== null && (duration < 30 || duration > 150) && <div className="rounded-lg border border-amber-500/30/20 bg-amber-500/15/5 px-3 py-2 text-[11px] text-amber-200 dark:text-amber-300">Duração fora da faixa ideal. Recomendado: 45–90 segundos.</div>}
 
           <div className="flex justify-end gap-2">
-            <button type="button" onClick={() => { reset(); setOpen(false); }} className="rounded-lg border border-white/10 px-3 py-2 text-xs text-gray-400">Cancelar</button>
+            <button type="button" onClick={() => { reset(); setOpen(false); }} className="rounded-lg border border-white/10 px-3 py-2 text-xs text-muted-foreground">Cancelar</button>
             <button type="button" disabled={!file || saving || recording || !voiceUseAuthorized} onClick={() => void save()} className="inline-flex items-center gap-2 rounded-lg bg-cyan-600 hover:bg-cyan-500 px-3 py-2 text-xs font-semibold text-white disabled:opacity-40">{saving ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Globe2 className="h-3.5 w-3.5" />}{saving ? "Salvando..." : `Salvar voz ${selected.locale}`}</button>
           </div>
         </div>

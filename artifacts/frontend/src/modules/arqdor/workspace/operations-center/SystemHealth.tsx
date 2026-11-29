@@ -97,14 +97,14 @@ export function SystemHealth() {
   }, [data]);
 
   return (
-    <section className="rounded-[34px] border border-slate-100 bg-white p-5 shadow-sm">
+    <section className="rounded-[34px] border border-border bg-card p-5 shadow-sm">
       <p className="text-xs font-semibold uppercase tracking-wide text-violet-600">System Health</p>
-      <h2 className="mt-1 text-xl font-semibold text-slate-950">Saúde medida dos módulos</h2>
-      <p className="mt-2 text-sm text-slate-500">
+      <h2 className="mt-1 text-xl font-semibold text-foreground">Saúde medida dos módulos</h2>
+      <p className="mt-2 text-sm text-muted-foreground">
         Dados reais do ambiente e dos renders persistidos nas últimas 24h. Sem uptime ou latência simulados.
       </p>
 
-      {loading ? <p className="mt-5 text-sm text-slate-500">Medindo ambiente…</p> : null}
+      {loading ? <p className="mt-5 text-sm text-muted-foreground">Medindo ambiente…</p> : null}
       {error ? (
         <div className="mt-5 rounded-2xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-700">
           {error}
@@ -115,9 +115,9 @@ export function SystemHealth() {
         <>
           <div className="mt-5 grid gap-5 md:grid-cols-2 xl:grid-cols-4">
             {items.map((item) => (
-              <article key={item.id} className="rounded-[30px] border border-slate-100 bg-white p-5 shadow-sm">
+              <article key={item.id} className="rounded-[30px] border border-border bg-card p-5 shadow-sm">
                 <div className="flex items-start justify-between gap-3">
-                  <p className="text-base font-semibold text-slate-950">{item.service}</p>
+                  <p className="text-base font-semibold text-foreground">{item.service}</p>
                   <span className={`rounded-full px-3 py-1 text-xs font-semibold ${healthClass(item.status)}`}>{item.status}</span>
                 </div>
                 <div className="mt-5 grid grid-cols-2 gap-3">
@@ -127,7 +127,7 @@ export function SystemHealth() {
               </article>
             ))}
           </div>
-          <p className="mt-4 text-xs text-slate-400">
+          <p className="mt-4 text-xs text-muted-foreground">
             Medido em {data?.measuredAt ? new Date(data.measuredAt).toLocaleString("pt-BR") : "—"} · janela {data?.windowHours ?? 24}h · renders {data?.render?.total ?? 0}.
           </p>
         </>
@@ -138,9 +138,9 @@ export function SystemHealth() {
 
 function Info({ label, value }: { label: string; value: string }) {
   return (
-    <div className="rounded-2xl bg-slate-50 p-3">
-      <p className="text-xs text-slate-400">{label}</p>
-      <p className="mt-1 font-semibold text-slate-800">{value}</p>
+    <div className="rounded-2xl bg-muted/40 p-3">
+      <p className="text-xs text-muted-foreground">{label}</p>
+      <p className="mt-1 font-semibold text-foreground">{value}</p>
     </div>
   );
 }

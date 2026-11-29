@@ -6,9 +6,9 @@ export function ModelComparison() {
   const previous = versions[1];
 
   return (
-    <section className="rounded-[34px] border border-slate-100 bg-white p-5 shadow-sm">
+    <section className="rounded-[34px] border border-border bg-card p-5 shadow-sm">
       <p className="text-xs font-semibold uppercase tracking-wide text-violet-600">Comparador</p>
-      <h2 className="mt-1 text-xl font-semibold text-slate-950">Comparação de versões</h2>
+      <h2 className="mt-1 text-xl font-semibold text-foreground">Comparação de versões</h2>
 
       <div className="mt-5 grid gap-5 md:grid-cols-2">
         <VersionCard title="Versão atual" version={current.version} changes={current.changes} date={current.date} />
@@ -29,10 +29,10 @@ export function ModelComparison() {
 
 function VersionCard({ title, version, changes, date }: { title: string; version: string; changes: number; date: string }) {
   return (
-    <article className="rounded-[30px] border border-slate-100 bg-white p-5 shadow-sm">
-      <p className="text-sm font-semibold text-slate-500">{title}</p>
-      <p className="mt-2 text-3xl font-semibold text-slate-950">{version}</p>
-      <p className="mt-1 text-sm text-slate-500">{changes} alterações • {date}</p>
+    <article className="rounded-[30px] border border-border bg-card p-5 shadow-sm">
+      <p className="text-sm font-semibold text-muted-foreground">{title}</p>
+      <p className="mt-2 text-3xl font-semibold text-foreground">{version}</p>
+      <p className="mt-1 text-sm text-muted-foreground">{changes} alterações • {date}</p>
     </article>
   );
 }

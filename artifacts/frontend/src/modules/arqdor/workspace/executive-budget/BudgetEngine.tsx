@@ -30,8 +30,8 @@ export default function BudgetEngine({ arqState, onNavigate }: BudgetEngineProps
 
   return (
     <BudgetProvider initialItems={initialItems}>
-      <div className="min-h-screen bg-[#f7f7f8] p-6 text-slate-950">
-        <div className="mx-auto flex min-h-[780px] max-w-[1600px] overflow-hidden rounded-[32px] border border-slate-100 bg-white shadow-sm">
+      <div className="min-h-screen bg-[#f7f7f8] p-6 text-foreground">
+        <div className="mx-auto flex min-h-[780px] max-w-[1600px] overflow-hidden rounded-[32px] border border-border bg-card shadow-sm">
           <div className="w-[300px] shrink-0">
             <BudgetSidebar />
           </div>

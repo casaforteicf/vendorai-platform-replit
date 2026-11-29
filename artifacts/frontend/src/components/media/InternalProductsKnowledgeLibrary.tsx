@@ -451,14 +451,14 @@ export default function InternalProductsKnowledgeLibrary() {
               <ArrowLeft className="h-4 w-4" /> Voltar à Biblioteca da Empresa
             </button>
             <div className="flex items-center gap-2">
-              <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-orange-100 text-orange-600"><Package className="h-5 w-5" /></div>
+              <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-orange-500/10 text-orange-600 dark:text-orange-300"><Package className="h-5 w-5" /></div>
               <div>
                 <h1 className="text-2xl font-semibold tracking-tight sm:text-3xl">Serviços, soluções e etapas</h1>
                 <p className="mt-1 max-w-3xl text-sm leading-relaxed text-muted-foreground">Use esta área para o que não é um produto direto do catálogo: serviços, ofertas, soluções e etapas do processo. Cada item pode receber informações, anexos e conhecimento para a IA.</p>
               </div>
             </div>
           </div>
-          <a href="/content" className="inline-flex h-11 shrink-0 items-center justify-center gap-2 rounded-xl bg-orange-500 px-5 text-sm font-semibold text-white shadow-sm transition hover:bg-orange-600"><Wand2 className="h-4 w-4" /> Criar material</a>
+          <a href="/content" className="inline-flex h-11 shrink-0 items-center justify-center gap-2 rounded-xl bg-orange-500/15 px-5 text-sm font-semibold text-white shadow-sm transition hover:bg-orange-500/15"><Wand2 className="h-4 w-4" /> Criar material</a>
         </div>
         <div className="mt-4 grid grid-cols-2 gap-2 sm:grid-cols-5">
           <div className="rounded-2xl border bg-background p-3"><p className="text-xs font-medium text-muted-foreground">Total</p><p className="mt-2 text-xl font-semibold">{products.length}</p></div>
@@ -471,9 +471,9 @@ export default function InternalProductsKnowledgeLibrary() {
 
       <div className="mt-5 grid gap-5 xl:grid-cols-[minmax(0,1fr)_450px]">
         <main className="min-w-0">
-          <label className="relative mb-4 block"><Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" /><input value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Buscar serviço, etapa, solução, oferta ou categoria" className="h-11 w-full rounded-xl border bg-background pl-10 pr-3 text-sm outline-none focus:border-orange-300" /></label>
+          <label className="relative mb-4 block"><Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" /><input value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Buscar serviço, etapa, solução, oferta ou categoria" className="h-11 w-full rounded-xl border bg-background pl-10 pr-3 text-sm outline-none focus:border-orange-500/30" /></label>
           {loading ? (
-            <div className="flex min-h-[360px] items-center justify-center"><Loader2 className="h-6 w-6 animate-spin text-orange-500" /></div>
+            <div className="flex min-h-[360px] items-center justify-center"><Loader2 className="h-6 w-6 animate-spin text-orange-500 dark:text-orange-300" /></div>
           ) : grouped.length === 0 ? (
             <div className="rounded-3xl border border-dashed p-10 text-center"><Package className="mx-auto h-10 w-10 text-muted-foreground" /><p className="mt-3 font-semibold">Nenhum item encontrado</p></div>
           ) : (
@@ -483,9 +483,9 @@ export default function InternalProductsKnowledgeLibrary() {
                   <div className="mb-2 flex items-center gap-2"><h2 className="text-sm font-semibold uppercase tracking-wide text-muted-foreground">{category}</h2><span className="rounded-full border px-2 py-0.5 text-[10px] text-muted-foreground">{items.length}</span></div>
                   <div className="grid grid-cols-1 gap-3 md:grid-cols-2 xl:grid-cols-3">
                     {items.map((product) => (
-                      <button key={product.id} type="button" onClick={() => setSelectedId(product.id)} className={`rounded-2xl border bg-card p-4 text-left shadow-sm transition hover:-translate-y-0.5 hover:shadow-md ${selectedId === product.id ? "border-orange-400 ring-2 ring-orange-100" : ""}`}>
-                        <div className="flex items-start justify-between gap-3"><div className="min-w-0"><div className="flex flex-wrap items-center gap-2"><h3 className="text-sm font-semibold">{product.nome}</h3><span className="rounded-full border bg-muted/40 px-2 py-0.5 text-[10px] font-medium text-muted-foreground">{TYPE_LABEL[product.tipo]}</span></div><p className="mt-2 line-clamp-3 text-xs leading-relaxed text-muted-foreground">{product.descricaoUso}</p></div><Sparkles className="h-4 w-4 shrink-0 text-orange-500" /></div>
-                        <div className="mt-3 flex items-center justify-between border-t pt-3"><span className="text-[11px] text-muted-foreground">{(product.anexos ?? []).length} anexo(s)</span><span className="text-[11px] font-medium text-orange-600">Editar informações</span></div>
+                      <button key={product.id} type="button" onClick={() => setSelectedId(product.id)} className={`rounded-2xl border bg-card p-4 text-left shadow-sm transition hover:-translate-y-0.5 hover:shadow-md ${selectedId === product.id ? "border-orange-500/30 ring-2 ring-orange-100" : ""}`}>
+                        <div className="flex items-start justify-between gap-3"><div className="min-w-0"><div className="flex flex-wrap items-center gap-2"><h3 className="text-sm font-semibold">{product.nome}</h3><span className="rounded-full border bg-muted/40 px-2 py-0.5 text-[10px] font-medium text-muted-foreground">{TYPE_LABEL[product.tipo]}</span></div><p className="mt-2 line-clamp-3 text-xs leading-relaxed text-muted-foreground">{product.descricaoUso}</p></div><Sparkles className="h-4 w-4 shrink-0 text-orange-500 dark:text-orange-300" /></div>
+                        <div className="mt-3 flex items-center justify-between border-t pt-3"><span className="text-[11px] text-muted-foreground">{(product.anexos ?? []).length} anexo(s)</span><span className="text-[11px] font-medium text-orange-600 dark:text-orange-300">Editar informações</span></div>
                       </button>
                     ))}
                   </div>
@@ -497,42 +497,42 @@ export default function InternalProductsKnowledgeLibrary() {
 
         <aside className="h-fit overflow-hidden rounded-3xl border bg-card shadow-sm xl:sticky xl:top-4">
           {!selected ? (
-            <div className="p-8 text-center"><Sparkles className="mx-auto h-9 w-9 text-orange-500" /><h2 className="mt-3 font-semibold">Selecione um item</h2><p className="mt-1 text-sm text-muted-foreground">Ao abrir um item você poderá editar, anexar materiais e pedir à IA para completar os campos vazios.</p></div>
+            <div className="p-8 text-center"><Sparkles className="mx-auto h-9 w-9 text-orange-500 dark:text-orange-300" /><h2 className="mt-3 font-semibold">Selecione um item</h2><p className="mt-1 text-sm text-muted-foreground">Ao abrir um item você poderá editar, anexar materiais e pedir à IA para completar os campos vazios.</p></div>
           ) : (
             <>
               <div className="flex items-start gap-3 border-b p-4">
-                <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-orange-50 text-orange-600"><Package className="h-5 w-5" /></div>
+                <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-orange-500/10 text-orange-600 dark:text-orange-300"><Package className="h-5 w-5" /></div>
                 <div className="min-w-0 flex-1"><h2 className="line-clamp-2 font-semibold">{selected.nome}</h2><p className="mt-1 truncate text-xs text-muted-foreground">{selected.categoria} · {TYPE_LABEL[selected.tipo]}</p></div>
                 <button type="button" onClick={() => setSelectedId(null)} className="rounded-lg p-1.5 text-muted-foreground hover:bg-muted"><X className="h-4 w-4" /></button>
               </div>
 
               <div className="max-h-[calc(100vh-190px)] space-y-5 overflow-y-auto p-4">
-                <div className="rounded-2xl border border-orange-200 bg-orange-50 p-3">
+                <div className="rounded-2xl border border-orange-500/30 bg-orange-500/10 p-3">
                   <div className="flex items-start justify-between gap-3">
-                    <div><div className="flex items-center gap-2 text-sm font-semibold text-orange-950"><Sparkles className="h-4 w-4" /> Apoio da IA</div><p className="mt-1 text-xs leading-relaxed text-orange-800">A IA usa o que já está cadastrado e completa somente campos vazios. Nada é salvo sem sua revisão.</p></div>
-                    <button type="button" onClick={() => void fillWithAi()} disabled={aiFilling} className="inline-flex h-9 shrink-0 items-center gap-2 rounded-xl bg-orange-500 px-3 text-xs font-semibold text-white hover:bg-orange-600 disabled:opacity-60">{aiFilling ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Wand2 className="h-3.5 w-3.5" />} Preencher vazios</button>
+                    <div><div className="flex items-center gap-2 text-sm font-semibold text-orange-950 dark:text-orange-200"><Sparkles className="h-4 w-4" /> Apoio da IA</div><p className="mt-1 text-xs leading-relaxed text-orange-800 dark:text-orange-300">A IA usa o que já está cadastrado e completa somente campos vazios. Nada é salvo sem sua revisão.</p></div>
+                    <button type="button" onClick={() => void fillWithAi()} disabled={aiFilling} className="inline-flex h-9 shrink-0 items-center gap-2 rounded-xl bg-orange-500/15 px-3 text-xs font-semibold text-white hover:bg-orange-500/15 disabled:opacity-60">{aiFilling ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Wand2 className="h-3.5 w-3.5" />} Preencher vazios</button>
                   </div>
                 </div>
 
                 <div className="rounded-2xl border p-3">
                   <p className="mb-3 text-sm font-semibold">Cadastro principal</p>
                   <div className="space-y-3">
-                    <label className="block text-xs font-medium text-muted-foreground">Nome<input value={form.nome} onChange={(event) => setForm((current) => ({ ...current, nome: event.target.value }))} className="mt-1 h-10 w-full rounded-xl border bg-background px-3 text-sm outline-none focus:border-orange-300" /></label>
+                    <label className="block text-xs font-medium text-muted-foreground">Nome<input value={form.nome} onChange={(event) => setForm((current) => ({ ...current, nome: event.target.value }))} className="mt-1 h-10 w-full rounded-xl border bg-background px-3 text-sm outline-none focus:border-orange-500/30" /></label>
                     <div className="grid grid-cols-2 gap-2">
-                      <label className="block text-xs font-medium text-muted-foreground">Categoria<input value={form.categoria} onChange={(event) => setForm((current) => ({ ...current, categoria: event.target.value }))} className="mt-1 h-10 w-full rounded-xl border bg-background px-3 text-sm outline-none focus:border-orange-300" /></label>
-                      <label className="block text-xs font-medium text-muted-foreground">Tipo<select value={form.tipo} onChange={(event) => setForm((current) => ({ ...current, tipo: event.target.value as ProductType }))} className="mt-1 h-10 w-full rounded-xl border bg-background px-3 text-sm outline-none focus:border-orange-300"><option value="servico">Serviço</option><option value="etapa">Etapa do processo</option><option value="produto">Solução</option><option value="oferta">Oferta</option></select></label>
+                      <label className="block text-xs font-medium text-muted-foreground">Categoria<input value={form.categoria} onChange={(event) => setForm((current) => ({ ...current, categoria: event.target.value }))} className="mt-1 h-10 w-full rounded-xl border bg-background px-3 text-sm outline-none focus:border-orange-500/30" /></label>
+                      <label className="block text-xs font-medium text-muted-foreground">Tipo<select value={form.tipo} onChange={(event) => setForm((current) => ({ ...current, tipo: event.target.value as ProductType }))} className="mt-1 h-10 w-full rounded-xl border bg-background px-3 text-sm outline-none focus:border-orange-500/30"><option value="servico">Serviço</option><option value="etapa">Etapa do processo</option><option value="produto">Solução</option><option value="oferta">Oferta</option></select></label>
                     </div>
-                    <label className="block text-xs font-medium text-muted-foreground">Descrição de uso<textarea value={form.descricaoUso} onChange={(event) => setForm((current) => ({ ...current, descricaoUso: event.target.value }))} rows={3} className="mt-1 w-full resize-y rounded-xl border bg-background p-3 text-sm outline-none focus:border-orange-300" /></label>
-                    <label className="block text-xs font-medium text-muted-foreground">Nichos relacionados<input value={form.nichos} onChange={(event) => setForm((current) => ({ ...current, nichos: event.target.value }))} placeholder="Ex.: Farmácia, Construção, Imobiliária" className="mt-1 h-10 w-full rounded-xl border bg-background px-3 text-sm outline-none focus:border-orange-300" /></label>
+                    <label className="block text-xs font-medium text-muted-foreground">Descrição de uso<textarea value={form.descricaoUso} onChange={(event) => setForm((current) => ({ ...current, descricaoUso: event.target.value }))} rows={3} className="mt-1 w-full resize-y rounded-xl border bg-background p-3 text-sm outline-none focus:border-orange-500/30" /></label>
+                    <label className="block text-xs font-medium text-muted-foreground">Nichos relacionados<input value={form.nichos} onChange={(event) => setForm((current) => ({ ...current, nichos: event.target.value }))} placeholder="Ex.: Farmácia, Construção, Imobiliária" className="mt-1 h-10 w-full rounded-xl border bg-background px-3 text-sm outline-none focus:border-orange-500/30" /></label>
                   </div>
                 </div>
 
-                <div className="rounded-2xl border border-emerald-200 bg-emerald-50 p-3"><label className="flex cursor-pointer items-start justify-between gap-3"><div><p className="text-sm font-semibold text-emerald-950">Disponível para IA</p><p className="mt-1 text-xs text-emerald-800">Define se o complemento aprovado pode ser usado por geradores e agentes.</p></div><input type="checkbox" checked={form.aiEnabled} onChange={(event) => setForm((current) => ({ ...current, aiEnabled: event.target.checked }))} className="mt-1 h-4 w-4 accent-emerald-600" /></label></div>
+                <div className="rounded-2xl border border-emerald-500/30 bg-emerald-500/10 p-3"><label className="flex cursor-pointer items-start justify-between gap-3"><div><p className="text-sm font-semibold text-emerald-950 dark:text-emerald-200">Disponível para IA</p><p className="mt-1 text-xs text-emerald-800 dark:text-emerald-300">Define se o complemento aprovado pode ser usado por geradores e agentes.</p></div><input type="checkbox" checked={form.aiEnabled} onChange={(event) => setForm((current) => ({ ...current, aiEnabled: event.target.checked }))} className="mt-1 h-4 w-4 accent-emerald-600" /></label></div>
 
                 <section>
                   <div className="mb-3"><p className="text-sm font-semibold">Informações complementares</p><p className="mt-0.5 text-xs text-muted-foreground">Mesmo padrão da base por produto do catálogo.</p></div>
-                  <div className="space-y-4">{KNOWLEDGE_FIELDS.map((field) => <label key={field.key} className="block text-xs font-medium text-muted-foreground">{field.label}<textarea value={form[field.key]} onChange={(event) => setForm((current) => ({ ...current, [field.key]: event.target.value }))} rows={field.rows ?? 3} placeholder={field.placeholder} className="mt-1 w-full resize-y rounded-xl border bg-background p-3 text-sm text-foreground outline-none focus:border-orange-300" /></label>)}</div>
-                  <label className="mt-4 block text-xs font-medium text-muted-foreground">Tags<input value={form.tags} onChange={(event) => setForm((current) => ({ ...current, tags: event.target.value }))} placeholder="Ex.: CRM, automação, vendas, WhatsApp" className="mt-1 h-10 w-full rounded-xl border bg-background px-3 text-sm outline-none focus:border-orange-300" /></label>
+                  <div className="space-y-4">{KNOWLEDGE_FIELDS.map((field) => <label key={field.key} className="block text-xs font-medium text-muted-foreground">{field.label}<textarea value={form[field.key]} onChange={(event) => setForm((current) => ({ ...current, [field.key]: event.target.value }))} rows={field.rows ?? 3} placeholder={field.placeholder} className="mt-1 w-full resize-y rounded-xl border bg-background p-3 text-sm text-foreground outline-none focus:border-orange-500/30" /></label>)}</div>
+                  <label className="mt-4 block text-xs font-medium text-muted-foreground">Tags<input value={form.tags} onChange={(event) => setForm((current) => ({ ...current, tags: event.target.value }))} placeholder="Ex.: CRM, automação, vendas, WhatsApp" className="mt-1 h-10 w-full rounded-xl border bg-background px-3 text-sm outline-none focus:border-orange-500/30" /></label>
                 </section>
 
                 <section className="border-t pt-4">
@@ -540,11 +540,11 @@ export default function InternalProductsKnowledgeLibrary() {
                   {(selected.anexos ?? []).length === 0 ? (
                     <div className="mt-3 rounded-xl border border-dashed p-4 text-center text-xs text-muted-foreground"><Paperclip className="mx-auto mb-2 h-5 w-5" />Nenhum arquivo anexado.</div>
                   ) : (
-                    <div className="mt-3 space-y-2">{(selected.anexos ?? []).map((attachment) => <div key={attachment.id} className="flex items-center gap-3 rounded-xl border p-2.5"><a href={mediaUrl(attachment.url)} target="_blank" rel="noreferrer" className="flex min-w-0 flex-1 items-center gap-3"><div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-muted">{attachmentIcon(attachment.type)}</div><div className="min-w-0 flex-1"><p className="truncate text-xs font-semibold">{attachment.nome}</p><p className="mt-0.5 text-[10px] text-muted-foreground">{attachment.type === "image" ? "Imagem" : attachment.type === "video" ? "Vídeo" : attachment.type === "audio" ? "Áudio" : "Documento"}</p></div></a><button type="button" onClick={() => void removeAttachment(attachment.id)} className="rounded-lg p-2 text-muted-foreground hover:bg-red-50 hover:text-red-600" title="Remover anexo"><X className="h-3.5 w-3.5" /></button></div>)}</div>
+                    <div className="mt-3 space-y-2">{(selected.anexos ?? []).map((attachment) => <div key={attachment.id} className="flex items-center gap-3 rounded-xl border p-2.5"><a href={mediaUrl(attachment.url)} target="_blank" rel="noreferrer" className="flex min-w-0 flex-1 items-center gap-3"><div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-muted">{attachmentIcon(attachment.type)}</div><div className="min-w-0 flex-1"><p className="truncate text-xs font-semibold">{attachment.nome}</p><p className="mt-0.5 text-[10px] text-muted-foreground">{attachment.type === "image" ? "Imagem" : attachment.type === "video" ? "Vídeo" : attachment.type === "audio" ? "Áudio" : "Documento"}</p></div></a><button type="button" onClick={() => void removeAttachment(attachment.id)} className="rounded-lg p-2 text-muted-foreground hover:bg-red-500/10 hover:text-red-600 dark:text-red-300" title="Remover anexo"><X className="h-3.5 w-3.5" /></button></div>)}</div>
                   )}
                 </section>
 
-                <div className="sticky bottom-0 -mx-4 border-t bg-card/95 px-4 pb-1 pt-3 backdrop-blur"><button type="button" onClick={() => void saveProduct()} disabled={saving} className="inline-flex h-11 w-full items-center justify-center gap-2 rounded-xl bg-orange-500 px-4 text-sm font-semibold text-white shadow-sm hover:bg-orange-600 disabled:opacity-60">{saving ? <Loader2 className="h-4 w-4 animate-spin" /> : <Save className="h-4 w-4" />} {saving ? "Salvando..." : "Salvar informações"}</button></div>
+                <div className="sticky bottom-0 -mx-4 border-t bg-card/95 px-4 pb-1 pt-3 backdrop-blur"><button type="button" onClick={() => void saveProduct()} disabled={saving} className="inline-flex h-11 w-full items-center justify-center gap-2 rounded-xl bg-orange-500/15 px-4 text-sm font-semibold text-white shadow-sm hover:bg-orange-500/15 disabled:opacity-60">{saving ? <Loader2 className="h-4 w-4 animate-spin" /> : <Save className="h-4 w-4" />} {saving ? "Salvando..." : "Salvar informações"}</button></div>
               </div>
             </>
           )}

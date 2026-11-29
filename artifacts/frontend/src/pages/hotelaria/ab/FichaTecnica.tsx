@@ -180,7 +180,7 @@ export default function FichaTecnica() {
   };
 
   return (
-    <div className="min-h-screen bg-gray-100">
+    <div className="min-h-screen bg-muted/40">
       <div className="max-w-4xl mx-auto p-6">
         <RestaurantModulesNav />
         {/* Cabeçalho */}
@@ -190,16 +190,16 @@ export default function FichaTecnica() {
               <ChefHat className="w-6 h-6" />
             </div>
             <div>
-              <h1 className="text-2xl font-bold text-gray-900">
+              <h1 className="text-2xl font-bold text-foreground">
                 Ficha Técnica de Receitas
               </h1>
-              <p className="text-sm text-gray-500">
+              <p className="text-sm text-muted-foreground">
                 Cadastre e gerencie os detalhes da sua preparação
               </p>
             </div>
           </div>
           <div className="flex gap-2">
-            <a href="/hotelaria/restaurante/importar?tipo=receitas" className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-white text-indigo-700 text-sm font-medium ring-1 ring-indigo-200 hover:bg-indigo-50">
+            <a href="/hotelaria/restaurante/importar?tipo=receitas" className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-card text-indigo-700 text-sm font-medium ring-1 ring-indigo-200 hover:bg-indigo-50">
               Importar receita
             </a>
             <button
@@ -215,18 +215,18 @@ export default function FichaTecnica() {
         </div>
 
         {/* Card Principal */}
-        <div className="bg-white rounded-2xl shadow-sm shadow-gray-200 ring-1 ring-gray-100 overflow-hidden">
+        <div className="bg-card rounded-2xl shadow-sm shadow-gray-200 ring-1 ring-gray-100 overflow-hidden">
           {/* Seção: Dados Gerais */}
-          <div className="p-6 border-b border-gray-100">
+          <div className="p-6 border-b border-border">
             <div className="flex items-center gap-2 mb-4">
               <ClipboardList className="w-5 h-5 text-indigo-600" />
-              <h2 className="text-base font-semibold text-gray-900">
+              <h2 className="text-base font-semibold text-foreground">
                 Dados Gerais
               </h2>
             </div>
             <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
               <div className="md:col-span-2">
-                <label className="block text-sm font-medium text-gray-700 mb-1.5">
+                <label className="block text-sm font-medium text-foreground mb-1.5">
                   Nome do Prato
                 </label>
                 <input
@@ -234,11 +234,11 @@ export default function FichaTecnica() {
                   value={nomePrato}
                   onChange={(e) => setNomePrato(e.target.value)}
                   placeholder="Ex.: Risoto de Cogumelos"
-                  className="w-full px-3.5 py-2.5 rounded-lg border border-gray-200 bg-gray-50 text-sm text-gray-900 placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-indigo-500/30 focus:border-indigo-500 focus:bg-white transition"
+                  className="w-full px-3.5 py-2.5 rounded-lg border border-border bg-muted/40 text-sm text-foreground placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-indigo-500/30 focus:border-indigo-500 focus:bg-card transition"
                 />
               </div>
               <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1.5">
+                <label className="block text-sm font-medium text-foreground mb-1.5">
                   Rendimento (porções)
                 </label>
                 <input
@@ -247,32 +247,32 @@ export default function FichaTecnica() {
                   value={rendimento}
                   onChange={(e) => setRendimento(e.target.value)}
                   placeholder="Ex.: 4"
-                  className="w-full px-3.5 py-2.5 rounded-lg border border-gray-200 bg-gray-50 text-sm text-gray-900 placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-indigo-500/30 focus:border-indigo-500 focus:bg-white transition"
+                  className="w-full px-3.5 py-2.5 rounded-lg border border-border bg-muted/40 text-sm text-foreground placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-indigo-500/30 focus:border-indigo-500 focus:bg-card transition"
                 />
               </div>
             </div>
           </div>
 
           {/* Seção: Modo de preparo */}
-          <div className="p-6 border-b border-gray-100">
+          <div className="p-6 border-b border-border">
             <div className="flex items-center gap-2 mb-3">
               <ChefHat className="w-5 h-5 text-indigo-600" />
-              <h2 className="text-base font-semibold text-gray-900">Modo de preparo</h2>
+              <h2 className="text-base font-semibold text-foreground">Modo de preparo</h2>
             </div>
             <textarea
               value={modoPreparo}
               onChange={(e) => setModoPreparo(e.target.value)}
               rows={6}
               placeholder="Descreva o preparo, a ordem dos ingredientes, tempo de forno e finalização."
-              className="w-full px-3.5 py-2.5 rounded-lg border border-gray-200 bg-gray-50 text-sm text-gray-900 placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-indigo-500/30 focus:border-indigo-500 focus:bg-white transition"
+              className="w-full px-3.5 py-2.5 rounded-lg border border-border bg-muted/40 text-sm text-foreground placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-indigo-500/30 focus:border-indigo-500 focus:bg-card transition"
             />
-            <p className="mt-2 text-xs text-gray-500">O texto é salvo na ficha e sai na impressão da receita.</p>
+            <p className="mt-2 text-xs text-muted-foreground">O texto é salvo na ficha e sai na impressão da receita.</p>
           </div>
 
           {/* Seção: Insumos */}
           <div className="p-6">
             <div className="flex items-center justify-between mb-4">
-              <h2 className="text-base font-semibold text-gray-900">
+              <h2 className="text-base font-semibold text-foreground">
                 Insumos
               </h2>
               <button
@@ -288,7 +288,7 @@ export default function FichaTecnica() {
             <div className="overflow-x-auto rounded-xl ring-1 ring-gray-100">
               <table className="w-full text-sm">
                 <thead>
-                  <tr className="bg-gray-50 text-gray-600">
+                  <tr className="bg-muted/40 text-muted-foreground">
                     <th className="text-left font-medium px-4 py-3">Insumo</th>
                     <th className="text-left font-medium px-4 py-3 w-32">Quantidade</th>
                     <th className="text-left font-medium px-4 py-3 w-28">Unidade</th>
@@ -299,20 +299,20 @@ export default function FichaTecnica() {
                 <tbody className="divide-y divide-gray-100">
                   {insumos.length === 0 && (
                     <tr>
-                      <td colSpan={5} className="px-4 py-8 text-center text-gray-400">
+                      <td colSpan={5} className="px-4 py-8 text-center text-muted-foreground">
                         Nenhum insumo adicionado. Clique em "Adicionar Insumo".
                       </td>
                     </tr>
                   )}
                   {insumos.map((insumo) => (
-                    <tr key={insumo.id} className="hover:bg-gray-50/60">
+                    <tr key={insumo.id} className="hover:bg-muted/40/60">
                       <td className="px-4 py-3">
                         <input
                           type="text"
                           value={insumo.nome}
                           onChange={(e) => atualizarInsumo(insumo.id, 'nome', e.target.value)}
                           placeholder="Ex.: Arroz arbóreo"
-                          className="w-full px-2.5 py-1.5 rounded-md border border-gray-200 bg-white text-sm text-gray-900 placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-indigo-500/30 focus:border-indigo-500 transition"
+                          className="w-full px-2.5 py-1.5 rounded-md border border-border bg-card text-sm text-foreground placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-indigo-500/30 focus:border-indigo-500 transition"
                         />
                       </td>
                       <td className="px-4 py-3">
@@ -323,14 +323,14 @@ export default function FichaTecnica() {
                           value={insumo.quantidade}
                           onChange={(e) => atualizarInsumo(insumo.id, 'quantidade', e.target.value)}
                           placeholder="0"
-                          className="w-full px-2.5 py-1.5 rounded-md border border-gray-200 bg-white text-sm text-gray-900 placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-indigo-500/30 focus:border-indigo-500 transition"
+                          className="w-full px-2.5 py-1.5 rounded-md border border-border bg-card text-sm text-foreground placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-indigo-500/30 focus:border-indigo-500 transition"
                         />
                       </td>
                       <td className="px-4 py-3">
                         <select
                           value={insumo.unidade}
                           onChange={(e) => atualizarInsumo(insumo.id, 'unidade', e.target.value)}
-                          className="w-full px-2.5 py-1.5 rounded-md border border-gray-200 bg-white text-sm text-gray-900 focus:outline-none focus:ring-2 focus:ring-indigo-500/30 focus:border-indigo-500 transition"
+                          className="w-full px-2.5 py-1.5 rounded-md border border-border bg-card text-sm text-foreground focus:outline-none focus:ring-2 focus:ring-indigo-500/30 focus:border-indigo-500 transition"
                         >
                           <option value="g">g</option>
                           <option value="ml">ml</option>
@@ -344,14 +344,14 @@ export default function FichaTecnica() {
                           step="0.01"
                           value={insumo.fatorCorrecao}
                           onChange={(e) => atualizarInsumo(insumo.id, 'fatorCorrecao', e.target.value)}
-                          className="w-full px-2.5 py-1.5 rounded-md border border-gray-200 bg-white text-sm text-gray-900 placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-indigo-500/30 focus:border-indigo-500 transition"
+                          className="w-full px-2.5 py-1.5 rounded-md border border-border bg-card text-sm text-foreground placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-indigo-500/30 focus:border-indigo-500 transition"
                         />
                       </td>
                       <td className="px-2 py-3 text-center">
                         <button
                           type="button"
                           onClick={() => removerInsumo(insumo.id)}
-                          className="inline-flex items-center justify-center w-8 h-8 rounded-lg text-gray-400 hover:text-red-600 hover:bg-red-50 transition-colors"
+                          className="inline-flex items-center justify-center w-8 h-8 rounded-lg text-muted-foreground hover:text-red-600 dark:text-red-300 hover:bg-red-500/10 transition-colors"
                           title="Remover insumo"
                         >
                           <Trash2 className="w-4 h-4" />
@@ -365,11 +365,11 @@ export default function FichaTecnica() {
           </div>
 
           {/* Footer de Ações */}
-          <div className="px-6 py-4 bg-gray-50 border-t border-gray-100 flex items-center justify-end gap-3">
+          <div className="px-6 py-4 bg-muted/40 border-t border-border flex items-center justify-end gap-3">
             <button
               type="button"
               onClick={cancelar}
-              className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-white text-gray-700 text-sm font-medium ring-1 ring-gray-200 hover:bg-gray-50 transition-colors"
+              className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-card text-foreground text-sm font-medium ring-1 ring-gray-200 hover:bg-muted/40 transition-colors"
             >
               <X className="w-4 h-4" />
               Cancelar
@@ -390,8 +390,8 @@ export default function FichaTecnica() {
               role={erro ? 'alert' : 'status'}
               className={`px-6 py-3 text-sm border-t ${
                 erro
-                  ? 'bg-red-50 border-red-200 text-red-800'
-                  : 'bg-emerald-50 border-emerald-200 text-emerald-800'
+                  ? 'bg-red-500/10 border-red-500/30 text-red-800 dark:text-red-300'
+                  : 'bg-emerald-500/10 border-emerald-500/30 text-emerald-800 dark:text-emerald-300'
               }`}
             >
               {erro ?? aviso}
@@ -400,19 +400,19 @@ export default function FichaTecnica() {
         </div>
 
         {/* Fichas já cadastradas (GET /ab/fichas-tecnicas) */}
-        <div className="bg-white rounded-2xl shadow-sm shadow-gray-200 ring-1 ring-gray-100 mt-6 overflow-hidden">
-          <div className="px-6 py-4 border-b border-gray-100 flex items-center justify-between">
+        <div className="bg-card rounded-2xl shadow-sm shadow-gray-200 ring-1 ring-gray-100 mt-6 overflow-hidden">
+          <div className="px-6 py-4 border-b border-border flex items-center justify-between">
             <div className="flex items-center gap-2">
               <ClipboardList className="w-5 h-5 text-indigo-600" />
-              <h2 className="text-base font-semibold text-gray-900">Fichas cadastradas</h2>
+              <h2 className="text-base font-semibold text-foreground">Fichas cadastradas</h2>
             </div>
-            <span className="text-xs text-gray-500">
+            <span className="text-xs text-muted-foreground">
               {carregandoLista ? 'Carregando…' : `${fichas.length} ficha(s)`}
             </span>
           </div>
 
           {!carregandoLista && fichas.length === 0 && (
-            <p className="px-6 py-8 text-center text-sm text-gray-400">
+            <p className="px-6 py-8 text-center text-sm text-muted-foreground">
               Nenhuma ficha cadastrada ainda. Salve a primeira acima.
             </p>
           )}
@@ -422,12 +422,12 @@ export default function FichaTecnica() {
               {fichas.map((ficha) => (
                 <li key={ficha.id} className="px-6 py-4">
                   <div className="flex flex-wrap items-baseline justify-between gap-2">
-                    <p className="text-sm font-semibold text-gray-900">{ficha.nome}</p>
-                    <p className="text-xs text-gray-500">
+                    <p className="text-sm font-semibold text-foreground">{ficha.nome}</p>
+                    <p className="text-xs text-muted-foreground">
                       rende {Number(ficha.rendimentoPorcoes)} porção(ões) · {ficha.insumos.length} insumo(s)
                     </p>
                   </div>
-                  <p className="mt-1 text-xs text-gray-500">
+                  <p className="mt-1 text-xs text-muted-foreground">
                     {ficha.insumos
                       .map(
                         (insumo) =>
@@ -436,15 +436,15 @@ export default function FichaTecnica() {
                       .join(' · ')}
                   </p>
                   {ficha.modoPreparo && (
-                    <p className="mt-2 line-clamp-2 whitespace-pre-line text-xs text-gray-600">
+                    <p className="mt-2 line-clamp-2 whitespace-pre-line text-xs text-muted-foreground">
                       <strong>Preparo:</strong> {ficha.modoPreparo}
                     </p>
                   )}
                   <div className="mt-2 flex gap-2">
-                    <button type="button" onClick={() => editar(ficha)} className="inline-flex items-center gap-1 rounded-lg border px-2 py-1 text-xs text-gray-700 hover:bg-gray-50">
+                    <button type="button" onClick={() => editar(ficha)} className="inline-flex items-center gap-1 rounded-lg border px-2 py-1 text-xs text-foreground hover:bg-muted/40">
                       <Pencil className="h-3 w-3" /> Editar
                     </button>
-                    <button type="button" onClick={() => void excluir(ficha)} className="inline-flex items-center gap-1 rounded-lg border px-2 py-1 text-xs text-red-700 hover:bg-red-50">
+                    <button type="button" onClick={() => void excluir(ficha)} className="inline-flex items-center gap-1 rounded-lg border px-2 py-1 text-xs text-red-700 dark:text-red-300 hover:bg-red-500/10">
                       <Trash2 className="h-3 w-3" /> Excluir
                     </button>
                   </div>
@@ -454,7 +454,7 @@ export default function FichaTecnica() {
           )}
         </div>
 
-        <p className="text-xs text-gray-400 text-center mt-4">
+        <p className="text-xs text-muted-foreground text-center mt-4">
           As fichas são gravadas na API (ab_fichas_tecnicas + ab_ficha_insumos, na mesma transação).
         </p>
       </div>

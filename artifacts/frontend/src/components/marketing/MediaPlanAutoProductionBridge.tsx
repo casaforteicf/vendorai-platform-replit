@@ -930,7 +930,7 @@ export function MediaPlanAutoProductionBridge() {
               <Play className="h-3.5 w-3.5" /> Produzir lote ({Math.min(missing.filter((item) => item.status === "aprovado" && !item.contentGenerationId).length, 10, availableGenerations)})
             </button>
           ) : (
-            <span className="inline-flex h-8 items-center gap-1.5 rounded-md border border-emerald-200 bg-emerald-500/10 px-3 text-xs font-semibold text-emerald-800 dark:text-emerald-200">
+            <span className="inline-flex h-8 items-center gap-1.5 rounded-md border border-emerald-500/30 bg-emerald-500/15/10 px-3 text-xs font-semibold text-emerald-800 dark:text-emerald-300 dark:text-emerald-200 dark:text-emerald-300">
               <CheckCircle2 className="h-3.5 w-3.5" /> Produção iniciada/completa
             </span>
           )}
@@ -955,10 +955,10 @@ export function MediaPlanAutoProductionBridge() {
               <button type="button" className="rounded-md border px-2.5 py-1 text-xs" onClick={() => setShowDetails(false)}>Fechar</button>
             </div>
             <div className="flex gap-2 border-b px-4 py-3 text-xs">
-              <span className="rounded-full bg-emerald-500/15 px-2 py-1 text-emerald-800 dark:text-emerald-200">{readyCount} rascunho(s) criado(s)</span>
+              <span className="rounded-full bg-emerald-500/15/15 px-2 py-1 text-emerald-800 dark:text-emerald-300 dark:text-emerald-200 dark:text-emerald-300">{readyCount} rascunho(s) criado(s)</span>
               <span className="rounded-full bg-indigo-100 px-2 py-1 text-indigo-800">{processingCount} processando</span>
-              {failedCount > 0 && <span className="rounded-full bg-red-500/15 px-2 py-1 text-red-800 dark:text-red-200">{failedCount} falha(s)</span>}
-              {missing.length > 0 && <span className="rounded-full bg-amber-500/15 px-2 py-1 text-amber-800 dark:text-amber-200">{missing.length} pendente(s)</span>}
+              {failedCount > 0 && <span className="rounded-full bg-red-500/15/15 px-2 py-1 text-red-800 dark:text-red-300 dark:text-red-200 dark:text-red-300">{failedCount} falha(s)</span>}
+              {missing.length > 0 && <span className="rounded-full bg-amber-500/15/15 px-2 py-1 text-amber-800 dark:text-amber-300 dark:text-amber-200 dark:text-amber-300">{missing.length} pendente(s)</span>}
             </div>
             <div className="max-h-[60vh] overflow-auto p-3 space-y-2">
               {shownResults.length === 0 ? (
@@ -968,7 +968,7 @@ export function MediaPlanAutoProductionBridge() {
                   <div className="min-w-0">
                     <div className="flex items-center gap-2 flex-wrap">
                       <span className="text-xs font-semibold uppercase text-muted-foreground">{item.kind.replaceAll("_", " ")}</span>
-                      {item.status === "ready" ? <span className="text-xs text-emerald-700 dark:text-emerald-300">Rascunho criado</span> : item.status === "processing" ? <span className="text-xs text-indigo-700">Processando</span> : <span className="inline-flex items-center gap-1 text-xs text-red-700 dark:text-red-300"><TriangleAlert className="h-3.5 w-3.5" />Falhou</span>}
+                      {item.status === "ready" ? <span className="text-xs text-emerald-700 dark:text-emerald-300 dark:text-emerald-300 dark:text-emerald-300">Rascunho criado</span> : item.status === "processing" ? <span className="text-xs text-indigo-700">Processando</span> : <span className="inline-flex items-center gap-1 text-xs text-red-700 dark:text-red-300 dark:text-red-300 dark:text-red-300"><TriangleAlert className="h-3.5 w-3.5" />Falhou</span>}
                     </div>
                     <p className="mt-1 truncate text-sm font-medium">{item.label}</p>
                     {item.detail && <p className="mt-0.5 text-xs text-muted-foreground">{item.detail}</p>}

@@ -32,12 +32,12 @@ const STATUS_OPTIONS = [
 ];
 
 const STATUS_CONFIG: Record<string, { label: string; color: string; icon: React.ElementType }> = {
-  aguardando_confirmacao: { label: "Aguardando",     color: "bg-yellow-50 text-yellow-700 border-yellow-200",  icon: Clock },
-  confirmado:            { label: "Confirmado",      color: "bg-blue-50 text-blue-700 border-blue-200",        icon: CheckCircle2 },
+  aguardando_confirmacao: { label: "Aguardando",     color: "bg-amber-500/10 text-amber-700 dark:text-amber-300 border-amber-500/30",  icon: Clock },
+  confirmado:            { label: "Confirmado",      color: "bg-blue-500/10 text-blue-700 dark:text-blue-300 border-blue-500/30",        icon: CheckCircle2 },
   em_separacao:          { label: "Em separação",    color: "bg-violet-50 text-violet-700 border-violet-200",  icon: Package },
-  saiu_para_entrega:     { label: "Saiu p/ entrega", color: "bg-orange-50 text-orange-700 border-orange-200",  icon: Truck },
-  entregue:              { label: "Entregue",        color: "bg-emerald-50 text-emerald-700 border-emerald-200",icon: CheckCircle2 },
-  cancelado:             { label: "Cancelado",       color: "bg-red-50 text-red-700 border-red-200",           icon: XCircle },
+  saiu_para_entrega:     { label: "Saiu p/ entrega", color: "bg-orange-500/10 text-orange-700 dark:text-orange-300 border-orange-500/30",  icon: Truck },
+  entregue:              { label: "Entregue",        color: "bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 border-emerald-500/30",icon: CheckCircle2 },
+  cancelado:             { label: "Cancelado",       color: "bg-red-500/10 text-red-700 dark:text-red-300 border-red-500/30",           icon: XCircle },
 };
 
 const ORIGEM_LABEL: Record<string, string> = {

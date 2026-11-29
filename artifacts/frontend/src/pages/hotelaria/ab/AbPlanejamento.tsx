@@ -156,8 +156,8 @@ export default function AbPlanejamento() {
         </div>
       </header>
 
-      {erro && <div role="alert" className="rounded-md border border-red-200 bg-red-50 p-3 text-sm text-red-800">{erro}</div>}
-      {aviso && <div role="status" className="rounded-md border border-emerald-200 bg-emerald-50 p-3 text-sm text-emerald-800">{aviso}</div>}
+      {erro && <div role="alert" className="rounded-md border border-red-500/30 bg-red-500/10 p-3 text-sm text-red-800 dark:text-red-300">{erro}</div>}
+      {aviso && <div role="status" className="rounded-md border border-emerald-500/30 bg-emerald-500/10 p-3 text-sm text-emerald-800 dark:text-emerald-300">{aviso}</div>}
 
       <section className="grid gap-3 rounded-lg border p-4 sm:grid-cols-3 lg:grid-cols-6">
         <label className="text-sm">Início<input type="date" className="mt-1 w-full rounded-md border p-2" value={inicio} onChange={(e) => setInicio(e.target.value)} /></label>
@@ -211,7 +211,7 @@ export default function AbPlanejamento() {
                     <td className="py-1">{item.insumoNome}</td>
                     <td>{item.necessario} {item.unidade}</td>
                     <td>{item.disponivel} {item.unidade}</td>
-                    <td className={item.comprar > 0 ? "font-medium text-amber-700" : ""}>{item.comprar} {item.unidade}</td>
+                    <td className={item.comprar > 0 ? "font-medium text-amber-700 dark:text-amber-300" : ""}>{item.comprar} {item.unidade}</td>
                   </tr>
                 ))}
               </tbody>

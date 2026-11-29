@@ -451,7 +451,7 @@ export function MarketingOverviewBridge() {
       {loading && !plan ? (
         <Card><CardContent className="flex items-center justify-center gap-2 py-8 text-sm text-muted-foreground"><Loader2 className="h-4 w-4 animate-spin" />Carregando campanhas…</CardContent></Card>
       ) : error ? (
-        <Card className="border-amber-500/30 bg-amber-500/10/50"><CardContent className="flex items-start gap-3 py-4 text-amber-900 dark:text-amber-200"><AlertCircle className="mt-0.5 h-5 w-5 shrink-0" /><div><p className="font-semibold">Não foi possível carregar a visão geral.</p><p className="mt-1 text-sm">{error}</p><Button size="sm" variant="outline" className="mt-3" onClick={() => void load()}>Tentar novamente</Button></div></CardContent></Card>
+        <Card className="border-amber-500/30/30 bg-amber-500/15/10/50"><CardContent className="flex items-start gap-3 py-4 text-amber-900 dark:text-amber-200 dark:text-amber-200 dark:text-amber-300"><AlertCircle className="mt-0.5 h-5 w-5 shrink-0" /><div><p className="font-semibold">Não foi possível carregar a visão geral.</p><p className="mt-1 text-sm">{error}</p><Button size="sm" variant="outline" className="mt-3" onClick={() => void load()}>Tentar novamente</Button></div></CardContent></Card>
       ) : (
         <>
           <div className="vendor-marketing-overview-grid">

@@ -119,11 +119,11 @@ function sessionStorageKey(appId: string) {
 }
 
 function toneClasses(tone: unknown) {
-  if (tone === "success") return "border-emerald-200 bg-emerald-50 text-emerald-950";
-  if (tone === "warning") return "border-amber-200 bg-amber-50 text-amber-950";
-  if (tone === "danger") return "border-red-200 bg-red-50 text-red-950";
+  if (tone === "success") return "border-emerald-500/30 bg-emerald-500/10 text-emerald-950 dark:text-emerald-200";
+  if (tone === "warning") return "border-amber-500/30 bg-amber-500/10 text-amber-950 dark:text-amber-200";
+  if (tone === "danger") return "border-red-500/30 bg-red-500/10 text-red-950 dark:text-red-200";
   if (tone === "info") return "border-sky-200 bg-sky-50 text-sky-950";
-  return "border-slate-200 bg-slate-50 text-slate-950";
+  return "border-border bg-muted/40 text-foreground";
 }
 
 function ToneIcon({ tone }: { tone: unknown }) {
@@ -238,11 +238,11 @@ function ActionFormBlock({ block, lang, actionClient, accent }: { block: Runtime
   }
 
   return (
-    <section className="rounded-2xl border bg-white p-5 shadow-sm sm:p-7">
+    <section className="rounded-2xl border bg-card p-5 shadow-sm sm:p-7">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
-          <h3 className="text-lg font-semibold text-slate-950">{stringValue(props.title) ?? "Formulário"}</h3>
-          {stringValue(props.body) && <p className="mt-2 whitespace-pre-line text-sm leading-6 text-slate-500">{stringValue(props.body)}</p>}
+          <h3 className="text-lg font-semibold text-foreground">{stringValue(props.title) ?? "Formulário"}</h3>
+          {stringValue(props.body) && <p className="mt-2 whitespace-pre-line text-sm leading-6 text-muted-foreground">{stringValue(props.body)}</p>}
         </div>
         <Badge variant="outline" className="font-mono text-[10px]"><ShieldCheck className="mr-1 h-3 w-3" />{actionKey}</Badge>
       </div>
@@ -259,8 +259,8 @@ function ActionFormBlock({ block, lang, actionClient, accent }: { block: Runtime
 
             if (type === "checkbox") {
               return (
-                <label key={name} className="flex items-center gap-3 rounded-xl border px-4 py-3 text-sm text-slate-700">
-                  <input type="checkbox" checked={values[name] === true} onChange={(event) => setValues((current) => ({ ...current, [name]: event.target.checked }))} required={required} className="h-4 w-4 rounded border-slate-300" />
+                <label key={name} className="flex items-center gap-3 rounded-xl border px-4 py-3 text-sm text-foreground">
+                  <input type="checkbox" checked={values[name] === true} onChange={(event) => setValues((current) => ({ ...current, [name]: event.target.checked }))} required={required} className="h-4 w-4 rounded border-border" />
                   <span>{label}</span>
                 </label>
               );
@@ -269,8 +269,8 @@ function ActionFormBlock({ block, lang, actionClient, accent }: { block: Runtime
             if (type === "select") {
               return (
                 <label key={name} className="space-y-1.5">
-                  <span className="text-sm font-medium text-slate-700">{label}{required ? " *" : ""}</span>
-                  <select value={typeof values[name] === "string" ? String(values[name]) : ""} onChange={(event) => setValues((current) => ({ ...current, [name]: event.target.value }))} required={required} className="h-11 w-full rounded-lg border border-slate-300 bg-white px-3 text-sm text-slate-900 outline-none focus:border-slate-500">
+                  <span className="text-sm font-medium text-foreground">{label}{required ? " *" : ""}</span>
+                  <select value={typeof values[name] === "string" ? String(values[name]) : ""} onChange={(event) => setValues((current) => ({ ...current, [name]: event.target.value }))} required={required} className="h-11 w-full rounded-lg border border-border bg-card px-3 text-sm text-foreground outline-none focus:border-border">
                     <option value="">—</option>
                     {options.map((option) => <option key={option} value={option}>{option}</option>)}
                   </select>
@@ -281,28 +281,28 @@ function ActionFormBlock({ block, lang, actionClient, accent }: { block: Runtime
             if (type === "textarea") {
               return (
                 <label key={name} className="space-y-1.5 md:col-span-2">
-                  <span className="text-sm font-medium text-slate-700">{label}{required ? " *" : ""}</span>
-                  <textarea rows={4} value={typeof values[name] === "string" ? String(values[name]) : ""} onChange={(event) => setValues((current) => ({ ...current, [name]: event.target.value }))} placeholder={placeholder} required={required} className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2.5 text-sm text-slate-900 outline-none focus:border-slate-500" />
+                  <span className="text-sm font-medium text-foreground">{label}{required ? " *" : ""}</span>
+                  <textarea rows={4} value={typeof values[name] === "string" ? String(values[name]) : ""} onChange={(event) => setValues((current) => ({ ...current, [name]: event.target.value }))} placeholder={placeholder} required={required} className="w-full rounded-lg border border-border bg-card px-3 py-2.5 text-sm text-foreground outline-none focus:border-border" />
                 </label>
               );
             }
 
             return (
               <label key={name} className="space-y-1.5">
-                <span className="text-sm font-medium text-slate-700">{label}{required ? " *" : ""}</span>
-                <input type={type === "email" || type === "tel" || type === "number" ? type : "text"} value={typeof values[name] === "string" ? String(values[name]) : ""} onChange={(event) => setValues((current) => ({ ...current, [name]: event.target.value }))} placeholder={placeholder} required={required} className="h-11 w-full rounded-lg border border-slate-300 bg-white px-3 text-sm text-slate-900 outline-none focus:border-slate-500" />
+                <span className="text-sm font-medium text-foreground">{label}{required ? " *" : ""}</span>
+                <input type={type === "email" || type === "tel" || type === "number" ? type : "text"} value={typeof values[name] === "string" ? String(values[name]) : ""} onChange={(event) => setValues((current) => ({ ...current, [name]: event.target.value }))} placeholder={placeholder} required={required} className="h-11 w-full rounded-lg border border-border bg-card px-3 text-sm text-foreground outline-none focus:border-border" />
               </label>
             );
           })}
         </div>
 
-        {message && <div className={`rounded-lg border px-3 py-2 text-xs leading-5 ${success ? "border-emerald-200 bg-emerald-50 text-emerald-800" : "border-amber-200 bg-amber-50 text-amber-800"}`}>{message}</div>}
+        {message && <div className={`rounded-lg border px-3 py-2 text-xs leading-5 ${success ? "border-emerald-500/30 bg-emerald-500/10 text-emerald-800 dark:text-emerald-300" : "border-amber-500/30 bg-amber-500/10 text-amber-800 dark:text-amber-300"}`}>{message}</div>}
 
-        <button type="submit" disabled={busy || !actionClient} style={accent ? { backgroundColor: accent } : undefined} className="inline-flex h-11 min-w-11 items-center justify-center rounded-lg bg-slate-900 px-5 text-sm font-semibold text-white transition hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-50">
+        <button type="submit" disabled={busy || !actionClient} style={accent ? { backgroundColor: accent } : undefined} className="inline-flex h-11 min-w-11 items-center justify-center rounded-lg bg-muted px-5 text-sm font-semibold text-white transition hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-50">
           {busy && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
           {busy ? copy.actionSending : stringValue(props.submitLabel) ?? "Enviar"}
         </button>
-        {actionClient?.simulate && <p className="text-xs text-slate-400">{copy.actionPreview}</p>}
+        {actionClient?.simulate && <p className="text-xs text-muted-foreground">{copy.actionPreview}</p>}
       </form>
     </section>
   );
@@ -319,29 +319,29 @@ function RuntimeBlockView({ block, lang, actionClient, accent, onNavigate }: { b
   if (block.type === "hero") {
     const align = props.align === "center" ? "text-center" : "text-left";
     const imageUrl = stringValue(props.imageUrl);
-    return <section className={`overflow-hidden rounded-2xl border bg-white shadow-sm ${imageUrl ? "grid lg:grid-cols-[1.15fr_0.85fr]" : ""}`}><div className={`flex flex-col justify-center p-6 sm:p-8 lg:p-10 ${align}`}>{stringValue(props.badge) && <div><Badge variant="secondary">{stringValue(props.badge)}</Badge></div>}{stringValue(props.eyebrow) && <p className="mt-3 text-xs font-semibold uppercase tracking-[0.16em] text-slate-500">{stringValue(props.eyebrow)}</p>}<h2 className="mt-2 text-2xl font-bold tracking-tight text-slate-950 sm:text-3xl">{stringValue(props.title)}</h2>{stringValue(props.body) && <p className="mt-4 whitespace-pre-line text-sm leading-7 text-slate-600 sm:text-base">{stringValue(props.body)}</p>}</div>{imageUrl && <img src={imageUrl} alt="" className="h-full min-h-56 w-full object-cover" />}</section>;
+    return <section className={`overflow-hidden rounded-2xl border bg-card shadow-sm ${imageUrl ? "grid lg:grid-cols-[1.15fr_0.85fr]" : ""}`}><div className={`flex flex-col justify-center p-6 sm:p-8 lg:p-10 ${align}`}>{stringValue(props.badge) && <div><Badge variant="secondary">{stringValue(props.badge)}</Badge></div>}{stringValue(props.eyebrow) && <p className="mt-3 text-xs font-semibold uppercase tracking-[0.16em] text-muted-foreground">{stringValue(props.eyebrow)}</p>}<h2 className="mt-2 text-2xl font-bold tracking-tight text-foreground sm:text-3xl">{stringValue(props.title)}</h2>{stringValue(props.body) && <p className="mt-4 whitespace-pre-line text-sm leading-7 text-muted-foreground sm:text-base">{stringValue(props.body)}</p>}</div>{imageUrl && <img src={imageUrl} alt="" className="h-full min-h-56 w-full object-cover" />}</section>;
   }
 
-  if (block.type === "text") return <section className="rounded-2xl border bg-white p-5 shadow-sm sm:p-7">{stringValue(props.title) && <h3 className="text-lg font-semibold text-slate-950">{stringValue(props.title)}</h3>}<p className={`${stringValue(props.title) ? "mt-3" : ""} whitespace-pre-line text-sm leading-7 text-slate-600`}>{stringValue(props.body)}</p></section>;
+  if (block.type === "text") return <section className="rounded-2xl border bg-card p-5 shadow-sm sm:p-7">{stringValue(props.title) && <h3 className="text-lg font-semibold text-foreground">{stringValue(props.title)}</h3>}<p className={`${stringValue(props.title) ? "mt-3" : ""} whitespace-pre-line text-sm leading-7 text-muted-foreground`}>{stringValue(props.body)}</p></section>;
 
   if (block.type === "callout") return <section className={`rounded-2xl border p-5 sm:p-6 ${toneClasses(props.tone)}`}><div className="flex items-start gap-3"><ToneIcon tone={props.tone} /><div className="min-w-0">{stringValue(props.title) && <h3 className="font-semibold">{stringValue(props.title)}</h3>}<p className={`${stringValue(props.title) ? "mt-1" : ""} whitespace-pre-line text-sm leading-6 opacity-80`}>{stringValue(props.body)}</p></div></div></section>;
 
   if (block.type === "metrics") {
     const items = objectArray(props.items);
-    return <section>{stringValue(props.title) && <h3 className="mb-3 text-sm font-semibold text-slate-900">{stringValue(props.title)}</h3>}<div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">{items.map((item, index) => <div key={`${block.id}-metric-${index}`} className="rounded-2xl border bg-white p-5 shadow-sm"><p className="text-xs font-medium uppercase tracking-wider text-slate-400">{stringValue(item.label)}</p><p className="mt-2 text-2xl font-bold tracking-tight text-slate-950">{stringValue(item.value)}</p>{stringValue(item.detail) && <p className="mt-1 text-xs leading-5 text-slate-500">{stringValue(item.detail)}</p>}</div>)}</div></section>;
+    return <section>{stringValue(props.title) && <h3 className="mb-3 text-sm font-semibold text-foreground">{stringValue(props.title)}</h3>}<div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">{items.map((item, index) => <div key={`${block.id}-metric-${index}`} className="rounded-2xl border bg-card p-5 shadow-sm"><p className="text-xs font-medium uppercase tracking-wider text-muted-foreground">{stringValue(item.label)}</p><p className="mt-2 text-2xl font-bold tracking-tight text-foreground">{stringValue(item.value)}</p>{stringValue(item.detail) && <p className="mt-1 text-xs leading-5 text-muted-foreground">{stringValue(item.detail)}</p>}</div>)}</div></section>;
   }
 
   if (block.type === "list") {
     const items = objectArray(props.items);
-    return <section className="rounded-2xl border bg-white p-5 shadow-sm sm:p-7">{stringValue(props.title) && <h3 className="text-lg font-semibold text-slate-950">{stringValue(props.title)}</h3>}<div className={`${stringValue(props.title) ? "mt-4" : ""} divide-y`}>{items.map((item, index) => <div key={`${block.id}-item-${index}`} className="flex gap-3 py-4 first:pt-0 last:pb-0">{stringValue(item.label) && <Badge variant="outline" className="mt-0.5 h-fit shrink-0">{stringValue(item.label)}</Badge>}<div className="min-w-0">{stringValue(item.title) && <p className="text-sm font-semibold text-slate-900">{stringValue(item.title)}</p>}{stringValue(item.body) && <p className="mt-1 whitespace-pre-line text-sm leading-6 text-slate-500">{stringValue(item.body)}</p>}</div></div>)}</div></section>;
+    return <section className="rounded-2xl border bg-card p-5 shadow-sm sm:p-7">{stringValue(props.title) && <h3 className="text-lg font-semibold text-foreground">{stringValue(props.title)}</h3>}<div className={`${stringValue(props.title) ? "mt-4" : ""} divide-y`}>{items.map((item, index) => <div key={`${block.id}-item-${index}`} className="flex gap-3 py-4 first:pt-0 last:pb-0">{stringValue(item.label) && <Badge variant="outline" className="mt-0.5 h-fit shrink-0">{stringValue(item.label)}</Badge>}<div className="min-w-0">{stringValue(item.title) && <p className="text-sm font-semibold text-foreground">{stringValue(item.title)}</p>}{stringValue(item.body) && <p className="mt-1 whitespace-pre-line text-sm leading-6 text-muted-foreground">{stringValue(item.body)}</p>}</div></div>)}</div></section>;
   }
 
   if (block.type === "cards") {
     const items = objectArray(props.items);
-    return <section>{stringValue(props.title) && <h3 className="mb-3 text-sm font-semibold text-slate-900">{stringValue(props.title)}</h3>}<div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">{items.map((item, index) => <article key={`${block.id}-card-${index}`} className="overflow-hidden rounded-2xl border bg-white shadow-sm">{stringValue(item.imageUrl) && <img src={stringValue(item.imageUrl)} alt="" className="h-40 w-full object-cover" />}<div className="p-5">{stringValue(item.badge) && <Badge variant="secondary" className="mb-3">{stringValue(item.badge)}</Badge>}<h4 className="font-semibold text-slate-950">{stringValue(item.title)}</h4>{stringValue(item.body) && <p className="mt-2 whitespace-pre-line text-sm leading-6 text-slate-500">{stringValue(item.body)}</p>}</div></article>)}</div></section>;
+    return <section>{stringValue(props.title) && <h3 className="mb-3 text-sm font-semibold text-foreground">{stringValue(props.title)}</h3>}<div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">{items.map((item, index) => <article key={`${block.id}-card-${index}`} className="overflow-hidden rounded-2xl border bg-card shadow-sm">{stringValue(item.imageUrl) && <img src={stringValue(item.imageUrl)} alt="" className="h-40 w-full object-cover" />}<div className="p-5">{stringValue(item.badge) && <Badge variant="secondary" className="mb-3">{stringValue(item.badge)}</Badge>}<h4 className="font-semibold text-foreground">{stringValue(item.title)}</h4>{stringValue(item.body) && <p className="mt-2 whitespace-pre-line text-sm leading-6 text-muted-foreground">{stringValue(item.body)}</p>}</div></article>)}</div></section>;
   }
 
-  return <div className="flex items-center gap-3 py-2 text-xs uppercase tracking-wider text-slate-400"><div className="h-px flex-1 bg-slate-200" />{stringValue(props.label) && <span>{stringValue(props.label)}</span>}<div className="h-px flex-1 bg-slate-200" /></div>;
+  return <div className="flex items-center gap-3 py-2 text-xs uppercase tracking-wider text-muted-foreground"><div className="h-px flex-1 bg-muted/60" />{stringValue(props.label) && <span>{stringValue(props.label)}</span>}<div className="h-px flex-1 bg-muted/60" /></div>;
 }
 
 export default function SchemaRuntimeRenderer({ payload, lang, actionClient }: Props) {
@@ -389,7 +389,7 @@ export default function SchemaRuntimeRenderer({ payload, lang, actionClient }: P
   }, [availableIds, initial, selectedPageId]);
 
   const page = pages.find((item) => item.id === selectedPageId) ?? pages[0];
-  if (!page) return <div className="rounded-2xl border border-dashed bg-white p-10 text-center text-sm text-slate-500"><LayoutGrid className="mx-auto mb-3 h-6 w-6 text-slate-400" />{copy.empty}</div>;
+  if (!page) return <div className="rounded-2xl border border-dashed bg-card p-10 text-center text-sm text-muted-foreground"><LayoutGrid className="mx-auto mb-3 h-6 w-6 text-muted-foreground" />{copy.empty}</div>;
 
   const theme = livePayload.app.theme ?? {};
   const accent = stringValue(theme.primary) ?? stringValue(theme.primaryColor);
@@ -402,16 +402,16 @@ export default function SchemaRuntimeRenderer({ payload, lang, actionClient }: P
   };
 
   return <div className={hasMobileBottomNavigation ? "space-y-5 pb-24 sm:pb-0" : "space-y-5"}>
-    {navigation.length > 1 && <nav aria-label={copy.navigation} className={`${hasMobileBottomNavigation ? "hidden sm:block" : "block"} overflow-x-auto rounded-2xl border bg-white p-2 shadow-sm`}><div className="flex min-w-max gap-1">{navigation.map((item) => <button key={item.id} type="button" onClick={() => navigate(item.pageId)} style={item.pageId === page.id && accent ? { backgroundColor: accent } : undefined} className={`min-h-11 rounded-xl px-4 py-2.5 text-sm font-medium transition ${item.pageId === page.id ? "bg-slate-900 text-white" : "text-slate-600 hover:bg-slate-100"}`}>{item.label}</button>)}</div></nav>}
-    <div className="px-0.5"><h1 className="text-xl font-bold tracking-tight text-slate-950 sm:text-2xl">{page.title}</h1>{page.subtitle && <p className="mt-1 text-sm leading-6 text-slate-500">{page.subtitle}</p>}</div>
+    {navigation.length > 1 && <nav aria-label={copy.navigation} className={`${hasMobileBottomNavigation ? "hidden sm:block" : "block"} overflow-x-auto rounded-2xl border bg-card p-2 shadow-sm`}><div className="flex min-w-max gap-1">{navigation.map((item) => <button key={item.id} type="button" onClick={() => navigate(item.pageId)} style={item.pageId === page.id && accent ? { backgroundColor: accent } : undefined} className={`min-h-11 rounded-xl px-4 py-2.5 text-sm font-medium transition ${item.pageId === page.id ? "bg-muted text-white" : "text-muted-foreground hover:bg-muted/40"}`}>{item.label}</button>)}</div></nav>}
+    <div className="px-0.5"><h1 className="text-xl font-bold tracking-tight text-foreground sm:text-2xl">{page.title}</h1>{page.subtitle && <p className="mt-1 text-sm leading-6 text-muted-foreground">{page.subtitle}</p>}</div>
     <div className="space-y-5">{page.blocks.length > 0 ? page.blocks.map((block) => <RuntimeBlockView key={block.id} block={block} lang={lang} actionClient={effectiveActionClient} accent={accent} onNavigate={navigate} />) : <MobilePresetBlock blockId="empty-page" type="callout" props={{ variant: "empty_state", title: copy.empty, body: lang === "pt" ? "Volte mais tarde ou escolha outra área do aplicativo." : "Vuelve más tarde o elige otra área de la aplicación.", icon: "info" }} accent={accent} onNavigate={navigate} />}</div>
 
-    {hasMobileBottomNavigation && <nav aria-label={copy.navigation} className={`${isPreview ? "sticky" : "fixed"} bottom-0 left-0 right-0 z-40 border-t bg-white/95 px-2 pt-1 shadow-[0_-8px_24px_rgba(15,23,42,0.08)] backdrop-blur sm:hidden`} style={{ paddingBottom: "max(0.375rem, env(safe-area-inset-bottom))" }}>
+    {hasMobileBottomNavigation && <nav aria-label={copy.navigation} className={`${isPreview ? "sticky" : "fixed"} bottom-0 left-0 right-0 z-40 border-t bg-card/95 px-2 pt-1 shadow-[0_-8px_24px_rgba(15,23,42,0.08)] backdrop-blur sm:hidden`} style={{ paddingBottom: "max(0.375rem, env(safe-area-inset-bottom))" }}>
       <div className="mx-auto grid max-w-lg items-end" style={{ gridTemplateColumns: `repeat(${navigation.length}, minmax(0, 1fr))` }}>
         {navigation.map((item) => {
           const active = item.pageId === page.id;
           if (item.emphasis) return <button key={item.id} type="button" onClick={() => navigate(item.pageId)} className="flex min-h-[64px] min-w-11 -translate-y-2 flex-col items-center justify-center gap-1 px-1 text-[10px] font-semibold" style={{ color: active && accent ? accent : "#475569" }} aria-current={active ? "page" : undefined}><span className="flex h-12 w-12 items-center justify-center rounded-full border-4 border-white text-white shadow-lg" style={{ backgroundColor: accent ?? "#0f172a" }}><NavigationIcon name={item.icon ?? pages.find((candidate) => candidate.id === item.pageId)?.icon ?? item.label} className="h-5 w-5" /></span><span className="max-w-full truncate">{item.label}</span></button>;
-          return <button key={item.id} type="button" onClick={() => navigate(item.pageId)} className="flex min-h-[58px] min-w-11 flex-col items-center justify-center gap-1 rounded-xl px-1 text-[10px] font-medium transition hover:bg-slate-50" style={active && accent ? { color: accent } : active ? { color: "#0f172a" } : { color: "#94a3b8" }} aria-current={active ? "page" : undefined}>
+          return <button key={item.id} type="button" onClick={() => navigate(item.pageId)} className="flex min-h-[58px] min-w-11 flex-col items-center justify-center gap-1 rounded-xl px-1 text-[10px] font-medium transition hover:bg-muted/40" style={active && accent ? { color: accent } : active ? { color: "#0f172a" } : { color: "#94a3b8" }} aria-current={active ? "page" : undefined}>
             <NavigationIcon name={item.icon ?? pages.find((candidate) => candidate.id === item.pageId)?.icon ?? item.label} className="h-5 w-5" />
             <span className="max-w-full truncate">{item.label}</span>
           </button>;

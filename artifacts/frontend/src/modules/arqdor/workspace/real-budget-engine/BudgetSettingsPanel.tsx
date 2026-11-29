@@ -98,7 +98,7 @@ export function BudgetSettingsPanel({
         type="button"
         disabled={saving}
         onClick={() => onSave({ title, clientName, discountType, discountValue, saleTotal: saleTotal === "" ? null : saleTotal, saleSource: "manual", clientNotes, internalNotes })}
-        className="mt-5 w-full rounded-2xl bg-slate-950 px-5 py-3 text-sm font-semibold text-white hover:bg-slate-800 disabled:cursor-not-allowed disabled:opacity-50"
+        className="mt-5 w-full rounded-2xl bg-muted px-5 py-3 text-sm font-semibold text-white hover:bg-muted disabled:cursor-not-allowed disabled:opacity-50"
       >
         {saving ? "Salvando..." : "Salvar orçamento"}
       </button>

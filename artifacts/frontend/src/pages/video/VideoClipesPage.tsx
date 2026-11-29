@@ -78,7 +78,7 @@ export default function VideoClipesPage() {
   const LeftContent = (
     <div className="space-y-4 h-full flex flex-col">
       <div>
-        <p className="text-xs text-gray-400 font-medium mb-2">Duração de cada clipe</p>
+        <p className="text-xs text-muted-foreground font-medium mb-2">Duração de cada clipe</p>
         <div className="grid grid-cols-2 gap-2">
           {DURATION_OPTIONS.map((d) => (
             <button key={d.id} onClick={() => setClipDuration(d.id)}
@@ -86,21 +86,21 @@ export default function VideoClipesPage() {
                 "p-2.5 rounded-xl border text-left transition-all",
                 clipDuration === d.id ? "border-rose-500/40 bg-rose-500/5" : "border-white/10 hover:border-white/20"
               )}>
-              <p className="text-sm font-medium text-gray-200">{d.label}</p>
-              <p className="text-xs text-gray-500">{d.desc}</p>
+              <p className="text-sm font-medium text-muted-foreground">{d.label}</p>
+              <p className="text-xs text-muted-foreground">{d.desc}</p>
             </button>
           ))}
         </div>
       </div>
 
       <div>
-        <p className="text-xs text-gray-400 font-medium mb-2">Máx. de clipes</p>
+        <p className="text-xs text-muted-foreground font-medium mb-2">Máx. de clipes</p>
         <div className="flex gap-2">
           {MAX_CLIPS_OPTIONS.map((n) => (
             <button key={n} onClick={() => setMaxClips(n)}
               className={cn(
                 "flex-1 py-2 rounded-xl border text-sm font-semibold transition-all",
-                maxClips === n ? "border-rose-500/40 bg-rose-500/10 text-rose-300" : "border-white/10 text-gray-400 hover:border-white/20"
+                maxClips === n ? "border-rose-500/40 bg-rose-500/10 text-rose-300" : "border-white/10 text-muted-foreground hover:border-white/20"
               )}>
               {n}
             </button>
@@ -114,8 +114,8 @@ export default function VideoClipesPage() {
       )}>
         <input type="checkbox" checked={convert9x16} onChange={(e) => setConvert9x16(e.target.checked)} className="mt-0.5 accent-rose-500" />
         <div>
-          <p className="text-sm text-gray-200 font-medium">Converter para 9:16 (vertical)</p>
-          <p className="text-xs text-gray-500">Ideal para Reels, Stories e TikTok</p>
+          <p className="text-sm text-muted-foreground font-medium">Converter para 9:16 (vertical)</p>
+          <p className="text-xs text-muted-foreground">Ideal para Reels, Stories e TikTok</p>
         </div>
       </label>
 
@@ -129,18 +129,18 @@ export default function VideoClipesPage() {
             {total > 0 && (
               <div className="flex gap-1">
                 {Array.from({ length: total }).map((_, i) => (
-                  <div key={i} className={cn("h-1 flex-1 rounded-full transition-all", i < progress ? "bg-rose-500" : "bg-white/10")} />
+                  <div key={i} className={cn("h-1 flex-1 rounded-full transition-all", i < progress ? "bg-rose-500" : "bg-card/10")} />
                 ))}
               </div>
             )}
           </div>
         )}
         {jobStatus === "error" && (
-          <div className="flex items-start gap-2.5 px-3 py-2.5 rounded-xl bg-red-500/10 border border-red-500/20">
-            <AlertCircle className="h-4 w-4 text-red-400 shrink-0 mt-0.5" />
+          <div className="flex items-start gap-2.5 px-3 py-2.5 rounded-xl bg-red-500/15/10 border border-red-500/30/20">
+            <AlertCircle className="h-4 w-4 text-red-400 dark:text-red-300 shrink-0 mt-0.5" />
             <div className="space-y-1">
-              <p className="text-sm text-red-300">{errorMsg}</p>
-              <button onClick={() => setJobStatus("idle")} className="text-xs text-gray-400 hover:text-gray-200">Tentar novamente</button>
+              <p className="text-sm text-red-300 dark:text-red-300">{errorMsg}</p>
+              <button onClick={() => setJobStatus("idle")} className="text-xs text-muted-foreground hover:text-muted-foreground">Tentar novamente</button>
             </div>
           </div>
         )}
@@ -150,22 +150,22 @@ export default function VideoClipesPage() {
 
   const RightPanel = (
     <div className="h-full flex flex-col gap-4">
-      <p className="text-xs text-gray-400 font-medium">Vídeo original</p>
+      <p className="text-xs text-muted-foreground font-medium">Vídeo original</p>
       {videoPreview ? (
         <div className="relative">
           <video src={videoPreview} controls className="w-full rounded-xl border border-white/10 max-h-40" />
           <button onClick={() => { setVideoFile(null); setVideoPreview(null); setJobStatus("idle"); setClips([]); if (videoRef.current) videoRef.current.value = ""; }}
-            className="absolute -top-2 -right-2 h-6 w-6 rounded-full bg-red-500 text-white flex items-center justify-center hover:bg-red-600">
+            className="absolute -top-2 -right-2 h-6 w-6 rounded-full bg-red-500/15 text-white flex items-center justify-center hover:bg-red-500/15">
             <X className="h-3 w-3" />
           </button>
-          <p className="mt-1 text-xs text-gray-500">{videoFile?.name}</p>
+          <p className="mt-1 text-xs text-muted-foreground">{videoFile?.name}</p>
         </div>
       ) : (
         <button onClick={() => videoRef.current?.click()}
-          className="flex flex-col items-center justify-center flex-1 rounded-xl border-2 border-dashed border-white/10 hover:border-rose-500/40 hover:bg-rose-500/5 transition-all gap-2 text-gray-500 py-8">
+          className="flex flex-col items-center justify-center flex-1 rounded-xl border-2 border-dashed border-white/10 hover:border-rose-500/40 hover:bg-rose-500/5 transition-all gap-2 text-muted-foreground py-8">
           <Upload className="h-6 w-6" />
           <span className="text-sm font-medium">Clique para enviar vídeo</span>
-          <span className="text-xs text-gray-600">MP4, MOV · até 500 MB</span>
+          <span className="text-xs text-muted-foreground">MP4, MOV · até 500 MB</span>
         </button>
       )}
       <input ref={videoRef} type="file" accept="video/*" className="hidden"
@@ -178,12 +178,12 @@ export default function VideoClipesPage() {
           </div>
           <div className="space-y-2 max-h-64 overflow-y-auto pr-1">
             {clips.map((url, i) => (
-              <div key={url} className="rounded-xl border border-white/10 bg-white/5 overflow-hidden">
+              <div key={url} className="rounded-xl border border-white/10 bg-card/5 overflow-hidden">
                 <video src={url} controls className="w-full max-h-28" />
                 <div className="flex items-center justify-between px-2 py-1.5">
-                  <span className="text-xs text-gray-400">Clipe {i + 1}</span>
+                  <span className="text-xs text-muted-foreground">Clipe {i + 1}</span>
                   <a href={url} download target="_blank" rel="noopener noreferrer"
-                    className="flex items-center gap-1 text-xs text-gray-400 hover:text-gray-200 transition-colors">
+                    className="flex items-center gap-1 text-xs text-muted-foreground hover:text-muted-foreground transition-colors">
                     <Download className="h-3 w-3" /> Baixar
                   </a>
                 </div>
@@ -191,7 +191,7 @@ export default function VideoClipesPage() {
             ))}
           </div>
           <button onClick={() => { setJobStatus("idle"); setClips([]); }}
-            className="text-xs text-gray-500 hover:text-gray-300 transition-colors">
+            className="text-xs text-muted-foreground hover:text-muted-foreground transition-colors">
             Gerar novos clipes
           </button>
         </div>

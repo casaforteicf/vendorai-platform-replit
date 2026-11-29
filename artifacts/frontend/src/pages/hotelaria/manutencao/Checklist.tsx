@@ -151,13 +151,13 @@ export default function Checklist({ api }: { api: MaintenanceApi }) {
               const run = runFor(template.id);
               const done = run?.items.filter((item) => item.status && item.status !== "pending").length ?? 0;
               return (
-                <article key={template.id} className={`rounded-lg border p-4 ${run?.status === "done" ? "border-emerald-200 bg-emerald-50/30" : ""}`}>
+                <article key={template.id} className={`rounded-lg border p-4 ${run?.status === "done" ? "border-emerald-500/30 bg-emerald-500/10/30" : ""}`}>
                   <div className="flex flex-wrap items-start justify-between gap-2">
                     <div>
                       <p className="font-medium">{template.title}</p>
                       <p className="text-xs text-muted-foreground">{template.area_name} · {template.frequency === "daily" ? "Diário" : template.frequency === "weekly" ? "Semanal" : "Mensal"} · {template.items.length} item(ns)</p>
                     </div>
-                    {run ? <span className={`rounded-full px-2 py-0.5 text-[10px] font-semibold ${run.status === "done" ? "bg-emerald-100 text-emerald-800" : "bg-amber-100 text-amber-900"}`}>{run.status === "done" ? "Concluído" : `${done}/${run.items.length}`}</span> : <span className="rounded-full bg-slate-100 px-2 py-0.5 text-[10px] font-semibold text-slate-600">Não iniciado</span>}
+                    {run ? <span className={`rounded-full px-2 py-0.5 text-[10px] font-semibold ${run.status === "done" ? "bg-emerald-500/10 text-emerald-800 dark:text-emerald-300" : "bg-amber-500/10 text-amber-900 dark:text-amber-200"}`}>{run.status === "done" ? "Concluído" : `${done}/${run.items.length}`}</span> : <span className="rounded-full bg-muted/40 px-2 py-0.5 text-[10px] font-semibold text-muted-foreground">Não iniciado</span>}
                   </div>
 
                   {!run ? (
@@ -168,8 +168,8 @@ export default function Checklist({ api }: { api: MaintenanceApi }) {
                         <div key={item.id} className="flex flex-wrap items-center gap-2 rounded border bg-background p-2">
                           <CheckItem checked={item.status === "ok"} />
                           <span className={`min-w-0 flex-1 text-sm ${item.status === "ok" ? "text-muted-foreground line-through" : ""}`}>{item.title}{item.requiresNote ? " *" : ""}</span>
-                          <button type="button" onClick={() => void mark(run, item.id, "ok")} disabled={busy} className={`inline-flex items-center gap-1 rounded border px-2 py-1 text-xs ${item.status === "ok" ? "border-emerald-300 bg-emerald-50 text-emerald-800" : "hover:bg-muted"}`}><Check className="h-3 w-3" />OK</button>
-                          <button type="button" onClick={() => void mark(run, item.id, "problem")} disabled={busy} className={`inline-flex items-center gap-1 rounded border px-2 py-1 text-xs ${item.status === "problem" ? "border-red-300 bg-red-50 text-red-800" : "hover:bg-muted"}`}><CircleAlert className="h-3 w-3" />Problema</button>
+                          <button type="button" onClick={() => void mark(run, item.id, "ok")} disabled={busy} className={`inline-flex items-center gap-1 rounded border px-2 py-1 text-xs ${item.status === "ok" ? "border-emerald-500/30 bg-emerald-500/10 text-emerald-800 dark:text-emerald-300" : "hover:bg-muted"}`}><Check className="h-3 w-3" />OK</button>
+                          <button type="button" onClick={() => void mark(run, item.id, "problem")} disabled={busy} className={`inline-flex items-center gap-1 rounded border px-2 py-1 text-xs ${item.status === "problem" ? "border-red-500/30 bg-red-500/10 text-red-800 dark:text-red-300" : "hover:bg-muted"}`}><CircleAlert className="h-3 w-3" />Problema</button>
                           {item.notes && <span className="w-full text-xs text-muted-foreground">{item.notes}</span>}
                         </div>
                       ))}

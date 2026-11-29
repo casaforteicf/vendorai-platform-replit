@@ -58,7 +58,7 @@ function AiStatus({ pergunta }: { pergunta: Pergunta }) {
     return <Badge variant="destructive" className="gap-1"><AlertTriangle className="h-3 w-3" /> Falha na IA</Badge>;
   }
   if (pergunta.aiStatus === "escalada") {
-    return <Badge className="gap-1 bg-amber-100 text-amber-800 hover:bg-amber-100"><User className="h-3 w-3" /> Precisa de humano</Badge>;
+    return <Badge className="gap-1 bg-amber-500/15/10 text-amber-800 dark:text-amber-300 dark:text-amber-300 dark:text-amber-300 hover:bg-amber-500/15/10"><User className="h-3 w-3" /> Precisa de humano</Badge>;
   }
   return <Badge variant="outline" className="gap-1"><Bot className="h-3 w-3" /> IA não processada</Badge>;
 }
@@ -129,10 +129,10 @@ function PerguntaCard({ pergunta, tenantId }: { pergunta: Pergunta; tenantId: st
             </div>
 
             {(pergunta.aiReason || confidence != null) && (
-              <div className="rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900">
+              <div className="rounded-lg border border-amber-500/30/30 bg-amber-500/15/10 p-3 text-sm text-amber-900 dark:text-amber-200 dark:text-amber-200 dark:text-amber-300">
                 <div className="mb-1 flex items-center gap-2 font-medium">
                   <Bot className="h-4 w-4" /> Análise da IA
-                  {confidence != null && <Badge variant="outline" className="border-amber-300 bg-white">{confidence}% de confiança</Badge>}
+                  {confidence != null && <Badge variant="outline" className="border-amber-500/30/30 bg-card">{confidence}% de confiança</Badge>}
                 </div>
                 <p>{pergunta.aiReason || "A resposta não atingiu a confiança mínima para envio automático."}</p>
               </div>
@@ -170,7 +170,7 @@ function PerguntaCard({ pergunta, tenantId }: { pergunta: Pergunta; tenantId: st
                   Abrir lead <ExternalLink className="h-4 w-4" />
                 </Button>
               ) : (
-                <div className="rounded-md border border-red-200 bg-red-50 p-2 text-xs text-red-700">Lead não vinculado</div>
+                <div className="rounded-md border border-red-500/30/30 bg-red-500/15/10 p-2 text-xs text-red-700 dark:text-red-300 dark:text-red-300 dark:text-red-300">Lead não vinculado</div>
               )}
               {pergunta.conversationId && (
                 <Button variant="outline" className="w-full justify-between" onClick={() => { window.location.href = `/conversations?conv=${pergunta.conversationId}`; }}>
@@ -228,7 +228,7 @@ export default function PracaPerguntas() {
         </div>
         <div className="flex flex-wrap gap-2">
           <Badge className="px-3 py-1.5 text-sm">{perguntas.length} pendentes</Badge>
-          {escalated > 0 && <Badge className="bg-amber-100 px-3 py-1.5 text-sm text-amber-800 hover:bg-amber-100">{escalated} escaladas</Badge>}
+          {escalated > 0 && <Badge className="bg-amber-500/15/10 px-3 py-1.5 text-sm text-amber-800 dark:text-amber-300 dark:text-amber-300 dark:text-amber-300 hover:bg-amber-500/15/10">{escalated} escaladas</Badge>}
           {aiErrors > 0 && <Badge variant="destructive" className="px-3 py-1.5 text-sm">{aiErrors} falhas da IA</Badge>}
         </div>
       </div>

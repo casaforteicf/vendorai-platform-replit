@@ -130,8 +130,8 @@ function Preview({ asset, className = "" }: { asset: MediaAsset; className?: str
   const url = assetAccessUrl(asset);
   if (asset.type === "image") return <img src={url} alt={friendlyName(asset)} className={`h-full w-full object-cover ${className}`} />;
   if (asset.type === "video") return <video src={url} muted playsInline preload="metadata" className={`h-full w-full object-cover ${className}`} />;
-  if (asset.type === "audio") return <div className={`flex h-full w-full items-center justify-center bg-slate-950 text-white ${className}`}><AudioLines className="h-12 w-12" /></div>;
-  return <div className={`flex h-full w-full flex-col items-center justify-center gap-2 bg-slate-100 text-slate-600 ${className}`}><FileText className="h-12 w-12" /><span className="text-xs font-medium">Documento</span></div>;
+  if (asset.type === "audio") return <div className={`flex h-full w-full items-center justify-center bg-muted text-white ${className}`}><AudioLines className="h-12 w-12" /></div>;
+  return <div className={`flex h-full w-full flex-col items-center justify-center gap-2 bg-muted/40 text-muted-foreground ${className}`}><FileText className="h-12 w-12" /><span className="text-xs font-medium">Documento</span></div>;
 }
 
 export default function MediaLibraryV2() {
@@ -350,14 +350,14 @@ export default function MediaLibraryV2() {
       <header className="mb-4">
         <div className="flex flex-col gap-4 xl:flex-row xl:items-start xl:justify-between">
           <div>
-            <h1 className="text-3xl font-bold tracking-tight text-slate-950">Biblioteca da Empresa</h1>
+            <h1 className="text-3xl font-bold tracking-tight text-foreground">Biblioteca da Empresa</h1>
             <p className="mt-1 text-sm text-muted-foreground">Conteúdos usados pela equipe e pela IA. Centralize imagens, vídeos, documentos e referências da empresa.</p>
           </div>
           <div className="flex flex-wrap gap-2">
             <button type="button" onClick={() => setUrlOpen((value) => !value)} className="inline-flex h-11 items-center gap-2 rounded-xl border bg-background px-4 text-sm font-semibold shadow-sm hover:bg-muted/40">
-              <Link2 className="h-4 w-4 text-blue-600" /> Importar por URL
+              <Link2 className="h-4 w-4 text-blue-600 dark:text-blue-300 dark:text-blue-300 dark:text-blue-300" /> Importar por URL
             </button>
-            <button type="button" onClick={() => inputRef.current?.click()} disabled={uploading} className="inline-flex h-11 items-center gap-2 rounded-xl bg-blue-500 px-5 text-sm font-semibold text-white shadow-sm transition hover:bg-blue-600 disabled:opacity-60">
+            <button type="button" onClick={() => inputRef.current?.click()} disabled={uploading} className="inline-flex h-11 items-center gap-2 rounded-xl bg-blue-500/15/15 px-5 text-sm font-semibold text-white shadow-sm transition hover:bg-blue-500/15/15 disabled:opacity-60">
               {uploading ? <Loader2 className="h-4 w-4 animate-spin" /> : <Upload className="h-4 w-4" />} Adicionar conteúdo
             </button>
           </div>
@@ -365,8 +365,8 @@ export default function MediaLibraryV2() {
 
         {urlOpen && (
           <div className="mt-3 flex max-w-2xl gap-2 rounded-2xl border bg-card p-3 shadow-sm">
-            <input value={importUrl} onChange={(event) => setImportUrl(event.target.value)} placeholder="Cole a URL temporária do documento" className="h-10 min-w-0 flex-1 rounded-xl border bg-background px-3 text-sm outline-none focus:border-blue-300" />
-            <button type="button" onClick={() => void importFromUrl()} disabled={importingUrl || !importUrl.trim()} className="h-10 rounded-xl bg-slate-950 px-4 text-sm font-semibold text-white disabled:opacity-50">
+            <input value={importUrl} onChange={(event) => setImportUrl(event.target.value)} placeholder="Cole a URL temporária do documento" className="h-10 min-w-0 flex-1 rounded-xl border bg-background px-3 text-sm outline-none focus:border-blue-500/30/30" />
+            <button type="button" onClick={() => void importFromUrl()} disabled={importingUrl || !importUrl.trim()} className="h-10 rounded-xl bg-muted px-4 text-sm font-semibold text-white disabled:opacity-50">
               {importingUrl ? "Importando..." : "Importar"}
             </button>
           </div>
@@ -374,8 +374,8 @@ export default function MediaLibraryV2() {
 
         <div className="mt-5 grid grid-cols-2 gap-2 md:grid-cols-3 xl:grid-cols-6">
           {stats.map(({ id, label: statLabel, value, icon: Icon }) => (
-            <button key={id} type="button" onClick={() => setFilter(id)} className={`rounded-2xl border p-3 text-left transition ${filter === id ? "border-blue-400 bg-blue-50 shadow-sm" : "bg-card hover:border-slate-300"}`}>
-              <div className="flex items-center justify-between gap-2"><span className={`text-xs font-medium ${filter === id ? "text-blue-600" : "text-muted-foreground"}`}>{statLabel}</span><Icon className={`h-4 w-4 ${id === "ai" ? "text-emerald-600" : id === "favorites" ? "text-amber-500" : "text-blue-600"}`} /></div>
+            <button key={id} type="button" onClick={() => setFilter(id)} className={`rounded-2xl border p-3 text-left transition ${filter === id ? "border-blue-500/30/30 bg-blue-500/15/10 shadow-sm" : "bg-card hover:border-border"}`}>
+              <div className="flex items-center justify-between gap-2"><span className={`text-xs font-medium ${filter === id ? "text-blue-600 dark:text-blue-300 dark:text-blue-300 dark:text-blue-300" : "text-muted-foreground"}`}>{statLabel}</span><Icon className={`h-4 w-4 ${id === "ai" ? "text-emerald-600 dark:text-emerald-300 dark:text-emerald-300 dark:text-emerald-300" : id === "favorites" ? "text-amber-500 dark:text-amber-300 dark:text-amber-300 dark:text-amber-300" : "text-blue-600 dark:text-blue-300 dark:text-blue-300 dark:text-blue-300"}`} /></div>
               <p className="mt-1 text-xl font-bold">{loadError ? "—" : value}</p>
             </button>
           ))}
@@ -389,7 +389,7 @@ export default function MediaLibraryV2() {
             {folders.map((item) => {
               const count = item === "Todas" ? assets.length : assets.filter((asset) => folderOf(asset) === item).length;
               return (
-                <button key={item} type="button" onClick={() => setFolder(item)} className={`flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-left text-sm transition ${folder === item ? "bg-blue-50 font-semibold text-blue-600" : "text-slate-600 hover:bg-muted/60"}`}>
+                <button key={item} type="button" onClick={() => setFolder(item)} className={`flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-left text-sm transition ${folder === item ? "bg-blue-500/15/10 font-semibold text-blue-600 dark:text-blue-300 dark:text-blue-300 dark:text-blue-300" : "text-muted-foreground hover:bg-muted/60"}`}>
                   <Folder className="h-4 w-4 shrink-0" /><span className="min-w-0 flex-1 truncate">{item}</span><span className="text-xs text-muted-foreground">{loadError ? "—" : count}</span>
                 </button>
               );
@@ -402,7 +402,7 @@ export default function MediaLibraryV2() {
             <div className="flex flex-col gap-2 lg:flex-row lg:items-center">
               <label className="relative min-w-0 flex-1">
                 <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
-                <input value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Buscar na biblioteca (nome, categoria, tipo, descrição...)" className="h-11 w-full rounded-xl border bg-background pl-10 pr-3 text-sm outline-none focus:border-blue-300" />
+                <input value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Buscar na biblioteca (nome, categoria, tipo, descrição...)" className="h-11 w-full rounded-xl border bg-background pl-10 pr-3 text-sm outline-none focus:border-blue-500/30/30" />
               </label>
               <select value={folder} onChange={(event) => setFolder(event.target.value)} className="h-11 rounded-xl border bg-background px-3 text-sm lg:w-40">
                 {folders.map((item) => <option key={item}>{item}</option>)}
@@ -421,8 +421,8 @@ export default function MediaLibraryV2() {
                 <option value="name">Nome A–Z</option>
               </select>
               <div className="flex h-11 rounded-xl border bg-background p-1">
-                <button type="button" onClick={() => setView("grid")} className={`rounded-lg px-3 ${view === "grid" ? "bg-blue-50 text-blue-600" : "text-muted-foreground"}`}><Grid3X3 className="h-4 w-4" /></button>
-                <button type="button" onClick={() => setView("list")} className={`rounded-lg px-3 ${view === "list" ? "bg-blue-50 text-blue-600" : "text-muted-foreground"}`}><List className="h-4 w-4" /></button>
+                <button type="button" onClick={() => setView("grid")} className={`rounded-lg px-3 ${view === "grid" ? "bg-blue-500/15/10 text-blue-600 dark:text-blue-300 dark:text-blue-300 dark:text-blue-300" : "text-muted-foreground"}`}><Grid3X3 className="h-4 w-4" /></button>
+                <button type="button" onClick={() => setView("list")} className={`rounded-lg px-3 ${view === "list" ? "bg-blue-500/15/10 text-blue-600 dark:text-blue-300 dark:text-blue-300 dark:text-blue-300" : "text-muted-foreground"}`}><List className="h-4 w-4" /></button>
               </div>
             </div>
           </div>
@@ -434,32 +434,32 @@ export default function MediaLibraryV2() {
                 <div><p className="text-sm font-semibold text-violet-950">Sugestões da IA</p><p className="text-xs text-violet-700">Organize, classifique e prepare os conteúdos para reutilização pelos agentes.</p></div>
               </div>
               <div className="flex flex-wrap gap-2">
-                <button type="button" onClick={() => void smartClassifyVisible()} disabled={saving} className="inline-flex h-9 items-center gap-2 rounded-lg border border-violet-200 bg-white px-3 text-xs font-semibold text-violet-700 hover:bg-violet-50 disabled:opacity-50"><Sparkles className="h-3.5 w-3.5" /> Classificar automaticamente</button>
-                <button type="button" onClick={() => setFilter("ai")} className="inline-flex h-9 items-center gap-2 rounded-lg border border-violet-200 bg-white px-3 text-xs font-semibold text-violet-700 hover:bg-violet-50"><Tags className="h-3.5 w-3.5" /> Ver conhecimento IA</button>
+                <button type="button" onClick={() => void smartClassifyVisible()} disabled={saving} className="inline-flex h-9 items-center gap-2 rounded-lg border border-violet-200 bg-card px-3 text-xs font-semibold text-violet-700 hover:bg-violet-50 disabled:opacity-50"><Sparkles className="h-3.5 w-3.5" /> Classificar automaticamente</button>
+                <button type="button" onClick={() => setFilter("ai")} className="inline-flex h-9 items-center gap-2 rounded-lg border border-violet-200 bg-card px-3 text-xs font-semibold text-violet-700 hover:bg-violet-50"><Tags className="h-3.5 w-3.5" /> Ver conhecimento IA</button>
               </div>
             </div>
           )}
 
           {loading ? (
-            <div className="flex min-h-[420px] items-center justify-center"><Loader2 className="h-7 w-7 animate-spin text-blue-500" /></div>
+            <div className="flex min-h-[420px] items-center justify-center"><Loader2 className="h-7 w-7 animate-spin text-blue-500 dark:text-blue-300 dark:text-blue-300 dark:text-blue-300" /></div>
           ) : loadError ? (
-            <div className="mt-4 rounded-3xl border border-red-200 bg-red-50 p-10 text-center">
-              <Bot className="mx-auto h-10 w-10 text-red-500" />
-              <h3 className="mt-3 text-base font-bold text-red-900">Não foi possível carregar a Biblioteca</h3>
-              <p className="mx-auto mt-2 max-w-xl text-sm text-red-700">Seus arquivos não foram apagados. Houve uma falha ao consultar a Biblioteca. {loadError}</p>
-              <button type="button" onClick={() => void load()} className="mt-5 rounded-xl bg-red-600 px-5 py-2.5 text-sm font-semibold text-white hover:bg-red-700">Tentar novamente</button>
+            <div className="mt-4 rounded-3xl border border-red-500/30/30 bg-red-500/15/10 p-10 text-center">
+              <Bot className="mx-auto h-10 w-10 text-red-500 dark:text-red-300 dark:text-red-300 dark:text-red-300" />
+              <h3 className="mt-3 text-base font-bold text-red-900 dark:text-red-200 dark:text-red-200 dark:text-red-300">Não foi possível carregar a Biblioteca</h3>
+              <p className="mx-auto mt-2 max-w-xl text-sm text-red-700 dark:text-red-300 dark:text-red-300 dark:text-red-300">Seus arquivos não foram apagados. Houve uma falha ao consultar a Biblioteca. {loadError}</p>
+              <button type="button" onClick={() => void load()} className="mt-5 rounded-xl bg-red-500/15/15 px-5 py-2.5 text-sm font-semibold text-white hover:bg-red-500/15/15">Tentar novamente</button>
             </div>
           ) : filtered.length === 0 ? (
             <div className="mt-4 rounded-3xl border border-dashed p-10 text-center"><ImageIcon className="mx-auto h-10 w-10 text-muted-foreground" /><p className="mt-3 font-semibold">Nenhum conteúdo encontrado</p><p className="mt-1 text-sm text-muted-foreground">Adicione imagens, vídeos ou documentos, ou ajuste os filtros.</p></div>
           ) : view === "grid" ? (
             <section className="mt-3 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4 2xl:grid-cols-5">
               {filtered.map((asset) => (
-                <article key={asset.id} onClick={() => setInspectedId(asset.id)} className={`group cursor-pointer overflow-hidden rounded-2xl border bg-card transition hover:-translate-y-0.5 hover:shadow-md ${inspectedId === asset.id ? "border-blue-400 ring-2 ring-blue-100" : ""}`}>
+                <article key={asset.id} onClick={() => setInspectedId(asset.id)} className={`group cursor-pointer overflow-hidden rounded-2xl border bg-card transition hover:-translate-y-0.5 hover:shadow-md ${inspectedId === asset.id ? "border-blue-500/30/30 ring-2 ring-blue-100" : ""}`}>
                   <div className="relative aspect-[4/3] overflow-hidden bg-muted">
                     <Preview asset={asset} />
                     <div className="absolute left-2 top-2 rounded-md bg-black/60 px-2 py-1 text-[10px] font-semibold text-white backdrop-blur">{asset.type === "document" ? "PDF" : label(asset.type)}</div>
-                    {asset.metadata?.smartClassifiedAt ? <div className="absolute bottom-2 left-2 rounded-md bg-violet-600 px-2 py-1 text-[9px] font-bold text-white">Classificado pela IA</div> : isAiApproved(asset) ? <div className="absolute bottom-2 left-2 rounded-md bg-blue-600 px-2 py-1 text-[9px] font-bold text-white">IA</div> : null}
-                    <button type="button" onClick={(event) => { event.stopPropagation(); void patchAsset(asset, { favorite: !isFavorite(asset) }); }} className="absolute right-2 top-2 rounded-full bg-white/90 p-1.5 shadow-sm">{isFavorite(asset) ? <Star className="h-3.5 w-3.5 fill-amber-400 text-amber-400" /> : <Star className="h-3.5 w-3.5 text-slate-500" />}</button>
+                    {asset.metadata?.smartClassifiedAt ? <div className="absolute bottom-2 left-2 rounded-md bg-violet-600 px-2 py-1 text-[9px] font-bold text-white">Classificado pela IA</div> : isAiApproved(asset) ? <div className="absolute bottom-2 left-2 rounded-md bg-blue-500/15/15 px-2 py-1 text-[9px] font-bold text-white">IA</div> : null}
+                    <button type="button" onClick={(event) => { event.stopPropagation(); void patchAsset(asset, { favorite: !isFavorite(asset) }); }} className="absolute right-2 top-2 rounded-full bg-card/90 p-1.5 shadow-sm">{isFavorite(asset) ? <Star className="h-3.5 w-3.5 fill-amber-400 text-amber-400 dark:text-amber-300 dark:text-amber-300 dark:text-amber-300" /> : <Star className="h-3.5 w-3.5 text-muted-foreground" />}</button>
                   </div>
                   <div className="p-3"><div className="flex items-start gap-2"><p className="min-w-0 flex-1 truncate text-sm font-semibold">{friendlyName(asset)}</p><MoreHorizontal className="mt-0.5 h-4 w-4 shrink-0 text-muted-foreground" /></div><p className="mt-1 truncate text-xs text-muted-foreground">{folderOf(asset)}</p><p className="mt-2 text-[10px] text-muted-foreground">{asset.createdAt ? new Date(asset.createdAt).toLocaleDateString("pt-BR") : ""}</p></div>
                 </article>
@@ -471,7 +471,7 @@ export default function MediaLibraryV2() {
                 <button key={asset.id} type="button" onClick={() => setInspectedId(asset.id)} className="flex w-full items-center gap-3 border-b p-3 text-left last:border-0 hover:bg-muted/30">
                   <div className="h-14 w-20 shrink-0 overflow-hidden rounded-lg bg-muted"><Preview asset={asset} /></div>
                   <div className="min-w-0 flex-1"><p className="truncate text-sm font-semibold">{friendlyName(asset)}</p><p className="mt-1 text-xs text-muted-foreground">{folderOf(asset)} · {label(asset.type)} · {bytes(asset.fileSize)}</p></div>
-                  {isAiApproved(asset) && <span className="rounded-full bg-emerald-50 px-2 py-1 text-[10px] font-semibold text-emerald-700">IA</span>}
+                  {isAiApproved(asset) && <span className="rounded-full bg-emerald-500/15/10 px-2 py-1 text-[10px] font-semibold text-emerald-700 dark:text-emerald-300 dark:text-emerald-300 dark:text-emerald-300">IA</span>}
                 </button>
               ))}
             </section>
@@ -483,33 +483,33 @@ export default function MediaLibraryV2() {
           <aside className="h-fit overflow-hidden rounded-2xl border bg-card shadow-sm xl:sticky xl:top-4">
             <div className="relative aspect-[16/10] overflow-hidden bg-muted"><Preview asset={inspected} /><button type="button" onClick={() => setInspectedId(null)} className="absolute right-3 top-3 rounded-full bg-black/50 p-2 text-white backdrop-blur"><X className="h-4 w-4" /></button></div>
             <div className="space-y-4 p-4">
-              <div className="flex items-start gap-2"><div className="min-w-0 flex-1"><h2 className="break-words text-lg font-bold">{friendlyName(inspected)}</h2><div className="mt-2 flex flex-wrap gap-1.5">{inspected.metadata?.smartClassifiedAt && <span className="rounded-full bg-violet-50 px-2 py-1 text-[10px] font-semibold text-violet-700">Classificado pela IA</span>}{isAiApproved(inspected) && <span className="rounded-full bg-blue-50 px-2 py-1 text-[10px] font-semibold text-blue-700">Conhecimento IA</span>}</div></div><button type="button" onClick={() => void patchAsset(inspected, { favorite: !isFavorite(inspected) })}>{isFavorite(inspected) ? <Star className="h-5 w-5 fill-amber-400 text-amber-400" /> : <Star className="h-5 w-5 text-amber-500" />}</button></div>
+              <div className="flex items-start gap-2"><div className="min-w-0 flex-1"><h2 className="break-words text-lg font-bold">{friendlyName(inspected)}</h2><div className="mt-2 flex flex-wrap gap-1.5">{inspected.metadata?.smartClassifiedAt && <span className="rounded-full bg-violet-50 px-2 py-1 text-[10px] font-semibold text-violet-700">Classificado pela IA</span>}{isAiApproved(inspected) && <span className="rounded-full bg-blue-500/15/10 px-2 py-1 text-[10px] font-semibold text-blue-700 dark:text-blue-300 dark:text-blue-300 dark:text-blue-300">Conhecimento IA</span>}</div></div><button type="button" onClick={() => void patchAsset(inspected, { favorite: !isFavorite(inspected) })}>{isFavorite(inspected) ? <Star className="h-5 w-5 fill-amber-400 text-amber-400 dark:text-amber-300 dark:text-amber-300 dark:text-amber-300" /> : <Star className="h-5 w-5 text-amber-500 dark:text-amber-300 dark:text-amber-300 dark:text-amber-300" />}</button></div>
 
               <dl className="grid grid-cols-[110px_1fr] gap-x-3 gap-y-2 text-xs">
                 <dt className="text-muted-foreground">Tipo</dt><dd>{label(inspected.type)} {inspected.mimeType ? `(${inspected.mimeType.split("/").pop()?.toUpperCase()})` : ""}</dd>
                 <dt className="text-muted-foreground">Categoria</dt><dd>{folderOf(inspected)}</dd>
                 <dt className="text-muted-foreground">Tamanho</dt><dd>{bytes(inspected.fileSize)}</dd>
                 <dt className="text-muted-foreground">Data</dt><dd>{inspected.createdAt ? new Date(inspected.createdAt).toLocaleString("pt-BR") : "—"}</dd>
-                <dt className="text-muted-foreground">Usado pela IA</dt><dd>{isAiApproved(inspected) ? <span className="font-semibold text-emerald-600">● Sim</span> : "Não"}</dd>
+                <dt className="text-muted-foreground">Usado pela IA</dt><dd>{isAiApproved(inspected) ? <span className="font-semibold text-emerald-600 dark:text-emerald-300 dark:text-emerald-300 dark:text-emerald-300">● Sim</span> : "Não"}</dd>
               </dl>
 
               <div>
                 <div className="mb-1 flex items-center justify-between"><p className="text-xs font-semibold">Descrição</p></div>
-                <textarea value={description} onChange={(event) => setDescription(event.target.value)} onBlur={() => void patchAsset(inspected, { description })} rows={3} placeholder="Descrição do conteúdo e contexto de uso." className="w-full resize-none rounded-xl border bg-background p-3 text-xs outline-none focus:border-blue-300" />
+                <textarea value={description} onChange={(event) => setDescription(event.target.value)} onBlur={() => void patchAsset(inspected, { description })} rows={3} placeholder="Descrição do conteúdo e contexto de uso." className="w-full resize-none rounded-xl border bg-background p-3 text-xs outline-none focus:border-blue-500/30/30" />
               </div>
 
               <div className="rounded-xl border border-violet-200 bg-violet-50 p-3">
                 <div className="flex items-center gap-2"><Sparkles className="h-4 w-4 text-violet-600" /><p className="text-xs font-bold text-violet-950">Insights da IA</p></div>
                 <p className="mt-2 text-xs leading-relaxed text-violet-800">{descriptionOf(inspected) || "A IA pode classificar este item, sugerir tags e prepará-lo para uso em propostas, campanhas e agentes."}</p>
                 <div className="mt-3 flex flex-wrap gap-2">
-                  <button type="button" onClick={() => void smartClassify(inspected)} className="rounded-lg bg-white px-3 py-2 text-[11px] font-semibold text-violet-700 shadow-sm">Classificar e sugerir tags</button>
-                  <button type="button" onClick={() => void patchAsset(inspected, { aiUsage: isAiApproved(inspected) ? "manual" : "approved" })} className="rounded-lg bg-white px-3 py-2 text-[11px] font-semibold text-violet-700 shadow-sm">{isAiApproved(inspected) ? "Remover da IA" : "Usar na IA"}</button>
+                  <button type="button" onClick={() => void smartClassify(inspected)} className="rounded-lg bg-card px-3 py-2 text-[11px] font-semibold text-violet-700 shadow-sm">Classificar e sugerir tags</button>
+                  <button type="button" onClick={() => void patchAsset(inspected, { aiUsage: isAiApproved(inspected) ? "manual" : "approved" })} className="rounded-lg bg-card px-3 py-2 text-[11px] font-semibold text-violet-700 shadow-sm">{isAiApproved(inspected) ? "Remover da IA" : "Usar na IA"}</button>
                 </div>
               </div>
 
               <div>
                 <p className="text-xs font-semibold">Tags</p>
-                <div className="mt-2 flex flex-wrap gap-1.5">{tagsOf(inspected).map((tag) => <button key={tag} type="button" onClick={() => void patchAsset(inspected, { tags: tagsOf(inspected).filter((item) => item !== tag) })} className="rounded-full bg-blue-50 px-2 py-1 text-[10px] text-blue-700">{tag} ×</button>)}</div>
+                <div className="mt-2 flex flex-wrap gap-1.5">{tagsOf(inspected).map((tag) => <button key={tag} type="button" onClick={() => void patchAsset(inspected, { tags: tagsOf(inspected).filter((item) => item !== tag) })} className="rounded-full bg-blue-500/15/10 px-2 py-1 text-[10px] text-blue-700 dark:text-blue-300 dark:text-blue-300 dark:text-blue-300">{tag} ×</button>)}</div>
                 <div className="mt-2 flex gap-2"><input value={tagDraft} onChange={(event) => setTagDraft(event.target.value)} placeholder="Adicionar tag" className="h-9 min-w-0 flex-1 rounded-lg border bg-background px-3 text-xs" /><button type="button" onClick={() => { if (!tagDraft.trim()) return; void patchAsset(inspected, { tags: Array.from(new Set([...tagsOf(inspected), tagDraft.trim()])) }); setTagDraft(""); }} className="rounded-lg border px-3 text-xs font-medium">+</button></div>
               </div>
 
@@ -518,8 +518,8 @@ export default function MediaLibraryV2() {
               )}
 
               <div className="grid grid-cols-[1fr_auto] gap-2">
-                <a href={assetAccessUrl(inspected)} download={inspected.originalFilename ?? undefined} className="inline-flex h-11 items-center justify-center gap-2 rounded-xl bg-blue-500 px-4 text-sm font-semibold text-white hover:bg-blue-600"><Download className="h-4 w-4" /> Baixar</a>
-                <button type="button" onClick={() => void remove(inspected)} className="inline-flex h-11 items-center justify-center rounded-xl border border-red-200 px-3 text-red-600 hover:bg-red-50"><Trash2 className="h-4 w-4" /></button>
+                <a href={assetAccessUrl(inspected)} download={inspected.originalFilename ?? undefined} className="inline-flex h-11 items-center justify-center gap-2 rounded-xl bg-blue-500/15/15 px-4 text-sm font-semibold text-white hover:bg-blue-500/15/15"><Download className="h-4 w-4" /> Baixar</a>
+                <button type="button" onClick={() => void remove(inspected)} className="inline-flex h-11 items-center justify-center rounded-xl border border-red-500/30/30 px-3 text-red-600 dark:text-red-300 dark:text-red-300 dark:text-red-300 hover:bg-red-500/15/10"><Trash2 className="h-4 w-4" /></button>
               </div>
               {saving && <p className="text-center text-xs text-muted-foreground">Salvando…</p>}
             </div>

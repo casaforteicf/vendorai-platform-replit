@@ -14,10 +14,10 @@ export function BudgetCanvas() {
   if (view === "timeline") return <BudgetTimeline />;
   if (view === "proposta") {
     return (
-      <div className="rounded-[28px] border border-slate-100 bg-white p-8 text-center shadow-sm">
+      <div className="rounded-[28px] border border-border bg-card p-8 text-center shadow-sm">
         <p className="text-xs font-medium uppercase tracking-wide text-violet-600">Proposta</p>
-        <h3 className="mt-2 text-2xl font-semibold text-slate-950">Preparar proposta comercial</h3>
-        <p className="mx-auto mt-2 max-w-xl text-sm leading-6 text-slate-500">
+        <h3 className="mt-2 text-2xl font-semibold text-foreground">Preparar proposta comercial</h3>
+        <p className="mx-auto mt-2 max-w-xl text-sm leading-6 text-muted-foreground">
           A geração de proposta será conectada ao módulo comercial da Vendor.ai nas próximas etapas.
         </p>
       </div>

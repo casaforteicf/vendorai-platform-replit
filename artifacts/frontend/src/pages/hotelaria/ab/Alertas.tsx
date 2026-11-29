@@ -23,10 +23,10 @@ type Alerta = {
 };
 
 const CORES: Record<Gravidade, string> = {
-  critico: "border-red-300 bg-red-50 text-red-900",
-  alto: "border-amber-300 bg-amber-50 text-amber-900",
-  medio: "border-blue-300 bg-blue-50 text-blue-900",
-  baixo: "border-slate-200 bg-slate-50 text-slate-800",
+  critico: "border-red-500/30 bg-red-500/10 text-red-900 dark:text-red-200",
+  alto: "border-amber-500/30 bg-amber-500/10 text-amber-900 dark:text-amber-200",
+  medio: "border-blue-500/30 bg-blue-500/10 text-blue-900 dark:text-blue-200",
+  baixo: "border-border bg-muted/40 text-foreground",
 };
 
 const ROTULOS: Record<Gravidade, string> = { critico: "Crítico", alto: "Alto", medio: "Médio", baixo: "Baixo" };

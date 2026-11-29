@@ -11,20 +11,20 @@ export default function ProcurementStudio({ arqState, onNavigate }: ProcurementS
   const [view, setView] = useState<"quotes" | "purchases">("quotes");
 
   return (
-    <div className="min-h-screen bg-[#f7f7f8] text-slate-950">
+    <div className="min-h-screen bg-[#f7f7f8] text-foreground">
       <div className="mx-auto w-full max-w-[1760px] px-6 py-6">
         <div className="mb-5 flex flex-wrap gap-2">
           <button
             type="button"
             onClick={() => setView("quotes")}
-            className={`rounded-2xl px-4 py-2 text-sm font-semibold ${view === "quotes" ? "bg-slate-950 text-white" : "border border-slate-200 bg-white text-slate-700"}`}
+            className={`rounded-2xl px-4 py-2 text-sm font-semibold ${view === "quotes" ? "bg-muted text-white" : "border border-border bg-card text-foreground"}`}
           >
             Cotações de fornecedores
           </button>
           <button
             type="button"
             onClick={() => setView("purchases")}
-            className={`rounded-2xl px-4 py-2 text-sm font-semibold ${view === "purchases" ? "bg-slate-950 text-white" : "border border-slate-200 bg-white text-slate-700"}`}
+            className={`rounded-2xl px-4 py-2 text-sm font-semibold ${view === "purchases" ? "bg-muted text-white" : "border border-border bg-card text-foreground"}`}
           >
             Compras, pedidos e recebimento
           </button>

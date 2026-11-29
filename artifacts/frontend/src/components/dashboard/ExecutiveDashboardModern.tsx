@@ -436,7 +436,7 @@ export default function ExecutiveDashboardModern({
               {actionItems.map((item, index) => (
                 <a key={`${item.title}-${index}`} href={item.href} className="group flex items-center justify-between gap-4 rounded-xl border border-border/60 bg-background/80 p-3.5 transition hover:border-primary/20 hover:bg-background">
                   <div className="flex min-w-0 items-center gap-3">
-                    <span className={`h-2.5 w-2.5 shrink-0 rounded-full ${item.level === "critical" ? "bg-destructive" : item.level === "warning" ? "bg-amber-500" : "bg-emerald-500"}`} />
+                    <span className={`h-2.5 w-2.5 shrink-0 rounded-full ${item.level === "critical" ? "bg-destructive" : item.level === "warning" ? "bg-amber-500/15" : "bg-emerald-500/15"}`} />
                     <div className="min-w-0">
                       <p className="truncate text-sm font-medium">{item.title}</p>
                       <p className="truncate text-xs text-muted-foreground">{item.detail}</p>
@@ -499,7 +499,7 @@ export default function ExecutiveDashboardModern({
       </section>
 
       <footer className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-dashed px-4 py-3 text-xs text-muted-foreground">
-        <span className="flex items-center gap-2"><CheckCircle2 className="h-3.5 w-3.5 text-emerald-500" /> Métricas comerciais reconciliadas com a pipeline Comercial.</span>
+        <span className="flex items-center gap-2"><CheckCircle2 className="h-3.5 w-3.5 text-emerald-500 dark:text-emerald-300" /> Métricas comerciais reconciliadas com a pipeline Comercial.</span>
         <span>Sem mistura com Aquecimento, Suporte ou Execução · valores indisponíveis permanecem nulos.</span>
       </footer>
     </div>

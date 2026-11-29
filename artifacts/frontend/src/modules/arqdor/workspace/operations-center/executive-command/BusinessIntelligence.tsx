@@ -8,9 +8,9 @@ export function BusinessIntelligence() {
   const avgCapacity = Math.round(capacityItems.reduce((sum, item) => sum + item.allocated, 0) / capacityItems.length);
 
   return (
-    <section className="rounded-[34px] border border-slate-100 bg-white p-5 shadow-sm">
+    <section className="rounded-[34px] border border-border bg-card p-5 shadow-sm">
       <p className="text-xs font-semibold uppercase tracking-wide text-violet-600">Business Intelligence</p>
-      <h2 className="mt-1 text-xl font-semibold text-slate-950">Visão consolidada</h2>
+      <h2 className="mt-1 text-xl font-semibold text-foreground">Visão consolidada</h2>
 
       <div className="mt-5 grid gap-5 md:grid-cols-3">
         <Card title="Budget em portfólio" value={currency(totalBudget)} description="Soma dos projetos ativos." />
@@ -23,10 +23,10 @@ export function BusinessIntelligence() {
 
 function Card({ title, value, description }: { title: string; value: string; description: string }) {
   return (
-    <article className="rounded-[30px] border border-slate-100 bg-white p-5 shadow-sm">
-      <p className="text-sm font-semibold text-slate-500">{title}</p>
-      <p className="mt-2 text-3xl font-semibold text-slate-950">{value}</p>
-      <p className="mt-1 text-xs leading-5 text-slate-500">{description}</p>
+    <article className="rounded-[30px] border border-border bg-card p-5 shadow-sm">
+      <p className="text-sm font-semibold text-muted-foreground">{title}</p>
+      <p className="mt-2 text-3xl font-semibold text-foreground">{value}</p>
+      <p className="mt-1 text-xs leading-5 text-muted-foreground">{description}</p>
     </article>
   );
 }

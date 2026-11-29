@@ -169,39 +169,39 @@ export default function VideoAvatarVideoScriptGuide() {
   if (!mount) return null;
 
   return createPortal(
-    <div className="mt-4 rounded-3xl border border-slate-200 bg-white p-5 shadow-sm">
+    <div className="mt-4 rounded-3xl border border-border bg-card p-5 shadow-sm">
       <div className="flex items-start justify-between gap-3">
         <div>
           <p className="text-xs font-bold uppercase tracking-wide text-[#ff4b12]">Roteiro guiado · cerca de 2 min</p>
           <h2 className="mt-1 text-lg font-bold">{block.title}</h2>
         </div>
-        <span className="shrink-0 rounded-full bg-orange-50 px-3 py-1.5 text-sm font-bold text-[#ff4b12]">{index + 1} de {blocks.length}</span>
+        <span className="shrink-0 rounded-full bg-orange-500/10 px-3 py-1.5 text-sm font-bold text-[#ff4b12]">{index + 1} de {blocks.length}</span>
       </div>
 
-      <div className="mt-4 rounded-2xl bg-slate-50 p-4">
-        <p className="text-[clamp(1.05rem,4.8vw,1.35rem)] font-medium leading-[1.55] text-slate-950">{displayText}</p>
+      <div className="mt-4 rounded-2xl bg-muted/40 p-4">
+        <p className="text-[clamp(1.05rem,4.8vw,1.35rem)] font-medium leading-[1.55] text-foreground">{displayText}</p>
       </div>
 
-      <div className="mt-3 flex items-start gap-2 rounded-2xl bg-orange-50 px-3 py-3 text-sm font-medium text-orange-800">
+      <div className="mt-3 flex items-start gap-2 rounded-2xl bg-orange-500/10 px-3 py-3 text-sm font-medium text-orange-800 dark:text-orange-300">
         <Sparkles className="mt-0.5 h-4 w-4 shrink-0" />
         <span>{block.cue}</span>
       </div>
 
-      <div className="mt-4 flex items-center gap-2 rounded-2xl border border-slate-200 bg-white px-3 py-3 text-xs leading-5 text-slate-500">
+      <div className="mt-4 flex items-center gap-2 rounded-2xl border border-border bg-card px-3 py-3 text-xs leading-5 text-muted-foreground">
         <Eye className="h-4 w-4 shrink-0 text-[#ff4b12]" />
         <span>Terminou este trecho? Avance na hora. Você não precisa esperar o cronômetro mudar o texto.</span>
       </div>
 
       <div className="mt-4 grid grid-cols-2 gap-2">
-        <button type="button" disabled={index === 0} onClick={() => setIndex((value) => Math.max(0, value - 1))} className="inline-flex min-h-12 items-center justify-center gap-2 rounded-2xl border border-slate-200 bg-white px-3 text-sm font-semibold text-slate-700 disabled:opacity-35">
+        <button type="button" disabled={index === 0} onClick={() => setIndex((value) => Math.max(0, value - 1))} className="inline-flex min-h-12 items-center justify-center gap-2 rounded-2xl border border-border bg-card px-3 text-sm font-semibold text-foreground disabled:opacity-35">
           <ArrowLeft className="h-4 w-4" /> Trecho anterior
         </button>
-        <button type="button" disabled={index === blocks.length - 1} onClick={() => setIndex((value) => Math.min(blocks.length - 1, value + 1))} className="inline-flex min-h-12 items-center justify-center gap-2 rounded-2xl bg-[#ff4b12] px-3 text-sm font-bold text-white disabled:bg-emerald-600 disabled:opacity-100">
+        <button type="button" disabled={index === blocks.length - 1} onClick={() => setIndex((value) => Math.min(blocks.length - 1, value + 1))} className="inline-flex min-h-12 items-center justify-center gap-2 rounded-2xl bg-[#ff4b12] px-3 text-sm font-bold text-white disabled:bg-emerald-500/15 disabled:opacity-100">
           {index === blocks.length - 1 ? "Roteiro concluído" : <>Próximo trecho <ArrowRight className="h-4 w-4" /></>}
         </button>
       </div>
 
-      <p className="mt-3 text-center text-xs text-slate-500">Fale no seu ritmo. O objetivo é uma gravação natural entre aproximadamente 1:30 e 2:15.</p>
+      <p className="mt-3 text-center text-xs text-muted-foreground">Fale no seu ritmo. O objetivo é uma gravação natural entre aproximadamente 1:30 e 2:15.</p>
     </div>,
     mount,
   );

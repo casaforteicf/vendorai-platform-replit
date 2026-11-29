@@ -102,8 +102,8 @@ export function AssistedMarketingManager() {
                 </div>
               ))}
             </div>
-            <div className="flex items-center gap-2 rounded-md border border-amber-500/30 bg-amber-500/100/5 p-3 text-xs text-muted-foreground">
-              <ShieldCheck className="h-4 w-4 shrink-0 text-amber-600" />
+            <div className="flex items-center gap-2 rounded-md border border-amber-500/30/30 bg-amber-500/15/100/5 p-3 text-xs text-muted-foreground">
+              <ShieldCheck className="h-4 w-4 shrink-0 text-amber-600 dark:text-amber-300" />
               Este modo só prepara o rascunho. Publicação, segmentação e qualquer mudança de verba exigem uma etapa explícita de aprovação.
             </div>
           </div>

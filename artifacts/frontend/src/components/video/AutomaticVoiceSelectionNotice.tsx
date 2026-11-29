@@ -36,7 +36,7 @@ export default function AutomaticVoiceSelectionNotice({ voices }: Props) {
             <p className="text-sm font-semibold">Seleção inteligente de voz ativa</p>
             <span className="inline-flex items-center gap-1 rounded-full border border-violet-500/20 bg-violet-500/10 px-2 py-0.5 text-[10px] text-violet-200"><Globe2 className="h-3 w-3" /> Mercosul</span>
           </div>
-          <p className="text-[11px] text-gray-500 mt-1">
+          <p className="text-[11px] text-muted-foreground mt-1">
             Ao gerar um vídeo, o Voice Engine prioriza automaticamente a referência do mesmo locale do mercado. Se ela não existir, usa uma voz compatível do mesmo idioma; a voz escolhida manualmente funciona como preferência/fallback.
           </p>
         </div>
@@ -46,14 +46,14 @@ export default function AutomaticVoiceSelectionNotice({ voices }: Props) {
         {MARKET_LOCALES.map((market) => {
           const ready = readyLocales.has(market.locale);
           return (
-            <span key={market.code} className={cn("rounded-full border px-2 py-1 text-[10px]", ready ? "border-emerald-500/25 bg-emerald-500/10 text-emerald-200" : "border-white/10 bg-white/[0.02] text-gray-500") }>
+            <span key={market.code} className={cn("rounded-full border px-2 py-1 text-[10px]", ready ? "border-emerald-500/30/25 bg-emerald-500/15/10 text-emerald-200 dark:text-emerald-300" : "border-white/10 bg-card/[0.02] text-muted-foreground") }>
               {ready ? "✓" : "—"} {market.label} · {market.locale}
             </span>
           );
         })}
       </div>
 
-      <p className="text-[10px] text-gray-600">
+      <p className="text-[10px] text-muted-foreground">
         Prioridade: locale exato → variante compatível do mesmo idioma → voz preferida disponível. Isso evita usar, por exemplo, uma voz em português para uma campanha argentina quando já existe uma referência em espanhol.
       </p>
     </section>

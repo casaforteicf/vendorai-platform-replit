@@ -76,7 +76,7 @@ export function FutureOpportunitiesPanel({
           type="button"
           disabled={!delivery || saving}
           onClick={add}
-          className="rounded-2xl bg-slate-950 px-5 py-3 text-sm font-semibold text-white disabled:opacity-50"
+          className="rounded-2xl bg-muted px-5 py-3 text-sm font-semibold text-white disabled:opacity-50"
         >
           Criar
         </button>

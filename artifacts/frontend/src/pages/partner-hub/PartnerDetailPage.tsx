@@ -159,7 +159,7 @@ export function PartnerDetailPage() {
                 <div>
                   <div className="flex flex-wrap items-center gap-2">
                     <h1 className="text-2xl font-semibold tracking-tight md:text-3xl">{partner.brand || partner.name}</h1>
-                    {partner.featured && <Star className="h-5 w-5 fill-current text-amber-500" />}
+                    {partner.featured && <Star className="h-5 w-5 fill-current text-amber-500 dark:text-amber-300" />}
                   </div>
                   {partner.brand && <p className="mt-1 text-sm text-muted-foreground">{partner.name}</p>}
                 </div>
@@ -225,7 +225,7 @@ export function PartnerDetailPage() {
                       <div className="min-w-0 flex-1">
                         <div className="flex items-start justify-between gap-2">
                           <h3 className="font-medium">{product.name}</h3>
-                          {product.featured && <Star className="h-4 w-4 shrink-0 fill-current text-amber-500" />}
+                          {product.featured && <Star className="h-4 w-4 shrink-0 fill-current text-amber-500 dark:text-amber-300" />}
                         </div>
                         <p className="mt-0.5 text-xs text-muted-foreground">{[product.category, product.collection].filter(Boolean).join(" · ") || product.sku || "Produto cadastrado"}</p>
                         {price && <p className="mt-2 text-sm font-semibold">{price}{product.priceUnit ? ` / ${product.priceUnit}` : ""}</p>}

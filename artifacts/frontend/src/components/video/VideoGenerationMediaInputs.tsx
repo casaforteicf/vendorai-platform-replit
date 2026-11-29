@@ -315,7 +315,7 @@ export default function VideoGenerationMediaInputs({ tenantId, mode, onModeChang
             <Library className="h-4 w-4 text-cyan-300" />
             <p className="text-sm font-bold text-white">Mídias para usar na geração</p>
           </div>
-          <p className="mt-1 text-[11px] text-gray-500">Use fotos, vídeos, áudios e documentos da Biblioteca ou faça upload sem sair desta tela.</p>
+          <p className="mt-1 text-[11px] text-muted-foreground">Use fotos, vídeos, áudios e documentos da Biblioteca ou faça upload sem sair desta tela.</p>
         </div>
         {inputs.length > 0 && (
           <button type="button" onClick={() => setPreviewOpen(true)} className="inline-flex items-center gap-1.5 self-start rounded-lg border border-cyan-500/30 bg-cyan-500/5 px-3 py-2 text-[11px] font-semibold text-cyan-200 hover:bg-cyan-500/10">
@@ -332,11 +332,11 @@ export default function VideoGenerationMediaInputs({ tenantId, mode, onModeChang
             onClick={() => onModeChange(option.id)}
             className={cn(
               "rounded-xl border p-3 text-left transition-colors",
-              mode === option.id ? "border-purple-500/50 bg-purple-500/15" : "border-white/10 bg-white/[0.02] hover:bg-white/5",
+              mode === option.id ? "border-purple-500/50 bg-purple-500/15" : "border-white/10 bg-card/[0.02] hover:bg-card/5",
             )}
           >
             <p className="text-xs font-semibold text-white">{option.title}</p>
-            <p className="mt-1 text-[10px] leading-relaxed text-gray-500">{option.description}</p>
+            <p className="mt-1 text-[10px] leading-relaxed text-muted-foreground">{option.description}</p>
           </button>
         ))}
       </div>
@@ -352,25 +352,25 @@ export default function VideoGenerationMediaInputs({ tenantId, mode, onModeChang
             onChange={(event) => { if (event.target.files?.length) void uploadFiles(event.target.files); }}
           />
           <div className="grid gap-2 sm:grid-cols-2">
-            <button type="button" onClick={() => setPickerOpen(true)} className="flex min-h-20 items-center justify-center gap-2 rounded-xl border border-dashed border-white/15 bg-white/[0.02] text-xs font-semibold text-gray-300 hover:border-purple-500/40 hover:bg-purple-500/5">
+            <button type="button" onClick={() => setPickerOpen(true)} className="flex min-h-20 items-center justify-center gap-2 rounded-xl border border-dashed border-white/15 bg-card/[0.02] text-xs font-semibold text-muted-foreground hover:border-purple-500/40 hover:bg-purple-500/5">
               <Library className="h-4 w-4 text-purple-300" /> Selecionar da Biblioteca
             </button>
-            <button type="button" onClick={() => uploadRef.current?.click()} disabled={uploading} className="flex min-h-20 items-center justify-center gap-2 rounded-xl border border-dashed border-white/15 bg-white/[0.02] text-xs font-semibold text-gray-300 hover:border-cyan-500/40 hover:bg-cyan-500/5 disabled:opacity-50">
+            <button type="button" onClick={() => uploadRef.current?.click()} disabled={uploading} className="flex min-h-20 items-center justify-center gap-2 rounded-xl border border-dashed border-white/15 bg-card/[0.02] text-xs font-semibold text-muted-foreground hover:border-cyan-500/40 hover:bg-cyan-500/5 disabled:opacity-50">
               {uploading ? <Loader2 className="h-4 w-4 animate-spin text-cyan-300" /> : <Upload className="h-4 w-4 text-cyan-300" />}
               {uploading ? "Enviando arquivos..." : "Fazer upload"}
             </button>
           </div>
-          <p className="text-[9px] leading-relaxed text-gray-600">Logo, intro e outro oficiais continuam centralizados no Brand Video Kit. Aqui você adiciona cenas, referências, B-roll, áudio e briefing do projeto.</p>
+          <p className="text-[9px] leading-relaxed text-muted-foreground">Logo, intro e outro oficiais continuam centralizados no Brand Video Kit. Aqui você adiciona cenas, referências, B-roll, áudio e briefing do projeto.</p>
 
           {inputs.length === 0 ? (
             <div className="rounded-xl border border-dashed border-white/10 px-4 py-7 text-center">
-              <Plus className="mx-auto h-5 w-5 text-gray-600" />
-              <p className="mt-2 text-xs font-semibold text-gray-400">Nenhuma mídia adicionada</p>
-              <p className="mt-1 text-[10px] text-gray-600">Adicione arquivos e defina quais são obrigatórios, preferenciais ou apenas referências.</p>
+              <Plus className="mx-auto h-5 w-5 text-muted-foreground" />
+              <p className="mt-2 text-xs font-semibold text-muted-foreground">Nenhuma mídia adicionada</p>
+              <p className="mt-1 text-[10px] text-muted-foreground">Adicione arquivos e defina quais são obrigatórios, preferenciais ou apenas referências.</p>
             </div>
           ) : (
             <div className="space-y-2">
-              <div className="flex flex-wrap gap-2 text-[10px] text-gray-500">
+              <div className="flex flex-wrap gap-2 text-[10px] text-muted-foreground">
                 <span>{inputs.length} mídia(s)</span><span>•</span><span>{counts.image} foto(s)</span><span>{counts.video} vídeo(s)</span><span>{counts.audio} áudio(s)</span><span>{counts.document} arquivo(s)</span>
               </div>
               {inputs.map((input, index) => {
@@ -382,45 +382,45 @@ export default function VideoGenerationMediaInputs({ tenantId, mode, onModeChang
                     onDragStart={() => setDraggedId(input.assetId)}
                     onDragOver={(event) => event.preventDefault()}
                     onDrop={() => dropOn(input.assetId)}
-                    className="grid gap-3 rounded-xl border border-white/10 bg-white/[0.025] p-3 lg:grid-cols-[92px_minmax(0,1fr)_180px_150px]"
+                    className="grid gap-3 rounded-xl border border-white/10 bg-card/[0.025] p-3 lg:grid-cols-[92px_minmax(0,1fr)_180px_150px]"
                   >
                     <div className="relative flex min-h-20 items-center justify-center overflow-hidden rounded-lg bg-black/30">
-                      {input.type === "image" && input.storageUrl ? <img src={mediaAssetUrl(input.storageUrl)} alt={input.originalFilename || "Mídia"} className="h-20 w-full object-cover" /> : input.type === "video" && input.storageUrl ? <video src={mediaAssetUrl(input.storageUrl)} muted preload="metadata" className="h-20 w-full object-cover" /> : <Icon className="h-7 w-7 text-gray-500" />}
+                      {input.type === "image" && input.storageUrl ? <img src={mediaAssetUrl(input.storageUrl)} alt={input.originalFilename || "Mídia"} className="h-20 w-full object-cover" /> : input.type === "video" && input.storageUrl ? <video src={mediaAssetUrl(input.storageUrl)} muted preload="metadata" className="h-20 w-full object-cover" /> : <Icon className="h-7 w-7 text-muted-foreground" />}
                       <span className="absolute left-1.5 top-1.5 rounded bg-black/70 px-1.5 py-0.5 text-[9px] font-semibold text-white">{index + 1}</span>
                     </div>
 
                     <div className="min-w-0 space-y-2">
                       <div className="flex items-start gap-2">
-                        <GripVertical className="mt-0.5 h-4 w-4 shrink-0 cursor-grab text-gray-700" />
+                        <GripVertical className="mt-0.5 h-4 w-4 shrink-0 cursor-grab text-foreground" />
                         <div className="min-w-0 flex-1">
                           <p className="truncate text-xs font-semibold text-white">{input.originalFilename || `${input.type} ${index + 1}`}</p>
-                          <p className="mt-0.5 text-[9px] uppercase text-gray-600">{input.type}</p>
+                          <p className="mt-0.5 text-[9px] uppercase text-muted-foreground">{input.type}</p>
                         </div>
                         <div className="flex gap-1">
-                          <button type="button" onClick={() => move(input.assetId, -1)} disabled={index === 0} className="rounded p-1 text-gray-500 hover:bg-white/5 hover:text-white disabled:opacity-20" title="Mover para cima"><ArrowUp className="h-3.5 w-3.5" /></button>
-                          <button type="button" onClick={() => move(input.assetId, 1)} disabled={index === inputs.length - 1} className="rounded p-1 text-gray-500 hover:bg-white/5 hover:text-white disabled:opacity-20" title="Mover para baixo"><ArrowDown className="h-3.5 w-3.5" /></button>
+                          <button type="button" onClick={() => move(input.assetId, -1)} disabled={index === 0} className="rounded p-1 text-muted-foreground hover:bg-card/5 hover:text-white disabled:opacity-20" title="Mover para cima"><ArrowUp className="h-3.5 w-3.5" /></button>
+                          <button type="button" onClick={() => move(input.assetId, 1)} disabled={index === inputs.length - 1} className="rounded p-1 text-muted-foreground hover:bg-card/5 hover:text-white disabled:opacity-20" title="Mover para baixo"><ArrowDown className="h-3.5 w-3.5" /></button>
                           <button type="button" onClick={() => edit(input)} className="rounded p-1 text-purple-300 hover:bg-purple-500/10" title="Editar mídia"><Pencil className="h-3.5 w-3.5" /></button>
-                          <button type="button" onClick={() => removeInput(input.assetId)} className="rounded p-1 text-red-400 hover:bg-red-500/10" title="Remover"><Trash2 className="h-3.5 w-3.5" /></button>
+                          <button type="button" onClick={() => removeInput(input.assetId)} className="rounded p-1 text-red-400 dark:text-red-300 hover:bg-red-500/15/10" title="Remover"><Trash2 className="h-3.5 w-3.5" /></button>
                         </div>
                       </div>
                       <input
                         value={input.note ?? ""}
                         onChange={(event) => updateInput(input.assetId, { note: event.target.value.slice(0, 500) })}
                         placeholder={input.type === "document" ? "Como este documento deve orientar o vídeo?" : "Observação opcional para a IA..."}
-                        className="h-8 w-full rounded-lg border border-white/10 bg-black/20 px-2.5 text-[10px] text-gray-300 outline-none placeholder:text-gray-700 focus:border-purple-500/40"
+                        className="h-8 w-full rounded-lg border border-white/10 bg-black/20 px-2.5 text-[10px] text-muted-foreground outline-none placeholder:text-foreground focus:border-purple-500/40"
                       />
                     </div>
 
                     <label className="space-y-1">
-                      <span className="text-[9px] font-semibold uppercase text-gray-600">Usar como</span>
-                      <select value={input.role} onChange={(event) => updateInput(input.assetId, { role: event.target.value as MediaInputRole })} className="h-9 w-full rounded-lg border border-white/10 bg-[#171126] px-2 text-[10px] text-gray-300">
+                      <span className="text-[9px] font-semibold uppercase text-muted-foreground">Usar como</span>
+                      <select value={input.role} onChange={(event) => updateInput(input.assetId, { role: event.target.value as MediaInputRole })} className="h-9 w-full rounded-lg border border-white/10 bg-[#171126] px-2 text-[10px] text-muted-foreground">
                         {rolesFor(input.type).map((role) => <option key={role} value={role}>{ROLE_LABELS[role]}</option>)}
                       </select>
                     </label>
 
                     <label className="space-y-1">
-                      <span className="text-[9px] font-semibold uppercase text-gray-600">Prioridade</span>
-                      <select value={input.importance} onChange={(event) => updateInput(input.assetId, { importance: event.target.value as MediaInputImportance })} className="h-9 w-full rounded-lg border border-white/10 bg-[#171126] px-2 text-[10px] text-gray-300">
+                      <span className="text-[9px] font-semibold uppercase text-muted-foreground">Prioridade</span>
+                      <select value={input.importance} onChange={(event) => updateInput(input.assetId, { importance: event.target.value as MediaInputImportance })} className="h-9 w-full rounded-lg border border-white/10 bg-[#171126] px-2 text-[10px] text-muted-foreground">
                         {IMPORTANCE_OPTIONS.map((item) => <option key={item.value} value={item.value}>{item.label}</option>)}
                       </select>
                     </label>

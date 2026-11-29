@@ -29,8 +29,8 @@ export function AbPage(props: {
       </header>
       <RestaurantModulesNav />
       {props.carregando ? <p role="status" className="rounded-lg border p-3 text-sm text-muted-foreground">Carregando dados do hotel…</p> : null}
-      {props.erro ? <p role="alert" className="rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-800">{props.erro}</p> : null}
-      {props.aviso ? <p role="status" className="rounded-lg border border-emerald-200 bg-emerald-50 p-3 text-sm text-emerald-800">{props.aviso}</p> : null}
+      {props.erro ? <p role="alert" className="rounded-lg border border-red-500/30 bg-red-500/10 p-3 text-sm text-red-800 dark:text-red-300">{props.erro}</p> : null}
+      {props.aviso ? <p role="status" className="rounded-lg border border-emerald-500/30 bg-emerald-500/10 p-3 text-sm text-emerald-800 dark:text-emerald-300">{props.aviso}</p> : null}
       {props.children}
     </main>
   );

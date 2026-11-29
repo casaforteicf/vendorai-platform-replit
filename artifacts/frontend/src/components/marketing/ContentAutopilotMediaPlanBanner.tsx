@@ -78,13 +78,13 @@ export function ContentAutopilotMediaPlanBanner({ pathname }: { pathname: string
           <div className="flex flex-wrap items-start justify-between gap-3">
             <div>
               <div className="flex flex-wrap items-center gap-2">
-                <Badge className="bg-emerald-600">Direção do plano carregada</Badge>
+                <Badge className="bg-emerald-500/15">Direção do plano carregada</Badge>
                 <Badge variant="outline" className="gap-1"><Sparkles className="h-3 w-3" />Blog / SEO</Badge>
               </div>
               <p className="mt-2 font-semibold">{campaignName}</p>
               <p className="mt-1 text-sm text-muted-foreground">O Content Autopilot está executando o mesmo briefing do Plano de Mídia. Tema, público, objetivo e KPI permanecem vinculados à campanha.</p>
             </div>
-            <div className="flex items-center gap-1.5 text-xs text-emerald-700 dark:text-emerald-300"><ShieldCheck className="h-4 w-4" />Sem campanha paralela</div>
+            <div className="flex items-center gap-1.5 text-xs text-emerald-700 dark:text-emerald-300 dark:text-emerald-300 dark:text-emerald-300"><ShieldCheck className="h-4 w-4" />Sem campanha paralela</div>
           </div>
 
           <div className="grid gap-2 md:grid-cols-2 xl:grid-cols-4">

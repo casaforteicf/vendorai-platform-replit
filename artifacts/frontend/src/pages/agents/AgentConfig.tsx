@@ -165,7 +165,7 @@ export default function AgentConfig() {
                   O VendorAI usa o Perfil do Negócio, catálogo e Base de Conhecimento para preparar cada agente em 7 etapas simples — sem exigir que o usuário escreva prompts.
                 </p>
                 <div className="mt-3 flex flex-wrap items-center gap-3 text-xs text-muted-foreground">
-                  <span className="inline-flex items-center gap-1.5"><CheckCircle2 className="h-3.5 w-3.5 text-emerald-500" />{configuredCount} de {visibleAgents.length} com configuração guiada</span>
+                  <span className="inline-flex items-center gap-1.5"><CheckCircle2 className="h-3.5 w-3.5 text-emerald-500 dark:text-emerald-300" />{configuredCount} de {visibleAgents.length} com configuração guiada</span>
                   <span className="inline-flex items-center gap-1.5"><Users className="h-3.5 w-3.5" />Objetivo, autonomia, handoff e comunicação</span>
                 </div>
               </div>

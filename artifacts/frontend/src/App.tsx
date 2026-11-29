@@ -91,13 +91,13 @@ function AppShellFallback() {
   };
 
   return (
-    <div className="flex min-h-screen items-center justify-center bg-[#f7f8fa] px-6 text-slate-800">
+    <div className="flex min-h-screen items-center justify-center bg-[#f7f8fa] px-6 text-foreground">
       <div className="w-full max-w-md text-center">
-        <div className="mx-auto h-8 w-8 animate-spin rounded-full border-4 border-slate-200 border-t-[#D9673E]" />
+        <div className="mx-auto h-8 w-8 animate-spin rounded-full border-4 border-border border-t-[#D9673E]" />
         <div className="mt-4 text-base font-semibold">Carregando o sistema…</div>
         {slow ? (
           <>
-            <p className="mt-2 text-sm leading-6 text-slate-500">
+            <p className="mt-2 text-sm leading-6 text-muted-foreground">
               Esta versão demorou mais que o esperado. Você pode buscar a versão mais recente sem perder sua sessão.
             </p>
             <button
@@ -473,7 +473,7 @@ export default function App() {
           type="button"
           onClick={() => void openDevAgent()}
           disabled={devLoading}
-          className="fixed bottom-24 right-5 z-[90] rounded-full bg-slate-950 px-4 py-3 text-sm font-semibold text-white shadow-2xl disabled:opacity-70"
+          className="fixed bottom-24 right-5 z-[90] rounded-full bg-muted px-4 py-3 text-sm font-semibold text-white shadow-2xl disabled:opacity-70"
           aria-label="Carregar Dev IA"
         >
           {devLoading ? "Validando..." : "Dev IA"}
@@ -485,7 +485,7 @@ export default function App() {
           type="button"
           onClick={() => void openDevAgent()}
           disabled={devLoading}
-          className="fixed bottom-24 right-5 z-[90] rounded-full bg-slate-950 px-4 py-3 text-sm font-semibold text-white shadow-2xl disabled:opacity-70"
+          className="fixed bottom-24 right-5 z-[90] rounded-full bg-muted px-4 py-3 text-sm font-semibold text-white shadow-2xl disabled:opacity-70"
           aria-label="Tentar Dev IA novamente"
         >
           {devLoading ? "Validando..." : "Tentar Dev IA"}

@@ -71,8 +71,8 @@ export function SpecObjectListPanel({
                 item.revisionImpact === "removed"
                   ? "bg-rose-50 text-rose-700"
                   : item.revisionImpact === "new"
-                    ? "bg-emerald-50 text-emerald-700"
-                    : "bg-amber-50 text-amber-800",
+                    ? "bg-emerald-500/10 text-emerald-700 dark:text-emerald-300"
+                    : "bg-amber-500/10 text-amber-800 dark:text-amber-300",
               ].join(" ")}>
                 {item.revisionImpact === "removed"
                   ? "Removido do projeto"

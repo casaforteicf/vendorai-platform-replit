@@ -88,9 +88,9 @@ function statusLabel(status: string) {
 }
 
 function statusClass(status: string) {
-  if (status === "active") return "border-emerald-300 bg-emerald-50 text-emerald-700";
-  if (status === "invited") return "border-amber-300 bg-amber-50 text-amber-700";
-  if (status === "blocked" || status === "suspended") return "border-red-300 bg-red-50 text-red-700";
+  if (status === "active") return "border-emerald-500/30 bg-emerald-500/10 text-emerald-700 dark:text-emerald-300";
+  if (status === "invited") return "border-amber-500/30 bg-amber-500/10 text-amber-700 dark:text-amber-300";
+  if (status === "blocked" || status === "suspended") return "border-red-500/30 bg-red-500/10 text-red-700 dark:text-red-300";
   return "text-muted-foreground";
 }
 
@@ -313,11 +313,11 @@ export default function AppUsersDialog({ app, open, token, onOpenChange, onAppCh
               <p className="mt-1 max-w-2xl text-xs leading-5 text-muted-foreground">O login por código de e-mail é independente do login interno do VendorAI e só entra no runtime depois de publicar um novo snapshot.</p>
             </div>
             <div className="flex items-center gap-2">
-              <Badge variant="outline" className={cn("text-[10px]", loginEnabled ? "border-emerald-300 bg-emerald-50 text-emerald-700" : "text-muted-foreground")}>{loginEnabled ? "Ativo no working draft" : "Desativado"}</Badge>
+              <Badge variant="outline" className={cn("text-[10px]", loginEnabled ? "border-emerald-500/30 bg-emerald-500/10 text-emerald-700 dark:text-emerald-300" : "text-muted-foreground")}>{loginEnabled ? "Ativo no working draft" : "Desativado"}</Badge>
               <Button size="sm" variant={loginEnabled ? "outline" : "default"} disabled={saving} onClick={() => void setEmailLogin(!loginEnabled)}>{loginEnabled ? "Desativar login" : "Ativar login por e-mail"}</Button>
             </div>
           </div>
-          {app?.status === "published" && <p className="mt-3 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-[11px] leading-5 text-amber-800">Este app já possui uma versão publicada. Alterar o botão acima muda apenas o working draft; use <strong>Versões</strong> no card do app para criar snapshot e publicar.</p>}
+          {app?.status === "published" && <p className="mt-3 rounded-lg border border-amber-500/30 bg-amber-500/10 px-3 py-2 text-[11px] leading-5 text-amber-800 dark:text-amber-300">Este app já possui uma versão publicada. Alterar o botão acima muda apenas o working draft; use <strong>Versões</strong> no card do app para criar snapshot e publicar.</p>}
         </div>
 
         {mode === "list" ? (

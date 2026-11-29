@@ -1164,21 +1164,21 @@ export default function ConceptModel3D({
   return (
     <div ref={sceneRootRef} className="relative h-[calc(100dvh-64px)] overflow-hidden bg-[#edf1f4]">
       <div className="pointer-events-none absolute left-3 right-3 top-3 z-20 flex items-start justify-between gap-3">
-        <div className="pointer-events-auto hidden max-w-[360px] rounded-2xl border border-slate-200/90 bg-white/94 px-3.5 py-3 text-slate-800 shadow-lg backdrop-blur lg:block">
+        <div className="pointer-events-auto hidden max-w-[360px] rounded-2xl border border-border/90 bg-card/94 px-3.5 py-3 text-foreground shadow-lg backdrop-blur lg:block">
           <div className="flex items-center gap-2 text-sm font-semibold">
             <Layers3 className="h-4 w-4" /> {webglReady ? "Modelo 3D Pro" : "Modelo 3D sincronizado"}
           </div>
-          <div className="mt-0.5 text-[11px] text-slate-500">{webglReady ? "Selecione e edite diretamente na cena." : "Arraste para orbitar · roda do mouse para zoom."}</div>
+          <div className="mt-0.5 text-[11px] text-muted-foreground">{webglReady ? "Selecione e edite diretamente na cena." : "Arraste para orbitar · roda do mouse para zoom."}</div>
         </div>
-        <div className="pointer-events-auto ml-auto flex max-w-[calc(100%-1rem)] flex-wrap items-center justify-end gap-1.5 rounded-2xl border border-slate-200/90 bg-white/94 p-1.5 text-slate-800 shadow-lg backdrop-blur">
+        <div className="pointer-events-auto ml-auto flex max-w-[calc(100%-1rem)] flex-wrap items-center justify-end gap-1.5 rounded-2xl border border-border/90 bg-card/94 p-1.5 text-foreground shadow-lg backdrop-blur">
           {webglReady && selectedObjectId && (
-            <div className="flex overflow-hidden rounded-lg border border-slate-200 bg-white">
+            <div className="flex overflow-hidden rounded-lg border border-border bg-card">
               <button
                 type="button"
                 onClick={() => setTransformMode("translate")}
                 className={transformMode === "translate"
-                  ? "bg-orange-500 px-3 py-2 text-[11px] font-semibold text-white"
-                  : "px-3 py-2 text-[11px] font-semibold text-slate-600 hover:bg-slate-50"}
+                  ? "bg-orange-500/15 px-3 py-2 text-[11px] font-semibold text-white"
+                  : "px-3 py-2 text-[11px] font-semibold text-muted-foreground hover:bg-muted/40"}
               >
                 Mover
               </button>
@@ -1186,20 +1186,20 @@ export default function ConceptModel3D({
                 type="button"
                 onClick={() => setTransformMode("rotate")}
                 className={transformMode === "rotate"
-                  ? "border-l border-orange-400 bg-orange-500 px-3 py-2 text-[11px] font-semibold text-white"
-                  : "border-l border-slate-200 px-3 py-2 text-[11px] font-semibold text-slate-600 hover:bg-slate-50"}
+                  ? "border-l border-orange-500/30 bg-orange-500/15 px-3 py-2 text-[11px] font-semibold text-white"
+                  : "border-l border-border px-3 py-2 text-[11px] font-semibold text-muted-foreground hover:bg-muted/40"}
               >
                 Girar
               </button>
             </div>
           )}
           {webglReady && selectedObject3D && (
-            <div className="hidden items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-2 py-1.5 lg:flex">
+            <div className="hidden items-center gap-1.5 rounded-lg border border-border bg-card px-2 py-1.5 lg:flex">
               {selectedObjectModelVariants.length > 0 && (
                 <select
                   value={selectedObject3D.model3dUrl ?? selectedObjectModelVariants[0]?.url ?? ""}
                   onChange={(event) => onObjectChange?.(selectedObject3D.id, { model3dUrl: event.target.value || undefined })}
-                  className="h-7 max-w-40 rounded-md border border-slate-200 bg-white px-2 text-[11px] font-semibold text-slate-700"
+                  className="h-7 max-w-40 rounded-md border border-border bg-card px-2 text-[11px] font-semibold text-foreground"
                   title="Modelo 3D real"
                 >
                   {selectedObjectModelVariants.map((variant) => (
@@ -1210,7 +1210,7 @@ export default function ConceptModel3D({
               <select
                 value={selectedObject3D.materialId ?? ""}
                 onChange={(event) => onObjectChange?.(selectedObject3D.id, { materialId: event.target.value || undefined })}
-                className="h-7 max-w-36 rounded-md border border-slate-200 bg-white px-2 text-[11px] font-semibold text-slate-700"
+                className="h-7 max-w-36 rounded-md border border-border bg-card px-2 text-[11px] font-semibold text-foreground"
                 title="Material PBR do objeto"
               >
                 <option value="">Material do modelo</option>
@@ -1218,7 +1218,7 @@ export default function ConceptModel3D({
                   <option key={material.id} value={material.id}>{material.label}</option>
                 ))}
               </select>
-              <label className="flex items-center gap-1 text-[10px] font-semibold text-slate-500">
+              <label className="flex items-center gap-1 text-[10px] font-semibold text-muted-foreground">
                 Esc.
                 <input
                   type="number"
@@ -1229,10 +1229,10 @@ export default function ConceptModel3D({
                   onChange={(event) => onObjectChange?.(selectedObject3D.id, {
                     materialScale: Math.max(0.25, Math.min(6, Number(event.target.value) || 1)),
                   })}
-                  className="h-7 w-14 rounded-md border border-slate-200 px-1.5 text-[11px] text-slate-700"
+                  className="h-7 w-14 rounded-md border border-border px-1.5 text-[11px] text-foreground"
                 />
               </label>
-              <label className="flex items-center gap-1 text-[10px] font-semibold text-slate-500">
+              <label className="flex items-center gap-1 text-[10px] font-semibold text-muted-foreground">
                 Tex.
                 <input
                   type="number"
@@ -1243,35 +1243,35 @@ export default function ConceptModel3D({
                   onChange={(event) => onObjectChange?.(selectedObject3D.id, {
                     materialRotation: ((Number(event.target.value) || 0) % 360 + 360) % 360,
                   })}
-                  className="h-7 w-14 rounded-md border border-slate-200 px-1.5 text-[11px] text-slate-700"
+                  className="h-7 w-14 rounded-md border border-border px-1.5 text-[11px] text-foreground"
                 />
                 °
               </label>
             </div>
           )}
           {webglReady && selectedObject3D && (
-            <div className="absolute bottom-4 left-1/2 z-30 w-[calc(100%-1.5rem)] max-w-md -translate-x-1/2 rounded-2xl border border-slate-200 bg-white/96 p-3 shadow-2xl backdrop-blur lg:hidden">
+            <div className="absolute bottom-4 left-1/2 z-30 w-[calc(100%-1.5rem)] max-w-md -translate-x-1/2 rounded-2xl border border-border bg-card/96 p-3 shadow-2xl backdrop-blur lg:hidden">
               <div className="mb-2 flex items-center justify-between gap-2">
                 <div className="min-w-0">
-                  <div className="truncate text-xs font-bold text-slate-800">{selectedObject3D.label}</div>
-                  <div className="text-[10px] text-slate-500">Editar objeto diretamente no 3D</div>
+                  <div className="truncate text-xs font-bold text-foreground">{selectedObject3D.label}</div>
+                  <div className="text-[10px] text-muted-foreground">Editar objeto diretamente no 3D</div>
                 </div>
                 <button
                   type="button"
                   onClick={() => onSelectObject?.(null)}
-                  className="rounded-lg px-2 py-1 text-[10px] font-semibold text-slate-500 hover:bg-slate-100"
+                  className="rounded-lg px-2 py-1 text-[10px] font-semibold text-muted-foreground hover:bg-muted/40"
                 >
                   Fechar
                 </button>
               </div>
               <div className="grid grid-cols-2 gap-2">
                 {selectedObjectModelVariants.length > 0 && (
-                  <label className="col-span-2 text-[10px] font-semibold text-slate-500">
+                  <label className="col-span-2 text-[10px] font-semibold text-muted-foreground">
                     Modelo 3D
                     <select
                       value={selectedObject3D.model3dUrl ?? selectedObjectModelVariants[0]?.url ?? ""}
                       onChange={(event) => onObjectChange?.(selectedObject3D.id, { model3dUrl: event.target.value || undefined })}
-                      className="mt-1 h-9 w-full rounded-lg border border-slate-200 bg-white px-2 text-xs font-semibold text-slate-700"
+                      className="mt-1 h-9 w-full rounded-lg border border-border bg-card px-2 text-xs font-semibold text-foreground"
                     >
                       {selectedObjectModelVariants.map((variant) => (
                         <option key={variant.id} value={variant.url}>{variant.label}</option>
@@ -1279,12 +1279,12 @@ export default function ConceptModel3D({
                     </select>
                   </label>
                 )}
-                <label className="col-span-2 text-[10px] font-semibold text-slate-500">
+                <label className="col-span-2 text-[10px] font-semibold text-muted-foreground">
                   Material
                   <select
                     value={selectedObject3D.materialId ?? ""}
                     onChange={(event) => onObjectChange?.(selectedObject3D.id, { materialId: event.target.value || undefined })}
-                    className="mt-1 h-9 w-full rounded-lg border border-slate-200 bg-white px-2 text-xs font-semibold text-slate-700"
+                    className="mt-1 h-9 w-full rounded-lg border border-border bg-card px-2 text-xs font-semibold text-foreground"
                   >
                     <option value="">Material do modelo</option>
                     {pbrFurnitureMaterials.map((material) => (
@@ -1292,7 +1292,7 @@ export default function ConceptModel3D({
                     ))}
                   </select>
                 </label>
-                <label className="text-[10px] font-semibold text-slate-500">
+                <label className="text-[10px] font-semibold text-muted-foreground">
                   Escala textura
                   <input
                     type="range"
@@ -1305,11 +1305,11 @@ export default function ConceptModel3D({
                     })}
                     className="mt-2 w-full"
                   />
-                  <span className="mt-1 block text-center text-[10px] text-slate-600">
+                  <span className="mt-1 block text-center text-[10px] text-muted-foreground">
                     {(selectedObject3D.materialScale ?? 1).toFixed(2)}×
                   </span>
                 </label>
-                <label className="text-[10px] font-semibold text-slate-500">
+                <label className="text-[10px] font-semibold text-muted-foreground">
                   Rotação textura
                   <input
                     type="range"
@@ -1322,7 +1322,7 @@ export default function ConceptModel3D({
                     })}
                     className="mt-2 w-full"
                   />
-                  <span className="mt-1 block text-center text-[10px] text-slate-600">
+                  <span className="mt-1 block text-center text-[10px] text-muted-foreground">
                     {Math.round(selectedObject3D.materialRotation ?? 0)}°
                   </span>
                 </label>
@@ -1330,13 +1330,13 @@ export default function ConceptModel3D({
             </div>
           )}
           {webglReady && (
-            <div className="flex overflow-hidden rounded-lg border border-slate-200 bg-white">
+            <div className="flex overflow-hidden rounded-lg border border-border bg-card">
               <button
                 type="button"
                 onClick={() => setNavigationMode("orbit")}
                 className={navigationMode === "orbit"
-                  ? "bg-slate-900 px-3 py-2 text-[11px] font-semibold text-white"
-                  : "px-3 py-2 text-[11px] font-semibold text-slate-600 hover:bg-slate-50"}
+                  ? "bg-muted px-3 py-2 text-[11px] font-semibold text-white"
+                  : "px-3 py-2 text-[11px] font-semibold text-muted-foreground hover:bg-muted/40"}
               >
                 Orbitar
               </button>
@@ -1349,8 +1349,8 @@ export default function ConceptModel3D({
                   setShowRoof(false);
                 }}
                 className={navigationMode === "walk"
-                  ? "border-l border-slate-700 bg-slate-900 px-3 py-2 text-[11px] font-semibold text-white"
-                  : "border-l border-slate-200 px-3 py-2 text-[11px] font-semibold text-slate-600 hover:bg-slate-50"}
+                  ? "border-l border-border bg-muted px-3 py-2 text-[11px] font-semibold text-white"
+                  : "border-l border-border px-3 py-2 text-[11px] font-semibold text-muted-foreground hover:bg-muted/40"}
               >
                 Caminhar
               </button>
@@ -1363,8 +1363,8 @@ export default function ConceptModel3D({
                   setShowRoof(true);
                 }}
                 className={navigationMode === "spin"
-                  ? "border-l border-slate-700 bg-slate-900 px-3 py-2 text-[11px] font-semibold text-white"
-                  : "border-l border-slate-200 px-3 py-2 text-[11px] font-semibold text-slate-600 hover:bg-slate-50"}
+                  ? "border-l border-border bg-muted px-3 py-2 text-[11px] font-semibold text-white"
+                  : "border-l border-border px-3 py-2 text-[11px] font-semibold text-muted-foreground hover:bg-muted/40"}
                 title="Giro automático de inspeção ao redor do projeto"
               >
                 Giro 360°
@@ -1379,7 +1379,7 @@ export default function ConceptModel3D({
                 }}
                 className={navigationMode === "panorama"
                   ? "border-l border-violet-700 bg-violet-700 px-3 py-2 text-[11px] font-semibold text-white"
-                  : "border-l border-slate-200 px-3 py-2 text-[11px] font-semibold text-violet-700 hover:bg-violet-50"}
+                  : "border-l border-border px-3 py-2 text-[11px] font-semibold text-violet-700 hover:bg-violet-50"}
                 title="Capturar panorama 360° real da posição atual da câmera"
               >
                 Panorama 360°
@@ -1396,8 +1396,8 @@ export default function ConceptModel3D({
                   setTourToken((value) => value + 1);
                 }}
                 className={navigationMode === "tour"
-                  ? "border-l border-slate-700 bg-slate-900 px-3 py-2 text-[11px] font-semibold text-white"
-                  : "border-l border-slate-200 px-3 py-2 text-[11px] font-semibold text-slate-600 hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-40"}
+                  ? "border-l border-border bg-muted px-3 py-2 text-[11px] font-semibold text-white"
+                  : "border-l border-border px-3 py-2 text-[11px] font-semibold text-muted-foreground hover:bg-muted/40 disabled:cursor-not-allowed disabled:opacity-40"}
                 title={tourPoints.length ? "Tour automático pelos ambientes" : "Nenhum ambiente fechado detectado neste pavimento"}
               >
                 Tour
@@ -1421,7 +1421,7 @@ export default function ConceptModel3D({
               </button>
               <span className="px-1 text-[9px] font-semibold text-cyan-700">4096 × 2048 PNG</span>
               {panoramaExportError && (
-                <span className="max-w-[220px] truncate px-1 text-[9px] font-semibold text-red-600" title={panoramaExportError}>
+                <span className="max-w-[220px] truncate px-1 text-[9px] font-semibold text-red-600 dark:text-red-300" title={panoramaExportError}>
                   {panoramaExportError}
                 </span>
               )}
@@ -1460,7 +1460,7 @@ export default function ConceptModel3D({
               )}
             </div>
           )}
-          <div className="flex overflow-hidden rounded-lg border border-slate-200 bg-white" title="Qualidade da visualização 3D">
+          <div className="flex overflow-hidden rounded-lg border border-border bg-card" title="Qualidade da visualização 3D">
             {([
               ["fast", "Leve"],
               ["realistic", "Detalhada"],
@@ -1471,19 +1471,19 @@ export default function ConceptModel3D({
                 type="button"
                 onClick={() => setRenderQuality(value)}
                 className={renderQuality === value
-                  ? "bg-orange-500 px-2.5 py-2 text-[11px] font-semibold text-white"
-                  : "border-l border-slate-200 px-2.5 py-2 text-[11px] font-semibold text-slate-600 first:border-l-0 hover:bg-slate-50"}
+                  ? "bg-orange-500/15 px-2.5 py-2 text-[11px] font-semibold text-white"
+                  : "border-l border-border px-2.5 py-2 text-[11px] font-semibold text-muted-foreground first:border-l-0 hover:bg-muted/40"}
               >
                 {label}
               </button>
             ))}
           </div>
           {webglReady && navigationMode === "tour" && activeTourPoint && (
-            <div className="flex items-center gap-1 rounded-lg border border-orange-200 bg-orange-50 p-1">
+            <div className="flex items-center gap-1 rounded-lg border border-orange-500/30 bg-orange-500/10 p-1">
               <button
                 type="button"
                 onClick={() => goToTourPoint(tourIndex - 1)}
-                className="rounded-md px-2 py-1.5 text-[10px] font-semibold text-orange-800 hover:bg-orange-100"
+                className="rounded-md px-2 py-1.5 text-[10px] font-semibold text-orange-800 dark:text-orange-300 hover:bg-orange-500/10"
               >
                 ←
               </button>
@@ -1492,7 +1492,7 @@ export default function ConceptModel3D({
                 onClick={() => {
                   setTourToken((value) => value + 1);
                 }}
-                className="min-w-[110px] rounded-md px-2 py-1.5 text-[10px] font-semibold text-orange-900 hover:bg-orange-100"
+                className="min-w-[110px] rounded-md px-2 py-1.5 text-[10px] font-semibold text-orange-900 dark:text-orange-200 hover:bg-orange-500/10"
                 title={`${activeTourPoint.label} · ${activeTourPoint.area.toFixed(1)} m²`}
               >
                 {activeTourPoint.label}
@@ -1500,17 +1500,17 @@ export default function ConceptModel3D({
               <button
                 type="button"
                 onClick={() => goToTourPoint(tourIndex + 1)}
-                className="rounded-md px-2 py-1.5 text-[10px] font-semibold text-orange-800 hover:bg-orange-100"
+                className="rounded-md px-2 py-1.5 text-[10px] font-semibold text-orange-800 dark:text-orange-300 hover:bg-orange-500/10"
               >
                 →
               </button>
-              <span className="px-1 text-[9px] font-semibold text-orange-700">
+              <span className="px-1 text-[9px] font-semibold text-orange-700 dark:text-orange-300">
                 {tourIndex + 1}/{tourPoints.length}
               </span>
             </div>
           )}
           {webglReady && navigationMode === "walk" && (
-            <div className="flex items-center gap-1 rounded-lg border border-slate-200 bg-white p-1">
+            <div className="flex items-center gap-1 rounded-lg border border-border bg-card p-1">
               {([
                 [0.08, "Lenta"],
                 [0.12, "Normal"],
@@ -1521,8 +1521,8 @@ export default function ConceptModel3D({
                   type="button"
                   onClick={() => setWalkSpeed(speed)}
                   className={Math.abs(walkSpeed - speed) < 0.001
-                    ? "rounded-md bg-orange-500 px-2 py-1.5 text-[10px] font-semibold text-white"
-                    : "rounded-md px-2 py-1.5 text-[10px] font-semibold text-slate-600 hover:bg-slate-50"}
+                    ? "rounded-md bg-orange-500/15 px-2 py-1.5 text-[10px] font-semibold text-white"
+                    : "rounded-md px-2 py-1.5 text-[10px] font-semibold text-muted-foreground hover:bg-muted/40"}
                 >
                   {label}
                 </button>
@@ -1533,7 +1533,7 @@ export default function ConceptModel3D({
                   setWalkControl({ forward: 0, strafe: 0 });
                   setWalkResetToken((value) => value + 1);
                 }}
-                className="rounded-md border-l border-slate-200 px-2 py-1.5 text-[10px] font-semibold text-slate-600 hover:bg-slate-50"
+                className="rounded-md border-l border-border px-2 py-1.5 text-[10px] font-semibold text-muted-foreground hover:bg-muted/40"
                 title="Voltar para o ponto inicial do tour"
               >
                 Reset
@@ -1546,7 +1546,7 @@ export default function ConceptModel3D({
                   if (document.fullscreenElement) void document.exitFullscreen?.();
                   else void root.requestFullscreen?.();
                 }}
-                className="rounded-md px-2 py-1.5 text-[10px] font-semibold text-slate-600 hover:bg-slate-50"
+                className="rounded-md px-2 py-1.5 text-[10px] font-semibold text-muted-foreground hover:bg-muted/40"
                 title="Abrir walkthrough em tela cheia"
               >
                 Tela cheia
@@ -1560,13 +1560,13 @@ export default function ConceptModel3D({
                 lightingMode,
                 interiorMode ? "interior" : "exterior",
               )}
-              className="flex items-center gap-2 rounded-lg bg-orange-500 px-3 py-2 text-xs font-semibold text-white shadow-sm hover:bg-orange-600"
+              className="flex items-center gap-2 rounded-lg bg-orange-500/15 px-3 py-2 text-xs font-semibold text-white shadow-sm hover:bg-orange-500/15"
             >
               <Sparkles className="h-4 w-4" />
               Renderizar vista
             </button>
           )}
-          <div className="flex overflow-hidden rounded-lg border border-slate-200 bg-white">
+          <div className="flex overflow-hidden rounded-lg border border-border bg-card">
             {([
               ["day", "Dia"],
               ["sunset", "Entardecer"],
@@ -1577,14 +1577,14 @@ export default function ConceptModel3D({
                 type="button"
                 onClick={() => setLightingMode(value)}
                 className={lightingMode === value
-                  ? "bg-slate-900 px-2.5 py-2 text-[11px] font-semibold text-white"
-                  : "border-l border-slate-200 px-2.5 py-2 text-[11px] font-semibold text-slate-600 first:border-l-0 hover:bg-slate-50"}
+                  ? "bg-muted px-2.5 py-2 text-[11px] font-semibold text-white"
+                  : "border-l border-border px-2.5 py-2 text-[11px] font-semibold text-muted-foreground first:border-l-0 hover:bg-muted/40"}
               >
                 {label}
               </button>
             ))}
           </div>
-          <div className="hidden overflow-hidden rounded-xl border bg-slate-50 sm:flex">
+          <div className="hidden overflow-hidden rounded-xl border bg-muted/40 sm:flex">
             {([
               [35, "Iso"],
               [0, "Frente"],
@@ -1596,8 +1596,8 @@ export default function ConceptModel3D({
                 type="button"
                 onClick={() => setCameraPreset(value)}
                 className={Math.abs(normalizeRotation(rotation) - value) < 2
-                  ? "bg-slate-900 px-3 py-2 text-[11px] font-semibold text-white"
-                  : "border-l border-slate-200 px-3 py-2 text-[11px] font-semibold text-slate-600 first:border-l-0 hover:bg-white"}
+                  ? "bg-muted px-3 py-2 text-[11px] font-semibold text-white"
+                  : "border-l border-border px-3 py-2 text-[11px] font-semibold text-muted-foreground first:border-l-0 hover:bg-card"}
               >
                 {label}
               </button>
@@ -1616,8 +1616,8 @@ export default function ConceptModel3D({
               });
             }}
             className={interiorMode
-              ? "hidden rounded-lg border border-orange-200 bg-orange-50 px-3 py-2 text-xs font-semibold text-orange-700 md:inline-flex"
-              : "hidden rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-600 md:inline-flex"}
+              ? "hidden rounded-lg border border-orange-500/30 bg-orange-500/10 px-3 py-2 text-xs font-semibold text-orange-700 dark:text-orange-300 md:inline-flex"
+              : "hidden rounded-lg border border-border bg-card px-3 py-2 text-xs font-semibold text-muted-foreground md:inline-flex"}
           >
             {interiorMode ? "Interior ativo" : "Modo interior"}
           </button>
@@ -1625,8 +1625,8 @@ export default function ConceptModel3D({
             type="button"
             onClick={() => setShowRoof((value) => !value)}
             className={showRoof
-              ? "hidden rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-600 md:inline-flex"
-              : "hidden rounded-lg border border-orange-200 bg-orange-50 px-3 py-2 text-xs font-semibold text-orange-700 md:inline-flex"}
+              ? "hidden rounded-lg border border-border bg-card px-3 py-2 text-xs font-semibold text-muted-foreground md:inline-flex"
+              : "hidden rounded-lg border border-orange-500/30 bg-orange-500/10 px-3 py-2 text-xs font-semibold text-orange-700 dark:text-orange-300 md:inline-flex"}
           >
             {showRoof ? "Ocultar cobertura" : "Mostrar cobertura"}
           </button>
@@ -1635,20 +1635,20 @@ export default function ConceptModel3D({
             type="button"
             onClick={() => setShowLabels((value) => !value)}
             className={showLabels
-              ? "hidden rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-600 md:inline-flex"
-              : "hidden rounded-lg border border-orange-200 bg-orange-50 px-3 py-2 text-xs font-semibold text-orange-700 md:inline-flex"}
+              ? "hidden rounded-lg border border-border bg-card px-3 py-2 text-xs font-semibold text-muted-foreground md:inline-flex"
+              : "hidden rounded-lg border border-orange-500/30 bg-orange-500/10 px-3 py-2 text-xs font-semibold text-orange-700 dark:text-orange-300 md:inline-flex"}
           >
             {showLabels ? "Ocultar nomes" : "Mostrar nomes"}
           </button>
           )}
           {paintTool && (
-            <div className="flex items-center gap-2 rounded-lg border border-orange-300 bg-orange-50 px-3 py-2 text-xs font-semibold text-orange-800">
+            <div className="flex items-center gap-2 rounded-lg border border-orange-500/30 bg-orange-500/10 px-3 py-2 text-xs font-semibold text-orange-800 dark:text-orange-300">
               <span className="h-3 w-3 rounded-full border border-black/10" style={{ background: paintTool.swatch }} />
               Pintar {paintTool.target === "wall" ? "parede" : paintTool.target === "floor" ? "piso" : "objeto"} · {paintTool.name}
               <button
                 type="button"
                 onClick={onCancelPaint}
-                className="ml-1 rounded-md border border-orange-200 bg-white px-2 py-0.5 text-[10px] font-bold"
+                className="ml-1 rounded-md border border-orange-500/30 bg-card px-2 py-0.5 text-[10px] font-bold"
               >
                 Sair
               </button>
@@ -1659,8 +1659,8 @@ export default function ConceptModel3D({
               type="button"
               onClick={() => setShowAllFloors((value) => !value)}
               className={showAllFloors
-                ? "hidden rounded-lg border border-orange-200 bg-orange-50 px-3 py-2 text-xs font-semibold text-orange-700 md:inline-flex"
-                : "hidden rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-600 md:inline-flex"}
+                ? "hidden rounded-lg border border-orange-500/30 bg-orange-500/10 px-3 py-2 text-xs font-semibold text-orange-700 dark:text-orange-300 md:inline-flex"
+                : "hidden rounded-lg border border-border bg-card px-3 py-2 text-xs font-semibold text-muted-foreground md:inline-flex"}
             >
               {showAllFloors ? "Todos pavimentos" : "Pavimento ativo"}
             </button>
@@ -1668,32 +1668,32 @@ export default function ConceptModel3D({
         </div>
       </div>
 
-      <div className="absolute bottom-20 right-3 z-20 flex flex-col gap-1 rounded-2xl border border-slate-200 bg-white/94 p-1.5 shadow-xl backdrop-blur">
-        <button type="button" onClick={() => setRotation((value) => normalizeRotation(value - 15))} className="grid h-10 w-10 place-items-center rounded-xl text-slate-600 hover:bg-slate-100" title="Girar para esquerda">
+      <div className="absolute bottom-20 right-3 z-20 flex flex-col gap-1 rounded-2xl border border-border bg-card/94 p-1.5 shadow-xl backdrop-blur">
+        <button type="button" onClick={() => setRotation((value) => normalizeRotation(value - 15))} className="grid h-10 w-10 place-items-center rounded-xl text-muted-foreground hover:bg-muted/40" title="Girar para esquerda">
           <RotateCcw className="h-4 w-4" />
         </button>
-        <button type="button" onClick={() => setRotation((value) => normalizeRotation(value + 15))} className="grid h-10 w-10 place-items-center rounded-xl text-slate-600 hover:bg-slate-100" title="Girar para direita">
+        <button type="button" onClick={() => setRotation((value) => normalizeRotation(value + 15))} className="grid h-10 w-10 place-items-center rounded-xl text-muted-foreground hover:bg-muted/40" title="Girar para direita">
           <RotateCw className="h-4 w-4" />
         </button>
-        <div className="mx-auto my-0.5 h-px w-7 bg-slate-200" />
-        <button type="button" onClick={() => setZoom((value) => Math.min(2.35, Number((value + 0.12).toFixed(2))))} className="grid h-10 w-10 place-items-center rounded-xl text-slate-600 hover:bg-slate-100" title="Ampliar">
+        <div className="mx-auto my-0.5 h-px w-7 bg-muted/60" />
+        <button type="button" onClick={() => setZoom((value) => Math.min(2.35, Number((value + 0.12).toFixed(2))))} className="grid h-10 w-10 place-items-center rounded-xl text-muted-foreground hover:bg-muted/40" title="Ampliar">
           <ZoomIn className="h-4 w-4" />
         </button>
-        <button type="button" onClick={() => setZoom((value) => Math.max(0.6, Number((value - 0.12).toFixed(2))))} className="grid h-10 w-10 place-items-center rounded-xl text-slate-600 hover:bg-slate-100" title="Reduzir">
+        <button type="button" onClick={() => setZoom((value) => Math.max(0.6, Number((value - 0.12).toFixed(2))))} className="grid h-10 w-10 place-items-center rounded-xl text-muted-foreground hover:bg-muted/40" title="Reduzir">
           <ZoomOut className="h-4 w-4" />
         </button>
-        <button type="button" onClick={resetCamera} className="grid h-10 w-10 place-items-center rounded-xl text-slate-600 hover:bg-slate-100" title="Centralizar cena">
+        <button type="button" onClick={resetCamera} className="grid h-10 w-10 place-items-center rounded-xl text-muted-foreground hover:bg-muted/40" title="Centralizar cena">
           <Maximize2 className="h-4 w-4" />
         </button>
       </div>
 
       {allowExperimentalCpu && (
-        <div className="absolute left-4 top-4 z-30 max-w-sm space-y-2 rounded-xl bg-white/95 p-3 shadow-lg">
+        <div className="absolute left-4 top-4 z-30 max-w-sm space-y-2 rounded-xl bg-card/95 p-3 shadow-lg">
           <button type="button" onClick={experimentalCapture.requestCapture}
-            className="rounded-lg bg-slate-900 px-3 py-2 text-xs font-semibold text-white">
+            className="rounded-lg bg-muted px-3 py-2 text-xs font-semibold text-white">
             Capturar cena para prévia física experimental
           </button>
-          {experimentalCapture.error && <p role="alert" className="text-xs text-red-700">{experimentalCapture.error}</p>}
+          {experimentalCapture.error && <p role="alert" className="text-xs text-red-700 dark:text-red-300">{experimentalCapture.error}</p>}
           {experimentalCapture.options && <ExperimentalCpuRenderPanel options={experimentalCapture.options} tenantId={user?.tenantId} authToken={token ?? undefined} arqdorProjectId={arqdorProjectId} />}
         </div>
       )}
@@ -1786,7 +1786,7 @@ export default function ConceptModel3D({
       {webglReady && navigationMode === "walk" && (
         <div
           aria-label="Controles touch do walkthrough"
-          className="absolute bottom-5 left-5 z-20 grid grid-cols-3 gap-1 rounded-2xl border border-white/30 bg-slate-950/70 p-2 shadow-xl backdrop-blur md:hidden"
+          className="absolute bottom-5 left-5 z-20 grid grid-cols-3 gap-1 rounded-2xl border border-white/30 bg-muted/70 p-2 shadow-xl backdrop-blur md:hidden"
           onContextMenu={(event) => event.preventDefault()}
         >
           <div />
@@ -1801,7 +1801,7 @@ export default function ConceptModel3D({
             onPointerUp={() => setWalkControl({ forward: 0, strafe: 0 })}
             onPointerCancel={() => setWalkControl({ forward: 0, strafe: 0 })}
             onPointerLeave={() => setWalkControl({ forward: 0, strafe: 0 })}
-            className="grid h-12 w-12 place-items-center rounded-xl bg-white/15 text-xl font-bold text-white active:bg-orange-500"
+            className="grid h-12 w-12 place-items-center rounded-xl bg-card/15 text-xl font-bold text-white active:bg-orange-500/15"
           >
             ↑
           </button>
@@ -1817,7 +1817,7 @@ export default function ConceptModel3D({
             onPointerUp={() => setWalkControl({ forward: 0, strafe: 0 })}
             onPointerCancel={() => setWalkControl({ forward: 0, strafe: 0 })}
             onPointerLeave={() => setWalkControl({ forward: 0, strafe: 0 })}
-            className="grid h-12 w-12 place-items-center rounded-xl bg-white/15 text-xl font-bold text-white active:bg-orange-500"
+            className="grid h-12 w-12 place-items-center rounded-xl bg-card/15 text-xl font-bold text-white active:bg-orange-500/15"
           >
             ←
           </button>
@@ -1832,7 +1832,7 @@ export default function ConceptModel3D({
             onPointerUp={() => setWalkControl({ forward: 0, strafe: 0 })}
             onPointerCancel={() => setWalkControl({ forward: 0, strafe: 0 })}
             onPointerLeave={() => setWalkControl({ forward: 0, strafe: 0 })}
-            className="grid h-12 w-12 place-items-center rounded-xl bg-white/15 text-xl font-bold text-white active:bg-orange-500"
+            className="grid h-12 w-12 place-items-center rounded-xl bg-card/15 text-xl font-bold text-white active:bg-orange-500/15"
           >
             ↓
           </button>
@@ -1847,7 +1847,7 @@ export default function ConceptModel3D({
             onPointerUp={() => setWalkControl({ forward: 0, strafe: 0 })}
             onPointerCancel={() => setWalkControl({ forward: 0, strafe: 0 })}
             onPointerLeave={() => setWalkControl({ forward: 0, strafe: 0 })}
-            className="grid h-12 w-12 place-items-center rounded-xl bg-white/15 text-xl font-bold text-white active:bg-orange-500"
+            className="grid h-12 w-12 place-items-center rounded-xl bg-card/15 text-xl font-bold text-white active:bg-orange-500/15"
           >
             →
           </button>
@@ -2559,7 +2559,7 @@ export default function ConceptModel3D({
         )}
       </svg>
 
-      <div className="absolute bottom-3 left-3 z-20 hidden max-w-[calc(100%-5rem)] flex-wrap items-center gap-3 rounded-xl border border-slate-200/80 bg-white/90 px-3 py-2 text-[11px] text-slate-500 shadow-md backdrop-blur md:flex">
+      <div className="absolute bottom-3 left-3 z-20 hidden max-w-[calc(100%-5rem)] flex-wrap items-center gap-3 rounded-xl border border-border/80 bg-card/90 px-3 py-2 text-[11px] text-muted-foreground shadow-md backdrop-blur md:flex">
         <span>{visibleLevels.length} pavimento{visibleLevels.length !== 1 ? "s" : ""} · {wallCount} paredes · {openingCount} vãos · {spaceCount} espaços</span>
         <span className="hidden xl:inline">Vista {Math.round(rotation)}° · pé-direito {WALL_HEIGHT.toFixed(2).replace(".", ",")} m · laje {(FLOOR_THICKNESS * 100).toFixed(0)} cm</span>
       </div>

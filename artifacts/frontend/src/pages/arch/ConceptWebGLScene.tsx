@@ -2464,40 +2464,40 @@ export default function ConceptWebGLScene({
 
   return (
     <div
-      className={`absolute inset-0 z-[1] transition-opacity duration-150 ${sceneContentReady ? "bg-slate-200 opacity-100" : "pointer-events-none bg-transparent opacity-0"}`}
+      className={`absolute inset-0 z-[1] transition-opacity duration-150 ${sceneContentReady ? "bg-muted/60 opacity-100" : "pointer-events-none bg-transparent opacity-0"}`}
       onDragOver={handleSceneDragOver}
       onDragLeave={handleSceneDragLeave}
       onDrop={handleSceneDrop}
     >
       <div ref={hostRef} className="h-full w-full" />
       {dragOverScene && engineState === "ready" && (
-        <div className="pointer-events-none absolute inset-3 z-30 grid place-items-center rounded-2xl border-2 border-dashed border-orange-400 bg-orange-500/10 shadow-[inset_0_0_0_1px_rgba(255,255,255,0.35)]">
-          <div className="rounded-2xl border border-orange-200 bg-white/95 px-4 py-3 text-center shadow-xl backdrop-blur">
-            <div className="text-sm font-bold text-slate-900">Solte para inserir no 3D</div>
-            <div className="mt-1 text-[11px] font-semibold text-orange-600">Pavimento {activeFloor + 1} · posição exata pela câmera</div>
+        <div className="pointer-events-none absolute inset-3 z-30 grid place-items-center rounded-2xl border-2 border-dashed border-orange-500/30 bg-orange-500/15/10 shadow-[inset_0_0_0_1px_rgba(255,255,255,0.35)]">
+          <div className="rounded-2xl border border-orange-500/30 bg-card/95 px-4 py-3 text-center shadow-xl backdrop-blur">
+            <div className="text-sm font-bold text-foreground">Solte para inserir no 3D</div>
+            <div className="mt-1 text-[11px] font-semibold text-orange-600 dark:text-orange-300">Pavimento {activeFloor + 1} · posição exata pela câmera</div>
           </div>
         </div>
       )}
       {engineState === "loading" && (
-        <div className="pointer-events-none absolute inset-0 grid place-items-center bg-slate-900/85 text-white">
-          <div className="rounded-2xl border border-white/10 bg-white/5 px-5 py-4 text-center shadow-2xl backdrop-blur">
+        <div className="pointer-events-none absolute inset-0 grid place-items-center bg-muted/85 text-white">
+          <div className="rounded-2xl border border-white/10 bg-card/5 px-5 py-4 text-center shadow-2xl backdrop-blur">
             <div className="text-sm font-bold">Inicializando 3D Pro</div>
-            <div className="mt-1 text-xs text-slate-300">WebGL · perspectiva · luz · sombras · gizmo</div>
+            <div className="mt-1 text-xs text-muted-foreground">WebGL · perspectiva · luz · sombras · gizmo</div>
           </div>
         </div>
       )}
       {engineState === "fallback" && (
-        <div className="pointer-events-none absolute left-4 top-24 rounded-xl border border-amber-300 bg-amber-50 px-3 py-2 text-xs font-semibold text-amber-800 shadow">
+        <div className="pointer-events-none absolute left-4 top-24 rounded-xl border border-amber-500/30 bg-amber-500/10 px-3 py-2 text-xs font-semibold text-amber-800 dark:text-amber-300 shadow">
           3D Pro indisponível neste navegador. Exibindo modo compatível.
         </div>
       )}
       {engineState === "ready" && navigationMode === "panorama" && (
-        <div className="pointer-events-none absolute bottom-5 left-1/2 z-20 -translate-x-1/2 rounded-full border border-white/15 bg-slate-950/70 px-4 py-2 text-[11px] font-semibold text-white shadow-xl backdrop-blur">
+        <div className="pointer-events-none absolute bottom-5 left-1/2 z-20 -translate-x-1/2 rounded-full border border-white/15 bg-muted/70 px-4 py-2 text-[11px] font-semibold text-white shadow-xl backdrop-blur">
           Panorama 360° cubemap · arraste para olhar ao redor
         </div>
       )}
             {engineState === "ready" && navigationMode === "walk" && (
-        <div data-walk-pad className="absolute bottom-20 right-4 z-20 grid grid-cols-3 gap-1 rounded-2xl border border-white/10 bg-slate-950/75 p-2 shadow-2xl backdrop-blur md:bottom-5">
+        <div data-walk-pad className="absolute bottom-20 right-4 z-20 grid grid-cols-3 gap-1 rounded-2xl border border-white/10 bg-muted/75 p-2 shadow-2xl backdrop-blur md:bottom-5">
           {[
             ["", ""], ["w", "↑"], ["", ""],
             ["a", "←"], ["s", "↓"], ["d", "→"],
@@ -2505,7 +2505,7 @@ export default function ConceptWebGLScene({
             <button
               key={key}
               type="button"
-              className="grid h-11 w-11 place-items-center rounded-xl border border-white/10 bg-white/10 text-lg font-black text-white active:bg-orange-500"
+              className="grid h-11 w-11 place-items-center rounded-xl border border-white/10 bg-card/10 text-lg font-black text-white active:bg-orange-500/15"
               onPointerDown={(event) => {
                 event.preventDefault();
                 runtimeRef.current?.walkKeys.add(key);
@@ -2521,7 +2521,7 @@ export default function ConceptWebGLScene({
         </div>
       )}
       {engineState === "ready" && (
-        <div className="pointer-events-none absolute bottom-4 left-4 rounded-xl border border-white/10 bg-slate-950/80 px-3 py-2 text-[11px] font-semibold text-white shadow-xl backdrop-blur">
+        <div className="pointer-events-none absolute bottom-4 left-4 rounded-xl border border-white/10 bg-muted/80 px-3 py-2 text-[11px] font-semibold text-white shadow-xl backdrop-blur">
           3D Pro · IBL/HDRI · {navigationMode === "walk" ? "WASD/setas para caminhar · arraste para olhar" : "arraste para orbitar · roda/pinça para zoom"}
         </div>
       )}

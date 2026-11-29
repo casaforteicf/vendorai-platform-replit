@@ -89,9 +89,9 @@ const RISK_LABELS: Record<RiskLevel, string> = {
 };
 
 const RISK_CLASSES: Record<RiskLevel, string> = {
-  baixo: "border-emerald-500/30 bg-emerald-500/10 text-emerald-700 dark:text-emerald-300",
-  medio: "border-amber-500/30 bg-amber-500/10 text-amber-700 dark:text-amber-300",
-  alto: "border-orange-500/30 bg-orange-500/10 text-orange-700 dark:text-orange-300",
+  baixo: "border-emerald-500/30/30/30 bg-emerald-500/15/15/10 text-emerald-700 dark:text-emerald-300 dark:text-emerald-300 dark:text-emerald-300 dark:text-emerald-300 dark:text-emerald-300 dark:text-emerald-300 dark:text-emerald-300",
+  medio: "border-amber-500/30/30/30 bg-amber-500/15/15/10 text-amber-700 dark:text-amber-300 dark:text-amber-300 dark:text-amber-300 dark:text-amber-300 dark:text-amber-300 dark:text-amber-300 dark:text-amber-300",
+  alto: "border-orange-500/30/30/30 bg-orange-500/15/15/10 text-orange-700 dark:text-orange-300 dark:text-orange-300 dark:text-orange-300 dark:text-orange-300 dark:text-orange-300 dark:text-orange-300 dark:text-orange-300",
   critico: "border-destructive/40 bg-destructive/10 text-destructive",
 };
 

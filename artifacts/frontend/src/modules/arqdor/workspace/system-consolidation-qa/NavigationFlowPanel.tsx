@@ -25,7 +25,7 @@ export function NavigationFlowPanel({
           return (
             <div key={step.id} className="relative">
               {index > 0 ? (
-                <div className="absolute -left-2 top-12 hidden h-px w-4 bg-slate-200 xl:block" />
+                <div className="absolute -left-2 top-12 hidden h-px w-4 bg-muted/60 xl:block" />
               ) : null}
 
               <button

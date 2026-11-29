@@ -297,10 +297,10 @@ export default function ImportConfig() {
 
       {result && (
         <Card>
-          <CardHeader><CardTitle className="text-base flex items-center gap-2"><CheckCircle2 className="h-5 w-5 text-emerald-600" />Resultado da importação</CardTitle></CardHeader>
+          <CardHeader><CardTitle className="text-base flex items-center gap-2"><CheckCircle2 className="h-5 w-5 text-emerald-600 dark:text-emerald-300" />Resultado da importação</CardTitle></CardHeader>
           <CardContent className="space-y-3">
-            <div className="flex flex-wrap gap-3"><Badge className="bg-emerald-100 text-emerald-700">{result.imported} importado(s)</Badge>{result.errors.length > 0 && <Badge variant="outline" className="text-amber-700">{result.errors.length} aviso(s)</Badge>}</div>
-            {result.errors.length > 0 && <div className="max-h-56 overflow-auto rounded-lg border divide-y">{result.errors.slice(0, 100).map((error, index) => <div key={`${error.row}-${index}`} className="p-3 text-sm flex gap-2"><AlertCircle className="h-4 w-4 text-amber-600 shrink-0 mt-0.5" /><span>Linha {error.row}: {error.message}</span></div>)}</div>}
+            <div className="flex flex-wrap gap-3"><Badge className="bg-emerald-500/10 text-emerald-700 dark:text-emerald-300">{result.imported} importado(s)</Badge>{result.errors.length > 0 && <Badge variant="outline" className="text-amber-700 dark:text-amber-300">{result.errors.length} aviso(s)</Badge>}</div>
+            {result.errors.length > 0 && <div className="max-h-56 overflow-auto rounded-lg border divide-y">{result.errors.slice(0, 100).map((error, index) => <div key={`${error.row}-${index}`} className="p-3 text-sm flex gap-2"><AlertCircle className="h-4 w-4 text-amber-600 dark:text-amber-300 shrink-0 mt-0.5" /><span>Linha {error.row}: {error.message}</span></div>)}</div>}
             {result.imported === 0 && result.errors.length > 0 && <div className="flex items-center gap-2 text-sm text-destructive"><XCircle className="h-4 w-4" />Nenhuma nova linha foi gravada.</div>}
           </CardContent>
         </Card>

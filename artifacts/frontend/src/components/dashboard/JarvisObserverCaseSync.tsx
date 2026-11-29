@@ -30,15 +30,15 @@ function collectSignals(root: HTMLElement): JarvisCaseSignal[] {
     const title = anchor.querySelector<HTMLParagraphElement>("p.mt-2.text-sm.font-semibold")?.textContent?.trim();
     const detail = anchor.querySelector<HTMLParagraphElement>("p.mt-1.text-xs")?.textContent?.trim();
     const metric = anchor.querySelector<HTMLElement>("strong")?.textContent?.trim() ?? "";
-    const badge = anchor.querySelector<HTMLElement>("[class*='rounded-full'], [class*='border-red-200'], [class*='border-amber-200'], [class*='border-emerald-200']");
+    const badge = anchor.querySelector<HTMLElement>("[class*='rounded-full'], [class*='border-red-500/30'], [class*='border-amber-500/30'], [class*='border-emerald-500/30']");
     const category = badge?.textContent?.trim() || "observador";
 
     if (!title || !detail) continue;
 
     const className = badge?.className ?? "";
-    const severity: JarvisCaseSignal["severity"] = className.includes("text-red-700")
+    const severity: JarvisCaseSignal["severity"] = className.includes("text-red-700 dark:text-red-300")
       ? "risk"
-      : className.includes("text-emerald-700")
+      : className.includes("text-emerald-700 dark:text-emerald-300")
         ? "opportunity"
         : "attention";
 

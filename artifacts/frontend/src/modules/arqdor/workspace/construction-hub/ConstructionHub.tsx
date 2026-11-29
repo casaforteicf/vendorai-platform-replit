@@ -46,12 +46,12 @@ export default function ConstructionHub({ arqState, onNavigate }: Props) {
   return (
     <div className="min-h-screen bg-[#f7f7f8]">
       <div className="mx-auto w-full max-w-[1760px] px-5 pt-5 lg:px-8">
-        <div className="rounded-[28px] border border-slate-200 bg-white p-4 shadow-sm">
+        <div className="rounded-[28px] border border-border bg-card p-4 shadow-sm">
           <div className="flex flex-col gap-4 xl:flex-row xl:items-start xl:justify-between">
             <div>
               <p className="text-xs font-semibold uppercase tracking-wide text-violet-600">ARQDOR • Gestão da Obra</p>
-              <h1 className="mt-1 text-2xl font-semibold tracking-tight text-slate-950">Workspace único da obra</h1>
-              <p className="mt-1 max-w-3xl text-sm text-slate-500">
+              <h1 className="mt-1 text-2xl font-semibold tracking-tight text-foreground">Workspace único da obra</h1>
+              <p className="mt-1 max-w-3xl text-sm text-muted-foreground">
                 Projeto, cronograma, diário, fotos, financeiro, compras, medições, qualidade e decisões usam a mesma obra vinculada ao projeto.
               </p>
             </div>
@@ -66,23 +66,23 @@ export default function ConstructionHub({ arqState, onNavigate }: Props) {
                   key={tab.id}
                   type="button"
                   onClick={() => openTab(tab)}
-                  className={`rounded-2xl border px-3 py-3 text-left transition ${active ? "border-slate-950 bg-slate-950 text-white" : "border-slate-200 bg-white text-slate-700 hover:border-slate-300 hover:bg-slate-50"}`}
+                  className={`rounded-2xl border px-3 py-3 text-left transition ${active ? "border-border bg-muted text-white" : "border-border bg-card text-foreground hover:border-border hover:bg-muted/40"}`}
                 >
                   <span className="block text-sm font-semibold">{tab.label}</span>
-                  <span className={`mt-1 block text-[11px] leading-4 ${active ? "text-slate-300" : "text-slate-400"}`}>{tab.hint}</span>
+                  <span className={`mt-1 block text-[11px] leading-4 ${active ? "text-muted-foreground" : "text-muted-foreground"}`}>{tab.hint}</span>
                 </button>
               );
             })}
           </div>
 
-          <div className="mt-3 flex flex-wrap gap-2 border-t border-slate-100 pt-3">
-            <button type="button" onClick={() => onNavigate?.("cliente")} className="rounded-xl border border-slate-200 px-3 py-2 text-xs font-semibold text-slate-600 hover:bg-slate-50">
+          <div className="mt-3 flex flex-wrap gap-2 border-t border-border pt-3">
+            <button type="button" onClick={() => onNavigate?.("cliente")} className="rounded-xl border border-border px-3 py-2 text-xs font-semibold text-muted-foreground hover:bg-muted/40">
               Projeto & Aprovações do Cliente
             </button>
-            <button type="button" onClick={() => onNavigate?.("real-budget")} className="rounded-xl border border-slate-200 px-3 py-2 text-xs font-semibold text-slate-600 hover:bg-slate-50">
+            <button type="button" onClick={() => onNavigate?.("real-budget")} className="rounded-xl border border-border px-3 py-2 text-xs font-semibold text-muted-foreground hover:bg-muted/40">
               Orçamento Executivo
             </button>
-            <button type="button" onClick={() => onNavigate?.("execution")} className="rounded-xl border border-slate-200 px-3 py-2 text-xs font-semibold text-slate-600 hover:bg-slate-50">
+            <button type="button" onClick={() => onNavigate?.("execution")} className="rounded-xl border border-border px-3 py-2 text-xs font-semibold text-muted-foreground hover:bg-muted/40">
               Produção & Execução
             </button>
           </div>

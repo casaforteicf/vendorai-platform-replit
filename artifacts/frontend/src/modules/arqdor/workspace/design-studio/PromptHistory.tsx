@@ -14,7 +14,7 @@ type PromptHistoryProps = {
 export function PromptHistory({ items, onReuse }: PromptHistoryProps) {
   if (!items.length) {
     return (
-      <div className="rounded-3xl border border-dashed border-slate-200 bg-slate-50 p-4 text-sm text-slate-500">
+      <div className="rounded-3xl border border-dashed border-border bg-muted/40 p-4 text-sm text-muted-foreground">
         O histórico de comandos aparecerá aqui.
       </div>
     );
@@ -27,10 +27,10 @@ export function PromptHistory({ items, onReuse }: PromptHistoryProps) {
           key={item.id}
           type="button"
           onClick={() => onReuse?.(item.prompt)}
-          className="w-full rounded-2xl border border-slate-100 bg-white p-3 text-left transition hover:border-violet-200 hover:bg-violet-50"
+          className="w-full rounded-2xl border border-border bg-card p-3 text-left transition hover:border-violet-200 hover:bg-violet-50"
         >
-          <p className="line-clamp-2 text-xs font-medium leading-5 text-slate-700">{item.prompt}</p>
-          {item.createdAt ? <p className="mt-1 text-[11px] text-slate-400">{item.createdAt}</p> : null}
+          <p className="line-clamp-2 text-xs font-medium leading-5 text-foreground">{item.prompt}</p>
+          {item.createdAt ? <p className="mt-1 text-[11px] text-muted-foreground">{item.createdAt}</p> : null}
         </button>
       ))}
     </div>

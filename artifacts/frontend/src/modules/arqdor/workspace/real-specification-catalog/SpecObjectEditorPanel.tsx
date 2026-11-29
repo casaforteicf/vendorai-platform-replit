@@ -328,7 +328,7 @@ export function SpecObjectEditorPanel({
               type="button"
               disabled={approving || !onDecision}
               onClick={() => void onDecision?.(approvalContext, "approved", approvalNote || null)}
-              className="rounded-xl bg-emerald-600 px-3 py-2 text-xs font-semibold text-white disabled:opacity-50"
+              className="rounded-xl bg-emerald-500/15 px-3 py-2 text-xs font-semibold text-white disabled:opacity-50"
             >
               Aprovar
             </button>
@@ -336,7 +336,7 @@ export function SpecObjectEditorPanel({
               type="button"
               disabled={approving || !onDecision}
               onClick={() => void onDecision?.(approvalContext, "revision_requested", approvalNote || null)}
-              className="rounded-xl bg-amber-500 px-3 py-2 text-xs font-semibold text-white disabled:opacity-50"
+              className="rounded-xl bg-amber-500/15 px-3 py-2 text-xs font-semibold text-white disabled:opacity-50"
             >
               Solicitar revisão
             </button>
@@ -392,7 +392,7 @@ export function SpecObjectEditorPanel({
           type="button"
           onClick={submit}
           disabled={saving}
-          className="rounded-xl bg-slate-950 px-5 py-3 text-sm font-semibold text-white hover:bg-slate-800 disabled:cursor-not-allowed disabled:opacity-50"
+          className="rounded-xl bg-muted px-5 py-3 text-sm font-semibold text-white hover:bg-muted disabled:cursor-not-allowed disabled:opacity-50"
         >
           {saving ? "Salvando..." : selectedObject ? "Salvar" : "Criar item"}
         </button>

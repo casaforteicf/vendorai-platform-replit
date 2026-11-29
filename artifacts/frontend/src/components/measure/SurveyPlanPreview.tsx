@@ -18,6 +18,6 @@ export default function SurveyPlanPreview({ elements }: { elements: SurveyElemen
     <svg className="w-full max-h-80" viewBox={String(minX)+" "+String(minY)+" "+String(width)+" "+String(height)} aria-label="Planta prévia, sem aprovação para fabricação">
       {walls.map((w) => <line key={w.id} x1={w.x1Mm} y1={w.y1Mm} x2={w.x2Mm} y2={w.y2Mm} stroke="currentColor" strokeWidth={w.thicknessMm ?? 150}/>)}
     </svg>
-    <p className="text-xs text-amber-700">Prévia não homologada. Não cria projeto nem libera fabricação.</p>
+    <p className="text-xs text-amber-700 dark:text-amber-300">Prévia não homologada. Não cria projeto nem libera fabricação.</p>
   </section>;
 }

@@ -348,7 +348,7 @@ export function ContentPlanVisualCompletionBridge() {
         data-vendorai-visual-completion-action="true"
         onClick={() => void repairAll()}
         disabled={repairing}
-        className="inline-flex h-8 items-center gap-1.5 rounded-md border border-amber-500/30 bg-amber-500/10 px-3 text-xs font-semibold text-amber-800 dark:text-amber-200 hover:bg-amber-500/15 disabled:cursor-not-allowed disabled:opacity-60"
+        className="inline-flex h-8 items-center gap-1.5 rounded-md border border-amber-500/30/30 bg-amber-500/15/10 px-3 text-xs font-semibold text-amber-800 dark:text-amber-300 dark:text-amber-200 dark:text-amber-300 hover:bg-amber-500/15/15 disabled:cursor-not-allowed disabled:opacity-60"
         title="Gera apenas as imagens que faltam, preservando os textos já criados"
       >
         {repairing ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <ImagePlus className="h-3.5 w-3.5" />}

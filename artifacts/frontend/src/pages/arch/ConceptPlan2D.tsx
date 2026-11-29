@@ -1274,33 +1274,33 @@ export default function ConceptPlan2D({
 
   return (
     <div className="relative h-[calc(100dvh-64px)] min-h-[420px] overflow-hidden bg-[#f8fafc] sm:min-h-[620px]">
-      <div className="absolute bottom-4 right-4 z-20 flex items-center gap-1 rounded-2xl border border-slate-200 bg-white/96 p-1.5 shadow-lg backdrop-blur">
+      <div className="absolute bottom-4 right-4 z-20 flex items-center gap-1 rounded-2xl border border-border bg-card/96 p-1.5 shadow-lg backdrop-blur">
         <button
           type="button"
           onClick={() => zoomView(0.84)}
-          className="grid h-9 w-9 place-items-center rounded-xl text-slate-600 hover:bg-slate-100 hover:text-slate-950"
+          className="grid h-9 w-9 place-items-center rounded-xl text-muted-foreground hover:bg-muted/40 hover:text-foreground"
           title="Aproximar (+)"
         >
           <ZoomIn className="h-4 w-4" />
         </button>
-        <div className="min-w-[54px] rounded-lg bg-slate-50 px-2 py-1.5 text-center text-[11px] font-bold tabular-nums text-slate-600">
+        <div className="min-w-[54px] rounded-lg bg-muted/40 px-2 py-1.5 text-center text-[11px] font-bold tabular-nums text-muted-foreground">
           {zoomPercent}%
         </div>
         <button
           type="button"
           onClick={() => zoomView(1.18)}
-          className="grid h-9 w-9 place-items-center rounded-xl text-slate-600 hover:bg-slate-100 hover:text-slate-950"
+          className="grid h-9 w-9 place-items-center rounded-xl text-muted-foreground hover:bg-muted/40 hover:text-foreground"
           title="Afastar (-)"
         >
           <ZoomOut className="h-4 w-4" />
         </button>
-        <div className="mx-0.5 h-6 w-px bg-slate-200" />
+        <div className="mx-0.5 h-6 w-px bg-muted/60" />
         <button
           type="button"
           onClick={() => setSnapEnabled((value) => !value)}
           className={snapEnabled
             ? "flex h-9 items-center gap-1.5 rounded-xl bg-sky-50 px-2.5 text-[11px] font-bold text-sky-700"
-            : "flex h-9 items-center gap-1.5 rounded-xl px-2.5 text-[11px] font-semibold text-slate-500 hover:bg-slate-100"}
+            : "flex h-9 items-center gap-1.5 rounded-xl px-2.5 text-[11px] font-semibold text-muted-foreground hover:bg-muted/40"}
           title={snapEnabled ? "Snap inteligente ativo" : "Ativar snap inteligente"}
         >
           <Magnet className="h-3.5 w-3.5" />
@@ -1310,38 +1310,38 @@ export default function ConceptPlan2D({
           type="button"
           onClick={() => setOrthogonalEnabled((value) => !value)}
           className={orthogonalEnabled
-            ? "flex h-9 items-center gap-1.5 rounded-xl bg-emerald-50 px-2.5 text-[11px] font-bold text-emerald-700"
-            : "flex h-9 items-center gap-1.5 rounded-xl px-2.5 text-[11px] font-semibold text-slate-500 hover:bg-slate-100"}
+            ? "flex h-9 items-center gap-1.5 rounded-xl bg-emerald-500/10 px-2.5 text-[11px] font-bold text-emerald-700 dark:text-emerald-300"
+            : "flex h-9 items-center gap-1.5 rounded-xl px-2.5 text-[11px] font-semibold text-muted-foreground hover:bg-muted/40"}
           title={orthogonalEnabled ? "Trava ortogonal ativa" : "Ativar trava ortogonal"}
         >
           <Route className="h-3.5 w-3.5" />
           <span className="hidden xl:inline">Orto</span>
         </button>
-        <div className="mx-0.5 h-6 w-px bg-slate-200" />
+        <div className="mx-0.5 h-6 w-px bg-muted/60" />
         <button
           type="button"
           onClick={resetView}
-          className="grid h-9 w-9 place-items-center rounded-xl text-slate-600 hover:bg-slate-100 hover:text-slate-950"
+          className="grid h-9 w-9 place-items-center rounded-xl text-muted-foreground hover:bg-muted/40 hover:text-foreground"
           title="Enquadrar projeto (F)"
         >
           <Maximize2 className="h-4 w-4" />
         </button>
         {interactionMode === "navigate" && (
-          <div className="hidden items-center gap-1 rounded-xl bg-slate-900 px-2.5 py-2 text-[11px] font-semibold text-white lg:flex">
+          <div className="hidden items-center gap-1 rounded-xl bg-muted px-2.5 py-2 text-[11px] font-semibold text-white lg:flex">
             <Move className="h-3.5 w-3.5" /> Arraste
           </div>
         )}
         {interactionMode === "draw-wall" && wallDrawStart && (
-          <div className="hidden items-center gap-2 rounded-xl bg-orange-50 px-2.5 py-2 text-[11px] font-semibold text-orange-700 xl:flex">
+          <div className="hidden items-center gap-2 rounded-xl bg-orange-500/10 px-2.5 py-2 text-[11px] font-semibold text-orange-700 dark:text-orange-300 xl:flex">
             {wallLengthInput ? (
               <>
-                <span className="rounded-md bg-white px-2 py-1 font-bold tabular-nums text-orange-700 shadow-sm">
+                <span className="rounded-md bg-card px-2 py-1 font-bold tabular-nums text-orange-700 dark:text-orange-300 shadow-sm">
                   {wallLengthInput} m
                 </span>
                 <span>Enter cria a parede</span>
               </>
             ) : (
-              <span className={wallLengthError ? "font-semibold text-red-600" : ""}>{wallLengthError ?? <>Clique para continuar ou digite a medida + Enter · Snap {snapEnabled ? "ON" : "OFF"} · Orto {orthogonalEnabled ? "ON" : "OFF"}</>}</span>
+              <span className={wallLengthError ? "font-semibold text-red-600 dark:text-red-300" : ""}>{wallLengthError ?? <>Clique para continuar ou digite a medida + Enter · Snap {snapEnabled ? "ON" : "OFF"} · Orto {orthogonalEnabled ? "ON" : "OFF"}</>}</span>
             )}
           </div>
         )}

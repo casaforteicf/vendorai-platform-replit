@@ -101,12 +101,12 @@ export function OwnerManual({ projectId }: { projectId?: string | null }) {
   }, [data]);
 
   return (
-    <section className="rounded-[34px] border border-slate-100 bg-white p-6 shadow-sm">
+    <section className="rounded-[34px] border border-border bg-card p-6 shadow-sm">
       <div className="flex flex-col gap-3 lg:flex-row lg:items-start lg:justify-between">
         <div>
           <p className="text-xs font-semibold uppercase tracking-wide text-violet-600">Documentação final</p>
-          <h2 className="mt-2 text-3xl font-semibold text-slate-950">Manual do Proprietário</h2>
-          <p className="mt-3 max-w-3xl text-sm leading-6 text-slate-500">
+          <h2 className="mt-2 text-3xl font-semibold text-foreground">Manual do Proprietário</h2>
+          <p className="mt-3 max-w-3xl text-sm leading-6 text-muted-foreground">
             Documento vivo consolidado a partir do projeto, especificações técnicas aprovadas, orçamento e proposta.
           </p>
         </div>
@@ -114,7 +114,7 @@ export function OwnerManual({ projectId }: { projectId?: string | null }) {
         {data ? (
           <span className={[
             "rounded-full px-3 py-1 text-xs font-semibold",
-            data.manual_status === "ready" ? "bg-emerald-50 text-emerald-700" : "bg-amber-50 text-amber-700",
+            data.manual_status === "ready" ? "bg-emerald-500/10 text-emerald-700 dark:text-emerald-300" : "bg-amber-500/10 text-amber-700 dark:text-amber-300",
           ].join(" ")}>
             {data.manual_status === "ready" ? "Documentação pronta" : "Aguardando especificações aprovadas"}
           </span>
@@ -122,12 +122,12 @@ export function OwnerManual({ projectId }: { projectId?: string | null }) {
       </div>
 
       {!projectId ? (
-        <div className="mt-6 rounded-3xl border border-dashed border-slate-200 bg-slate-50 p-6 text-sm text-slate-500">
+        <div className="mt-6 rounded-3xl border border-dashed border-border bg-muted/40 p-6 text-sm text-muted-foreground">
           Selecione um projeto para carregar o manual técnico.
         </div>
       ) : null}
 
-      {loading ? <p className="mt-6 text-sm text-slate-500">Carregando documentação do projeto…</p> : null}
+      {loading ? <p className="mt-6 text-sm text-muted-foreground">Carregando documentação do projeto…</p> : null}
 
       {error ? (
         <div className="mt-6 rounded-3xl border border-rose-200 bg-rose-50 p-5 text-sm text-rose-700">
@@ -145,9 +145,9 @@ export function OwnerManual({ projectId }: { projectId?: string | null }) {
           </div>
 
           <div className="mt-6 grid gap-4 lg:grid-cols-2">
-            <article className="rounded-3xl border border-slate-100 bg-slate-50 p-5">
-              <p className="text-xs font-semibold uppercase tracking-wide text-slate-400">Projeto</p>
-              <div className="mt-4 space-y-2 text-sm text-slate-700">
+            <article className="rounded-3xl border border-border bg-muted/40 p-5">
+              <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">Projeto</p>
+              <div className="mt-4 space-y-2 text-sm text-foreground">
                 <Row label="Responsável" value={data.project.arquiteto_responsavel || "Não informado"} />
                 <Row label="E-mail" value={data.project.cliente_email || "Não informado"} />
                 <Row label="Telefone" value={data.project.cliente_telefone || "Não informado"} />
@@ -155,9 +155,9 @@ export function OwnerManual({ projectId }: { projectId?: string | null }) {
               </div>
             </article>
 
-            <article className="rounded-3xl border border-slate-100 bg-slate-50 p-5">
-              <p className="text-xs font-semibold uppercase tracking-wide text-slate-400">Comercial / cliente</p>
-              <div className="mt-4 space-y-2 text-sm text-slate-700">
+            <article className="rounded-3xl border border-border bg-muted/40 p-5">
+              <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">Comercial / cliente</p>
+              <div className="mt-4 space-y-2 text-sm text-foreground">
                 <Row label="Orçamento" value={data.budget ? `${data.budget.title} · v${data.budget.version}` : "Não gerado"} />
                 <Row label="Proposta" value={data.proposal ? `${data.proposal.title} · v${data.proposal.version}` : "Não gerada"} />
                 <Row label="Status proposta" value={data.proposal?.status || "—"} />
@@ -170,25 +170,25 @@ export function OwnerManual({ projectId }: { projectId?: string | null }) {
             <div className="flex items-end justify-between gap-4">
               <div>
                 <p className="text-xs font-semibold uppercase tracking-wide text-violet-600">Memorial técnico aprovado</p>
-                <h3 className="mt-1 text-xl font-semibold text-slate-950">
+                <h3 className="mt-1 text-xl font-semibold text-foreground">
                   {data.specifications.length} item{data.specifications.length === 1 ? "" : "s"}
                 </h3>
               </div>
-              <p className="text-xs text-slate-400">
+              <p className="text-xs text-muted-foreground">
                 Atualizado em {new Date(data.generated_at).toLocaleString("pt-BR")}
               </p>
             </div>
 
             <div className="mt-4 space-y-4">
               {categories.length ? categories.map(([category, items]) => (
-                <article key={category} className="rounded-3xl border border-slate-100 p-5">
-                  <h4 className="font-semibold text-slate-900">{category}</h4>
+                <article key={category} className="rounded-3xl border border-border p-5">
+                  <h4 className="font-semibold text-foreground">{category}</h4>
                   <div className="mt-3 divide-y divide-slate-100">
                     {items.map((item) => (
                       <div key={item.id} className="grid gap-2 py-4 lg:grid-cols-[1.4fr_1fr_1fr_1fr]">
                         <div>
-                          <p className="font-medium text-slate-900">{item.name}</p>
-                          <p className="mt-1 text-xs text-slate-500">{item.product_name || item.material_name || item.description || "—"}</p>
+                          <p className="font-medium text-foreground">{item.name}</p>
+                          <p className="mt-1 text-xs text-muted-foreground">{item.product_name || item.material_name || item.description || "—"}</p>
                         </div>
                         <Row label="Fabricante" value={item.manufacturer_name || "—"} compact />
                         <Row label="SKU / referência" value={item.catalog_code || "—"} compact />
@@ -198,7 +198,7 @@ export function OwnerManual({ projectId }: { projectId?: string | null }) {
                   </div>
                 </article>
               )) : (
-                <div className="rounded-3xl border border-dashed border-slate-200 bg-slate-50 p-6 text-sm text-slate-500">
+                <div className="rounded-3xl border border-dashed border-border bg-muted/40 p-6 text-sm text-muted-foreground">
                   Nenhuma especificação com aprovação técnica disponível ainda.
                 </div>
               )}
@@ -212,9 +212,9 @@ export function OwnerManual({ projectId }: { projectId?: string | null }) {
 
 function Info({ label, value }: { label: string; value: string }) {
   return (
-    <div className="rounded-3xl bg-slate-50 p-4">
-      <p className="text-xs text-slate-400">{label}</p>
-      <p className="mt-1 font-semibold text-slate-900">{value}</p>
+    <div className="rounded-3xl bg-muted/40 p-4">
+      <p className="text-xs text-muted-foreground">{label}</p>
+      <p className="mt-1 font-semibold text-foreground">{value}</p>
     </div>
   );
 }
@@ -222,8 +222,8 @@ function Info({ label, value }: { label: string; value: string }) {
 function Row({ label, value, compact = false }: { label: string; value: string; compact?: boolean }) {
   return (
     <div className={compact ? "" : "flex items-start justify-between gap-4"}>
-      <span className="text-xs text-slate-400">{label}</span>
-      <span className={compact ? "mt-1 block text-sm font-medium text-slate-800" : "text-right font-medium text-slate-800"}>{value}</span>
+      <span className="text-xs text-muted-foreground">{label}</span>
+      <span className={compact ? "mt-1 block text-sm font-medium text-foreground" : "text-right font-medium text-foreground"}>{value}</span>
     </div>
   );
 }

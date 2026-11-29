@@ -21,11 +21,11 @@ type ManufacturerLibraryProps = {
 
 export function ManufacturerLibrary({ onSelect }: ManufacturerLibraryProps) {
   return (
-    <div className="flex h-full flex-col bg-white p-5">
+    <div className="flex h-full flex-col bg-card p-5">
       <div>
         <p className="text-xs font-medium uppercase tracking-wide text-violet-600">Fabricantes</p>
-        <h3 className="mt-1 text-lg font-semibold text-slate-950">Bibliotecas oficiais</h3>
-        <p className="mt-1 text-xs text-slate-500">
+        <h3 className="mt-1 text-lg font-semibold text-foreground">Bibliotecas oficiais</h3>
+        <p className="mt-1 text-xs text-muted-foreground">
           Somente bibliotecas oficiais conectadas aparecem nesta lista.
         </p>
       </div>
@@ -36,16 +36,16 @@ export function ManufacturerLibrary({ onSelect }: ManufacturerLibraryProps) {
             key={item.id}
             type="button"
             onClick={() => onSelect?.(item)}
-            className="w-full rounded-3xl border border-slate-100 bg-slate-50 p-4 text-left transition hover:border-violet-200 hover:bg-violet-50"
+            className="w-full rounded-3xl border border-border bg-muted/40 p-4 text-left transition hover:border-violet-200 hover:bg-violet-50"
           >
             <div>
-              <p className="text-sm font-semibold text-slate-900">{item.name}</p>
-              <p className="mt-1 text-xs text-slate-500">{item.category}</p>
+              <p className="text-sm font-semibold text-foreground">{item.name}</p>
+              <p className="mt-1 text-xs text-muted-foreground">{item.category}</p>
             </div>
           </button>
         ))}
         {manufacturers.every((item) => item.status !== "available") && (
-          <div className="rounded-3xl border border-dashed border-slate-200 bg-slate-50 p-5 text-sm text-slate-500">
+          <div className="rounded-3xl border border-dashed border-border bg-muted/40 p-5 text-sm text-muted-foreground">
             Nenhuma biblioteca oficial está conectada a este ambiente.
           </div>
         )}

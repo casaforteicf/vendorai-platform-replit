@@ -125,25 +125,25 @@ export default function ConceptSitePlacementPanel({
 
   return (
     <div className="space-y-4">
-      <div className="rounded-2xl border border-orange-200 bg-gradient-to-br from-orange-50 to-white p-4">
+      <div className="rounded-2xl border border-orange-500/30 bg-gradient-to-br from-orange-500/20 to-white p-4">
         <div className="flex items-start gap-3">
-          <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-orange-500 text-white">
+          <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-orange-500/15 text-white">
             <Home className="h-5 w-5" />
           </span>
           <div>
-            <div className="text-sm font-bold text-slate-900">Posicione a casa no terreno</div>
-            <p className="mt-1 text-[11px] leading-5 text-slate-600">
+            <div className="text-sm font-bold text-foreground">Posicione a casa no terreno</div>
+            <p className="mt-1 text-[11px] leading-5 text-muted-foreground">
               Ajuste os recuos e arraste a casa dentro da área edificável.
             </p>
           </div>
         </div>
       </div>
 
-      <div className="overflow-hidden rounded-2xl border bg-slate-100 p-3">
+      <div className="overflow-hidden rounded-2xl border bg-muted/40 p-3">
         <svg
           ref={svgRef}
           viewBox={`0 0 ${lotWidth} ${lotDepth}`}
-          className={`h-80 w-full touch-none rounded-xl bg-white ${dragOffset ? "cursor-grabbing" : "cursor-grab"}`}
+          className={`h-80 w-full touch-none rounded-xl bg-card ${dragOffset ? "cursor-grabbing" : "cursor-grab"}`}
           preserveAspectRatio="xMidYMid meet"
           onPointerDown={onPointerDown}
           onPointerMove={onPointerMove}
@@ -200,38 +200,38 @@ export default function ConceptSitePlacementPanel({
           {placement.frontSide === "left" && <rect x="0" y="0" width="0.45" height={lotDepth} fill="#334155" />}
           {placement.frontSide === "right" && <rect x={lotWidth - 0.45} y="0" width="0.45" height={lotDepth} fill="#334155" />}
         </svg>
-        <div className="mt-2 flex items-center justify-between text-[10px] font-semibold text-slate-500">
+        <div className="mt-2 flex items-center justify-between text-[10px] font-semibold text-muted-foreground">
           <span><Move className="mr-1 inline h-3 w-3" />Arraste a casa</span>
           <span>{frontLabel}</span>
         </div>
-        <div className="mt-2 flex flex-wrap gap-2 text-[9px] font-semibold text-slate-500">
-          <span className="rounded-full bg-emerald-50 px-2 py-1 text-emerald-700">Verde = área edificável</span>
-          <span className="rounded-full bg-orange-50 px-2 py-1 text-orange-700">Laranja = perímetro da casa</span>
-          <span className="rounded-full bg-slate-200 px-2 py-1 text-slate-700">Faixa escura = rua</span>
+        <div className="mt-2 flex flex-wrap gap-2 text-[9px] font-semibold text-muted-foreground">
+          <span className="rounded-full bg-emerald-500/10 px-2 py-1 text-emerald-700 dark:text-emerald-300">Verde = área edificável</span>
+          <span className="rounded-full bg-orange-500/10 px-2 py-1 text-orange-700 dark:text-orange-300">Laranja = perímetro da casa</span>
+          <span className="rounded-full bg-muted/60 px-2 py-1 text-foreground">Faixa escura = rua</span>
         </div>
       </div>
 
       {!fits && (
-        <div className="rounded-xl border border-red-200 bg-red-50 p-3 text-[11px] font-semibold text-red-700">
+        <div className="rounded-xl border border-red-500/30 bg-red-500/10 p-3 text-[11px] font-semibold text-red-700 dark:text-red-300">
           A casa ultrapassa a área edificável atual. Ajuste o perímetro/recuos, reposicione a implantação ou revise a planta.
         </div>
       )}
 
       <section className="space-y-2">
         <div className="flex items-center justify-between gap-2">
-          <div className="flex items-center gap-2 text-xs font-bold text-slate-800">
-            <Route className="h-4 w-4 text-orange-500" />
+          <div className="flex items-center gap-2 text-xs font-bold text-foreground">
+            <Route className="h-4 w-4 text-orange-500 dark:text-orange-300" />
             Formato do terreno
           </div>
-          <span className="text-[10px] font-semibold text-slate-500">{lotArea.toFixed(1)} m² reais</span>
+          <span className="text-[10px] font-semibold text-muted-foreground">{lotArea.toFixed(1)} m² reais</span>
         </div>
-        <div className="grid grid-cols-2 gap-2 rounded-xl border bg-slate-50 p-1">
+        <div className="grid grid-cols-2 gap-2 rounded-xl border bg-muted/40 p-1">
           <button
             type="button"
             onClick={() => onPlacementChange({ ...placement, lotBoundary: null })}
             className={!placement.lotBoundary
-              ? "rounded-lg bg-white px-3 py-2 text-[11px] font-bold text-slate-950 shadow-sm"
-              : "rounded-lg px-3 py-2 text-[11px] font-semibold text-slate-600"}
+              ? "rounded-lg bg-card px-3 py-2 text-[11px] font-bold text-foreground shadow-sm"
+              : "rounded-lg px-3 py-2 text-[11px] font-semibold text-muted-foreground"}
           >
             Retangular
           </button>
@@ -250,26 +250,26 @@ export default function ConceptSitePlacementPanel({
               },
             })}
             className={placement.lotBoundary
-              ? "rounded-lg bg-white px-3 py-2 text-[11px] font-bold text-slate-950 shadow-sm"
-              : "rounded-lg px-3 py-2 text-[11px] font-semibold text-slate-600"}
+              ? "rounded-lg bg-card px-3 py-2 text-[11px] font-bold text-foreground shadow-sm"
+              : "rounded-lg px-3 py-2 text-[11px] font-semibold text-muted-foreground"}
           >
             Irregular
           </button>
         </div>
         {placement.lotBoundary && (
-          <div className="rounded-xl border bg-white p-3">
-            <div className="mb-2 text-[10px] leading-4 text-slate-500">
+          <div className="rounded-xl border bg-card p-3">
+            <div className="mb-2 text-[10px] leading-4 text-muted-foreground">
               Ajuste os quatro vértices em metros. A área edificável verde é recalculada e a casa não pode ultrapassar o polígono.
             </div>
             <div className="grid grid-cols-2 gap-2">
               {(["Frente esq.", "Frente dir.", "Fundos dir.", "Fundos esq."] as const).map((label, index) => {
                 const point = lotBoundary[index] ?? { x: 0, y: 0 };
                 return (
-                  <div key={label} className="rounded-lg bg-slate-50 p-2">
-                    <div className="mb-1 text-[9px] font-bold text-slate-600">{label}</div>
+                  <div key={label} className="rounded-lg bg-muted/40 p-2">
+                    <div className="mb-1 text-[9px] font-bold text-muted-foreground">{label}</div>
                     <div className="grid grid-cols-2 gap-1">
                       {(["x", "y"] as const).map((axis) => (
-                        <label key={axis} className="text-[9px] font-semibold text-slate-400">
+                        <label key={axis} className="text-[9px] font-semibold text-muted-foreground">
                           {axis.toUpperCase()}
                           <input
                             type="number"
@@ -285,7 +285,7 @@ export default function ConceptSitePlacementPanel({
                               };
                               onPlacementChange({ ...placement, lotBoundary: { kind: "polygon", points } });
                             }}
-                            className="mt-0.5 h-8 w-full rounded-md border bg-white px-2 text-[10px] font-bold text-slate-800"
+                            className="mt-0.5 h-8 w-full rounded-md border bg-card px-2 text-[10px] font-bold text-foreground"
                           />
                         </label>
                       ))}
@@ -299,8 +299,8 @@ export default function ConceptSitePlacementPanel({
       </section>
 
       <section>
-        <div className="mb-2 flex items-center gap-2 text-xs font-bold text-slate-800">
-          <Ruler className="h-4 w-4 text-slate-500" />
+        <div className="mb-2 flex items-center gap-2 text-xs font-bold text-foreground">
+          <Ruler className="h-4 w-4 text-muted-foreground" />
           Recuos
         </div>
         <div className="grid grid-cols-2 gap-2">
@@ -310,7 +310,7 @@ export default function ConceptSitePlacementPanel({
             ["setbackLeft", "Lateral esq."],
             ["setbackRight", "Lateral dir."],
           ] as const).map(([key, label]) => (
-            <label key={key} className="rounded-xl border bg-white p-2.5 text-[10px] font-semibold text-slate-500">
+            <label key={key} className="rounded-xl border bg-card p-2.5 text-[10px] font-semibold text-muted-foreground">
               {label}
               <div className="mt-1 flex items-center gap-1">
                 <input
@@ -322,7 +322,7 @@ export default function ConceptSitePlacementPanel({
                     ...placement,
                     [key]: Math.max(0, Number(event.target.value) || 0),
                   })}
-                  className="min-w-0 flex-1 bg-transparent text-sm font-bold text-slate-800 outline-none"
+                  className="min-w-0 flex-1 bg-transparent text-sm font-bold text-foreground outline-none"
                 />
                 <span>m</span>
               </div>
@@ -332,7 +332,7 @@ export default function ConceptSitePlacementPanel({
       </section>
 
       <section>
-        <div className="mb-2 text-xs font-bold text-slate-800">Frente do terreno</div>
+        <div className="mb-2 text-xs font-bold text-foreground">Frente do terreno</div>
         <div className="grid grid-cols-4 gap-2">
           {([
             ["bottom", ArrowDown, "Baixo"],
@@ -351,8 +351,8 @@ export default function ConceptSitePlacementPanel({
                   : placement.vehicleAccessSide,
               })}
               className={placement.frontSide === value
-                ? "rounded-xl border-2 border-orange-500 bg-orange-50 p-2 text-orange-700"
-                : "rounded-xl border bg-white p-2 text-slate-600"}
+                ? "rounded-xl border-2 border-orange-500/30 bg-orange-500/10 p-2 text-orange-700 dark:text-orange-300"
+                : "rounded-xl border bg-card p-2 text-muted-foreground"}
             >
               <Icon className="mx-auto h-4 w-4" />
               <span className="mt-1 block text-[9px] font-bold">{label}</span>
@@ -362,20 +362,20 @@ export default function ConceptSitePlacementPanel({
       </section>
 
       <section className="space-y-2">
-        <div className="flex items-center gap-2 text-xs font-bold text-slate-800">
-          <Compass className="h-4 w-4 text-orange-500" />
+        <div className="flex items-center gap-2 text-xs font-bold text-foreground">
+          <Compass className="h-4 w-4 text-orange-500 dark:text-orange-300" />
           Contexto real do terreno
         </div>
-        <p className="text-[10px] leading-4 text-slate-500">
+        <p className="text-[10px] leading-4 text-muted-foreground">
           Estes dados orientam a IA na implantação. Se ainda não souber algum item, deixe como “Não informado”.
         </p>
         <div className="grid grid-cols-2 gap-2">
-          <label className="rounded-xl border bg-white p-2.5 text-[10px] font-semibold text-slate-500">
+          <label className="rounded-xl border bg-card p-2.5 text-[10px] font-semibold text-muted-foreground">
             <span className="flex items-center gap-1"><Sun className="h-3 w-3" /> Norte geográfico</span>
             <select
               value={placement.northSide ?? ""}
               onChange={(event) => onPlacementChange({ ...placement, northSide: (event.target.value || null) as SitePlacement["northSide"] })}
-              className="mt-1 w-full bg-transparent text-[11px] font-bold text-slate-800 outline-none"
+              className="mt-1 w-full bg-transparent text-[11px] font-bold text-foreground outline-none"
             >
               <option value="">Não informado</option>
               <option value="top">Cima</option>
@@ -384,12 +384,12 @@ export default function ConceptSitePlacementPanel({
               <option value="right">Direita</option>
             </select>
           </label>
-          <label className="rounded-xl border bg-white p-2.5 text-[10px] font-semibold text-slate-500">
+          <label className="rounded-xl border bg-card p-2.5 text-[10px] font-semibold text-muted-foreground">
             Acesso de veículos
             <select
               value={placement.vehicleAccessSide ?? placement.frontSide}
               onChange={(event) => onPlacementChange({ ...placement, vehicleAccessSide: event.target.value as SitePlacement["vehicleAccessSide"] })}
-              className="mt-1 w-full bg-transparent text-[11px] font-bold text-slate-800 outline-none"
+              className="mt-1 w-full bg-transparent text-[11px] font-bold text-foreground outline-none"
             >
               <option value="top">Cima</option>
               <option value="bottom">Baixo</option>
@@ -397,12 +397,12 @@ export default function ConceptSitePlacementPanel({
               <option value="right">Direita</option>
             </select>
           </label>
-          <label className="rounded-xl border bg-white p-2.5 text-[10px] font-semibold text-slate-500">
+          <label className="rounded-xl border bg-card p-2.5 text-[10px] font-semibold text-muted-foreground">
             <span className="flex items-center gap-1"><Mountain className="h-3 w-3" /> Declive</span>
             <select
               value={placement.slope ?? "flat"}
               onChange={(event) => onPlacementChange({ ...placement, slope: event.target.value as SitePlacement["slope"] })}
-              className="mt-1 w-full bg-transparent text-[11px] font-bold text-slate-800 outline-none"
+              className="mt-1 w-full bg-transparent text-[11px] font-bold text-foreground outline-none"
             >
               <option value="flat">Plano / pouco declive</option>
               <option value="to_front">Cai para a frente</option>
@@ -411,12 +411,12 @@ export default function ConceptSitePlacementPanel({
               <option value="to_right">Cai para a direita</option>
             </select>
           </label>
-          <label className="rounded-xl border bg-white p-2.5 text-[10px] font-semibold text-slate-500">
+          <label className="rounded-xl border bg-card p-2.5 text-[10px] font-semibold text-muted-foreground">
             <span className="flex items-center gap-1"><Eye className="h-3 w-3" /> Melhor vista / lazer</span>
             <select
               value={placement.preferredViewSide ?? ""}
               onChange={(event) => onPlacementChange({ ...placement, preferredViewSide: (event.target.value || null) as SitePlacement["preferredViewSide"] })}
-              className="mt-1 w-full bg-transparent text-[11px] font-bold text-slate-800 outline-none"
+              className="mt-1 w-full bg-transparent text-[11px] font-bold text-foreground outline-none"
             >
               <option value="">Não informado</option>
               <option value="top">Cima</option>
@@ -425,12 +425,12 @@ export default function ConceptSitePlacementPanel({
               <option value="right">Direita</option>
             </select>
           </label>
-          <label className="rounded-xl border bg-white p-2.5 text-[10px] font-semibold text-slate-500">
+          <label className="rounded-xl border bg-card p-2.5 text-[10px] font-semibold text-muted-foreground">
             <span className="flex items-center gap-1"><ShieldAlert className="h-3 w-3" /> Lado crítico</span>
             <select
               value={placement.avoidSide ?? ""}
               onChange={(event) => onPlacementChange({ ...placement, avoidSide: (event.target.value || null) as SitePlacement["avoidSide"] })}
-              className="mt-1 w-full bg-transparent text-[11px] font-bold text-slate-800 outline-none"
+              className="mt-1 w-full bg-transparent text-[11px] font-bold text-foreground outline-none"
             >
               <option value="">Nenhum / não informado</option>
               <option value="top">Cima</option>
@@ -440,12 +440,12 @@ export default function ConceptSitePlacementPanel({
             </select>
           </label>
         </div>
-        <label className="block rounded-xl border bg-white p-2.5 text-[10px] font-semibold text-slate-500">
+        <label className="block rounded-xl border bg-card p-2.5 text-[10px] font-semibold text-muted-foreground">
           Prioridade da implantação
           <select
             value={placement.strategy ?? "balanced"}
             onChange={(event) => onPlacementChange({ ...placement, strategy: event.target.value as SitePlacement["strategy"] })}
-            className="mt-1 w-full bg-transparent text-[11px] font-bold text-slate-800 outline-none"
+            className="mt-1 w-full bg-transparent text-[11px] font-bold text-foreground outline-none"
           >
             <option value="balanced">Equilibrar tudo</option>
             <option value="access">Acesso e garagem</option>
@@ -457,31 +457,31 @@ export default function ConceptSitePlacementPanel({
 
       {bounds && suggestions.length > 0 && (
         <section>
-          <div className="mb-2 flex items-center justify-between gap-2"><div className="flex items-center gap-2 text-xs font-bold text-slate-800"><Sparkles className="h-4 w-4 text-orange-500" />Sugestões automáticas</div><span className="text-[9px] font-semibold text-slate-400">1 clique para aplicar</span></div>
+          <div className="mb-2 flex items-center justify-between gap-2"><div className="flex items-center gap-2 text-xs font-bold text-foreground"><Sparkles className="h-4 w-4 text-orange-500 dark:text-orange-300" />Sugestões automáticas</div><span className="text-[9px] font-semibold text-muted-foreground">1 clique para aplicar</span></div>
           <div className="space-y-2">
             {suggestions.map((suggestion) => (
               <button
                 key={suggestion.id}
                 type="button"
                 onClick={() => { setActiveSuggestionId(suggestion.id); applyOrigin(suggestion.origin.x, suggestion.origin.y); }}
-                className={activeSuggestionId === suggestion.id ? "w-full rounded-2xl border-2 border-orange-500 bg-orange-50 p-3 text-left shadow-sm" : "w-full rounded-2xl border bg-white p-3 text-left transition hover:border-orange-300 hover:bg-orange-50/40"}
+                className={activeSuggestionId === suggestion.id ? "w-full rounded-2xl border-2 border-orange-500/30 bg-orange-500/10 p-3 text-left shadow-sm" : "w-full rounded-2xl border bg-card p-3 text-left transition hover:border-orange-500/30 hover:bg-orange-500/10/40"}
               >
                 <div className="flex items-start justify-between gap-3">
                   <div>
-                    <div className="text-[11px] font-bold text-slate-900">{suggestion.title}</div>
-                    <p className="mt-1 text-[10px] leading-4 text-slate-500">{suggestion.description}</p>
+                    <div className="text-[11px] font-bold text-foreground">{suggestion.title}</div>
+                    <p className="mt-1 text-[10px] leading-4 text-muted-foreground">{suggestion.description}</p>
                   </div>
-                  <span className={activeSuggestionId === suggestion.id ? "flex shrink-0 items-center gap-1 rounded-lg bg-orange-500 px-2 py-1 text-[9px] font-bold text-white" : "shrink-0 rounded-lg bg-slate-100 px-2 py-1 text-[9px] font-bold text-slate-600"}>
+                  <span className={activeSuggestionId === suggestion.id ? "flex shrink-0 items-center gap-1 rounded-lg bg-orange-500/15 px-2 py-1 text-[9px] font-bold text-white" : "shrink-0 rounded-lg bg-muted/40 px-2 py-1 text-[9px] font-bold text-muted-foreground"}>
                     {activeSuggestionId === suggestion.id && <CheckCircle2 className="h-3 w-3" />}
                     {activeSuggestionId === suggestion.id ? "Aplicada" : suggestion.score ? `${suggestion.score} pts` : "Aplicar"}
                   </span>
                 </div>
                 {suggestion.reasons && suggestion.reasons.length > 0 && (
-                  <div className="mt-2 rounded-lg bg-emerald-50 px-2 py-1.5 text-[9px] font-semibold leading-4 text-emerald-700">
+                  <div className="mt-2 rounded-lg bg-emerald-500/10 px-2 py-1.5 text-[9px] font-semibold leading-4 text-emerald-700 dark:text-emerald-300">
                     {suggestion.reasons.slice(0, 3).join(" · ")}
                   </div>
                 )}
-                <div className="mt-2 grid grid-cols-2 gap-1 text-[9px] font-semibold text-slate-500">
+                <div className="mt-2 grid grid-cols-2 gap-1 text-[9px] font-semibold text-muted-foreground">
                   <span>Fundo livre: {suggestion.metrics.rearFree.toFixed(1)} m</span>
                   <span>Maior lateral: {Math.max(suggestion.metrics.leftFree, suggestion.metrics.rightFree).toFixed(1)} m</span>
                 </div>
@@ -493,7 +493,7 @@ export default function ConceptSitePlacementPanel({
 
       {bounds && (
         <section>
-          <div className="mb-2 text-xs font-bold text-slate-800">Posicionamento rápido</div>
+          <div className="mb-2 text-xs font-bold text-foreground">Posicionamento rápido</div>
           <div className="grid grid-cols-2 gap-2">
             <button
               type="button"
@@ -501,28 +501,28 @@ export default function ConceptSitePlacementPanel({
                 envelope.minX + Math.max(0, (envelope.width - bounds.width) / 2),
                 envelope.minY + Math.max(0, (envelope.depth - bounds.depth) / 2),
               )}
-              className="flex items-center justify-center gap-2 rounded-xl border bg-white px-3 py-2.5 text-[11px] font-bold text-slate-700"
+              className="flex items-center justify-center gap-2 rounded-xl border bg-card px-3 py-2.5 text-[11px] font-bold text-foreground"
             >
               <AlignCenter className="h-4 w-4" /> Centralizar
             </button>
             <button
               type="button"
               onClick={() => { const next = frontAlignedOrigin(); applyOrigin(next.x, next.y); }}
-              className="rounded-xl border bg-white px-3 py-2.5 text-[11px] font-bold text-slate-700"
+              className="rounded-xl border bg-card px-3 py-2.5 text-[11px] font-bold text-foreground"
             >
               Alinhar à frente
             </button>
             <button
               type="button"
               onClick={() => applyOrigin(envelope.minX, bounds.minY)}
-              className="rounded-xl border bg-white px-3 py-2.5 text-[11px] font-bold text-slate-700"
+              className="rounded-xl border bg-card px-3 py-2.5 text-[11px] font-bold text-foreground"
             >
               Alinhar esquerda
             </button>
             <button
               type="button"
               onClick={() => applyOrigin(envelope.maxX - bounds.width, bounds.minY)}
-              className="rounded-xl border bg-white px-3 py-2.5 text-[11px] font-bold text-slate-700"
+              className="rounded-xl border bg-card px-3 py-2.5 text-[11px] font-bold text-foreground"
             >
               Alinhar direita
             </button>
@@ -531,17 +531,17 @@ export default function ConceptSitePlacementPanel({
       )}
 
       {bounds && (
-        <div className="rounded-xl border bg-slate-50 p-3 text-[10px] leading-5 text-slate-600">
+        <div className="rounded-xl border bg-muted/40 p-3 text-[10px] leading-5 text-muted-foreground">
           Casa: <strong>{bounds.width.toFixed(1)} × {bounds.depth.toFixed(1)} m</strong> ·
           Área edificável: <strong>{envelope.width.toFixed(1)} × {envelope.depth.toFixed(1)} m</strong>
         </div>
       )}
 
       {bounds && (
-        <div className="sticky bottom-0 space-y-2 rounded-2xl border bg-white/95 p-3 shadow-[0_-8px_30px_rgba(15,23,42,0.08)] backdrop-blur">
+        <div className="sticky bottom-0 space-y-2 rounded-2xl border bg-card/95 p-3 shadow-[0_-8px_30px_rgba(15,23,42,0.08)] backdrop-blur">
           <div className="flex items-center justify-between gap-3 text-[10px]">
-            <span className="font-semibold text-slate-500">Implantação</span>
-            <span className={fits ? "font-bold text-emerald-600" : "font-bold text-red-600"}>
+            <span className="font-semibold text-muted-foreground">Implantação</span>
+            <span className={fits ? "font-bold text-emerald-600 dark:text-emerald-300" : "font-bold text-red-600 dark:text-red-300"}>
               {fits ? "Dentro dos recuos" : "Precisa de ajuste"}
             </span>
           </div>
@@ -550,7 +550,7 @@ export default function ConceptSitePlacementPanel({
               type="button"
               disabled={!fits}
               onClick={onContinue}
-              className="flex w-full items-center justify-center gap-2 rounded-xl bg-orange-500 px-4 py-3 text-sm font-bold text-white disabled:cursor-not-allowed disabled:opacity-40"
+              className="flex w-full items-center justify-center gap-2 rounded-xl bg-orange-500/15 px-4 py-3 text-sm font-bold text-white disabled:cursor-not-allowed disabled:opacity-40"
             >
               <CheckCircle2 className="h-4 w-4" />
               Confirmar implantação e continuar
@@ -561,7 +561,7 @@ export default function ConceptSitePlacementPanel({
               type="button"
               disabled={!fits}
               onClick={onOpenFacade}
-              className="w-full rounded-xl border bg-white px-3 py-2.5 text-[11px] font-bold text-slate-700 disabled:cursor-not-allowed disabled:opacity-40"
+              className="w-full rounded-xl border bg-card px-3 py-2.5 text-[11px] font-bold text-foreground disabled:cursor-not-allowed disabled:opacity-40"
             >
               Ver fachada com esta implantação
             </button>

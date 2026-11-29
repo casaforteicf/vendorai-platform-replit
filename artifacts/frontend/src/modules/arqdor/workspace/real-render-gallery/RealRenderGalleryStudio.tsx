@@ -90,7 +90,7 @@ export default function RealRenderGalleryStudio({ arqState, onNavigate }: RealRe
                   const query = params.toString();
                   window.location.assign(`/arch/render${query ? `?${query}` : ""}`);
                 }}
-                className="rounded-2xl bg-slate-950 px-4 py-2 text-sm font-semibold text-white hover:bg-slate-800"
+                className="rounded-2xl bg-muted px-4 py-2 text-sm font-semibold text-white hover:bg-muted"
               >
                 + Novo render
               </button>

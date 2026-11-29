@@ -136,7 +136,7 @@ export function CheckoutConversionFunnel() {
   ];
 
   return createPortal(
-    <Card className="mt-3 border-emerald-500/20">
+    <Card className="mt-3 border-emerald-500/30/20">
       <CardContent className="space-y-4 pt-5">
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div>

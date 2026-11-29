@@ -54,7 +54,7 @@ export function PortalDeliveryPanel({
             type="button"
             disabled={!proposal || activating}
             onClick={() => void onActivate()}
-            className="rounded-2xl bg-slate-950 px-4 py-2 text-sm font-semibold text-white hover:bg-slate-800 disabled:opacity-50"
+            className="rounded-2xl bg-muted px-4 py-2 text-sm font-semibold text-white hover:bg-muted disabled:opacity-50"
           >
             {activating ? "Ativando..." : "Ativar portal"}
           </button>

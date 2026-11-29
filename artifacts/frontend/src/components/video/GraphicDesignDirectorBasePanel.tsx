@@ -106,10 +106,10 @@ function headlineForScene(index: number, input: { headline: string; product: str
 }
 
 function scoreTone(score: number) {
-  if (score >= 90) return "border-emerald-500/30 bg-emerald-500/10 text-emerald-600 dark:text-emerald-300";
+  if (score >= 90) return "border-emerald-500/30/30 bg-emerald-500/15/10 text-emerald-600 dark:text-emerald-300 dark:text-emerald-300 dark:text-emerald-300";
   if (score >= 82) return "border-sky-500/30 bg-sky-500/10 text-sky-700 dark:text-sky-300";
-  if (score >= 72) return "border-amber-500/30 bg-amber-500/10 text-amber-700 dark:text-amber-300";
-  return "border-red-500/30 bg-red-500/10 text-red-600 dark:text-red-300";
+  if (score >= 72) return "border-amber-500/30/30 bg-amber-500/15/10 text-amber-700 dark:text-amber-300 dark:text-amber-300 dark:text-amber-300";
+  return "border-red-500/30/30 bg-red-500/15/10 text-red-600 dark:text-red-300 dark:text-red-300 dark:text-red-300";
 }
 
 function SlotText({
@@ -404,7 +404,7 @@ export default function GraphicDesignDirectorPanel() {
 
             <div className="rounded-2xl border border-border bg-background/55 p-3">
               <div className="flex items-center justify-between gap-3"><div className="flex items-center gap-2"><Gauge className="h-4 w-4 text-violet-500" /><span className="text-xs font-semibold text-foreground">Design Score</span></div><span className={cn("rounded-full border px-2.5 py-1 text-sm font-bold", scoreTone(plan.overallScore))}>{plan.overallScore}/100</span></div>
-              <div className="mt-3 h-2 overflow-hidden rounded-full bg-muted"><div className={cn("h-full rounded-full transition-all", plan.approved ? "bg-emerald-500" : "bg-amber-500")} style={{ width: `${plan.overallScore}%` }} /></div>
+              <div className="mt-3 h-2 overflow-hidden rounded-full bg-muted"><div className={cn("h-full rounded-full transition-all", plan.approved ? "bg-emerald-500/15" : "bg-amber-500/15")} style={{ width: `${plan.overallScore}%` }} /></div>
               <p className="mt-2 text-[11px] leading-relaxed text-muted-foreground">Aprovação automática: ≥82 geral e nenhuma cena abaixo de 76.</p>
             </div>
           </aside>
@@ -441,11 +441,11 @@ export default function GraphicDesignDirectorPanel() {
 
                 {selectedPlanScene && (
                   <div className="rounded-2xl border border-border bg-background/45 p-3">
-                    <div className="flex items-center gap-2"><ShieldCheck className="h-4 w-4 text-emerald-500" /><p className="text-xs font-semibold text-foreground">Qualidade da composição</p></div>
+                    <div className="flex items-center gap-2"><ShieldCheck className="h-4 w-4 text-emerald-500 dark:text-emerald-300" /><p className="text-xs font-semibold text-foreground">Qualidade da composição</p></div>
                     <div className="mt-3 space-y-2 text-[11px]">
                       {Object.entries(selectedPlanScene.scores).map(([label, value]) => <div key={label} className="flex items-center justify-between gap-3"><span className="capitalize text-muted-foreground">{label.replace(/([A-Z])/g, " $1")}</span><span className="font-semibold text-foreground">{value}/100</span></div>)}
                     </div>
-                    {selectedPlanScene.warnings.length > 0 && <div className="mt-3 rounded-lg border border-amber-500/20 bg-amber-500/[0.05] p-2 text-[10px] leading-relaxed text-amber-700 dark:text-amber-300">{selectedPlanScene.warnings.join(" ")}</div>}
+                    {selectedPlanScene.warnings.length > 0 && <div className="mt-3 rounded-lg border border-amber-500/30/20 bg-amber-500/15/[0.05] p-2 text-[10px] leading-relaxed text-amber-700 dark:text-amber-300 dark:text-amber-300 dark:text-amber-300">{selectedPlanScene.warnings.join(" ")}</div>}
                   </div>
                 )}
               </aside>

@@ -96,7 +96,7 @@ async function downloadBlob(imageUrl: string, filename: string) {
 }
 
 const STATUS_LABEL: Record<string, string> = { briefing:"Briefing", orcamento:"Orçamento", aprovado:"Aprovado", em_execucao:"Em Execução", entregue:"Entregue", cancelado:"Cancelado" };
-const STATUS_COLOR: Record<string, string> = { briefing:"bg-gray-100 text-gray-700", orcamento:"bg-blue-100 text-blue-700", aprovado:"bg-green-100 text-green-700", em_execucao:"bg-amber-100 text-amber-700", entregue:"bg-emerald-100 text-emerald-700", cancelado:"bg-red-100 text-red-700" };
+const STATUS_COLOR: Record<string, string> = { briefing:"bg-muted/40 text-foreground", orcamento:"bg-blue-500/10 text-blue-700 dark:text-blue-300", aprovado:"bg-green-100 text-green-700", em_execucao:"bg-amber-500/10 text-amber-700 dark:text-amber-300", entregue:"bg-emerald-500/10 text-emerald-700 dark:text-emerald-300", cancelado:"bg-red-500/10 text-red-700 dark:text-red-300" };
 const PIPELINE_LABEL: Record<string, string> = {
   lead: "Lead",
   qualificacao: "Qualificação",
@@ -219,18 +219,18 @@ function CenaCard({ cena, projetoNome }: { cena: Cena; projetoNome: string }) {
   const isProcessing = solStatus === "enviando" || solStatus === "processando";
 
   return (
-    <div className="rounded-2xl border bg-white shadow-sm overflow-hidden">
+    <div className="rounded-2xl border bg-card shadow-sm overflow-hidden">
       {cena.nome && (
-        <div className="px-5 py-3 border-b bg-gray-50 flex items-center gap-2">
+        <div className="px-5 py-3 border-b bg-muted/40 flex items-center gap-2">
           <ImageIcon className="h-4 w-4 text-violet-500 shrink-0" />
-          <p className="font-semibold text-sm text-gray-700">{cena.nome}</p>
+          <p className="font-semibold text-sm text-foreground">{cena.nome}</p>
         </div>
       )}
       <div className="relative">
         {versaoMaisRecente ? (
           <img src={versaoMaisRecente.imageUrl.startsWith("/api") ? `${base}${versaoMaisRecente.imageUrl}` : versaoMaisRecente.imageUrl} alt={cena.nome ?? "Render"} className="w-full aspect-video object-cover" />
         ) : (
-          <div className="w-full aspect-video bg-gray-100 flex flex-col items-center justify-center gap-2 text-gray-400">
+          <div className="w-full aspect-video bg-muted/40 flex flex-col items-center justify-center gap-2 text-muted-foreground">
             <ImageIcon className="h-10 w-10" /><p className="text-sm">Render ainda não disponível</p>
           </div>
         )}
@@ -240,7 +240,7 @@ function CenaCard({ cena, projetoNome }: { cena: Cena; projetoNome: string }) {
           </span>
         )}
         {versaoMaisRecente && (
-          <button onClick={() => handleDownload(versaoMaisRecente)} disabled={downloading === versaoMaisRecente.id} className="absolute top-3 right-3 inline-flex items-center gap-1.5 bg-white/90 hover:bg-white text-gray-800 text-xs font-medium rounded-lg px-3 py-1.5 shadow-sm transition-colors disabled:opacity-60 backdrop-blur-sm">
+          <button onClick={() => handleDownload(versaoMaisRecente)} disabled={downloading === versaoMaisRecente.id} className="absolute top-3 right-3 inline-flex items-center gap-1.5 bg-card/90 hover:bg-card text-foreground text-xs font-medium rounded-lg px-3 py-1.5 shadow-sm transition-colors disabled:opacity-60 backdrop-blur-sm">
             {downloading === versaoMaisRecente.id ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Download className="h-3.5 w-3.5" />} Baixar
           </button>
         )}
@@ -248,7 +248,7 @@ function CenaCard({ cena, projetoNome }: { cena: Cena; projetoNome: string }) {
 
       {versoes.length > 1 && (
         <div className="border-t">
-          <button onClick={() => setAcordionOpen(o => !o)} className="w-full flex items-center justify-between px-5 py-3 text-sm text-gray-600 hover:bg-gray-50 transition-colors">
+          <button onClick={() => setAcordionOpen(o => !o)} className="w-full flex items-center justify-between px-5 py-3 text-sm text-muted-foreground hover:bg-muted/40 transition-colors">
             <span className="font-medium">Histórico de versões ({versoes.length})</span>
             {acordionOpen ? <ChevronUp className="h-4 w-4" /> : <ChevronDown className="h-4 w-4" />}
           </button>
@@ -258,10 +258,10 @@ function CenaCard({ cena, projetoNome }: { cena: Cena; projetoNome: string }) {
                 <div key={v.id} className="shrink-0 w-32 group relative">
                   <img src={v.imageUrl.startsWith("/api") ? `${base}${v.imageUrl}` : v.imageUrl} alt={`Versão ${v.versao}`} className="w-32 h-20 object-cover rounded-lg border" />
                   <span className="absolute top-1.5 left-1.5 bg-black/50 text-white text-[10px] rounded-full px-1.5 py-0.5 font-medium">{v.versao === 1 ? "Original" : `V${v.versao}`}</span>
-                  <button onClick={() => handleDownload(v)} disabled={downloading === v.id} className="absolute top-1.5 right-1.5 bg-white/80 hover:bg-white rounded-md p-1 opacity-0 group-hover:opacity-100 transition-opacity">
-                    {downloading === v.id ? <Loader2 className="h-3 w-3 animate-spin text-gray-600" /> : <Download className="h-3 w-3 text-gray-600" />}
+                  <button onClick={() => handleDownload(v)} disabled={downloading === v.id} className="absolute top-1.5 right-1.5 bg-card/80 hover:bg-card rounded-md p-1 opacity-0 group-hover:opacity-100 transition-opacity">
+                    {downloading === v.id ? <Loader2 className="h-3 w-3 animate-spin text-muted-foreground" /> : <Download className="h-3 w-3 text-muted-foreground" />}
                   </button>
-                  <p className="text-[11px] text-gray-500 mt-1 text-center truncate">{v.origem === "original" ? "Original" : `Versão ${v.versao}`}</p>
+                  <p className="text-[11px] text-muted-foreground mt-1 text-center truncate">{v.origem === "original" ? "Original" : `Versão ${v.versao}`}</p>
                 </div>
               ))}
             </div></div>
@@ -271,25 +271,25 @@ function CenaCard({ cena, projetoNome }: { cena: Cena; projetoNome: string }) {
 
       {solStatus === "concluido" && novaImagem && (
         <div className={`border-t p-5 transition-opacity duration-700 ${novaImagemVisible ? "opacity-100" : "opacity-0"}`}>
-          <div className="flex items-center gap-2 mb-3"><CheckCircle2 className="h-4 w-4 text-emerald-500" /><p className="font-semibold text-sm text-emerald-700">Seu render personalizado está pronto!</p></div>
+          <div className="flex items-center gap-2 mb-3"><CheckCircle2 className="h-4 w-4 text-emerald-500 dark:text-emerald-300" /><p className="font-semibold text-sm text-emerald-700 dark:text-emerald-300">Seu render personalizado está pronto!</p></div>
           <img src={novaImagem.startsWith("/api") ? `${base}${novaImagem}` : novaImagem} alt="Nova versão" className="w-full rounded-xl border" />
           <div className="flex gap-3 mt-3">
             <button onClick={() => handleDownload(versoes[versoes.length - 1]!)} className="flex-1 inline-flex items-center justify-center gap-2 bg-violet-600 hover:bg-violet-700 text-white rounded-lg px-4 py-2.5 text-sm font-medium transition-colors"><Download className="h-4 w-4" /> Baixar nova versão</button>
-            <button onClick={resetForm} className="inline-flex items-center gap-2 border rounded-lg px-4 py-2.5 text-sm font-medium text-gray-600 hover:bg-gray-50 transition-colors">Nova solicitação</button>
+            <button onClick={resetForm} className="inline-flex items-center gap-2 border rounded-lg px-4 py-2.5 text-sm font-medium text-muted-foreground hover:bg-muted/40 transition-colors">Nova solicitação</button>
           </div>
         </div>
       )}
 
       {solStatus !== "concluido" && (
         <form onSubmit={handleSubmit} className="border-t p-5 space-y-6">
-          <div className="flex items-center gap-2"><Sparkles className="h-4 w-4 text-violet-500" /><h3 className="font-semibold text-sm text-gray-800">Personalizar este ambiente</h3></div>
+          <div className="flex items-center gap-2"><Sparkles className="h-4 w-4 text-violet-500" /><h3 className="font-semibold text-sm text-foreground">Personalizar este ambiente</h3></div>
           <div>
-            <p className="text-xs font-semibold text-gray-500 uppercase tracking-wide mb-3">1. Adicionar itens</p>
+            <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wide mb-3">1. Adicionar itens</p>
             <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
               {ITENS_CONFIG.map(item => {
                 const selecionado = !!itens[item.key];
                 return (
-                  <div key={item.key} className={`rounded-xl border p-2.5 transition-colors ${selecionado ? "border-violet-400 bg-violet-50" : "border-gray-200 bg-white"}`}>
+                  <div key={item.key} className={`rounded-xl border p-2.5 transition-colors ${selecionado ? "border-violet-400 bg-violet-50" : "border-border bg-card"}`}>
                     <label className="flex items-center gap-2 cursor-pointer mb-2">
                       <input type="checkbox" checked={selecionado} onChange={e => {
                         if (e.target.checked) setItens(prev => ({ ...prev, [item.key]: { posicao: "centro", cor: "#6B7280" } }));
@@ -299,12 +299,12 @@ function CenaCard({ cena, projetoNome }: { cena: Cena; projetoNome: string }) {
                     </label>
                     {selecionado && (
                       <div className="space-y-1.5 pl-5">
-                        <select value={itens[item.key]!.posicao} onChange={e => setItens(prev => ({ ...prev, [item.key]: { ...prev[item.key]!, posicao: e.target.value as PosicaoKey } }))} className="w-full rounded-lg border border-gray-200 text-xs px-2 py-1 focus:ring-1 focus:ring-violet-400 outline-none">
+                        <select value={itens[item.key]!.posicao} onChange={e => setItens(prev => ({ ...prev, [item.key]: { ...prev[item.key]!, posicao: e.target.value as PosicaoKey } }))} className="w-full rounded-lg border border-border text-xs px-2 py-1 focus:ring-1 focus:ring-violet-400 outline-none">
                           {POSICOES.map(p => <option key={p.key} value={p.key}>{p.label}</option>)}
                         </select>
                         <div className="flex items-center gap-1.5">
                           <input type="color" value={itens[item.key]!.cor} onChange={e => setItens(prev => ({ ...prev, [item.key]: { ...prev[item.key]!, cor: e.target.value } }))} className="h-6 w-8 rounded border-0 cursor-pointer p-0" />
-                          <span className="text-[11px] text-gray-400">{itens[item.key]!.cor}</span>
+                          <span className="text-[11px] text-muted-foreground">{itens[item.key]!.cor}</span>
                         </div>
                       </div>
                     )}
@@ -315,18 +315,18 @@ function CenaCard({ cena, projetoNome }: { cena: Cena; projetoNome: string }) {
           </div>
 
           <div>
-            <p className="text-xs font-semibold text-gray-500 uppercase tracking-wide mb-3">2. Alterar texturas</p>
+            <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wide mb-3">2. Alterar texturas</p>
             <div className="space-y-2">
               {SUPERFICIES.map(sup => {
                 const t = texturas[sup.key];
                 return (
-                  <div key={sup.key} className={`rounded-xl border p-3 transition-colors ${t.ativo ? "border-violet-400 bg-violet-50" : "border-gray-200"}`}>
+                  <div key={sup.key} className={`rounded-xl border p-3 transition-colors ${t.ativo ? "border-violet-400 bg-violet-50" : "border-border"}`}>
                     <label className="flex items-center gap-2 cursor-pointer">
                       <input type="checkbox" checked={t.ativo} onChange={e => setTexturas(prev => ({ ...prev, [sup.key]: { ...prev[sup.key], ativo: e.target.checked } }))} className="rounded text-violet-600 focus:ring-violet-500" />
-                      <span className="text-sm font-medium text-gray-700 w-16">{sup.label}</span>
+                      <span className="text-sm font-medium text-foreground w-16">{sup.label}</span>
                       {t.ativo && (
                         <div className="flex items-center gap-2 ml-auto">
-                          <select value={t.material} onChange={e => setTexturas(prev => ({ ...prev, [sup.key]: { ...prev[sup.key], material: e.target.value as MaterialKey } }))} className="rounded-lg border border-gray-200 text-xs px-2 py-1 focus:ring-1 focus:ring-violet-400 outline-none">
+                          <select value={t.material} onChange={e => setTexturas(prev => ({ ...prev, [sup.key]: { ...prev[sup.key], material: e.target.value as MaterialKey } }))} className="rounded-lg border border-border text-xs px-2 py-1 focus:ring-1 focus:ring-violet-400 outline-none">
                             {MATERIAIS.map(m => <option key={m.key} value={m.key}>{m.label}</option>)}
                           </select>
                           <input type="color" value={t.cor} onChange={e => setTexturas(prev => ({ ...prev, [sup.key]: { ...prev[sup.key], cor: e.target.value } }))} className="h-7 w-9 rounded border-0 cursor-pointer p-0" />
@@ -340,12 +340,12 @@ function CenaCard({ cena, projetoNome }: { cena: Cena; projetoNome: string }) {
           </div>
 
           <div>
-            <p className="text-xs font-semibold text-gray-500 uppercase tracking-wide mb-2">3. Observações (opcional)</p>
-            <textarea value={observacoes} onChange={e => setObservacoes(e.target.value)} placeholder="Ex: quero um estilo mais aconchegante, tons terrosos..." rows={3} className="w-full rounded-xl border border-gray-200 text-sm px-3 py-2.5 focus:ring-1 focus:ring-violet-400 outline-none resize-none" />
+            <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wide mb-2">3. Observações (opcional)</p>
+            <textarea value={observacoes} onChange={e => setObservacoes(e.target.value)} placeholder="Ex: quero um estilo mais aconchegante, tons terrosos..." rows={3} className="w-full rounded-xl border border-border text-sm px-3 py-2.5 focus:ring-1 focus:ring-violet-400 outline-none resize-none" />
           </div>
 
           {erroMsg && (
-            <div className="flex items-start gap-2 rounded-xl bg-red-50 border border-red-200 px-4 py-3"><AlertCircle className="h-4 w-4 text-red-500 shrink-0 mt-0.5" /><p className="text-sm text-red-700">{erroMsg}</p></div>
+            <div className="flex items-start gap-2 rounded-xl bg-red-500/10 border border-red-500/30 px-4 py-3"><AlertCircle className="h-4 w-4 text-red-500 dark:text-red-300 shrink-0 mt-0.5" /><p className="text-sm text-red-700 dark:text-red-300">{erroMsg}</p></div>
           )}
           {isProcessing && (
             <div className="flex items-center gap-3 rounded-xl bg-violet-50 border border-violet-200 px-4 py-4"><Loader2 className="h-5 w-5 text-violet-600 animate-spin shrink-0" /><div><p className="text-sm font-medium text-violet-700">Gerando seu render personalizado...</p><p className="text-xs text-violet-500 mt-0.5">Isso pode levar 1 minuto. Aguarde.</p></div></div>
@@ -376,11 +376,11 @@ export default function PortalCliente() {
       .catch(() => { setNotFound(true); setLoading(false); });
   }, [token]);
 
-  if (loading) return <div className="min-h-screen flex items-center justify-center bg-gray-50"><div className="animate-spin h-8 w-8 border-4 border-violet-600 border-t-transparent rounded-full" /></div>;
+  if (loading) return <div className="min-h-screen flex items-center justify-center bg-muted/40"><div className="animate-spin h-8 w-8 border-4 border-violet-600 border-t-transparent rounded-full" /></div>;
   if (notFound || !data) return (
-    <div className="min-h-screen flex flex-col items-center justify-center bg-gray-50 px-4 text-center">
-      <Building2 className="h-14 w-14 text-gray-300 mb-4" /><h1 className="text-xl font-bold text-gray-700">Projeto não disponível</h1>
-      <p className="text-gray-500 mt-2 max-w-sm">Este link não está mais ativo ou o projeto foi desativado. Entre em contato com o arquiteto responsável.</p>
+    <div className="min-h-screen flex flex-col items-center justify-center bg-muted/40 px-4 text-center">
+      <Building2 className="h-14 w-14 text-muted-foreground mb-4" /><h1 className="text-xl font-bold text-foreground">Projeto não disponível</h1>
+      <p className="text-muted-foreground mt-2 max-w-sm">Este link não está mais ativo ou o projeto foi desativado. Entre em contato com o arquiteto responsável.</p>
     </div>
   );
 
@@ -397,8 +397,8 @@ export default function PortalCliente() {
   const totalGeral = orcamento.reduce((acc, i) => acc + Number(i.valorTotal ?? 0), 0);
 
   return (
-    <div className="arqdor-reference-ui min-h-screen bg-gray-50">
-      <header className="bg-white border-b sticky top-0 z-10">
+    <div className="arqdor-reference-ui min-h-screen bg-muted/40">
+      <header className="bg-card border-b sticky top-0 z-10">
         <div className="max-w-3xl mx-auto px-4 py-4 flex items-center justify-between gap-4">
           <div className="flex items-center gap-3">
             {tenant?.logoUrl ? (
@@ -411,14 +411,14 @@ export default function PortalCliente() {
               {tenant?.site && <a href={tenant.site} target="_blank" rel="noopener noreferrer" className="text-xs text-violet-600 hover:underline flex items-center gap-0.5">{tenant.site.replace(/^https?:\/\//, "")} <ExternalLink className="h-2.5 w-2.5" /></a>}
             </div>
           </div>
-          <span className={`inline-flex items-center rounded-full px-3 py-1 text-xs font-medium ${STATUS_COLOR[projeto.status] ?? "bg-gray-100 text-gray-700"}`}>{STATUS_LABEL[projeto.status] ?? projeto.status}</span>
+          <span className={`inline-flex items-center rounded-full px-3 py-1 text-xs font-medium ${STATUS_COLOR[projeto.status] ?? "bg-muted/40 text-foreground"}`}>{STATUS_LABEL[projeto.status] ?? projeto.status}</span>
         </div>
       </header>
 
       <main className="max-w-3xl mx-auto px-4 py-8 space-y-10">
         <section>
           <h1 className="text-3xl font-bold tracking-tight">{projeto.titulo}</h1>
-          <div className="flex flex-wrap gap-x-6 gap-y-1 mt-3 text-sm text-gray-600">
+          <div className="flex flex-wrap gap-x-6 gap-y-1 mt-3 text-sm text-muted-foreground">
             {projeto.clienteNome && <span>👤 {projeto.clienteNome}</span>}
             {projeto.tipoObra && <span>🏗 {projeto.tipoObra}</span>}
             {projeto.areaM2 && <span>📐 {Number(projeto.areaM2).toFixed(0)} m²</span>}
@@ -427,15 +427,15 @@ export default function PortalCliente() {
         </section>
 
         {(projeto.dealId || projeto.pipelineStage) && (
-          <section className="rounded-2xl border border-violet-100 bg-white p-4 sm:p-5 shadow-sm">
+          <section className="rounded-2xl border border-violet-100 bg-card p-4 sm:p-5 shadow-sm">
             <div className="flex flex-wrap items-center justify-between gap-3">
               <div className="flex items-center gap-3">
                 <div className="h-10 w-10 rounded-xl bg-violet-50 flex items-center justify-center shrink-0">
                   <Link2 className="h-5 w-5 text-violet-600" />
                 </div>
                 <div>
-                  <p className="text-xs font-semibold uppercase tracking-wide text-gray-500">Acompanhamento comercial</p>
-                  <p className="text-sm font-semibold text-gray-900 mt-0.5">
+                  <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">Acompanhamento comercial</p>
+                  <p className="text-sm font-semibold text-foreground mt-0.5">
                     {projeto.dealId ? "Projeto conectado ao seu atendimento" : "Acompanhamento do projeto"}
                   </p>
                 </div>
@@ -446,45 +446,45 @@ export default function PortalCliente() {
                 </span>
               )}
             </div>
-            <p className="mt-3 text-xs sm:text-sm text-gray-500">
+            <p className="mt-3 text-xs sm:text-sm text-muted-foreground">
               Briefing, projeto, orçamento, proposta e execução permanecem vinculados ao mesmo atendimento, sem duplicar o cadastro do cliente.
             </p>
           </section>
         )}
 
         {obra && (
-          <section className="rounded-2xl border bg-white p-5 sm:p-6 shadow-sm">
+          <section className="rounded-2xl border bg-card p-5 sm:p-6 shadow-sm">
             <div className="flex flex-wrap items-start justify-between gap-3">
               <div className="flex items-start gap-3">
-                <div className="h-10 w-10 rounded-xl bg-amber-50 flex items-center justify-center shrink-0">
-                  <HardHat className="h-5 w-5 text-amber-600" />
+                <div className="h-10 w-10 rounded-xl bg-amber-500/10 flex items-center justify-center shrink-0">
+                  <HardHat className="h-5 w-5 text-amber-600 dark:text-amber-300" />
                 </div>
                 <div>
-                  <p className="text-xs font-semibold uppercase tracking-wide text-gray-500">Execução da obra</p>
-                  <h2 className="text-lg font-semibold text-gray-900 mt-0.5">{obra.nome}</h2>
+                  <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">Execução da obra</p>
+                  <h2 className="text-lg font-semibold text-foreground mt-0.5">{obra.nome}</h2>
                 </div>
               </div>
-              <span className="inline-flex rounded-full bg-amber-50 text-amber-700 px-3 py-1 text-xs font-medium">
+              <span className="inline-flex rounded-full bg-amber-500/10 text-amber-700 dark:text-amber-300 px-3 py-1 text-xs font-medium">
                 {obra.status === "em_andamento" ? "Em andamento" : obra.status === "concluida" ? "Concluída" : "Planejamento"}
               </span>
             </div>
 
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 mt-5">
-              <div className="rounded-xl bg-gray-50 p-3">
-                <p className="text-xs text-gray-500">Progresso geral</p>
-                <p className="text-xl font-bold text-gray-900 mt-1">
+              <div className="rounded-xl bg-muted/40 p-3">
+                <p className="text-xs text-muted-foreground">Progresso geral</p>
+                <p className="text-xl font-bold text-foreground mt-1">
                   {etapas.length
                     ? Math.round(etapas.reduce((acc, etapa) => acc + Number(etapa.percentualExecutado ?? 0), 0) / etapas.length)
                     : 0}%
                 </p>
               </div>
-              <div className="rounded-xl bg-gray-50 p-3">
-                <p className="text-xs text-gray-500">Etapas</p>
-                <p className="text-xl font-bold text-gray-900 mt-1">{etapas.length}</p>
+              <div className="rounded-xl bg-muted/40 p-3">
+                <p className="text-xs text-muted-foreground">Etapas</p>
+                <p className="text-xl font-bold text-foreground mt-1">{etapas.length}</p>
               </div>
-              <div className="rounded-xl bg-gray-50 p-3">
-                <p className="text-xs text-gray-500">Previsão</p>
-                <p className="text-sm font-semibold text-gray-900 mt-1">
+              <div className="rounded-xl bg-muted/40 p-3">
+                <p className="text-xs text-muted-foreground">Previsão</p>
+                <p className="text-sm font-semibold text-foreground mt-1">
                   {obra.dataFimPrevista ? new Date(`${obra.dataFimPrevista}T12:00:00`).toLocaleDateString("pt-BR") : "A definir"}
                 </p>
               </div>
@@ -497,10 +497,10 @@ export default function PortalCliente() {
                   return (
                     <div key={etapa.id}>
                       <div className="flex items-center justify-between gap-3 text-sm mb-1.5">
-                        <span className="font-medium text-gray-700">{etapa.nome}</span>
-                        <span className="text-gray-500">{Math.round(pct)}%</span>
+                        <span className="font-medium text-foreground">{etapa.nome}</span>
+                        <span className="text-muted-foreground">{Math.round(pct)}%</span>
                       </div>
-                      <div className="h-2 rounded-full bg-gray-100 overflow-hidden">
+                      <div className="h-2 rounded-full bg-muted/40 overflow-hidden">
                         <div className="h-full rounded-full bg-violet-600 transition-all" style={{ width: `${pct}%` }} />
                       </div>
                     </div>
@@ -510,7 +510,7 @@ export default function PortalCliente() {
             )}
 
             {(obra.dataInicio || obra.dataFimPrevista) && (
-              <div className="mt-5 pt-4 border-t flex flex-wrap gap-4 text-xs text-gray-500">
+              <div className="mt-5 pt-4 border-t flex flex-wrap gap-4 text-xs text-muted-foreground">
                 {obra.dataInicio && (
                   <span className="inline-flex items-center gap-1.5">
                     <CalendarDays className="h-3.5 w-3.5" />
@@ -532,7 +532,7 @@ export default function PortalCliente() {
 
         {cenas.length > 0 && (
           <section>
-            <div className="flex items-center gap-2 mb-5"><ImageIcon className="h-5 w-5 text-violet-600" /><h2 className="text-lg font-semibold">Renders 3D</h2><span className="text-sm text-gray-500">({cenas.length})</span></div>
+            <div className="flex items-center gap-2 mb-5"><ImageIcon className="h-5 w-5 text-violet-600" /><h2 className="text-lg font-semibold">Renders 3D</h2><span className="text-sm text-muted-foreground">({cenas.length})</span></div>
             <div className="space-y-6">{cenas.map(cena => <CenaCard key={cena.id} cena={cena} projetoNome={projeto.titulo} />)}</div>
           </section>
         )}
@@ -542,11 +542,11 @@ export default function PortalCliente() {
             <div className="flex items-center gap-2 mb-4"><DollarSign className="h-5 w-5 text-violet-600" /><h2 className="text-lg font-semibold">Orçamento</h2></div>
             <div className="space-y-4">
               {Object.values(byAmbiente).map(grupo => (
-                <div key={grupo.nome} className="rounded-xl border bg-white overflow-hidden">
-                  <div className="px-4 py-3 bg-gray-50 border-b flex items-center justify-between"><p className="font-semibold text-sm">{grupo.nome}</p><p className="font-bold text-sm text-violet-700">{fmt(grupo.total)}</p></div>
+                <div key={grupo.nome} className="rounded-xl border bg-card overflow-hidden">
+                  <div className="px-4 py-3 bg-muted/40 border-b flex items-center justify-between"><p className="font-semibold text-sm">{grupo.nome}</p><p className="font-bold text-sm text-violet-700">{fmt(grupo.total)}</p></div>
                   <table className="w-full text-sm"><tbody className="divide-y divide-gray-50">
                     {grupo.itens.map(item => (
-                      <tr key={item.id}><td className="px-4 py-2.5"><p className="font-medium text-gray-800">{item.descricao}</p>{item.categoria && <p className="text-xs text-gray-400">{item.categoria}</p>}</td><td className="px-4 py-2.5 text-right text-gray-500 text-xs whitespace-nowrap">{item.quantidade} {item.unidade}</td></tr>
+                      <tr key={item.id}><td className="px-4 py-2.5"><p className="font-medium text-foreground">{item.descricao}</p>{item.categoria && <p className="text-xs text-muted-foreground">{item.categoria}</p>}</td><td className="px-4 py-2.5 text-right text-muted-foreground text-xs whitespace-nowrap">{item.quantidade} {item.unidade}</td></tr>
                     ))}
                   </tbody></table>
                 </div>
@@ -559,13 +559,13 @@ export default function PortalCliente() {
           </section>
         )}
 
-        <section className="rounded-xl border bg-white p-6 text-center space-y-3">
+        <section className="rounded-xl border bg-card p-6 text-center space-y-3">
           <MessageCircle className="h-10 w-10 mx-auto text-green-500" />
-          <div><p className="font-semibold text-lg">Tem alguma dúvida?</p><p className="text-gray-500 text-sm mt-1">{projeto.arquitetoResponsavel ? `Entre em contato com ${projeto.arquitetoResponsavel}` : "Entre em contato com o arquiteto responsável"}</p></div>
+          <div><p className="font-semibold text-lg">Tem alguma dúvida?</p><p className="text-muted-foreground text-sm mt-1">{projeto.arquitetoResponsavel ? `Entre em contato com ${projeto.arquitetoResponsavel}` : "Entre em contato com o arquiteto responsável"}</p></div>
           <a href={`https://wa.me/?text=${encodeURIComponent(`Olá! Tenho uma dúvida sobre o projeto "${projeto.titulo}". Pode me ajudar?`)}`} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-2 bg-green-500 text-white rounded-lg px-5 py-2.5 font-medium hover:bg-green-600 transition-colors"><MessageCircle className="h-4 w-4" /> Falar com {projeto.arquitetoResponsavel ?? "o arquiteto"}</a>
         </section>
 
-        <footer className="text-center text-xs text-gray-400 pb-4">Portal gerado por <span className="font-medium text-gray-500">VendorAI</span></footer>
+        <footer className="text-center text-xs text-muted-foreground pb-4">Portal gerado por <span className="font-medium text-muted-foreground">VendorAI</span></footer>
       </main>
     </div>
   );

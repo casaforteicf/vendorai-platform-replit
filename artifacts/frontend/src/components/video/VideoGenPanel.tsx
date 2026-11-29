@@ -71,7 +71,7 @@ export default function VideoGenPanel({
         <div>
           <button
             onClick={() => navigate(backPath)}
-            className="flex items-center gap-1.5 text-sm text-gray-400 hover:text-gray-200 transition-colors mb-4"
+            className="flex items-center gap-1.5 text-sm text-muted-foreground hover:text-muted-foreground transition-colors mb-4"
           >
             <ArrowLeft className="h-4 w-4" /> Voltar
           </button>
@@ -81,7 +81,7 @@ export default function VideoGenPanel({
             </div>
             <div>
               <h1 className="text-xl font-extrabold text-white">{title}</h1>
-              <p className="text-sm text-gray-400">{description}</p>
+              <p className="text-sm text-muted-foreground">{description}</p>
             </div>
           </div>
         </div>
@@ -90,7 +90,7 @@ export default function VideoGenPanel({
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 flex-1">
 
           {/* Left: tabs + input */}
-          <div className="flex flex-col rounded-2xl border border-white/10 bg-white/[0.03] overflow-hidden">
+          <div className="flex flex-col rounded-2xl border border-white/10 bg-card/[0.03] overflow-hidden">
             {/* Tab bar */}
             {tabs.length > 1 && (
               <div className="flex border-b border-white/10">
@@ -102,7 +102,7 @@ export default function VideoGenPanel({
                       "flex-1 py-3 text-sm font-semibold transition-colors border-b-2 -mb-px",
                       activeTab === tab.id
                         ? "border-purple-500 text-purple-300"
-                        : "border-transparent text-gray-500 hover:text-gray-300"
+                        : "border-transparent text-muted-foreground hover:text-muted-foreground"
                     )}
                   >
                     {tab.label}
@@ -118,7 +118,7 @@ export default function VideoGenPanel({
           </div>
 
           {/* Right: upload / preview */}
-          <div className="flex flex-col rounded-2xl border border-white/10 bg-white/[0.03] overflow-hidden">
+          <div className="flex flex-col rounded-2xl border border-white/10 bg-card/[0.03] overflow-hidden">
             <div className="flex-1 p-4">
               {rightPanel}
             </div>
@@ -134,10 +134,10 @@ export default function VideoGenPanel({
               <div className="relative">
                 <button
                   onClick={() => { setVoiceOpen((v) => !v); setQualityOpen(false); }}
-                  className="flex items-center gap-1.5 px-3 py-2 rounded-xl bg-white/5 border border-white/10 text-xs font-medium text-gray-300 hover:border-white/20 transition-colors whitespace-nowrap"
+                  className="flex items-center gap-1.5 px-3 py-2 rounded-xl bg-card/5 border border-white/10 text-xs font-medium text-muted-foreground hover:border-white/20 transition-colors whitespace-nowrap"
                 >
                   🎙 {selectedVoice?.label ?? "Voz"}
-                  <ChevronDown className="h-3 w-3 text-gray-500" />
+                  <ChevronDown className="h-3 w-3 text-muted-foreground" />
                 </button>
                 {voiceOpen && (
                   <div className="absolute bottom-full left-0 mb-2 w-52 rounded-xl border border-white/15 bg-[#1a1040] shadow-xl z-50 py-1 max-h-64 overflow-y-auto">
@@ -149,11 +149,11 @@ export default function VideoGenPanel({
                           "w-full text-left px-3 py-2 text-xs transition-colors",
                           voice === v.id
                             ? "text-purple-300 bg-purple-500/10"
-                            : "text-gray-300 hover:bg-white/5"
+                            : "text-muted-foreground hover:bg-card/5"
                         )}
                       >
                         <span className="font-medium">{v.label}</span>
-                        <span className="ml-1.5 text-gray-500">{v.lang}</span>
+                        <span className="ml-1.5 text-muted-foreground">{v.lang}</span>
                       </button>
                     ))}
                   </div>
@@ -165,9 +165,9 @@ export default function VideoGenPanel({
             <div className="relative">
               <button
                 onClick={() => { setQualityOpen((v) => !v); setVoiceOpen(false); }}
-                className="flex items-center gap-1.5 px-3 py-2 rounded-xl bg-white/5 border border-white/10 text-xs font-medium text-gray-300 hover:border-white/20 transition-colors"
+                className="flex items-center gap-1.5 px-3 py-2 rounded-xl bg-card/5 border border-white/10 text-xs font-medium text-muted-foreground hover:border-white/20 transition-colors"
               >
-                {quality} <ChevronDown className="h-3 w-3 text-gray-500" />
+                {quality} <ChevronDown className="h-3 w-3 text-muted-foreground" />
               </button>
               {qualityOpen && (
                 <div className="absolute bottom-full left-0 mb-2 w-24 rounded-xl border border-white/15 bg-[#1a1040] shadow-xl z-50 py-1">
@@ -179,7 +179,7 @@ export default function VideoGenPanel({
                         "w-full text-left px-3 py-2 text-xs transition-colors",
                         quality === q
                           ? "text-purple-300 bg-purple-500/10"
-                          : "text-gray-300 hover:bg-white/5"
+                          : "text-muted-foreground hover:bg-card/5"
                       )}
                     >
                       {q}
@@ -190,7 +190,7 @@ export default function VideoGenPanel({
             </div>
 
             {/* Settings icon (placeholder) */}
-            <button className="p-2 rounded-xl bg-white/5 border border-white/10 text-gray-400 hover:text-gray-200 hover:border-white/20 transition-colors">
+            <button className="p-2 rounded-xl bg-card/5 border border-white/10 text-muted-foreground hover:text-muted-foreground hover:border-white/20 transition-colors">
               <Settings2 className="h-4 w-4" />
             </button>
 

@@ -227,8 +227,8 @@ export default function AbCargos() {
           aria-live="polite"
           className={
             aviso.tipo === "sucesso"
-              ? "rounded-lg border border-emerald-300 bg-emerald-50 p-3 text-sm text-emerald-900"
-              : "rounded-lg border border-red-300 bg-red-50 p-3 text-sm text-red-900"
+              ? "rounded-lg border border-emerald-500/30 bg-emerald-500/10 p-3 text-sm text-emerald-900 dark:text-emerald-200"
+              : "rounded-lg border border-red-500/30 bg-red-500/10 p-3 text-sm text-red-900 dark:text-red-200"
           }
         >
           {aviso.texto}
@@ -257,7 +257,7 @@ export default function AbCargos() {
                 <div className="grid gap-3 sm:grid-cols-3">
                   <div className="space-y-1.5 sm:col-span-2">
                     <Label htmlFor="cargo-nome">
-                      Nome <span className="text-red-600">*</span>
+                      Nome <span className="text-red-600 dark:text-red-300">*</span>
                     </Label>
                     <Input
                       id="cargo-nome"
@@ -271,7 +271,7 @@ export default function AbCargos() {
 
                   <div className="space-y-1.5">
                     <Label htmlFor="cargo-setor">
-                      Setor <span className="text-red-600">*</span>
+                      Setor <span className="text-red-600 dark:text-red-300">*</span>
                     </Label>
                     <select
                       id="cargo-setor"
@@ -323,7 +323,7 @@ export default function AbCargos() {
                 </div>
 
                 {erroForm && (
-                  <p role="alert" className="rounded-lg border border-red-300 bg-red-50 p-3 text-sm text-red-900">
+                  <p role="alert" className="rounded-lg border border-red-500/30 bg-red-500/10 p-3 text-sm text-red-900 dark:text-red-200">
                     {erroForm}
                   </p>
                 )}
@@ -421,7 +421,7 @@ export default function AbCargos() {
           )}
 
           {pronto && cargosQuery.isError && (
-            <div className="rounded-lg border border-red-300 bg-red-50 p-3 text-sm text-red-900">
+            <div className="rounded-lg border border-red-500/30 bg-red-500/10 p-3 text-sm text-red-900 dark:text-red-200">
               <p>{mensagemDoErro(cargosQuery.error)}</p>
               <Button
                 type="button"

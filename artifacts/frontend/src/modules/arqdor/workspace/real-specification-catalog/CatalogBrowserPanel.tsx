@@ -79,7 +79,7 @@ export function CatalogBrowserPanel({
           {selectedObject.status === "sent-to-budget" ? " • enviado ao orçamento: valores serão sincronizados" : ""}
         </div>
       ) : (
-        <div className="mt-4 rounded-2xl border border-amber-200 bg-amber-50 px-4 py-3 text-xs font-medium text-amber-800">
+        <div className="mt-4 rounded-2xl border border-amber-500/30 bg-amber-500/10 px-4 py-3 text-xs font-medium text-amber-800 dark:text-amber-300">
           Selecione primeiro um objeto do projeto. O catálogo nunca é aplicado sem um destino definido.
         </div>
       )}
@@ -128,7 +128,7 @@ export function CatalogBrowserPanel({
           return (
             <article key={item.id} className="rounded-[26px] border border-[var(--arq-border)] bg-[var(--arq-card)] p-4 shadow-sm">
               <div className="flex gap-3">
-                <div className="h-16 w-16 shrink-0 overflow-hidden rounded-2xl bg-slate-100">
+                <div className="h-16 w-16 shrink-0 overflow-hidden rounded-2xl bg-muted/40">
                   {item.imageUrl ? <img src={item.imageUrl} alt={item.name} className="h-full w-full object-cover" /> : null}
                 </div>
 
@@ -154,7 +154,7 @@ export function CatalogBrowserPanel({
                 <div className="mt-2 rounded-2xl bg-[var(--arq-card-soft)] p-3 text-xs">
                   <div className="flex items-center justify-between gap-2">
                     <span className="text-[var(--arq-muted)]">Impacto estimado</span>
-                    <span className={`font-semibold ${delta > 0 ? "text-rose-600" : delta < 0 ? "text-emerald-600" : "text-[var(--arq-foreground)]"}`}>
+                    <span className={`font-semibold ${delta > 0 ? "text-rose-600" : delta < 0 ? "text-emerald-600 dark:text-emerald-300" : "text-[var(--arq-foreground)]"}`}>
                       {delta >= 0 ? "+" : ""}{money(delta)}
                     </span>
                   </div>
@@ -169,7 +169,7 @@ export function CatalogBrowserPanel({
                 type="button"
                 disabled={!selectedObject}
                 onClick={() => requestApply(item)}
-                className="mt-4 w-full rounded-2xl bg-slate-950 px-4 py-2 text-sm font-semibold text-white hover:bg-slate-800 disabled:cursor-not-allowed disabled:opacity-50"
+                className="mt-4 w-full rounded-2xl bg-muted px-4 py-2 text-sm font-semibold text-white hover:bg-muted disabled:cursor-not-allowed disabled:opacity-50"
               >
                 Revisar e aplicar
               </button>

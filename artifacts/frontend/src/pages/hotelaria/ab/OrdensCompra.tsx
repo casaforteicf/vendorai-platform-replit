@@ -18,11 +18,11 @@ import {
 import { formatarDataBR, hojeISO } from "@/lib/ab/datas";
 
 const STATUS: Array<{ valor: OrdemCompraStatus; rotulo: string; classe: string }> = [
-  { valor: "sugerida", rotulo: "Sugerida", classe: "bg-amber-100 text-amber-900" },
+  { valor: "sugerida", rotulo: "Sugerida", classe: "bg-amber-500/10 text-amber-900 dark:text-amber-200" },
   { valor: "aprovada", rotulo: "Aprovada", classe: "bg-sky-100 text-sky-900" },
   { valor: "pendente_entrega", rotulo: "Pendente de entrega", classe: "bg-indigo-100 text-indigo-900" },
-  { valor: "parcialmente_recebida", rotulo: "Parcialmente recebida", classe: "bg-amber-100 text-amber-900" },
-  { valor: "recebida", rotulo: "Recebida", classe: "bg-emerald-100 text-emerald-900" },
+  { valor: "parcialmente_recebida", rotulo: "Parcialmente recebida", classe: "bg-amber-500/10 text-amber-900 dark:text-amber-200" },
+  { valor: "recebida", rotulo: "Recebida", classe: "bg-emerald-500/10 text-emerald-900 dark:text-emerald-200" },
   { valor: "cancelada", rotulo: "Cancelada", classe: "bg-muted text-muted-foreground" },
 ];
 
@@ -176,8 +176,8 @@ export default function OrdensCompra() {
         </p>
       </header>
 
-      {erro && <div role="alert" className="rounded-md border border-red-200 bg-red-50 p-3 text-sm text-red-800">{erro}</div>}
-      {aviso && <div role="status" className="rounded-md border border-emerald-200 bg-emerald-50 p-3 text-sm text-emerald-800">{aviso}</div>}
+      {erro && <div role="alert" className="rounded-md border border-red-500/30 bg-red-500/10 p-3 text-sm text-red-800 dark:text-red-300">{erro}</div>}
+      {aviso && <div role="status" className="rounded-md border border-emerald-500/30 bg-emerald-500/10 p-3 text-sm text-emerald-800 dark:text-emerald-300">{aviso}</div>}
 
       <section className="flex flex-wrap items-end gap-3 rounded-lg border p-4">
         <label className="text-sm">
@@ -204,7 +204,7 @@ export default function OrdensCompra() {
         <section className="rounded-md border bg-muted/30 p-3 text-sm">
           <strong>Motor preditivo:</strong> {resumo.itensGerados} item(ns) em {resumo.ordensGeradas} ordem(ns) gerada(s);{" "}
           {resumo.ordensJaExistentes} já existente(s). Cobertura até {formatarDataBR(resumo.coberturaFim)}.
-          {resumo.erros.length > 0 && <span className="text-red-700"> Falhas: {resumo.erros.map((e) => e.erro).join("; ")}</span>}
+          {resumo.erros.length > 0 && <span className="text-red-700 dark:text-red-300"> Falhas: {resumo.erros.map((e) => e.erro).join("; ")}</span>}
         </section>
       )}
 

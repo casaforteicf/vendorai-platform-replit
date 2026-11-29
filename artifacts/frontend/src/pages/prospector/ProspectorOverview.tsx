@@ -62,9 +62,9 @@ function authHeaders() {
 }
 
 function scoreClass(score: number) {
-  if (score >= 80) return "border-emerald-200 bg-emerald-50 text-emerald-700";
-  if (score >= 50) return "border-amber-200 bg-amber-50 text-amber-800";
-  return "border-slate-200 bg-slate-50 text-slate-600";
+  if (score >= 80) return "border-emerald-500/30 bg-emerald-500/10 text-emerald-700 dark:text-emerald-300";
+  if (score >= 50) return "border-amber-500/30 bg-amber-500/10 text-amber-800 dark:text-amber-300";
+  return "border-border bg-muted/40 text-muted-foreground";
 }
 
 function money(value?: number) {
@@ -200,13 +200,13 @@ export default function ProspectorOverview({ onNavigate }: Props) {
             </Card>
           </button>
           <button type="button" onClick={() => openQueue("quentes")} className={metricButtonClass} aria-label="Abrir oportunidades quentes">
-            <Card className={`${metricCardClass} border-emerald-200`}>
+            <Card className={`${metricCardClass} border-emerald-500/30`}>
               <CardContent className="p-4">
                 <div className="flex items-center justify-between">
-                  <p className="text-xs font-medium text-emerald-700">Quentes</p>
-                  <Flame className="h-4 w-4 text-emerald-600" />
+                  <p className="text-xs font-medium text-emerald-700 dark:text-emerald-300">Quentes</p>
+                  <Flame className="h-4 w-4 text-emerald-600 dark:text-emerald-300" />
                 </div>
-                <p className="mt-2 text-2xl font-bold text-emerald-700">{stats.hot.length}</p>
+                <p className="mt-2 text-2xl font-bold text-emerald-700 dark:text-emerald-300">{stats.hot.length}</p>
                 <div className="mt-1 flex items-center justify-between gap-2 text-xs text-muted-foreground">
                   <span>score ≥ 80</span>
                   <ArrowRight className="h-3.5 w-3.5" />
@@ -215,13 +215,13 @@ export default function ProspectorOverview({ onNavigate }: Props) {
             </Card>
           </button>
           <button type="button" onClick={() => openQueue("aquecendo")} className={metricButtonClass} aria-label="Abrir oportunidades em aquecimento">
-            <Card className={`${metricCardClass} border-amber-200`}>
+            <Card className={`${metricCardClass} border-amber-500/30`}>
               <CardContent className="p-4">
                 <div className="flex items-center justify-between">
-                  <p className="text-xs font-medium text-amber-800">Em aquecimento</p>
-                  <TrendingUp className="h-4 w-4 text-amber-700" />
+                  <p className="text-xs font-medium text-amber-800 dark:text-amber-300">Em aquecimento</p>
+                  <TrendingUp className="h-4 w-4 text-amber-700 dark:text-amber-300" />
                 </div>
-                <p className="mt-2 text-2xl font-bold text-amber-800">{stats.warm.length}</p>
+                <p className="mt-2 text-2xl font-bold text-amber-800 dark:text-amber-300">{stats.warm.length}</p>
                 <div className="mt-1 flex items-center justify-between gap-2 text-xs text-muted-foreground">
                   <span>score 50–79</span>
                   <ArrowRight className="h-3.5 w-3.5" />
@@ -333,7 +333,7 @@ export default function ProspectorOverview({ onNavigate }: Props) {
                           {lead.mercadoSegmento && <span>{lead.mercadoSegmento}</span>}
                           {lead.endereco && <span className="flex items-center gap-1"><MapPin className="h-3 w-3" />{lead.endereco}</span>}
                           {money(lead.roiEstimate?.perda_estimada_mes) && (
-                            <span className="font-medium text-emerald-700">Potencial {money(lead.roiEstimate?.perda_estimada_mes)}/mês</span>
+                            <span className="font-medium text-emerald-700 dark:text-emerald-300">Potencial {money(lead.roiEstimate?.perda_estimada_mes)}/mês</span>
                           )}
                         </div>
                       </div>
@@ -369,7 +369,7 @@ export default function ProspectorOverview({ onNavigate }: Props) {
                   <div className="min-w-0 flex-1">
                     <div className="flex items-center gap-2">
                       <p className="text-sm font-semibold">{source.title}</p>
-                      <Badge variant="outline" className="border-emerald-200 bg-emerald-50 text-[10px] text-emerald-700">{source.status}</Badge>
+                      <Badge variant="outline" className="border-emerald-500/30 bg-emerald-500/10 text-[10px] text-emerald-700 dark:text-emerald-300">{source.status}</Badge>
                     </div>
                     <p className="mt-0.5 text-xs text-muted-foreground">{source.description}</p>
                   </div>

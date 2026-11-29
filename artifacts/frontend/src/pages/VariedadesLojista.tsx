@@ -171,7 +171,7 @@ export default function VariedadesLojista() {
               <Badge key={cat} variant={ocupada ? "secondary" : "outline"} className="gap-1.5">
                 {info?.icon && <info.icon className="h-3 w-3" />}
                 {info?.label ?? cat}
-                <span className={ocupada ? "text-muted-foreground" : "text-emerald-600 font-medium"}>
+                <span className={ocupada ? "text-muted-foreground" : "text-emerald-600 dark:text-emerald-300 dark:text-emerald-300 dark:text-emerald-300 font-medium"}>
                   {ocupada ? "· ocupada hoje" : "· livre"}
                 </span>
               </Badge>
@@ -273,7 +273,7 @@ export default function VariedadesLojista() {
                     </div>
                     <p className="font-semibold truncate">{v.titulo}</p>
                     {v.promocaoTipo && (
-                      <p className="text-xs text-emerald-600 mt-0.5">
+                      <p className="text-xs text-emerald-600 dark:text-emerald-300 dark:text-emerald-300 dark:text-emerald-300 mt-0.5">
                         {v.promocaoTipo === "produto" ? `Promoção: ${v.promocaoDescontoPercentual}% off` : `Promoção: ${v.promocaoTexto}`}
                       </p>
                     )}

@@ -170,7 +170,7 @@ export function UnifiedAssistantLauncher() {
           className="flex w-full items-center gap-3 rounded-lg px-3 py-2.5 text-left text-sm transition hover:bg-accent"
           onClick={() => launch("dev")}
         >
-          <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-slate-950/10 text-slate-950 dark:bg-white/10 dark:text-white">
+          <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-muted/10 text-foreground dark:bg-card/10 dark:text-white">
             <Code2 className="h-4 w-4" />
           </span>
           <span className="min-w-0">

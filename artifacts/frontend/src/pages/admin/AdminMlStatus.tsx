@@ -58,17 +58,17 @@ export default function AdminMlStatus() {
             <div className="flex items-center gap-3">
               {data.prontoParaTreinar ? (
                 <>
-                  <CheckCircle2 className="h-6 w-6 text-emerald-600" />
+                  <CheckCircle2 className="h-6 w-6 text-emerald-600 dark:text-emerald-300" />
                   <div>
-                    <p className="font-semibold text-emerald-700">Pronto pra treinar!</p>
+                    <p className="font-semibold text-emerald-700 dark:text-emerald-300">Pronto pra treinar!</p>
                     <p className="text-xs text-muted-foreground">Já tem dado suficiente — o microserviço de ML pode treinar o primeiro modelo real quando for implantado.</p>
                   </div>
                 </>
               ) : (
                 <>
-                  <Clock className="h-6 w-6 text-amber-600" />
+                  <Clock className="h-6 w-6 text-amber-600 dark:text-amber-300" />
                   <div>
-                    <p className="font-semibold text-amber-700">Ainda acumulando dado</p>
+                    <p className="font-semibold text-amber-700 dark:text-amber-300">Ainda acumulando dado</p>
                     <p className="text-xs text-muted-foreground">Continua sozinho, conforme os tenants forem operando (vendas fechando, negócios ganhos/perdidos).</p>
                   </div>
                 </>

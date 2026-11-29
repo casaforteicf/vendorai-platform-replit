@@ -88,11 +88,11 @@ function propostaServicos(p: PropostaLike): string {
 }
 
 const STATUS_COLORS: Record<string, string> = {
-  rascunho: "bg-gray-100 text-gray-600 border-gray-200",
-  enviada: "bg-blue-100 text-blue-700 border-blue-200",
-  aceita: "bg-emerald-100 text-emerald-700 border-emerald-200",
-  rejeitada: "bg-red-100 text-red-600 border-red-200",
-  expirada: "bg-red-100 text-red-700 border-red-200",
+  rascunho: "bg-muted/40 text-muted-foreground border-border",
+  enviada: "bg-blue-500/15/10 text-blue-700 dark:text-blue-300 dark:text-blue-300 dark:text-blue-300 border-blue-500/30/30",
+  aceita: "bg-emerald-500/15/10 text-emerald-700 dark:text-emerald-300 dark:text-emerald-300 dark:text-emerald-300 border-emerald-500/30/30",
+  rejeitada: "bg-red-500/15/10 text-red-600 dark:text-red-300 dark:text-red-300 dark:text-red-300 border-red-500/30/30",
+  expirada: "bg-red-500/15/10 text-red-700 dark:text-red-300 dark:text-red-300 dark:text-red-300 border-red-500/30/30",
 };
 const STATUS_LABELS: Record<string, string> = {
   rascunho: "Rascunho", enviada: "Enviada", aceita: "Aceita",
@@ -200,7 +200,7 @@ export function VendidoModal({
     <Dialog open={open} onOpenChange={handleClose}>
       <DialogContent className="max-w-lg max-h-[90vh] overflow-y-auto">
         <DialogHeader>
-          <DialogTitle className="flex items-center gap-2 text-emerald-700">
+          <DialogTitle className="flex items-center gap-2 text-emerald-700 dark:text-emerald-300 dark:text-emerald-300 dark:text-emerald-300">
             <CheckCircle2 className="h-5 w-5" />
             Confirmar Venda — {leadNome}
           </DialogTitle>
@@ -220,7 +220,7 @@ export function VendidoModal({
                     key={p.id}
                     type="button"
                     onClick={() => handleSelectProposta(p)}
-                    className="w-full text-left rounded-lg border bg-card hover:border-emerald-500 hover:shadow-sm transition-all p-3 space-y-1"
+                    className="w-full text-left rounded-lg border bg-card hover:border-emerald-500/30/30 hover:shadow-sm transition-all p-3 space-y-1"
                   >
                     <div className="flex items-center justify-between gap-2">
                       <span className="font-medium text-sm truncate">{p.titulo}</span>
@@ -242,7 +242,7 @@ export function VendidoModal({
                         {p.numParcelas && p.numParcelas > 1 && (
                           <p className="text-xs text-muted-foreground">{p.numParcelas}x</p>
                         )}
-                        <span className="font-semibold text-sm text-emerald-700">
+                        <span className="font-semibold text-sm text-emerald-700 dark:text-emerald-300 dark:text-emerald-300 dark:text-emerald-300">
                           {fmt(propostaTotal(p))}
                         </span>
                       </div>
@@ -266,38 +266,38 @@ export function VendidoModal({
           <div className="space-y-4">
             {/* Proposta preview */}
             {selectedProposta && (
-              <div className="rounded-lg bg-emerald-50 border border-emerald-200 p-3 space-y-2">
-                <p className="text-xs font-semibold text-emerald-800 flex items-center gap-1.5">
+              <div className="rounded-lg bg-emerald-500/15/10 border border-emerald-500/30/30 p-3 space-y-2">
+                <p className="text-xs font-semibold text-emerald-800 dark:text-emerald-300 dark:text-emerald-300 dark:text-emerald-300 flex items-center gap-1.5">
                   <Package className="h-3.5 w-3.5" />
                   {selectedProposta.titulo}
                   {selectedProposta.numero && (
-                    <span className="font-normal text-emerald-600">#{selectedProposta.numero}</span>
+                    <span className="font-normal text-emerald-600 dark:text-emerald-300 dark:text-emerald-300 dark:text-emerald-300">#{selectedProposta.numero}</span>
                   )}
                 </p>
-                <div className="grid grid-cols-2 gap-x-4 text-xs text-emerald-700">
-                  <span className="text-emerald-600">Total</span>
+                <div className="grid grid-cols-2 gap-x-4 text-xs text-emerald-700 dark:text-emerald-300 dark:text-emerald-300 dark:text-emerald-300">
+                  <span className="text-emerald-600 dark:text-emerald-300 dark:text-emerald-300 dark:text-emerald-300">Total</span>
                   <span className="text-right font-semibold">{fmt(propostaTotal(selectedProposta))}</span>
                   {selectedProposta.numParcelas && selectedProposta.numParcelas > 1 && (
                     <>
-                      <span className="text-emerald-600">Parcelas</span>
+                      <span className="text-emerald-600 dark:text-emerald-300 dark:text-emerald-300 dark:text-emerald-300">Parcelas</span>
                       <span className="text-right">{selectedProposta.numParcelas}x</span>
                     </>
                   )}
                   {selectedProposta.condPagamento && (
                     <>
-                      <span className="text-emerald-600">Pagamento</span>
+                      <span className="text-emerald-600 dark:text-emerald-300 dark:text-emerald-300 dark:text-emerald-300">Pagamento</span>
                       <span className="text-right">{selectedProposta.condPagamento}</span>
                     </>
                   )}
                   {selectedProposta.prazoEntrega && (
                     <>
-                      <span className="text-emerald-600">Prazo</span>
+                      <span className="text-emerald-600 dark:text-emerald-300 dark:text-emerald-300 dark:text-emerald-300">Prazo</span>
                       <span className="text-right">{selectedProposta.prazoEntrega}</span>
                     </>
                   )}
                 </div>
                 {selectedProposta.itens.length > 0 && (
-                  <div className="pt-1 border-t border-emerald-200/70">
+                  <div className="pt-1 border-t border-emerald-500/30/30/70">
                     <p className="text-xs font-medium text-muted-foreground mb-1 flex items-center gap-1">
                       <Package className="h-3 w-3" />
                       Serviços / Itens
@@ -311,7 +311,7 @@ export function VendidoModal({
                               <span className="text-muted-foreground"> ×{item.quantidade}</span>
                             )}
                           </span>
-                          <span className="shrink-0 text-emerald-700 font-medium">
+                          <span className="shrink-0 text-emerald-700 dark:text-emerald-300 dark:text-emerald-300 dark:text-emerald-300 font-medium">
                             {fmt(item.quantidade * item.valorUnitario)}
                           </span>
                         </li>
@@ -367,7 +367,7 @@ export function VendidoModal({
               <div className="grid grid-cols-2 gap-3">
                 <div className="space-y-1.5">
                   <Label htmlFor="vd-valor" className="text-xs">
-                    Valor total <span className="text-red-500">*</span>
+                    Valor total <span className="text-red-500 dark:text-red-300 dark:text-red-300 dark:text-red-300">*</span>
                   </Label>
                   <div className="relative">
                     <span className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground text-sm">R$</span>
@@ -384,7 +384,7 @@ export function VendidoModal({
                 </div>
                 <div className="space-y-1.5">
                   <Label htmlFor="vd-plano" className="text-xs">
-                    Plano contratado <span className="text-red-500">*</span>
+                    Plano contratado <span className="text-red-500 dark:text-red-300 dark:text-red-300 dark:text-red-300">*</span>
                   </Label>
                   <Input
                     id="vd-plano"
@@ -435,23 +435,23 @@ export function VendidoModal({
         {step === "resultado" && closureResult?.pendingApproval && (
           <div className="space-y-4">
             <div className="flex flex-col items-center gap-2 py-2">
-              <div className="rounded-full bg-amber-100 p-3">
-                <AlertTriangle className="h-7 w-7 text-amber-600" />
+              <div className="rounded-full bg-amber-500/15/10 p-3">
+                <AlertTriangle className="h-7 w-7 text-amber-600 dark:text-amber-300 dark:text-amber-300 dark:text-amber-300" />
               </div>
-              <p className="text-base font-semibold text-amber-700">Aguardando aprovação</p>
+              <p className="text-base font-semibold text-amber-700 dark:text-amber-300 dark:text-amber-300 dark:text-amber-300">Aguardando aprovação</p>
               <p className="text-sm text-muted-foreground text-center">
                 O valor informado diverge do preço de catálogo. O fechamento de {leadNome} foi
                 enviado para aprovação manual e só será concluído após revisão.
               </p>
             </div>
 
-            <div className="rounded-lg border border-amber-200 bg-amber-50 p-3 space-y-1.5">
-              <p className="text-xs font-semibold text-amber-800 flex items-center gap-1.5">
+            <div className="rounded-lg border border-amber-500/30/30 bg-amber-500/15/10 p-3 space-y-1.5">
+              <p className="text-xs font-semibold text-amber-800 dark:text-amber-300 dark:text-amber-300 dark:text-amber-300 flex items-center gap-1.5">
                 <AlertTriangle className="h-3.5 w-3.5" />
                 Divergência de valor
               </p>
               {closureResult.divergence && (
-                <div className="grid grid-cols-2 gap-x-4 text-xs text-amber-700">
+                <div className="grid grid-cols-2 gap-x-4 text-xs text-amber-700 dark:text-amber-300 dark:text-amber-300 dark:text-amber-300">
                   {closureResult.divergence.valorProposta !== undefined && (
                     <>
                       <span>Valor da proposta</span>
@@ -472,7 +472,7 @@ export function VendidoModal({
                   )}
                 </div>
               )}
-              <p className="text-xs text-amber-700 pt-1">
+              <p className="text-xs text-amber-700 dark:text-amber-300 dark:text-amber-300 dark:text-amber-300 pt-1">
                 Um operador foi notificado e pode aprovar o fechamento em Tarefas do Agente.
               </p>
             </div>
@@ -483,31 +483,31 @@ export function VendidoModal({
           <div className="space-y-4">
             {/* Success header */}
             <div className="flex flex-col items-center gap-2 py-2">
-              <div className="rounded-full bg-emerald-100 p-3">
-                <PartyPopper className="h-7 w-7 text-emerald-600" />
+              <div className="rounded-full bg-emerald-500/15/10 p-3">
+                <PartyPopper className="h-7 w-7 text-emerald-600 dark:text-emerald-300 dark:text-emerald-300 dark:text-emerald-300" />
               </div>
-              <p className="text-base font-semibold text-emerald-700">Venda confirmada! 🎉</p>
+              <p className="text-base font-semibold text-emerald-700 dark:text-emerald-300 dark:text-emerald-300 dark:text-emerald-300">Venda confirmada! 🎉</p>
               <p className="text-sm text-muted-foreground text-center">
                 {leadNome} foi movido para <strong>Ganho</strong>.
               </p>
             </div>
 
             {/* Contract / ZapSign */}
-            <div className={`rounded-lg border p-3 space-y-1 ${closureResult.signUrl ? "border-blue-200 bg-blue-50" : "border-gray-200 bg-muted/30"}`}>
+            <div className={`rounded-lg border p-3 space-y-1 ${closureResult.signUrl ? "border-blue-500/30/30 bg-blue-500/15/10" : "border-border bg-muted/30"}`}>
               <p className="text-xs font-semibold flex items-center gap-1.5">
-                <FileCheck2 className={`h-4 w-4 ${closureResult.signUrl ? "text-blue-600" : "text-muted-foreground"}`} />
+                <FileCheck2 className={`h-4 w-4 ${closureResult.signUrl ? "text-blue-600 dark:text-blue-300 dark:text-blue-300 dark:text-blue-300" : "text-muted-foreground"}`} />
                 {closureResult.signUrl ? "Contrato enviado para assinatura" : "Contrato"}
               </p>
               {closureResult.signUrl ? (
                 <div className="space-y-1.5">
-                  <p className="text-xs text-blue-700">
+                  <p className="text-xs text-blue-700 dark:text-blue-300 dark:text-blue-300 dark:text-blue-300">
                     Documento ZapSign criado e link enviado via WhatsApp ao cliente.
                   </p>
                   <a
                     href={closureResult.signUrl}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="inline-flex items-center gap-1 text-xs text-blue-600 underline underline-offset-2"
+                    className="inline-flex items-center gap-1 text-xs text-blue-600 dark:text-blue-300 dark:text-blue-300 dark:text-blue-300 underline underline-offset-2"
                   >
                     <ExternalLink className="h-3 w-3" />
                     Abrir link de assinatura
@@ -523,12 +523,12 @@ export function VendidoModal({
 
             {/* Asaas billing */}
             {closureResult.chargeLinks && closureResult.chargeLinks.length > 0 ? (
-              <div className="rounded-lg border border-emerald-200 bg-emerald-50 p-3 space-y-1.5">
-                <p className="text-xs font-semibold flex items-center gap-1.5 text-emerald-700">
+              <div className="rounded-lg border border-emerald-500/30/30 bg-emerald-500/15/10 p-3 space-y-1.5">
+                <p className="text-xs font-semibold flex items-center gap-1.5 text-emerald-700 dark:text-emerald-300 dark:text-emerald-300 dark:text-emerald-300">
                   <CreditCard className="h-4 w-4" />
                   {closureResult.chargeLinks.length === 1 ? "Boleto gerado" : `${closureResult.chargeLinks.length} boletos gerados`}
                 </p>
-                <p className="text-xs text-emerald-700">Links enviados via WhatsApp ao cliente.</p>
+                <p className="text-xs text-emerald-700 dark:text-emerald-300 dark:text-emerald-300 dark:text-emerald-300">Links enviados via WhatsApp ao cliente.</p>
                 <div className="space-y-1">
                   {closureResult.chargeLinks.map((link, i) => (
                     <a
@@ -536,7 +536,7 @@ export function VendidoModal({
                       href={link}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="inline-flex items-center gap-1 text-xs text-emerald-600 underline underline-offset-2 block"
+                      className="inline-flex items-center gap-1 text-xs text-emerald-600 dark:text-emerald-300 dark:text-emerald-300 dark:text-emerald-300 underline underline-offset-2 block"
                     >
                       <ExternalLink className="h-3 w-3" />
                       {closureResult.chargeLinks!.length > 1 ? `Parcela ${i + 1}` : "Ver boleto"}
@@ -545,7 +545,7 @@ export function VendidoModal({
                 </div>
               </div>
             ) : !(closureResult.errors ?? []).find((e) => e.startsWith("Cobrança:")) ? (
-              <div className="rounded-lg border border-gray-200 bg-muted/30 p-3">
+              <div className="rounded-lg border border-border bg-muted/30 p-3">
                 <p className="text-xs text-muted-foreground flex items-center gap-1.5">
                   <CreditCard className="h-4 w-4" />
                   Asaas não configurado — cobrança não gerada automaticamente.
@@ -555,14 +555,14 @@ export function VendidoModal({
 
             {/* Errors */}
             {(closureResult.errors ?? []).length > 0 && (
-              <div className="rounded-lg border border-red-200 bg-red-50 p-3 space-y-1">
-                <p className="text-xs font-semibold text-red-700 flex items-center gap-1.5">
+              <div className="rounded-lg border border-red-500/30/30 bg-red-500/15/10 p-3 space-y-1">
+                <p className="text-xs font-semibold text-red-700 dark:text-red-300 dark:text-red-300 dark:text-red-300 flex items-center gap-1.5">
                   <AlertTriangle className="h-3.5 w-3.5" />
                   Atenção — alguns passos falharam
                 </p>
                 <ul className="space-y-0.5">
                   {(closureResult.errors ?? []).map((e, i) => (
-                    <li key={i} className="text-xs text-red-700">• {e}</li>
+                    <li key={i} className="text-xs text-red-700 dark:text-red-300 dark:text-red-300 dark:text-red-300">• {e}</li>
                   ))}
                 </ul>
               </div>
@@ -584,7 +584,7 @@ export function VendidoModal({
             <Button
               onClick={() => closureMutation.mutate()}
               disabled={closureMutation.isPending}
-              className="gap-2 bg-emerald-600 hover:bg-emerald-700 text-white"
+              className="gap-2 bg-emerald-500/15/15 hover:bg-emerald-500/15/15 text-white"
             >
               {closureMutation.isPending ? (
                 <>
@@ -605,8 +605,8 @@ export function VendidoModal({
               onClick={() => handleClose(false)}
               className={
                 closureResult?.pendingApproval
-                  ? "gap-2 bg-amber-600 hover:bg-amber-700 text-white"
-                  : "gap-2 bg-emerald-600 hover:bg-emerald-700 text-white"
+                  ? "gap-2 bg-amber-500/15/15 hover:bg-amber-500/15/15 text-white"
+                  : "gap-2 bg-emerald-500/15/15 hover:bg-emerald-500/15/15 text-white"
               }
             >
               {closureResult?.pendingApproval ? (

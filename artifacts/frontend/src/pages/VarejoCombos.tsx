@@ -233,7 +233,7 @@ export default function VarejoCombos() {
                       <span className="text-sm font-bold text-primary">R$ {Number(c.preco).toFixed(2)}</span>
                     )}
                     {!c.ativo && (
-                      <span className="text-xs bg-gray-100 text-gray-500 px-1.5 py-0.5 rounded">Inativo</span>
+                      <span className="text-xs bg-muted/40 text-muted-foreground px-1.5 py-0.5 rounded">Inativo</span>
                     )}
                     <Button size="icon" variant="ghost" className="h-7 w-7" onClick={() => setEditing(c)}>
                       <Pencil className="h-3.5 w-3.5" />

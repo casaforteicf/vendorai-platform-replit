@@ -74,12 +74,12 @@ export function TenantImplementationStatusCard({ tenantId }: { tenantId: string 
             <div className="h-2 overflow-hidden rounded-full bg-muted"><div className="h-full rounded-full bg-primary" style={{ width: `${data.readiness.hardScore}%` }} /></div>
 
             {data.readiness.blockers.length > 0 ? (
-              <div className="rounded-lg border border-amber-200 bg-amber-50/30 p-3">
+              <div className="rounded-lg border border-amber-500/30 bg-amber-500/10/30 p-3">
                 <p className="flex items-center gap-2 text-sm font-semibold"><ShieldAlert className="h-4 w-4" /> {data.readiness.blockers.length} bloqueio(s) de go-live</p>
                 <div className="mt-2 flex flex-wrap gap-2">{data.readiness.blockers.map((item) => <Badge key={item.id} variant="outline">{item.title}</Badge>)}</div>
               </div>
             ) : (
-              <p className="flex items-center gap-2 text-sm text-emerald-700"><CheckCircle2 className="h-4 w-4" /> Sem bloqueios críticos.</p>
+              <p className="flex items-center gap-2 text-sm text-emerald-700 dark:text-emerald-300"><CheckCircle2 className="h-4 w-4" /> Sem bloqueios críticos.</p>
             )}
 
             <div className="grid gap-3 md:grid-cols-2">

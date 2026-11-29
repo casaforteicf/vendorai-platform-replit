@@ -12,12 +12,12 @@ import { format, parseISO } from "date-fns";
 import { ptBR } from "date-fns/locale";
 
 const STATUS_COLORS: Record<string, string> = {
-  aguardando_confirmacao: "bg-yellow-50 text-yellow-700 border-yellow-200",
-  confirmado: "bg-blue-50 text-blue-700 border-blue-200",
+  aguardando_confirmacao: "bg-amber-500/10 text-amber-700 dark:text-amber-300 border-amber-500/30",
+  confirmado: "bg-blue-500/10 text-blue-700 dark:text-blue-300 border-blue-500/30",
   em_separacao: "bg-violet-50 text-violet-700 border-violet-200",
-  saiu_para_entrega: "bg-orange-50 text-orange-700 border-orange-200",
-  entregue: "bg-emerald-50 text-emerald-700 border-emerald-200",
-  cancelado: "bg-red-50 text-red-700 border-red-200",
+  saiu_para_entrega: "bg-orange-500/10 text-orange-700 dark:text-orange-300 border-orange-500/30",
+  entregue: "bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 border-emerald-500/30",
+  cancelado: "bg-red-500/10 text-red-700 dark:text-red-300 border-red-500/30",
 };
 
 const STATUS_LABELS: Record<string, string> = {
@@ -40,13 +40,13 @@ export default function SupermercadoDashboard() {
   const { data, isLoading } = useGetSupermercadoDashboard(tenantId);
 
   const kpis = [
-    { label: "Pedidos hoje", value: data?.pedidosHoje ?? 0, icon: ShoppingCart, color: "text-blue-500" },
+    { label: "Pedidos hoje", value: data?.pedidosHoje ?? 0, icon: ShoppingCart, color: "text-blue-500 dark:text-blue-300" },
     { label: "Pedidos na semana", value: data?.pedidosSemana ?? 0, icon: ShoppingBag, color: "text-violet-500" },
-    { label: "Receita hoje", value: fmt(data?.receitaHoje), icon: TrendingUp, color: "text-emerald-500" },
-    { label: "Receita na semana", value: fmt(data?.receitaSemana), icon: TrendingUp, color: "text-emerald-600" },
-    { label: "Produtos ativos", value: data?.produtosAtivos ?? 0, icon: Package, color: "text-amber-500" },
+    { label: "Receita hoje", value: fmt(data?.receitaHoje), icon: TrendingUp, color: "text-emerald-500 dark:text-emerald-300" },
+    { label: "Receita na semana", value: fmt(data?.receitaSemana), icon: TrendingUp, color: "text-emerald-600 dark:text-emerald-300" },
+    { label: "Produtos ativos", value: data?.produtosAtivos ?? 0, icon: Package, color: "text-amber-500 dark:text-amber-300" },
     { label: "Campanhas enviadas", value: data?.campanhasEnviadas ?? 0, icon: Megaphone, color: "text-pink-500" },
-    { label: "Clientes na base", value: data?.clientesAtivos ?? 0, icon: Users, color: "text-slate-500" },
+    { label: "Clientes na base", value: data?.clientesAtivos ?? 0, icon: Users, color: "text-muted-foreground" },
   ];
 
   return (
@@ -162,10 +162,10 @@ export default function SupermercadoDashboard() {
                       <span className="text-xs text-muted-foreground">{c.totalEnviados} enviados</span>
                     )}
                     <Badge className={`text-[10px] px-1.5 py-0 h-4 border ${
-                      c.status === "concluida" ? "bg-emerald-50 text-emerald-700 border-emerald-200" :
-                      c.status === "agendada" ? "bg-blue-50 text-blue-700 border-blue-200" :
-                      c.status === "enviando" ? "bg-amber-50 text-amber-700 border-amber-200" :
-                      "bg-slate-50 text-slate-600 border-slate-200"
+                      c.status === "concluida" ? "bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 border-emerald-500/30" :
+                      c.status === "agendada" ? "bg-blue-500/10 text-blue-700 dark:text-blue-300 border-blue-500/30" :
+                      c.status === "enviando" ? "bg-amber-500/10 text-amber-700 dark:text-amber-300 border-amber-500/30" :
+                      "bg-muted/40 text-muted-foreground border-border"
                     }`}>
                       {c.status}
                     </Badge>

@@ -153,11 +153,11 @@ export default function VideoAvatarCaptureTenantGate({ children }: { children: R
 
   if (isSuperAdmin && targetTenantId && currentTenantId !== targetTenantId) {
     return (
-      <div className="min-h-screen bg-[#f7f8fb] px-5 py-12 text-slate-950">
-        <div className="mx-auto max-w-md rounded-3xl border border-slate-200 bg-white p-7 text-center shadow-sm">
-          <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-orange-50 text-[#ff4b12]"><ShieldCheck className="h-7 w-7" /></div>
+      <div className="min-h-screen bg-[#f7f8fb] px-5 py-12 text-foreground">
+        <div className="mx-auto max-w-md rounded-3xl border border-border bg-card p-7 text-center shadow-sm">
+          <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-orange-500/10 text-[#ff4b12]"><ShieldCheck className="h-7 w-7" /></div>
           <h1 className="mt-5 text-xl font-bold">Confirmando empresa da captura…</h1>
-          <p className="mt-2 text-sm leading-6 text-slate-500">O QR Code está vinculando esta sessão ao tenant que iniciou o Dublê.</p>
+          <p className="mt-2 text-sm leading-6 text-muted-foreground">O QR Code está vinculando esta sessão ao tenant que iniciou o Dublê.</p>
         </div>
       </div>
     );
@@ -165,18 +165,18 @@ export default function VideoAvatarCaptureTenantGate({ children }: { children: R
 
   if (tenantMismatch) {
     return (
-      <div className="min-h-screen bg-[#f7f8fb] px-5 py-10 text-slate-950">
-        <div className="mx-auto max-w-md rounded-3xl border border-orange-200 bg-white p-6 shadow-sm sm:p-8">
-          <div className="flex h-14 w-14 items-center justify-center rounded-2xl bg-orange-50 text-[#ff4b12]"><AlertTriangle className="h-7 w-7" /></div>
+      <div className="min-h-screen bg-[#f7f8fb] px-5 py-10 text-foreground">
+        <div className="mx-auto max-w-md rounded-3xl border border-orange-500/30 bg-card p-6 shadow-sm sm:p-8">
+          <div className="flex h-14 w-14 items-center justify-center rounded-2xl bg-orange-500/10 text-[#ff4b12]"><AlertTriangle className="h-7 w-7" /></div>
           <h1 className="mt-5 text-2xl font-bold tracking-tight">Esta captura pertence a outra empresa</h1>
-          <p className="mt-3 text-sm leading-6 text-slate-600">Para impedir que fotos, voz e vídeo sejam salvos no cliente errado, o VendorAI bloqueou a captura neste acesso.</p>
-          <div className="mt-5 rounded-2xl bg-slate-50 p-4 text-sm text-slate-600">
-            <p><strong className="text-slate-800">Conta atual:</strong> {user?.email ?? "conta autenticada"}</p>
-            <p className="mt-1"><strong className="text-slate-800">Destino do QR:</strong> empresa que iniciou esta captura</p>
+          <p className="mt-3 text-sm leading-6 text-muted-foreground">Para impedir que fotos, voz e vídeo sejam salvos no cliente errado, o VendorAI bloqueou a captura neste acesso.</p>
+          <div className="mt-5 rounded-2xl bg-muted/40 p-4 text-sm text-muted-foreground">
+            <p><strong className="text-foreground">Conta atual:</strong> {user?.email ?? "conta autenticada"}</p>
+            <p className="mt-1"><strong className="text-foreground">Destino do QR:</strong> empresa que iniciou esta captura</p>
           </div>
           <button type="button" onClick={switchAccount} className="mt-6 inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-2xl bg-[#ff4b12] px-5 font-bold text-white"><LogIn className="h-4 w-4" /> Trocar conta e continuar</button>
-          <button type="button" onClick={() => window.location.assign("/content-studio/video/avatar")} className="mt-3 inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-2xl border border-slate-200 bg-white px-5 font-semibold text-slate-700"><ArrowLeft className="h-4 w-4" /> Cancelar</button>
-          <p className="mt-5 text-center text-xs leading-5 text-slate-400">Nenhuma foto, áudio ou vídeo é enviado enquanto a empresa não corresponde ao QR Code.</p>
+          <button type="button" onClick={() => window.location.assign("/content-studio/video/avatar")} className="mt-3 inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-2xl border border-border bg-card px-5 font-semibold text-foreground"><ArrowLeft className="h-4 w-4" /> Cancelar</button>
+          <p className="mt-5 text-center text-xs leading-5 text-muted-foreground">Nenhuma foto, áudio ou vídeo é enviado enquanto a empresa não corresponde ao QR Code.</p>
         </div>
       </div>
     );

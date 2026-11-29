@@ -127,7 +127,7 @@ function ensureProductionDetails(workspace: HTMLElement, sequence: HTMLElement |
       </button>
       <div data-vendorai-campaign-production-body class="hidden border-t p-4">
         <div data-vendorai-campaign-production-metrics class="grid gap-2 sm:grid-cols-3"></div>
-        <div data-vendorai-campaign-production-alert class="mt-3 hidden rounded-lg border border-amber-200 bg-amber-500/10 p-3 text-xs text-amber-900 dark:text-amber-200"></div>
+        <div data-vendorai-campaign-production-alert class="mt-3 hidden rounded-lg border border-amber-500/30 bg-amber-500/15/10 p-3 text-xs text-amber-900 dark:text-amber-200 dark:text-amber-200 dark:text-amber-300"></div>
         <div class="mt-4 flex flex-wrap items-center gap-2">
           <button type="button" data-vendorai-open-production class="inline-flex h-9 items-center rounded-md bg-primary px-4 text-sm font-medium text-primary-foreground hover:bg-primary/90">Abrir produção completa</button>
           <div data-vendorai-campaign-secondary-actions class="flex flex-wrap items-center gap-2"></div>

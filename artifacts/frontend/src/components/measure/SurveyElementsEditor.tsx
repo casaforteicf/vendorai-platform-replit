@@ -218,7 +218,7 @@ export default function SurveyElementsEditor({ elements, photos, draftKey, disab
   }
   return <section className="mt-3 rounded-lg border p-3 space-y-3 print:hidden" aria-label="Elementos do levantamento">
     <div><h3 className="font-semibold">Ambiente e elementos técnicos</h3><p className="text-xs text-muted-foreground">Inventário técnico, ainda não convertido em geometria BIM. Confira antes de liberar para fabricação.</p></div>
-    {hasRecovery && <div className="rounded border border-amber-300 p-2 space-y-2 text-sm">
+    {hasRecovery && <div className="rounded border border-amber-500/30 p-2 space-y-2 text-sm">
       Há um levantamento não salvo nesta sessão, registrado em {recovery?.editedAt}.
       <div className="flex gap-2">
         <Button size="sm" disabled={disabled} onClick={() => {if(recovery){setItems(recovery.items);setDirty(true);}setHasRecovery(false);}}>Recuperar alterações</Button>
@@ -248,7 +248,7 @@ export default function SurveyElementsEditor({ elements, photos, draftKey, disab
     </div>}
     <Button size="sm" variant="outline" disabled={disabled} onClick={add}>Adicionar elemento</Button>
     {items.map((entry)=><div key={entry.id} className="flex flex-wrap items-center justify-between gap-2 border-t pt-2 text-sm"><span>{entry.roomName} · {entry.elementType} · {entry.label} · {entry.widthMm ?? "—"} × {entry.heightMm ?? "—"} mm {entry.verified ? "· Conferido" : "· Pendente"}</span><div className="flex gap-2"><Button size="sm" variant="outline" disabled={disabled || saving} onClick={()=>reviseElement(entry)}>Revisar medidas</Button><Button size="sm" variant="outline" disabled={disabled} onClick={()=>{setDirty(true);setItems(old=>old.map(e=>e.id===entry.id?{...e,verified:!e.verified}:e));}}>{entry.verified?"Reabrir":"Marcar conferido"}</Button><Button size="sm" variant="ghost" disabled={disabled} onClick={()=>{setDirty(true);setItems(old=>old.filter(e=>e.id!==entry.id));}}>Excluir</Button></div></div>)}
-    {serverConflict && <div className="rounded border border-amber-500 p-3 text-sm" role="alert">
+    {serverConflict && <div className="rounded border border-amber-500/30 p-3 text-sm" role="alert">
       <p>Outra pessoa alterou este levantamento. A cópia local foi preservada. Exporte as medições e compare com a versão atual do servidor antes de reconciliar.</p>
       <Button size="sm" variant="outline" disabled={loadingRemote || !onFetchLatest} onClick={() => { void compareWithServer(); }}>{loadingRemote ? "Consultando..." : "Comparar com servidor"}</Button>
       {remoteItems && <div className="space-y-2 rounded border p-2" aria-label="Comparação de versões">
@@ -284,7 +284,7 @@ export default function SurveyElementsEditor({ elements, photos, draftKey, disab
     <Button size="sm" variant="outline" onClick={() => setShowDraft((v) => !v)}>Prévia para Arqdor</Button>
     {showDraft && <div className="rounded border p-3 space-y-2">
       <p className="text-sm font-medium">Rascunho técnico — não altera projeto existente</p>
-      {convertSurveyToArqdor(items).warnings.map((warning) => <p key={warning} className="text-xs text-amber-700">{warning}</p>)}
+      {convertSurveyToArqdor(items).warnings.map((warning) => <p key={warning} className="text-xs text-amber-700 dark:text-amber-300">{warning}</p>)}
       <pre className="max-h-48 overflow-auto whitespace-pre-wrap break-words text-xs">{JSON.stringify(convertSurveyToArqdor(items), null, 2)}</pre>
       <label className="flex gap-2 items-center text-xs">
         <input type="checkbox" checked={reviewConfirmed} onChange={(e) => setReviewConfirmed(e.target.checked)} />

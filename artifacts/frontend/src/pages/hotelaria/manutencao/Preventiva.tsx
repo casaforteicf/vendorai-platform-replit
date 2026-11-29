@@ -104,15 +104,15 @@ export default function Preventiva({ api, onGoEquipments }: { api: MaintenanceAp
           }
         />
         {error && <div className="mb-3"><ErrorBox message={error} onRetry={() => void load()} /></div>}
-        {notice && <p className="mb-3 rounded-lg border border-emerald-200 bg-emerald-50 p-3 text-sm text-emerald-900">{notice}</p>}
+        {notice && <p className="mb-3 rounded-lg border border-emerald-500/30 bg-emerald-500/10 p-3 text-sm text-emerald-900 dark:text-emerald-200">{notice}</p>}
         <div className="mb-4 flex flex-wrap gap-2 text-xs">
-          <span className="rounded-full bg-red-100 px-3 py-1 font-semibold text-red-800">{overdue} atrasada(s)</span>
-          <span className="rounded-full bg-amber-100 px-3 py-1 font-semibold text-amber-900">{next7} nos próximos 7 dias</span>
-          <span className="rounded-full bg-slate-100 px-3 py-1 font-semibold text-slate-700">{plans.filter((plan) => plan.active).length} ativa(s)</span>
+          <span className="rounded-full bg-red-500/10 px-3 py-1 font-semibold text-red-800 dark:text-red-300">{overdue} atrasada(s)</span>
+          <span className="rounded-full bg-amber-500/10 px-3 py-1 font-semibold text-amber-900 dark:text-amber-200">{next7} nos próximos 7 dias</span>
+          <span className="rounded-full bg-muted/40 px-3 py-1 font-semibold text-foreground">{plans.filter((plan) => plan.active).length} ativa(s)</span>
         </div>
 
         {assets.length === 0 && (
-          <div className="mb-4 rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900">
+          <div className="mb-4 rounded-lg border border-amber-500/30 bg-amber-500/10 p-3 text-sm text-amber-900 dark:text-amber-200">
             Cadastre um equipamento antes de criar o plano preventivo.
             <button type="button" onClick={onGoEquipments} className="ml-2 font-semibold underline">Abrir equipamentos</button>
           </div>
@@ -143,7 +143,7 @@ export default function Preventiva({ api, onGoEquipments }: { api: MaintenanceAp
             {plans.map((plan) => {
               const late = plan.active && plan.next_due_on < todayISO();
               return (
-                <article key={plan.id} className={`rounded-lg border p-4 ${late ? "border-red-200 bg-red-50/40" : ""}`}>
+                <article key={plan.id} className={`rounded-lg border p-4 ${late ? "border-red-500/30 bg-red-500/10/40" : ""}`}>
                   <div className="flex flex-wrap items-start justify-between gap-2">
                     <div className="min-w-0">
                       <p className="font-medium">{plan.title}</p>
@@ -154,7 +154,7 @@ export default function Preventiva({ api, onGoEquipments }: { api: MaintenanceAp
                   <div className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-xs text-muted-foreground">
                     <span className="inline-flex items-center gap-1"><CalendarCheck className="h-3.5 w-3.5" />A cada {plan.interval_days} dias</span>
                     <span>Última: {fmtDate(plan.last_done_on)}</span>
-                    {!plan.active && <span className="font-semibold text-slate-600">Inativo</span>}
+                    {!plan.active && <span className="font-semibold text-muted-foreground">Inativo</span>}
                   </div>
                   {plan.notes && <p className="mt-2 text-xs text-muted-foreground">{plan.notes}</p>}
                   <div className="mt-3 flex flex-wrap gap-2">

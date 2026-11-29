@@ -126,11 +126,11 @@ export function MarketingReadinessChecklist({ tenantId }: { tenantId: string }) 
   const ready = items.length - pending.length;
 
   return (
-    <Card className={pending.length > 0 ? "mb-3 border-amber-500/30 bg-amber-500/10/50" : "mb-3 border-emerald-500/30 bg-emerald-500/10/40"}>
+    <Card className={pending.length > 0 ? "mb-3 border-amber-500/30/30 bg-amber-500/15/10/50" : "mb-3 border-emerald-500/30/30 bg-emerald-500/15/10/40"}>
       <CardContent className="py-3 space-y-2">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="flex items-center gap-2">
-            <ListChecks className={`h-4 w-4 ${pending.length ? "text-amber-700 dark:text-amber-300" : "text-emerald-700 dark:text-emerald-300"}`} />
+            <ListChecks className={`h-4 w-4 ${pending.length ? "text-amber-700 dark:text-amber-300 dark:text-amber-300 dark:text-amber-300" : "text-emerald-700 dark:text-emerald-300 dark:text-emerald-300 dark:text-emerald-300"}`} />
             <p className="text-sm font-semibold">Marketing pronto para rodar</p>
             <Badge variant="outline" className="text-[10px]">{ready}/{items.length} itens</Badge>
           </div>
@@ -142,8 +142,8 @@ export function MarketingReadinessChecklist({ tenantId }: { tenantId: string }) 
             <div key={item.id} className="rounded-lg border bg-background px-2.5 py-2 text-[11px]">
               <div className="flex items-start gap-1.5">
                 {item.ok
-                  ? <CheckCircle2 className="mt-0.5 h-3.5 w-3.5 shrink-0 text-emerald-600" />
-                  : <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0 text-amber-600" />}
+                  ? <CheckCircle2 className="mt-0.5 h-3.5 w-3.5 shrink-0 text-emerald-600 dark:text-emerald-300" />
+                  : <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0 text-amber-600 dark:text-amber-300" />}
                 <div className="min-w-0">
                   <p className="font-medium leading-tight">{item.label}</p>
                   <p className="mt-0.5 leading-snug text-muted-foreground">{item.detail}</p>

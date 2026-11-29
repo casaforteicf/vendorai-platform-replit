@@ -58,10 +58,10 @@ interface Solicitacao {
 
 const STATUS_LABEL: Record<string, string> = { pendente: "Pendentes", aprovado: "Aprovadas", reprovado: "Reprovadas", enviado: "Enviadas" };
 const STATUS_COLOR: Record<string, string> = {
-  pendente: "bg-amber-50 text-amber-700 border-amber-200",
-  aprovado: "bg-emerald-50 text-emerald-700 border-emerald-200",
-  reprovado: "bg-red-50 text-red-700 border-red-200",
-  enviado: "bg-blue-50 text-blue-700 border-blue-200",
+  pendente: "bg-amber-500/15/10 text-amber-700 dark:text-amber-300 dark:text-amber-300 dark:text-amber-300 border-amber-500/30/30",
+  aprovado: "bg-emerald-500/15/10 text-emerald-700 dark:text-emerald-300 dark:text-emerald-300 dark:text-emerald-300 border-emerald-500/30/30",
+  reprovado: "bg-red-500/15/10 text-red-700 dark:text-red-300 dark:text-red-300 dark:text-red-300 border-red-500/30/30",
+  enviado: "bg-blue-500/15/10 text-blue-700 dark:text-blue-300 dark:text-blue-300 dark:text-blue-300 border-blue-500/30/30",
 };
 
 interface FormState {
@@ -249,18 +249,18 @@ export default function SolicitacaoCompra() {
                 </div>
                 {s.status === "pendente" && (
                   <div className="flex gap-2 shrink-0">
-                    <Button size="sm" variant="outline" className="text-emerald-700 border-emerald-200 hover:bg-emerald-50"
+                    <Button size="sm" variant="outline" className="text-emerald-700 dark:text-emerald-300 dark:text-emerald-300 dark:text-emerald-300 border-emerald-500/30/30 hover:bg-emerald-500/15/10"
                       onClick={() => aprovarMutation.mutate({ id: s.id, aprovado: true })} disabled={aprovarMutation.isPending}>
                       <Check className="h-3.5 w-3.5 mr-1" /> Aprovar
                     </Button>
-                    <Button size="sm" variant="outline" className="text-red-700 border-red-200 hover:bg-red-50"
+                    <Button size="sm" variant="outline" className="text-red-700 dark:text-red-300 dark:text-red-300 dark:text-red-300 border-red-500/30/30 hover:bg-red-500/15/10"
                       onClick={() => aprovarMutation.mutate({ id: s.id, aprovado: false })} disabled={aprovarMutation.isPending}>
                       <Ban className="h-3.5 w-3.5 mr-1" /> Reprovar
                     </Button>
                   </div>
                 )}
                 {s.status === "enviado" && (
-                  <Badge variant="outline" className="text-xs text-blue-700 border-blue-200 flex items-center gap-1">
+                  <Badge variant="outline" className="text-xs text-blue-700 dark:text-blue-300 dark:text-blue-300 dark:text-blue-300 border-blue-500/30/30 flex items-center gap-1">
                     <Send className="h-3 w-3" /> Pedido enviado
                   </Badge>
                 )}

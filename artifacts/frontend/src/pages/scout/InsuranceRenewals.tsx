@@ -41,10 +41,10 @@ type Renewal = {
 
 const COLUMNS = [
   { key: "90_dias", label: "90 dias", tone: "border-sky-200 bg-sky-50/40" },
-  { key: "60_dias", label: "60 dias", tone: "border-blue-200 bg-blue-50/40" },
-  { key: "30_dias", label: "30 dias", tone: "border-amber-200 bg-amber-50/40" },
-  { key: "10_dias", label: "10 dias", tone: "border-orange-200 bg-orange-50/40" },
-  { key: "vencido", label: "Vencido", tone: "border-red-200 bg-red-50/40" },
+  { key: "60_dias", label: "60 dias", tone: "border-blue-500/30 bg-blue-500/10/40" },
+  { key: "30_dias", label: "30 dias", tone: "border-amber-500/30 bg-amber-500/10/40" },
+  { key: "10_dias", label: "10 dias", tone: "border-orange-500/30 bg-orange-500/10/40" },
+  { key: "vencido", label: "Vencido", tone: "border-red-500/30 bg-red-500/10/40" },
 ] as const;
 
 export default function InsuranceRenewals() {
@@ -166,8 +166,8 @@ export default function InsuranceRenewals() {
                     <div className="flex gap-1 flex-wrap">
                       <Badge variant="outline">Score {Number(item.score ?? 0)}</Badge>
                       {item.blocked && <Badge variant="destructive">Bloqueada</Badge>}
-                      {item.humanRequired && <Badge variant="outline" className="border-amber-300 text-amber-700">Humano</Badge>}
-                      {item.status === "aprovado" && <Badge className="bg-emerald-600">Aprovada</Badge>}
+                      {item.humanRequired && <Badge variant="outline" className="border-amber-500/30 text-amber-700 dark:text-amber-300">Humano</Badge>}
+                      {item.status === "aprovado" && <Badge className="bg-emerald-500/15">Aprovada</Badge>}
                     </div>
                     {item.explanation?.inference?.reasons?.length ? (
                       <p className="text-[11px] text-muted-foreground">

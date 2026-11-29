@@ -34,26 +34,26 @@ export function Empty({ children }: { children: ReactNode }) {
 
 export function ErrorBox({ message, onRetry }: { message: string; onRetry?: () => void }) {
   return (
-    <div role="alert" className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-800">
+    <div role="alert" className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-red-500/30 bg-red-500/10 p-3 text-sm text-red-800 dark:text-red-300">
       <span className="flex items-center gap-2"><AlertTriangle className="h-4 w-4" />{message}</span>
-      {onRetry && <button type="button" onClick={onRetry} className="rounded border border-red-300 px-2 py-1 text-xs font-medium hover:bg-red-100">Tentar de novo</button>}
+      {onRetry && <button type="button" onClick={onRetry} className="rounded border border-red-500/30 px-2 py-1 text-xs font-medium hover:bg-red-500/10">Tentar de novo</button>}
     </div>
   );
 }
 
 const PRIORITY: Record<string, { label: string; className: string }> = {
-  low: { label: "Baixa", className: "bg-slate-100 text-slate-700" },
+  low: { label: "Baixa", className: "bg-muted/40 text-foreground" },
   normal: { label: "Média", className: "bg-sky-100 text-sky-800" },
-  high: { label: "Alta", className: "bg-amber-100 text-amber-900" },
-  urgent: { label: "Urgente", className: "bg-red-100 text-red-800" },
+  high: { label: "Alta", className: "bg-amber-500/10 text-amber-900 dark:text-amber-200" },
+  urgent: { label: "Urgente", className: "bg-red-500/10 text-red-800 dark:text-red-300" },
 };
 
 const STATUS: Record<string, { label: string; className: string }> = {
   open: { label: "Aberto", className: "bg-sky-100 text-sky-800" },
   in_progress: { label: "Em andamento", className: "bg-indigo-100 text-indigo-800" },
-  waiting: { label: "Aguardando", className: "bg-amber-100 text-amber-900" },
-  done: { label: "Concluído", className: "bg-emerald-100 text-emerald-800" },
-  cancelled: { label: "Cancelado", className: "bg-slate-100 text-slate-600" },
+  waiting: { label: "Aguardando", className: "bg-amber-500/10 text-amber-900 dark:text-amber-200" },
+  done: { label: "Concluído", className: "bg-emerald-500/10 text-emerald-800 dark:text-emerald-300" },
+  cancelled: { label: "Cancelado", className: "bg-muted/40 text-muted-foreground" },
 };
 
 export function PriorityBadge({ value }: { value: string }) {
@@ -71,7 +71,7 @@ export function DueBadge({ date }: { date: string | null }) {
   const days = Math.ceil((Date.parse(`${date.slice(0, 10)}T12:00:00`) - Date.now()) / 86_400_000);
   const late = days < 0;
   return (
-    <span className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-semibold ${late ? "bg-red-100 text-red-800" : days <= 2 ? "bg-amber-100 text-amber-900" : "bg-slate-100 text-slate-700"}`}>
+    <span className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-semibold ${late ? "bg-red-500/10 text-red-800 dark:text-red-300" : days <= 2 ? "bg-amber-500/10 text-amber-900 dark:text-amber-200" : "bg-muted/40 text-foreground"}`}>
       {late ? <AlertTriangle className="h-3 w-3" /> : <CalendarDays className="h-3 w-3" />}
       {late ? `Atrasado ${Math.abs(days)}d` : days === 0 ? "Vence hoje" : `Vence em ${days}d`}
     </span>
@@ -79,7 +79,7 @@ export function DueBadge({ date }: { date: string | null }) {
 }
 
 export function CheckItem({ checked }: { checked: boolean }) {
-  return checked ? <CheckCircle2 className="h-4 w-4 text-emerald-600" /> : <Circle className="h-4 w-4 text-muted-foreground" />;
+  return checked ? <CheckCircle2 className="h-4 w-4 text-emerald-600 dark:text-emerald-300" /> : <Circle className="h-4 w-4 text-muted-foreground" />;
 }
 
 export function fmtDate(value: string | null | undefined): string {
@@ -101,9 +101,9 @@ export function todayISO(): string {
 export function Stat({ label, value, tone = "default", hint }: { label: string; value: number | string; tone?: "default" | "warn" | "danger" | "good"; hint?: string }) {
   const colors = {
     default: "text-foreground",
-    warn: "text-amber-700",
-    danger: "text-red-700",
-    good: "text-emerald-700",
+    warn: "text-amber-700 dark:text-amber-300",
+    danger: "text-red-700 dark:text-red-300",
+    good: "text-emerald-700 dark:text-emerald-300",
   };
   return (
     <div className="rounded-xl border bg-card p-4 shadow-sm">

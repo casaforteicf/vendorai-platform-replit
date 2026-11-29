@@ -89,9 +89,9 @@ const STATUS_OPTIONS = [
 ];
 
 const STATUS_STYLE: Record<string, string> = {
-  pendente:  "bg-amber-100 text-amber-800",
-  pago:      "bg-emerald-100 text-emerald-800",
-  cancelado: "bg-red-100 text-red-700 line-through",
+  pendente:  "bg-amber-500/15/10 text-amber-800 dark:text-amber-300 dark:text-amber-300 dark:text-amber-300",
+  pago:      "bg-emerald-500/15/10 text-emerald-800 dark:text-emerald-300 dark:text-emerald-300 dark:text-emerald-300",
+  cancelado: "bg-red-500/15/10 text-red-700 dark:text-red-300 dark:text-red-300 dark:text-red-300 line-through",
 };
 
 const TIPO_LABEL: Record<string, string> = {
@@ -139,7 +139,7 @@ function UploadZone({ onFile }: { onFile: (f: File) => void }) {
       onDragLeave={() => setDragOver(false)}
       onClick={() => inputRef.current?.click()}
       className={`border-2 border-dashed rounded-xl p-8 text-center cursor-pointer transition-colors ${
-        dragOver ? "border-blue-400 bg-blue-50" : "border-border hover:border-blue-300 hover:bg-muted/40"
+        dragOver ? "border-blue-500/30/30 bg-blue-500/15/10" : "border-border hover:border-blue-500/30/30 hover:bg-muted/40"
       }`}
     >
       <input
@@ -313,7 +313,7 @@ function DrePanel({
       >
         <div className="min-w-0">
           <div className="flex items-center gap-2 font-semibold text-sm">
-            <BarChart3 className="h-4 w-4 text-blue-600" />
+            <BarChart3 className="h-4 w-4 text-blue-600 dark:text-blue-300 dark:text-blue-300 dark:text-blue-300" />
             Custos x Orçamento
           </div>
           <div className="mt-1 text-[11px] text-muted-foreground truncate">
@@ -324,17 +324,17 @@ function DrePanel({
       </div>
 
       {budgetNeedsAction && (
-        <div className="border-t border-amber-200 bg-amber-50/80 px-4 py-3">
+        <div className="border-t border-amber-500/30/30 bg-amber-500/15/10/80 px-4 py-3">
           <div className="flex flex-col sm:flex-row sm:items-center gap-3">
             <div className="flex items-start gap-2 flex-1 min-w-0">
-              <AlertCircle className="h-4 w-4 shrink-0 mt-0.5 text-amber-700" />
+              <AlertCircle className="h-4 w-4 shrink-0 mt-0.5 text-amber-700 dark:text-amber-300 dark:text-amber-300 dark:text-amber-300" />
               <div>
-                <p className="text-sm font-semibold text-amber-950">
+                <p className="text-sm font-semibold text-amber-950 dark:text-amber-200 dark:text-amber-200 dark:text-amber-300">
                   {structuredBudgetEmpty
                     ? "Orçamento vinculado, porém sem etapas/itens"
                     : "Nenhum orçamento estruturado vinculado"}
                 </p>
-                <p className="text-xs text-amber-900/80 mt-0.5">
+                <p className="text-xs text-amber-900 dark:text-amber-200 dark:text-amber-200 dark:text-amber-300/80 mt-0.5">
                   {structuredBudgetEmpty
                     ? "Preencha etapas, composições e itens do orçamento para liberar a comparação automática entre custo previsto e realizado."
                     : "Crie o orçamento da obra para que cada lançamento seja comparado automaticamente com o custo previsto."}
@@ -364,18 +364,18 @@ function DrePanel({
           {
             label: "Custo orçado",
             value: structuredBudgetEmpty ? "—" : fmtBRL(dre.custoOrcado),
-            color: "text-blue-700",
+            color: "text-blue-700 dark:text-blue-300 dark:text-blue-300 dark:text-blue-300",
           },
-          { label: "Custo realizado", value: fmtBRL(dre.totalGasto), color: "text-red-600" },
+          { label: "Custo realizado", value: fmtBRL(dre.totalGasto), color: "text-red-600 dark:text-red-300 dark:text-red-300 dark:text-red-300" },
           {
             label: over ? "Estouro de custo" : "Saldo de custo",
             value: structuredBudgetEmpty ? "—" : fmtBRL(Math.abs(dre.desvioCusto)),
-            color: over ? "text-red-600" : "text-emerald-700",
+            color: over ? "text-red-600 dark:text-red-300 dark:text-red-300 dark:text-red-300" : "text-emerald-700 dark:text-emerald-300 dark:text-emerald-300 dark:text-emerald-300",
           },
           {
             label: "Orçamento / contrato",
             value: structuredBudgetEmpty ? "—" : fmtBRL(dre.orcamentoTotal),
-            color: "text-slate-700",
+            color: "text-foreground",
           },
         ].map((item) => (
           <div key={item.label} className="py-3 px-2">
@@ -388,7 +388,7 @@ function DrePanel({
       <div className="px-4 pb-3 pt-3 border-t">
         <div className="h-2 bg-muted rounded-full overflow-hidden">
           <div
-            className={`h-full rounded-full transition-all ${over ? "bg-red-500" : pct > 80 ? "bg-amber-500" : "bg-blue-500"}`}
+            className={`h-full rounded-full transition-all ${over ? "bg-red-500/15/15" : pct > 80 ? "bg-amber-500/15/15" : "bg-blue-500/15/15"}`}
             style={{ width: `${structuredBudgetEmpty ? 0 : Math.min(100, pct)}%` }}
           />
         </div>
@@ -398,7 +398,7 @@ function DrePanel({
               ? "Aguardando itens do orçamento para calcular o consumo."
               : `${pct.toFixed(1)}% do custo orçado consumido`}
           </p>
-          {!structuredBudgetEmpty && over && <p className="text-xs font-medium text-red-600">Acima do previsto</p>}
+          {!structuredBudgetEmpty && over && <p className="text-xs font-medium text-red-600 dark:text-red-300 dark:text-red-300 dark:text-red-300">Acima do previsto</p>}
         </div>
       </div>
 
@@ -407,15 +407,15 @@ function DrePanel({
           <div className="grid grid-cols-2 md:grid-cols-5 gap-2">
             <div className="rounded-lg border p-3">
               <p className="text-[10px] uppercase tracking-wide text-muted-foreground">Pago</p>
-              <p className="text-sm font-semibold text-emerald-700 mt-1">{fmtBRL(dre.totalPago)}</p>
+              <p className="text-sm font-semibold text-emerald-700 dark:text-emerald-300 dark:text-emerald-300 dark:text-emerald-300 mt-1">{fmtBRL(dre.totalPago)}</p>
             </div>
             <div className="rounded-lg border p-3">
               <p className="text-[10px] uppercase tracking-wide text-muted-foreground">A pagar</p>
-              <p className="text-sm font-semibold text-amber-700 mt-1">{fmtBRL(dre.totalPendente)}</p>
+              <p className="text-sm font-semibold text-amber-700 dark:text-amber-300 dark:text-amber-300 dark:text-amber-300 mt-1">{fmtBRL(dre.totalPendente)}</p>
             </div>
             <div className="rounded-lg border p-3">
               <p className="text-[10px] uppercase tracking-wide text-muted-foreground">M.O. apontada</p>
-              <p className="text-sm font-semibold text-red-700 mt-1">{fmtBRL(dre.maoObraApontada ?? 0)}</p>
+              <p className="text-sm font-semibold text-red-700 dark:text-red-300 dark:text-red-300 dark:text-red-300 mt-1">{fmtBRL(dre.maoObraApontada ?? 0)}</p>
             </div>
             <div className="rounded-lg border p-3">
               <p className="text-[10px] uppercase tracking-wide text-muted-foreground">BDI / margem orçada</p>
@@ -442,7 +442,7 @@ function DrePanel({
                     <div key={e.id} className="rounded-lg border px-3 py-2">
                       <div className="flex items-center justify-between gap-3">
                         <span className="text-sm font-medium truncate">{e.nome}</span>
-                        <span className={`text-xs font-semibold ${etapaOver ? "text-red-600" : "text-emerald-700"}`}>
+                        <span className={`text-xs font-semibold ${etapaOver ? "text-red-600 dark:text-red-300 dark:text-red-300 dark:text-red-300" : "text-emerald-700 dark:text-emerald-300 dark:text-emerald-300 dark:text-emerald-300"}`}>
                           {e.desvio == null ? "Sem referência" : etapaOver ? `+${fmtBRL(Math.abs(e.desvio))}` : fmtBRL(e.desvio)}
                         </span>
                       </div>
@@ -799,7 +799,7 @@ export default function TabFinanceiro({
 
         {analyzing ? (
           <div className="border-2 border-dashed rounded-xl p-8 text-center">
-            <Loader2 className="h-8 w-8 mx-auto mb-3 text-blue-500 animate-spin" />
+            <Loader2 className="h-8 w-8 mx-auto mb-3 text-blue-500 dark:text-blue-300 dark:text-blue-300 dark:text-blue-300 animate-spin" />
             <p className="text-sm font-medium">Analisando documento com IA...</p>
             <p className="text-xs text-muted-foreground mt-1">Claude Sonnet está extraindo os dados</p>
           </div>
@@ -808,7 +808,7 @@ export default function TabFinanceiro({
         )}
 
         {analyzeError && (
-          <div className="flex items-center gap-2 text-sm text-red-600 bg-red-50 border border-red-200 rounded-lg px-3 py-2">
+          <div className="flex items-center gap-2 text-sm text-red-600 dark:text-red-300 dark:text-red-300 dark:text-red-300 bg-red-500/15/10 border border-red-500/30/30 rounded-lg px-3 py-2">
             <AlertCircle className="h-4 w-4 shrink-0" />
             {analyzeError}
           </div>
@@ -831,7 +831,7 @@ export default function TabFinanceiro({
             {lancamentos.map((l) => (
               <div key={l.id} className="flex items-start gap-3 px-4 py-3 hover:bg-muted/30 transition-colors">
                 <div className="mt-0.5 shrink-0">
-                  <FileText className="h-4 w-4 text-blue-500" />
+                  <FileText className="h-4 w-4 text-blue-500 dark:text-blue-300 dark:text-blue-300 dark:text-blue-300" />
                 </div>
                 <div className="flex-1 min-w-0">
                   <div className="flex items-center gap-2 flex-wrap">
@@ -856,7 +856,7 @@ export default function TabFinanceiro({
                     <Button size="icon" variant="ghost" className="h-6 w-6" onClick={() => setEditItem(l)}>
                       <Pencil className="h-3 w-3" />
                     </Button>
-                    <Button size="icon" variant="ghost" className="h-6 w-6 text-red-500 hover:text-red-700" onClick={() => handleDelete(l.id)}>
+                    <Button size="icon" variant="ghost" className="h-6 w-6 text-red-500 dark:text-red-300 dark:text-red-300 dark:text-red-300 hover:text-red-700 dark:text-red-300 dark:text-red-300 dark:text-red-300" onClick={() => handleDelete(l.id)}>
                       <Trash2 className="h-3 w-3" />
                     </Button>
                   </div>
@@ -872,7 +872,7 @@ export default function TabFinanceiro({
         <DialogContent className="max-w-lg max-h-[90vh] overflow-y-auto">
           <DialogHeader>
             <DialogTitle className="flex items-center gap-2">
-              <CheckCircle2 className="h-4 w-4 text-emerald-600" />
+              <CheckCircle2 className="h-4 w-4 text-emerald-600 dark:text-emerald-300 dark:text-emerald-300 dark:text-emerald-300" />
               Revisão do documento extraído
             </DialogTitle>
           </DialogHeader>
@@ -895,7 +895,7 @@ export default function TabFinanceiro({
         <DialogContent className="max-w-lg max-h-[90vh] overflow-y-auto">
           <DialogHeader>
             <DialogTitle className="flex items-center gap-2">
-              <Pencil className="h-4 w-4 text-blue-600" />
+              <Pencil className="h-4 w-4 text-blue-600 dark:text-blue-300 dark:text-blue-300 dark:text-blue-300" />
               Editar lançamento
             </DialogTitle>
           </DialogHeader>
@@ -917,7 +917,7 @@ export default function TabFinanceiro({
         <DialogContent className="max-w-lg max-h-[90vh] overflow-y-auto">
           <DialogHeader>
             <DialogTitle className="flex items-center gap-2">
-              <FileText className="h-4 w-4 text-blue-600" />
+              <FileText className="h-4 w-4 text-blue-600 dark:text-blue-300 dark:text-blue-300 dark:text-blue-300" />
               Novo lançamento manual
             </DialogTitle>
           </DialogHeader>

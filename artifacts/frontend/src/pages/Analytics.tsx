@@ -218,9 +218,9 @@ function MetricCard({
 }) {
   const toneClass = {
     default: "text-muted-foreground",
-    success: "text-emerald-600",
-    warning: "text-amber-600",
-    danger: "text-red-600",
+    success: "text-emerald-600 dark:text-emerald-300 dark:text-emerald-300 dark:text-emerald-300",
+    warning: "text-amber-600 dark:text-amber-300 dark:text-amber-300 dark:text-amber-300",
+    danger: "text-red-600 dark:text-red-300 dark:text-red-300 dark:text-red-300",
   }[tone];
 
   return (
@@ -252,8 +252,8 @@ function SectionTitle({
 }) {
   const toneClass = {
     default: "text-muted-foreground",
-    success: "text-emerald-600",
-    danger: "text-red-600",
+    success: "text-emerald-600 dark:text-emerald-300 dark:text-emerald-300 dark:text-emerald-300",
+    danger: "text-red-600 dark:text-red-300 dark:text-red-300 dark:text-red-300",
   }[tone];
 
   return (
@@ -543,10 +543,10 @@ export default function Analytics() {
                               const agentFailures = agent.tasks.failed + agent.actions.rejected;
                               const agentPending = agent.tasks.pending + agent.actions.pending;
                               const health = agentFailures > 0
-                                ? { label: "Crítico", className: "border-red-200 bg-red-50 text-red-700" }
+                                ? { label: "Crítico", className: "border-red-500/30/30 bg-red-500/15/10 text-red-700 dark:text-red-300 dark:text-red-300 dark:text-red-300" }
                                 : agentPending > 0
-                                  ? { label: "Atenção", className: "border-amber-200 bg-amber-50 text-amber-700" }
-                                  : { label: "Saudável", className: "border-emerald-200 bg-emerald-50 text-emerald-700" };
+                                  ? { label: "Atenção", className: "border-amber-500/30/30 bg-amber-500/15/10 text-amber-700 dark:text-amber-300 dark:text-amber-300 dark:text-amber-300" }
+                                  : { label: "Saudável", className: "border-emerald-500/30/30 bg-emerald-500/15/10 text-emerald-700 dark:text-emerald-300 dark:text-emerald-300 dark:text-emerald-300" };
                               return (
                                 <tr key={agent.agentName} className="border-b last:border-0">
                                   <td className="py-3 pr-4">
@@ -558,7 +558,7 @@ export default function Analytics() {
                                   <td className="py-3 pr-4 text-right">{formatNumber(agent.tasks.total)}</td>
                                   <td className="py-3 pr-4 text-right">{formatPercent(agentTaskRate, true)}</td>
                                   <td className="py-3 pr-4 text-right">
-                                    <span className={agentFailures > 0 ? "font-medium text-red-600" : "text-muted-foreground"}>
+                                    <span className={agentFailures > 0 ? "font-medium text-red-600 dark:text-red-300 dark:text-red-300 dark:text-red-300" : "text-muted-foreground"}>
                                       {formatNumber(agentFailures)}
                                     </span>
                                   </td>
@@ -575,7 +575,7 @@ export default function Analytics() {
                   </CardContent>
                 </Card>
 
-                <Card className={`shadow-sm ${hasOperationalAlerts ? "border-red-200" : ""}`}>
+                <Card className={`shadow-sm ${hasOperationalAlerts ? "border-red-500/30/30" : ""}`}>
                   <CardHeader className="pb-2.5">
                     <SectionTitle
                       icon={hasOperationalAlerts ? AlertTriangle : CheckCircle2}
@@ -587,7 +587,7 @@ export default function Analytics() {
                   <CardContent>
                     {operationalAlerts === 0 ? (
                       <div className="rounded-lg border border-dashed p-4 text-center">
-                        <CheckCircle2 className="mx-auto h-6 w-6 text-emerald-600" />
+                        <CheckCircle2 className="mx-auto h-6 w-6 text-emerald-600 dark:text-emerald-300 dark:text-emerald-300 dark:text-emerald-300" />
                         <p className="mt-2 text-sm font-medium">Sem alertas operacionais</p>
                         <p className="mt-1 text-xs text-muted-foreground">Não há falhas, rejeições ou pendências registradas neste período.</p>
                       </div>
@@ -598,13 +598,13 @@ export default function Analytics() {
                             <p className="text-[11px] text-muted-foreground">Tarefas com falha</p>
                             <p className="mt-1 text-xl font-semibold">{formatNumber(failedTasks)}</p>
                           </div>
-                          <div className="rounded-lg border border-red-200 bg-red-50/50 p-3">
-                            <p className="text-[11px] text-red-700">Ações rejeitadas</p>
-                            <p className="mt-1 text-xl font-semibold text-red-700">{formatNumber(rejectedActions)}</p>
+                          <div className="rounded-lg border border-red-500/30/30 bg-red-500/15/10/50 p-3">
+                            <p className="text-[11px] text-red-700 dark:text-red-300 dark:text-red-300 dark:text-red-300">Ações rejeitadas</p>
+                            <p className="mt-1 text-xl font-semibold text-red-700 dark:text-red-300 dark:text-red-300 dark:text-red-300">{formatNumber(rejectedActions)}</p>
                           </div>
-                          <div className="rounded-lg border border-amber-200 bg-amber-50/50 p-3">
-                            <p className="text-[11px] text-amber-700">Pendências</p>
-                            <p className="mt-1 text-xl font-semibold text-amber-700">{formatNumber(pendingActions + pendingTasks)}</p>
+                          <div className="rounded-lg border border-amber-500/30/30 bg-amber-500/15/10/50 p-3">
+                            <p className="text-[11px] text-amber-700 dark:text-amber-300 dark:text-amber-300 dark:text-amber-300">Pendências</p>
+                            <p className="mt-1 text-xl font-semibold text-amber-700 dark:text-amber-300 dark:text-amber-300 dark:text-amber-300">{formatNumber(pendingActions + pendingTasks)}</p>
                           </div>
                         </div>
 
@@ -613,7 +613,7 @@ export default function Analytics() {
                             <Loader2 className="h-5 w-5 animate-spin text-muted-foreground" />
                           </div>
                         ) : operationalQuery.isError ? (
-                          <div className="rounded-lg border border-red-200 bg-red-50/50 p-3 text-xs text-red-700">
+                          <div className="rounded-lg border border-red-500/30/30 bg-red-500/15/10/50 p-3 text-xs text-red-700 dark:text-red-300 dark:text-red-300 dark:text-red-300">
                             Não foi possível carregar o diagnóstico das ocorrências. Atualize as métricas ou abra a configuração do agente.
                           </div>
                         ) : operationalItems.length === 0 ? (
@@ -958,7 +958,7 @@ export default function Analytics() {
                       <div className="space-y-2">
                         {intel.topChurnRisk.map((lead) => (
                           <div key={lead.leadId} className="grid gap-2 rounded-lg border p-3 sm:grid-cols-[72px_1fr_1.2fr] sm:items-center">
-                            <div className="text-lg font-bold text-red-600">{lead.churnRisk}%</div>
+                            <div className="text-lg font-bold text-red-600 dark:text-red-300 dark:text-red-300 dark:text-red-300">{lead.churnRisk}%</div>
                             <div>
                               <p className="text-sm font-medium">{lead.nome}</p>
                               <p className="text-xs text-muted-foreground">{lead.journeyStage ?? "Etapa não informada"}</p>

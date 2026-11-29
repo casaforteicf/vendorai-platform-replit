@@ -40,11 +40,11 @@ export function MaterialSidebar({ materials = defaultMaterials, onSelect }: Mate
   }, [materials, query]);
 
   return (
-    <div className="flex h-full flex-col bg-white p-5">
+    <div className="flex h-full flex-col bg-card p-5">
       <div>
         <p className="text-xs font-medium uppercase tracking-wide text-violet-600">Biblioteca</p>
-        <h3 className="mt-1 text-lg font-semibold text-slate-950">Materiais</h3>
-        <p className="mt-1 text-xs text-slate-500">
+        <h3 className="mt-1 text-lg font-semibold text-foreground">Materiais</h3>
+        <p className="mt-1 text-xs text-muted-foreground">
           Selecione um material para aplicar no objeto ou ambiente.
         </p>
       </div>
@@ -59,15 +59,15 @@ export function MaterialSidebar({ materials = defaultMaterials, onSelect }: Mate
             key={material.id}
             type="button"
             onClick={() => onSelect?.(material)}
-            className="w-full rounded-3xl border border-slate-100 bg-slate-50 p-4 text-left transition hover:border-violet-200 hover:bg-violet-50"
+            className="w-full rounded-3xl border border-border bg-muted/40 p-4 text-left transition hover:border-violet-200 hover:bg-violet-50"
           >
-            <p className="text-sm font-semibold text-slate-900">{material.name}</p>
-            <p className="mt-1 text-xs text-slate-500">
+            <p className="text-sm font-semibold text-foreground">{material.name}</p>
+            <p className="mt-1 text-xs text-muted-foreground">
               {material.category}
               {material.finish ? ` • ${material.finish}` : ""}
             </p>
             {material.brand ? (
-              <p className="mt-2 inline-flex rounded-full bg-white px-2.5 py-1 text-[11px] font-medium text-slate-500">
+              <p className="mt-2 inline-flex rounded-full bg-card px-2.5 py-1 text-[11px] font-medium text-muted-foreground">
                 {material.brand}
               </p>
             ) : null}

@@ -201,9 +201,9 @@ function defaultMusicRights() {
 
 function captionPreviewClass(preset: string): string {
   if (preset === "clean") return "bg-black/60 text-white px-3 py-1.5 rounded-md font-medium";
-  if (preset === "highlight") return "bg-amber-300 text-black px-3 py-1.5 rounded-md font-bold";
+  if (preset === "highlight") return "bg-amber-500/15 text-black px-3 py-1.5 rounded-md font-bold";
   if (preset === "minimal") return "text-white font-medium drop-shadow-[0_1px_2px_rgba(0,0,0,0.9)]";
-  return "bg-white text-black px-3 py-1.5 rounded-md font-black uppercase tracking-tight";
+  return "bg-card text-black px-3 py-1.5 rounded-md font-black uppercase tracking-tight";
 }
 
 function assetLabel(asset: LibraryAsset | null, fallback: string): string {
@@ -548,7 +548,7 @@ export default function BrandVideoKitPanel() {
       size="sm"
       disabled={uploadingSlot !== null}
       onClick={() => openUpload(slot)}
-      className="h-8 shrink-0 border-white/15 bg-white/5 px-2.5 text-xs text-gray-200 hover:bg-white/10 hover:text-white"
+      className="h-8 shrink-0 border-white/15 bg-card/5 px-2.5 text-xs text-muted-foreground hover:bg-card/10 hover:text-white"
     >
       {uploadingSlot === slot ? <Loader2 className="h-3.5 w-3.5 mr-1.5 animate-spin" /> : <Upload className="h-3.5 w-3.5 mr-1.5" />}
       Upload
@@ -556,7 +556,7 @@ export default function BrandVideoKitPanel() {
   );
 
   return (
-    <section className="rounded-2xl border border-white/10 bg-white/[0.035] overflow-hidden">
+    <section className="rounded-2xl border border-white/10 bg-card/[0.035] overflow-hidden">
       <input ref={logoInputRef} type="file" accept={UPLOAD_CONFIG.logo.accept} className="hidden" onChange={(event) => void uploadForSlot("logo", event.target.files?.[0] ?? null)} />
       <input ref={introInputRef} type="file" accept={UPLOAD_CONFIG.intro.accept} className="hidden" onChange={(event) => void uploadForSlot("intro", event.target.files?.[0] ?? null)} />
       <input ref={outroInputRef} type="file" accept={UPLOAD_CONFIG.outro.accept} className="hidden" onChange={(event) => void uploadForSlot("outro", event.target.files?.[0] ?? null)} />
@@ -570,11 +570,11 @@ export default function BrandVideoKitPanel() {
           <div>
             <div className="flex flex-wrap items-center gap-2">
               <h2 className="font-bold text-white">Brand Video Kit</h2>
-              <span className="text-[10px] font-semibold px-2 py-0.5 rounded-full border border-emerald-500/30 bg-emerald-500/10 text-emerald-300">
+              <span className="text-[10px] font-semibold px-2 py-0.5 rounded-full border border-emerald-500/30/30 bg-emerald-500/15/10 text-emerald-300 dark:text-emerald-300">
                 {brandKit ? "Ativo" : "Pronto para configurar"}
               </span>
             </div>
-            <p className="text-xs text-gray-400 mt-1 max-w-2xl">
+            <p className="text-xs text-muted-foreground mt-1 max-w-2xl">
               Defina uma vez a identidade dos vídeos. O Media Engine reutiliza automaticamente logo, intro, outro, trilha, legendas e B-roll.
             </p>
           </div>
@@ -584,7 +584,7 @@ export default function BrandVideoKitPanel() {
           variant="outline"
           size="sm"
           onClick={() => navigate("/content-studio")}
-          className="border-white/15 bg-white/5 text-gray-200 hover:bg-white/10 hover:text-white"
+          className="border-white/15 bg-card/5 text-muted-foreground hover:bg-card/10 hover:text-white"
         >
           <Library className="h-4 w-4 mr-2" />
           Abrir Biblioteca
@@ -592,7 +592,7 @@ export default function BrandVideoKitPanel() {
       </div>
 
       {loading ? (
-        <div className="px-5 py-8 flex items-center justify-center gap-2 text-sm text-gray-400">
+        <div className="px-5 py-8 flex items-center justify-center gap-2 text-sm text-muted-foreground">
           <Loader2 className="h-4 w-4 animate-spin" />
           Carregando configurações...
         </div>
@@ -605,7 +605,7 @@ export default function BrandVideoKitPanel() {
                   <Sparkles className="h-4 w-4 text-violet-300" />
                   <h3 className="text-sm font-semibold text-white">Brand Studio com IA</h3>
                 </div>
-                <p className="mt-1 text-[11px] text-gray-400 max-w-2xl">
+                <p className="mt-1 text-[11px] text-muted-foreground max-w-2xl">
                   A IA lê o Conhecimento da Empresa, dados do tenant, Kit atual e Biblioteca para organizar, evoluir ou refazer a identidade. Nada vira oficial sem sua aprovação.
                 </p>
               </div>
@@ -631,10 +631,10 @@ export default function BrandVideoKitPanel() {
                   key={mode}
                   type="button"
                   onClick={() => setBrandStudioMode(mode)}
-                  className={`rounded-xl border px-3 py-2.5 text-left transition ${brandStudioMode === mode ? "border-violet-400/50 bg-violet-500/15" : "border-white/10 bg-black/10 hover:bg-white/5"}`}
+                  className={`rounded-xl border px-3 py-2.5 text-left transition ${brandStudioMode === mode ? "border-violet-400/50 bg-violet-500/15" : "border-white/10 bg-black/10 hover:bg-card/5"}`}
                 >
                   <span className="block text-xs font-semibold text-white">{title}</span>
-                  <span className="mt-1 block text-[10px] leading-relaxed text-gray-500">{description}</span>
+                  <span className="mt-1 block text-[10px] leading-relaxed text-muted-foreground">{description}</span>
                 </button>
               ))}
             </div>
@@ -645,7 +645,7 @@ export default function BrandVideoKitPanel() {
                   <div>
                     <p className="text-xs font-semibold uppercase tracking-wide text-violet-300">Proposta da IA</p>
                     <h4 className="mt-1 text-base font-bold text-white">{brandProposal.brandName || "Identidade da marca"}</h4>
-                    <p className="mt-1 text-xs text-gray-400">{brandProposal.diagnosis}</p>
+                    <p className="mt-1 text-xs text-muted-foreground">{brandProposal.diagnosis}</p>
                   </div>
                   <Button
                     type="button"
@@ -653,7 +653,7 @@ export default function BrandVideoKitPanel() {
                     variant="outline"
                     disabled={brandStudioApproving}
                     onClick={() => void approveBrandProposal()}
-                    className="border-emerald-500/30 bg-emerald-500/10 text-emerald-200 hover:bg-emerald-500/20"
+                    className="border-emerald-500/30/30 bg-emerald-500/15/10 text-emerald-200 dark:text-emerald-300 hover:bg-emerald-500/15/20"
                   >
                     {brandStudioApproving ? <Loader2 className="h-4 w-4 mr-2 animate-spin" /> : <Save className="h-4 w-4 mr-2" />}
                     Aprovar identidade
@@ -661,30 +661,30 @@ export default function BrandVideoKitPanel() {
                 </div>
 
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-                  <div className="rounded-lg border border-white/10 bg-white/[0.03] p-3">
-                    <p className="text-[10px] uppercase tracking-wide text-gray-500">Slogan</p>
+                  <div className="rounded-lg border border-white/10 bg-card/[0.03] p-3">
+                    <p className="text-[10px] uppercase tracking-wide text-muted-foreground">Slogan</p>
                     <p className="mt-1 text-sm font-semibold text-white">{brandProposal.slogan || "—"}</p>
-                    <p className="mt-2 text-[10px] uppercase tracking-wide text-gray-500">Tagline</p>
-                    <p className="mt-1 text-xs text-gray-300">{brandProposal.tagline || "—"}</p>
+                    <p className="mt-2 text-[10px] uppercase tracking-wide text-muted-foreground">Tagline</p>
+                    <p className="mt-1 text-xs text-muted-foreground">{brandProposal.tagline || "—"}</p>
                   </div>
-                  <div className="rounded-lg border border-white/10 bg-white/[0.03] p-3">
-                    <p className="text-[10px] uppercase tracking-wide text-gray-500">Logo</p>
+                  <div className="rounded-lg border border-white/10 bg-card/[0.03] p-3">
+                    <p className="text-[10px] uppercase tracking-wide text-muted-foreground">Logo</p>
                     <p className="mt-1 text-xs font-semibold text-white">
                       {brandProposal.logoDirection.action === "redesign" ? "Refazer" : brandProposal.logoDirection.action === "refine" ? "Evoluir" : "Manter"}
                     </p>
-                    <p className="mt-1 text-[11px] text-gray-400">{brandProposal.logoDirection.concept || brandProposal.logoDirection.wordmarkNotes || "Sem alteração sugerida."}</p>
+                    <p className="mt-1 text-[11px] text-muted-foreground">{brandProposal.logoDirection.concept || brandProposal.logoDirection.wordmarkNotes || "Sem alteração sugerida."}</p>
                   </div>
                 </div>
 
                 <div>
-                  <p className="text-[10px] uppercase tracking-wide text-gray-500 mb-2">Paleta sugerida</p>
+                  <p className="text-[10px] uppercase tracking-wide text-muted-foreground mb-2">Paleta sugerida</p>
                   <div className="flex flex-wrap gap-2">
                     {brandProposal.palette.map((color) => (
-                      <div key={`${color.name}-${color.hex}`} className="flex items-center gap-2 rounded-lg border border-white/10 bg-white/[0.03] px-2.5 py-2">
+                      <div key={`${color.name}-${color.hex}`} className="flex items-center gap-2 rounded-lg border border-white/10 bg-card/[0.03] px-2.5 py-2">
                         <span className="h-5 w-5 rounded-md border border-white/20" style={{ backgroundColor: color.hex }} />
                         <div>
-                          <p className="text-[10px] font-medium text-gray-200">{color.name}</p>
-                          <p className="text-[9px] text-gray-500">{color.hex}</p>
+                          <p className="text-[10px] font-medium text-muted-foreground">{color.name}</p>
+                          <p className="text-[9px] text-muted-foreground">{color.hex}</p>
                         </div>
                       </div>
                     ))}
@@ -693,16 +693,16 @@ export default function BrandVideoKitPanel() {
 
                 <div className="grid grid-cols-1 md:grid-cols-3 gap-3 text-[11px]">
                   <div>
-                    <p className="font-semibold text-gray-300">Posicionamento</p>
-                    <p className="mt-1 text-gray-500">{brandProposal.positioning || "—"}</p>
+                    <p className="font-semibold text-muted-foreground">Posicionamento</p>
+                    <p className="mt-1 text-muted-foreground">{brandProposal.positioning || "—"}</p>
                   </div>
                   <div>
-                    <p className="font-semibold text-gray-300">Estilo visual</p>
-                    <p className="mt-1 text-gray-500">{brandProposal.visualStyle || "—"}</p>
+                    <p className="font-semibold text-muted-foreground">Estilo visual</p>
+                    <p className="mt-1 text-muted-foreground">{brandProposal.visualStyle || "—"}</p>
                   </div>
                   <div>
-                    <p className="font-semibold text-gray-300">Vídeo</p>
-                    <p className="mt-1 text-gray-500">{brandProposal.videoStyle || "—"}</p>
+                    <p className="font-semibold text-muted-foreground">Vídeo</p>
+                    <p className="mt-1 text-muted-foreground">{brandProposal.videoStyle || "—"}</p>
                   </div>
                 </div>
               </div>
@@ -711,12 +711,12 @@ export default function BrandVideoKitPanel() {
 
           <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
             <div className="space-y-2">
-              <Label className="text-xs text-gray-300 flex items-center gap-1.5">
+              <Label className="text-xs text-muted-foreground flex items-center gap-1.5">
                 <ImageIcon className="h-3.5 w-3.5" /> Logo padrão
               </Label>
               <div className="flex items-center gap-2">
                 <Select value={selectValue(form.logoAssetId)} onValueChange={(value) => setForm((current) => ({ ...current, logoAssetId: fromSelectValue(value) }))}>
-                  <SelectTrigger className="min-w-0 flex-1 border-white/10 bg-black/20 text-gray-100"><SelectValue placeholder="Sem logo" /></SelectTrigger>
+                  <SelectTrigger className="min-w-0 flex-1 border-white/10 bg-black/20 text-muted-foreground"><SelectValue placeholder="Sem logo" /></SelectTrigger>
                   <SelectContent>
                     <SelectItem value={NONE_VALUE}>Sem logo</SelectItem>
                     {images.map((asset) => <SelectItem key={asset.id} value={asset.id}>{asset.title}</SelectItem>)}
@@ -724,14 +724,14 @@ export default function BrandVideoKitPanel() {
                 </Select>
                 {uploadButton("logo")}
               </div>
-              <p className="text-[11px] text-gray-500">Selecione da Biblioteca ou faça upload de uma imagem.</p>
+              <p className="text-[11px] text-muted-foreground">Selecione da Biblioteca ou faça upload de uma imagem.</p>
             </div>
 
             <div className="space-y-2">
-              <Label className="text-xs text-gray-300 flex items-center gap-1.5"><Clapperboard className="h-3.5 w-3.5" /> Intro padrão</Label>
+              <Label className="text-xs text-muted-foreground flex items-center gap-1.5"><Clapperboard className="h-3.5 w-3.5" /> Intro padrão</Label>
               <div className="flex items-center gap-2">
                 <Select value={selectValue(form.introAssetId)} onValueChange={(value) => setForm((current) => ({ ...current, introAssetId: fromSelectValue(value) }))}>
-                  <SelectTrigger className="min-w-0 flex-1 border-white/10 bg-black/20 text-gray-100"><SelectValue placeholder="Sem intro" /></SelectTrigger>
+                  <SelectTrigger className="min-w-0 flex-1 border-white/10 bg-black/20 text-muted-foreground"><SelectValue placeholder="Sem intro" /></SelectTrigger>
                   <SelectContent>
                     <SelectItem value={NONE_VALUE}>Sem intro</SelectItem>
                     {videos.map((asset) => <SelectItem key={asset.id} value={asset.id}>{asset.title}</SelectItem>)}
@@ -739,14 +739,14 @@ export default function BrandVideoKitPanel() {
                 </Select>
                 {uploadButton("intro")}
               </div>
-              <p className="text-[11px] text-gray-500">Selecione um vídeo existente ou envie uma nova abertura.</p>
+              <p className="text-[11px] text-muted-foreground">Selecione um vídeo existente ou envie uma nova abertura.</p>
             </div>
 
             <div className="space-y-2">
-              <Label className="text-xs text-gray-300 flex items-center gap-1.5"><Clapperboard className="h-3.5 w-3.5" /> Outro padrão</Label>
+              <Label className="text-xs text-muted-foreground flex items-center gap-1.5"><Clapperboard className="h-3.5 w-3.5" /> Outro padrão</Label>
               <div className="flex items-center gap-2">
                 <Select value={selectValue(form.outroAssetId)} onValueChange={(value) => setForm((current) => ({ ...current, outroAssetId: fromSelectValue(value) }))}>
-                  <SelectTrigger className="min-w-0 flex-1 border-white/10 bg-black/20 text-gray-100"><SelectValue placeholder="Sem outro" /></SelectTrigger>
+                  <SelectTrigger className="min-w-0 flex-1 border-white/10 bg-black/20 text-muted-foreground"><SelectValue placeholder="Sem outro" /></SelectTrigger>
                   <SelectContent>
                     <SelectItem value={NONE_VALUE}>Sem outro</SelectItem>
                     {videos.map((asset) => <SelectItem key={asset.id} value={asset.id}>{asset.title}</SelectItem>)}
@@ -754,16 +754,16 @@ export default function BrandVideoKitPanel() {
                 </Select>
                 {uploadButton("outro")}
               </div>
-              <p className="text-[11px] text-gray-500">Selecione um vídeo existente ou envie um novo encerramento.</p>
+              <p className="text-[11px] text-muted-foreground">Selecione um vídeo existente ou envie um novo encerramento.</p>
             </div>
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4 pt-4 border-t border-white/10">
             <div className="space-y-2">
-              <Label className="text-xs text-gray-300 flex items-center gap-1.5"><Music2 className="h-3.5 w-3.5" /> Trilha padrão</Label>
+              <Label className="text-xs text-muted-foreground flex items-center gap-1.5"><Music2 className="h-3.5 w-3.5" /> Trilha padrão</Label>
               <div className="flex items-center gap-2">
                 <Select value={selectValue(form.defaultMusicAssetId)} onValueChange={(value) => setForm((current) => ({ ...current, defaultMusicAssetId: fromSelectValue(value) }))}>
-                  <SelectTrigger className="min-w-0 flex-1 border-white/10 bg-black/20 text-gray-100"><SelectValue placeholder="Sem trilha padrão" /></SelectTrigger>
+                  <SelectTrigger className="min-w-0 flex-1 border-white/10 bg-black/20 text-muted-foreground"><SelectValue placeholder="Sem trilha padrão" /></SelectTrigger>
                   <SelectContent>
                     <SelectItem value={NONE_VALUE}>Sem trilha padrão</SelectItem>
                     {tracks.map((track) => <SelectItem key={track.id} value={track.id}>{trackTitle(track)}</SelectItem>)}
@@ -771,13 +771,13 @@ export default function BrandVideoKitPanel() {
                 </Select>
                 {uploadButton("music")}
               </div>
-              <p className="text-[11px] text-gray-500">Uploads de áudio ficam na Biblioteca; para uso comercial, os direitos precisam estar confirmados.</p>
+              <p className="text-[11px] text-muted-foreground">Uploads de áudio ficam na Biblioteca; para uso comercial, os direitos precisam estar confirmados.</p>
             </div>
 
             <div className="space-y-2">
-              <Label className="text-xs text-gray-300 flex items-center gap-1.5"><Captions className="h-3.5 w-3.5" /> Estilo de legenda</Label>
+              <Label className="text-xs text-muted-foreground flex items-center gap-1.5"><Captions className="h-3.5 w-3.5" /> Estilo de legenda</Label>
               <Select value={form.captionPreset} onValueChange={(value) => setForm((current) => ({ ...current, captionPreset: value }))}>
-                <SelectTrigger className="border-white/10 bg-black/20 text-gray-100"><SelectValue /></SelectTrigger>
+                <SelectTrigger className="border-white/10 bg-black/20 text-muted-foreground"><SelectValue /></SelectTrigger>
                 <SelectContent>
                   <SelectItem value="reels_bold">Reels — destaque forte</SelectItem>
                   <SelectItem value="clean">Clean</SelectItem>
@@ -785,7 +785,7 @@ export default function BrandVideoKitPanel() {
                   <SelectItem value="minimal">Minimalista</SelectItem>
                 </SelectContent>
               </Select>
-              <p className="text-[11px] text-gray-500">Usado pela legendagem automática do Media Engine.</p>
+              <p className="text-[11px] text-muted-foreground">Usado pela legendagem automática do Media Engine.</p>
             </div>
           </div>
 
@@ -793,24 +793,24 @@ export default function BrandVideoKitPanel() {
             <div className="flex items-center justify-between gap-4 mb-4">
               <div>
                 <h3 className="text-sm font-semibold text-white">B-roll inteligente</h3>
-                <p className="text-[11px] text-gray-500 mt-0.5">A IA escolhe imagens e vídeos marcados como B-roll na Biblioteca conforme o contexto.</p>
+                <p className="text-[11px] text-muted-foreground mt-0.5">A IA escolhe imagens e vídeos marcados como B-roll na Biblioteca conforme o contexto.</p>
               </div>
               <Switch checked={form.brollEnabled} onCheckedChange={(checked) => setForm((current) => ({ ...current, brollEnabled: checked }))} />
             </div>
 
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
               <div className="space-y-2">
-                <Label className="text-xs text-gray-300">Máximo de inserções</Label>
-                <Input type="number" min={0} max={8} step={1} value={form.maxInsertions} disabled={!form.brollEnabled} onChange={(event) => setForm((current) => ({ ...current, maxInsertions: Number(event.target.value) }))} className="border-white/10 bg-black/20 text-gray-100" />
+                <Label className="text-xs text-muted-foreground">Máximo de inserções</Label>
+                <Input type="number" min={0} max={8} step={1} value={form.maxInsertions} disabled={!form.brollEnabled} onChange={(event) => setForm((current) => ({ ...current, maxInsertions: Number(event.target.value) }))} className="border-white/10 bg-black/20 text-muted-foreground" />
               </div>
               <div className="space-y-2">
-                <Label className="text-xs text-gray-300">Duração por inserção (s)</Label>
-                <Input type="number" min={1} max={6} step={0.1} value={form.durationSeconds} disabled={!form.brollEnabled} onChange={(event) => setForm((current) => ({ ...current, durationSeconds: Number(event.target.value) }))} className="border-white/10 bg-black/20 text-gray-100" />
+                <Label className="text-xs text-muted-foreground">Duração por inserção (s)</Label>
+                <Input type="number" min={1} max={6} step={0.1} value={form.durationSeconds} disabled={!form.brollEnabled} onChange={(event) => setForm((current) => ({ ...current, durationSeconds: Number(event.target.value) }))} className="border-white/10 bg-black/20 text-muted-foreground" />
               </div>
               <div className="rounded-xl border border-white/10 bg-black/15 px-3 py-2.5 flex items-center justify-between gap-3">
                 <div>
-                  <Label className="text-xs text-gray-300">Priorizar mídia própria</Label>
-                  <p className="text-[10px] text-gray-500 mt-1">Uploads do tenant antes de outras origens.</p>
+                  <Label className="text-xs text-muted-foreground">Priorizar mídia própria</Label>
+                  <p className="text-[10px] text-muted-foreground mt-1">Uploads do tenant antes de outras origens.</p>
                 </div>
                 <Switch checked={form.preferOwnMedia} disabled={!form.brollEnabled} onCheckedChange={(checked) => setForm((current) => ({ ...current, preferOwnMedia: checked }))} />
               </div>
@@ -825,12 +825,12 @@ export default function BrandVideoKitPanel() {
                     <Eye className="h-4 w-4 text-violet-300" />
                     <h3 className="text-sm font-semibold text-white">Prévia do Brand Kit</h3>
                   </div>
-                  <p className="mt-1 text-[11px] text-gray-500">
+                  <p className="mt-1 text-[11px] text-muted-foreground">
                     Visualização dos arquivos reais e da composição aplicada ao vídeo principal. Nada é salvo até você confirmar.
                   </p>
                 </div>
                 {!previewIsCurrent && (
-                  <span className="rounded-full border border-amber-500/30 bg-amber-500/10 px-2 py-1 text-[10px] font-medium text-amber-300">
+                  <span className="rounded-full border border-amber-500/30/30 bg-amber-500/15/10 px-2 py-1 text-[10px] font-medium text-amber-300 dark:text-amber-300">
                     Prévia desatualizada
                   </span>
                 )}
@@ -838,17 +838,17 @@ export default function BrandVideoKitPanel() {
 
               <div className="grid grid-cols-1 gap-3 lg:grid-cols-3">
                 <div className="rounded-xl border border-white/10 bg-black/20 p-3">
-                  <p className="mb-2 text-[11px] font-semibold uppercase tracking-wide text-gray-400">1. Abertura</p>
+                  <p className="mb-2 text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">1. Abertura</p>
                   {selectedIntro?.type === "video" ? (
                     <video controls preload="metadata" src={mediaUrl(selectedIntro.storageUrl)} className="aspect-video w-full rounded-lg bg-black object-contain" />
                   ) : (
-                    <div className="flex aspect-video items-center justify-center rounded-lg border border-dashed border-white/10 bg-black/20 text-xs text-gray-500">Sem intro</div>
+                    <div className="flex aspect-video items-center justify-center rounded-lg border border-dashed border-white/10 bg-black/20 text-xs text-muted-foreground">Sem intro</div>
                   )}
-                  <p className="mt-2 truncate text-[11px] text-gray-500">{assetLabel(selectedIntro, "Nenhuma abertura selecionada")}</p>
+                  <p className="mt-2 truncate text-[11px] text-muted-foreground">{assetLabel(selectedIntro, "Nenhuma abertura selecionada")}</p>
                 </div>
 
                 <div className="rounded-xl border border-white/10 bg-black/20 p-3">
-                  <p className="mb-2 text-[11px] font-semibold uppercase tracking-wide text-gray-400">2. Vídeo principal</p>
+                  <p className="mb-2 text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">2. Vídeo principal</p>
                   <div className="relative flex aspect-video w-full items-center justify-center overflow-hidden rounded-lg border border-white/10 bg-gradient-to-br from-slate-900 to-slate-800">
                     <div className="text-center">
                       <Clapperboard className="mx-auto h-7 w-7 text-white/30" />
@@ -866,30 +866,30 @@ export default function BrandVideoKitPanel() {
                       </span>
                     )}
                   </div>
-                  <p className="mt-2 truncate text-[11px] text-gray-500">Logo: {assetLabel(selectedLogo, "sem logo")}</p>
+                  <p className="mt-2 truncate text-[11px] text-muted-foreground">Logo: {assetLabel(selectedLogo, "sem logo")}</p>
                 </div>
 
                 <div className="rounded-xl border border-white/10 bg-black/20 p-3">
-                  <p className="mb-2 text-[11px] font-semibold uppercase tracking-wide text-gray-400">3. Encerramento</p>
+                  <p className="mb-2 text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">3. Encerramento</p>
                   {selectedOutro?.type === "video" ? (
                     <video controls preload="metadata" src={mediaUrl(selectedOutro.storageUrl)} className="aspect-video w-full rounded-lg bg-black object-contain" />
                   ) : (
-                    <div className="flex aspect-video items-center justify-center rounded-lg border border-dashed border-white/10 bg-black/20 text-xs text-gray-500">Sem outro</div>
+                    <div className="flex aspect-video items-center justify-center rounded-lg border border-dashed border-white/10 bg-black/20 text-xs text-muted-foreground">Sem outro</div>
                   )}
-                  <p className="mt-2 truncate text-[11px] text-gray-500">{assetLabel(selectedOutro, "Nenhum encerramento selecionado")}</p>
+                  <p className="mt-2 truncate text-[11px] text-muted-foreground">{assetLabel(selectedOutro, "Nenhum encerramento selecionado")}</p>
                 </div>
               </div>
 
               <div className="rounded-xl border border-white/10 bg-black/15 p-3">
                 <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
                   <div className="min-w-0">
-                    <p className="text-xs font-semibold text-gray-200">Trilha padrão</p>
-                    <p className="truncate text-[11px] text-gray-500">{assetLabel(selectedMusic, form.defaultMusicAssetId ? "Trilha selecionada" : "Sem trilha padrão")}</p>
+                    <p className="text-xs font-semibold text-muted-foreground">Trilha padrão</p>
+                    <p className="truncate text-[11px] text-muted-foreground">{assetLabel(selectedMusic, form.defaultMusicAssetId ? "Trilha selecionada" : "Sem trilha padrão")}</p>
                   </div>
                   {selectedMusic?.type === "audio" ? (
                     <audio controls preload="metadata" src={mediaUrl(selectedMusic.storageUrl)} className="h-9 w-full max-w-md" />
                   ) : (
-                    <span className="text-[11px] text-gray-500">Nenhum áudio para reproduzir</span>
+                    <span className="text-[11px] text-muted-foreground">Nenhum áudio para reproduzir</span>
                   )}
                 </div>
               </div>
@@ -899,12 +899,12 @@ export default function BrandVideoKitPanel() {
           <div className="pt-4 border-t border-white/10 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
             <div className="min-h-5">
               {message ? (
-                <p className={message.type === "success" ? "text-xs text-emerald-300" : "text-xs text-rose-300"}>{message.text}</p>
+                <p className={message.type === "success" ? "text-xs text-emerald-300 dark:text-emerald-300" : "text-xs text-rose-300"}>{message.text}</p>
               ) : (
-                <p className="text-[11px] text-gray-500">Selecione da Biblioteca ou envie um arquivo novo. Os uploads continuam centralizados em Mídias.</p>
+                <p className="text-[11px] text-muted-foreground">Selecione da Biblioteca ou envie um arquivo novo. Os uploads continuam centralizados em Mídias.</p>
               )}
               {!previewIsCurrent && (
-                <p className="mt-1 text-[11px] text-amber-300">Gere ou atualize a prévia para liberar o salvamento.</p>
+                <p className="mt-1 text-[11px] text-amber-300 dark:text-amber-300">Gere ou atualize a prévia para liberar o salvamento.</p>
               )}
             </div>
             <div className="flex flex-wrap items-center justify-end gap-2">
@@ -914,7 +914,7 @@ export default function BrandVideoKitPanel() {
                 variant="outline"
                 disabled={!tenantId || uploadingSlot !== null || saving}
                 onClick={generatePreview}
-                className="border-white/15 bg-white/5 text-gray-200 hover:bg-white/10 hover:text-white"
+                className="border-white/15 bg-card/5 text-muted-foreground hover:bg-card/10 hover:text-white"
               >
                 <Eye className="h-4 w-4 mr-2" />
                 {previewOpen ? "Atualizar prévia" : "Pré-visualizar"}

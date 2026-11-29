@@ -42,7 +42,7 @@ export function QuickActions({ actions = defaultActions, onSelect }: QuickAction
           key={action.id}
           type="button"
           onClick={() => onSelect?.(action.prompt)}
-          className="rounded-2xl border border-slate-100 bg-slate-50 px-3 py-3 text-left text-xs font-semibold text-slate-700 transition hover:border-violet-200 hover:bg-violet-50 hover:text-violet-700"
+          className="rounded-2xl border border-border bg-muted/40 px-3 py-3 text-left text-xs font-semibold text-foreground transition hover:border-violet-200 hover:bg-violet-50 hover:text-violet-700"
         >
           {action.label}
         </button>

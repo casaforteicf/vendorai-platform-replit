@@ -90,7 +90,7 @@ export function CompleteBudgetPrint({ id, open, onOpenChange }: {
         {loading && <div role="status" className="flex flex-1 items-center justify-center gap-2"><Loader2 className="h-5 w-5 animate-spin" />Preparando documento completo…</div>}
         {error && <div role="alert" className="space-y-3"><p>{error}</p><Button onClick={() => setAttempt((value) => value + 1)}>Tentar novamente</Button></div>}
         {html && <iframe ref={frameRef} title="Orçamento completo para impressão" srcDoc={html}
-          sandbox="allow-same-origin allow-modals" className="min-h-0 w-full flex-1 rounded border bg-white"
+          sandbox="allow-same-origin allow-modals" className="min-h-0 w-full flex-1 rounded border bg-card"
           onLoad={() => setReady(true)} />}
       </DialogContent>
     </Dialog>

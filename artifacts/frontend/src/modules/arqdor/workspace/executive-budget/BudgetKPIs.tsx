@@ -5,10 +5,10 @@ import { useBudgetEngine } from "./useBudgetEngine";
 
 function KPI({ label, value, description }: { label: string; value: string; description?: string }) {
   return (
-    <div className="rounded-[28px] border border-slate-100 bg-white p-5 shadow-sm">
-      <p className="text-xs font-medium uppercase tracking-wide text-slate-400">{label}</p>
-      <p className="mt-2 text-2xl font-semibold text-slate-950">{value}</p>
-      {description ? <p className="mt-1 text-sm text-slate-500">{description}</p> : null}
+    <div className="rounded-[28px] border border-border bg-card p-5 shadow-sm">
+      <p className="text-xs font-medium uppercase tracking-wide text-muted-foreground">{label}</p>
+      <p className="mt-2 text-2xl font-semibold text-foreground">{value}</p>
+      {description ? <p className="mt-1 text-sm text-muted-foreground">{description}</p> : null}
     </div>
   );
 }

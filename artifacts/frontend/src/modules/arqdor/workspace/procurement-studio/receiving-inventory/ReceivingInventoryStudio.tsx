@@ -24,14 +24,14 @@ export default function ReceivingInventoryStudio({ onNavigate }: Props) {
   const approved = receivingItems.filter((item) => item.status === "approved").length;
 
   return (
-    <div className="min-h-screen bg-[#f7f7f8] text-slate-950">
+    <div className="min-h-screen bg-[#f7f7f8] text-foreground">
       <div className="mx-auto flex w-full max-w-[1760px] flex-col gap-5 px-6 py-6">
-        <header className="rounded-[34px] border border-slate-100 bg-white p-5 shadow-sm">
+        <header className="rounded-[34px] border border-border bg-card p-5 shadow-sm">
           <div className="flex flex-col gap-4 xl:flex-row xl:items-center xl:justify-between">
             <div>
               <p className="text-xs font-semibold uppercase tracking-wide text-violet-600">Receiving, Inventory & Logistics</p>
-              <h1 className="mt-1 text-3xl font-semibold tracking-tight text-slate-950">Recebimento e Logística</h1>
-              <p className="mt-1 text-sm text-slate-500">Pedidos → Recebimento → Estoque → Reserva → Entrega → Instalação</p>
+              <h1 className="mt-1 text-3xl font-semibold tracking-tight text-foreground">Recebimento e Logística</h1>
+              <p className="mt-1 text-sm text-muted-foreground">Pedidos → Recebimento → Estoque → Reserva → Entrega → Instalação</p>
             </div>
 
             <div className="flex flex-wrap gap-2">
@@ -49,14 +49,14 @@ export default function ReceivingInventoryStudio({ onNavigate }: Props) {
                   onClick={() => setView(id as ReceivingView)}
                   className={[
                     "rounded-2xl px-4 py-2 text-sm font-semibold transition",
-                    view === id ? "bg-slate-950 text-white" : "bg-slate-50 text-slate-600 hover:bg-violet-50 hover:text-violet-700",
+                    view === id ? "bg-muted text-white" : "bg-muted/40 text-muted-foreground hover:bg-violet-50 hover:text-violet-700",
                   ].join(" ")}
                 >
                   {label}
                 </button>
               ))}
 
-              <button type="button" onClick={() => onNavigate?.("compras")} className="rounded-2xl border border-slate-200 bg-white px-4 py-2 text-sm font-semibold text-slate-700 hover:border-violet-200 hover:text-violet-700">
+              <button type="button" onClick={() => onNavigate?.("compras")} className="rounded-2xl border border-border bg-card px-4 py-2 text-sm font-semibold text-foreground hover:border-violet-200 hover:text-violet-700">
                 Voltar compras
               </button>
             </div>
@@ -73,10 +73,10 @@ export default function ReceivingInventoryStudio({ onNavigate }: Props) {
             </section>
 
             <main className="grid gap-5 xl:grid-cols-[1fr_390px]">
-              <section className="rounded-[34px] border border-slate-100 bg-white p-5 shadow-sm">
+              <section className="rounded-[34px] border border-border bg-card p-5 shadow-sm">
                 <div className="mb-5">
                   <p className="text-xs font-semibold uppercase tracking-wide text-violet-600">Recebimentos</p>
-                  <h2 className="mt-1 text-xl font-semibold text-slate-950">Itens recebidos ou previstos</h2>
+                  <h2 className="mt-1 text-xl font-semibold text-foreground">Itens recebidos ou previstos</h2>
                 </div>
                 <div className="grid gap-5 md:grid-cols-2 xl:grid-cols-3">
                   {receivingItems.map((item) => (

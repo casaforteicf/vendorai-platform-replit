@@ -448,7 +448,7 @@ export default function ProfessionalGraphicCanvasEditor() {
           <div className="flex flex-wrap items-center gap-2">
             <button type="button" onClick={() => setShowGrid((value) => !value)} className={cn("inline-flex h-9 items-center gap-2 rounded-xl border px-3 text-xs font-medium", showGrid ? "border-violet-500/30 bg-violet-500/10 text-violet-700 dark:text-violet-300" : "border-border text-muted-foreground")}><Grid3X3 className="h-3.5 w-3.5" />Grid</button>
             <button type="button" onClick={() => setSnapEnabled((value) => !value)} className={cn("inline-flex h-9 items-center gap-2 rounded-xl border px-3 text-xs font-medium", snapEnabled ? "border-violet-500/30 bg-violet-500/10 text-violet-700 dark:text-violet-300" : "border-border text-muted-foreground")}><Move className="h-3.5 w-3.5" />Snap</button>
-            <button type="button" onClick={() => setShowSafeArea((value) => !value)} className={cn("inline-flex h-9 items-center gap-2 rounded-xl border px-3 text-xs font-medium", showSafeArea ? "border-emerald-500/30 bg-emerald-500/10 text-emerald-700 dark:text-emerald-300" : "border-border text-muted-foreground")}><ShieldCheck className="h-3.5 w-3.5" />Safe area</button>
+            <button type="button" onClick={() => setShowSafeArea((value) => !value)} className={cn("inline-flex h-9 items-center gap-2 rounded-xl border px-3 text-xs font-medium", showSafeArea ? "border-emerald-500/30/30 bg-emerald-500/15/10 text-emerald-700 dark:text-emerald-300 dark:text-emerald-300 dark:text-emerald-300" : "border-border text-muted-foreground")}><ShieldCheck className="h-3.5 w-3.5" />Safe area</button>
             <button type="button" onClick={() => void load()} disabled={loading} className="inline-flex h-9 items-center gap-2 rounded-xl border border-border px-3 text-xs font-medium text-muted-foreground hover:text-foreground disabled:opacity-40"><RefreshCw className={cn("h-3.5 w-3.5", loading && "animate-spin")} />Recarregar</button>
             <button type="button" onClick={() => void save()} disabled={!dirty || saving} className="inline-flex h-9 items-center gap-2 rounded-xl bg-violet-600 px-4 text-xs font-semibold text-white hover:bg-violet-500 disabled:cursor-not-allowed disabled:opacity-40"><Save className="h-3.5 w-3.5" />{saving ? "Salvando…" : dirty ? "Salvar e aplicar" : "Salvo"}</button>
           </div>
@@ -498,7 +498,7 @@ export default function ProfessionalGraphicCanvasEditor() {
 
             {showGrid && <div className="pointer-events-none absolute inset-0 z-10 opacity-25" style={{ backgroundImage: "linear-gradient(to right, rgba(255,255,255,.45) 1px, transparent 1px), linear-gradient(to bottom, rgba(255,255,255,.45) 1px, transparent 1px)", backgroundSize: "10% 10%" }} />}
             {showGrid && <><div className="pointer-events-none absolute left-1/2 top-0 z-10 h-full w-px bg-violet-300/60" /><div className="pointer-events-none absolute left-0 top-1/2 z-10 h-px w-full bg-violet-300/60" /></>}
-            {showSafeArea && <div className="pointer-events-none absolute z-20 border border-dashed border-emerald-300/70" style={{ inset: `${safeArea}%` }}><span className="absolute -top-5 left-0 text-[8px] font-semibold uppercase tracking-[0.16em] text-emerald-200">safe area</span></div>}
+            {showSafeArea && <div className="pointer-events-none absolute z-20 border border-dashed border-emerald-500/30/70" style={{ inset: `${safeArea}%` }}><span className="absolute -top-5 left-0 text-[8px] font-semibold uppercase tracking-[0.16em] text-emerald-200 dark:text-emerald-300">safe area</span></div>}
 
             {layers.map((layer, index) => {
               const active = selectedId === layer.id;
@@ -526,7 +526,7 @@ export default function ProfessionalGraphicCanvasEditor() {
                       {layer.text || layer.name}
                     </div>
                   )}
-                  {active && !layer.locked && <button type="button" aria-label="Redimensionar layer" onPointerDown={(event) => beginGesture(event, layer, "resize")} className="absolute -bottom-3 -right-3 z-50 flex h-6 w-6 cursor-se-resize items-center justify-center rounded-full border-2 border-white bg-violet-600 shadow"><span className="h-2 w-2 rounded-sm bg-white" /></button>}
+                  {active && !layer.locked && <button type="button" aria-label="Redimensionar layer" onPointerDown={(event) => beginGesture(event, layer, "resize")} className="absolute -bottom-3 -right-3 z-50 flex h-6 w-6 cursor-se-resize items-center justify-center rounded-full border-2 border-white bg-violet-600 shadow"><span className="h-2 w-2 rounded-sm bg-card" /></button>}
                   {active && layer.locked && <span className="absolute -right-2 -top-2 z-50 flex h-6 w-6 items-center justify-center rounded-full bg-black/75 text-white"><Lock className="h-3 w-3" /></span>}
                 </div>
               );
@@ -559,7 +559,7 @@ export default function ProfessionalGraphicCanvasEditor() {
                 <button type="button" onClick={() => reorder(selected.id, 1)} title="Trazer para frente" className="flex h-9 items-center justify-center rounded-lg border border-border text-muted-foreground hover:text-foreground"><ChevronUp className="h-4 w-4" /></button>
                 <button type="button" onClick={() => reorder(selected.id, -1)} title="Enviar para trás" className="flex h-9 items-center justify-center rounded-lg border border-border text-muted-foreground hover:text-foreground"><ChevronDown className="h-4 w-4" /></button>
                 <button type="button" onClick={() => duplicateLayer(selected.id)} title="Duplicar" className="flex h-9 items-center justify-center rounded-lg border border-border text-muted-foreground hover:text-foreground"><Copy className="h-4 w-4" /></button>
-                <button type="button" disabled={selected.locked} onClick={() => removeLayer(selected.id)} title="Excluir" className="flex h-9 items-center justify-center rounded-lg border border-red-500/20 text-red-500 hover:bg-red-500/10 disabled:opacity-40"><Trash2 className="h-4 w-4" /></button>
+                <button type="button" disabled={selected.locked} onClick={() => removeLayer(selected.id)} title="Excluir" className="flex h-9 items-center justify-center rounded-lg border border-red-500/30/20 text-red-500 dark:text-red-300 hover:bg-red-500/15/10 disabled:opacity-40"><Trash2 className="h-4 w-4" /></button>
               </div>
 
               <div className="rounded-xl border border-border bg-muted/30 p-3"><p className="text-[10px] font-semibold uppercase tracking-[0.14em] text-muted-foreground">Direção visual</p><p className="mt-1 text-xs font-medium text-foreground">{String(context?.graphicDesign?.directionName ?? "Direção aprovada")}</p><div className="mt-2 flex flex-wrap gap-1">{palette.map((color) => <span key={color} className="h-5 w-5 rounded-md border border-border" style={{ background: color }} title={color} />)}</div>{Number(context?.graphicDesign?.designScore ?? 0) > 0 && <p className="mt-2 text-[10px] text-muted-foreground">Design Score {Number(context?.graphicDesign?.designScore)}/100</p>}</div>

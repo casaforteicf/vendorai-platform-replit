@@ -19,20 +19,20 @@ export default function AlignedStudioShell({
 }: AlignedStudioShellProps) {
   return (
     <UXAlignmentProvider>
-      <div className="min-h-screen bg-[#f7f7f8] p-6 text-slate-950">
+      <div className="min-h-screen bg-[#f7f7f8] p-6 text-foreground">
         <div className="mx-auto grid max-w-[1700px] gap-5 xl:grid-cols-[1fr_390px]">
           <main className="min-w-0 space-y-5">
-            <header className="rounded-[28px] border border-slate-100 bg-white p-5 shadow-sm">
+            <header className="rounded-[28px] border border-border bg-card p-5 shadow-sm">
               <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
                 <div>
-                  <p className="text-sm text-slate-500">{subtitle}</p>
-                  <h1 className="mt-1 text-3xl font-semibold tracking-tight text-slate-950">{title}</h1>
+                  <p className="text-sm text-muted-foreground">{subtitle}</p>
+                  <h1 className="mt-1 text-3xl font-semibold tracking-tight text-foreground">{title}</h1>
                 </div>
                 <WorkflowNavigator />
               </div>
             </header>
 
-            <section className="overflow-hidden rounded-[32px] border border-slate-100 bg-white p-4 shadow-sm">
+            <section className="overflow-hidden rounded-[32px] border border-border bg-card p-4 shadow-sm">
               {children || <RenderPlaceholder />}
             </section>
 
@@ -52,13 +52,13 @@ export default function AlignedStudioShell({
 
 function RenderPlaceholder() {
   return (
-    <div className="flex min-h-[620px] items-center justify-center rounded-[28px] bg-slate-950">
+    <div className="flex min-h-[620px] items-center justify-center rounded-[28px] bg-muted">
       <div className="max-w-lg text-center">
-        <div className="mx-auto flex h-20 w-20 items-center justify-center rounded-[28px] bg-white/10 text-2xl text-white/60">
+        <div className="mx-auto flex h-20 w-20 items-center justify-center rounded-[28px] bg-card/10 text-2xl text-white/60">
           ARQ
         </div>
         <h2 className="mt-5 text-2xl font-semibold text-white">Render protagonista</h2>
-        <p className="mt-2 text-sm leading-6 text-slate-400">
+        <p className="mt-2 text-sm leading-6 text-muted-foreground">
           Esta Sprint corretiva reorganiza o Studio para destacar render, IA, score, objeto inteligente e história do projeto.
         </p>
       </div>

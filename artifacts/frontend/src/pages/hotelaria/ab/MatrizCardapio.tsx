@@ -402,7 +402,7 @@ export default function MatrizCardapioPage() {
             ))}
           </div>
           {previa.avisos.length > 0 ? (
-            <ul className="mb-3 list-disc space-y-1 rounded-lg border border-amber-200 bg-amber-50 p-3 pl-6 text-sm text-amber-900">
+            <ul className="mb-3 list-disc space-y-1 rounded-lg border border-amber-500/30 bg-amber-500/10 p-3 pl-6 text-sm text-amber-900 dark:text-amber-200">
               {previa.avisos.map((item) => <li key={item}>{item}</li>)}
             </ul>
           ) : null}
@@ -430,7 +430,7 @@ export default function MatrizCardapioPage() {
                   <td className="p-2 text-xs text-muted-foreground">{matriz.origemNomeArquivo ?? matriz.origem}</td>
                   <td className="p-2">{matriz.finalidadeConfirmada ? (SERVICOS.find(([valor]) => valor === matriz.servico)?.[1] ?? matriz.servico) : "Não confirmado"}</td>
                   <td className="p-2">
-                    <span className={`rounded-full px-2 py-0.5 text-xs ${matriz.status === "confirmada" ? "bg-emerald-100 text-emerald-800" : "bg-amber-100 text-amber-800"}`}>
+                    <span className={`rounded-full px-2 py-0.5 text-xs ${matriz.status === "confirmada" ? "bg-emerald-500/10 text-emerald-800 dark:text-emerald-300" : "bg-amber-500/10 text-amber-800 dark:text-amber-300"}`}>
                       {matriz.status}
                     </span>
                   </td>

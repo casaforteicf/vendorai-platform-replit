@@ -85,7 +85,7 @@ export default function PostSaleDeliverySuccessStudio({ arqState, onNavigate }: 
                   onClick={() => setView(item.id)}
                   className={[
                     "rounded-2xl px-4 py-2 text-sm font-semibold transition",
-                    view === item.id ? "bg-slate-950 text-white" : "bg-[var(--arq-card-soft)] text-[var(--arq-muted)] hover:bg-[var(--arq-card-soft)] hover:text-[var(--arq-accent)]",
+                    view === item.id ? "bg-muted text-white" : "bg-[var(--arq-card-soft)] text-[var(--arq-muted)] hover:bg-[var(--arq-card-soft)] hover:text-[var(--arq-accent)]",
                   ].join(" ")}
                 >
                   {item.label}

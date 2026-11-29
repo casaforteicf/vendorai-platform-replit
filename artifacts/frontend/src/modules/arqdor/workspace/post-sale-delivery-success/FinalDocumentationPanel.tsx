@@ -73,7 +73,7 @@ export function FinalDocumentationPanel({
           type="button"
           disabled={!delivery || saving}
           onClick={add}
-          className="rounded-2xl bg-slate-950 px-5 py-3 text-sm font-semibold text-white disabled:opacity-50"
+          className="rounded-2xl bg-muted px-5 py-3 text-sm font-semibold text-white disabled:opacity-50"
         >
           Adicionar
         </button>
@@ -91,7 +91,7 @@ export function FinalDocumentationPanel({
       <div className="mt-5 grid gap-4 md:grid-cols-2 xl:grid-cols-4">
         {documents.map((doc) => (
           <article key={doc.id} className="rounded-[26px] border border-[var(--arq-border)] bg-[var(--arq-card)] p-4 shadow-sm">
-            <div className="aspect-[4/3] overflow-hidden rounded-2xl bg-slate-100">
+            <div className="aspect-[4/3] overflow-hidden rounded-2xl bg-muted/40">
               {doc.thumbnailUrl || doc.fileUrl ? (
                 <img src={doc.thumbnailUrl || doc.fileUrl || ""} alt={doc.title} className="h-full w-full object-cover" />
               ) : (

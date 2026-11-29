@@ -34,11 +34,11 @@ for (let h = 8; h < 20; h++) {
 }
 
 const STATUS_COLORS: Record<string, string> = {
-  agendado:  "bg-blue-100 text-blue-800 border-blue-300",
-  confirmado:"bg-emerald-100 text-emerald-800 border-emerald-300",
-  concluido: "bg-slate-100 text-slate-600 border-slate-300",
-  cancelado: "bg-red-100 text-red-700 border-red-200 line-through opacity-60",
-  faltou:    "bg-red-100 text-red-700 border-red-300",
+  agendado:  "bg-blue-500/10 text-blue-800 dark:text-blue-300 border-blue-500/30",
+  confirmado:"bg-emerald-500/10 text-emerald-800 dark:text-emerald-300 border-emerald-500/30",
+  concluido: "bg-muted/40 text-muted-foreground border-border",
+  cancelado: "bg-red-500/10 text-red-700 dark:text-red-300 border-red-500/30 line-through opacity-60",
+  faltou:    "bg-red-500/10 text-red-700 dark:text-red-300 border-red-500/30",
 };
 const STATUS_LABELS: Record<string, string> = {
   agendado:  "Agendado",
@@ -255,7 +255,7 @@ export default function BeautyAgenda() {
                             ) : ag ? (
                               <div
                                 className={`rounded px-1.5 py-1 border text-[10px] leading-tight ${
-                                  STATUS_COLORS[ag.status] ?? "bg-blue-100 text-blue-800"
+                                  STATUS_COLORS[ag.status] ?? "bg-blue-500/10 text-blue-800 dark:text-blue-300"
                                 }`}
                               >
                                 <div className="font-semibold truncate">{ag.clienteNome ?? "Cliente"}</div>

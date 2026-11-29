@@ -226,12 +226,12 @@ export function CampaignSiteBriefingPicker({
   return (
     <div className="rounded-xl border border-primary/25 bg-primary/[0.04] p-4 space-y-3">
       {fromMediaPlan && value && (
-        <div className="rounded-lg border border-emerald-500/30/60 bg-emerald-500/10/70 px-3 py-2.5 text-emerald-900 dark:text-emerald-200">
+        <div className="rounded-lg border border-emerald-500/30/30/60 bg-emerald-500/15/10/70 px-3 py-2.5 text-emerald-900 dark:text-emerald-200 dark:text-emerald-200 dark:text-emerald-300">
           <div className="flex items-start gap-2">
-            <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-emerald-600" />
+            <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-emerald-600 dark:text-emerald-300" />
             <div>
               <p className="text-xs font-semibold">Executando a direção aprovada do Plano de Mídia</p>
-              <p className="mt-0.5 text-[11px] leading-4 text-emerald-800 dark:text-emerald-200/80">
+              <p className="mt-0.5 text-[11px] leading-4 text-emerald-800 dark:text-emerald-300 dark:text-emerald-200 dark:text-emerald-300/80">
                 Esta página está vinculada à campanha <strong>{value.campaignName}</strong>. Público, oferta, objetivo, KPI, SEO, tracking e restrições seguem o briefing compartilhado; ajustes aqui não criam uma campanha paralela.
               </p>
             </div>

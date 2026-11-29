@@ -13,7 +13,7 @@ export function WorkflowNavigator() {
   const { stage, setStage } = useUXAlignment();
 
   return (
-    <nav className="flex flex-wrap gap-2 rounded-[24px] border border-slate-100 bg-white p-2 shadow-sm">
+    <nav className="flex flex-wrap gap-2 rounded-[24px] border border-border bg-card p-2 shadow-sm">
       {stages.map((item) => (
         <button
           key={item.id}
@@ -21,7 +21,7 @@ export function WorkflowNavigator() {
           onClick={() => setStage(item.id)}
           className={[
             "rounded-2xl px-4 py-2 text-sm font-semibold transition",
-            stage === item.id ? "bg-slate-950 text-white" : "text-slate-600 hover:bg-violet-50 hover:text-violet-700",
+            stage === item.id ? "bg-muted text-white" : "text-muted-foreground hover:bg-violet-50 hover:text-violet-700",
           ].join(" ")}
         >
           {item.label}

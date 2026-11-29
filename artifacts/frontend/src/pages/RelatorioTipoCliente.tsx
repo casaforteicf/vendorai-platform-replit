@@ -93,8 +93,8 @@ export default function RelatorioTipoCliente() {
         <Card>
           <CardHeader className="flex flex-row items-center justify-between pb-2 space-y-0">
             <CardTitle className="text-xs font-medium text-muted-foreground uppercase tracking-wide">Total Leads</CardTitle>
-            <div className="p-1.5 rounded-md bg-blue-500/10">
-              <Users className="h-4 w-4 text-blue-500" />
+            <div className="p-1.5 rounded-md bg-blue-500/15/15/10">
+              <Users className="h-4 w-4 text-blue-500 dark:text-blue-300 dark:text-blue-300 dark:text-blue-300" />
             </div>
           </CardHeader>
           <CardContent>

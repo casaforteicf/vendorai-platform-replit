@@ -233,7 +233,7 @@ export default function RestaurantDashboard() {
       <RestaurantModulesNav />
 
       {!tenantId || !token ? <p role="status" className="rounded-lg border p-3 text-sm text-muted-foreground">Aguardando contexto de acesso ao hotel.</p> : null}
-      {erro && <p role="alert" className="rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-800">{erro}</p>}
+      {erro && <p role="alert" className="rounded-lg border border-red-500/30 bg-red-500/10 p-3 text-sm text-red-800 dark:text-red-300">{erro}</p>}
 
       <section aria-label="Indicadores" className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
         {kpis.map((kpi) => {
@@ -308,7 +308,7 @@ export default function RestaurantDashboard() {
               ))}
             </dl>
             <p className="mt-2 text-xs text-muted-foreground">Fonte: {dados.financeiro.fonte}.</p>
-            {dados.financeiro.motivoReceita ? <p className="mt-1 text-xs text-amber-700">{dados.financeiro.motivoReceita}</p> : null}
+            {dados.financeiro.motivoReceita ? <p className="mt-1 text-xs text-amber-700 dark:text-amber-300">{dados.financeiro.motivoReceita}</p> : null}
           </div>
           <div className="rounded-xl border bg-card p-5">
             <h2 className="font-semibold">Compras por categoria (mês)</h2>
@@ -353,7 +353,7 @@ export default function RestaurantDashboard() {
       ) : null}
 
       {dados && dados.indicadoresIndisponiveis.length > 0 && (
-        <section className="rounded-xl border border-amber-500/40 bg-amber-50/40 p-5 text-sm">
+        <section className="rounded-xl border border-amber-500/30/40 bg-amber-500/10/40 p-5 text-sm">
           <h2 className="font-semibold">Indicadores que ainda dependem de configuração</h2>
           <ul className="mt-2 list-disc space-y-1 pl-5 text-muted-foreground">
             {dados.indicadoresIndisponiveis.map((item) => <li key={item}>{item}</li>)}

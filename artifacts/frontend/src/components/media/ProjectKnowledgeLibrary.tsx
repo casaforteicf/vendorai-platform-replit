@@ -353,7 +353,7 @@ export default function ProjectKnowledgeLibrary() {
       if (open) return;
       const container = document.getElementById("biblioteca-midias");
       const button = container ? Array.from(container.querySelectorAll("button")).find((item) => item.textContent?.includes("Obras e projetos")) : null;
-      if (button?.className.includes("border-orange-300")) setOpen(true);
+      if (button?.className.includes("border-orange-500/30")) setOpen(true);
     }, 250);
     return () => window.clearInterval(timer);
   }, [open]);
@@ -517,7 +517,7 @@ export default function ProjectKnowledgeLibrary() {
       <input ref={inputRef} type="file" multiple className="hidden" accept="image/*,video/*,audio/*,.pdf,.txt" onChange={(event) => void upload(event.target.files)} />
       <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
         <button type="button" onClick={() => { setOpen(false); setSelectedId(null); setCreating(false); }} className="inline-flex h-10 items-center gap-2 rounded-xl border bg-background px-4 text-sm font-medium"><ArrowLeft className="h-4 w-4" />Voltar à Biblioteca</button>
-        <button type="button" onClick={() => { setCreating(true); setSelectedId(null); setForm(emptyForm()); }} className="inline-flex h-10 items-center gap-2 rounded-xl bg-orange-500 px-4 text-sm font-semibold text-white"><Plus className="h-4 w-4" />Cadastrar obra/projeto</button>
+        <button type="button" onClick={() => { setCreating(true); setSelectedId(null); setForm(emptyForm()); }} className="inline-flex h-10 items-center gap-2 rounded-xl bg-orange-500/15 px-4 text-sm font-semibold text-white"><Plus className="h-4 w-4" />Cadastrar obra/projeto</button>
       </div>
 
       {!selected && !creating ? (
@@ -526,22 +526,22 @@ export default function ProjectKnowledgeLibrary() {
             <div>
               <h2 className="text-2xl font-semibold">Obras e projetos</h2>
               <p className="mt-1 text-sm text-muted-foreground">Cadastre por nome, local e informações da obra. Fotos, vídeos e documentos ficam anexados à mesma referência e podem alimentar a IA.</p>
-              <p className="mt-1 text-xs font-medium text-orange-700">Obras do módulo de Construção e fotos registradas no Diário de Obra são sincronizadas automaticamente aqui.</p>
+              <p className="mt-1 text-xs font-medium text-orange-700 dark:text-orange-300">Obras do módulo de Construção e fotos registradas no Diário de Obra são sincronizadas automaticamente aqui.</p>
             </div>
-            <div className="relative w-full sm:max-w-sm"><Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" /><input value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Buscar por nome, local ou cliente" className="h-11 w-full rounded-xl border bg-background pl-10 pr-3 text-sm outline-none focus:border-orange-300" /></div>
+            <div className="relative w-full sm:max-w-sm"><Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" /><input value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Buscar por nome, local ou cliente" className="h-11 w-full rounded-xl border bg-background pl-10 pr-3 text-sm outline-none focus:border-orange-500/30" /></div>
           </div>
-          {loading ? <div className="flex min-h-64 items-center justify-center"><Loader2 className="h-6 w-6 animate-spin text-orange-500" /></div> : filtered.length === 0 ? (
+          {loading ? <div className="flex min-h-64 items-center justify-center"><Loader2 className="h-6 w-6 animate-spin text-orange-500 dark:text-orange-300" /></div> : filtered.length === 0 ? (
             <div className="mt-5 rounded-2xl border border-dashed p-10 text-center"><Building2 className="mx-auto h-10 w-10 text-muted-foreground" /><p className="mt-3 font-semibold">Nenhuma obra ou projeto cadastrado</p><p className="mt-1 text-sm text-muted-foreground">Use “Cadastrar obra/projeto” para criar a primeira referência estruturada.</p></div>
           ) : (
             <div className="mt-5 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
               {filtered.map((entry) => {
                 const metadata = entry.metadata ?? {};
-                return <button key={entry.id} type="button" onClick={() => { setSelectedId(entry.id); setCreating(false); }} className="rounded-2xl border bg-background p-4 text-left transition hover:border-orange-300 hover:shadow-sm">
-                  <div className="flex items-start justify-between gap-3"><div className="flex h-10 w-10 items-center justify-center rounded-xl bg-orange-50 text-orange-600"><Building2 className="h-5 w-5" /></div><span className="rounded-full bg-muted px-2.5 py-1 text-[10px] font-medium">{String(metadata.statusProjeto ?? "Projeto")}</span></div>
+                return <button key={entry.id} type="button" onClick={() => { setSelectedId(entry.id); setCreating(false); }} className="rounded-2xl border bg-background p-4 text-left transition hover:border-orange-500/30 hover:shadow-sm">
+                  <div className="flex items-start justify-between gap-3"><div className="flex h-10 w-10 items-center justify-center rounded-xl bg-orange-500/10 text-orange-600 dark:text-orange-300"><Building2 className="h-5 w-5" /></div><span className="rounded-full bg-muted px-2.5 py-1 text-[10px] font-medium">{String(metadata.statusProjeto ?? "Projeto")}</span></div>
                   <h3 className="mt-3 font-semibold">{entry.title}</h3>
                   {metadata.local ? <p className="mt-1 flex items-center gap-1 text-xs text-muted-foreground"><MapPin className="h-3 w-3" />{String(metadata.local)}</p> : null}
                   <p className="mt-2 line-clamp-2 text-sm text-muted-foreground">{entry.summary}</p>
-                  {metadata.syncedFrom === "diario_obra" ? <p className="mt-2 text-[10px] font-semibold text-orange-700">Integrada ao Diário de Obra</p> : null}
+                  {metadata.syncedFrom === "diario_obra" ? <p className="mt-2 text-[10px] font-semibold text-orange-700 dark:text-orange-300">Integrada ao Diário de Obra</p> : null}
                   <p className="mt-3 text-[11px] text-muted-foreground">{entry.assetIds?.length ?? 0} arquivo(s) anexado(s) · {entry.status === "approved" ? "Disponível para IA" : "Uso interno"}</p>
                 </button>;
               })}
@@ -565,13 +565,13 @@ export default function ProjectKnowledgeLibrary() {
             <label className="mt-4 block text-xs font-medium text-muted-foreground">Resultados / diferenciais do case<textarea value={form.resultados} onChange={(e) => setForm((v) => ({ ...v, resultados: e.target.value }))} rows={3} className="mt-1 w-full rounded-xl border bg-background p-3 text-sm" /></label>
             <label className="mt-4 block text-xs font-medium text-muted-foreground">Tags<input value={form.tags} onChange={(e) => setForm((v) => ({ ...v, tags: e.target.value }))} className="mt-1 h-10 w-full rounded-xl border bg-background px-3 text-sm" placeholder="ICF, residencial, piscina, acabamento..." /></label>
             <label className="mt-4 flex items-center justify-between rounded-2xl border p-4"><div><p className="text-sm font-semibold">Disponível para IA</p><p className="mt-1 text-xs text-muted-foreground">Libera esta obra/case para atendimento, marketing e demais agentes que usam a Biblioteca.</p></div><input type="checkbox" checked={form.aiEnabled} onChange={(e) => setForm((v) => ({ ...v, aiEnabled: e.target.checked }))} className="h-5 w-5" /></label>
-            <button type="button" disabled={saving} onClick={() => void save()} className="mt-5 inline-flex h-11 items-center justify-center gap-2 rounded-xl bg-orange-500 px-5 font-semibold text-white disabled:opacity-60">{saving ? <Loader2 className="h-4 w-4 animate-spin" /> : null}Salvar obra/projeto</button>
+            <button type="button" disabled={saving} onClick={() => void save()} className="mt-5 inline-flex h-11 items-center justify-center gap-2 rounded-xl bg-orange-500/15 px-5 font-semibold text-white disabled:opacity-60">{saving ? <Loader2 className="h-4 w-4 animate-spin" /> : null}Salvar obra/projeto</button>
           </div>
 
           <aside className="h-fit rounded-3xl border bg-card p-4 shadow-sm">
             <h3 className="font-semibold">Arquivos da obra</h3>
             <p className="mt-1 text-xs text-muted-foreground">Fotos, vídeos, plantas, PDFs, apresentações e documentos ficam vinculados à obra/projeto.</p>
-            {selected?.metadata?.constructionObraId ? <p className="mt-2 rounded-xl bg-orange-50 px-3 py-2 text-[11px] font-medium text-orange-800">Fotos registradas no Diário de Obra entram automaticamente nesta galeria. Registros aprovados também ficam liberados para a IA quando a obra estiver disponível para IA.</p> : null}
+            {selected?.metadata?.constructionObraId ? <p className="mt-2 rounded-xl bg-orange-500/10 px-3 py-2 text-[11px] font-medium text-orange-800 dark:text-orange-300">Fotos registradas no Diário de Obra entram automaticamente nesta galeria. Registros aprovados também ficam liberados para a IA quando a obra estiver disponível para IA.</p> : null}
             {selected && !creating ? <button type="button" disabled={uploading} onClick={() => inputRef.current?.click()} className="mt-4 inline-flex h-10 w-full items-center justify-center gap-2 rounded-xl border text-sm font-medium"><Upload className="h-4 w-4" />{uploading ? "Enviando..." : "Adicionar arquivos"}</button> : <p className="mt-4 rounded-xl bg-muted p-3 text-xs text-muted-foreground">Salve a obra primeiro para poder anexar arquivos.</p>}
             <div className="mt-4 space-y-2">
               {projectAssets.map((asset) => <div key={asset.id} className="flex items-center gap-3 rounded-xl border p-2"><div className="flex h-10 w-10 items-center justify-center overflow-hidden rounded-lg bg-muted">{asset.type === "image" ? <img src={mediaUrl(asset.storageUrl)} alt="" className="h-full w-full object-cover" /> : asset.type === "video" ? <Video className="h-4 w-4" /> : asset.type === "document" ? <FileText className="h-4 w-4" /> : <ImageIcon className="h-4 w-4" />}</div><div className="min-w-0"><p className="truncate text-xs font-medium">{asset.originalFilename || "Arquivo"}</p><p className="text-[10px] text-muted-foreground">{asset.metadata?.uploadedFrom === "diario_obra" ? `Diário de Obra${asset.metadata?.diaryDate ? ` · ${String(asset.metadata.diaryDate).split("-").reverse().join("/")}` : ""}` : asset.type}</p></div></div>)}

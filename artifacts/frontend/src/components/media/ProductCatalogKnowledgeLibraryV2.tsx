@@ -504,25 +504,25 @@ export default function ProductCatalogKnowledgeLibraryV2() {
           <div className="flex min-w-0 items-start gap-3">
             <button type="button" onClick={() => { setSelectedId(null); setOpen(false); }} className="mt-0.5 rounded-xl border bg-background p-2.5 hover:bg-muted" title="Voltar à Biblioteca"><ArrowLeft className="h-4 w-4" /></button>
             <div>
-              <div className="flex flex-wrap items-center gap-2"><h1 className="text-2xl font-semibold tracking-tight sm:text-3xl">Produtos do catálogo</h1><span className="rounded-full bg-orange-50 px-2.5 py-1 text-xs font-semibold text-orange-700">{products.length} produtos</span></div>
+              <div className="flex flex-wrap items-center gap-2"><h1 className="text-2xl font-semibold tracking-tight sm:text-3xl">Produtos do catálogo</h1><span className="rounded-full bg-orange-500/10 px-2.5 py-1 text-xs font-semibold text-orange-700 dark:text-orange-300">{products.length} produtos</span></div>
               <p className="mt-1 max-w-4xl text-sm leading-relaxed text-muted-foreground">O catálogo é a fonte oficial. Aqui você complementa cada produto com informações, argumentos, dúvidas, documentos, fotos e vídeos sem duplicar o cadastro.</p>
             </div>
           </div>
-          <div className="rounded-2xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-xs text-emerald-800"><div className="flex items-center gap-2 font-semibold"><Sparkles className="h-4 w-4" /> Base por produto</div><p className="mt-1">O conteúdo salvo fica vinculado ao ID real do produto para reutilização pela IA.</p></div>
+          <div className="rounded-2xl border border-emerald-500/30 bg-emerald-500/10 px-4 py-3 text-xs text-emerald-800 dark:text-emerald-300"><div className="flex items-center gap-2 font-semibold"><Sparkles className="h-4 w-4" /> Base por produto</div><p className="mt-1">O conteúdo salvo fica vinculado ao ID real do produto para reutilização pela IA.</p></div>
         </div>
       </header>
 
       <div className="grid gap-5 xl:grid-cols-[minmax(0,1fr)_430px]">
         <main className="min-w-0">
-          <label className="relative mb-4 block"><Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" /><input value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Buscar produto, SKU, marca, categoria ou descrição" className="h-11 w-full rounded-xl border bg-background pl-10 pr-3 text-sm outline-none focus:border-orange-300" /></label>
-          {loading ? <div className="flex min-h-[420px] items-center justify-center"><Loader2 className="h-6 w-6 animate-spin text-orange-500" /></div> : filteredProducts.length === 0 ? (
+          <label className="relative mb-4 block"><Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" /><input value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Buscar produto, SKU, marca, categoria ou descrição" className="h-11 w-full rounded-xl border bg-background pl-10 pr-3 text-sm outline-none focus:border-orange-500/30" /></label>
+          {loading ? <div className="flex min-h-[420px] items-center justify-center"><Loader2 className="h-6 w-6 animate-spin text-orange-500 dark:text-orange-300" /></div> : filteredProducts.length === 0 ? (
             <div className="rounded-3xl border border-dashed p-10 text-center"><Box className="mx-auto h-10 w-10 text-muted-foreground" /><p className="mt-3 font-semibold">Nenhum produto encontrado</p><p className="mt-1 text-sm text-muted-foreground">Cadastre o produto no Catálogo principal; ele aparecerá aqui automaticamente.</p></div>
           ) : (
             <section className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
               {filteredProducts.map((product) => (
-                <button key={product.id} type="button" onClick={() => setSelectedId(product.id)} className={`overflow-hidden rounded-2xl border bg-card text-left transition hover:-translate-y-0.5 hover:shadow-md ${selectedId === product.id ? "border-orange-400 ring-2 ring-orange-100" : ""}`}>
+                <button key={product.id} type="button" onClick={() => setSelectedId(product.id)} className={`overflow-hidden rounded-2xl border bg-card text-left transition hover:-translate-y-0.5 hover:shadow-md ${selectedId === product.id ? "border-orange-500/30 ring-2 ring-orange-100" : ""}`}>
                   <div className="aspect-[4/3] overflow-hidden bg-muted">{product.imagemUrl ? <img src={mediaUrl(product.imagemUrl)} alt={product.nome} className="h-full w-full object-cover" /> : <div className="flex h-full items-center justify-center"><Box className="h-10 w-10 text-muted-foreground/50" /></div>}</div>
-                  <div className="p-3"><div className="flex items-start justify-between gap-2"><p className="line-clamp-2 text-sm font-semibold">{product.nome}</p><span className={`mt-0.5 h-2.5 w-2.5 shrink-0 rounded-full ${product.ativo ? "bg-emerald-500" : "bg-slate-300"}`} /></div><p className="mt-1 truncate text-xs text-muted-foreground">{product.categoriaNome || "Sem categoria"}{product.sku ? ` · SKU ${product.sku}` : ""}</p><div className="mt-3 flex items-center justify-between gap-2"><span className="text-xs font-semibold">{formatPrice(product.precoBase)}</span><span className={`rounded-full px-2 py-1 text-[10px] font-semibold ${aiEnabledFor(product) ? "bg-emerald-50 text-emerald-700" : "bg-muted text-muted-foreground"}`}>{aiEnabledFor(product) ? "IA liberada" : "IA restrita"}</span></div></div>
+                  <div className="p-3"><div className="flex items-start justify-between gap-2"><p className="line-clamp-2 text-sm font-semibold">{product.nome}</p><span className={`mt-0.5 h-2.5 w-2.5 shrink-0 rounded-full ${product.ativo ? "bg-emerald-500/15" : "bg-muted"}`} /></div><p className="mt-1 truncate text-xs text-muted-foreground">{product.categoriaNome || "Sem categoria"}{product.sku ? ` · SKU ${product.sku}` : ""}</p><div className="mt-3 flex items-center justify-between gap-2"><span className="text-xs font-semibold">{formatPrice(product.precoBase)}</span><span className={`rounded-full px-2 py-1 text-[10px] font-semibold ${aiEnabledFor(product) ? "bg-emerald-500/10 text-emerald-700 dark:text-emerald-300" : "bg-muted text-muted-foreground"}`}>{aiEnabledFor(product) ? "IA liberada" : "IA restrita"}</span></div></div>
                 </button>
               ))}
             </section>
@@ -532,7 +532,7 @@ export default function ProductCatalogKnowledgeLibraryV2() {
 
         <aside className="h-fit overflow-hidden rounded-3xl border bg-card shadow-sm xl:sticky xl:top-4">
           {!selected ? (
-            <div className="p-8 text-center"><Sparkles className="mx-auto h-9 w-9 text-orange-500" /><h2 className="mt-3 font-semibold">Selecione um produto</h2><p className="mt-1 text-sm text-muted-foreground">Abra um produto para complementar as informações que a IA poderá usar em atendimento, Praça.ai e geração de conteúdo.</p></div>
+            <div className="p-8 text-center"><Sparkles className="mx-auto h-9 w-9 text-orange-500 dark:text-orange-300" /><h2 className="mt-3 font-semibold">Selecione um produto</h2><p className="mt-1 text-sm text-muted-foreground">Abra um produto para complementar as informações que a IA poderá usar em atendimento, Praça.ai e geração de conteúdo.</p></div>
           ) : (
             <>
               <div className="flex items-start gap-3 border-b p-4">
@@ -541,7 +541,7 @@ export default function ProductCatalogKnowledgeLibraryV2() {
                 <button type="button" onClick={() => setSelectedId(null)} className="rounded-lg p-1.5 text-muted-foreground hover:bg-muted"><X className="h-4 w-4" /></button>
               </div>
               <div className="max-h-[calc(100vh-190px)] space-y-5 overflow-y-auto p-4">
-                <div className="rounded-2xl border border-orange-200 bg-orange-50 p-3"><label className="flex cursor-pointer items-start justify-between gap-3"><div><p className="text-sm font-semibold text-orange-900">Disponível para IA</p><p className="mt-1 text-xs leading-relaxed text-orange-800/80">Libera o complemento deste produto para uso automatizado. Informações operacionais sensíveis devem ficar fora dos campos abaixo.</p></div><input type="checkbox" checked={form.aiEnabled} onChange={(event) => setForm((current) => ({ ...current, aiEnabled: event.target.checked }))} className="mt-1 h-4 w-4 accent-orange-500" /></label></div>
+                <div className="rounded-2xl border border-orange-500/30 bg-orange-500/10 p-3"><label className="flex cursor-pointer items-start justify-between gap-3"><div><p className="text-sm font-semibold text-orange-900 dark:text-orange-200">Disponível para IA</p><p className="mt-1 text-xs leading-relaxed text-orange-800 dark:text-orange-300/80">Libera o complemento deste produto para uso automatizado. Informações operacionais sensíveis devem ficar fora dos campos abaixo.</p></div><input type="checkbox" checked={form.aiEnabled} onChange={(event) => setForm((current) => ({ ...current, aiEnabled: event.target.checked }))} className="mt-1 h-4 w-4 accent-orange-500" /></label></div>
 
                 <div className="rounded-2xl border border-violet-200 bg-violet-50/70 p-3">
                   <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
@@ -585,27 +585,27 @@ export default function ProductCatalogKnowledgeLibraryV2() {
                     </div>
                   ) : null}
 
-                  <div className="mt-3 rounded-xl border border-slate-200 bg-background/80 px-3 py-2.5">
+                  <div className="mt-3 rounded-xl border border-border bg-background/80 px-3 py-2.5">
                     <p className="text-[10px] font-medium uppercase tracking-wide text-muted-foreground">Desconto máximo permitido</p>
                     <p className="mt-1 text-sm font-semibold text-foreground">{formatPercent(selected.descontoMaximoPercentual) || formatPercent(selected.categoriaDescontoMaximoPercentual) || "0%"}</p>
                   </div>
 
-                  <div className="mt-3 rounded-xl border border-emerald-200 bg-emerald-50 px-3 py-2.5 text-emerald-900">
+                  <div className="mt-3 rounded-xl border border-emerald-500/30 bg-emerald-500/10 px-3 py-2.5 text-emerald-900 dark:text-emerald-200">
                     <p className="text-xs font-semibold">Checkout automático</p>
-                    <p className="mt-0.5 text-[11px] leading-relaxed text-emerald-800">Quando o cliente confirma a compra, o VendorAI gera o checkout automaticamente com a condição escolhida. Esta é uma regra padrão do sistema e não possui liga/desliga por produto.</p>
+                    <p className="mt-0.5 text-[11px] leading-relaxed text-emerald-800 dark:text-emerald-300">Quando o cliente confirma a compra, o VendorAI gera o checkout automaticamente com a condição escolhida. Esta é uma regra padrão do sistema e não possui liga/desliga por produto.</p>
                   </div>
                 </section>
 
-                <label className="block text-xs font-medium text-muted-foreground">Descrição completa<textarea value={form.descricaoCompleta} onChange={(event) => setForm((current) => ({ ...current, descricaoCompleta: event.target.value }))} rows={5} placeholder="Descrição oficial e completa do produto, sem preço ou condição de pagamento." className="mt-1 w-full resize-y rounded-xl border bg-background p-3 text-sm text-foreground outline-none focus:border-orange-300" /></label>
-                <div className="grid gap-4">{FIELD_SPECS.map((field) => <label key={field.label} className="block text-xs font-medium text-muted-foreground">{field.label}<textarea value={form[field.key]} onChange={(event) => setForm((current) => ({ ...current, [field.key]: event.target.value }))} rows={field.rows ?? 3} placeholder={field.placeholder} className="mt-1 w-full resize-y rounded-xl border bg-background p-3 text-sm text-foreground outline-none focus:border-orange-300" /></label>)}</div>
-                <label className="block text-xs font-medium text-muted-foreground">Tags<input value={form.tags} onChange={(event) => setForm((current) => ({ ...current, tags: event.target.value }))} placeholder="ex.: piscina, acabamento, área externa" className="mt-1 h-10 w-full rounded-xl border bg-background px-3 text-sm outline-none focus:border-orange-300" /></label>
+                <label className="block text-xs font-medium text-muted-foreground">Descrição completa<textarea value={form.descricaoCompleta} onChange={(event) => setForm((current) => ({ ...current, descricaoCompleta: event.target.value }))} rows={5} placeholder="Descrição oficial e completa do produto, sem preço ou condição de pagamento." className="mt-1 w-full resize-y rounded-xl border bg-background p-3 text-sm text-foreground outline-none focus:border-orange-500/30" /></label>
+                <div className="grid gap-4">{FIELD_SPECS.map((field) => <label key={field.label} className="block text-xs font-medium text-muted-foreground">{field.label}<textarea value={form[field.key]} onChange={(event) => setForm((current) => ({ ...current, [field.key]: event.target.value }))} rows={field.rows ?? 3} placeholder={field.placeholder} className="mt-1 w-full resize-y rounded-xl border bg-background p-3 text-sm text-foreground outline-none focus:border-orange-500/30" /></label>)}</div>
+                <label className="block text-xs font-medium text-muted-foreground">Tags<input value={form.tags} onChange={(event) => setForm((current) => ({ ...current, tags: event.target.value }))} placeholder="ex.: piscina, acabamento, área externa" className="mt-1 h-10 w-full rounded-xl border bg-background px-3 text-sm outline-none focus:border-orange-500/30" /></label>
 
                 <section className="border-t pt-4">
                   <div className="flex items-center justify-between gap-3"><div><p className="text-sm font-semibold">Arquivos anexados ao produto</p><p className="mt-0.5 text-xs text-muted-foreground">Fotos, vídeos, PDFs, fichas técnicas e referências ficam vinculados ao ID deste produto.</p></div><button type="button" disabled={uploading} onClick={() => uploadInputRef.current?.click()} className="inline-flex h-9 shrink-0 items-center gap-2 rounded-xl border bg-background px-3 text-xs font-semibold hover:bg-muted disabled:opacity-60">{uploading ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Upload className="h-3.5 w-3.5" />} Anexar</button></div>
                   {productAssets.length === 0 ? <div className="mt-3 rounded-xl border border-dashed p-4 text-center text-xs text-muted-foreground"><Paperclip className="mx-auto mb-2 h-5 w-5" />Nenhum arquivo complementar anexado.</div> : <div className="mt-3 space-y-2">{productAssets.map((asset) => <a key={asset.id} href={mediaUrl(asset.storageUrl)} target="_blank" rel="noreferrer" className="flex items-center gap-3 rounded-xl border p-2.5 hover:bg-muted/50"><div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-muted">{asset.type === "image" ? <ImageIcon className="h-4 w-4" /> : asset.type === "video" ? <Video className="h-4 w-4" /> : <FileText className="h-4 w-4" />}</div><div className="min-w-0 flex-1"><p className="truncate text-xs font-semibold">{asset.originalFilename || "Arquivo do produto"}</p><p className="mt-0.5 text-[10px] text-muted-foreground">{typeLabel(asset.type)} · {asset.metadata?.aiUsage === "approved" ? "liberado para IA" : "uso manual"}</p></div></a>)}</div>}
                 </section>
 
-                <div className="sticky bottom-0 -mx-4 border-t bg-card/95 px-4 pb-1 pt-3 backdrop-blur"><button type="button" onClick={() => void saveProduct()} disabled={saving} className="inline-flex h-11 w-full items-center justify-center gap-2 rounded-xl bg-orange-500 px-4 text-sm font-semibold text-white shadow-sm hover:bg-orange-600 disabled:opacity-60">{saving ? <Loader2 className="h-4 w-4 animate-spin" /> : <Sparkles className="h-4 w-4" />} Salvar informações do produto</button><p className="mt-2 text-center text-[10px] text-muted-foreground">Salva no produto oficial; não cria uma cópia na Biblioteca.</p></div>
+                <div className="sticky bottom-0 -mx-4 border-t bg-card/95 px-4 pb-1 pt-3 backdrop-blur"><button type="button" onClick={() => void saveProduct()} disabled={saving} className="inline-flex h-11 w-full items-center justify-center gap-2 rounded-xl bg-orange-500/15 px-4 text-sm font-semibold text-white shadow-sm hover:bg-orange-500/15 disabled:opacity-60">{saving ? <Loader2 className="h-4 w-4 animate-spin" /> : <Sparkles className="h-4 w-4" />} Salvar informações do produto</button><p className="mt-2 text-center text-[10px] text-muted-foreground">Salva no produto oficial; não cria uma cópia na Biblioteca.</p></div>
               </div>
             </>
           )}

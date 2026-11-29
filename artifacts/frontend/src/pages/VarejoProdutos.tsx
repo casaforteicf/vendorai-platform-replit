@@ -251,7 +251,7 @@ export default function VarejoProdutos() {
                   </div>
                   <div className="flex items-center justify-between text-sm">
                     <span className="font-semibold text-primary">R$ {Number(p.precoVenda).toFixed(2)}</span>
-                    <span className={`text-xs ${estoque === 0 ? "text-red-500" : estoque <= 5 ? "text-yellow-600" : "text-green-600"}`}>
+                    <span className={`text-xs ${estoque === 0 ? "text-red-500 dark:text-red-300 dark:text-red-300 dark:text-red-300" : estoque <= 5 ? "text-amber-600 dark:text-amber-300 dark:text-amber-300 dark:text-amber-300" : "text-green-600"}`}>
                       {estoque} un · {variants} variantes
                     </span>
                   </div>

@@ -356,7 +356,7 @@ export function MarketingAgentDock({ pathname }: { pathname: string }) {
                       <span>Técnico {designQa.technicalScore}</span>
                     </div>
                     {designQa.warnings.length > 0 && (
-                      <p className="text-[11px] leading-4 text-amber-600">{designQa.warnings[0]}</p>
+                      <p className="text-[11px] leading-4 text-amber-600 dark:text-amber-300">{designQa.warnings[0]}</p>
                     )}
                   </div>
                 ) : !loadingQa ? (

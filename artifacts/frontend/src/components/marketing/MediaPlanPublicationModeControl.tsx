@@ -201,7 +201,7 @@ export function MediaPlanPublicationModeControl() {
               <Send className="h-4 w-4 text-primary" />
               <p className="text-sm font-semibold">Modo de publicação</p>
               <Badge variant="outline" className="text-[10px]">Instagram · Facebook · LinkedIn · TikTok · YouTube</Badge>
-              {plan.conteudo.statusPlanejamento === "aprovado" && <Badge className="bg-emerald-600 text-[10px]">Plano aprovado</Badge>}
+              {plan.conteudo.statusPlanejamento === "aprovado" && <Badge className="bg-emerald-500/15 text-[10px]">Plano aprovado</Badge>}
             </div>
             <p className="mt-1 max-w-3xl text-xs text-muted-foreground">
               Esta escolha define o que acontece depois que o conteúdo estiver produzido e pronto. No automático, o VendorAI publica nos canais conectados seguindo data e horário do calendário.
@@ -255,9 +255,9 @@ export function MediaPlanPublicationModeControl() {
         )}
 
         {performanceInsight?.aprendizados && (
-          <div className="rounded-xl border border-emerald-200/70 bg-emerald-500/10/50 p-3 dark:border-emerald-900/50 dark:bg-emerald-950/10">
+          <div className="rounded-xl border border-emerald-500/30/70 bg-emerald-500/15/10/50 p-3 dark:border-emerald-500/30/50 dark:bg-emerald-500/15/10">
             <div className="flex flex-wrap items-center gap-2">
-              <BrainCircuit className="h-4 w-4 text-emerald-700 dark:text-emerald-300 dark:text-emerald-400" />
+              <BrainCircuit className="h-4 w-4 text-emerald-700 dark:text-emerald-300 dark:text-emerald-300 dark:text-emerald-300 dark:text-emerald-400 dark:text-emerald-300" />
               <p className="text-sm font-semibold">Resultados e aprendizado</p>
               <Badge variant="outline" className="text-[10px]">{performanceInsight.baseadoEmPosts} posts analisados</Badge>
               <Badge variant="outline" className="gap-1 text-[10px]"><TrendingUp className="h-3 w-3" /> Próximo ciclo</Badge>

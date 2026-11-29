@@ -168,7 +168,7 @@ export default function SmartStoryboardComposerPanel() {
             <div className="mt-2 flex flex-wrap gap-2 text-[10px]">
               <span className="rounded-full bg-muted px-2 py-1 text-muted-foreground">Design {stored.plan.overallScore}/100</span>
               <span className="rounded-full bg-muted px-2 py-1 text-muted-foreground">{sceneCount} cenas</span>
-              <span className={cn("rounded-full px-2 py-1", coveredScenes === sceneCount && sceneCount > 0 ? "bg-emerald-500/10 text-emerald-700 dark:text-emerald-300" : "bg-amber-500/10 text-amber-700 dark:text-amber-300")}>{coveredScenes}/{sceneCount} mídias prontas</span>
+              <span className={cn("rounded-full px-2 py-1", coveredScenes === sceneCount && sceneCount > 0 ? "bg-emerald-500/15/10 text-emerald-700 dark:text-emerald-300 dark:text-emerald-300 dark:text-emerald-300" : "bg-amber-500/15/10 text-amber-700 dark:text-amber-300 dark:text-amber-300 dark:text-amber-300")}>{coveredScenes}/{sceneCount} mídias prontas</span>
             </div>
           </div>
         </div>
@@ -186,7 +186,7 @@ export default function SmartStoryboardComposerPanel() {
             const asset = media ? assetById.get(media.assetId) : null;
             return (
               <div key={`${scene.sceneIndex}-${index}`} className="rounded-2xl border border-border bg-background/55 p-3">
-                <div className="flex items-center justify-between gap-2"><span className="text-[10px] font-semibold uppercase tracking-[0.14em] text-muted-foreground">Cena {index + 1}</span>{asset ? <CheckCircle2 className="h-3.5 w-3.5 text-emerald-500" /> : <Film className="h-3.5 w-3.5 text-amber-500" />}</div>
+                <div className="flex items-center justify-between gap-2"><span className="text-[10px] font-semibold uppercase tracking-[0.14em] text-muted-foreground">Cena {index + 1}</span>{asset ? <CheckCircle2 className="h-3.5 w-3.5 text-emerald-500 dark:text-emerald-300" /> : <Film className="h-3.5 w-3.5 text-amber-500 dark:text-amber-300" />}</div>
                 <p className="mt-1 line-clamp-2 text-xs font-semibold text-foreground">{scene.headline}</p>
                 <p className="mt-1 truncate text-[10px] text-muted-foreground">{asset ? assetLabel(asset) : media ? "Carregando mídia selecionada…" : "Aguardando Auto Compose"}</p>
                 {media && <div className="mt-2 flex items-center justify-between text-[10px]"><span className="text-fuchsia-700 dark:text-fuchsia-300">Match {media.score}/100</span><span className="text-muted-foreground">Foco {Math.round(media.crop.x)}×{Math.round(media.crop.y)}</span></div>}
