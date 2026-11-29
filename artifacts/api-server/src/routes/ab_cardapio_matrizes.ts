@@ -209,6 +209,7 @@ router.post("/tenants/:tenantId/ab/cardapios/matrizes", async (req, res) => {
       const [criada] = await tx
         .insert(abCardapioMatrizesTable)
         .values({
+          id: crypto.randomUUID(),
           tenantId,
           nome: parsed.data.nome,
           origem: parsed.data.origem ?? "colagem",
@@ -225,6 +226,7 @@ router.post("/tenants/:tenantId/ab/cardapios/matrizes", async (req, res) => {
 
       await tx.insert(abCardapioMatrizItensTable).values(
         matriz.itens.map((item) => ({
+          id: crypto.randomUUID(),
           tenantId,
           matrizId: criada!.id,
           secao: item.secao,
@@ -419,6 +421,7 @@ router.post("/tenants/:tenantId/ab/cardapios/matrizes/:id/gerar-cardapio", async
       const [cardapio] = await tx
         .insert(abCardapiosTable)
         .values({
+          id: crypto.randomUUID(),
           tenantId,
           nome,
           data: parsed.data.data,
@@ -434,6 +437,7 @@ router.post("/tenants/:tenantId/ab/cardapios/matrizes/:id/gerar-cardapio", async
         const ficha = fichaPorId.get(item.fichaId)!;
         const proteina = item.secao === "churrasco" || /gado|carne|frango|peixe|suíno|cordeiro/i.test(item.tipo);
         return {
+          id: crypto.randomUUID(),
           tenantId,
           cardapioId: cardapio!.id,
           fichaId: ficha.id,

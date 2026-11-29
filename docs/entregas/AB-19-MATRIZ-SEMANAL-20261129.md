@@ -174,6 +174,22 @@ Defeitos encontrados e corrigidos pelo teste de runtime:
 2. `select()` integral em `ab_fichas_tecnicas` na geração; passou a selecionar só
    `id/nome/status`, sem depender de colunas que o ambiente pode não ter.
 
+### Validação no clone do schema REAL de produção
+
+Antes de publicar, a cadeia `20261128` → `20261203` foi aplicada num clone
+`pg_dump -s` do banco de produção (`vendorai_migration_prepare`), no container
+`vendorai-prod-db`:
+
+- 6 migrations aplicadas em ordem: todas exit 0; reaplicadas: idempotentes.
+- 45 tabelas `ab_*` com RLS; `ab_parametros`, `ab_producao_ordens`,
+  `ab_estoque_movimentos`, `ab_cardapio_matrizes` e `ab_cardapio_matriz_itens`
+  presentes; `visitantes/origem/atualizado_por` na ocupação.
+- Rotas reais rodadas contra esse clone **com o role `vendorai_app_login`**
+  (RLS ativa): matriz **11/11 OK** e ocupação **10/10 OK**.
+- Defeito encontrado e corrigido: `ab_cardapios.id` e `ab_cardapio_itens.id`
+  **não têm default** no banco real; a geração agora envia `id` explícito
+  (`crypto.randomUUID()`), sem depender do default do banco.
+
 ## 5. Pendências reais
 
 1. **Segunda matriz semanal não foi fornecida nesta sessão.** Apenas um
