@@ -445,3 +445,64 @@ export type AbEstoqueReserva = typeof abEstoqueReservasTable.$inferSelect;
 export type AbInventario = typeof abInventariosTable.$inferSelect;
 export type AbAlerta = typeof abAlertasTable.$inferSelect;
 export type AbExtra = typeof abExtrasTable.$inferSelect;
+
+// ─── Matriz semanal de cardápio (migration 20261202) ────────────────────────
+//
+// Documento original estruturado, sem fichas: o vínculo com a ficha técnica é
+// feito depois, item a item. `servico = 'outro'` + `finalidadeConfirmada =
+// false` é o estado honesto até o hotel confirmar se a matriz é almoço, jantar
+// ou semana alternada.
+
+export const abCardapioMatrizesTable = pgTable(
+  "ab_cardapio_matrizes",
+  {
+    id: text("id").primaryKey().$defaultFn(() => crypto.randomUUID()),
+    tenantId: text("tenant_id").notNull().references(() => tenantsTable.id, { onDelete: "cascade" }),
+    nome: text("nome").notNull(),
+    origem: text("origem").notNull().default("colagem"),
+    origemNomeArquivo: text("origem_nome_arquivo"),
+    origemHash: text("origem_hash").notNull(),
+    servico: text("servico").notNull().default("outro"),
+    finalidadeConfirmada: boolean("finalidade_confirmada").notNull().default(false),
+    status: text("status").notNull().default("rascunho"),
+    versao: integer("versao").notNull().default(1),
+    observacao: text("observacao"),
+    createdBy: text("created_by").notNull(),
+    confirmadoPor: text("confirmado_por"),
+    confirmadoEm: timestamp("confirmado_em", { withTimezone: true }),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+    updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [
+    uniqueIndex("ab_cardapio_matrizes_tenant_id_uq").on(table.tenantId, table.id),
+    uniqueIndex("ab_cardapio_matrizes_origem_uq").on(table.tenantId, table.origemHash),
+    index("ab_cardapio_matrizes_tenant_idx").on(table.tenantId, table.status, table.createdAt),
+    check("ab_cardapio_matrizes_finalidade_check", sql`NOT ${table.finalidadeConfirmada} OR ${table.servico} <> 'outro'`),
+    check("ab_cardapio_matrizes_confirmacao_check", sql`${table.status} <> 'confirmada' OR ${table.finalidadeConfirmada}`),
+  ],
+);
+
+export const abCardapioMatrizItensTable = pgTable(
+  "ab_cardapio_matriz_itens",
+  {
+    id: text("id").primaryKey().$defaultFn(() => crypto.randomUUID()),
+    tenantId: text("tenant_id").notNull().references(() => tenantsTable.id, { onDelete: "cascade" }),
+    matrizId: text("matriz_id").notNull(),
+    secao: text("secao").notNull(),
+    posicao: text("posicao"),
+    tipo: text("tipo").notNull(),
+    diaSemana: integer("dia_semana"),
+    item: text("item").notNull(),
+    destinoSobra: text("destino_sobra"),
+    fichaId: text("ficha_id"),
+    ordem: integer("ordem").notNull().default(0),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+    updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [
+    uniqueIndex("ab_cardapio_matriz_itens_tenant_id_uq").on(table.tenantId, table.id),
+    uniqueIndex("ab_cardapio_matriz_itens_origem_uq").on(table.tenantId, table.matrizId, table.ordem),
+    index("ab_cardapio_matriz_itens_matriz_idx").on(table.tenantId, table.matrizId, table.secao, table.diaSemana, table.posicao),
+    check("ab_cardapio_matriz_itens_posicao_secao_check", sql`${table.secao} <> 'churrasco' OR ${table.posicao} IS NULL`),
+  ],
+);

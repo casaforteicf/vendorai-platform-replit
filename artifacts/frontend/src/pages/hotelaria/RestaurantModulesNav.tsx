@@ -36,6 +36,7 @@ const GRUPOS: Grupo[] = [
       { href: "/hotelaria/restaurante/demanda", nome: "Previsão de demanda", descricao: "Adesão e equivalentes" },
       { href: "/hotelaria/restaurante/cardapios", nome: "Cardápios", descricao: "Menu por data e serviço", alias: ["/hotelaria/ab/cardapios"] },
       { href: "/hotelaria/restaurante/cardapios-modelos", nome: "Modelos de cardápio", descricao: "Grade semanal", alias: ["/hotelaria/ab/cardapios-modelos"] },
+      { href: "/hotelaria/restaurante/cardapios-matriz", nome: "Matriz semanal importada", descricao: "Documento original e fichas", alias: ["/hotelaria/ab/cardapios-matriz"] },
       { href: "/hotelaria/restaurante/producao", nome: "Programação de produção", descricao: "Ordens, lotes e conflitos" },
       { href: "/hotelaria/restaurante/escalas", nome: "Escalas e equipe", descricao: "Extras e produtividade" },
     ],
