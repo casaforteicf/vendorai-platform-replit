@@ -1,7 +1,7 @@
 # AB-19 — Matriz semanal de cardápio e conclusão de indicadores
 
 Atualização: 2026-11-29. Branch: `ab/conclusao-restaurante-20261128` (PR #3829, draft).
-Base: `origin/main` @ `0b880c20a` + commits AB-18 (PR #3829).
+Base: `origin/main` @ `15334d1c3` (merge `b76157487`, HOTEL-ESCALAS-11) + commits AB-18 (PR #3829).
 Estado: **implementado e validado tecnicamente** (testes, build e banco descartável).
 **Não homologado em produção e não publicado** — publicação depende de autorização (item 25 da missão).
 
@@ -112,6 +112,8 @@ refeitório separado, ausência de posição 6, recusa de documento inválido).
 
 - Backend `node build.mjs`: **exit 0**.
 - Frontend `npx vite build`: **exit 0** (~1m10s).
+- Revalidado após merge com a `main` @ `15334d1c3`: build 0, 99 testes, `tsc`
+  com 657 erros pré-existentes e **nenhum** nos arquivos deste lote.
 
 ### Migration em banco descartável (Contabo)
 
