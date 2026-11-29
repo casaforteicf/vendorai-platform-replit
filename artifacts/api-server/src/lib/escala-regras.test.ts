@@ -37,11 +37,11 @@ describe("escala-regras (servidor)", () => {
     expect(problemasEscala(estado).some((p) => p.includes("sem domingo"))).toBe(true);
   });
 
-  it("acusa última semana sem folga", () => {
+  it("não bloqueia a última semana parcial", () => {
     const estado = valida();
     estado.staff[0]!.schedule[28] = "T";
     estado.staff[1]!.schedule[30] = "T";
-    expect(problemasEscala(estado).some((p) => p.includes("últimos 3 dias"))).toBe(true);
+    expect(problemasEscala(estado)).toEqual([]);
   });
 
   it("acusa dia sem ninguém trabalhando", () => {
