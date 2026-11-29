@@ -351,7 +351,7 @@ export async function lerPlanilhaEscala(
     if (d >= 30 || !almoco || !jantar) return dia;
     const manha = almoco[d] ?? 0;
     const noite = jantar[d] ?? 0;
-    return { ...dia, pax: noite, morning: manha, targets: metasDoDia(manha, noite) };
+    return { ...dia, pax: noite, morning: manha, targets: metasDoDia(manha, noite, atual.matrix, atual.minimums) };
   });
 
   return {
