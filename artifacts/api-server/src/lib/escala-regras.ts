@@ -32,7 +32,6 @@ export function problemasEscala(state: EscalaRegrasState): string[] {
 
   const total = diasNoMes(start);
   const semanas = Math.floor(total / 7);
-  const resto = total % 7;
   const domingos = Array.from({ length: total }, (_, d) => d).filter((d) => diaSemana(start, d) === 0);
   const out: string[] = [];
   const escalas = staff.map((s) => {
@@ -49,13 +48,6 @@ export function problemasEscala(state: EscalaRegrasState): string[] {
     for (let w = 0; w < semanas; w += 1) {
       const folgas = 7 - s.schedule.slice(w * 7, w * 7 + 7).filter((v) => v === "T").length;
       if (folgas < 2) out.push(`${s.nome}: semana ${w + 1} com ${folgas} folga(s) (mínimo 2)`);
-    }
-    if (resto > 0) {
-      const porSemana = s.regime === "5x2 parcial" ? 3 : 2;
-      const minimo = Math.round((resto * porSemana) / 7);
-      const inicio = semanas * 7;
-      const folgas = resto - s.schedule.slice(inicio, inicio + resto).filter((v) => v === "T").length;
-      if (folgas < minimo) out.push(`${s.nome}: últimos ${resto} dias com ${folgas} folga(s) (mínimo ${minimo})`);
     }
     if (domingos.length > 0 && !domingos.some((d) => s.schedule[d] !== "T")) {
       out.push(`${s.nome}: sem domingo de folga no mês`);
