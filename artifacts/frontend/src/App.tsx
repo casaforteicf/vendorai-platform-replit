@@ -1,6 +1,7 @@
 import * as React from "react";
 import "./dev-agent-mobile.css";
 import "./video-studio-modern.css";
+import { ThemeSwitcher } from "./components/theme/ThemeSwitcher";
 
 const AppLegacy = React.lazy(() => import("./AppLegacy"));
 const AtlasPage = React.lazy(() => import("./pages/AtlasPage"));
@@ -431,6 +432,7 @@ export default function App() {
       <React.Suspense fallback={<AppShellFallback />}>
         <AppLegacy />
       </React.Suspense>
+      <ThemeSwitcher />
 
       {catalogPreviewEnabled && (
         <style>{`[role="dialog"] img:not([data-no-preview="true"]) { cursor: zoom-in; }`}</style>
