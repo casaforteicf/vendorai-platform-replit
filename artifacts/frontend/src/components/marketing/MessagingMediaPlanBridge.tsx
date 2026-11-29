@@ -221,7 +221,7 @@ export function MessagingMediaPlanBridge({ pathname }: { pathname: string }) {
               <p className="mt-2 font-semibold">{campaignName}</p>
               <p className="mt-1 text-sm text-muted-foreground">O rascunho usa o mesmo público, oferta, objetivo, KPI e regras do Plano de Mídia; você revisa antes de qualquer envio.</p>
             </div>
-            <div className="flex items-center gap-1.5 text-xs text-emerald-700"><ShieldCheck className="h-4 w-4" />Nenhum envio é feito automaticamente</div>
+            <div className="flex items-center gap-1.5 text-xs text-emerald-700 dark:text-emerald-300"><ShieldCheck className="h-4 w-4" />Nenhum envio é feito automaticamente</div>
           </div>
 
           <div className="grid gap-2 md:grid-cols-2">

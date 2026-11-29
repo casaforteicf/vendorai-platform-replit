@@ -1,0 +1,384 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Vendor.ai — Protótipo de identidade</title>
+<style>
+:root{
+  --bg:#0A0E14; --surface:#0E1524; --card:#121A28; --border:#1F2A3A;
+  --text:#E6EAF2; --muted:#94A3B8; --faint:#64748B;
+  --accent:#2563EB; --accent-hover:#1D4ED8; --accent-soft:#16233D;
+  --ok:#34D399; --ok-soft:#0B2E22; --warn:#FBBF24; --warn-soft:#3A2A08;
+  --bad:#F87171; --bad-soft:#3A1216; --info:#60A5FA; --info-soft:#0E2A4A;
+  --r:14px; --r-sm:10px;
+  --sidebar:#0B1220; --line:#141C2B; --hover:#111A2B; --head:#0D1421; --rowline:#16202F; --tile:#1B2536;
+}
+html[data-theme="light"]{
+  --bg:#F5F7FA; --surface:#FFFFFF; --card:#FFFFFF; --border:#E2E8F0;
+  --text:#0F172A; --muted:#64748B; --faint:#94A3B8;
+  --accent-soft:#E8F0FE;
+  --ok:#047857; --ok-soft:#ECFDF5; --warn:#B45309; --warn-soft:#FEF3C7;
+  --bad:#B91C1C; --bad-soft:#FEE2E2; --info:#1D4ED8; --info-soft:#DBEAFE;
+  --sidebar:#FFFFFF; --line:#E7ECF3; --hover:#F1F5F9; --head:#F8FAFC; --rowline:#EEF2F7; --tile:#EEF2F7;
+}
+*{box-sizing:border-box}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--text);font:14px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Inter,Arial,sans-serif}
+button{font:inherit;cursor:pointer}
+.app{display:grid;grid-template-columns:248px 1fr;min-height:100vh}
+/* sidebar */
+aside{background:var(--sidebar);border-right:1px solid var(--line);padding:16px 14px;display:flex;flex-direction:column;gap:18px;position:sticky;top:0;height:100vh}
+.brand{display:flex;align-items:center;gap:10px}
+.logo{width:34px;height:34px;border-radius:10px;background:var(--accent);display:grid;place-items:center;font-weight:800;color:#fff}
+.brand b{display:block;font-size:13px}.brand small{color:var(--muted);font-size:10px}
+.workspace{background:var(--surface);border:1px solid var(--border);border-radius:10px;padding:10px 12px}
+.workspace b{display:block;font-size:12px}.workspace small{color:var(--muted);font-size:10px}
+.group{display:flex;flex-direction:column;gap:2px}
+.group>span{color:var(--faint);font-size:9px;font-weight:700;letter-spacing:.08em;margin:0 0 6px 12px}
+.nav{display:flex;align-items:center;gap:10px;padding:8px 12px;border-radius:8px;color:var(--muted);background:none;border:0;text-align:left;font-size:12px}
+.nav:hover{background:var(--hover);color:var(--text)}
+.nav.on{background:var(--accent-soft);color:var(--text);font-weight:600}
+.nav i{width:4px;height:14px;border-radius:2px;background:#334155}
+.nav.on i{background:var(--accent)}
+.side-foot{margin-top:auto;color:var(--faint);font-size:10px;display:flex;flex-direction:column;gap:4px}
+.side-foot .dot{color:var(--ok)}
+/* main */
+main{display:flex;flex-direction:column}
+.topbar{height:56px;display:flex;align-items:center;justify-content:space-between;padding:0 24px;border-bottom:1px solid var(--line);background:var(--sidebar);position:sticky;top:0;z-index:5}
+.crumb{color:var(--muted);font-size:11px}
+.top-actions{display:flex;align-items:center;gap:8px}
+.search{background:var(--card);border:1px solid var(--border);border-radius:9px;padding:8px 12px;color:var(--faint);font-size:11px;width:220px}
+.icon-btn{width:32px;height:32px;border-radius:9px;background:var(--card);border:1px solid var(--border);color:var(--muted)}
+.user{display:flex;align-items:center;gap:8px;background:var(--card);border:1px solid var(--border);border-radius:9px;padding:6px 10px;font-size:11px}
+.view{padding:24px;max-width:1400px}
+.hidden{display:none!important}
+/* page header */
+.page-head{display:flex;justify-content:space-between;align-items:flex-start;gap:16px;margin-bottom:20px}
+.page-head .ctx{color:var(--faint);font-size:10px;margin-bottom:6px}
+.page-head h1{margin:0;font-size:24px;letter-spacing:-.01em}
+.page-head p{margin:6px 0 0;color:var(--muted);font-size:12px}
+.head-actions{display:flex;gap:8px;flex-shrink:0}
+/* buttons */
+.btn{border:1px solid transparent;border-radius:10px;padding:9px 14px;font-size:12px;font-weight:600;display:inline-flex;align-items:center;gap:6px;transition:.15s}
+.btn.primary{background:var(--accent);color:#fff}.btn.primary:hover{background:var(--accent-hover)}
+.btn.secondary{background:var(--card);border-color:var(--border);color:var(--text)}.btn.secondary:hover{background:var(--hover)}
+.btn.danger{background:#2A1215;border-color:#7F1D1D;color:var(--bad)}
+.btn.ghost{background:none;color:var(--muted)}.btn.ghost:hover{color:var(--text)}
+.btn.sm{padding:6px 10px;font-size:11px;border-radius:8px}
+.btn[disabled]{opacity:.45;cursor:not-allowed}
+/* card, chips, badges */
+.card{background:var(--card);border:1px solid var(--border);border-radius:var(--r);padding:16px}
+.card h3{margin:0 0 12px;font-size:13px}
+.toolbar{display:flex;gap:8px;align-items:center;flex-wrap:wrap;background:var(--card);border:1px solid var(--border);border-radius:var(--r);padding:12px;margin-bottom:14px}
+.chip{border:1px solid var(--border);background:var(--surface);color:var(--muted);border-radius:999px;padding:6px 12px;font-size:11px;font-weight:600}
+.chip.on{background:var(--accent-soft);border-color:var(--accent);color:var(--text)}
+.badge{display:inline-flex;align-items:center;gap:5px;border-radius:999px;padding:4px 9px;font-size:10px;font-weight:700;border:1px solid}
+.badge.ok{color:var(--ok);background:var(--ok-soft);border-color:#065F46}
+.badge.warn{color:var(--warn);background:var(--warn-soft);border-color:#92400E}
+.badge.info{color:var(--info);background:var(--info-soft);border-color:#1E3A8A}
+.badge.bad{color:var(--bad);background:var(--bad-soft);border-color:#7F1D1D}
+.badge.muted{color:var(--muted);background:var(--tile);border-color:var(--border)}
+/* table */
+.table{background:var(--card);border:1px solid var(--border);border-radius:var(--r);overflow:hidden}
+.tr{display:grid;grid-template-columns:2.2fr .9fr .8fr .7fr .9fr 120px;gap:12px;align-items:center;padding:14px 16px;border-top:1px solid var(--rowline)}
+.tr.head{background:var(--head);border-top:0;padding:11px 16px;color:var(--faint);font-size:9px;font-weight:700;letter-spacing:.06em}
+.tr .name b{display:block;font-size:12px}.tr .name small{color:var(--muted);font-size:10px}
+.tr .muted{color:var(--muted);font-size:11px}
+.tr .actions{display:flex;justify-content:flex-end}
+/* inputs */
+.field{display:flex;flex-direction:column;gap:6px;margin-bottom:12px}
+.field label{color:var(--muted);font-size:10px;font-weight:600}
+.input{background:var(--surface);border:1px solid var(--border);border-radius:var(--r-sm);padding:10px 12px;color:var(--text);font-size:12px;width:100%}
+.input:focus{outline:none;border-color:var(--accent);box-shadow:0 0 0 3px rgba(37,99,235,.18)}
+/* kpis, funnel */
+.kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:16px}
+.kpi{background:var(--card);border:1px solid var(--border);border-radius:var(--r);padding:14px 16px}
+.kpi span{color:var(--muted);font-size:10px}.kpi b{display:block;font-size:24px;margin-top:4px}.kpi small{font-size:10px;color:var(--ok)}
+.funnel{display:grid;grid-template-columns:repeat(6,1fr);gap:10px;align-items:end;height:200px;padding-top:10px}
+.fstep{display:flex;flex-direction:column;align-items:center;gap:6px}
+.fbar{width:100%;border-radius:8px;background:linear-gradient(180deg,var(--accent),var(--accent-hover));opacity:.9}
+.fmeta{font-size:10px;color:var(--muted);text-align:center}
+.fmeta b{display:block;color:var(--text);font-size:13px}
+/* review */
+.review{display:grid;grid-template-columns:420px 1fr 360px;gap:16px;align-items:start}
+.preview{background:linear-gradient(180deg,#123047,#0E2433);border:1px solid var(--border);border-radius:var(--r);min-height:520px;position:relative;overflow:hidden}
+.preview .tag{position:absolute;top:14px;left:14px;background:rgba(0,0,0,.35);border-radius:8px;padding:6px 10px;font-weight:800;color:#FDE68A;font-size:12px}
+.preview .copy{position:absolute;left:24px;right:24px;bottom:24px}
+.preview .copy h2{margin:0 0 8px;font-size:26px;line-height:1.05}
+.preview .copy p{margin:0 0 14px;color:#E2E8F0;font-size:12px}
+.score{display:flex;align-items:center;gap:16px}
+.ring{width:86px;height:86px;border-radius:50%;border:9px solid #233044;border-top-color:var(--ok);display:grid;place-items:center;font-size:20px;font-weight:800}
+.ring small{font-size:9px;color:var(--muted);font-weight:400}
+.check{display:flex;gap:8px;color:var(--muted);font-size:11px;margin-top:6px}
+.check b{color:var(--ok)}
+.actions-bar{display:flex;justify-content:space-between;align-items:center;background:var(--card);border:1px solid var(--border);border-radius:var(--r);padding:12px 16px;margin-top:16px}
+/* patterns */
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.swatch{height:84px;border-radius:12px;border:1px solid var(--border);display:flex;align-items:flex-end;padding:8px;font-size:9px;color:#fff;font-weight:700}
+.toast{display:flex;gap:10px;align-items:flex-start;border-radius:12px;padding:12px 14px;border:1px solid}
+.toast.ok{background:var(--ok-soft);border-color:#065F46;color:#A7F3D0}
+.toast.bad{background:var(--bad-soft);border-color:#7F1D1D;color:#FECACA}
+.empty{border:1px dashed var(--border);border-radius:var(--r);padding:24px;text-align:center;color:var(--muted);font-size:12px}
+.mono{font-variant-numeric:tabular-nums}
+.theme-switch{display:flex;align-items:center;gap:2px;background:var(--card);border:1px solid var(--border);border-radius:9px;padding:2px}
+.theme-switch button{background:none;border:0;color:var(--muted);width:30px;height:28px;border-radius:7px;font-size:13px}
+.theme-switch button.on{background:var(--accent-soft);color:var(--text)}
+@media(max-width:1200px){.review{grid-template-columns:1fr}.kpis{grid-template-columns:repeat(2,1fr)}.app{grid-template-columns:72px 1fr}aside .brand small,aside .workspace,.group>span,.nav span{display:none}}
+</style>
+</head>
+<body>
+<script>
+(function(){
+  var saved = localStorage.getItem("vendorai-theme") || "system";
+  function apply(mode){
+    var t = mode;
+    if(mode === "system") t = window.matchMedia("(prefers-color-scheme: light)").matches ? "light" : "dark";
+    if(mode === "clock"){ var h = new Date().getHours(); t = (h >= 6 && h < 18) ? "light" : "dark"; }
+    document.documentElement.setAttribute("data-theme", t);
+    document.querySelectorAll("[data-theme-set]").forEach(function(b){ b.classList.toggle("on", b.getAttribute("data-theme-set") === mode); });
+  }
+  window.__applyTheme = apply;
+  window.__themeMode = saved;
+  apply(saved);
+  document.addEventListener("DOMContentLoaded", function(){
+    document.querySelectorAll("[data-theme-set]").forEach(function(b){
+      b.addEventListener("click", function(){
+        var mode = b.getAttribute("data-theme-set");
+        localStorage.setItem("vendorai-theme", mode);
+        window.__themeMode = mode;
+        apply(mode);
+      });
+    });
+    setInterval(function(){ if(window.__themeMode === "clock" || window.__themeMode === "system") apply(window.__themeMode); }, 60000);
+  });
+})();
+</script>
+<div class="app">
+  <aside>
+    <div class="brand"><div class="logo">V</div><div><b>Vendor.ai</b><small>Inteligência Comercial</small></div></div>
+    <div class="workspace"><b>AJ Termas Hotel</b><small>Workspace</small></div>
+    <div class="group"><span>INÍCIO</span>
+      <button class="nav on" data-screen="overview"><i></i><span>Visão geral</span></button>
+    </div>
+    <div class="group"><span>MARKETING</span>
+      <button class="nav" data-screen="content"><i></i><span>Conteúdos & Criativos</span></button>
+      <button class="nav" data-screen="review"><i></i><span>Revisão do material</span></button>
+      <button class="nav" data-screen="results"><i></i><span>Resultados</span></button>
+    </div>
+    <div class="group"><span>SISTEMA</span>
+      <button class="nav" data-screen="patterns"><i></i><span>Padrões</span></button>
+    </div>
+    <div class="side-foot"><span>Conta: Administrador</span><span class="dot">● Sistema saudável</span></div>
+  </aside>
+
+  <main>
+    <div class="topbar">
+      <div class="crumb" id="crumb">Marketing / Visão geral</div>
+      <div class="top-actions">
+        <input class="search" placeholder="Buscar peça, campanha…" />
+        <div class="theme-switch" role="group" aria-label="Tema">
+          <button data-theme-set="light" title="Claro">☀</button>
+          <button data-theme-set="dark" title="Escuro">🌙</button>
+          <button data-theme-set="system" title="Seguir o sistema">🖥</button>
+          <button data-theme-set="clock" title="Automático por horário">🕒</button>
+        </div>
+        <button class="icon-btn">?</button>
+        <div class="user">Marco ▾</div>
+      </div>
+    </div>
+
+    <!-- VISÃO GERAL -->
+    <section class="view" id="screen-overview">
+      <div class="page-head">
+        <div>
+          <div class="ctx">Marketing</div>
+          <h1>Visão geral</h1>
+          <p>Onde o funil está, o que precisa de decisão e o próximo passo.</p>
+        </div>
+        <div class="head-actions"><button class="btn secondary">Abrir planejamento</button><button class="btn primary">Produzir lote</button></div>
+      </div>
+      <div class="kpis">
+        <div class="kpi"><span>Em revisão</span><b>9</b><small>aguardando aprovação</small></div>
+        <div class="kpi"><span>Em produção</span><b>2</b><small>IA trabalhando agora</small></div>
+        <div class="kpi"><span>Publicados no mês</span><b>12</b><small>+3 no mês</small></div>
+        <div class="kpi"><span>Negócios</span><b>6</b><small>R$ 84.200</small></div>
+      </div>
+      <div class="grid2">
+        <div class="card"><h3>Próximo passo recomendado</h3>
+          <p style="color:var(--muted);font-size:12px;margin:0 0 14px">9 peças estão em revisão. Aprovar libera a publicação automática e mantém o calendário no prazo.</p>
+          <div class="row"><button class="btn primary" data-goto="content">Revisar 9 peças</button><button class="btn secondary" data-goto="results">Ver resultados</button></div>
+        </div>
+        <div class="card"><h3>Saúde do Marketing</h3>
+          <div class="check"><b>✓</b> Plano aprovado</div>
+          <div class="check"><b>✓</b> Publicação automática ativa</div>
+          <div class="check"><b>✓</b> 2+ fotos na Biblioteca</div>
+          <div class="check"><b>✓</b> Cota de gerações disponível</div>
+          <div class="check"><b>!</b> 1 peça com falha de mídia</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- CONTEÚDOS -->
+    <section class="view hidden" id="screen-content">
+      <div class="page-head">
+        <div><div class="ctx">Marketing</div><h1>Conteúdos & Criativos</h1><p>Tudo o que a IA produziu, o que está em revisão e o que já foi publicado.</p></div>
+        <div class="head-actions"><button class="btn secondary">Filtros</button><button class="btn primary">Produzir lote</button></div>
+      </div>
+      <div class="toolbar">
+        <input class="input" style="max-width:280px" placeholder="Buscar por tema ou campanha" />
+        <button class="chip on">Todos 14</button><button class="chip">Para produzir 2</button><button class="chip">Em revisão 9</button><button class="chip">Falhas 1</button><button class="chip">Publicados 2</button>
+      </div>
+      <div class="table" id="content-table">
+        <div class="tr head"><span>PEÇA</span><span>CANAL</span><span>FORMATO</span><span>DATA</span><span>ESTADO</span><span>AÇÕES</span></div>
+        <div class="tr"><div class="name"><b>Pacote Tiradentes 2027</b><small>Aquisição de novas oportunidades</small></div><span class="muted">Instagram / Reels</span><span class="muted">Reels 9:16</span><span class="muted">20/10</span><span><span class="badge warn">Em revisão</span></span><div class="actions"><button class="btn secondary sm" data-goto="review">Aprovar</button></div></div>
+        <div class="tr"><div class="name"><b>Dúvidas sobre Pacotes 2027</b><small>Aquisição de novas oportunidades</small></div><span class="muted">Instagram / Feed</span><span class="muted">Feed 4:5</span><span class="muted">21/10</span><span><span class="badge warn">Em revisão</span></span><div class="actions"><button class="btn secondary sm" data-goto="review">Aprovar</button></div></div>
+        <div class="tr"><div class="name"><b>Bastidores do resort</b><small>Aquisição de novas oportunidades</small></div><span class="muted">TikTok</span><span class="muted">Vídeo 9:16</span><span class="muted">22/10</span><span><span class="badge info">Em produção</span></span><div class="actions"><button class="btn ghost sm">Acompanhar</button></div></div>
+        <div class="tr"><div class="name"><b>Oferta de fim de ano</b><small>Aquisição de novas oportunidades</small></div><span class="muted">Facebook / Feed</span><span class="muted">Feed 4:5</span><span class="muted">23/10</span><span><span class="badge ok">Aprovado</span></span><div class="actions"><button class="btn secondary sm">Publicar</button></div></div>
+        <div class="tr"><div class="name"><b>Roteiro: 5 motivos para voltar</b><small>Aquisição de novas oportunidades</small></div><span class="muted">Instagram / Reels</span><span class="muted">Reels 9:16</span><span class="muted">24/10</span><span><span class="badge bad">Falha na mídia</span></span><div class="actions"><button class="btn danger sm">Corrigir</button></div></div>
+        <div class="tr"><div class="name"><b>Newsletter de novembro</b><small>Aquisição de novas oportunidades</small></div><span class="muted">E-mail</span><span class="muted">E-mail</span><span class="muted">25/10</span><span><span class="badge ok">Publicado</span></span><div class="actions"><button class="btn ghost sm">Ver resultado</button></div></div>
+      </div>
+      <div class="actions-bar"><div><b style="font-size:12px">2 peças selecionadas</b><div style="color:var(--muted);font-size:11px">Aprovar em lote mantém o mesmo padrão de revisão.</div></div><div class="row"><button class="btn danger">Reprovar</button><button class="btn primary">Aprovar lote</button></div></div>
+    </section>
+
+    <!-- REVISÃO -->
+    <section class="view hidden" id="screen-review">
+      <div class="page-head">
+        <div><div class="ctx">Conteúdos / Revisão</div><h1>Pacote Tiradentes 2027</h1><p>Instagram / Reels · 20/10/2026 · Campanha: Aquisição de novas oportunidades</p></div>
+        <div class="badge muted">1 / 10</div>
+      </div>
+      <div class="review">
+        <div class="preview">
+          <div class="tag">AJ</div>
+          <div class="copy">
+            <h2>Descubra o Pacote<br/>Tiradentes 2027</h2>
+            <p>Hospedagem, café da manhã e spa para você voltar renovado.</p>
+            <button class="btn primary">Reservar agora →</button>
+          </div>
+        </div>
+        <div>
+          <div class="card" style="margin-bottom:16px"><h3>Qualidade do material</h3>
+            <div class="score"><div class="ring">96<small>/100</small></div>
+              <div><div class="check"><b>✓</b> Headline com boa leitura</div><div class="check"><b>✓</b> CTA definido</div><div class="check"><b>✓</b> Cores da marca aplicadas</div><div class="check"><b>✓</b> Área segura preservada</div></div>
+            </div>
+          </div>
+          <div class="card"><h3>Ajustes rápidos</h3>
+            <div class="row" style="margin-bottom:12px"><button class="btn secondary sm" id="gen-copy">Gerar texto com IA</button><button class="btn ghost sm">Redefinir</button></div>
+            <div class="field"><label>Headline principal</label><input class="input" id="f-headline" value="Descubra o Pacote Tiradentes 2027" /></div>
+            <div class="field"><label>Texto de apoio</label><input class="input" id="f-support" value="Hospedagem, café da manhã e spa para você voltar renovado." /></div>
+            <div class="field"><label>CTA</label><input class="input" id="f-cta" value="Reservar agora" /><small style="color:var(--muted);font-size:10px">Destino: Falar no WhatsApp · wa.me/55…</small></div>
+          </div>
+        </div>
+        <div class="card"><h3>Mídia e destino</h3>
+          <div class="check"><b>✓</b> Vídeo 9:16 · 16s</div>
+          <div class="check"><b>✓</b> 3 fotos de referência</div>
+          <div class="badge warn" style="margin-top:10px">Ajuste necessário: capa sem logo</div>
+          <p style="color:var(--muted);font-size:11px;margin:14px 0 0">Aplicar texto grava headline/CTA no MP4 e abre a finalização de áudio.</p>
+        </div>
+      </div>
+      <div class="actions-bar"><div class="row"><button class="btn primary">Aprovar material</button><button class="btn secondary" data-goto="review">Aplicar texto e finalizar</button></div><button class="btn ghost">Salvar rascunho</button></div>
+    </section>
+
+    <!-- RESULTADOS -->
+    <section class="view hidden" id="screen-results">
+      <div class="page-head"><div><div class="ctx">Marketing</div><h1>Resultados</h1><p>O que foi publicado, o que gerou conversa e o que virou negócio.</p></div></div>
+      <div class="kpis">
+        <div class="kpi"><span>Publicados</span><b>12</b><small>+3 no mês</small></div>
+        <div class="kpi"><span>Na fila</span><b>4</b><small>2 agendados</small></div>
+        <div class="kpi"><span>Leads</span><b>38</b><small>+12 no mês</small></div>
+        <div class="kpi"><span>Negócios</span><b>6</b><small>R$ 84.200</small></div>
+      </div>
+      <div class="grid2">
+        <div class="card"><h3>Funil do mês</h3>
+          <div class="funnel">
+            <div class="fstep"><div class="fbar" style="height:170px"></div><div class="fmeta"><b>14</b>Planejado</div></div>
+            <div class="fstep"><div class="fbar" style="height:150px"></div><div class="fmeta"><b>12</b>Liberado</div></div>
+            <div class="fstep"><div class="fbar" style="height:110px;background:linear-gradient(180deg,#60A5FA,#3B82F6)"></div><div class="fmeta"><b>9</b>Produção</div></div>
+            <div class="fstep"><div class="fbar" style="height:86px;background:linear-gradient(180deg,#FBBF24,#D97706)"></div><div class="fmeta"><b>7</b>Revisão</div></div>
+            <div class="fstep"><div class="fbar" style="height:70px;background:linear-gradient(180deg,#34D399,#059669)"></div><div class="fmeta"><b>6</b>Aprovado</div></div>
+            <div class="fstep"><div class="fbar" style="height:48px;background:linear-gradient(180deg,#34D399,#059669)"></div><div class="fmeta"><b>4</b>Publicado</div></div>
+          </div>
+        </div>
+        <div class="card"><h3>Peças que geraram negócios</h3>
+          <div class="check" style="justify-content:space-between"><span><b>Pacote Tiradentes 2027</b></span><span>38 leads · 6 vendas</span></div>
+          <div class="check" style="justify-content:space-between"><span>Dúvidas sobre Pacotes 2027</span><span>12 leads · 2 vendas</span></div>
+          <div class="check" style="justify-content:space-between"><span>Bastidores do resort</span><span>6 leads · 0 vendas</span></div>
+        </div>
+      </div>
+      <div class="card" style="margin-top:16px"><h3>Publicações por campanha</h3>
+        <div class="tr head" style="padding-left:0;padding-right:0"><span>CAMPANHA</span><span>PUBLICADOS</span><span>NA FILA</span><span>ÚLTIMA</span><span></span><span></span></div>
+        <div class="tr" style="padding-left:0;padding-right:0"><b>Aquisição de novas oportunidades</b><span class="muted">7</span><span class="muted">2</span><span class="muted">24/10</span><span></span><span></span></div>
+        <div class="tr" style="padding-left:0;padding-right:0"><b>Pacotes 2027</b><span class="muted">3</span><span class="muted">1</span><span class="muted">22/10</span><span></span><span></span></div>
+        <div class="tr" style="padding-left:0;padding-right:0"><b>Fidelização</b><span class="muted">2</span><span class="muted">1</span><span class="muted">18/10</span><span></span><span></span></div>
+      </div>
+    </section>
+
+    <!-- PADRÕES -->
+    <section class="view hidden" id="screen-patterns">
+      <div class="page-head"><div><div class="ctx">Sistema</div><h1>Padrões</h1><p>Componentes e regras que todas as telas devem seguir.</p></div></div>
+      <div class="grid2">
+        <div class="card"><h3>Cores</h3>
+          <div class="row">
+            <div class="swatch" style="background:#0A0E14;width:90px">Fundo</div>
+            <div class="swatch" style="background:#121A28;width:90px">Card</div>
+            <div class="swatch" style="background:#1F2A3A;width:90px">Borda</div>
+            <div class="swatch" style="background:#2563EB;width:90px">Ação</div>
+            <div class="swatch" style="background:#34D399;width:90px;color:#052E22">Sucesso</div>
+            <div class="swatch" style="background:#FBBF24;width:90px;color:#3A2A08">Atenção</div>
+            <div class="swatch" style="background:#F87171;width:90px;color:#3A1216">Erro</div>
+          </div>
+        </div>
+        <div class="card"><h3>Botões</h3>
+          <div class="row"><button class="btn primary">Ação primária</button><button class="btn secondary">Secundária</button><button class="btn danger">Perigo</button><button class="btn ghost">Ghost</button><button class="btn primary" disabled>Desabilitado</button></div>
+        </div>
+        <div class="card"><h3>Estados</h3>
+          <div class="row"><span class="badge muted">Planejado</span><span class="badge info">Em produção</span><span class="badge warn">Em revisão</span><span class="badge ok">Aprovado</span><span class="badge ok">Publicado</span><span class="badge bad">Falhou</span></div>
+        </div>
+        <div class="card"><h3>Campos</h3>
+          <div class="field"><label>Título do campo</label><input class="input" placeholder="Digite aqui" /></div>
+          <div class="field"><label>Campo em foco</label><input class="input" value="Texto preenchido" autofocus /></div>
+        </div>
+        <div class="card"><h3>Feedback</h3>
+          <div class="toast ok">✓ Texto aplicado no vídeo — headline e CTA fazem parte do MP4.</div>
+          <div class="toast bad" style="margin-top:10px">! Mídia final não encontrada — gere ou monte o vídeo antes de aprovar.</div>
+        </div>
+        <div class="card"><h3>Estado vazio</h3>
+          <div class="empty">Nada por aqui ainda.<br/>Quando a IA produzir conteúdo, ele aparece nesta lista.<br/><br/><button class="btn secondary sm">Produzir agora</button></div>
+        </div>
+      </div>
+      <div class="card" style="margin-top:16px"><h3>Regras</h3>
+        <div class="check"><b>1</b> Uma ação primária por tela; secundárias em outline.</div>
+        <div class="check"><b>2</b> Cabeçalho sempre: contexto → título → apoio → ação.</div>
+        <div class="check"><b>3</b> Todo estado tem rótulo, cor e ação correspondente.</div>
+        <div class="check"><b>4</b> Erro sempre com código interno + mensagem + CTA.</div>
+        <div class="check"><b>5</b> Vocabulário único: Planejar → Produzir → Revisar → Publicar → Medir.</div>
+      </div>
+    </section>
+  </main>
+</div>
+<script>
+const labels={overview:"Visão geral",content:"Conteúdos & Criativos",review:"Revisão do material",results:"Resultados",patterns:"Padrões"};
+function go(screen){
+  document.querySelectorAll(".view").forEach(v=>v.classList.add("hidden"));
+  const target=document.getElementById("screen-"+screen);
+  if(target)target.classList.remove("hidden");
+  document.querySelectorAll(".nav").forEach(n=>n.classList.toggle("on",n.dataset.screen===screen));
+  document.getElementById("crumb").textContent="Marketing / "+labels[screen];
+  window.scrollTo({top:0});
+}
+document.querySelectorAll(".nav").forEach(n=>n.addEventListener("click",()=>go(n.dataset.screen)));
+document.querySelectorAll("[data-goto]").forEach(b=>b.addEventListener("click",()=>go(b.dataset.goto)));
+document.querySelectorAll(".chip").forEach(c=>c.addEventListener("click",()=>c.classList.toggle("on")));
+const gen=document.getElementById("gen-copy");
+if(gen)gen.addEventListener("click",()=>{
+  const h=document.getElementById("f-headline"),s=document.getElementById("f-support"),c=document.getElementById("f-cta");
+  h.value="Seu descanso em Tiradentes começa aqui";
+  s.value="Hospedagem, café da manhã e spa para você voltar renovado.";
+  c.value="Garantir meu pacote";
+  gen.textContent="Gerando…";
+  setTimeout(()=>{gen.textContent="Gerar texto com IA"},900);
+});
+</script>
+</body>
+</html>

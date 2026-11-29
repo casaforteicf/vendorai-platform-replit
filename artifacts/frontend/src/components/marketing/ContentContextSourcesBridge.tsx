@@ -47,7 +47,7 @@ export function ContentContextSourcesBridge() {
   return (
     <aside className="fixed bottom-5 left-5 z-[75] w-[min(360px,calc(100vw-2rem))] rounded-2xl border bg-background/95 p-4 shadow-xl backdrop-blur">
       <div className="flex items-start gap-3">
-        <span className="rounded-xl bg-emerald-50 p-2 text-emerald-700"><BookOpen className="h-4 w-4" /></span>
+        <span className="rounded-xl bg-emerald-500/10 p-2 text-emerald-700 dark:text-emerald-300"><BookOpen className="h-4 w-4" /></span>
         <div className="min-w-0 flex-1">
           <p className="text-sm font-semibold">Contexto consultado pela IA</p>
           <p className="mt-0.5 text-xs text-muted-foreground">

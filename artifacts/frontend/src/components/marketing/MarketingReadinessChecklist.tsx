@@ -126,11 +126,11 @@ export function MarketingReadinessChecklist({ tenantId }: { tenantId: string }) 
   const ready = items.length - pending.length;
 
   return (
-    <Card className={pending.length > 0 ? "mb-3 border-amber-300 bg-amber-50/50" : "mb-3 border-emerald-300 bg-emerald-50/40"}>
+    <Card className={pending.length > 0 ? "mb-3 border-amber-500/30 bg-amber-500/10/50" : "mb-3 border-emerald-500/30 bg-emerald-500/10/40"}>
       <CardContent className="py-3 space-y-2">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="flex items-center gap-2">
-            <ListChecks className={`h-4 w-4 ${pending.length ? "text-amber-700" : "text-emerald-700"}`} />
+            <ListChecks className={`h-4 w-4 ${pending.length ? "text-amber-700 dark:text-amber-300" : "text-emerald-700 dark:text-emerald-300"}`} />
             <p className="text-sm font-semibold">Marketing pronto para rodar</p>
             <Badge variant="outline" className="text-[10px]">{ready}/{items.length} itens</Badge>
           </div>

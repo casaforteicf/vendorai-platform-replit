@@ -260,7 +260,7 @@ export function MediaPlanBatchControl() {
           <div className="flex flex-wrap items-center gap-2">
             <span className="inline-flex items-center gap-1.5 text-sm font-semibold"><Layers3 className="h-4 w-4 text-primary" />Execução em lotes de 10</span>
             <span className="rounded-full border bg-background px-2 py-0.5 text-[11px]">Lote {batchNumber}</span>
-            <span className="inline-flex items-center gap-1 text-[11px] text-emerald-700"><ShieldCheck className="h-3.5 w-3.5" />IA somente sob comando</span>
+            <span className="inline-flex items-center gap-1 text-[11px] text-emerald-700 dark:text-emerald-300"><ShieldCheck className="h-3.5 w-3.5" />IA somente sob comando</span>
           </div>
           <p className="mt-1 text-xs text-muted-foreground">
             {summary.pending > 0
