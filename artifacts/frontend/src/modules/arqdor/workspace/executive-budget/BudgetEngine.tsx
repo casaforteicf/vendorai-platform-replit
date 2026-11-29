@@ -30,7 +30,7 @@ export default function BudgetEngine({ arqState, onNavigate }: BudgetEngineProps
 
   return (
     <BudgetProvider initialItems={initialItems}>
-      <div className="min-h-screen bg-[#f7f7f8] p-6 text-foreground">
+      <div className="min-h-screen bg-background p-6 text-foreground">
         <div className="mx-auto flex min-h-[780px] max-w-[1600px] overflow-hidden rounded-[32px] border border-border bg-card shadow-sm">
           <div className="w-[300px] shrink-0">
             <BudgetSidebar />
@@ -39,7 +39,7 @@ export default function BudgetEngine({ arqState, onNavigate }: BudgetEngineProps
           <div className="flex min-w-0 flex-1 flex-col">
             <BudgetHeader projectTitle={getProjectTitle(project)} onBackToProduction={() => onNavigate?.("office")} />
 
-            <main className="min-h-0 flex-1 overflow-y-auto bg-[#f7f7f8] p-6">
+            <main className="min-h-0 flex-1 overflow-y-auto bg-background p-6">
               <BudgetCanvas />
             </main>
           </div>

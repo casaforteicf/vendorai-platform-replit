@@ -15,7 +15,7 @@ export function UXAlignedHome({
   onCreateProject,
 }: UXAlignedHomeProps) {
   return (
-    <div className="min-h-screen bg-[#f7f7f8] p-6 text-foreground">
+    <div className="min-h-screen bg-background p-6 text-foreground">
       <div className="mx-auto grid max-w-[1600px] gap-5 xl:grid-cols-[1fr_390px]">
         <main className="space-y-5">
           <section className="overflow-hidden rounded-[36px] bg-muted shadow-sm">

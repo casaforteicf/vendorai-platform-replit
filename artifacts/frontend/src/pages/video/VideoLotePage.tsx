@@ -357,7 +357,7 @@ export default function VideoLotePage() {
   const progress = Math.max(0, Math.min(100, Number(job?.progress ?? 0)));
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-[#0f0b1e] via-[#1a1040] to-[#0a0818] text-[#e8e4f8]">
+    <div className="min-h-screen bg-gradient-to-br from-[#0f0b1e] via-[#1a1040] to-[#0a0818] text-foreground">
       <div className="max-w-6xl mx-auto px-4 py-8 space-y-5">
         <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
           <div>
@@ -399,7 +399,7 @@ export default function VideoLotePage() {
 
             <label className="space-y-1.5 block">
               <span className="text-xs font-medium text-muted-foreground">Pessoa / Persona</span>
-              <select value={identityId} onChange={(event) => void changeIdentity(event.target.value)} className="w-full rounded-xl border border-white/10 bg-[#171126] px-3 py-2.5 text-sm outline-none focus:border-blue-500/30/50">
+              <select value={identityId} onChange={(event) => void changeIdentity(event.target.value)} className="w-full rounded-xl border border-white/10 bg-card px-3 py-2.5 text-sm outline-none focus:border-blue-500/30/50">
                 {!identities.length && <option value="">Nenhuma identidade cadastrada</option>}
                 {identities.map((identity) => <option key={identity.id} value={identity.id}>{identity.display_name}{identity.status !== "active" ? ` — ${identity.status}` : ""}</option>)}
               </select>
@@ -407,7 +407,7 @@ export default function VideoLotePage() {
 
             <label className="space-y-1.5 block">
               <span className="text-xs font-medium text-muted-foreground">Voz autorizada</span>
-              <select value={voiceProfileId} onChange={(event) => setVoiceProfileId(event.target.value)} className="w-full rounded-xl border border-white/10 bg-[#171126] px-3 py-2.5 text-sm outline-none focus:border-blue-500/30/50">
+              <select value={voiceProfileId} onChange={(event) => setVoiceProfileId(event.target.value)} className="w-full rounded-xl border border-white/10 bg-card px-3 py-2.5 text-sm outline-none focus:border-blue-500/30/50">
                 {!readyVoices.length && <option value="">Nenhuma voz pronta</option>}
                 {readyVoices.map((voice) => <option key={voice.id} value={voice.id}>{voice.name}</option>)}
               </select>

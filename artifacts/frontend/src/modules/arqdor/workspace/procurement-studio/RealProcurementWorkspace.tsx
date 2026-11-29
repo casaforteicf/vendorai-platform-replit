@@ -807,7 +807,7 @@ button{border:0;border-radius:10px;padding:10px 16px;font-weight:700;cursor:poin
   if (!bundle) return <div className="rounded-3xl border border-amber-500/30 bg-amber-500/10 p-6 text-sm text-amber-800 dark:text-amber-300">{error || "Não foi possível carregar Compras."}</div>;
 
   return (
-    <div className={compact ? "text-foreground" : "min-h-screen bg-[#f7f7f8] text-foreground"}>
+    <div className={compact ? "text-foreground" : "min-h-screen bg-background text-foreground"}>
       <div className={compact ? "flex w-full flex-col gap-5" : "mx-auto flex w-full max-w-[1760px] flex-col gap-5 px-6 py-6"}>
         <header className="rounded-[34px] border border-border bg-card p-5 shadow-sm">
           <div className="flex flex-col gap-4 xl:flex-row xl:items-end xl:justify-between">

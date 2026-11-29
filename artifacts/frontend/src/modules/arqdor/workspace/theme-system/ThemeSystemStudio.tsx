@@ -47,7 +47,7 @@ export default function ThemeSystemStudio({ onNavigate }: ThemeSystemStudioProps
                 <p className="arq-eyebrow">Tokens</p>
                 <h2 className="arq-title">Design system ARQDOR</h2>
                 <p className="arq-subtitle">
-                  As próximas telas devem usar tokens globais, não cores fixas como bg-[#f7f7f8] ou bg-card.
+                  As próximas telas devem usar tokens globais, não cores fixas como bg-background ou bg-card.
                 </p>
               </div>
             </div>

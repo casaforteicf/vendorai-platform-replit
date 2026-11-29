@@ -44,7 +44,7 @@ export default function ConstructionHub({ arqState, onNavigate }: Props) {
   }
 
   return (
-    <div className="min-h-screen bg-[#f7f7f8]">
+    <div className="min-h-screen bg-background">
       <div className="mx-auto w-full max-w-[1760px] px-5 pt-5 lg:px-8">
         <div className="rounded-[28px] border border-border bg-card p-4 shadow-sm">
           <div className="flex flex-col gap-4 xl:flex-row xl:items-start xl:justify-between">

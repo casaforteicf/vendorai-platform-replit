@@ -271,7 +271,7 @@ export default function MultilingualVoicePanel({ tenantId, identityId, identityN
       {open && (
         <div className="rounded-xl border border-white/10 bg-black/20 p-4 space-y-4">
           <div className="grid gap-3 sm:grid-cols-2">
-            <label className="space-y-1.5"><span className="text-xs font-medium text-muted-foreground">Novo perfil de voz</span><select value={market} disabled={recording} onChange={(event) => { setMarket(event.target.value as MarketCode); reset(); }} className="w-full rounded-lg border border-white/10 bg-[#171126] px-3 py-2 text-xs outline-none focus:border-cyan-500/50">{Object.values(MARKETS).map((item) => <option key={item.code} value={item.code}>{item.name} · {item.locale}</option>)}</select></label>
+            <label className="space-y-1.5"><span className="text-xs font-medium text-muted-foreground">Novo perfil de voz</span><select value={market} disabled={recording} onChange={(event) => { setMarket(event.target.value as MarketCode); reset(); }} className="w-full rounded-lg border border-white/10 bg-card px-3 py-2 text-xs outline-none focus:border-cyan-500/50">{Object.values(MARKETS).map((item) => <option key={item.code} value={item.code}>{item.name} · {item.locale}</option>)}</select></label>
             <div className="rounded-lg border border-white/10 p-3"><p className="text-[11px] text-muted-foreground">Status</p><p className={cn("text-xs font-medium mt-1", hasExactLocale ? "text-amber-200 dark:text-amber-300" : "text-emerald-200 dark:text-emerald-300")}>{hasExactLocale ? `Já existe uma voz em ${selected.locale}; você pode adicionar uma nova versão.` : `Ainda não há referência em ${selected.locale}.`}</p></div>
           </div>
 

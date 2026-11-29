@@ -64,7 +64,7 @@ export default function VideoGenPanel({
   const selectedVoice = voices.find((v) => v.id === voice) ?? voices[0];
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-[#0f0b1e] via-[#1a1040] to-[#0a0818] text-[#e8e4f8] flex flex-col">
+    <div className="min-h-screen bg-gradient-to-br from-[#0f0b1e] via-[#1a1040] to-[#0a0818] text-foreground flex flex-col">
       <div className="max-w-5xl mx-auto px-4 py-6 w-full flex flex-col gap-5 flex-1">
 
         {/* Back + Header */}

@@ -293,7 +293,7 @@ export default function HotelEscalas() {
             <p className="text-sm text-[#d9d2bf]">Escala 5x2, 12x36 e parcial, ocupação, metas, extras e cobertura.</p>
           </div>
           <div className="flex flex-wrap gap-2">
-            <label className="flex items-center gap-2 rounded-md border border-[#d8c88d] bg-[#181818] px-3 py-2 text-sm [color-scheme:dark]">
+            <label className="flex items-center gap-2 rounded-md border border-[#d8c88d] bg-card px-3 py-2 text-sm [color-scheme:dark]">
               <span className="text-xs uppercase tracking-wide text-[#b9ae91]">Período</span>
               <input
                 type="month"
@@ -379,7 +379,7 @@ export default function HotelEscalas() {
               <label className="flex items-center gap-2 text-sm">
                 Setor
                 <select
-                  className="rounded-md border border-[#d8c88d]/60 bg-[#181818] px-2 py-1.5 text-sm text-[#f7f1df]"
+                  className="rounded-md border border-[#d8c88d]/60 bg-card px-2 py-1.5 text-sm text-[#f7f1df]"
                   value={filtroSetor}
                   onChange={(event) => setFiltroSetor(event.target.value)}
                 >
@@ -477,7 +477,7 @@ export default function HotelEscalas() {
             <div className="overflow-auto">
               <table className="w-full text-xs">
                 <thead><tr className="bg-[#2a2104]"><th className="border p-2">Data</th><th className="border p-2">Pax manhã</th><th className="border p-2">Pax noite</th>{GRUPOS.map((g) => <th key={g} className="border p-2">{g}</th>)}</tr></thead>
-                <tbody>{estado.days.slice(0, totalDiasMes).map((day, d) => <tr key={day.date}><td className="border p-2">{day.date}<br/><span className="text-[10px] text-[#b9ae91]">{diaSemana(estado, d)}</span></td>{(["morning", "pax"] as const).map((key) => <td key={key} className="border p-1"><input type="number" min={0} className="w-20 rounded border border-[#d8c88d]/50 bg-[#181818] p-1 text-[#f7f1df]" value={day[key]} onChange={(event) => atualizar((c) => { c.days[d]![key] = Number(event.target.value) || 0; })} /></td>)}{day.targets.map((v, g) => <td key={g} className="border p-1"><input type="number" min={0} className="w-16 rounded border border-[#d8c88d]/50 bg-[#181818] p-1 text-center text-[#f7f1df]" value={v} onChange={(event) => atualizar((c) => { c.days[d]!.targets[g] = Number(event.target.value) || 0; })} /></td>)}</tr>)}</tbody>
+                <tbody>{estado.days.slice(0, totalDiasMes).map((day, d) => <tr key={day.date}><td className="border p-2">{day.date}<br/><span className="text-[10px] text-[#b9ae91]">{diaSemana(estado, d)}</span></td>{(["morning", "pax"] as const).map((key) => <td key={key} className="border p-1"><input type="number" min={0} className="w-20 rounded border border-[#d8c88d]/50 bg-card p-1 text-[#f7f1df]" value={day[key]} onChange={(event) => atualizar((c) => { c.days[d]![key] = Number(event.target.value) || 0; })} /></td>)}{day.targets.map((v, g) => <td key={g} className="border p-1"><input type="number" min={0} className="w-16 rounded border border-[#d8c88d]/50 bg-card p-1 text-center text-[#f7f1df]" value={v} onChange={(event) => atualizar((c) => { c.days[d]!.targets[g] = Number(event.target.value) || 0; })} /></td>)}</tr>)}</tbody>
               </table>
             </div>
           </section>
@@ -489,12 +489,12 @@ export default function HotelEscalas() {
             <div className="overflow-auto">
               <table className="w-full text-xs"><thead><tr className="bg-[#2a2104]">{["Nome", "Cargo", "Setor", "Turno", "Regime", "Entrada", "Início int.", "Fim int.", "Saída", "Horas", "Ação"].map((h) => <th key={h} className="border p-2">{h}</th>)}</tr></thead>
                 <tbody>{estado.staff.map((s, i) => <tr key={`${s.name}-${i}`}>
-                  <td className="border p-1"><input className="w-40 rounded border border-[#d8c88d]/50 bg-[#181818] p-1" value={s.name} onChange={(e) => atualizar((c) => { c.staff[i]!.name = e.target.value; })} /></td>
-                  <td className="border p-1"><input className="w-28 rounded border border-[#d8c88d]/50 bg-[#181818] p-1" value={s.role} onChange={(e) => atualizar((c) => { c.staff[i]!.role = e.target.value; })} /></td>
-                  <td className="border p-1"><select className="rounded border border-[#d8c88d]/50 bg-[#181818] p-1" value={s.sector} onChange={(e) => atualizar((c) => { c.staff[i]!.sector = e.target.value; })}>{["Cozinha", "Salão", "Confeitaria", "Quiosque"].map((v) => <option key={v}>{v}</option>)}</select></td>
-                  <td className="border p-1"><select className="rounded border border-[#d8c88d]/50 bg-[#181818] p-1" value={s.shift} onChange={(e) => atualizar((c) => { c.staff[i]!.shift = e.target.value; })}>{["M", "N", "P", "E"].map((v) => <option key={v}>{v}</option>)}</select></td>
-                  <td className="border p-1"><select className="rounded border border-[#d8c88d]/50 bg-[#181818] p-1" value={s.regime} onChange={(e) => atualizar((c) => { c.staff[i]!.regime = e.target.value; })}>{["5x2 integral", "5x2 parcial", "12x36"].map((v) => <option key={v}>{v}</option>)}</select></td>
-                  {(["start", "breakStart", "breakEnd", "end"] as const).map((key) => <td key={key} className="border p-1"><input type="time" className="rounded border border-[#d8c88d]/50 bg-[#181818] p-1" value={s[key]} onChange={(e) => atualizar((c) => { c.staff[i]![key] = e.target.value; })} /></td>)}
+                  <td className="border p-1"><input className="w-40 rounded border border-[#d8c88d]/50 bg-card p-1" value={s.name} onChange={(e) => atualizar((c) => { c.staff[i]!.name = e.target.value; })} /></td>
+                  <td className="border p-1"><input className="w-28 rounded border border-[#d8c88d]/50 bg-card p-1" value={s.role} onChange={(e) => atualizar((c) => { c.staff[i]!.role = e.target.value; })} /></td>
+                  <td className="border p-1"><select className="rounded border border-[#d8c88d]/50 bg-card p-1" value={s.sector} onChange={(e) => atualizar((c) => { c.staff[i]!.sector = e.target.value; })}>{["Cozinha", "Salão", "Confeitaria", "Quiosque"].map((v) => <option key={v}>{v}</option>)}</select></td>
+                  <td className="border p-1"><select className="rounded border border-[#d8c88d]/50 bg-card p-1" value={s.shift} onChange={(e) => atualizar((c) => { c.staff[i]!.shift = e.target.value; })}>{["M", "N", "P", "E"].map((v) => <option key={v}>{v}</option>)}</select></td>
+                  <td className="border p-1"><select className="rounded border border-[#d8c88d]/50 bg-card p-1" value={s.regime} onChange={(e) => atualizar((c) => { c.staff[i]!.regime = e.target.value; })}>{["5x2 integral", "5x2 parcial", "12x36"].map((v) => <option key={v}>{v}</option>)}</select></td>
+                  {(["start", "breakStart", "breakEnd", "end"] as const).map((key) => <td key={key} className="border p-1"><input type="time" className="rounded border border-[#d8c88d]/50 bg-card p-1" value={s[key]} onChange={(e) => atualizar((c) => { c.staff[i]![key] = e.target.value; })} /></td>)}
                   <td className="border p-2">{fmtHoras(minutosTrabalho(s))}</td>
                   <td className="border p-1 text-center"><button type="button" className="text-red-300 dark:text-red-300" onClick={() => atualizar((c) => c.staff.splice(i, 1))}>Excluir</button></td>
                 </tr>)}</tbody>
@@ -528,12 +528,12 @@ export default function HotelEscalas() {
                 {(["weekday", "weekend", "holiday"] as const).map((key) => (
                   <label key={key} className="text-sm">
                     {key === "weekday" ? "Dia útil" : key === "weekend" ? "Fim de semana" : "Feriado"}
-                    <input type="number" min={0} className="mt-1 w-full rounded border border-[#d8c88d]/50 bg-[#181818] p-2" value={estado.rates[key]} onChange={(e) => atualizar((c) => { c.rates[key] = Number(e.target.value) || 0; })} />
+                    <input type="number" min={0} className="mt-1 w-full rounded border border-[#d8c88d]/50 bg-card p-2" value={estado.rates[key]} onChange={(e) => atualizar((c) => { c.rates[key] = Number(e.target.value) || 0; })} />
                   </label>
                 ))}
                 <label className="text-sm">
                   Custo base
-                  <input type="number" min={0} className="mt-1 w-full rounded border border-[#d8c88d]/50 bg-[#181818] p-2" value={estado.cost} onChange={(e) => atualizar((c) => { c.cost = Number(e.target.value) || 0; })} />
+                  <input type="number" min={0} className="mt-1 w-full rounded border border-[#d8c88d]/50 bg-card p-2" value={estado.cost} onChange={(e) => atualizar((c) => { c.cost = Number(e.target.value) || 0; })} />
                 </label>
               </div>
               <button type="button" className={`mt-3 rounded border px-3 py-2 text-sm ${ouro}`} onClick={() => atualizar((c) => { c.rates.weekday = c.cost; c.rates.weekend = c.cost; c.rates.holiday = c.cost; })}>Aplicar custo base às 3 tarifas</button>
@@ -560,13 +560,13 @@ export default function HotelEscalas() {
             <div className={card}>
               <h2 className="text-lg font-semibold text-[#ffd12a]">Pares críticos</h2>
               <p className="text-xs text-[#b9ae91]">Um par por linha, nomes separados por vírgula. A Validação avisa quando estiverem juntos no mesmo dia.</p>
-              <textarea className="mt-2 h-28 w-full rounded border border-[#d8c88d]/50 bg-[#181818] p-2 text-sm" value={estado.criticalPairs.map((p) => p.join(", ")).join("\n")} onChange={(e) => atualizar((c) => { c.criticalPairs = e.target.value.split(/\n/).map((linha) => linha.split(",").map((v) => v.trim()).filter(Boolean)).filter((p) => p.length > 0); })} />
+              <textarea className="mt-2 h-28 w-full rounded border border-[#d8c88d]/50 bg-card p-2 text-sm" value={estado.criticalPairs.map((p) => p.join(", ")).join("\n")} onChange={(e) => atualizar((c) => { c.criticalPairs = e.target.value.split(/\n/).map((linha) => linha.split(",").map((v) => v.trim()).filter(Boolean)).filter((p) => p.length > 0); })} />
             </div>
 
             <div className={card}>
               <h2 className="text-lg font-semibold text-[#ffd12a]">Banco de extras</h2>
               <button type="button" className={`mt-2 rounded border px-3 py-2 text-sm ${ouro}`} onClick={() => atualizar((c) => c.extraPeople.push({ name: "", phone: "", role: "", group: 2, days: [0, 1, 2, 3, 4, 5, 6], notes: "" }))}>Adicionar contato</button>
-              <div className="mt-3 space-y-2">{estado.extraPeople.map((e, i) => <div key={i} className="grid gap-2 rounded border border-[#d8c88d]/40 p-2 text-xs sm:grid-cols-2"><input placeholder="Nome" className="rounded border border-[#d8c88d]/50 bg-[#181818] p-2" value={e.name} onChange={(ev) => atualizar((c) => { c.extraPeople[i]!.name = ev.target.value; })} /><input placeholder="Telefone" className="rounded border border-[#d8c88d]/50 bg-[#181818] p-2" value={e.phone} onChange={(ev) => atualizar((c) => { c.extraPeople[i]!.phone = ev.target.value; })} /><input placeholder="Função" className="rounded border border-[#d8c88d]/50 bg-[#181818] p-2" value={e.role} onChange={(ev) => atualizar((c) => { c.extraPeople[i]!.role = ev.target.value; })} /><select className="rounded border border-[#d8c88d]/50 bg-[#181818] p-2" value={e.group} onChange={(ev) => atualizar((c) => { c.extraPeople[i]!.group = Number(ev.target.value); })}>{GRUPOS.map((g, j) => <option key={g} value={j}>{g}</option>)}</select><button type="button" className="text-left text-red-300 dark:text-red-300" onClick={() => atualizar((c) => c.extraPeople.splice(i, 1))}>Excluir</button></div>)}</div>
+              <div className="mt-3 space-y-2">{estado.extraPeople.map((e, i) => <div key={i} className="grid gap-2 rounded border border-[#d8c88d]/40 p-2 text-xs sm:grid-cols-2"><input placeholder="Nome" className="rounded border border-[#d8c88d]/50 bg-card p-2" value={e.name} onChange={(ev) => atualizar((c) => { c.extraPeople[i]!.name = ev.target.value; })} /><input placeholder="Telefone" className="rounded border border-[#d8c88d]/50 bg-card p-2" value={e.phone} onChange={(ev) => atualizar((c) => { c.extraPeople[i]!.phone = ev.target.value; })} /><input placeholder="Função" className="rounded border border-[#d8c88d]/50 bg-card p-2" value={e.role} onChange={(ev) => atualizar((c) => { c.extraPeople[i]!.role = ev.target.value; })} /><select className="rounded border border-[#d8c88d]/50 bg-card p-2" value={e.group} onChange={(ev) => atualizar((c) => { c.extraPeople[i]!.group = Number(ev.target.value); })}>{GRUPOS.map((g, j) => <option key={g} value={j}>{g}</option>)}</select><button type="button" className="text-left text-red-300 dark:text-red-300" onClick={() => atualizar((c) => c.extraPeople.splice(i, 1))}>Excluir</button></div>)}</div>
             </div>
 
             <div className={`${card} lg:col-span-2`}>
@@ -588,7 +588,7 @@ export default function HotelEscalas() {
                       <td className="border p-2 text-[#d8c88d]">{nivel}</td>
                       {GRUPOS.map((g, j) => (
                         <td key={g} className="border p-1">
-                          <input type="number" min={0} className="w-14 rounded border border-[#d8c88d]/50 bg-[#181818] p-1 text-center" value={(estado.matrix ?? MATRIZ_METAS)[n]?.[j] ?? 0} onChange={(e) => atualizar((c) => { const m = (c.matrix ?? MATRIZ_METAS).map((r) => [...r]); m[n]![j] = Number(e.target.value) || 0; c.matrix = m; })} />
+                          <input type="number" min={0} className="w-14 rounded border border-[#d8c88d]/50 bg-card p-1 text-center" value={(estado.matrix ?? MATRIZ_METAS)[n]?.[j] ?? 0} onChange={(e) => atualizar((c) => { const m = (c.matrix ?? MATRIZ_METAS).map((r) => [...r]); m[n]![j] = Number(e.target.value) || 0; c.matrix = m; })} />
                         </td>
                       ))}
                     </tr>
@@ -608,7 +608,7 @@ export default function HotelEscalas() {
               <div className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-4 lg:grid-cols-8">
                 {GRUPOS.map((g, j) => (
                   <label key={g} className="text-xs">{g}
-                    <input type="number" min={0} className="mt-1 w-full rounded border border-[#d8c88d]/50 bg-[#181818] p-2" value={(estado.minimums ?? minimosPadrao())[j] ?? 0} onChange={(e) => atualizar((c) => { const m = [...(c.minimums ?? minimosPadrao())]; m[j] = Number(e.target.value) || 0; c.minimums = m; })} />
+                    <input type="number" min={0} className="mt-1 w-full rounded border border-[#d8c88d]/50 bg-card p-2" value={(estado.minimums ?? minimosPadrao())[j] ?? 0} onChange={(e) => atualizar((c) => { const m = [...(c.minimums ?? minimosPadrao())]; m[j] = Number(e.target.value) || 0; c.minimums = m; })} />
                   </label>
                 ))}
               </div>
@@ -662,14 +662,14 @@ export default function HotelEscalas() {
               </div>
 
               <div className="mt-4 grid gap-3 sm:grid-cols-2">
-                <label className="text-sm">Nome<input className="mt-1 w-full rounded border border-[#d8c88d]/50 bg-[#181818] p-2" value={staffDetalhe.name} onChange={(e) => atualizar((c) => { c.staff[detalhe]!.name = e.target.value; })} /></label>
-                <label className="text-sm">Cargo<input className="mt-1 w-full rounded border border-[#d8c88d]/50 bg-[#181818] p-2" value={staffDetalhe.role} onChange={(e) => atualizar((c) => { c.staff[detalhe]!.role = e.target.value; })} /></label>
-                <label className="text-sm">Setor<select className="mt-1 w-full rounded border border-[#d8c88d]/50 bg-[#181818] p-2" value={staffDetalhe.sector} onChange={(e) => atualizar((c) => { c.staff[detalhe]!.sector = e.target.value; })}>{["Cozinha", "Salão", "Confeitaria", "Quiosque"].map((v) => <option key={v}>{v}</option>)}</select></label>
-                <label className="text-sm">Turno<select className="mt-1 w-full rounded border border-[#d8c88d]/50 bg-[#181818] p-2" value={staffDetalhe.shift} onChange={(e) => atualizar((c) => { c.staff[detalhe]!.shift = e.target.value; })}>{["M", "N", "P", "E"].map((v) => <option key={v}>{v}</option>)}</select></label>
-                <label className="text-sm">Regime<select className="mt-1 w-full rounded border border-[#d8c88d]/50 bg-[#181818] p-2" value={staffDetalhe.regime} onChange={(e) => atualizar((c) => { c.staff[detalhe]!.regime = e.target.value; })}>{["5x2 integral", "5x2 parcial", "12x36"].map((v) => <option key={v}>{v}</option>)}</select></label>
+                <label className="text-sm">Nome<input className="mt-1 w-full rounded border border-[#d8c88d]/50 bg-card p-2" value={staffDetalhe.name} onChange={(e) => atualizar((c) => { c.staff[detalhe]!.name = e.target.value; })} /></label>
+                <label className="text-sm">Cargo<input className="mt-1 w-full rounded border border-[#d8c88d]/50 bg-card p-2" value={staffDetalhe.role} onChange={(e) => atualizar((c) => { c.staff[detalhe]!.role = e.target.value; })} /></label>
+                <label className="text-sm">Setor<select className="mt-1 w-full rounded border border-[#d8c88d]/50 bg-card p-2" value={staffDetalhe.sector} onChange={(e) => atualizar((c) => { c.staff[detalhe]!.sector = e.target.value; })}>{["Cozinha", "Salão", "Confeitaria", "Quiosque"].map((v) => <option key={v}>{v}</option>)}</select></label>
+                <label className="text-sm">Turno<select className="mt-1 w-full rounded border border-[#d8c88d]/50 bg-card p-2" value={staffDetalhe.shift} onChange={(e) => atualizar((c) => { c.staff[detalhe]!.shift = e.target.value; })}>{["M", "N", "P", "E"].map((v) => <option key={v}>{v}</option>)}</select></label>
+                <label className="text-sm">Regime<select className="mt-1 w-full rounded border border-[#d8c88d]/50 bg-card p-2" value={staffDetalhe.regime} onChange={(e) => atualizar((c) => { c.staff[detalhe]!.regime = e.target.value; })}>{["5x2 integral", "5x2 parcial", "12x36"].map((v) => <option key={v}>{v}</option>)}</select></label>
                 <div className="self-end text-sm text-[#b9ae91]">Jornada: <span className="font-semibold text-[#ffd12a]">{fmtHoras(minutosTrabalho(staffDetalhe))}</span></div>
                 {(["start", "breakStart", "breakEnd", "end"] as const).map((key) => (
-                  <label key={key} className="text-sm">{key === "start" ? "Entrada" : key === "breakStart" ? "Início do intervalo" : key === "breakEnd" ? "Fim do intervalo" : "Saída"}<input type="time" className="mt-1 w-full rounded border border-[#d8c88d]/50 bg-[#181818] p-2" value={staffDetalhe[key]} onChange={(e) => atualizar((c) => { c.staff[detalhe]![key] = e.target.value; })} /></label>
+                  <label key={key} className="text-sm">{key === "start" ? "Entrada" : key === "breakStart" ? "Início do intervalo" : key === "breakEnd" ? "Fim do intervalo" : "Saída"}<input type="time" className="mt-1 w-full rounded border border-[#d8c88d]/50 bg-card p-2" value={staffDetalhe[key]} onChange={(e) => atualizar((c) => { c.staff[detalhe]![key] = e.target.value; })} /></label>
                 ))}
               </div>
 

@@ -17,7 +17,7 @@ export default function SpecificationStudio({ arqState, onNavigate }: Specificat
     null;
 
   return (
-    <div className="h-full min-h-0 bg-[#f7f7f8]">
+    <div className="h-full min-h-0 bg-background">
       <SmartSpecModule projectId={projectId} onOpenRender={() => onNavigate?.("renders")} />
     </div>
   );

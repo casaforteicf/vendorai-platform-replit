@@ -118,7 +118,7 @@ export default function ProductionStudio({ arqState, onNavigate }: ProductionStu
   const [selectedOrder, setSelectedOrder] = useState<WorkOrder>(workOrders[0]);
 
   return (
-    <div className="min-h-screen bg-[#f7f7f8] text-foreground">
+    <div className="min-h-screen bg-background text-foreground">
       <div className="mx-auto flex w-full max-w-[1760px] flex-col gap-5 px-6 py-6">
         <Header project={project} view={view} setView={setView} onNavigate={onNavigate} />
         <Content view={view} selectedOrder={selectedOrder} setSelectedOrder={setSelectedOrder} />

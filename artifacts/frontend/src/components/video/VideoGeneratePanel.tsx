@@ -482,7 +482,7 @@ export default function VideoGeneratePanel() {
           <div className="grid gap-4 md:grid-cols-2">
             <label className="space-y-1.5">
               <span className="text-xs font-semibold text-muted-foreground">Estilo visual</span>
-              <select value={style} onChange={(event) => setStyle(event.target.value)} className="w-full rounded-xl border border-white/10 bg-[#171126] px-3 py-2.5 text-sm text-muted-foreground outline-none focus:border-purple-500/50">
+              <select value={style} onChange={(event) => setStyle(event.target.value)} className="w-full rounded-xl border border-white/10 bg-card px-3 py-2.5 text-sm text-muted-foreground outline-none focus:border-purple-500/50">
                 {STYLE_OPTIONS.map((option) => <option key={option.label} value={option.value}>{option.label}</option>)}
               </select>
             </label>
@@ -502,7 +502,7 @@ export default function VideoGeneratePanel() {
             </div>
             <label className="space-y-1.5">
               <span className="text-xs font-semibold text-muted-foreground">Cenas</span>
-              <select value={sceneCount} onChange={(event) => setSceneCount(event.target.value as typeof sceneCount)} className="w-full rounded-xl border border-white/10 bg-[#171126] px-3 py-2.5 text-sm text-muted-foreground outline-none focus:border-purple-500/50">
+              <select value={sceneCount} onChange={(event) => setSceneCount(event.target.value as typeof sceneCount)} className="w-full rounded-xl border border-white/10 bg-card px-3 py-2.5 text-sm text-muted-foreground outline-none focus:border-purple-500/50">
                 <option value="auto">Automático</option><option value="3">3 cenas</option><option value="4">4 cenas</option><option value="5">5 cenas</option><option value="6">6 cenas</option>
               </select>
             </label>
@@ -525,9 +525,9 @@ export default function VideoGeneratePanel() {
             {showEffects && (
               <div className="border-t border-white/10 pt-4 space-y-4">
                 <div className="grid gap-3 md:grid-cols-3">
-                  <label className="space-y-1.5"><span className="text-[11px] font-semibold text-muted-foreground">Transição</span><select value={transition} onChange={(event) => setTransition(event.target.value as Transition)} className="w-full rounded-lg border border-white/10 bg-[#171126] px-2.5 py-2 text-xs text-muted-foreground">{TRANSITIONS.map((option) => <option key={option.value} value={option.value}>{option.label}</option>)}</select></label>
-                  <label className="space-y-1.5"><span className="text-[11px] font-semibold text-muted-foreground">Movimento de câmera</span><select value={motion} onChange={(event) => setMotion(event.target.value as Motion)} className="w-full rounded-lg border border-white/10 bg-[#171126] px-2.5 py-2 text-xs text-muted-foreground">{MOTIONS.map((option) => <option key={option.value} value={option.value}>{option.label}</option>)}</select></label>
-                  <label className="space-y-1.5"><span className="text-[11px] font-semibold text-muted-foreground">Color look</span><select value={color} onChange={(event) => setColor(event.target.value as ColorPreset)} className="w-full rounded-lg border border-white/10 bg-[#171126] px-2.5 py-2 text-xs text-muted-foreground">{COLORS.map((option) => <option key={option.value} value={option.value}>{option.label}</option>)}</select></label>
+                  <label className="space-y-1.5"><span className="text-[11px] font-semibold text-muted-foreground">Transição</span><select value={transition} onChange={(event) => setTransition(event.target.value as Transition)} className="w-full rounded-lg border border-white/10 bg-card px-2.5 py-2 text-xs text-muted-foreground">{TRANSITIONS.map((option) => <option key={option.value} value={option.value}>{option.label}</option>)}</select></label>
+                  <label className="space-y-1.5"><span className="text-[11px] font-semibold text-muted-foreground">Movimento de câmera</span><select value={motion} onChange={(event) => setMotion(event.target.value as Motion)} className="w-full rounded-lg border border-white/10 bg-card px-2.5 py-2 text-xs text-muted-foreground">{MOTIONS.map((option) => <option key={option.value} value={option.value}>{option.label}</option>)}</select></label>
+                  <label className="space-y-1.5"><span className="text-[11px] font-semibold text-muted-foreground">Color look</span><select value={color} onChange={(event) => setColor(event.target.value as ColorPreset)} className="w-full rounded-lg border border-white/10 bg-card px-2.5 py-2 text-xs text-muted-foreground">{COLORS.map((option) => <option key={option.value} value={option.value}>{option.label}</option>)}</select></label>
                 </div>
 
                 <div className="grid gap-2 sm:grid-cols-3">
@@ -536,8 +536,8 @@ export default function VideoGeneratePanel() {
 
                 <div className="grid gap-3 md:grid-cols-[1fr_150px_180px]">
                   <label className="flex items-center justify-between gap-3 rounded-xl border border-white/10 p-3"><div><div className="flex items-center gap-1.5"><AudioWaveform className="h-3.5 w-3.5 text-cyan-300" /><p className="text-xs font-semibold text-white">Beat sync</p></div><p className="text-[9px] text-muted-foreground mt-0.5">Ajusta o ritmo das cenas em blocos musicais.</p></div><input type="checkbox" checked={beatSync} onChange={(event) => setBeatSync(event.target.checked)} className="accent-cyan-500" /></label>
-                  <label className="space-y-1"><span className="text-[10px] text-muted-foreground">BPM</span><input type="number" min={70} max={180} value={bpm} disabled={!beatSync} onChange={(event) => setBpm(Math.max(70, Math.min(180, Number(event.target.value) || 120)))} className="h-10 w-full rounded-lg border border-white/10 bg-[#171126] px-2 text-xs text-muted-foreground disabled:opacity-40" /></label>
-                  <label className="space-y-1"><span className="text-[10px] text-muted-foreground">SFX nas transições</span><select value={sfx} onChange={(event) => setSfx(event.target.value as SfxPreset)} className="h-10 w-full rounded-lg border border-white/10 bg-[#171126] px-2 text-xs text-muted-foreground"><option value="none">Sem SFX</option><option value="whoosh">Whoosh</option><option value="hit">Impact / hit</option><option value="click">Click</option><option value="pop">Pop</option><option value="swipe">Swipe</option></select></label>
+                  <label className="space-y-1"><span className="text-[10px] text-muted-foreground">BPM</span><input type="number" min={70} max={180} value={bpm} disabled={!beatSync} onChange={(event) => setBpm(Math.max(70, Math.min(180, Number(event.target.value) || 120)))} className="h-10 w-full rounded-lg border border-white/10 bg-card px-2 text-xs text-muted-foreground disabled:opacity-40" /></label>
+                  <label className="space-y-1"><span className="text-[10px] text-muted-foreground">SFX nas transições</span><select value={sfx} onChange={(event) => setSfx(event.target.value as SfxPreset)} className="h-10 w-full rounded-lg border border-white/10 bg-card px-2 text-xs text-muted-foreground"><option value="none">Sem SFX</option><option value="whoosh">Whoosh</option><option value="hit">Impact / hit</option><option value="click">Click</option><option value="pop">Pop</option><option value="swipe">Swipe</option></select></label>
                 </div>
               </div>
             )}

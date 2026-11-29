@@ -248,7 +248,7 @@ function OptionSelect({
       <select
         value={value}
         onChange={(event) => onChange(event.target.value)}
-        className="w-full rounded-lg border border-white/10 bg-[#171126] px-2.5 py-2 text-xs outline-none focus:border-fuchsia-500/50"
+        className="w-full rounded-lg border border-white/10 bg-card px-2.5 py-2 text-xs outline-none focus:border-fuchsia-500/50"
       >
         <option value="auto">Automático · evitar repetição</option>
         {items.map((item) => <option key={item.id} value={item.id}>{item.label}</option>)}
@@ -574,7 +574,7 @@ export default function TalkingVideoPanel({
             <div className="grid gap-3 md:grid-cols-2 lg:grid-cols-3">
               <label className="space-y-1.5">
                 <span className="text-[11px] font-medium text-muted-foreground">Mercado</span>
-                <select value={market} onChange={(event) => changeMarket(event.target.value as MarketCode)} className="w-full rounded-lg border border-fuchsia-500/25 bg-[#171126] px-2.5 py-2 text-xs outline-none focus:border-fuchsia-500/60">
+                <select value={market} onChange={(event) => changeMarket(event.target.value as MarketCode)} className="w-full rounded-lg border border-fuchsia-500/25 bg-card px-2.5 py-2 text-xs outline-none focus:border-fuchsia-500/60">
                   {catalog.markets.map((item) => <option key={item.code} value={item.code}>{item.name} · {item.locale} · {item.currency}</option>)}
                 </select>
               </label>
@@ -638,7 +638,7 @@ export default function TalkingVideoPanel({
       </section>
 
       <div className="grid gap-3 sm:grid-cols-[1fr_150px]">
-        <label className="space-y-1.5"><span className="text-xs font-medium text-muted-foreground">Voz preferida</span><select value={selectedVoiceId} onChange={(event) => { setVoiceProfileId(event.target.value); setResult(null); }} className="w-full rounded-xl border border-white/10 bg-[#171126] px-3 py-2.5 text-sm outline-none focus:border-purple-500/50">{readyVoices.length === 0 && <option value="">Nenhuma voz pronta</option>}{readyVoices.map((voice) => <option key={voice.id} value={voice.id}>{voice.name}</option>)}</select><span className="block text-[10px] text-muted-foreground">O Voice Engine pode substituir esta preferência por uma referência do locale exato do mercado.</span></label>
+        <label className="space-y-1.5"><span className="text-xs font-medium text-muted-foreground">Voz preferida</span><select value={selectedVoiceId} onChange={(event) => { setVoiceProfileId(event.target.value); setResult(null); }} className="w-full rounded-xl border border-white/10 bg-card px-3 py-2.5 text-sm outline-none focus:border-purple-500/50">{readyVoices.length === 0 && <option value="">Nenhuma voz pronta</option>}{readyVoices.map((voice) => <option key={voice.id} value={voice.id}>{voice.name}</option>)}</select><span className="block text-[10px] text-muted-foreground">O Voice Engine pode substituir esta preferência por uma referência do locale exato do mercado.</span></label>
         <label className="space-y-1.5"><span className="text-xs font-medium text-muted-foreground">Ajuste facial</span><input type="number" min={-20} max={20} value={bboxShift} onChange={(event) => setBboxShift(Math.max(-20, Math.min(20, Number(event.target.value) || 0)))} className="w-full rounded-xl border border-white/10 bg-black/20 px-3 py-2.5 text-sm outline-none focus:border-purple-500/50" /></label>
       </div>
 

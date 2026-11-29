@@ -22,7 +22,7 @@ export function WorkspaceLayout({
     <div className="flex h-full min-h-[720px] flex-col overflow-hidden rounded-[28px] border border-border bg-card shadow-sm">
       {header}
 
-      <div className="grid min-h-0 flex-1 grid-cols-[76px_1fr] bg-[#f7f7f8]">
+      <div className="grid min-h-0 flex-1 grid-cols-[76px_1fr] bg-background">
         <aside className="border-r border-border bg-card">{leftPanel}</aside>
 
         <main

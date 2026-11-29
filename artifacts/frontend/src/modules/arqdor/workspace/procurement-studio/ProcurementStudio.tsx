@@ -11,7 +11,7 @@ export default function ProcurementStudio({ arqState, onNavigate }: ProcurementS
   const [view, setView] = useState<"quotes" | "purchases">("quotes");
 
   return (
-    <div className="min-h-screen bg-[#f7f7f8] text-foreground">
+    <div className="min-h-screen bg-background text-foreground">
       <div className="mx-auto w-full max-w-[1760px] px-6 py-6">
         <div className="mb-5 flex flex-wrap gap-2">
           <button
