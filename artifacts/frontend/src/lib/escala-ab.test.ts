@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { avisosEscala, contar, diasNoMes, estadoInicial, fmtHoras, gerarEscala, gerarMetas, minutosTrabalho, normalizarEstado, problemasEscala, rotuloDia, tipoTarifa, trocarPeriodo, validar, valorTarifa } from "./escala-ab";
+import { avisosEscala, contar, diasNoMes, estadoInicial, fmtHoras, gerarEscala, gerarMetas, matrizPadrao, metasDoDia, minutosTrabalho, normalizarEstado, problemasEscala, rotuloDia, tipoTarifa, trocarPeriodo, validar, valorTarifa } from "./escala-ab";
 
 describe("AJEscala — cálculo", () => {
   it("cria 35 dias e datas sequenciais", () => {
@@ -101,6 +101,28 @@ describe("AJEscala — cálculo", () => {
     estado.holidays["2026-12-25"] = true;
     expect(tipoTarifa(estado, 24)).toBe("holiday");
     expect(valorTarifa(estado, 24)).toBe(200);
+  });
+
+  it("matriz e mínimos configuráveis mudam as metas", () => {
+    const custom = Array.from({ length: 4 }, () => Array(8).fill(1));
+    expect(metasDoDia(100, 100, custom)).toEqual(Array(8).fill(1));
+    expect(metasDoDia(100, 100, custom, Array(8).fill(5))).toEqual(Array(8).fill(5));
+
+    const estado = estadoInicial("2026-12-01");
+    estado.matrix = Array.from({ length: 4 }, () => Array(8).fill(2));
+    estado.minimums = Array(8).fill(3);
+    estado.days[0]!.pax = 100;
+    estado.days[0]!.morning = 100;
+    gerarMetas(estado);
+    expect(estado.days[0]!.targets).toEqual(Array(8).fill(3));
+  });
+
+  it("normaliza matriz e mínimos personalizados", () => {
+    const matrix = Array.from({ length: 4 }, () => Array(8).fill(4));
+    const normalizado = normalizarEstado({ start: "2026-12-01", matrix, minimums: Array(8).fill(2) }, "2026-12-01");
+    expect(normalizado.matrix?.[0]?.[0]).toBe(4);
+    expect(normalizado.minimums?.[0]).toBe(2);
+    expect(normalizarEstado({ start: "2026-12-01", matrix: [[1]] }, "2026-12-01").matrix).toEqual(matrizPadrao());
   });
 
   it("avisa setores sem colaboradores", () => {

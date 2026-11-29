@@ -5,6 +5,8 @@ import HotelSectorNav from "./HotelSectorNav";
 import {
   GRUPOS,
   JANELAS,
+  MATRIZ_METAS,
+  NIVEIS,
   avisosEscala,
   chaveData,
   contar,
@@ -17,6 +19,8 @@ import {
   gerarEscala,
   gerarMetas,
   minutosTrabalho,
+  matrizPadrao,
+  minimosPadrao,
   normalizarEstado,
   paraCsv,
   problemasEscala,
@@ -527,6 +531,51 @@ export default function HotelEscalas() {
               <h2 className="text-lg font-semibold text-[#ffd12a]">Banco de extras</h2>
               <button type="button" className={`mt-2 rounded border px-3 py-2 text-sm ${ouro}`} onClick={() => atualizar((c) => c.extraPeople.push({ name: "", phone: "", role: "", group: 2, days: [0, 1, 2, 3, 4, 5, 6], notes: "" }))}>Adicionar contato</button>
               <div className="mt-3 space-y-2">{estado.extraPeople.map((e, i) => <div key={i} className="grid gap-2 rounded border border-[#d8c88d]/40 p-2 text-xs sm:grid-cols-2"><input placeholder="Nome" className="rounded border border-[#d8c88d]/50 bg-[#181818] p-2" value={e.name} onChange={(ev) => atualizar((c) => { c.extraPeople[i]!.name = ev.target.value; })} /><input placeholder="Telefone" className="rounded border border-[#d8c88d]/50 bg-[#181818] p-2" value={e.phone} onChange={(ev) => atualizar((c) => { c.extraPeople[i]!.phone = ev.target.value; })} /><input placeholder="Função" className="rounded border border-[#d8c88d]/50 bg-[#181818] p-2" value={e.role} onChange={(ev) => atualizar((c) => { c.extraPeople[i]!.role = ev.target.value; })} /><select className="rounded border border-[#d8c88d]/50 bg-[#181818] p-2" value={e.group} onChange={(ev) => atualizar((c) => { c.extraPeople[i]!.group = Number(ev.target.value); })}>{GRUPOS.map((g, j) => <option key={g} value={j}>{g}</option>)}</select><button type="button" className="text-left text-red-300" onClick={() => atualizar((c) => c.extraPeople.splice(i, 1))}>Excluir</button></div>)}</div>
+            </div>
+
+            <div className={`${card} lg:col-span-2`}>
+              <div className="flex flex-wrap items-start justify-between gap-2">
+                <div>
+                  <h2 className="text-lg font-semibold text-[#ffd12a]">Matriz de metas</h2>
+                  <p className="text-xs text-[#b9ae91]">Base por faixa de Pax. Acima de 200 há acréscimo automático em Cozinha/Salão/Confeitaria.</p>
+                </div>
+                <div className="flex flex-wrap gap-2">
+                  <button type="button" className={`rounded border px-3 py-2 text-sm ${ouro}`} onClick={() => { gerarMetas(estado); setEstado({ ...estado, days: [...estado.days] }); setMensagem("Metas recalculadas com a matriz atual."); }}>Recalcular metas</button>
+                  <button type="button" className="rounded border border-[#d8c88d] px-3 py-2 text-sm" onClick={() => atualizar((c) => { c.matrix = matrizPadrao(); })}>Restaurar padrão</button>
+                </div>
+              </div>
+              <div className="mt-3 overflow-auto">
+                <table className="w-full text-xs">
+                  <thead><tr className="bg-[#2a2104]"><th className="border p-2 text-left">Pax</th>{GRUPOS.map((g) => <th key={g} className="border p-2">{g}</th>)}</tr></thead>
+                  <tbody>{NIVEIS.map((nivel, n) => (
+                    <tr key={nivel}>
+                      <td className="border p-2 text-[#d8c88d]">{nivel}</td>
+                      {GRUPOS.map((g, j) => (
+                        <td key={g} className="border p-1">
+                          <input type="number" min={0} className="w-14 rounded border border-[#d8c88d]/50 bg-[#181818] p-1 text-center" value={(estado.matrix ?? MATRIZ_METAS)[n]?.[j] ?? 0} onChange={(e) => atualizar((c) => { const m = (c.matrix ?? MATRIZ_METAS).map((r) => [...r]); m[n]![j] = Number(e.target.value) || 0; c.matrix = m; })} />
+                        </td>
+                      ))}
+                    </tr>
+                  ))}</tbody>
+                </table>
+              </div>
+            </div>
+
+            <div className={`${card} lg:col-span-2`}>
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div>
+                  <h2 className="text-lg font-semibold text-[#ffd12a]">Mínimos por grupo/dia</h2>
+                  <p className="text-xs text-[#b9ae91]">Meta mínima mesmo com Pax baixo (ex.: liderança/cozinha fixa).</p>
+                </div>
+                <button type="button" className="rounded border border-[#d8c88d] px-3 py-2 text-sm" onClick={() => atualizar((c) => { c.minimums = minimosPadrao(); })}>Zerar mínimos</button>
+              </div>
+              <div className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-4 lg:grid-cols-8">
+                {GRUPOS.map((g, j) => (
+                  <label key={g} className="text-xs">{g}
+                    <input type="number" min={0} className="mt-1 w-full rounded border border-[#d8c88d]/50 bg-[#181818] p-2" value={(estado.minimums ?? minimosPadrao())[j] ?? 0} onChange={(e) => atualizar((c) => { const m = [...(c.minimums ?? minimosPadrao())]; m[j] = Number(e.target.value) || 0; c.minimums = m; })} />
+                  </label>
+                ))}
+              </div>
             </div>
           </section>
         )}

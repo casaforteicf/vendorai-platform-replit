@@ -42,6 +42,10 @@ export type EscalaState = {
   rates: { weekday: number; weekend: number; holiday: number };
   holidays: Record<string, boolean>;
   extraPeople: EscalaExtra[];
+  /** Base de metas por faixa de Pax (4 níveis × 8 grupos). */
+  matrix?: number[][];
+  /** Mínimo de meta por grupo/dia (8 posições). */
+  minimums?: number[];
 };
 
 const DIA = 86400000;
@@ -68,6 +72,18 @@ export function semanaDoMes(start: string): number {
   return Math.floor((hoje.getDate() - 1) / 7);
 }
 
+export const NIVEIS = ["até 50", "até 100", "até 150", "acima de 150"] as const;
+
+/** Matriz padrão de metas por faixa de Pax (4 níveis × 8 grupos). */
+export const MATRIZ_METAS: number[][] = [
+  [3, 3, 3, 2, 1, 2, 1, 1],
+  [3, 4, 4, 3, 1, 2, 2, 1],
+  [4, 4, 5, 3, 1, 3, 2, 1],
+  [5, 5, 6, 4, 2, 3, 3, 1],
+];
+export const matrizPadrao = () => MATRIZ_METAS.map((r) => [...r]);
+export const minimosPadrao = () => GRUPOS.map(() => 0);
+
 export function estadoInicial(start: string): EscalaState {
   return {
     start,
@@ -86,6 +102,8 @@ export function estadoInicial(start: string): EscalaState {
     rates: { weekday: 120, weekend: 120, holiday: 120 },
     holidays: {},
     extraPeople: [],
+    matrix: matrizPadrao(),
+    minimums: minimosPadrao(),
   };
 }
 
@@ -153,6 +171,12 @@ export function normalizarEstado(input: unknown, fallbackStart: string): EscalaS
       days: Array.isArray(e.days) ? e.days.map(Number) : [0, 1, 2, 3, 4, 5, 6],
       notes: String(e.notes ?? ""),
     })) : [],
+    matrix: Array.isArray(raw.matrix) && raw.matrix.length === 4 && raw.matrix.every((linha) => Array.isArray(linha) && linha.length === GRUPOS.length && linha.every((v) => Number.isFinite(Number(v))))
+      ? raw.matrix.map((linha) => linha.map((v) => Math.max(0, Math.round(Number(v)))))
+      : matrizPadrao(),
+    minimums: Array.isArray(raw.minimums) && raw.minimums.length === GRUPOS.length
+      ? raw.minimums.map((v) => Math.max(0, Math.round(Number(v) || 0)))
+      : minimosPadrao(),
   };
 }
 
@@ -191,20 +215,20 @@ export function contar(state: EscalaState) {
   });
 }
 
-export function metasDoDia(morning: number, pax: number): number[] {
-  const matrix = [[3, 3, 3, 2, 1, 2, 1, 1], [3, 4, 4, 3, 1, 2, 2, 1], [4, 4, 5, 3, 1, 3, 2, 1], [5, 5, 6, 4, 2, 3, 3, 1]];
+export function metasDoDia(morning: number, pax: number, matrix: number[][] = MATRIZ_METAS, minimums: number[] = []): number[] {
   const level = (p: number) => p <= 50 ? 0 : p <= 100 ? 1 : p <= 150 ? 2 : 3;
   return GRUPOS.map((g, j) => {
     const p = g.endsWith(" M") ? morning : pax;
-    let value = matrix[level(p)]![j]!;
+    const base = matrix[level(p)]?.[j] ?? MATRIZ_METAS[level(p)]![j]!;
+    let value = Number(base) || 0;
     if (p > 200 && [0, 1, 2, 3, 5, 6].includes(j)) value += Math.ceil((p - 200) / 50);
-    return value;
+    return Math.max(value, Number(minimums[j] ?? 0));
   });
 }
 
 export function metaDia(state: EscalaState, d: number) {
   const day = state.days[d];
-  day.targets = metasDoDia(day.morning, day.pax);
+  day.targets = metasDoDia(day.morning, day.pax, state.matrix, state.minimums);
 }
 
 export function gerarMetas(state: EscalaState) {
