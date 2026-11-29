@@ -1,7 +1,7 @@
 # AB-20 — Importação da escala A&B (formato unificado)
 
 Atualização: 2026-11-29. Branch: `feat/ab-escala-import-unificado`.
-Estado: implementado, testado e **publicado em produção** no tenant AJ Thermas.
+Estado: implementado, testado e **publicado em produção** no tenant AJ Thermas (merge `fa105c370`, deploy `vendorai-api:main-fa105c370`).
 
 ## 1. Objetivo
 
@@ -34,8 +34,8 @@ Arquivo real importado:
 | Colaboradores | 33 |
 | Setores | Cozinha 11 · Salão 13 · Confeitaria 7 · Quiosque 2 |
 | Dias com cobertura | 35 (01/12 a 04/01) |
-| Custo de extras | **R$ 3.120** (igual à soma da planilha) |
-| Extras necessários | **26** (igual à planilha) |
+| Custo de extras (35 dias) | **R$ 3.120** (igual à soma da planilha) |
+| Extras necessários (35 dias) | **26** (igual à planilha; 25 dentro de dezembro = R$ 3.000 na tela) |
 | Regras de folga/domingo | **0 problemas** |
 
 Testes:
@@ -59,6 +59,17 @@ Build frontend: exit 0.
   - fechamento de janeiro (01–04/01) preenchido, onde antes havia padding.
 - `GET /hotelaria/escalas` confirma 33 colaboradores, 35 dias e dia 01/12 com
   107/107 e metas `[4,4,5,3,1,3,2,1]`.
+
+## 4.1 Deploy e evidência visual
+
+- Merge `fa105c370ec15b087a36f4164eb322599b523bb1` (PR #3833).
+- Backend `vendorai-api:main-fa105c370`, frontend release `fa105c370…`; health 200.
+- Bundle `HotelEscalas-local-*.js` contém o parser novo; zero 5xx nos logs.
+- Telas verificadas em navegador real (Browserless + token de leitura):
+  - `docs/evidencias/escala-ab-dezembro.png` — AJ, 33 colaboradores, versão 5,
+    dezembro/2026, T/F, R$ 3.000 de extras no mês e pico de 5/dia;
+  - `docs/evidencias/matriz-cardapio-aj.png` — matriz de 212 itens em rascunho,
+    0/212 fichas vinculadas.
 
 ## 5. Pendências
 
