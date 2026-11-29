@@ -95,7 +95,7 @@ router.post("/tenants/:tenantId/ab/receitas/importar-pdf/previa", async (req, re
     return res.json({
       ...resultado,
       origemHash: hash,
-      documentoOriginal: `${parsed.data.nomeArquivo} · sha256:${hash.slice(0, 16)} · ${buffer.length} bytes`,
+      documentoOriginal: `${parsed.data.nomeArquivo} · ${buffer.length} bytes`,
       gravado: false,
     });
   } catch (erro) {
