@@ -91,6 +91,9 @@ O motor de demanda já aceitava `visitantes`, mas só existia o parâmetro globa
 - Teste: 10 adultos + 4 crianças + 3 visitantes, equivalência 50% → 17 pessoas
   e 15 equivalentes. Migration aplicada 2× em banco descartável; visitante
   negativo e origem inválida recusados.
+- **Runtime real do PUT/GET** (10/10 checks): grava visitantes, origem `manual`,
+  autoria, ausência continua `null`, datas duplicadas 422, visitante negativo
+  422 e tenant cruzado 403.
 
 ## 3. Dashboard — indicadores acrescentados
 
