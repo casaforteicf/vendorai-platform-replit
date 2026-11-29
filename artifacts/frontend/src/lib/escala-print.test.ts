@@ -63,6 +63,13 @@ describe("AJEscala — impressão", () => {
     expect(html).toContain("Cozinha: sem colaboradores");
   });
 
+  it("mostra o status de aprovação", () => {
+    expect(htmlEscala(base())).toContain("RASCUNHO");
+    const aprovado = base();
+    aprovado.approval = { status: "aprovado", by: "teste" };
+    expect(htmlEscala(aprovado)).toContain("APROVADO");
+  });
+
   it("não vaza HTML dos nomes", () => {
     const html = htmlEscala(base(), "Salão");
     expect(html).not.toContain("<script>");
