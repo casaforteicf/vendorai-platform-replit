@@ -188,7 +188,7 @@ function DesignStudioInner({ arqState, onNavigate }: DesignStudioProps) {
   const rooms=Array.isArray(project?.ambientes)?project.ambientes.filter((r:any)=>r?.id):[];
   const [showImport,setShowImport]=useState(false);
   return (
-    <div className="min-h-screen bg-[#f7f7f8] p-6 text-foreground">
+    <div className="min-h-screen bg-background p-6 text-foreground">
       <WorkspaceLayout
         header={
           <DesignHeader

@@ -19,7 +19,7 @@ export default function AlignedStudioShell({
 }: AlignedStudioShellProps) {
   return (
     <UXAlignmentProvider>
-      <div className="min-h-screen bg-[#f7f7f8] p-6 text-foreground">
+      <div className="min-h-screen bg-background p-6 text-foreground">
         <div className="mx-auto grid max-w-[1700px] gap-5 xl:grid-cols-[1fr_390px]">
           <main className="min-w-0 space-y-5">
             <header className="rounded-[28px] border border-border bg-card p-5 shadow-sm">

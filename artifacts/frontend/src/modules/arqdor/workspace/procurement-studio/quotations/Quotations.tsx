@@ -22,7 +22,7 @@ export default function Quotations({ onNavigate }: QuotationsProps) {
   const total = quotations.reduce((sum, quote) => sum + quote.price, 0);
 
   return (
-    <div className="min-h-screen bg-[#f7f7f8] text-foreground">
+    <div className="min-h-screen bg-background text-foreground">
       <div className="mx-auto flex w-full max-w-[1760px] flex-col gap-5 px-6 py-6">
         <header className="rounded-[34px] border border-border bg-card p-5 shadow-sm">
           <div className="flex flex-col gap-4 xl:flex-row xl:items-center xl:justify-between">

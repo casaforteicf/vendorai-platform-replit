@@ -10,7 +10,7 @@ export default function BudgetDisciplinesProposal() {
   const [tab, setTab] = useState<Tab>("disciplinas");
 
   return (
-    <div className="min-h-screen bg-[#f7f7f8] p-6 text-foreground">
+    <div className="min-h-screen bg-background p-6 text-foreground">
       <div className="mx-auto max-w-[1600px] space-y-5">
         <header className="rounded-[28px] border border-border bg-card p-5 shadow-sm">
           <p className="text-xs font-medium uppercase tracking-wide text-violet-600">Sprint 007B</p>

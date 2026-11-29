@@ -13,7 +13,7 @@ export function evidenceCoverage(items:StrategicDecisionSummary[]){
 }
 export default function AtlasEvidenceQuality({items,ready}:{items:StrategicDecisionSummary[];ready:boolean}){
  const c=React.useMemo(()=>evidenceCoverage(items),[items]);
- return <section className="rounded-xl border border-border bg-[#16283b] p-4 space-y-3">
+ return <section className="rounded-xl border border-border bg-muted p-4 space-y-3">
   <h3 className="font-semibold">Qualidade das evidências</h3>
   <p className="text-xs text-muted-foreground">Cobertura documental das decisões salvas no Atlas; uma fonte declarada não significa informação verificada.</p>
   <div className="grid gap-2 sm:grid-cols-2">

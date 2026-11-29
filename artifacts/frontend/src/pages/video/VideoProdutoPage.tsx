@@ -311,7 +311,7 @@ export default function VideoProdutoPage() {
   const canGenerate = Boolean(prodName.trim() && images.length > 0 && !prodLoading && !libraryLoading && job?.status !== "running");
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-[#0f0b1e] via-[#1a1040] to-[#0a0818] text-[#e8e4f8]">
+    <div className="min-h-screen bg-gradient-to-br from-[#0f0b1e] via-[#1a1040] to-[#0a0818] text-foreground">
       <div className="max-w-4xl mx-auto px-4 py-8 space-y-6">
         <button onClick={() => navigate("/content-studio/video")} className="flex items-center gap-1.5 text-sm text-muted-foreground hover:text-muted-foreground transition-colors">
           <ArrowLeft className="h-4 w-4" /> Voltar
@@ -396,25 +396,25 @@ export default function VideoProdutoPage() {
           <div className="space-y-3">
             <div>
               <label className="text-xs text-muted-foreground font-medium block mb-1">Nome do produto *</label>
-              <input value={prodName} onChange={(event) => setProdName(event.target.value)} placeholder="Ex: Creme Hidratante Corporal Premium" className="w-full rounded-xl bg-card/5 border border-white/10 text-sm text-[#e8e4f8] placeholder-gray-500 px-3 py-2.5 focus:outline-none focus:border-amber-500/30/50" />
+              <input value={prodName} onChange={(event) => setProdName(event.target.value)} placeholder="Ex: Creme Hidratante Corporal Premium" className="w-full rounded-xl bg-card/5 border border-white/10 text-sm text-foreground placeholder-gray-500 px-3 py-2.5 focus:outline-none focus:border-amber-500/30/50" />
             </div>
             <div>
               <label className="text-xs text-muted-foreground font-medium block mb-1">Descrição breve</label>
-              <textarea value={prodDesc} onChange={(event) => setProdDesc(event.target.value)} rows={2} placeholder="Ex: Hidratação profunda com manteiga de karité e vitamina E" className="w-full rounded-xl bg-card/5 border border-white/10 text-sm text-[#e8e4f8] placeholder-gray-500 px-3 py-2.5 resize-none focus:outline-none focus:border-amber-500/30/50" />
+              <textarea value={prodDesc} onChange={(event) => setProdDesc(event.target.value)} rows={2} placeholder="Ex: Hidratação profunda com manteiga de karité e vitamina E" className="w-full rounded-xl bg-card/5 border border-white/10 text-sm text-foreground placeholder-gray-500 px-3 py-2.5 resize-none focus:outline-none focus:border-amber-500/30/50" />
             </div>
             <div className="grid sm:grid-cols-2 gap-3">
               <div>
                 <label className="text-xs text-muted-foreground font-medium block mb-1">Preço</label>
-                <input value={prodPrice} onChange={(event) => setProdPrice(event.target.value)} placeholder="Ex: R$ 49,90" className="w-full rounded-xl bg-card/5 border border-white/10 text-sm text-[#e8e4f8] placeholder-gray-500 px-3 py-2.5 focus:outline-none focus:border-amber-500/30/50" />
+                <input value={prodPrice} onChange={(event) => setProdPrice(event.target.value)} placeholder="Ex: R$ 49,90" className="w-full rounded-xl bg-card/5 border border-white/10 text-sm text-foreground placeholder-gray-500 px-3 py-2.5 focus:outline-none focus:border-amber-500/30/50" />
               </div>
               <div>
                 <label className="text-xs text-muted-foreground font-medium block mb-1">CTA final</label>
-                <input value={prodCta} onChange={(event) => setProdCta(event.target.value)} placeholder="Ex: Compre agora" className="w-full rounded-xl bg-card/5 border border-white/10 text-sm text-[#e8e4f8] placeholder-gray-500 px-3 py-2.5 focus:outline-none focus:border-amber-500/30/50" />
+                <input value={prodCta} onChange={(event) => setProdCta(event.target.value)} placeholder="Ex: Compre agora" className="w-full rounded-xl bg-card/5 border border-white/10 text-sm text-foreground placeholder-gray-500 px-3 py-2.5 focus:outline-none focus:border-amber-500/30/50" />
               </div>
             </div>
             <div>
               <label className="text-xs text-muted-foreground font-medium block mb-1">Benefícios principais</label>
-              <textarea value={prodBenefits} onChange={(event) => setProdBenefits(event.target.value)} rows={2} placeholder="Ex: Absorção rápida, sem oleosidade, dura 24h, vegano" className="w-full rounded-xl bg-card/5 border border-white/10 text-sm text-[#e8e4f8] placeholder-gray-500 px-3 py-2.5 resize-none focus:outline-none focus:border-amber-500/30/50" />
+              <textarea value={prodBenefits} onChange={(event) => setProdBenefits(event.target.value)} rows={2} placeholder="Ex: Absorção rápida, sem oleosidade, dura 24h, vegano" className="w-full rounded-xl bg-card/5 border border-white/10 text-sm text-foreground placeholder-gray-500 px-3 py-2.5 resize-none focus:outline-none focus:border-amber-500/30/50" />
             </div>
           </div>
 

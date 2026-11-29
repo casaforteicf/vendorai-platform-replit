@@ -305,7 +305,7 @@ function MetricCard({ label, value, description }: { label: string; value: strin
 
 function EmptyProject({ onNavigate }: { onNavigate?: (module: string) => void }) {
   return (
-    <div className="min-h-screen bg-[#f7f7f8] p-8 text-foreground">
+    <div className="min-h-screen bg-background p-8 text-foreground">
       <div className="mx-auto flex min-h-[520px] max-w-4xl items-center justify-center">
         <div className="rounded-[32px] border border-dashed border-border bg-card p-10 text-center shadow-sm">
           <p className="text-sm font-medium text-violet-600">Projeto Inteligente</p>
@@ -528,7 +528,7 @@ export default function SmartProjectModule({ arqState, onNavigate, projectId }: 
   }
 
   return (
-    <div className="min-h-screen bg-[#f7f7f8] text-foreground">
+    <div className="min-h-screen bg-background text-foreground">
       <div className="mx-auto flex w-full max-w-[1440px] flex-col gap-6 px-6 py-6 lg:px-10">
         <header className="rounded-[32px] border border-border bg-card p-6 shadow-sm">
           <div className="flex flex-col gap-6 lg:flex-row lg:items-start lg:justify-between">

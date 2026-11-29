@@ -413,14 +413,14 @@ export default function VideoGenerationMediaInputs({ tenantId, mode, onModeChang
 
                     <label className="space-y-1">
                       <span className="text-[9px] font-semibold uppercase text-muted-foreground">Usar como</span>
-                      <select value={input.role} onChange={(event) => updateInput(input.assetId, { role: event.target.value as MediaInputRole })} className="h-9 w-full rounded-lg border border-white/10 bg-[#171126] px-2 text-[10px] text-muted-foreground">
+                      <select value={input.role} onChange={(event) => updateInput(input.assetId, { role: event.target.value as MediaInputRole })} className="h-9 w-full rounded-lg border border-white/10 bg-card px-2 text-[10px] text-muted-foreground">
                         {rolesFor(input.type).map((role) => <option key={role} value={role}>{ROLE_LABELS[role]}</option>)}
                       </select>
                     </label>
 
                     <label className="space-y-1">
                       <span className="text-[9px] font-semibold uppercase text-muted-foreground">Prioridade</span>
-                      <select value={input.importance} onChange={(event) => updateInput(input.assetId, { importance: event.target.value as MediaInputImportance })} className="h-9 w-full rounded-lg border border-white/10 bg-[#171126] px-2 text-[10px] text-muted-foreground">
+                      <select value={input.importance} onChange={(event) => updateInput(input.assetId, { importance: event.target.value as MediaInputImportance })} className="h-9 w-full rounded-lg border border-white/10 bg-card px-2 text-[10px] text-muted-foreground">
                         {IMPORTANCE_OPTIONS.map((item) => <option key={item.value} value={item.value}>{item.label}</option>)}
                       </select>
                     </label>

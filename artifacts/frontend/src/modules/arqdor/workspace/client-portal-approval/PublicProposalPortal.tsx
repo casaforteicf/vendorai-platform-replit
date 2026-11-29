@@ -33,7 +33,7 @@ export default function PublicProposalPortal({ token }: PublicProposalPortalProp
   }
 
   return (
-    <main className="min-h-screen bg-[#f7f7f8] px-4 py-6 text-foreground">
+    <main className="min-h-screen bg-background px-4 py-6 text-foreground">
       <div className="mx-auto max-w-5xl rounded-[34px] border border-border bg-card p-6 shadow-sm">
         <header className="rounded-[28px] bg-muted p-6 text-white">
           <p className="text-xs font-semibold uppercase tracking-[0.25em] text-muted-foreground">ARQDOR.ai</p>

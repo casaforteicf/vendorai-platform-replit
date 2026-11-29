@@ -194,7 +194,7 @@ function CurrentWeeksCalendar() {
   const days = Array.from({ length: 21 }, (_, i) => new Date(start.getFullYear(), start.getMonth(), start.getDate() + i));
   const month = today.toLocaleDateString("pt-BR", { month: "long", year: "numeric" });
   return (
-    <div className="flex h-full w-full flex-col rounded-xl border border-white/10 bg-[#081322]/90 p-3 text-[10px] text-muted-foreground" aria-hidden="true">
+    <div className="flex h-full w-full flex-col rounded-xl border border-white/10 bg-background/90 p-3 text-[10px] text-muted-foreground" aria-hidden="true">
       <div className="mb-2 flex items-center justify-between text-muted-foreground"><ChevronLeft size={12} /><span className="font-semibold capitalize">{month}</span><ChevronRight size={12} /></div>
       <div className="grid grid-cols-7 gap-1 text-center">
         {["D", "S", "T", "Q", "Q", "S", "S"].map((d, i) => <span key={i} className="text-muted-foreground">{d}</span>)}
@@ -268,7 +268,7 @@ export default function TadCentral({ audience, enabledModules, permittedModules,
     if (key === "configuracoes" || key === "suporte") {
       const links = key === "configuracoes" ? CONFIG_LINKS : SUPPORT_LINKS;
       return (
-        <nav aria-label={key === "configuracoes" ? "Atalhos de configurações" : "Atalhos de suporte"} className={"relative z-10 flex h-full w-full flex-col justify-center gap-1 rounded-xl border border-white/10 bg-[#081322]/90 p-2 " + (key === "suporte" ? "sm:flex-row sm:items-center sm:gap-2" : "")}>
+        <nav aria-label={key === "configuracoes" ? "Atalhos de configurações" : "Atalhos de suporte"} className={"relative z-10 flex h-full w-full flex-col justify-center gap-1 rounded-xl border border-white/10 bg-background/90 p-2 " + (key === "suporte" ? "sm:flex-row sm:items-center sm:gap-2" : "")}>
           {links.map(item => canOpen ? (
             <Link key={item.href} href={item.href} className={"flex items-center justify-between gap-2 rounded-lg px-2 py-1.5 text-[11px] text-muted-foreground hover:bg-card/[.07] hover:text-white " + FOCUS}>
               <span className="flex items-center gap-2"><item.icon size={13} className={tone.label} aria-hidden="true" />{item.label}</span>
@@ -282,7 +282,7 @@ export default function TadCentral({ audience, enabledModules, permittedModules,
     }
     if (key === "agentes_ia") {
       return (
-        <div className="pointer-events-none flex h-full w-full flex-col justify-center gap-2 rounded-xl border border-white/10 bg-[#081322]/90 p-3" aria-hidden="true">
+        <div className="pointer-events-none flex h-full w-full flex-col justify-center gap-2 rounded-xl border border-white/10 bg-background/90 p-3" aria-hidden="true">
           <span className="h-2 w-3/4 rounded-full bg-indigo-400/30" />
           <div className="flex items-center gap-2 rounded-2xl rounded-bl-sm bg-card/[.06] px-3 py-2 text-[11px] text-muted-foreground"><Bot size={14} className="shrink-0 text-indigo-300" />Como posso ajudar sua equipe hoje?</div>
         </div>
@@ -290,7 +290,7 @@ export default function TadCentral({ audience, enabledModules, permittedModules,
     }
     if (key === "crm") {
       return (
-        <div className="pointer-events-none grid h-full w-full grid-cols-3 gap-1.5 rounded-xl border border-white/10 bg-[#081322]/90 p-2" aria-hidden="true">
+        <div className="pointer-events-none grid h-full w-full grid-cols-3 gap-1.5 rounded-xl border border-white/10 bg-background/90 p-2" aria-hidden="true">
           {PIPELINE_STAGES.map((stage, i) => (
             <div key={stage} className="flex flex-col gap-1">
               <span className="truncate text-[9px] font-semibold text-muted-foreground">{stage}</span>
@@ -302,7 +302,7 @@ export default function TadCentral({ audience, enabledModules, permittedModules,
     }
     const bars = key === "erp" ? [38, 46, 41, 58, 70, 86] : [28, 44, 36, 62, 54, 80];
     return (
-      <div className="pointer-events-none flex h-full w-full items-end gap-1.5 rounded-xl border border-white/10 bg-[#081322]/90 p-3" aria-hidden="true">
+      <div className="pointer-events-none flex h-full w-full items-end gap-1.5 rounded-xl border border-white/10 bg-background/90 p-3" aria-hidden="true">
         {bars.map((h, i) => <span key={i} className={"flex-1 rounded-t bg-gradient-to-t " + tone.bar} style={{ height: h + "%" }} />)}
       </div>
     );

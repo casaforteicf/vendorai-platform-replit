@@ -254,7 +254,7 @@ export default function ArqdorConstructionWorkspace({ arqState, onNavigate }: Pr
   if (!obra) return <Empty>Não foi possível vincular uma obra a este projeto.</Empty>;
 
   return (
-    <div className="arqdor-studio-ui arqdor-construction-studio min-h-screen bg-[#f7f7f8] text-foreground">
+    <div className="arqdor-studio-ui arqdor-construction-studio min-h-screen bg-background text-foreground">
       <div className="mx-auto flex w-full max-w-[1760px] flex-col gap-5 px-5 py-6 lg:px-8">
         <header className="rounded-[34px] border border-border bg-card p-5 shadow-sm">
           <div className="flex flex-col gap-4 xl:flex-row xl:items-center xl:justify-between">

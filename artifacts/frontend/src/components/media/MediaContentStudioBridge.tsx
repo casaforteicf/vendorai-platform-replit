@@ -112,7 +112,7 @@ export function MediaContentStudioBridge() {
 
   return (
     <>
-      <div className="fixed bottom-5 right-5 z-[80] w-[min(390px,calc(100vw-2rem))] rounded-2xl border border-white/10 bg-[#171126]/95 p-3 text-[#e8e4f8] shadow-xl backdrop-blur">
+      <div className="fixed bottom-5 right-5 z-[80] w-[min(390px,calc(100vw-2rem))] rounded-2xl border border-white/10 bg-card/95 p-3 text-foreground shadow-xl backdrop-blur">
         <div className="flex items-start gap-3">
           <div className="flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden rounded-xl bg-card/5">
             {assets[0] ? (
