@@ -117,7 +117,7 @@ export default function HotelDashboard() {
         </p>
       </header>
 
-      {erro && <div role="alert" className="rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900">{erro}</div>}
+      {erro && <div role="alert" className="rounded-lg border border-amber-500/30 bg-amber-500/10 p-3 text-sm text-amber-900 dark:text-amber-200">{erro}</div>}
 
       <section className="grid gap-4 md:grid-cols-2">
         {cards.map((card) => {

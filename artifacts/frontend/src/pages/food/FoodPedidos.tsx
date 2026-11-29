@@ -38,12 +38,12 @@ const STATUS_LABELS: Record<string, string> = {
 };
 
 const STATUS_COLORS: Record<string, string> = {
-  recebido: "bg-blue-50 text-blue-700 border-blue-200",
-  preparando: "bg-amber-50 text-amber-700 border-amber-200",
-  pronto: "bg-emerald-50 text-emerald-700 border-emerald-200",
+  recebido: "bg-blue-500/10 text-blue-700 dark:text-blue-300 border-blue-500/30",
+  preparando: "bg-amber-500/10 text-amber-700 dark:text-amber-300 border-amber-500/30",
+  pronto: "bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 border-emerald-500/30",
   em_entrega: "bg-violet-50 text-violet-700 border-violet-200",
-  entregue: "bg-slate-50 text-slate-500 border-slate-200",
-  cancelado: "bg-red-50 text-red-600 border-red-200",
+  entregue: "bg-muted/40 text-muted-foreground border-border",
+  cancelado: "bg-red-500/10 text-red-600 dark:text-red-300 border-red-500/30",
 };
 
 function fmt(v: number | string | null) {

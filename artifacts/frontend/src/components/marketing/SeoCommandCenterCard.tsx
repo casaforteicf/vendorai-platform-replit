@@ -166,11 +166,11 @@ export function SeoCommandCenterCard() {
 
             <div className="grid gap-3 lg:grid-cols-2">
               <div className="rounded-lg border p-3">
-                <div className="flex items-center gap-2 text-xs font-medium"><AlertTriangle className="h-3.5 w-3.5 text-amber-600" />Gargalo atual</div>
+                <div className="flex items-center gap-2 text-xs font-medium"><AlertTriangle className="h-3.5 w-3.5 text-amber-600 dark:text-amber-300" />Gargalo atual</div>
                 <p className="mt-2 text-sm text-muted-foreground">{model.bottleneck}</p>
               </div>
               <div className="rounded-lg border p-3">
-                <div className="flex items-center gap-2 text-xs font-medium"><CheckCircle2 className="h-3.5 w-3.5 text-emerald-600" />Próxima ação recomendada</div>
+                <div className="flex items-center gap-2 text-xs font-medium"><CheckCircle2 className="h-3.5 w-3.5 text-emerald-600 dark:text-emerald-300" />Próxima ação recomendada</div>
                 <p className="mt-2 text-sm text-muted-foreground">{model.action}</p>
               </div>
             </div>

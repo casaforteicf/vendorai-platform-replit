@@ -199,13 +199,13 @@ export default function VarejoProdutoDetalhe() {
         <Card>
           <CardContent className="p-4">
             <p className="text-xs text-muted-foreground">Estoque Baixo</p>
-            <p className={`text-lg font-bold ${baixoEstoque > 0 ? "text-yellow-600" : ""}`}>{baixoEstoque} variantes</p>
+            <p className={`text-lg font-bold ${baixoEstoque > 0 ? "text-amber-600 dark:text-amber-300 dark:text-amber-300 dark:text-amber-300" : ""}`}>{baixoEstoque} variantes</p>
           </CardContent>
         </Card>
         <Card>
           <CardContent className="p-4">
             <p className="text-xs text-muted-foreground">Sem Estoque</p>
-            <p className={`text-lg font-bold ${semEstoque > 0 ? "text-red-500" : ""}`}>{semEstoque} variantes</p>
+            <p className={`text-lg font-bold ${semEstoque > 0 ? "text-red-500 dark:text-red-300 dark:text-red-300 dark:text-red-300" : ""}`}>{semEstoque} variantes</p>
           </CardContent>
         </Card>
       </div>
@@ -254,11 +254,11 @@ export default function VarejoProdutoDetalhe() {
                         return (
                           <td key={tam} className="p-1 text-center">
                             <div
-                              className={`relative group rounded px-2 py-1 cursor-pointer transition-colors ${isEmpty ? "bg-red-50 text-red-600" : isLow ? "bg-yellow-50 text-yellow-700" : "bg-green-50 text-green-700"}`}
+                              className={`relative group rounded px-2 py-1 cursor-pointer transition-colors ${isEmpty ? "bg-red-500/15/10 text-red-600 dark:text-red-300 dark:text-red-300 dark:text-red-300" : isLow ? "bg-amber-500/15/10 text-amber-700 dark:text-amber-300 dark:text-amber-300 dark:text-amber-300" : "bg-green-50 text-green-700"}`}
                               onClick={() => setEditingGrade(g)}
                             >
                               <span className="font-semibold">{g.estoque}</span>
-                              {isLow && !isEmpty && <AlertTriangle className="h-3 w-3 absolute -top-1 -right-1 text-yellow-500" />}
+                              {isLow && !isEmpty && <AlertTriangle className="h-3 w-3 absolute -top-1 -right-1 text-amber-500 dark:text-amber-300 dark:text-amber-300 dark:text-amber-300" />}
                               <div className="hidden group-hover:flex absolute -top-8 left-1/2 -translate-x-1/2 gap-1 z-10">
                                 <Button size="icon" variant="secondary" className="h-6 w-6" onClick={(e) => { e.stopPropagation(); setEditingGrade(g); }}>
                                   <Pencil className="h-3 w-3" />
@@ -294,7 +294,7 @@ export default function VarejoProdutoDetalhe() {
                     <span className="text-muted-foreground text-sm"> — {g.cor}</span>
                   </div>
                   <div className="flex items-center gap-3">
-                    <span className={`text-sm font-semibold ${g.estoque === 0 ? "text-red-500" : g.estoque <= g.estoqueMinimo ? "text-yellow-600" : "text-green-600"}`}>
+                    <span className={`text-sm font-semibold ${g.estoque === 0 ? "text-red-500 dark:text-red-300 dark:text-red-300 dark:text-red-300" : g.estoque <= g.estoqueMinimo ? "text-amber-600 dark:text-amber-300 dark:text-amber-300 dark:text-amber-300" : "text-green-600"}`}>
                       {g.estoque} un.
                     </span>
                     <span className="text-xs text-muted-foreground">mín: {g.estoqueMinimo}</span>

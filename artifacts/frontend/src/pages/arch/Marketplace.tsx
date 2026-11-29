@@ -71,9 +71,9 @@ function fmtDate(d: string) {
 }
 
 const STATUS_PEDIDO: Record<string, { label: string; cls: string }> = {
-  pendente:   { label: "Pendente",   cls: "bg-yellow-50 text-yellow-700 border-yellow-200" },
+  pendente:   { label: "Pendente",   cls: "bg-amber-500/10 text-amber-700 dark:text-amber-300 border-amber-500/30" },
   aprovado:   { label: "Aprovado",   cls: "bg-green-50 text-green-700 border-green-200" },
-  cancelado:  { label: "Cancelado",  cls: "bg-red-50 text-red-700 border-red-200" },
+  cancelado:  { label: "Cancelado",  cls: "bg-red-500/10 text-red-700 dark:text-red-300 border-red-500/30" },
 };
 
 // ── Main Component ─────────────────────────────────────────────────────────
@@ -471,11 +471,11 @@ export default function Marketplace() {
             <>
               {/* Summary card */}
               {totalComissoes > 0 && (
-                <div className="inline-flex items-center gap-3 rounded-lg border bg-amber-50 border-amber-200 px-4 py-3">
-                  <DollarSign className="h-5 w-5 text-amber-600" />
+                <div className="inline-flex items-center gap-3 rounded-lg border bg-amber-500/10 border-amber-500/30 px-4 py-3">
+                  <DollarSign className="h-5 w-5 text-amber-600 dark:text-amber-300" />
                   <div>
-                    <p className="text-xs text-amber-700">Total em comissões pagas</p>
-                    <p className="font-bold text-amber-800">{fmt(totalComissoes)}</p>
+                    <p className="text-xs text-amber-700 dark:text-amber-300">Total em comissões pagas</p>
+                    <p className="font-bold text-amber-800 dark:text-amber-300">{fmt(totalComissoes)}</p>
                   </div>
                 </div>
               )}
@@ -510,7 +510,7 @@ export default function Marketplace() {
                             <td className="px-4 py-3 text-right font-medium text-green-700">
                               {pedido.valorTotal ? fmt(Number(pedido.valorTotal)) : "—"}
                             </td>
-                            <td className="px-4 py-3 text-right text-amber-700">
+                            <td className="px-4 py-3 text-right text-amber-700 dark:text-amber-300">
                               {pedido.comissao ? fmt(Number(pedido.comissao)) : "—"}
                             </td>
                             <td className="px-4 py-3">

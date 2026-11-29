@@ -48,10 +48,10 @@ interface LeadBehaviorResponse {
 }
 
 function intentStyle(tier?: BehaviorIntent["tier"]) {
-  if (tier === "muito_alto") return "bg-red-100 text-red-700 border-red-200";
-  if (tier === "alto") return "bg-orange-100 text-orange-700 border-orange-200";
-  if (tier === "medio") return "bg-amber-100 text-amber-700 border-amber-200";
-  return "bg-slate-100 text-slate-700 border-slate-200";
+  if (tier === "muito_alto") return "bg-red-500/15/10 text-red-700 dark:text-red-300 dark:text-red-300 dark:text-red-300 border-red-500/30/30";
+  if (tier === "alto") return "bg-orange-500/15/10 text-orange-700 dark:text-orange-300 dark:text-orange-300 dark:text-orange-300 border-orange-500/30/30";
+  if (tier === "medio") return "bg-amber-500/15/10 text-amber-700 dark:text-amber-300 dark:text-amber-300 dark:text-amber-300 border-amber-500/30/30";
+  return "bg-muted/40 text-foreground border-border";
 }
 
 function fallbackTier(score: number): Pick<BehaviorIntent, "tier" | "tierLabel" | "recommendedAction"> {

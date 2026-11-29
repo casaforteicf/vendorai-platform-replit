@@ -249,9 +249,9 @@ export function AiBudgetUsageIndicator() {
     .map((q) => q.percentUsed ?? 0))), [usage?.quotas]);
   const visible = useMemo(() => (usage?.quotas ?? []).filter((q) => q.monthlyQuantity !== null), [usage?.quotas]);
   const tone = maxPercent >= 100
-    ? "border-red-300 bg-red-50 text-red-900"
+    ? "border-red-500/30/30 bg-red-500/15/10 text-red-900 dark:text-red-200 dark:text-red-200 dark:text-red-300"
     : maxPercent >= 80
-      ? "border-amber-300 bg-amber-50 text-amber-900"
+      ? "border-amber-500/30/30 bg-amber-500/15/10 text-amber-900 dark:text-amber-200 dark:text-amber-200 dark:text-amber-300"
       : "border-border bg-background text-foreground";
 
   const hideOnConceptMobile =
@@ -347,7 +347,7 @@ export function AiBudgetUsageIndicator() {
           )}
 
           {purchaseError && (
-            <p className="mt-2 rounded-md bg-red-100 px-2 py-1.5 text-[10px] text-red-800">{purchaseError}</p>
+            <p className="mt-2 rounded-md bg-red-500/15/10 px-2 py-1.5 text-[10px] text-red-800 dark:text-red-300 dark:text-red-300 dark:text-red-300">{purchaseError}</p>
           )}
         </div>
 

@@ -95,7 +95,7 @@ export default function Qualidade() {
       aviso={aviso}
       carregando={carregando && registros.length === 0}
     >
-      <div className="rounded-xl border border-amber-300 bg-amber-50 p-4 text-sm">
+      <div className="rounded-xl border border-amber-500/30 bg-amber-500/10 p-4 text-sm">
         <p className="font-semibold">Bloqueio sanitário</p>
         <p className="mt-1 text-muted-foreground">
           As sugestões de destinação dos documentos de cardápio não são autorização sanitária. Produto vencido, deteriorado ou sem condição

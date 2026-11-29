@@ -82,8 +82,8 @@ export default function Estoque() {
               <p className="font-medium">{posicao.name}</p>
               <p className="text-xs text-muted-foreground">{posicao.kind} · {posicao.insumosComSaldo} insumo(s)</p>
               <p className="mt-1 text-sm tabular-nums">{formatarMoeda(posicao.valorEstimado)}</p>
-              {posicao.insumosSemPreco > 0 && <p className="text-xs text-amber-700">{posicao.insumosSemPreco} sem preço</p>}
-              {!posicao.active && <p className="text-xs text-red-700">Inativa</p>}
+              {posicao.insumosSemPreco > 0 && <p className="text-xs text-amber-700 dark:text-amber-300">{posicao.insumosSemPreco} sem preço</p>}
+              {!posicao.active && <p className="text-xs text-red-700 dark:text-red-300">Inativa</p>}
             </button>
           ))}
           {posicoes.length === 0 && <p className="text-sm text-muted-foreground">Nenhuma posição cadastrada no estoque do hotel.</p>}
@@ -102,7 +102,7 @@ export default function Estoque() {
             <thead className="text-left text-muted-foreground"><tr><th className="p-2">Insumo</th><th className="p-2">Unidade</th><th className="p-2">Saldo</th><th className="p-2">Reservado</th><th className="p-2">Disponível</th><th className="p-2">Preço</th><th className="p-2">Valor</th></tr></thead>
             <tbody>
               {saldos.map((saldo) => (
-                <tr key={`${saldo.locationId}-${saldo.insumoId}`} className={`border-t ${saldo.estoqueMinimo !== null && saldo.disponivel < saldo.estoqueMinimo ? "bg-amber-50" : ""}`}>
+                <tr key={`${saldo.locationId}-${saldo.insumoId}`} className={`border-t ${saldo.estoqueMinimo !== null && saldo.disponivel < saldo.estoqueMinimo ? "bg-amber-500/10" : ""}`}>
                   <td className="p-2 font-medium">{saldo.insumoNome}</td>
                   <td className="p-2">{saldo.unidade}</td>
                   <td className="p-2 tabular-nums">{formatarNumero(saldo.quantidade, 3)}</td>

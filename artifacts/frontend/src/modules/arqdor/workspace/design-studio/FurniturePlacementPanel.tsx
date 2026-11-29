@@ -22,9 +22,9 @@ export function FurniturePlacementPanel({environment}:{environment:InteriorEnvir
       setItems(old=>[...old,item]);setMessage("");
     }catch(e){setMessage(e instanceof Error?e.message:"Erro de geometria");}
   }
-  return <section className="rounded-xl border bg-white p-4">
+  return <section className="rounded-xl border bg-card p-4">
     <h3 className="font-semibold">Móveis na planta</h3>
-    <p className="text-xs text-amber-700">Prévia local, sem salvamento. Colisões 2D retangulares.</p>
+    <p className="text-xs text-amber-700 dark:text-amber-300">Prévia local, sem salvamento. Colisões 2D retangulares.</p>
     {ready?<><div className="grid grid-cols-2 gap-2">
       {([["X (mm)",x,setX],["Y (mm)",y,setY],["Largura (mm)",w,setW],["Profundidade (mm)",d,setD]] as const).map(([label,value,change])=><label key={label} className="text-xs">{label}<input type="number" className="w-full rounded border p-2" value={value} onChange={e=>change(Number(e.target.value))}/></label>)}
     </div><button type="button" onClick={add} className="mt-2 rounded bg-violet-700 px-3 py-2 text-sm text-white">Inserir na planta</button>
@@ -32,6 +32,6 @@ export function FurniturePlacementPanel({environment}:{environment:InteriorEnvir
       <rect width={width} height={depth} fill="#f8fafc" stroke="#334155" strokeWidth="12"/>
       {roomItems.map(i=><rect key={i.id} x={i.xMm} y={i.yMm} width={i.widthMm} height={i.depthMm} fill="#ddd6fe" stroke="#6d28d9" strokeWidth="10"/>)}
     </svg></>:<p className="text-sm">Geometria do ambiente ainda indisponível.</p>}
-    {message&&<p role="alert" className="text-sm text-red-700">{message}</p>}
+    {message&&<p role="alert" className="text-sm text-red-700 dark:text-red-300">{message}</p>}
   </section>;
 }

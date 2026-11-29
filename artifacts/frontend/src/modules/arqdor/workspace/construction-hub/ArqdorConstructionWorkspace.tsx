@@ -130,16 +130,16 @@ function normalizeMedicao(raw: any): Medicao {
 
 function Metric({ label, value, hint }: { label: string; value: string; hint?: string }) {
   return (
-    <div className="rounded-3xl border border-slate-100 bg-white p-4 shadow-sm">
-      <p className="text-xs font-semibold uppercase tracking-wide text-slate-400">{label}</p>
-      <p className="mt-2 text-2xl font-semibold text-slate-950">{value}</p>
-      {hint ? <p className="mt-1 text-xs text-slate-500">{hint}</p> : null}
+    <div className="rounded-3xl border border-border bg-card p-4 shadow-sm">
+      <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">{label}</p>
+      <p className="mt-2 text-2xl font-semibold text-foreground">{value}</p>
+      {hint ? <p className="mt-1 text-xs text-muted-foreground">{hint}</p> : null}
     </div>
   );
 }
 
 function Empty({ children }: { children: React.ReactNode }) {
-  return <div className="rounded-3xl border border-dashed border-slate-200 bg-slate-50 p-8 text-center text-sm text-slate-500">{children}</div>;
+  return <div className="rounded-3xl border border-dashed border-border bg-muted/40 p-8 text-center text-sm text-muted-foreground">{children}</div>;
 }
 
 export default function ArqdorConstructionWorkspace({ arqState, onNavigate }: Props) {
@@ -243,40 +243,40 @@ export default function ArqdorConstructionWorkspace({ arqState, onNavigate }: Pr
   const diariosPendentes = diario.filter((item) => item.status !== "aprovado").length;
 
   if (!meta.id) return <Empty>Selecione ou crie um projeto antes de abrir a obra.</Empty>;
-  if (loading) return <div className="p-8 text-sm text-slate-500">Conectando projeto à obra real…</div>;
+  if (loading) return <div className="p-8 text-sm text-muted-foreground">Conectando projeto à obra real…</div>;
   if (error && !obra) return (
-    <div className="rounded-3xl border border-amber-200 bg-amber-50 p-6">
-      <p className="font-semibold text-amber-900">Não foi possível abrir a obra</p>
-      <p className="mt-2 text-sm text-amber-800">{error}</p>
-      <button type="button" onClick={() => void loadAll()} className="mt-4 rounded-xl bg-slate-950 px-4 py-2 text-sm font-semibold text-white">Tentar novamente</button>
+    <div className="rounded-3xl border border-amber-500/30 bg-amber-500/10 p-6">
+      <p className="font-semibold text-amber-900 dark:text-amber-200">Não foi possível abrir a obra</p>
+      <p className="mt-2 text-sm text-amber-800 dark:text-amber-300">{error}</p>
+      <button type="button" onClick={() => void loadAll()} className="mt-4 rounded-xl bg-muted px-4 py-2 text-sm font-semibold text-white">Tentar novamente</button>
     </div>
   );
   if (!obra) return <Empty>Não foi possível vincular uma obra a este projeto.</Empty>;
 
   return (
-    <div className="arqdor-studio-ui arqdor-construction-studio min-h-screen bg-[#f7f7f8] text-slate-950">
+    <div className="arqdor-studio-ui arqdor-construction-studio min-h-screen bg-[#f7f7f8] text-foreground">
       <div className="mx-auto flex w-full max-w-[1760px] flex-col gap-5 px-5 py-6 lg:px-8">
-        <header className="rounded-[34px] border border-slate-100 bg-white p-5 shadow-sm">
+        <header className="rounded-[34px] border border-border bg-card p-5 shadow-sm">
           <div className="flex flex-col gap-4 xl:flex-row xl:items-center xl:justify-between">
             <div>
               <p className="text-xs font-semibold uppercase tracking-wide text-violet-600">ARQDOR • Operação da obra</p>
               <h1 className="mt-1 text-3xl font-semibold tracking-tight">{obra.nome}</h1>
-              <p className="mt-1 max-w-3xl text-sm text-slate-500">
+              <p className="mt-1 max-w-3xl text-sm text-muted-foreground">
                 Aqui ficam somente o acompanhamento operacional e as medições. Planejamento, Diário, Financeiro, Qualidade e Decisões usam as telas oficiais no topo do Hub.
               </p>
             </div>
             <div className="flex flex-wrap gap-2">
               <StudioToolButton active={view === "overview"} onClick={() => setView("overview")}>Visão Geral</StudioToolButton>
               <StudioToolButton active={view === "measurements"} onClick={() => setView("measurements")}>Medições</StudioToolButton>
-              <button type="button" onClick={() => onNavigate?.("procurement")} className="rounded-2xl border border-slate-200 bg-white px-4 py-2 text-sm font-semibold">Compras</button>
-              <button type="button" onClick={() => onNavigate?.("real-budget")} className="rounded-2xl border border-slate-200 bg-white px-4 py-2 text-sm font-semibold">Orçamento</button>
+              <button type="button" onClick={() => onNavigate?.("procurement")} className="rounded-2xl border border-border bg-card px-4 py-2 text-sm font-semibold">Compras</button>
+              <button type="button" onClick={() => onNavigate?.("real-budget")} className="rounded-2xl border border-border bg-card px-4 py-2 text-sm font-semibold">Orçamento</button>
               <button type="button" onClick={() => onNavigate?.("execution")} className="rounded-2xl border border-violet-200 bg-violet-50 px-4 py-2 text-sm font-semibold text-violet-700">Produção & Execução</button>
-              <button type="button" onClick={() => void loadAll()} className="rounded-2xl border border-slate-200 bg-white px-4 py-2 text-sm font-semibold">Atualizar</button>
+              <button type="button" onClick={() => void loadAll()} className="rounded-2xl border border-border bg-card px-4 py-2 text-sm font-semibold">Atualizar</button>
             </div>
           </div>
         </header>
 
-        {error ? <div className="rounded-2xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-800">{error}</div> : null}
+        {error ? <div className="rounded-2xl border border-amber-500/30 bg-amber-500/10 px-4 py-3 text-sm text-amber-800 dark:text-amber-300">{error}</div> : null}
 
         {view === "overview" ? (
           <>
@@ -289,36 +289,36 @@ export default function ArqdorConstructionWorkspace({ arqState, onNavigate }: Pr
             </section>
 
             <section className="grid gap-5 xl:grid-cols-[1.25fr_0.75fr]">
-              <div className="rounded-[34px] border border-slate-100 bg-white p-5 shadow-sm">
+              <div className="rounded-[34px] border border-border bg-card p-5 shadow-sm">
                 <div className="flex flex-wrap items-center justify-between gap-3">
                   <div>
                     <h2 className="text-lg font-semibold">Evolução da obra</h2>
-                    <p className="mt-1 text-xs text-slate-500">A medição é o único lançamento operacional mantido nesta tela.</p>
+                    <p className="mt-1 text-xs text-muted-foreground">A medição é o único lançamento operacional mantido nesta tela.</p>
                   </div>
-                  <button type="button" onClick={() => setView("measurements")} className="rounded-xl bg-slate-950 px-3 py-2 text-xs font-semibold text-white">Registrar medição</button>
+                  <button type="button" onClick={() => setView("measurements")} className="rounded-xl bg-muted px-3 py-2 text-xs font-semibold text-white">Registrar medição</button>
                 </div>
                 <div className="mt-4 space-y-3">
                   {etapas.length ? etapas.map((etapa) => (
-                    <div key={etapa.id} className="rounded-2xl bg-slate-50 p-4">
+                    <div key={etapa.id} className="rounded-2xl bg-muted/40 p-4">
                       <div className="flex items-center justify-between gap-3">
                         <div>
                           <span className="font-semibold">{etapa.nome}</span>
-                          <p className="mt-1 text-[11px] text-slate-400">{etapa.dataInicioPrevista || "Sem início"} → {etapa.dataFimPrevista || "Sem término"}</p>
+                          <p className="mt-1 text-[11px] text-muted-foreground">{etapa.dataInicioPrevista || "Sem início"} → {etapa.dataFimPrevista || "Sem término"}</p>
                         </div>
                         <span className="text-sm font-semibold text-violet-700">{pct(etapa.percentualExecutado)}</span>
                       </div>
-                      <div className="mt-3 h-2 overflow-hidden rounded-full bg-slate-200"><div className="h-full rounded-full bg-violet-600" style={{ width: pct(etapa.percentualExecutado) }} /></div>
+                      <div className="mt-3 h-2 overflow-hidden rounded-full bg-muted/60"><div className="h-full rounded-full bg-violet-600" style={{ width: pct(etapa.percentualExecutado) }} /></div>
                     </div>
                   )) : <Empty>Crie as etapas em Planejamento físico-financeiro.</Empty>}
                 </div>
               </div>
 
-              <div className="rounded-[34px] border border-slate-100 bg-white p-5 shadow-sm">
+              <div className="rounded-[34px] border border-border bg-card p-5 shadow-sm">
                 <h2 className="text-lg font-semibold">Atenção operacional</h2>
                 <div className="mt-4 space-y-3 text-sm">
-                  <div className="rounded-2xl bg-amber-50 p-4"><b>{currency(comprasPendentes)}</b><p className="mt-1 text-amber-800">em compras ainda pendentes</p></div>
-                  <div className="rounded-2xl bg-slate-50 p-4"><b>{diariosPendentes}</b><p className="mt-1 text-slate-500">diários aguardando aprovação</p></div>
-                  <div className="rounded-2xl border border-dashed border-slate-200 p-4 text-xs leading-5 text-slate-500">
+                  <div className="rounded-2xl bg-amber-500/10 p-4"><b>{currency(comprasPendentes)}</b><p className="mt-1 text-amber-800 dark:text-amber-300">em compras ainda pendentes</p></div>
+                  <div className="rounded-2xl bg-muted/40 p-4"><b>{diariosPendentes}</b><p className="mt-1 text-muted-foreground">diários aguardando aprovação</p></div>
+                  <div className="rounded-2xl border border-dashed border-border p-4 text-xs leading-5 text-muted-foreground">
                     Para evitar duplicidade, novos cronogramas são feitos em <b>Planejamento</b>, registros de campo em <b>Diário</b>, compras em <b>Compras</b> e custos em <b>Financeiro da Obra</b>.
                   </div>
                 </div>
@@ -329,29 +329,29 @@ export default function ArqdorConstructionWorkspace({ arqState, onNavigate }: Pr
 
         {view === "measurements" ? (
           <section className="space-y-4">
-            <div className="rounded-[30px] border border-slate-100 bg-white p-5 shadow-sm">
+            <div className="rounded-[30px] border border-border bg-card p-5 shadow-sm">
               <p className="text-xs font-semibold uppercase tracking-wide text-violet-600">Medições reais</p>
               <h2 className="mt-1 text-xl font-semibold">Avanço físico por etapa</h2>
-              <p className="mt-1 text-sm text-slate-500">Cada lançamento atualiza o percentual executado da etapa e mantém o histórico anterior → novo.</p>
+              <p className="mt-1 text-sm text-muted-foreground">Cada lançamento atualiza o percentual executado da etapa e mantém o histórico anterior → novo.</p>
             </div>
             {etapas.length ? etapas.map((etapa) => (
-              <div key={etapa.id} className="rounded-[28px] border border-slate-100 bg-white p-5 shadow-sm">
+              <div key={etapa.id} className="rounded-[28px] border border-border bg-card p-5 shadow-sm">
                 <div className="flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
                   <div>
                     <h3 className="font-semibold">{etapa.nome}</h3>
-                    <p className="mt-1 text-sm text-slate-500">Executado: {pct(etapa.percentualExecutado)}</p>
+                    <p className="mt-1 text-sm text-muted-foreground">Executado: {pct(etapa.percentualExecutado)}</p>
                   </div>
                   <div className="flex gap-2">
                     <StudioField label={`Novo percentual de ${etapa.nome}`} type="number" min={0} max={100} step="0.01" value={measurementDraft[etapa.id] ?? ""} onChange={(e) => setMeasurementDraft((prev) => ({ ...prev, [etapa.id]: e.target.value }))} placeholder="0–100%" className="w-28" />
-                    <button disabled={saving} onClick={() => void createMeasurement(etapa)} className="rounded-xl bg-slate-950 px-4 py-2 text-sm font-semibold text-white disabled:opacity-50">Registrar</button>
+                    <button disabled={saving} onClick={() => void createMeasurement(etapa)} className="rounded-xl bg-muted px-4 py-2 text-sm font-semibold text-white disabled:opacity-50">Registrar</button>
                   </div>
                 </div>
                 <div className="mt-4 space-y-2">
                   {(medicoes[etapa.id] ?? []).slice(0, 8).map((m) => (
-                    <div key={m.id} className="flex flex-col gap-1 rounded-xl bg-slate-50 px-3 py-2 text-xs sm:flex-row sm:items-center sm:justify-between">
+                    <div key={m.id} className="flex flex-col gap-1 rounded-xl bg-muted/40 px-3 py-2 text-xs sm:flex-row sm:items-center sm:justify-between">
                       <span>{m.data}</span>
                       <span className="font-semibold">{pct(m.percentualAnterior)} → {pct(m.percentualNovo)}</span>
-                      {m.observacao ? <span className="text-slate-500">{m.observacao}</span> : null}
+                      {m.observacao ? <span className="text-muted-foreground">{m.observacao}</span> : null}
                     </div>
                   ))}
                 </div>

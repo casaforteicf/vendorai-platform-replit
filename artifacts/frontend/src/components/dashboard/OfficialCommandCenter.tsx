@@ -412,13 +412,13 @@ export default function OfficialCommandCenter({ data, executive, loading, userNa
               {attentionItems.length ? attentionItems.map((item, index) => (
                 <a key={`${item.label}-${index}`} href={item.href} className="flex items-center justify-between gap-4 rounded-xl border p-3.5 transition-colors hover:bg-muted/40">
                   <div className="flex min-w-0 items-center gap-3">
-                    <span className={`h-2.5 w-2.5 shrink-0 rounded-full ${item.severity === "critical" ? "bg-destructive" : item.severity === "warning" ? "bg-amber-500" : "bg-emerald-500"}`} />
+                    <span className={`h-2.5 w-2.5 shrink-0 rounded-full ${item.severity === "critical" ? "bg-destructive" : item.severity === "warning" ? "bg-amber-500/15" : "bg-emerald-500/15"}`} />
                     <div className="min-w-0"><p className="truncate text-sm font-medium">{item.label}</p><p className="text-xs text-muted-foreground">{item.detail}</p></div>
                   </div>
                   <ArrowUpRight className="h-4 w-4 shrink-0 text-muted-foreground" />
                 </a>
               )) : (
-                <div className="flex items-center gap-3 rounded-xl border border-dashed p-5 text-sm text-muted-foreground"><CheckCircle2 className="h-5 w-5 text-emerald-500" />Nenhuma prioridade crítica identificada agora.</div>
+                <div className="flex items-center gap-3 rounded-xl border border-dashed p-5 text-sm text-muted-foreground"><CheckCircle2 className="h-5 w-5 text-emerald-500 dark:text-emerald-300" />Nenhuma prioridade crítica identificada agora.</div>
               )}
             </div>
             {attentionCount > attentionItems.length ? <p className="mt-3 text-xs text-muted-foreground">Exibindo as 5 primeiras de {attentionCount} ocorrências que exigem atenção.</p> : null}

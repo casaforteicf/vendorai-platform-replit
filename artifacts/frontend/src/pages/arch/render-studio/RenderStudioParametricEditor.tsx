@@ -193,10 +193,10 @@ export default function RenderStudioParametricEditor({ url, modelId, modelSha256
   const valid = errors.length === 0;
   return <section className="space-y-3 rounded-lg border p-4" aria-label="Editor paramétrico preliminar 2D e 3D">
     <div><h3 className="font-semibold">Modelo paramétrico — edição conjunta 2D/3D</h3>
-      <p className="text-xs text-slate-600">Protótipo local independente do GLB importado: a planta e a projeção espacial utilizam os mesmos dados. Alterações podem ser salvas como rascunho privado vinculado à versão do modelo.</p></div>
+      <p className="text-xs text-muted-foreground">Protótipo local independente do GLB importado: a planta e a projeção espacial utilizam os mesmos dados. Alterações podem ser salvas como rascunho privado vinculado à versão do modelo.</p></div>
     <div className="flex flex-wrap items-center gap-2">
       {walls.map(wall => <button key={wall.id} type="button" aria-pressed={active === wall.id}
-        className={`rounded border px-3 py-1 text-sm ${active === wall.id ? "bg-emerald-100 border-emerald-700" : ""}`}
+        className={`rounded border px-3 py-1 text-sm ${active === wall.id ? "bg-emerald-500/10 border-emerald-500/30" : ""}`}
         onClick={() => setActive(wall.id)}>{wall.id}</button>)}
       <button type="button" className="rounded border px-2 py-1 text-sm" onClick={() => {
         const number = walls.length + 1;
@@ -268,12 +268,12 @@ export default function RenderStudioParametricEditor({ url, modelId, modelSha256
             item.id === o.id ? { ...item, [key]: n } : item) })))}</div>)}
       </div>)}
     </div>
-    <div className="flex items-center gap-3"><button type="button" disabled={saving || !valid} onClick={() => void save()} className="rounded bg-emerald-700 px-3 py-2 text-sm text-white disabled:opacity-50">Salvar rascunho da versão</button><span className="text-xs">{dirty ? "Alterações não salvas" : `Revisão persistida: ${storedRevision}`}</span></div>
+    <div className="flex items-center gap-3"><button type="button" disabled={saving || !valid} onClick={() => void save()} className="rounded bg-emerald-500/15 px-3 py-2 text-sm text-white disabled:opacity-50">Salvar rascunho da versão</button><span className="text-xs">{dirty ? "Alterações não salvas" : `Revisão persistida: ${storedRevision}`}</span></div>
     {notice && <p role="status" className="text-sm">{notice}</p>}
-    {joinWarnings.length > 0 && <div role="status" className="rounded bg-amber-50 p-2 text-xs text-amber-900"><strong>Encontros para revisar:</strong><ul>{joinWarnings.map((message, i) => <li key={i}>{message}</li>)}</ul></div>}
-    <p role="status" className={valid ? "text-sm text-emerald-800" : "text-sm text-red-700"}>
+    {joinWarnings.length > 0 && <div role="status" className="rounded bg-amber-500/10 p-2 text-xs text-amber-900 dark:text-amber-200"><strong>Encontros para revisar:</strong><ul>{joinWarnings.map((message, i) => <li key={i}>{message}</li>)}</ul></div>}
+    <p role="status" className={valid ? "text-sm text-emerald-800 dark:text-emerald-300" : "text-sm text-red-700 dark:text-red-300"}>
       {valid ? `Revisão local ${revision}: dados preliminares consistentes.` : errors.join(" · ")}
     </p>
-    <p className="rounded bg-amber-50 p-2 text-xs text-amber-900">As vistas são um protótipo sincronizado, não malhas BIM consolidadas. Uniões L/T/cruz, vazios booleanos, persistência, IFC e quantitativos ainda requerem integração e validação.</p>
+    <p className="rounded bg-amber-500/10 p-2 text-xs text-amber-900 dark:text-amber-200">As vistas são um protótipo sincronizado, não malhas BIM consolidadas. Uniões L/T/cruz, vazios booleanos, persistência, IFC e quantitativos ainda requerem integração e validação.</p>
   </section>;
 }

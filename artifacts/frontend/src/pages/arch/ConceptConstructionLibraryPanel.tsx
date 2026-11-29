@@ -99,10 +99,10 @@ export default function ConceptConstructionLibraryPanel(props: Props) {
                 key={kind}
                 type="button"
                 onClick={() => addRoom(kind)}
-                className="overflow-hidden rounded-xl border bg-white text-left hover:border-slate-300 hover:shadow-sm"
+                className="overflow-hidden rounded-xl border bg-card text-left hover:border-border hover:shadow-sm"
               >
-                <div className="grid h-20 place-items-center bg-gradient-to-br from-slate-50 to-orange-50">
-                  <Icon className="h-8 w-8 text-slate-600" />
+                <div className="grid h-20 place-items-center bg-gradient-to-br from-slate-50 to-orange-500/20">
+                  <Icon className="h-8 w-8 text-muted-foreground" />
                 </div>
                 <div className="flex items-center justify-between p-3">
                   <span className="text-sm font-semibold">{label}</span>
@@ -129,15 +129,15 @@ export default function ConceptConstructionLibraryPanel(props: Props) {
             closeLibraryOnMobile();
           }}
           className={interactionMode === "draw-wall"
-            ? "group overflow-hidden rounded-xl border-2 border-orange-500 bg-orange-50 text-left"
-            : "group overflow-hidden rounded-xl border bg-white text-left hover:border-slate-300 hover:shadow-sm"}
+            ? "group overflow-hidden rounded-xl border-2 border-orange-500/30 bg-orange-500/10 text-left"
+            : "group overflow-hidden rounded-xl border bg-card text-left hover:border-border hover:shadow-sm"}
         >
           <div className="grid h-24 place-items-center bg-gradient-to-br from-slate-50 to-slate-100">
             <div className="relative h-12 w-14">
-              <span className="absolute left-1 top-1 h-10 w-1.5 rounded-full bg-slate-700" />
-              <span className="absolute left-1 top-1 h-1.5 w-11 rounded-full bg-slate-700" />
-              <span className="absolute bottom-1 right-1 h-10 w-1.5 rounded-full bg-orange-400" />
-              <span className="absolute bottom-1 right-1 h-1.5 w-11 rounded-full bg-orange-400" />
+              <span className="absolute left-1 top-1 h-10 w-1.5 rounded-full bg-muted" />
+              <span className="absolute left-1 top-1 h-1.5 w-11 rounded-full bg-muted" />
+              <span className="absolute bottom-1 right-1 h-10 w-1.5 rounded-full bg-orange-500/15" />
+              <span className="absolute bottom-1 right-1 h-1.5 w-11 rounded-full bg-orange-500/15" />
             </div>
           </div>
           <div className="p-3">
@@ -153,11 +153,11 @@ export default function ConceptConstructionLibraryPanel(props: Props) {
             clearOpeningAndWalls();
           }}
           className={(interactionMode === "room" || interactionMode === "space")
-            ? "group overflow-hidden rounded-xl border-2 border-orange-500 bg-orange-50 text-left"
-            : "group overflow-hidden rounded-xl border bg-white text-left hover:border-slate-300 hover:shadow-sm"}
+            ? "group overflow-hidden rounded-xl border-2 border-orange-500/30 bg-orange-500/10 text-left"
+            : "group overflow-hidden rounded-xl border bg-card text-left hover:border-border hover:shadow-sm"}
         >
-          <div className="grid h-24 place-items-center bg-gradient-to-br from-orange-50 to-amber-50">
-            <Home className="h-10 w-10 text-orange-500" />
+          <div className="grid h-24 place-items-center bg-gradient-to-br from-orange-500/20 to-amber-500/20">
+            <Home className="h-10 w-10 text-orange-500 dark:text-orange-300" />
           </div>
           <div className="p-3">
             <div className="text-sm font-semibold">Ambiente</div>
@@ -173,12 +173,12 @@ export default function ConceptConstructionLibraryPanel(props: Props) {
             closeLibraryOnMobile();
           }}
           className={interactionMode === "opening"
-            ? "group overflow-hidden rounded-xl border-2 border-orange-500 bg-orange-50 text-left"
-            : "group overflow-hidden rounded-xl border bg-white text-left hover:border-slate-300 hover:shadow-sm"}
+            ? "group overflow-hidden rounded-xl border-2 border-orange-500/30 bg-orange-500/10 text-left"
+            : "group overflow-hidden rounded-xl border bg-card text-left hover:border-border hover:shadow-sm"}
         >
           <div className="grid h-24 place-items-center bg-gradient-to-br from-sky-50 to-slate-50">
-            <div className="grid h-12 w-9 place-items-center rounded-t-lg border-4 border-slate-600 bg-white">
-              <span className="h-1.5 w-1.5 rounded-full bg-slate-500" />
+            <div className="grid h-12 w-9 place-items-center rounded-t-lg border-4 border-border bg-card">
+              <span className="h-1.5 w-1.5 rounded-full bg-muted" />
             </div>
           </div>
           <div className="p-3">
@@ -190,11 +190,11 @@ export default function ConceptConstructionLibraryPanel(props: Props) {
         <button
           type="button"
           onClick={() => { addRoom("escada"); closeLibraryOnMobile(); }}
-          className="group overflow-hidden rounded-xl border bg-white text-left hover:border-orange-300 hover:shadow-sm"
+          className="group overflow-hidden rounded-xl border bg-card text-left hover:border-orange-500/30 hover:shadow-sm"
         >
           <div className="grid h-24 place-items-center bg-gradient-to-br from-stone-50 to-slate-100">
             <div className="flex items-end gap-0.5">
-              {[2,3,4,5,6].map((height) => <span key={height} className="w-2 rounded-sm bg-slate-600" style={{ height: `${height * 5}px` }} />)}
+              {[2,3,4,5,6].map((height) => <span key={height} className="w-2 rounded-sm bg-muted" style={{ height: `${height * 5}px` }} />)}
             </div>
           </div>
           <div className="p-3">
@@ -207,7 +207,7 @@ export default function ConceptConstructionLibraryPanel(props: Props) {
       <div className="mt-5 border-t pt-4">
         <div className="mb-3 flex items-center justify-between">
           <div className="text-[11px] font-semibold uppercase tracking-[0.16em] text-muted-foreground">Portas e janelas</div>
-          <span className="text-[10px] text-slate-400">{selectedCustomWall ? "Parede selecionada" : "Selecione uma parede"}</span>
+          <span className="text-[10px] text-muted-foreground">{selectedCustomWall ? "Parede selecionada" : "Selecione uma parede"}</span>
         </div>
         <div className="grid grid-cols-2 gap-2">
           {CONCEPT_OPENING_FAMILIES.map((family) => (
@@ -225,13 +225,13 @@ export default function ConceptConstructionLibraryPanel(props: Props) {
                 familyId: family.id,
                 familyLabel: family.label,
               })}
-              className="rounded-xl border bg-white px-3 py-3 text-left disabled:cursor-not-allowed disabled:opacity-40 hover:border-orange-300 hover:bg-orange-50/40"
+              className="rounded-xl border bg-card px-3 py-3 text-left disabled:cursor-not-allowed disabled:opacity-40 hover:border-orange-500/30 hover:bg-orange-500/10/40"
             >
               <div className="flex items-center justify-between gap-2">
                 <div className="text-xs font-semibold">{family.label}</div>
-                <span className="rounded-full bg-slate-100 px-1.5 py-0.5 text-[9px] font-bold uppercase text-slate-500">{family.type === "door" ? "porta" : "janela"}</span>
+                <span className="rounded-full bg-muted/40 px-1.5 py-0.5 text-[9px] font-bold uppercase text-muted-foreground">{family.type === "door" ? "porta" : "janela"}</span>
               </div>
-              <div className="mt-1 text-[10px] text-slate-500">
+              <div className="mt-1 text-[10px] text-muted-foreground">
                 {family.width.toFixed(2).replace(".", ",")} × {family.height.toFixed(2).replace(".", ",")} m · {family.openingStyle === "hinged" ? "giro" : family.openingStyle === "sliding" ? "correr" : family.openingStyle === "fixed" ? "fixa" : "oscilo/maxim"}
               </div>
             </button>

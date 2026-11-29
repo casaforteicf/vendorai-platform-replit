@@ -308,7 +308,7 @@ export function StageQuestionsPanel({
                     </span>
                     <span className="pt-0.5">
                       {answered
-                        ? <CheckCircle2 className="h-3.5 w-3.5 text-emerald-600" />
+                        ? <CheckCircle2 className="h-3.5 w-3.5 text-emerald-600 dark:text-emerald-300 dark:text-emerald-300 dark:text-emerald-300" />
                         : <Circle className="h-3.5 w-3.5 text-muted-foreground/50" />}
                     </span>
                     <div className="min-w-0 flex-1 lg:grid lg:grid-cols-[minmax(220px,0.8fr)_minmax(280px,1.2fr)] lg:items-center lg:gap-3">

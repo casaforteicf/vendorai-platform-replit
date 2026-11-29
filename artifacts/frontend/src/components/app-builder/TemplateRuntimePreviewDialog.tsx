@@ -221,8 +221,8 @@ export default function TemplateRuntimePreviewDialog({ template, app, token, ope
         ) : !payload ? (
           <div className="flex min-h-[420px] items-center justify-center rounded-xl border border-dashed text-sm text-muted-foreground">Nenhuma Template Version disponível para prévia.</div>
         ) : (
-          <div className="overflow-x-auto rounded-2xl border bg-slate-100 p-3 sm:p-5">
-            <div className="mx-auto min-h-[560px] rounded-2xl border bg-slate-50 p-3 shadow-sm transition-all sm:p-5" style={{ width: previewWidth, maxWidth: "100%" }}>
+          <div className="overflow-x-auto rounded-2xl border bg-muted/40 p-3 sm:p-5">
+            <div className="mx-auto min-h-[560px] rounded-2xl border bg-muted/40 p-3 shadow-sm transition-all sm:p-5" style={{ width: previewWidth, maxWidth: "100%" }}>
               <SchemaRuntimeRenderer payload={payload} lang="pt" actionClient={{ appId: payload.app.id, token: "preview", simulate: true }} />
             </div>
           </div>

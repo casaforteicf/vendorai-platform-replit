@@ -193,7 +193,7 @@ function VideoJobCard({ tenantId, projectId, jobId }: { tenantId: string; projec
         <div className="flex items-start gap-3">
           <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-primary/10 text-primary"><Video className="h-5 w-5" /></div>
           <div>
-            <div className="flex flex-wrap items-center gap-2"><p className="font-semibold">Vídeo do Plano de Mídia</p><span className={`rounded-full px-2 py-0.5 text-[10px] font-semibold ${done ? "bg-emerald-500/15 text-emerald-700 dark:text-emerald-300" : failed ? "bg-red-500/15 text-red-700 dark:text-red-300" : "bg-indigo-100 text-indigo-700"}`}>{done ? "Pronto para revisão" : failed ? "Falhou" : "Em geração"}</span></div>
+            <div className="flex flex-wrap items-center gap-2"><p className="font-semibold">Vídeo do Plano de Mídia</p><span className={`rounded-full px-2 py-0.5 text-[10px] font-semibold ${done ? "bg-emerald-500/15/15 text-emerald-700 dark:text-emerald-300 dark:text-emerald-300 dark:text-emerald-300" : failed ? "bg-red-500/15/15 text-red-700 dark:text-red-300 dark:text-red-300 dark:text-red-300" : "bg-indigo-100 text-indigo-700"}`}>{done ? "Pronto para revisão" : failed ? "Falhou" : "Em geração"}</span></div>
             <p className="mt-1 text-xs text-muted-foreground">Este é o job real criado pela Produção do Plano. Não é um novo vídeo vazio.</p>
           </div>
         </div>
@@ -203,9 +203,9 @@ function VideoJobCard({ tenantId, projectId, jobId }: { tenantId: string; projec
       {!done && !failed && (
         <div className="mt-4 space-y-2"><div className="flex justify-between text-xs"><span className="text-muted-foreground">Media Engine processando</span><strong>{progress}%</strong></div><div className="h-2 overflow-hidden rounded-full bg-muted"><div className="h-full rounded-full bg-primary transition-all" style={{ width: `${progress}%` }} /></div></div>
       )}
-      {failed && <div className="mt-4 rounded-lg border border-red-500/30 bg-red-500/10 p-3 text-sm text-red-800 dark:text-red-200">{job?.error ?? "O Media Engine não conseguiu concluir este vídeo."}</div>}
+      {failed && <div className="mt-4 rounded-lg border border-red-500/30/30 bg-red-500/15/10 p-3 text-sm text-red-800 dark:text-red-300 dark:text-red-200 dark:text-red-300">{job?.error ?? "O Media Engine não conseguiu concluir este vídeo."}</div>}
       {done && videoUrl && <div className="mt-4 overflow-hidden rounded-xl border bg-black"><video src={videoUrl} controls playsInline className="aspect-video w-full object-contain" /></div>}
-      {done && !videoUrl && <div className="mt-4 rounded-lg border border-amber-200 bg-amber-500/10 p-3 text-sm text-amber-800 dark:text-amber-200">O processamento terminou, mas o arquivo final ainda não foi anexado ao job. Atualize em alguns segundos.</div>}
+      {done && !videoUrl && <div className="mt-4 rounded-lg border border-amber-500/30 bg-amber-500/15/10 p-3 text-sm text-amber-800 dark:text-amber-300 dark:text-amber-200 dark:text-amber-300">O processamento terminou, mas o arquivo final ainda não foi anexado ao job. Atualize em alguns segundos.</div>}
     </div>
   );
 }
@@ -394,7 +394,7 @@ export function MediaPlanProductionRuntimeBridge() {
     const quotaInsufficient = summary.pending > 0 && available < summary.pending;
     if (!quotaInsufficient && summary.failed === 0) return null;
     return (
-      <div className={`mt-2 flex flex-wrap items-center gap-2 rounded-lg border px-3 py-2 text-xs ${quotaInsufficient ? "border-amber-200 bg-amber-500/10 text-amber-900 dark:text-amber-200" : "border-red-500/30 bg-red-500/10 text-red-900 dark:text-red-200"}`}>
+      <div className={`mt-2 flex flex-wrap items-center gap-2 rounded-lg border px-3 py-2 text-xs ${quotaInsufficient ? "border-amber-500/30 bg-amber-500/15/10 text-amber-900 dark:text-amber-200 dark:text-amber-200 dark:text-amber-300" : "border-red-500/30/30 bg-red-500/15/10 text-red-900 dark:text-red-200 dark:text-red-200 dark:text-red-300"}`}>
         {quotaInsufficient ? <AlertTriangle className="h-4 w-4 shrink-0" /> : <AlertTriangle className="h-4 w-4 shrink-0" />}
         {quotaInsufficient ? (
           <span><strong>Produção protegida:</strong> há {summary.pending} material(is) ainda não iniciado(s), mas somente {available} geração(ões) disponíveis neste período ({summary.used}/{summary.limit}). O sistema não dispara o restante em massa para não transformar itens válidos em falhas por limite.</span>

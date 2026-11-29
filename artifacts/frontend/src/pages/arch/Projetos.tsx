@@ -109,17 +109,17 @@ const STATUS_LABEL: Record<string, string> = {
 };
 
 const STATUS_CLASS: Record<string, string> = {
-  briefing:    "bg-gray-100 text-gray-700 border-gray-200",
-  orcamento:   "bg-blue-50 text-blue-700 border-blue-200",
+  briefing:    "bg-muted/40 text-foreground border-border",
+  orcamento:   "bg-blue-500/10 text-blue-700 dark:text-blue-300 border-blue-500/30",
   aprovado:    "bg-green-50 text-green-700 border-green-200",
-  em_execucao: "bg-amber-50 text-amber-700 border-amber-200",
-  entregue:    "bg-emerald-50 text-emerald-800 border-emerald-200",
-  cancelado:   "bg-red-50 text-red-700 border-red-200",
+  em_execucao: "bg-amber-500/10 text-amber-700 dark:text-amber-300 border-amber-500/30",
+  entregue:    "bg-emerald-500/10 text-emerald-800 dark:text-emerald-300 border-emerald-500/30",
+  cancelado:   "bg-red-500/10 text-red-700 dark:text-red-300 border-red-500/30",
 };
 
 function StatusBadge({ status }: { status: string }) {
   return (
-    <span className={`inline-flex items-center rounded-full border px-2 py-0.5 text-xs font-medium ${STATUS_CLASS[status] ?? "bg-gray-100 text-gray-700"}`}>
+    <span className={`inline-flex items-center rounded-full border px-2 py-0.5 text-xs font-medium ${STATUS_CLASS[status] ?? "bg-muted/40 text-foreground"}`}>
       {STATUS_LABEL[status] ?? status}
     </span>
   );
@@ -973,14 +973,14 @@ export default function Projetos() {
                     {p.thumbnailUrl ? (
                       <img src={p.thumbnailUrl} alt="" className="h-full w-full object-cover transition duration-300 group-hover:scale-[1.02]" loading="lazy" />
                     ) : (
-                      <div className="grid h-full place-items-center bg-gradient-to-br from-slate-50 to-slate-100 text-slate-400">
+                      <div className="grid h-full place-items-center bg-gradient-to-br from-slate-50 to-slate-100 text-muted-foreground">
                         <FolderOpen className="h-9 w-9" />
                       </div>
                     )}
                     <div className="absolute inset-x-0 bottom-0 h-20 bg-gradient-to-t from-black/55 to-transparent" />
                     <div className="absolute bottom-3 left-3 right-3 flex items-end justify-between gap-2">
                       <StatusBadge status={p.status} />
-                      <span className="rounded-full bg-white/90 px-2 py-1 text-[10px] font-semibold text-slate-700">
+                      <span className="rounded-full bg-card/90 px-2 py-1 text-[10px] font-semibold text-foreground">
                         {p.totalRenders ?? 0} render{(p.totalRenders ?? 0) === 1 ? "" : "s"}
                       </span>
                     </div>
@@ -1038,7 +1038,7 @@ export default function Projetos() {
                     <Button
                       size="sm"
                       variant="ghost"
-                      className="h-8 text-xs text-blue-600"
+                      className="h-8 text-xs text-blue-600 dark:text-blue-300"
                       onClick={() => window.open(`${window.location.origin}/arch/portal/${encodeURIComponent(p.portalToken!)}`, "_blank", "noopener,noreferrer")}
                     >
                       <ExternalLink className="mr-1 h-3 w-3" /> Portal

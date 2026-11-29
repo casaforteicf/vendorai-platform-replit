@@ -201,10 +201,10 @@ function formatSeconds(seconds: number | null | undefined): string {
 }
 
 function scoreTone(score: number | null | undefined) {
-  if (typeof score !== "number") return "border-white/10 bg-white/[0.02] text-gray-400";
-  if (score >= 80) return "border-emerald-500/30 bg-emerald-500/10 text-emerald-200";
-  if (score >= 60) return "border-amber-500/30 bg-amber-500/10 text-amber-200";
-  return "border-red-500/30 bg-red-500/10 text-red-200";
+  if (typeof score !== "number") return "border-white/10 bg-card/[0.02] text-muted-foreground";
+  if (score >= 80) return "border-emerald-500/30/30 bg-emerald-500/15/10 text-emerald-200 dark:text-emerald-300";
+  if (score >= 60) return "border-amber-500/30/30 bg-amber-500/15/10 text-amber-200 dark:text-amber-300";
+  return "border-red-500/30/30 bg-red-500/15/10 text-red-200 dark:text-red-300";
 }
 
 function isExactVoiceMatch(selection: VoiceSelectionInfo | undefined): boolean {
@@ -244,7 +244,7 @@ function OptionSelect({
 }) {
   return (
     <label className="space-y-1.5">
-      <span className="text-[11px] font-medium text-gray-300">{label}</span>
+      <span className="text-[11px] font-medium text-muted-foreground">{label}</span>
       <select
         value={value}
         onChange={(event) => onChange(event.target.value)}
@@ -547,11 +547,11 @@ export default function TalkingVideoPanel({
       <div className="flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between">
         <div>
           <div className="flex items-center gap-2"><Video className="h-4 w-4 text-purple-300" /><p className="text-sm font-semibold">Dublê Digital & Vídeo falado</p></div>
-          <p className="text-[11px] text-gray-500 mt-1">Identidade autorizada → estilo regional → voz inteligente → lip-sync → teste humano → MP4 na Biblioteca.</p>
+          <p className="text-[11px] text-muted-foreground mt-1">Identidade autorizada → estilo regional → voz inteligente → lip-sync → teste humano → MP4 na Biblioteca.</p>
         </div>
         <div className="flex flex-wrap gap-1.5">
-          <span className={cn("rounded-full border px-2 py-1 text-[10px]", voiceEngineReady ? "border-emerald-500/30 bg-emerald-500/10 text-emerald-200" : "border-amber-500/30 bg-amber-500/10 text-amber-200")}>Voz {voiceEngineReady ? "pronta" : "aguardando GPU"}</span>
-          <span className={cn("rounded-full border px-2 py-1 text-[10px]", lipSyncEngineReady ? "border-emerald-500/30 bg-emerald-500/10 text-emerald-200" : "border-amber-500/30 bg-amber-500/10 text-amber-200")}>Lip-sync {lipSyncEngineReady ? "pronto" : "aguardando GPU"}</span>
+          <span className={cn("rounded-full border px-2 py-1 text-[10px]", voiceEngineReady ? "border-emerald-500/30/30 bg-emerald-500/15/10 text-emerald-200 dark:text-emerald-300" : "border-amber-500/30/30 bg-amber-500/15/10 text-amber-200 dark:text-amber-300")}>Voz {voiceEngineReady ? "pronta" : "aguardando GPU"}</span>
+          <span className={cn("rounded-full border px-2 py-1 text-[10px]", lipSyncEngineReady ? "border-emerald-500/30/30 bg-emerald-500/15/10 text-emerald-200 dark:text-emerald-300" : "border-amber-500/30/30 bg-amber-500/15/10 text-amber-200 dark:text-amber-300")}>Lip-sync {lipSyncEngineReady ? "pronto" : "aguardando GPU"}</span>
         </div>
       </div>
 
@@ -559,21 +559,21 @@ export default function TalkingVideoPanel({
         <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
           <div>
             <div className="flex items-center gap-2"><Globe2 className="h-4 w-4 text-fuchsia-300" /><p className="text-sm font-semibold">Estilo do Dublê · Mercosul</p></div>
-            <p className="text-[11px] text-gray-500 mt-1">A mesma identidade pode ser apresentada em contextos comerciais adequados a Brasil, Paraguai, Argentina, Uruguai e Bolívia, sem bandeiras ou estereótipos automáticos.</p>
+            <p className="text-[11px] text-muted-foreground mt-1">A mesma identidade pode ser apresentada em contextos comerciais adequados a Brasil, Paraguai, Argentina, Uruguai e Bolívia, sem bandeiras ou estereótipos automáticos.</p>
           </div>
           <div className="flex gap-2">
-            <button type="button" onClick={randomize} className="inline-flex items-center gap-1.5 rounded-lg border border-white/10 px-2.5 py-2 text-[11px] text-gray-300 hover:bg-white/5"><Shuffle className="h-3.5 w-3.5" /> Automático</button>
-            {favorite && <button type="button" onClick={useFavorite} className="inline-flex items-center gap-1.5 rounded-lg border border-amber-500/25 bg-amber-500/10 px-2.5 py-2 text-[11px] text-amber-200"><Star className="h-3.5 w-3.5" /> Usar favorito</button>}
+            <button type="button" onClick={randomize} className="inline-flex items-center gap-1.5 rounded-lg border border-white/10 px-2.5 py-2 text-[11px] text-muted-foreground hover:bg-card/5"><Shuffle className="h-3.5 w-3.5" /> Automático</button>
+            {favorite && <button type="button" onClick={useFavorite} className="inline-flex items-center gap-1.5 rounded-lg border border-amber-500/30/25 bg-amber-500/15/10 px-2.5 py-2 text-[11px] text-amber-200 dark:text-amber-300"><Star className="h-3.5 w-3.5" /> Usar favorito</button>}
           </div>
         </div>
 
         {styleLoading ? (
-          <div className="flex items-center gap-2 rounded-lg border border-white/10 p-3 text-xs text-gray-500"><Loader2 className="h-4 w-4 animate-spin" /> Carregando configuração regional...</div>
+          <div className="flex items-center gap-2 rounded-lg border border-white/10 p-3 text-xs text-muted-foreground"><Loader2 className="h-4 w-4 animate-spin" /> Carregando configuração regional...</div>
         ) : catalog ? (
           <>
             <div className="grid gap-3 md:grid-cols-2 lg:grid-cols-3">
               <label className="space-y-1.5">
-                <span className="text-[11px] font-medium text-gray-300">Mercado</span>
+                <span className="text-[11px] font-medium text-muted-foreground">Mercado</span>
                 <select value={market} onChange={(event) => changeMarket(event.target.value as MarketCode)} className="w-full rounded-lg border border-fuchsia-500/25 bg-[#171126] px-2.5 py-2 text-xs outline-none focus:border-fuchsia-500/60">
                   {catalog.markets.map((item) => <option key={item.code} value={item.code}>{item.name} · {item.locale} · {item.currency}</option>)}
                 </select>
@@ -587,14 +587,14 @@ export default function TalkingVideoPanel({
 
             <label className="flex items-start gap-2 rounded-lg border border-white/10 bg-black/10 p-3 cursor-pointer">
               <input type="checkbox" checked={antiRepeat} onChange={(event) => setAntiRepeat(event.target.checked)} className="mt-0.5 accent-fuchsia-500" />
-              <span><span className="block text-xs font-medium text-gray-200">Motor anti-repetição</span><span className="block text-[10px] text-gray-500 mt-0.5">Quando uma opção fica em Automático, evita reutilizar os itens mais recentes desta identidade e aumenta a variedade entre conteúdos.</span></span>
+              <span><span className="block text-xs font-medium text-muted-foreground">Motor anti-repetição</span><span className="block text-[10px] text-muted-foreground mt-0.5">Quando uma opção fica em Automático, evita reutilizar os itens mais recentes desta identidade e aumenta a variedade entre conteúdos.</span></span>
             </label>
 
             <div className="flex flex-wrap gap-2">
               <button disabled={previewing || !faceReady} onClick={() => void previewStyle()} className="inline-flex items-center gap-2 rounded-lg bg-fuchsia-600 hover:bg-fuchsia-500 px-3 py-2 text-xs font-semibold text-white disabled:opacity-40">
                 {previewing ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <ImageIcon className="h-3.5 w-3.5" />}{previewing ? "Gerando prévia..." : "Gerar prévia do estilo"}
               </button>
-              <button disabled={savingFavorite} onClick={() => void saveFavorite()} className="inline-flex items-center gap-2 rounded-lg border border-amber-500/30 bg-amber-500/10 px-3 py-2 text-xs font-semibold text-amber-100 disabled:opacity-40">
+              <button disabled={savingFavorite} onClick={() => void saveFavorite()} className="inline-flex items-center gap-2 rounded-lg border border-amber-500/30/30 bg-amber-500/15/10 px-3 py-2 text-xs font-semibold text-amber-100 dark:text-amber-300 disabled:opacity-40">
                 {savingFavorite ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Save className="h-3.5 w-3.5" />}{savingFavorite ? "Salvando..." : "Salvar como favorito"}
               </button>
             </div>
@@ -605,9 +605,9 @@ export default function TalkingVideoPanel({
                 <div className="space-y-2">
                   <p className="text-xs font-semibold text-fuchsia-100">Prévia resolvida · {preview.market.name}</p>
                   <div className="flex flex-wrap gap-1.5">
-                    {(["scenario", "outfit", "framing", "pose", "lighting"] as const).map((key) => <span key={key} className="rounded-full border border-white/10 bg-white/[0.03] px-2 py-1 text-[10px] text-gray-300">{preview.labels[key]}</span>)}
+                    {(["scenario", "outfit", "framing", "pose", "lighting"] as const).map((key) => <span key={key} className="rounded-full border border-white/10 bg-card/[0.03] px-2 py-1 text-[10px] text-muted-foreground">{preview.labels[key]}</span>)}
                   </div>
-                  <p className="text-[10px] text-gray-500">A referência é uma imagem intermediária do pipeline. O rosto original continua sendo a origem autorizada; cenário, roupa, pose, enquadramento e luz ficam registrados no ativo gerado.</p>
+                  <p className="text-[10px] text-muted-foreground">A referência é uma imagem intermediária do pipeline. O rosto original continua sendo a origem autorizada; cenário, roupa, pose, enquadramento e luz ficam registrados no ativo gerado.</p>
                 </div>
               </div>
             )}
@@ -617,7 +617,7 @@ export default function TalkingVideoPanel({
 
       <section className="rounded-xl border border-white/10 bg-black/10 p-4 space-y-3">
         <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-          <div><div className="flex items-center gap-2"><Gauge className="h-4 w-4 text-cyan-300" /><p className="text-sm font-semibold">Qualidade técnica das referências</p></div><p className="text-[11px] text-gray-500 mt-1">Mede arquivo, duração, volume, picos, silêncio, resolução e FPS. Não é uma nota inventada de semelhança facial.</p></div>
+          <div><div className="flex items-center gap-2"><Gauge className="h-4 w-4 text-cyan-300" /><p className="text-sm font-semibold">Qualidade técnica das referências</p></div><p className="text-[11px] text-muted-foreground mt-1">Mede arquivo, duração, volume, picos, silêncio, resolução e FPS. Não é uma nota inventada de semelhança facial.</p></div>
           <button disabled={analyzing} onClick={() => void analyzeReferences()} className="inline-flex items-center justify-center gap-2 rounded-lg border border-cyan-500/30 bg-cyan-500/10 px-3 py-2 text-xs font-semibold text-cyan-100 hover:bg-cyan-500/15 disabled:opacity-40">
             {analyzing ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <RefreshCw className="h-3.5 w-3.5" />}{analyzing ? "Analisando..." : analysis ? "Analisar novamente" : "Analisar referências"}
           </button>
@@ -630,62 +630,62 @@ export default function TalkingVideoPanel({
               <div className={cn("rounded-lg border p-3", scoreTone(analysis.voice?.technicalScore))}><p className="text-[10px] uppercase tracking-wide opacity-70">Voz</p><p className="text-xl font-bold mt-1">{analysis.voice?.technicalScore ?? "—"}<span className="text-xs font-normal opacity-60">/100</span></p><p className="text-[10px] mt-1">{analysis.voice ? `${formatSeconds(analysis.voice.durationSeconds)} · ${analysis.voice.sampleRate ? `${Math.round(analysis.voice.sampleRate / 1000)} kHz` : "taxa —"}` : "Sem referência analisável"}</p></div>
               <div className={cn("rounded-lg border p-3", scoreTone(analysis.video?.technicalScore))}><p className="text-[10px] uppercase tracking-wide opacity-70">Vídeo</p><p className="text-xl font-bold mt-1">{analysis.video?.technicalScore ?? "—"}<span className="text-xs font-normal opacity-60">/100</span></p><p className="text-[10px] mt-1">{analysis.video ? `${analysis.video.width ?? "—"}×${analysis.video.height ?? "—"} · ${analysis.video.fps ?? "—"} fps` : "Sem referência analisável"}</p></div>
             </div>
-            {analysis.voice && <div className="grid grid-cols-2 gap-2 sm:grid-cols-4 text-[11px] text-gray-400"><div className="rounded-lg border border-white/10 p-2"><span className="block text-gray-600">Volume médio</span>{analysis.voice.meanVolumeDb !== null ? `${analysis.voice.meanVolumeDb} dB` : "—"}</div><div className="rounded-lg border border-white/10 p-2"><span className="block text-gray-600">Pico</span>{analysis.voice.maxVolumeDb !== null ? `${analysis.voice.maxVolumeDb} dB` : "—"}</div><div className="rounded-lg border border-white/10 p-2"><span className="block text-gray-600">Silêncio</span>{Math.round(analysis.voice.silenceRatio * 100)}%</div><div className="rounded-lg border border-white/10 p-2"><span className="block text-gray-600">Codec</span>{analysis.voice.codec ?? "—"}</div></div>}
-            {warnings.length > 0 && <div className="rounded-lg border border-amber-500/20 bg-amber-500/5 p-3 space-y-1">{warnings.map((warning, index) => <p key={`${warning}-${index}`} className="text-[11px] text-amber-200">• {warning}</p>)}</div>}
-            <div className="rounded-lg border border-purple-500/20 bg-purple-500/5 px-3 py-2 text-[11px] text-gray-400"><span className="font-semibold text-purple-200">Fidelidade profunda: pendente.</span> Semelhança facial, cobertura de expressões/olhar, movimento labial e similaridade de prosódia permanecem separados da nota técnica até o motor especializado processar esses sinais.</div>
+            {analysis.voice && <div className="grid grid-cols-2 gap-2 sm:grid-cols-4 text-[11px] text-muted-foreground"><div className="rounded-lg border border-white/10 p-2"><span className="block text-muted-foreground">Volume médio</span>{analysis.voice.meanVolumeDb !== null ? `${analysis.voice.meanVolumeDb} dB` : "—"}</div><div className="rounded-lg border border-white/10 p-2"><span className="block text-muted-foreground">Pico</span>{analysis.voice.maxVolumeDb !== null ? `${analysis.voice.maxVolumeDb} dB` : "—"}</div><div className="rounded-lg border border-white/10 p-2"><span className="block text-muted-foreground">Silêncio</span>{Math.round(analysis.voice.silenceRatio * 100)}%</div><div className="rounded-lg border border-white/10 p-2"><span className="block text-muted-foreground">Codec</span>{analysis.voice.codec ?? "—"}</div></div>}
+            {warnings.length > 0 && <div className="rounded-lg border border-amber-500/30/20 bg-amber-500/15/5 p-3 space-y-1">{warnings.map((warning, index) => <p key={`${warning}-${index}`} className="text-[11px] text-amber-200 dark:text-amber-300">• {warning}</p>)}</div>}
+            <div className="rounded-lg border border-purple-500/20 bg-purple-500/5 px-3 py-2 text-[11px] text-muted-foreground"><span className="font-semibold text-purple-200">Fidelidade profunda: pendente.</span> Semelhança facial, cobertura de expressões/olhar, movimento labial e similaridade de prosódia permanecem separados da nota técnica até o motor especializado processar esses sinais.</div>
           </div>
-        ) : <div className="rounded-lg border border-dashed border-white/10 px-3 py-4 text-center text-[11px] text-gray-500">Execute a análise para verificar métricas técnicas reais das referências já salvas.</div>}
+        ) : <div className="rounded-lg border border-dashed border-white/10 px-3 py-4 text-center text-[11px] text-muted-foreground">Execute a análise para verificar métricas técnicas reais das referências já salvas.</div>}
       </section>
 
       <div className="grid gap-3 sm:grid-cols-[1fr_150px]">
-        <label className="space-y-1.5"><span className="text-xs font-medium text-gray-300">Voz preferida</span><select value={selectedVoiceId} onChange={(event) => { setVoiceProfileId(event.target.value); setResult(null); }} className="w-full rounded-xl border border-white/10 bg-[#171126] px-3 py-2.5 text-sm outline-none focus:border-purple-500/50">{readyVoices.length === 0 && <option value="">Nenhuma voz pronta</option>}{readyVoices.map((voice) => <option key={voice.id} value={voice.id}>{voice.name}</option>)}</select><span className="block text-[10px] text-gray-600">O Voice Engine pode substituir esta preferência por uma referência do locale exato do mercado.</span></label>
-        <label className="space-y-1.5"><span className="text-xs font-medium text-gray-300">Ajuste facial</span><input type="number" min={-20} max={20} value={bboxShift} onChange={(event) => setBboxShift(Math.max(-20, Math.min(20, Number(event.target.value) || 0)))} className="w-full rounded-xl border border-white/10 bg-black/20 px-3 py-2.5 text-sm outline-none focus:border-purple-500/50" /></label>
+        <label className="space-y-1.5"><span className="text-xs font-medium text-muted-foreground">Voz preferida</span><select value={selectedVoiceId} onChange={(event) => { setVoiceProfileId(event.target.value); setResult(null); }} className="w-full rounded-xl border border-white/10 bg-[#171126] px-3 py-2.5 text-sm outline-none focus:border-purple-500/50">{readyVoices.length === 0 && <option value="">Nenhuma voz pronta</option>}{readyVoices.map((voice) => <option key={voice.id} value={voice.id}>{voice.name}</option>)}</select><span className="block text-[10px] text-muted-foreground">O Voice Engine pode substituir esta preferência por uma referência do locale exato do mercado.</span></label>
+        <label className="space-y-1.5"><span className="text-xs font-medium text-muted-foreground">Ajuste facial</span><input type="number" min={-20} max={20} value={bboxShift} onChange={(event) => setBboxShift(Math.max(-20, Math.min(20, Number(event.target.value) || 0)))} className="w-full rounded-xl border border-white/10 bg-black/20 px-3 py-2.5 text-sm outline-none focus:border-purple-500/50" /></label>
       </div>
 
       <section className="rounded-xl border border-fuchsia-500/20 bg-fuchsia-500/5 p-4 space-y-3">
         <div className="flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between">
-          <div><div className="flex items-center gap-2"><Sparkles className="h-4 w-4 text-fuchsia-300" /><p className="text-sm font-semibold">Testar meu Dublê · {marketConfig.name}</p></div><p className="text-[11px] text-gray-500 mt-1">Gera uma frase inédita no idioma/localidade do mercado e usa o estilo visual configurado acima.</p></div>
+          <div><div className="flex items-center gap-2"><Sparkles className="h-4 w-4 text-fuchsia-300" /><p className="text-sm font-semibold">Testar meu Dublê · {marketConfig.name}</p></div><p className="text-[11px] text-muted-foreground mt-1">Gera uma frase inédita no idioma/localidade do mercado e usa o estilo visual configurado acima.</p></div>
           <button disabled={!baseGenerationReady} onClick={() => void generate("duble_test")} className="inline-flex items-center justify-center gap-2 rounded-lg bg-fuchsia-600 hover:bg-fuchsia-500 px-4 py-2 text-xs font-semibold text-white disabled:opacity-40 disabled:cursor-not-allowed">{generating && generationMode === "duble_test" ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Sparkles className="h-3.5 w-3.5" />}{generating && generationMode === "duble_test" ? "Gerando estilo, voz e vídeo..." : "Gerar teste do Dublê"}</button>
         </div>
-        <div className="rounded-lg border border-white/10 bg-black/20 px-3 py-2 text-[11px] text-gray-400">{marketConfig.locale}: “{TEST_SCRIPTS[market]}”</div>
+        <div className="rounded-lg border border-white/10 bg-black/20 px-3 py-2 text-[11px] text-muted-foreground">{marketConfig.locale}: “{TEST_SCRIPTS[market]}”</div>
       </section>
 
-      <label className="space-y-1.5 block"><span className="text-xs font-medium text-gray-300">Roteiro livre para vídeo falado · {marketConfig.locale}</span><textarea value={script} onChange={(event) => setScript(event.target.value)} rows={4} maxLength={5000} placeholder="Digite o que a pessoa autorizada deve falar..." className="w-full resize-y rounded-xl border border-white/10 bg-black/20 px-3 py-2.5 text-sm outline-none focus:border-purple-500/50" /><span className="block text-[10px] text-gray-600 text-right">{script.length}/5000</span></label>
+      <label className="space-y-1.5 block"><span className="text-xs font-medium text-muted-foreground">Roteiro livre para vídeo falado · {marketConfig.locale}</span><textarea value={script} onChange={(event) => setScript(event.target.value)} rows={4} maxLength={5000} placeholder="Digite o que a pessoa autorizada deve falar..." className="w-full resize-y rounded-xl border border-white/10 bg-black/20 px-3 py-2.5 text-sm outline-none focus:border-purple-500/50" /><span className="block text-[10px] text-muted-foreground text-right">{script.length}/5000</span></label>
 
-      {blockers.length > 0 && <div className="rounded-lg border border-amber-500/20 bg-amber-500/5 px-3 py-2 text-[11px] text-amber-200">Para gerar, falta: {blockers.join(", ")}.</div>}
+      {blockers.length > 0 && <div className="rounded-lg border border-amber-500/30/20 bg-amber-500/15/5 px-3 py-2 text-[11px] text-amber-200 dark:text-amber-300">Para gerar, falta: {blockers.join(", ")}.</div>}
 
       <div className="flex flex-wrap items-center gap-3">
         <button disabled={!canGenerate} onClick={() => void generate("talking")} className="inline-flex items-center gap-2 rounded-lg bg-purple-600 hover:bg-purple-500 px-4 py-2 text-xs font-semibold text-white disabled:opacity-40 disabled:cursor-not-allowed">{generating && generationMode === "talking" ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Video className="h-3.5 w-3.5" />}{generating && generationMode === "talking" ? "Gerando estilo, voz e vídeo..." : "Gerar vídeo falado"}</button>
-        {generating && <span className="text-[11px] text-gray-500">O pipeline cria a referência visual regional, resolve a voz mais compatível e só então executa o lip-sync.</span>}
+        {generating && <span className="text-[11px] text-muted-foreground">O pipeline cria a referência visual regional, resolve a voz mais compatível e só então executa o lip-sync.</span>}
       </div>
 
       {result && (
         <div className="space-y-4">
-          <div className="grid gap-3 lg:grid-cols-[1fr_240px] rounded-xl border border-emerald-500/20 bg-emerald-500/5 p-3">
+          <div className="grid gap-3 lg:grid-cols-[1fr_240px] rounded-xl border border-emerald-500/30/20 bg-emerald-500/15/5 p-3">
             <video controls src={result.video.videoUrl} className="w-full max-h-[460px] rounded-lg bg-black" />
             <div className="space-y-3">
-              <div><p className="text-xs font-semibold text-emerald-200">{generationMode === "duble_test" ? "Teste do Dublê pronto" : "Vídeo pronto"}</p><p className="text-[11px] text-gray-500 mt-1">MP4, narração e referência visual foram versionados na Biblioteca Audiovisual.</p></div>
-              {result.style && <div className="rounded-lg border border-white/10 p-2"><p className="text-[10px] text-gray-500">Estilo aplicado</p><p className="text-[11px] text-gray-300 mt-1">{result.style.market.name} · {result.style.labels.scenario} · {result.style.labels.outfit}</p></div>}
+              <div><p className="text-xs font-semibold text-emerald-200 dark:text-emerald-300">{generationMode === "duble_test" ? "Teste do Dublê pronto" : "Vídeo pronto"}</p><p className="text-[11px] text-muted-foreground mt-1">MP4, narração e referência visual foram versionados na Biblioteca Audiovisual.</p></div>
+              {result.style && <div className="rounded-lg border border-white/10 p-2"><p className="text-[10px] text-muted-foreground">Estilo aplicado</p><p className="text-[11px] text-muted-foreground mt-1">{result.style.market.name} · {result.style.labels.scenario} · {result.style.labels.outfit}</p></div>}
               {resultVoiceSelection && (
-                <div className={cn("rounded-lg border p-2", isExactVoiceMatch(resultVoiceSelection) ? "border-emerald-500/25 bg-emerald-500/10" : "border-amber-500/25 bg-amber-500/10")}>
-                  <p className="text-[10px] text-gray-500">Voz resolvida automaticamente</p>
-                  <p className={cn("text-[11px] font-medium mt-1", isExactVoiceMatch(resultVoiceSelection) ? "text-emerald-200" : "text-amber-200")}>
+                <div className={cn("rounded-lg border p-2", isExactVoiceMatch(resultVoiceSelection) ? "border-emerald-500/30/25 bg-emerald-500/15/10" : "border-amber-500/30/25 bg-amber-500/15/10")}>
+                  <p className="text-[10px] text-muted-foreground">Voz resolvida automaticamente</p>
+                  <p className={cn("text-[11px] font-medium mt-1", isExactVoiceMatch(resultVoiceSelection) ? "text-emerald-200 dark:text-emerald-300" : "text-amber-200 dark:text-amber-300")}>
                     {resultVoiceSelection.selectedLocale ?? "locale não informado"} {isExactVoiceMatch(resultVoiceSelection) ? "· correspondência exata" : "· fallback compatível"}
                   </p>
-                  <p className="text-[10px] text-gray-500 mt-1">Solicitado: {resultVoiceSelection.requestedLocale}</p>
-                  {resultVoiceSelection.warning && <p className="text-[10px] text-amber-200 mt-1.5">{resultVoiceSelection.warning}</p>}
+                  <p className="text-[10px] text-muted-foreground mt-1">Solicitado: {resultVoiceSelection.requestedLocale}</p>
+                  {resultVoiceSelection.warning && <p className="text-[10px] text-amber-200 dark:text-amber-300 mt-1.5">{resultVoiceSelection.warning}</p>}
                 </div>
               )}
-              <div className="flex items-center gap-2 text-xs text-gray-300"><Volume2 className="h-3.5 w-3.5 text-cyan-300" /> Narração gerada</div><audio controls src={result.voice.audioUrl} className="h-8 w-full" />
+              <div className="flex items-center gap-2 text-xs text-muted-foreground"><Volume2 className="h-3.5 w-3.5 text-cyan-300" /> Narração gerada</div><audio controls src={result.voice.audioUrl} className="h-8 w-full" />
             </div>
           </div>
 
           {generationMode === "duble_test" && (
             <section className="rounded-xl border border-white/10 bg-black/10 p-4 space-y-4">
-              <div><div className="flex items-center gap-2"><Star className="h-4 w-4 text-amber-300" /><p className="text-sm font-semibold">Avaliação humana do Dublê</p></div><p className="text-[11px] text-gray-500 mt-1">Esta avaliação complementa as métricas técnicas. Assista ao vídeo antes de pontuar de 1 a 5.</p></div>
-              <div className="space-y-3">{RATING_LABELS.map((item) => <div key={item.key} className="grid gap-2 sm:grid-cols-[180px_1fr] sm:items-center"><div><p className="text-xs font-medium text-gray-200">{item.label}</p><p className="text-[10px] text-gray-600">{item.description}</p></div><div className="flex gap-1.5">{[1, 2, 3, 4, 5].map((value) => <button key={value} type="button" onClick={() => { setRatings((current) => ({ ...current, [item.key]: value })); setEvaluationSaved(false); }} className={cn("h-8 w-8 rounded-lg border text-xs font-semibold transition-colors", ratings[item.key] === value ? "border-amber-400/50 bg-amber-500/20 text-amber-200" : "border-white/10 bg-white/[0.02] text-gray-500 hover:bg-white/5")} aria-label={`${item.label}: ${value} de 5`}>{value}</button>)}</div></div>)}</div>
-              <label className="block space-y-1.5"><span className="text-xs font-medium text-gray-300">Observações opcionais</span><textarea value={evaluationNotes} onChange={(event) => { setEvaluationNotes(event.target.value.slice(0, 1000)); setEvaluationSaved(false); }} rows={2} placeholder="Ex.: voz muito próxima, mas movimento da boca ainda precisa de ajuste..." className="w-full resize-y rounded-xl border border-white/10 bg-black/20 px-3 py-2 text-xs outline-none focus:border-amber-500/40" /></label>
-              <div className="flex flex-wrap items-center gap-3"><button disabled={!canSaveEvaluation} onClick={() => void saveEvaluation()} className="inline-flex items-center gap-2 rounded-lg bg-amber-600 hover:bg-amber-500 px-3 py-2 text-xs font-semibold text-white disabled:opacity-40 disabled:cursor-not-allowed">{savingEvaluation ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : evaluationSaved ? <Check className="h-3.5 w-3.5" /> : <Star className="h-3.5 w-3.5" />}{savingEvaluation ? "Salvando..." : evaluationSaved ? "Avaliação salva" : "Salvar avaliação do Dublê"}</button>{!Object.values(ratings).every((value) => value > 0) && <span className="text-[10px] text-gray-600">Avalie os cinco critérios para salvar.</span>}</div>
+              <div><div className="flex items-center gap-2"><Star className="h-4 w-4 text-amber-300 dark:text-amber-300" /><p className="text-sm font-semibold">Avaliação humana do Dublê</p></div><p className="text-[11px] text-muted-foreground mt-1">Esta avaliação complementa as métricas técnicas. Assista ao vídeo antes de pontuar de 1 a 5.</p></div>
+              <div className="space-y-3">{RATING_LABELS.map((item) => <div key={item.key} className="grid gap-2 sm:grid-cols-[180px_1fr] sm:items-center"><div><p className="text-xs font-medium text-muted-foreground">{item.label}</p><p className="text-[10px] text-muted-foreground">{item.description}</p></div><div className="flex gap-1.5">{[1, 2, 3, 4, 5].map((value) => <button key={value} type="button" onClick={() => { setRatings((current) => ({ ...current, [item.key]: value })); setEvaluationSaved(false); }} className={cn("h-8 w-8 rounded-lg border text-xs font-semibold transition-colors", ratings[item.key] === value ? "border-amber-500/30/50 bg-amber-500/15/20 text-amber-200 dark:text-amber-300" : "border-white/10 bg-card/[0.02] text-muted-foreground hover:bg-card/5")} aria-label={`${item.label}: ${value} de 5`}>{value}</button>)}</div></div>)}</div>
+              <label className="block space-y-1.5"><span className="text-xs font-medium text-muted-foreground">Observações opcionais</span><textarea value={evaluationNotes} onChange={(event) => { setEvaluationNotes(event.target.value.slice(0, 1000)); setEvaluationSaved(false); }} rows={2} placeholder="Ex.: voz muito próxima, mas movimento da boca ainda precisa de ajuste..." className="w-full resize-y rounded-xl border border-white/10 bg-black/20 px-3 py-2 text-xs outline-none focus:border-amber-500/30/40" /></label>
+              <div className="flex flex-wrap items-center gap-3"><button disabled={!canSaveEvaluation} onClick={() => void saveEvaluation()} className="inline-flex items-center gap-2 rounded-lg bg-amber-500/15 hover:bg-amber-500/15 px-3 py-2 text-xs font-semibold text-white disabled:opacity-40 disabled:cursor-not-allowed">{savingEvaluation ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : evaluationSaved ? <Check className="h-3.5 w-3.5" /> : <Star className="h-3.5 w-3.5" />}{savingEvaluation ? "Salvando..." : evaluationSaved ? "Avaliação salva" : "Salvar avaliação do Dublê"}</button>{!Object.values(ratings).every((value) => value > 0) && <span className="text-[10px] text-muted-foreground">Avalie os cinco critérios para salvar.</span>}</div>
             </section>
           )}
         </div>

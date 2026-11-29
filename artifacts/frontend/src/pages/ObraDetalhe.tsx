@@ -62,17 +62,17 @@ import {
 } from "recharts";
 
 const STATUS_MAP: Record<string, { label: string; color: string; icon: React.FC<any> }> = {
-  planejamento:  { label: "Planejamento",  color: "bg-slate-100 text-slate-700", icon: Clock },
-  em_andamento:  { label: "Em andamento",  color: "bg-blue-100 text-blue-700",   icon: HardHat },
-  pausada:       { label: "Pausada",       color: "bg-amber-100 text-amber-700", icon: PauseCircle },
-  concluida:     { label: "Concluída",     color: "bg-emerald-100 text-emerald-700", icon: CheckCircle2 },
-  cancelada:     { label: "Cancelada",     color: "bg-red-100 text-red-700",     icon: Clock },
+  planejamento:  { label: "Planejamento",  color: "bg-muted/40 text-foreground", icon: Clock },
+  em_andamento:  { label: "Em andamento",  color: "bg-blue-500/15/10 text-blue-700 dark:text-blue-300 dark:text-blue-300 dark:text-blue-300",   icon: HardHat },
+  pausada:       { label: "Pausada",       color: "bg-amber-500/15/10 text-amber-700 dark:text-amber-300 dark:text-amber-300 dark:text-amber-300", icon: PauseCircle },
+  concluida:     { label: "Concluída",     color: "bg-emerald-500/15/10 text-emerald-700 dark:text-emerald-300 dark:text-emerald-300 dark:text-emerald-300", icon: CheckCircle2 },
+  cancelada:     { label: "Cancelada",     color: "bg-red-500/15/10 text-red-700 dark:text-red-300 dark:text-red-300 dark:text-red-300",     icon: Clock },
 };
 
 const ETAPA_STATUS_MAP: Record<string, { label: string; color: string }> = {
-  pendente:     { label: "Pendente",     color: "bg-slate-100 text-slate-600" },
-  em_andamento: { label: "Em andamento", color: "bg-blue-100 text-blue-700" },
-  concluida:    { label: "Concluída",    color: "bg-emerald-100 text-emerald-700" },
+  pendente:     { label: "Pendente",     color: "bg-muted/40 text-muted-foreground" },
+  em_andamento: { label: "Em andamento", color: "bg-blue-500/15/10 text-blue-700 dark:text-blue-300 dark:text-blue-300 dark:text-blue-300" },
+  concluida:    { label: "Concluída",    color: "bg-emerald-500/15/10 text-emerald-700 dark:text-emerald-300 dark:text-emerald-300 dark:text-emerald-300" },
 };
 
 
@@ -110,10 +110,10 @@ const ETAPAS_MODELO_EMPRESA: EtapaTemplate[] = [
 ];
 
 const DIARIO_STATUS: Record<string, { label: string; color: string }> = {
-  rascunho:           { label: "Rascunho",         color: "bg-slate-100 text-slate-600" },
-  pendente_aprovacao: { label: "Pend. aprovação",   color: "bg-amber-100 text-amber-700" },
-  revisao:            { label: "Em revisão",        color: "bg-blue-100 text-blue-700" },
-  aprovado:           { label: "Aprovado",          color: "bg-emerald-100 text-emerald-700" },
+  rascunho:           { label: "Rascunho",         color: "bg-muted/40 text-muted-foreground" },
+  pendente_aprovacao: { label: "Pend. aprovação",   color: "bg-amber-500/15/10 text-amber-700 dark:text-amber-300 dark:text-amber-300 dark:text-amber-300" },
+  revisao:            { label: "Em revisão",        color: "bg-blue-500/15/10 text-blue-700 dark:text-blue-300 dark:text-blue-300 dark:text-blue-300" },
+  aprovado:           { label: "Aprovado",          color: "bg-emerald-500/15/10 text-emerald-700 dark:text-emerald-300 dark:text-emerald-300 dark:text-emerald-300" },
 };
 
 function fmt(d?: string | null) {
@@ -204,10 +204,10 @@ function VisaoGeral({ obra, etapas }: { obra: any; etapas: ObraEtapa[] }) {
     <div className="space-y-4">
       <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
         {[
-          { label: "Progresso médio", value: `${progressoMedio.toFixed(1)}%`, color: "text-blue-600" },
-          { label: "Etapas concluídas", value: `${etapasConcluidas}/${etapas.length}`, color: "text-emerald-600" },
-          { label: "Orçamento", value: fmtBRL(obra.orcamentoTotal), color: "text-slate-700" },
-          { label: "Custo realizado", value: fmtBRL(obra.custoRealizado), color: pctOrc && pctOrc > 90 ? "text-red-600" : "text-slate-700" },
+          { label: "Progresso médio", value: `${progressoMedio.toFixed(1)}%`, color: "text-blue-600 dark:text-blue-300 dark:text-blue-300 dark:text-blue-300" },
+          { label: "Etapas concluídas", value: `${etapasConcluidas}/${etapas.length}`, color: "text-emerald-600 dark:text-emerald-300 dark:text-emerald-300 dark:text-emerald-300" },
+          { label: "Orçamento", value: fmtBRL(obra.orcamentoTotal), color: "text-foreground" },
+          { label: "Custo realizado", value: fmtBRL(obra.custoRealizado), color: pctOrc && pctOrc > 90 ? "text-red-600 dark:text-red-300 dark:text-red-300 dark:text-red-300" : "text-foreground" },
         ].map((kpi) => (
           <Card key={kpi.label}>
             <CardContent className="pt-4 pb-3">
@@ -231,7 +231,7 @@ function VisaoGeral({ obra, etapas }: { obra: any; etapas: ObraEtapa[] }) {
           <CardContent className="space-y-2">
             {pctOrc !== null ? (
               <>
-                <Progress value={pctOrc} className={`h-2 ${pctOrc > 100 ? "[&>div]:bg-red-500" : pctOrc > 80 ? "[&>div]:bg-amber-400" : ""}`} />
+                <Progress value={pctOrc} className={`h-2 ${pctOrc > 100 ? "[&>div]:bg-red-500/15/15" : pctOrc > 80 ? "[&>div]:bg-amber-500/15/15" : ""}`} />
                 <p className="text-xs text-muted-foreground">{pctOrc.toFixed(1)}% do orçamento utilizado</p>
               </>
             ) : <p className="text-xs text-muted-foreground">Orçamento não definido</p>}
@@ -340,7 +340,7 @@ function GanttTooltip({ active, payload }: GanttTooltipProps) {
   const color = GANTT_COLORS[row.status] ?? "#94a3b8";
   const statusLabel = ETAPA_STATUS_MAP[row.status]?.label ?? row.status;
   return (
-    <div className="bg-white border rounded-lg shadow-lg p-3 text-xs min-w-[180px]">
+    <div className="bg-card border rounded-lg shadow-lg p-3 text-xs min-w-[180px]">
       <p className="font-semibold mb-1 text-sm">{row.nome}</p>
       <div className="flex items-center gap-1.5 mb-2">
         <span className="inline-block w-2 h-2 rounded-full" style={{ background: color }} />
@@ -456,7 +456,7 @@ function DraggableGantt({ ganttRows, totalDays, projectStart, todayOffset, onUpd
       </div>
 
       {/* Grid + bars */}
-      <div ref={containerRef} className="border rounded-lg overflow-hidden bg-white dark:bg-card">
+      <div ref={containerRef} className="border rounded-lg overflow-hidden bg-card dark:bg-card">
         {ganttRows.map((row, idx) => {
           const drag = dragRef.current?.rowId === row.id ? dragRef.current : null;
           const dispOffset = drag ? drag.prevOffset : row.offset;
@@ -474,7 +474,7 @@ function DraggableGantt({ ganttRows, totalDays, projectStart, todayOffset, onUpd
             >
               {/* Label */}
               <div
-                className="shrink-0 flex items-center px-2 text-xs font-medium text-slate-700 dark:text-slate-300 border-r border-muted/50 bg-muted/20 h-full"
+                className="shrink-0 flex items-center px-2 text-xs font-medium text-foreground dark:text-muted-foreground border-r border-muted/50 bg-muted/20 h-full"
                 style={{ width: `${LABEL_W}px` }}
               >
                 <span className="truncate">{row.shortNome}</span>
@@ -486,7 +486,7 @@ function DraggableGantt({ ganttRows, totalDays, projectStart, todayOffset, onUpd
                   <div key={t} className="absolute top-0 bottom-0 border-l border-muted/30" style={{ left: `${(t / totalDays) * 100}%` }} />
                 ))}
                 {todayOffset >= 0 && todayOffset <= totalDays && (
-                  <div className="absolute top-0 bottom-0 w-px bg-red-400 z-10 pointer-events-none" style={{ left: `${(todayOffset / totalDays) * 100}%` }} />
+                  <div className="absolute top-0 bottom-0 w-px bg-red-500/15/15 z-10 pointer-events-none" style={{ left: `${(todayOffset / totalDays) * 100}%` }} />
                 )}
                 {/* Bar */}
                 <div
@@ -503,14 +503,14 @@ function DraggableGantt({ ganttRows, totalDays, projectStart, todayOffset, onUpd
                   onMouseDown={(e) => startDrag(e, row, "move")}
                 >
                   <div className="absolute left-0 top-0 bottom-0 w-2 cursor-ew-resize rounded-l flex items-center justify-center hover:bg-black/15" onMouseDown={(e) => startDrag(e, row, "left")}>
-                    <div className="w-px h-3.5 bg-white/70 rounded" />
+                    <div className="w-px h-3.5 bg-card/70 rounded" />
                   </div>
                   <div className="absolute top-0 left-0 bottom-0 rounded pointer-events-none" style={{ width: `${row.pct}%`, backgroundColor: "rgba(0,0,0,0.15)" }} />
                   {wPct > 6 && (
                     <span className="text-white text-[10px] font-bold mx-auto pointer-events-none z-10 relative">{Math.round(row.pct)}%</span>
                   )}
                   <div className="absolute right-0 top-0 bottom-0 w-2 cursor-ew-resize rounded-r flex items-center justify-center hover:bg-black/15" onMouseDown={(e) => startDrag(e, row, "right")}>
-                    <div className="w-px h-3.5 bg-white/70 rounded" />
+                    <div className="w-px h-3.5 bg-card/70 rounded" />
                   </div>
                 </div>
               </div>
@@ -924,7 +924,7 @@ function Cronograma({ tenantId, obraId, etapas, portalToken }: { tenantId: strin
                     </div>
                   ))}
                   <div className="flex items-center gap-1.5">
-                    <span className="w-3 h-1 inline-block bg-red-400" />
+                    <span className="w-3 h-1 inline-block bg-red-500/15/15" />
                     <span>Hoje</span>
                   </div>
                 </div>
@@ -993,7 +993,7 @@ function Cronograma({ tenantId, obraId, etapas, portalToken }: { tenantId: strin
                               </button>
                               <AlertDialog>
                                 <AlertDialogTrigger asChild>
-                                  <button className="text-muted-foreground hover:text-red-600 p-0.5">
+                                  <button className="text-muted-foreground hover:text-red-600 dark:text-red-300 dark:text-red-300 dark:text-red-300 p-0.5">
                                     <Trash2 className="h-3.5 w-3.5" />
                                   </button>
                                 </AlertDialogTrigger>
@@ -1062,7 +1062,7 @@ function Cronograma({ tenantId, obraId, etapas, portalToken }: { tenantId: strin
                       {etapa.responsavel && <span className="flex items-center gap-1"><User className="h-3 w-3" />{etapa.responsavel}</span>}
                     </div>
                     <div className="flex items-center gap-3">
-                      <Progress value={pct} className={`h-2 flex-1 ${pct >= 100 ? "[&>div]:bg-emerald-500" : ""}`} />
+                      <Progress value={pct} className={`h-2 flex-1 ${pct >= 100 ? "[&>div]:bg-emerald-500/15/15" : ""}`} />
                       <span className="text-xs font-mono w-10 text-right">{pct.toFixed(1)}%</span>
                     </div>
                   </div>
@@ -1384,11 +1384,11 @@ function Medicoes({ tenantId, obraId, etapas }: { tenantId: string; obraId: stri
                   </div>
 
                   {lastFinancialResult ? (
-                    <div className="rounded-lg border border-emerald-200 bg-emerald-50 p-3">
-                      <p className="mb-2 text-sm font-semibold text-emerald-800">Medição registrada</p>
+                    <div className="rounded-lg border border-emerald-500/30/30 bg-emerald-500/15/10 p-3">
+                      <p className="mb-2 text-sm font-semibold text-emerald-800 dark:text-emerald-300 dark:text-emerald-300 dark:text-emerald-300">Medição registrada</p>
                       <div className="grid grid-cols-2 gap-2 text-xs">
                         <div><span className="text-muted-foreground">Valor bruto</span><p className="font-semibold">{lastFinancialResult.valorBruto.toLocaleString("pt-BR", { style: "currency", currency: "BRL" })}</p></div>
-                        <div><span className="text-muted-foreground">Amortização entrada</span><p className="font-semibold text-amber-700">-{lastFinancialResult.amortizacaoEntrada.toLocaleString("pt-BR", { style: "currency", currency: "BRL" })}</p></div>
+                        <div><span className="text-muted-foreground">Amortização entrada</span><p className="font-semibold text-amber-700 dark:text-amber-300 dark:text-amber-300 dark:text-amber-300">-{lastFinancialResult.amortizacaoEntrada.toLocaleString("pt-BR", { style: "currency", currency: "BRL" })}</p></div>
                         <div><span className="text-muted-foreground">Valor líquido</span><p className="font-semibold text-indigo-700">{lastFinancialResult.valorLiquido.toLocaleString("pt-BR", { style: "currency", currency: "BRL" })}</p></div>
                         <div><span className="text-muted-foreground">Saldo da entrada</span><p className="font-semibold">{lastFinancialResult.saldoEntradaApos.toLocaleString("pt-BR", { style: "currency", currency: "BRL" })}</p></div>
                       </div>
@@ -1458,9 +1458,9 @@ function Medicoes({ tenantId, obraId, etapas }: { tenantId: string; obraId: stri
                           <td className="px-4 py-3">{fmt(m.data)}</td>
                           <td className="px-4 py-3 text-right font-mono text-muted-foreground">{anterior.toFixed(1)}%</td>
                           <td className="px-4 py-3 text-right font-mono font-semibold">{novo.toFixed(1)}%</td>
-                          <td className="px-4 py-3 text-right font-mono text-xs text-emerald-600">+{delta.toFixed(1)}%</td>
+                          <td className="px-4 py-3 text-right font-mono text-xs text-emerald-600 dark:text-emerald-300 dark:text-emerald-300 dark:text-emerald-300">+{delta.toFixed(1)}%</td>
                           {usaFases ? <td className="px-4 py-3 text-right">{Number(m.valorBruto ?? 0).toLocaleString("pt-BR", { style: "currency", currency: "BRL" })}</td> : null}
-                          {usaFases ? <td className="px-4 py-3 text-right text-amber-700">-{Number(m.amortizacaoEntrada ?? 0).toLocaleString("pt-BR", { style: "currency", currency: "BRL" })}</td> : null}
+                          {usaFases ? <td className="px-4 py-3 text-right text-amber-700 dark:text-amber-300 dark:text-amber-300 dark:text-amber-300">-{Number(m.amortizacaoEntrada ?? 0).toLocaleString("pt-BR", { style: "currency", currency: "BRL" })}</td> : null}
                           {usaFases ? <td className="px-4 py-3 text-right font-semibold">{Number(m.valorLiquido ?? 0).toLocaleString("pt-BR", { style: "currency", currency: "BRL" })}</td> : null}
                           <td className="px-4 py-3 text-muted-foreground">{m.observacao ?? "—"}</td>
                         </tr>
@@ -1610,13 +1610,13 @@ function DiarioDeObra({ tenantId, obraId, portalToken }: { tenantId: string; obr
         {/* ── Modal: Gerar Relatório PDF ── */}
         <Dialog open={pdfOpen} onOpenChange={setPdfOpen}>
           <DialogTrigger asChild>
-            <Button size="sm" variant="outline" className="gap-2 border-blue-200 text-blue-700 hover:bg-blue-50">
+            <Button size="sm" variant="outline" className="gap-2 border-blue-500/30/30 text-blue-700 dark:text-blue-300 dark:text-blue-300 dark:text-blue-300 hover:bg-blue-500/15/10">
               <FileText className="h-4 w-4" />Gerar Relatório
             </Button>
           </DialogTrigger>
           <DialogContent className="w-full max-w-sm max-h-[90vh] overflow-y-auto">
             <DialogHeader>
-              <DialogTitle className="flex items-center gap-2"><FileText className="h-4 w-4 text-blue-600" />Relatório PDF — Diário de Obra</DialogTitle>
+              <DialogTitle className="flex items-center gap-2"><FileText className="h-4 w-4 text-blue-600 dark:text-blue-300 dark:text-blue-300 dark:text-blue-300" />Relatório PDF — Diário de Obra</DialogTitle>
             </DialogHeader>
             <form onSubmit={handleGerarPdf} className="space-y-4 mt-2">
               <p className="text-sm text-muted-foreground">Selecione o período para gerar o relatório em PDF com todas as entradas, fotos e ocorrências.</p>
@@ -1724,12 +1724,12 @@ function DiarioDeObra({ tenantId, obraId, portalToken }: { tenantId: string; obr
                     </div>
                     <div className="flex items-center gap-1">
                       {entry.status === "rascunho" && (
-                        <Button size="sm" variant="outline" className="h-7 text-xs gap-1 text-amber-600 border-amber-200" onClick={() => updateEntry({ tenantId, obraId, diarioId: entry.id, data: { status: "pendente_aprovacao" } as any }).then(() => qc.invalidateQueries({ queryKey: getListObraDiarioQueryKey(tenantId, obraId) }))}>
+                        <Button size="sm" variant="outline" className="h-7 text-xs gap-1 text-amber-600 dark:text-amber-300 dark:text-amber-300 dark:text-amber-300 border-amber-500/30/30" onClick={() => updateEntry({ tenantId, obraId, diarioId: entry.id, data: { status: "pendente_aprovacao" } as any }).then(() => qc.invalidateQueries({ queryKey: getListObraDiarioQueryKey(tenantId, obraId) }))}>
                           Enviar p/ aprovação
                         </Button>
                       )}
                       {(entry.status === "pendente_aprovacao" || entry.status === "revisao") && (
-                        <Button size="sm" variant="outline" className="h-7 text-xs gap-1 text-emerald-600 border-emerald-200" onClick={() => handleApprove(entry)}>
+                        <Button size="sm" variant="outline" className="h-7 text-xs gap-1 text-emerald-600 dark:text-emerald-300 dark:text-emerald-300 dark:text-emerald-300 border-emerald-500/30/30" onClick={() => handleApprove(entry)}>
                           Aprovar
                         </Button>
                       )}
@@ -1819,7 +1819,7 @@ function EstoqueObra({ tenantId, obraId }: { tenantId: string; obraId: string })
           {itens.map((item) => {
             const baixo = parseFloat(item.quantidadeAtual) <= parseFloat(item.quantidadeMinima);
             return (
-              <Card key={item.id} className={baixo ? "border-red-300 bg-red-50 dark:bg-red-950/20" : ""}>
+              <Card key={item.id} className={baixo ? "border-red-500/30/30 bg-red-500/15/10 dark:bg-red-500/15/15/20" : ""}>
                 <CardContent className="p-4 space-y-2">
                   <div className="font-medium">{(item as any).insumo?.nome ?? "—"}</div>
                   {(item as any).insumo?.categoria && (
@@ -1831,7 +1831,7 @@ function EstoqueObra({ tenantId, obraId }: { tenantId: string; obraId: string })
                       <span className="px-2 py-0.5 bg-muted rounded text-xs font-mono">{(item as any).insumo?.unidade ?? "—"}</span>
                     </div>
                     <div className="text-right">
-                      <div className={`font-mono font-semibold ${baixo ? "text-red-600" : ""}`}>
+                      <div className={`font-mono font-semibold ${baixo ? "text-red-600 dark:text-red-300 dark:text-red-300 dark:text-red-300" : ""}`}>
                         {parseFloat(item.quantidadeAtual).toLocaleString("pt-BR")}
                       </div>
                       <div className="text-xs text-muted-foreground">
@@ -1840,7 +1840,7 @@ function EstoqueObra({ tenantId, obraId }: { tenantId: string; obraId: string })
                     </div>
                   </div>
                   {baixo && (
-                    <div className="text-xs text-red-600 font-medium">Estoque abaixo do mínimo</div>
+                    <div className="text-xs text-red-600 dark:text-red-300 dark:text-red-300 dark:text-red-300 font-medium">Estoque abaixo do mínimo</div>
                   )}
                 </CardContent>
               </Card>
@@ -1864,13 +1864,13 @@ function EstoqueObra({ tenantId, obraId }: { tenantId: string; obraId: string })
                 {itens.map((item) => {
                   const baixo = parseFloat(item.quantidadeAtual) <= parseFloat(item.quantidadeMinima);
                   return (
-                    <tr key={item.id} className={`border-b hover:bg-muted/20 ${baixo ? "bg-red-50 dark:bg-red-950/20" : ""}`}>
+                    <tr key={item.id} className={`border-b hover:bg-muted/20 ${baixo ? "bg-red-500/15/10 dark:bg-red-500/15/15/20" : ""}`}>
                       <td className="px-4 py-3">
                         <div className="font-medium">{(item as any).insumo?.nome ?? "—"}</div>
                         {(item as any).insumo?.categoria && <div className="text-xs text-muted-foreground">{(item as any).insumo.categoria}</div>}
                       </td>
                       <td className="px-4 py-3"><span className="px-2 py-0.5 bg-muted rounded text-xs font-mono">{(item as any).insumo?.unidade ?? "—"}</span></td>
-                      <td className={`px-4 py-3 text-right font-mono font-semibold ${baixo ? "text-red-600" : ""}`}>
+                      <td className={`px-4 py-3 text-right font-mono font-semibold ${baixo ? "text-red-600 dark:text-red-300 dark:text-red-300 dark:text-red-300" : ""}`}>
                         {parseFloat(item.quantidadeAtual).toLocaleString("pt-BR")}
                       </td>
                       <td className="px-4 py-3 text-right font-mono text-muted-foreground">{parseFloat(item.quantidadeMinima).toLocaleString("pt-BR")}</td>
@@ -1945,11 +1945,11 @@ function Compras({ tenantId, obraId }: { tenantId: string; obraId: string }) {
 // ─── TabOrcamento ─────────────────────────────────────────────────────────────
 
 const ORC_STATUS: Record<string, { label: string; color: string }> = {
-  rascunho:  { label: "Rascunho",  color: "bg-slate-100 text-slate-600" },
-  enviado:   { label: "Enviado",   color: "bg-blue-100 text-blue-700" },
-  aprovado:  { label: "Aprovado",  color: "bg-emerald-100 text-emerald-700" },
-  contratado: { label: "Contratado", color: "bg-emerald-100 text-emerald-800" },
-  rejeitado: { label: "Rejeitado", color: "bg-red-100 text-red-700" },
+  rascunho:  { label: "Rascunho",  color: "bg-muted/40 text-muted-foreground" },
+  enviado:   { label: "Enviado",   color: "bg-blue-500/15/10 text-blue-700 dark:text-blue-300 dark:text-blue-300 dark:text-blue-300" },
+  aprovado:  { label: "Aprovado",  color: "bg-emerald-500/15/10 text-emerald-700 dark:text-emerald-300 dark:text-emerald-300 dark:text-emerald-300" },
+  contratado: { label: "Contratado", color: "bg-emerald-500/15/10 text-emerald-800 dark:text-emerald-300 dark:text-emerald-300 dark:text-emerald-300" },
+  rejeitado: { label: "Rejeitado", color: "bg-red-500/15/10 text-red-700 dark:text-red-300 dark:text-red-300 dark:text-red-300" },
 };
 
 function fmtNum(v?: string | number | null) {
@@ -2318,13 +2318,13 @@ function TabOrcamento({ tenantId, obraId, portalToken }: { tenantId: string; obr
       {selectedId && orcamento && (
         <div className="space-y-3">
           {(orcamento as any).precosDesatualizados && (
-            <Card className="border-amber-300 bg-amber-50/70">
+            <Card className="border-amber-500/30/30 bg-amber-500/15/10/70">
               <CardContent className="py-3 flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
                 <div className="flex items-start gap-2">
-                  <AlertCircle className="h-4 w-4 text-amber-700 mt-0.5 shrink-0" />
+                  <AlertCircle className="h-4 w-4 text-amber-700 dark:text-amber-300 dark:text-amber-300 dark:text-amber-300 mt-0.5 shrink-0" />
                   <div>
-                    <p className="text-sm font-medium text-amber-900">A tabela mestre de preços mudou</p>
-                    <p className="text-xs text-amber-800">Este orçamento foi enviado e não foi alterado silenciosamente. Revise e aplique os novos custos quando quiser.</p>
+                    <p className="text-sm font-medium text-amber-900 dark:text-amber-200 dark:text-amber-200 dark:text-amber-300">A tabela mestre de preços mudou</p>
+                    <p className="text-xs text-amber-800 dark:text-amber-300 dark:text-amber-300 dark:text-amber-300">Este orçamento foi enviado e não foi alterado silenciosamente. Revise e aplique os novos custos quando quiser.</p>
                   </div>
                 </div>
                 {!locked && (
@@ -2392,10 +2392,10 @@ function TabOrcamento({ tenantId, obraId, portalToken }: { tenantId: string; obr
                   )}
                   {orcamento.status === "enviado" && (
                     <>
-                      <Button size="sm" variant="outline" className="text-emerald-700 border-emerald-300" onClick={() => handleChangeStatus("aprovado")} disabled={updateOrcamento.isPending}>
+                      <Button size="sm" variant="outline" className="text-emerald-700 dark:text-emerald-300 dark:text-emerald-300 dark:text-emerald-300 border-emerald-500/30/30" onClick={() => handleChangeStatus("aprovado")} disabled={updateOrcamento.isPending}>
                         <ThumbsUp className="h-3.5 w-3.5 mr-1" /> Aprovar
                       </Button>
-                      <Button size="sm" variant="outline" className="text-red-700 border-red-300" onClick={() => handleChangeStatus("rejeitado")} disabled={updateOrcamento.isPending}>
+                      <Button size="sm" variant="outline" className="text-red-700 dark:text-red-300 dark:text-red-300 dark:text-red-300 border-red-500/30/30" onClick={() => handleChangeStatus("rejeitado")} disabled={updateOrcamento.isPending}>
                         <ThumbsDown className="h-3.5 w-3.5 mr-1" /> Rejeitar
                       </Button>
                     </>
@@ -2411,7 +2411,7 @@ function TabOrcamento({ tenantId, obraId, portalToken }: { tenantId: string; obr
                   {!locked && (
                     <AlertDialog>
                       <AlertDialogTrigger asChild>
-                        <Button size="sm" variant="ghost" className="text-red-600 hover:text-red-700">
+                        <Button size="sm" variant="ghost" className="text-red-600 dark:text-red-300 dark:text-red-300 dark:text-red-300 hover:text-red-700 dark:text-red-300 dark:text-red-300 dark:text-red-300">
                           <Trash2 className="h-3.5 w-3.5" />
                         </Button>
                       </AlertDialogTrigger>
@@ -2422,7 +2422,7 @@ function TabOrcamento({ tenantId, obraId, portalToken }: { tenantId: string; obr
                         </AlertDialogHeader>
                         <AlertDialogFooter>
                           <AlertDialogCancel>Cancelar</AlertDialogCancel>
-                          <AlertDialogAction onClick={handleDeleteOrcamento} className="bg-red-600 hover:bg-red-700">Excluir</AlertDialogAction>
+                          <AlertDialogAction onClick={handleDeleteOrcamento} className="bg-red-500/15/15 hover:bg-red-500/15/15">Excluir</AlertDialogAction>
                         </AlertDialogFooter>
                       </AlertDialogContent>
                     </AlertDialog>
@@ -2462,7 +2462,7 @@ function TabOrcamento({ tenantId, obraId, portalToken }: { tenantId: string; obr
                             </button>
                             <AlertDialog>
                               <AlertDialogTrigger asChild>
-                                <button className="text-muted-foreground hover:text-red-600">
+                                <button className="text-muted-foreground hover:text-red-600 dark:text-red-300 dark:text-red-300 dark:text-red-300">
                                   <Trash2 className="h-3.5 w-3.5" />
                                 </button>
                               </AlertDialogTrigger>
@@ -2473,7 +2473,7 @@ function TabOrcamento({ tenantId, obraId, portalToken }: { tenantId: string; obr
                                 </AlertDialogHeader>
                                 <AlertDialogFooter>
                                   <AlertDialogCancel>Cancelar</AlertDialogCancel>
-                                  <AlertDialogAction onClick={() => handleDeleteEtapa(etapa.id)} className="bg-red-600 hover:bg-red-700">Excluir</AlertDialogAction>
+                                  <AlertDialogAction onClick={() => handleDeleteEtapa(etapa.id)} className="bg-red-500/15/15 hover:bg-red-500/15/15">Excluir</AlertDialogAction>
                                 </AlertDialogFooter>
                               </AlertDialogContent>
                             </AlertDialog>
@@ -2522,7 +2522,7 @@ function TabOrcamento({ tenantId, obraId, portalToken }: { tenantId: string; obr
                                       <button onClick={() => setEditingItem({ id: item.id, nome: item.nome, unidade: item.unidade, quantidade: item.quantidade, custoUnitario: item.custoUnitario, bdi: item.bdi ?? "" })} className="text-muted-foreground hover:text-foreground">
                                         <Pencil className="h-3.5 w-3.5" />
                                       </button>
-                                      <button onClick={() => handleDeleteItem(etapa.id, item.id)} className="text-muted-foreground hover:text-red-600">
+                                      <button onClick={() => handleDeleteItem(etapa.id, item.id)} className="text-muted-foreground hover:text-red-600 dark:text-red-300 dark:text-red-300 dark:text-red-300">
                                         <Trash2 className="h-3.5 w-3.5" />
                                       </button>
                                     </div>
@@ -2584,7 +2584,7 @@ function TabOrcamento({ tenantId, obraId, portalToken }: { tenantId: string; obr
                           <div className="space-y-1.5">
                             <Label className="text-xs text-muted-foreground">Buscar no SINAPI (opcional)</Label>
                             <div className="relative">
-                              <div className="flex items-center gap-1.5 border rounded px-3 py-2 bg-white focus-within:ring-1 focus-within:ring-blue-300">
+                              <div className="flex items-center gap-1.5 border rounded px-3 py-2 bg-card focus-within:ring-1 focus-within:ring-blue-300">
                                 <Search className="h-3.5 w-3.5 text-muted-foreground shrink-0" />
                                 <input
                                   className="text-sm flex-1 bg-transparent outline-none placeholder:text-muted-foreground"
@@ -2602,13 +2602,13 @@ function TabOrcamento({ tenantId, obraId, portalToken }: { tenantId: string; obr
                                 <span className="text-[10px] text-muted-foreground border rounded px-1 shrink-0">SINAPI</span>
                               </div>
                               {sinapiResults.length > 0 && (
-                                <div className="absolute z-50 top-full left-0 right-0 mt-0.5 bg-white border rounded-md shadow-lg max-h-52 overflow-y-auto">
+                                <div className="absolute z-50 top-full left-0 right-0 mt-0.5 bg-card border rounded-md shadow-lg max-h-52 overflow-y-auto">
                                   {sinapiResults.map((sr) => (
                                     <button
                                       key={sr.codigo}
                                       type="button"
                                       onClick={() => applySinapi(sr)}
-                                      className="w-full text-left px-3 py-2 text-xs hover:bg-blue-50 flex items-center gap-2 border-b last:border-0"
+                                      className="w-full text-left px-3 py-2 text-xs hover:bg-blue-500/15/10 flex items-center gap-2 border-b last:border-0"
                                     >
                                       <span className="font-mono text-[10px] text-muted-foreground shrink-0 w-12">{sr.codigo}</span>
                                       <span className="flex-1 min-w-0 truncate">{sr.descricao}</span>
@@ -3265,9 +3265,9 @@ type CurvaABCItem = {
 };
 
 const CLASSE_STYLE: Record<string, { bg: string; text: string; label: string }> = {
-  A: { bg: "bg-emerald-100", text: "text-emerald-800", label: "A" },
-  B: { bg: "bg-amber-100",   text: "text-amber-800",   label: "B" },
-  C: { bg: "bg-slate-100",   text: "text-slate-600",   label: "C" },
+  A: { bg: "bg-emerald-500/15/10", text: "text-emerald-800 dark:text-emerald-300 dark:text-emerald-300 dark:text-emerald-300", label: "A" },
+  B: { bg: "bg-amber-500/15/10",   text: "text-amber-800 dark:text-amber-300 dark:text-amber-300 dark:text-amber-300",   label: "B" },
+  C: { bg: "bg-muted/40",   text: "text-muted-foreground",   label: "C" },
 };
 
 function CurvaABC({ tenantId, obraId, orcamentoId }: { tenantId: string; obraId: string; orcamentoId: string }) {
@@ -3347,7 +3347,7 @@ function CurvaABC({ tenantId, obraId, orcamentoId }: { tenantId: string; obraId:
                     {data.map((item, idx) => {
                       const st = CLASSE_STYLE[item.classe];
                       return (
-                        <tr key={item.itemId} className={`border-b last:border-0 ${item.classe === "A" ? "bg-emerald-50/40" : item.classe === "B" ? "bg-amber-50/30" : ""}`}>
+                        <tr key={item.itemId} className={`border-b last:border-0 ${item.classe === "A" ? "bg-emerald-500/15/10/40" : item.classe === "B" ? "bg-amber-500/15/10/30" : ""}`}>
                           <td className="px-4 py-2 text-muted-foreground">{idx + 1}</td>
                           <td className="px-2 py-2 font-medium max-w-[200px] truncate">{item.nome}</td>
                           <td className="px-2 py-2 text-muted-foreground hidden sm:table-cell">{item.etapaNome}</td>
@@ -3520,11 +3520,11 @@ function EnergiaSistemas({ tenantId, obraId }: { tenantId: string; obraId: strin
       )}
 
       {(data?.alertas ?? []).length > 0 && (
-        <Card className="border-amber-200">
-          <CardHeader className="pb-2"><CardTitle className="text-sm flex items-center gap-2"><AlertCircle className="h-4 w-4 text-amber-500" />Alertas</CardTitle></CardHeader>
+        <Card className="border-amber-500/30/30">
+          <CardHeader className="pb-2"><CardTitle className="text-sm flex items-center gap-2"><AlertCircle className="h-4 w-4 text-amber-500 dark:text-amber-300 dark:text-amber-300 dark:text-amber-300" />Alertas</CardTitle></CardHeader>
           <CardContent className="space-y-2">
             {(data.alertas ?? []).map((a: any, idx: number) => (
-              <div key={idx} className="text-xs rounded-md bg-amber-50 border border-amber-200 px-3 py-2">{a.mensagem ?? a.tipo}</div>
+              <div key={idx} className="text-xs rounded-md bg-amber-500/15/10 border border-amber-500/30/30 px-3 py-2">{a.mensagem ?? a.tipo}</div>
             ))}
           </CardContent>
         </Card>
@@ -3666,11 +3666,11 @@ function HidraulicaSistemas({ tenantId, obraId }: { tenantId: string; obraId: st
           )}
 
           {(data?.alertas ?? []).length > 0 && (
-            <Card className="border-amber-200">
-              <CardHeader className="pb-2"><CardTitle className="text-sm flex items-center gap-2"><AlertCircle className="h-4 w-4 text-amber-500" />Alertas técnicos</CardTitle></CardHeader>
+            <Card className="border-amber-500/30/30">
+              <CardHeader className="pb-2"><CardTitle className="text-sm flex items-center gap-2"><AlertCircle className="h-4 w-4 text-amber-500 dark:text-amber-300 dark:text-amber-300 dark:text-amber-300" />Alertas técnicos</CardTitle></CardHeader>
               <CardContent className="space-y-2">
                 {data.alertas.map((a: any, idx: number) => (
-                  <div key={idx} className="text-xs rounded-md bg-amber-50 border border-amber-200 px-3 py-2">{a.mensagem ?? a.tipo}</div>
+                  <div key={idx} className="text-xs rounded-md bg-amber-500/15/10 border border-amber-500/30/30 px-3 py-2">{a.mensagem ?? a.tipo}</div>
                 ))}
               </CardContent>
             </Card>
@@ -3818,10 +3818,10 @@ function PiscinasObra({ tenantId, obraId }: { tenantId: string; obraId: string }
       )}
 
       {(data?.alertas ?? []).length > 0 && (
-        <Card className="border-amber-200">
-          <CardHeader className="pb-2"><CardTitle className="text-sm flex items-center gap-2"><AlertCircle className="h-4 w-4 text-amber-500" />Alertas técnicos</CardTitle></CardHeader>
+        <Card className="border-amber-500/30/30">
+          <CardHeader className="pb-2"><CardTitle className="text-sm flex items-center gap-2"><AlertCircle className="h-4 w-4 text-amber-500 dark:text-amber-300 dark:text-amber-300 dark:text-amber-300" />Alertas técnicos</CardTitle></CardHeader>
           <CardContent className="space-y-2">
-            {data.alertas.map((a: any, idx: number) => <div key={idx} className="text-xs rounded-md bg-amber-50 border border-amber-200 px-3 py-2">{a.mensagem ?? a.tipo}</div>)}
+            {data.alertas.map((a: any, idx: number) => <div key={idx} className="text-xs rounded-md bg-amber-500/15/10 border border-amber-500/30/30 px-3 py-2">{a.mensagem ?? a.tipo}</div>)}
           </CardContent>
         </Card>
       )}
@@ -4217,11 +4217,11 @@ export default function ObraDetalhe() {
   ) : { label: obra.status, color: "bg-muted" };
 
   const obraStatus = {
-    planejamento:  { label: "Planejamento",  color: "bg-slate-100 text-slate-700" },
-    em_andamento:  { label: "Em andamento",  color: "bg-blue-100 text-blue-700" },
-    pausada:       { label: "Pausada",       color: "bg-amber-100 text-amber-700" },
-    concluida:     { label: "Concluída",     color: "bg-emerald-100 text-emerald-700" },
-    cancelada:     { label: "Cancelada",     color: "bg-red-100 text-red-700" },
+    planejamento:  { label: "Planejamento",  color: "bg-muted/40 text-foreground" },
+    em_andamento:  { label: "Em andamento",  color: "bg-blue-500/15/10 text-blue-700 dark:text-blue-300 dark:text-blue-300 dark:text-blue-300" },
+    pausada:       { label: "Pausada",       color: "bg-amber-500/15/10 text-amber-700 dark:text-amber-300 dark:text-amber-300 dark:text-amber-300" },
+    concluida:     { label: "Concluída",     color: "bg-emerald-500/15/10 text-emerald-700 dark:text-emerald-300 dark:text-emerald-300 dark:text-emerald-300" },
+    cancelada:     { label: "Cancelada",     color: "bg-red-500/15/10 text-red-700 dark:text-red-300 dark:text-red-300 dark:text-red-300" },
   }[obra.status] ?? { label: obra.status, color: "bg-muted text-muted-foreground" };
 
   const progressoMedio = etapas.length > 0
@@ -4237,7 +4237,7 @@ export default function ObraDetalhe() {
         <div className="flex items-start justify-between gap-3 flex-wrap">
           <div>
             <h1 className="text-2xl font-bold flex items-center gap-2">
-              <HardHat className="h-6 w-6 text-amber-500" />
+              <HardHat className="h-6 w-6 text-amber-500 dark:text-amber-300 dark:text-amber-300 dark:text-amber-300" />
               {obra.nome}
             </h1>
             {obra.clienteNome && <p className="text-sm text-muted-foreground mt-0.5">{obra.clienteNome}</p>}

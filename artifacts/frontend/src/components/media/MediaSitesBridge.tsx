@@ -279,7 +279,7 @@ export function MediaSitesBridge() {
             <div className="min-w-0 flex-1">
               <div className="flex flex-wrap items-center gap-2">
                 <p className="text-xs font-semibold">Banco de mídias do site</p>
-                {autoMode && <span className="inline-flex items-center gap-1 rounded-full bg-emerald-100 px-2 py-0.5 text-[10px] font-semibold text-emerald-700"><CheckCircle2 className="h-3 w-3" /> Automático</span>}
+                {autoMode && <span className="inline-flex items-center gap-1 rounded-full bg-emerald-500/10 px-2 py-0.5 text-[10px] font-semibold text-emerald-700 dark:text-emerald-300"><CheckCircle2 className="h-3 w-3" /> Automático</span>}
               </div>
               <p className="mt-0.5 text-xs text-muted-foreground">
                 {autoMode
@@ -312,7 +312,7 @@ export function MediaSitesBridge() {
             <button
               type="button"
               onClick={() => setAutoMode((current) => !current)}
-              className={`flex h-10 items-center justify-center gap-2 rounded-xl border text-xs font-medium ${autoMode ? "border-emerald-200 bg-emerald-50 text-emerald-700" : "bg-background hover:bg-muted"}`}
+              className={`flex h-10 items-center justify-center gap-2 rounded-xl border text-xs font-medium ${autoMode ? "border-emerald-500/30 bg-emerald-500/10 text-emerald-700 dark:text-emerald-300" : "bg-background hover:bg-muted"}`}
             >
               {autoMode ? <CheckCircle2 className="h-4 w-4" /> : <SlidersHorizontal className="h-4 w-4" />}
               {autoMode ? "Automático ativo" : "Seleção manual"}

@@ -29,11 +29,11 @@ const STATUS_LABELS: Record<string,string> = {
   rascunho:"Rascunho", enviado:"Enviado", confirmado:"Confirmado", entregue:"Entregue", cancelado:"Cancelado",
 };
 const STATUS_COLORS: Record<string,string> = {
-  rascunho:"bg-gray-100 text-gray-700",
-  enviado:"bg-blue-100 text-blue-700",
-  confirmado:"bg-yellow-100 text-yellow-700",
+  rascunho:"bg-muted/40 text-foreground",
+  enviado:"bg-blue-500/15/10 text-blue-700 dark:text-blue-300 dark:text-blue-300 dark:text-blue-300",
+  confirmado:"bg-amber-500/15/10 text-amber-700 dark:text-amber-300 dark:text-amber-300 dark:text-amber-300",
   entregue:"bg-green-100 text-green-700",
-  cancelado:"bg-red-100 text-red-600",
+  cancelado:"bg-red-500/15/10 text-red-600 dark:text-red-300 dark:text-red-300 dark:text-red-300",
 };
 
 function PedidoForm({

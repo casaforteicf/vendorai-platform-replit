@@ -16,13 +16,13 @@ export function QuotationCard({ quote, criteria, selected, onSelect }: Props) {
   return (
     <button type="button" onClick={() => onSelect(quote)} className="text-left">
       <article className={[
-        "rounded-[30px] border bg-white p-5 shadow-sm transition hover:-translate-y-0.5 hover:shadow-md",
-        selected ? "border-violet-300 ring-4 ring-violet-100" : "border-slate-100",
+        "rounded-[30px] border bg-card p-5 shadow-sm transition hover:-translate-y-0.5 hover:shadow-md",
+        selected ? "border-violet-300 ring-4 ring-violet-100" : "border-border",
       ].join(" ")}>
         <div className="flex items-start justify-between gap-3">
           <div>
-            <p className="text-base font-semibold text-slate-950">{quote.supplier}</p>
-            <p className="mt-1 text-sm text-slate-500">{quote.itemName}</p>
+            <p className="text-base font-semibold text-foreground">{quote.supplier}</p>
+            <p className="mt-1 text-sm text-muted-foreground">{quote.itemName}</p>
           </div>
           <span className={`rounded-full px-3 py-1 text-xs font-semibold ${statusClass(quote.status)}`}>{quote.status}</span>
         </div>
@@ -35,9 +35,9 @@ export function QuotationCard({ quote, criteria, selected, onSelect }: Props) {
         </div>
 
         {saving > 0 ? (
-          <div className="mt-4 rounded-2xl bg-emerald-50 p-3">
-            <p className="text-xs font-semibold text-emerald-700">Desconto identificado</p>
-            <p className="mt-1 text-sm font-semibold text-emerald-800">{currency(saving)}</p>
+          <div className="mt-4 rounded-2xl bg-emerald-500/10 p-3">
+            <p className="text-xs font-semibold text-emerald-700 dark:text-emerald-300">Desconto identificado</p>
+            <p className="mt-1 text-sm font-semibold text-emerald-800 dark:text-emerald-300">{currency(saving)}</p>
           </div>
         ) : null}
       </article>
@@ -47,9 +47,9 @@ export function QuotationCard({ quote, criteria, selected, onSelect }: Props) {
 
 function Info({ label, value }: { label: string; value: string }) {
   return (
-    <div className="rounded-2xl bg-slate-50 p-3">
-      <p className="text-xs text-slate-400">{label}</p>
-      <p className="mt-1 font-semibold text-slate-800">{value}</p>
+    <div className="rounded-2xl bg-muted/40 p-3">
+      <p className="text-xs text-muted-foreground">{label}</p>
+      <p className="mt-1 font-semibold text-foreground">{value}</p>
     </div>
   );
 }

@@ -50,10 +50,10 @@ function TabSkeleton() {
 
 function DadosTab({ lead }: { lead: Record<string, unknown> }) {
   const STATUS_COLOR: Record<string, string> = {
-    novo: "bg-slate-100 text-slate-700",
-    em_negociacao: "bg-yellow-100 text-yellow-700",
-    cliente: "bg-emerald-100 text-emerald-700",
-    perdido: "bg-red-100 text-red-700",
+    novo: "bg-muted/40 text-foreground",
+    em_negociacao: "bg-amber-500/10 text-amber-700 dark:text-amber-300",
+    cliente: "bg-emerald-500/10 text-emerald-700 dark:text-emerald-300",
+    perdido: "bg-red-500/10 text-red-700 dark:text-red-300",
   };
 
   return (
@@ -244,7 +244,7 @@ function ComissoesTab({
                   : "—"}
               </TableCell>
               <TableCell>{c.percentual ? `${c.percentual}%` : "—"}</TableCell>
-              <TableCell className="font-medium text-emerald-600">
+              <TableCell className="font-medium text-emerald-600 dark:text-emerald-300">
                 {c.valor
                   ? Number(c.valor).toLocaleString("pt-BR", {
                       style: "currency",

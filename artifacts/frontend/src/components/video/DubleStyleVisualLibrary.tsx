@@ -47,7 +47,7 @@ const CONFIGS: ReferenceConfig[] = [
     subtitle: "Fotos reais do escritório, loja, fábrica, showroom, obra ou outro local do cliente.",
     placeholder: "Ex.: Showroom principal",
     icon: Building2,
-    accent: "border-emerald-500/25 bg-emerald-500/5 text-emerald-200",
+    accent: "border-emerald-500/30/25 bg-emerald-500/15/5 text-emerald-200 dark:text-emerald-300",
   },
   {
     key: "scenario",
@@ -308,7 +308,7 @@ export default function DubleStyleVisualLibrary({ tenantId, identityId, identity
             <h3 className="text-sm font-bold text-white">Biblioteca visual do Dublê</h3>
             <span className="rounded-full border border-fuchsia-500/20 bg-fuchsia-500/10 px-2 py-0.5 text-[10px] text-fuchsia-200">Realismo</span>
           </div>
-          <p className="mt-1 max-w-3xl text-xs leading-5 text-gray-400">
+          <p className="mt-1 max-w-3xl text-xs leading-5 text-muted-foreground">
             Adicione fotos de ambientes reais, cenários e roupas. A próxima geração usa essas imagens junto da referência facial — a pessoa continua sendo a mesma, enquanto roupa e ambiente seguem as referências selecionadas.
           </p>
         </div>
@@ -316,15 +316,15 @@ export default function DubleStyleVisualLibrary({ tenantId, identityId, identity
           type="button"
           onClick={() => void load()}
           disabled={loading}
-          className="inline-flex shrink-0 items-center justify-center gap-2 rounded-lg border border-white/10 px-3 py-2 text-xs text-gray-300 hover:bg-white/5 disabled:opacity-50"
+          className="inline-flex shrink-0 items-center justify-center gap-2 rounded-lg border border-white/10 px-3 py-2 text-xs text-muted-foreground hover:bg-card/5 disabled:opacity-50"
         >
           {loading ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <RefreshCw className="h-3.5 w-3.5" />}
           Atualizar
         </button>
       </div>
 
-      <div className="rounded-xl border border-emerald-500/20 bg-emerald-500/[0.06] px-3 py-2.5 text-[11px] leading-5 text-emerald-100/80">
-        <strong className="text-emerald-200">Prioridade visual:</strong> ambiente real → cenário/inspiração → catálogo automático. A roupa de referência afeta somente vestimenta. Rostos ou pessoas presentes nas imagens de estilo nunca devem substituir a identidade autorizada.
+      <div className="rounded-xl border border-emerald-500/30/20 bg-emerald-500/15/[0.06] px-3 py-2.5 text-[11px] leading-5 text-emerald-100 dark:text-emerald-300/80">
+        <strong className="text-emerald-200 dark:text-emerald-300">Prioridade visual:</strong> ambiente real → cenário/inspiração → catálogo automático. A roupa de referência afeta somente vestimenta. Rostos ou pessoas presentes nas imagens de estilo nunca devem substituir a identidade autorizada.
       </div>
 
       {loading ? (
@@ -342,7 +342,7 @@ export default function DubleStyleVisualLibrary({ tenantId, identityId, identity
                   <div className={cn("rounded-lg border p-2", config.accent)}><Icon className="h-4 w-4" /></div>
                   <div className="min-w-0">
                     <p className="text-xs font-semibold text-white">{config.title}</p>
-                    <p className="mt-0.5 text-[10px] leading-4 text-gray-500">{config.subtitle}</p>
+                    <p className="mt-0.5 text-[10px] leading-4 text-muted-foreground">{config.subtitle}</p>
                   </div>
                 </div>
 
@@ -351,7 +351,7 @@ export default function DubleStyleVisualLibrary({ tenantId, identityId, identity
                     value={labels[config.key]}
                     onChange={(event) => setLabels((current) => ({ ...current, [config.key]: event.target.value }))}
                     placeholder={config.placeholder}
-                    className="min-w-0 flex-1 rounded-lg border border-white/10 bg-black/20 px-2.5 py-2 text-[11px] text-gray-200 outline-none placeholder:text-gray-600 focus:border-fuchsia-500/40"
+                    className="min-w-0 flex-1 rounded-lg border border-white/10 bg-black/20 px-2.5 py-2 text-[11px] text-muted-foreground outline-none placeholder:text-muted-foreground focus:border-fuchsia-500/40"
                   />
                   <label className={cn(
                     "inline-flex cursor-pointer items-center justify-center gap-1.5 rounded-lg bg-fuchsia-600 px-2.5 py-2 text-[11px] font-semibold text-white hover:bg-fuchsia-500",
@@ -374,9 +374,9 @@ export default function DubleStyleVisualLibrary({ tenantId, identityId, identity
                 </div>
 
                 {items.length === 0 ? (
-                  <div className="flex min-h-28 flex-col items-center justify-center rounded-lg border border-dashed border-white/10 bg-white/[0.015] px-3 text-center">
-                    <ImagePlus className="h-5 w-5 text-gray-600" />
-                    <p className="mt-2 text-[10px] leading-4 text-gray-500">Nenhuma referência própria ainda. O modo automático continua funcionando normalmente.</p>
+                  <div className="flex min-h-28 flex-col items-center justify-center rounded-lg border border-dashed border-white/10 bg-card/[0.015] px-3 text-center">
+                    <ImagePlus className="h-5 w-5 text-muted-foreground" />
+                    <p className="mt-2 text-[10px] leading-4 text-muted-foreground">Nenhuma referência própria ainda. O modo automático continua funcionando normalmente.</p>
                   </div>
                 ) : (
                   <div className="grid grid-cols-2 gap-2">
@@ -385,22 +385,22 @@ export default function DubleStyleVisualLibrary({ tenantId, identityId, identity
                       const itemBusy = changing === asset.id;
                       return (
                         <div key={asset.id} className={cn(
-                          "group overflow-hidden rounded-lg border bg-white/[0.02]",
-                          active ? "border-emerald-500/40 ring-1 ring-emerald-500/10" : "border-white/10",
+                          "group overflow-hidden rounded-lg border bg-card/[0.02]",
+                          active ? "border-emerald-500/30/40 ring-1 ring-emerald-500/10" : "border-white/10",
                         )}>
                           <div className="relative aspect-[4/3] overflow-hidden bg-black/30">
                             <img src={previewUrl(asset.storageUrl)} alt={labelFor(asset)} className="h-full w-full object-cover" />
-                            {active && <span className="absolute left-1.5 top-1.5 inline-flex items-center gap-1 rounded-full bg-emerald-600/90 px-1.5 py-0.5 text-[9px] font-semibold text-white"><Check className="h-2.5 w-2.5" /> Em uso</span>}
+                            {active && <span className="absolute left-1.5 top-1.5 inline-flex items-center gap-1 rounded-full bg-emerald-500/15/90 px-1.5 py-0.5 text-[9px] font-semibold text-white"><Check className="h-2.5 w-2.5" /> Em uso</span>}
                           </div>
                           <div className="p-2">
-                            <p className="truncate text-[10px] font-medium text-gray-200" title={labelFor(asset)}>{labelFor(asset)}</p>
+                            <p className="truncate text-[10px] font-medium text-muted-foreground" title={labelFor(asset)}>{labelFor(asset)}</p>
                             <div className="mt-1.5 flex gap-1">
                               {!active ? (
-                                <button type="button" disabled={itemBusy} onClick={() => void selectReference(asset)} className="flex-1 rounded-md border border-emerald-500/20 bg-emerald-500/10 px-1.5 py-1 text-[9px] font-medium text-emerald-200 hover:bg-emerald-500/20 disabled:opacity-50">Usar</button>
+                                <button type="button" disabled={itemBusy} onClick={() => void selectReference(asset)} className="flex-1 rounded-md border border-emerald-500/30/20 bg-emerald-500/15/10 px-1.5 py-1 text-[9px] font-medium text-emerald-200 dark:text-emerald-300 hover:bg-emerald-500/15/20 disabled:opacity-50">Usar</button>
                               ) : (
-                                <button type="button" disabled={changing === `clear-${config.key}`} onClick={() => void clearType(config.key)} className="flex-1 rounded-md border border-white/10 px-1.5 py-1 text-[9px] text-gray-400 hover:bg-white/5 disabled:opacity-50">Automático</button>
+                                <button type="button" disabled={changing === `clear-${config.key}`} onClick={() => void clearType(config.key)} className="flex-1 rounded-md border border-white/10 px-1.5 py-1 text-[9px] text-muted-foreground hover:bg-card/5 disabled:opacity-50">Automático</button>
                               )}
-                              <button type="button" disabled={itemBusy} onClick={() => void deleteReference(asset)} className="rounded-md border border-red-500/15 px-1.5 py-1 text-red-300/70 hover:bg-red-500/10 disabled:opacity-50" aria-label={`Excluir ${labelFor(asset)}`}><Trash2 className="h-3 w-3" /></button>
+                              <button type="button" disabled={itemBusy} onClick={() => void deleteReference(asset)} className="rounded-md border border-red-500/30/15 px-1.5 py-1 text-red-300 dark:text-red-300/70 hover:bg-red-500/15/10 disabled:opacity-50" aria-label={`Excluir ${labelFor(asset)}`}><Trash2 className="h-3 w-3" /></button>
                             </div>
                           </div>
                         </div>
@@ -409,7 +409,7 @@ export default function DubleStyleVisualLibrary({ tenantId, identityId, identity
                   </div>
                 )}
 
-                <div className="flex items-center justify-between border-t border-white/5 pt-2 text-[9px] text-gray-600">
+                <div className="flex items-center justify-between border-t border-white/5 pt-2 text-[9px] text-muted-foreground">
                   <span>{items.length} referência(s)</span>
                   <span>{selected ? `Ativa: ${labelFor(selected)}` : "Seleção automática"}</span>
                 </div>

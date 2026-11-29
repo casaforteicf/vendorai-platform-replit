@@ -370,12 +370,12 @@ export default function Briffing() {
       </header>
 
       {previsao && (
-        <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-emerald-200 bg-emerald-50 p-4">
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-emerald-500/30 bg-emerald-500/10 p-4">
           <div>
-            <p className="text-sm font-semibold text-emerald-950">
+            <p className="text-sm font-semibold text-emerald-950 dark:text-emerald-200">
               Previsão importada: {NUMERO.format(previsao.ocupacao)} hóspedes
             </p>
-            <p className="text-xs text-emerald-900">
+            <p className="text-xs text-emerald-900 dark:text-emerald-200">
               {formatarDataBR(previsao.data)} · {SERVICO_LABEL[previsao.servico] ?? previsao.servico}
               {previsao.evento ? ` · ${previsao.evento}` : ""}
               {previsao.observacoes ? ` · ${previsao.observacoes}` : ""}
@@ -410,7 +410,7 @@ export default function Briffing() {
           <form onSubmit={calcular} className="space-y-4">
             <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
               <div className="space-y-1.5">
-                <Label htmlFor="ocupacao">Ocupação total (hóspedes) <span className="text-red-600">*</span></Label>
+                <Label htmlFor="ocupacao">Ocupação total (hóspedes) <span className="text-red-600 dark:text-red-300">*</span></Label>
                 <Input id="ocupacao" type="number" inputMode="numeric" min={0} step={1} value={ocupacao} onChange={(e) => setOcupacao(e.target.value)} placeholder="Ex.: 150" aria-invalid={erro !== null ? true : undefined} />
                 <p className="text-xs text-muted-foreground">{NUMERO.format(adultosNum)} adulto(s) · {NUMERO.format(criancasTotal)} criança(s)</p>
               </div>
@@ -449,14 +449,14 @@ export default function Briffing() {
             {erro && (
               <p
                 role="alert"
-                className="rounded-lg border border-red-300 bg-red-50 p-3 text-sm text-red-900"
+                className="rounded-lg border border-red-500/30 bg-red-500/10 p-3 text-sm text-red-900 dark:text-red-200"
               >
                 {erro}
               </p>
             )}
 
             {desatualizado && (
-              <p className="rounded-lg border border-amber-300 bg-amber-50 p-3 text-sm text-amber-900">
+              <p className="rounded-lg border border-amber-500/30 bg-amber-500/10 p-3 text-sm text-amber-900 dark:text-amber-200">
                 A ocupação mudou — o resultado abaixo ainda é de{" "}
                 <strong>{NUMERO.format(ocupacaoCalculada ?? 0)} hóspedes</strong>
                 {equivalentesCalculados !== null ? ` (${NUMERO.format(equivalentesCalculados)} equivalentes)` : ""}. Clique em
@@ -481,7 +481,7 @@ export default function Briffing() {
           {carregando && <p className="py-6 text-center text-sm text-muted-foreground">Carregando fichas…</p>}
 
           {!carregando && erroLista && (
-            <div className="rounded-lg border border-red-300 bg-red-50 p-3 text-sm text-red-900">
+            <div className="rounded-lg border border-red-500/30 bg-red-500/10 p-3 text-sm text-red-900 dark:text-red-200">
               <p>{erroLista}</p>
               <Button
                 type="button"

@@ -321,10 +321,10 @@ function statusLabel(status: MarketingStatus): string {
 }
 
 function statusClass(status: MarketingStatus): string {
-  if (status === "approved") return "border-emerald-200 bg-emerald-50 text-emerald-700";
-  if (status === "candidate") return "border-blue-200 bg-blue-50 text-blue-700";
+  if (status === "approved") return "border-emerald-500/30 bg-emerald-500/10 text-emerald-700 dark:text-emerald-300";
+  if (status === "candidate") return "border-blue-500/30 bg-blue-500/10 text-blue-700 dark:text-blue-300";
   if (status === "blocked") return "border-rose-200 bg-rose-50 text-rose-700";
-  return "border-zinc-200 bg-zinc-50 text-zinc-600";
+  return "border-border bg-muted/40 text-muted-foreground";
 }
 
 export default function LeadAttachmentsTab() {
@@ -1124,7 +1124,7 @@ export default function LeadAttachmentsTab() {
               return (
                 <div key={folder} className={`group rounded-lg border p-2 transition-colors hover:bg-muted/50 ${folderFilter === folder ? "border-primary bg-primary/5" : ""}`}>
                   <button type="button" onClick={() => openFolder(folder)} className="flex w-full items-center gap-3 p-1 text-left">
-                    {lock && !unlocked ? <Lock className="h-5 w-5 shrink-0 text-amber-600" /> : lock ? <LockOpen className="h-5 w-5 shrink-0 text-emerald-600" /> : <FolderOpen className="h-5 w-5 shrink-0 text-primary" />}
+                    {lock && !unlocked ? <Lock className="h-5 w-5 shrink-0 text-amber-600 dark:text-amber-300" /> : lock ? <LockOpen className="h-5 w-5 shrink-0 text-emerald-600 dark:text-emerald-300" /> : <FolderOpen className="h-5 w-5 shrink-0 text-primary" />}
                     <div className="min-w-0 flex-1">
                       <p className="truncate text-sm font-medium">{folder}</p>
                       <p className="text-xs text-muted-foreground">{lock && !unlocked ? "Pasta protegida" : `${count} arquivo${count === 1 ? "" : "s"}`}</p>
@@ -1204,7 +1204,7 @@ export default function LeadAttachmentsTab() {
                         <Button size="sm" className="col-span-2 h-7 gap-1 px-2 text-[10px]" onClick={() => void approveForMedia(item)} disabled={saving}><CheckCircle2 className="h-3 w-3" />Aprovar para Mídias</Button>
                       </div>
                     ) : (
-                      <div className="flex items-center gap-1.5 rounded-md bg-emerald-50 px-2 py-1.5 text-[10px] font-medium text-emerald-700"><CheckCircle2 className="h-3 w-3" />Disponível para marketing e IA</div>
+                      <div className="flex items-center gap-1.5 rounded-md bg-emerald-500/10 px-2 py-1.5 text-[10px] font-medium text-emerald-700 dark:text-emerald-300"><CheckCircle2 className="h-3 w-3" />Disponível para marketing e IA</div>
                     )}
                   </div>
                 </div>
@@ -1213,9 +1213,9 @@ export default function LeadAttachmentsTab() {
           )}
         </div>
 
-        <div className="rounded-lg border border-blue-200 bg-blue-50/70 p-3 text-xs text-blue-800">
+        <div className="rounded-lg border border-blue-500/30 bg-blue-500/10/70 p-3 text-xs text-blue-800 dark:text-blue-300">
           <p className="font-medium">Regra de segurança para marketing</p>
-          <p className="mt-1 text-blue-700">Fotos de problemas, manutenção, evidências técnicas e registros internos permanecem em Anexos. A Central de Mídias e os geradores de marketing recebem somente arquivos explicitamente aprovados.</p>
+          <p className="mt-1 text-blue-700 dark:text-blue-300">Fotos de problemas, manutenção, evidências técnicas e registros internos permanecem em Anexos. A Central de Mídias e os geradores de marketing recebem somente arquivos explicitamente aprovados.</p>
         </div>
       </CardContent>
 

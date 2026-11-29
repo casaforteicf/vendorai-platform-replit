@@ -138,7 +138,7 @@ export default function VendiHandoff() {
               <img
                 src={screenshot}
                 alt="Tela do navegador remoto"
-                className="max-h-[72vh] w-auto max-w-full cursor-crosshair rounded border bg-white object-contain"
+                className="max-h-[72vh] w-auto max-w-full cursor-crosshair rounded border bg-card object-contain"
                 onClick={(event) => {
                   if (busy) return;
                   const rect = event.currentTarget.getBoundingClientRect();

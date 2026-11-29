@@ -195,7 +195,7 @@ export default function FarmaciaProdutos() {
                     )}
                   </div>
                   {p.exigeReceita && (
-                    <Badge variant="outline" className="text-[10px] bg-red-50 text-red-700 border-red-200 shrink-0 gap-0.5">
+                    <Badge variant="outline" className="text-[10px] bg-red-500/10 text-red-700 dark:text-red-300 border-red-500/30 shrink-0 gap-0.5">
                       <ShieldAlert className="h-3 w-3" /> Receita
                     </Badge>
                   )}
@@ -204,7 +204,7 @@ export default function FarmaciaProdutos() {
                   {p.precoPromocional ? (
                     <>
                       <span className="text-xs line-through text-muted-foreground">{fmt(p.precoVenda)}</span>
-                      <span className="text-sm font-bold text-emerald-600">{fmt(p.precoPromocional)}</span>
+                      <span className="text-sm font-bold text-emerald-600 dark:text-emerald-300">{fmt(p.precoPromocional)}</span>
                     </>
                   ) : (
                     <span className="text-sm font-bold">{fmt(p.precoVenda)}</span>

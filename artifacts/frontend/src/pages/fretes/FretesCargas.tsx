@@ -29,13 +29,13 @@ const STATUS_LABELS: Record<string, string> = {
   coletado: "Coletado", em_transito: "Em trânsito", entregue: "Entregue", cancelado: "Cancelado",
 };
 const STATUS_COLORS: Record<string, string> = {
-  cotacao_pendente: "bg-slate-50 text-slate-600 border-slate-200",
-  cotado: "bg-blue-50 text-blue-700 border-blue-200",
-  aprovado: "bg-emerald-50 text-emerald-700 border-emerald-200",
+  cotacao_pendente: "bg-muted/40 text-muted-foreground border-border",
+  cotado: "bg-blue-500/10 text-blue-700 dark:text-blue-300 border-blue-500/30",
+  aprovado: "bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 border-emerald-500/30",
   coletado: "bg-violet-50 text-violet-700 border-violet-200",
-  em_transito: "bg-amber-50 text-amber-700 border-amber-200",
+  em_transito: "bg-amber-500/10 text-amber-700 dark:text-amber-300 border-amber-500/30",
   entregue: "bg-green-50 text-green-700 border-green-200",
-  cancelado: "bg-red-50 text-red-700 border-red-200",
+  cancelado: "bg-red-500/10 text-red-700 dark:text-red-300 border-red-500/30",
 };
 const TIPO_VEICULO_LABELS: Record<string, string> = {
   utilitario: "Utilitário", van: "Van", caminhao_toco: "Caminhão toco",
@@ -435,7 +435,7 @@ export default function FretesCargas() {
                             </span>
                           )}
                           {c.etaMinutos != null && (
-                            <span className="text-xs text-blue-600 flex items-center gap-1">
+                            <span className="text-xs text-blue-600 dark:text-blue-300 flex items-center gap-1">
                               <Clock className="h-3 w-3" /> ~{c.etaMinutos} min
                             </span>
                           )}

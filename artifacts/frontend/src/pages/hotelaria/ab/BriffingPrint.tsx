@@ -134,30 +134,30 @@ export default function BriffingPrint() {
   const totalHospedes = secoes.reduce((soma, secao) => soma + (secao.previsao?.ocupacao ?? 0), 0);
 
   return (
-    <main className="mx-auto max-w-5xl bg-white p-6 text-slate-900 print:max-w-none print:p-0">
+    <main className="mx-auto max-w-5xl bg-card p-6 text-foreground print:max-w-none print:p-0">
       <style>{`@media print { .no-print { display:none !important; } body { background:#fff; } .print-break { break-before: page; } @page { margin: 12mm; } }`}</style>
 
       <div className="no-print mb-5 flex flex-wrap items-center justify-between gap-2">
-        <Link href="/hotelaria/restaurante/ocupacao" className="inline-flex items-center gap-2 rounded-md border px-3 py-2 text-sm hover:bg-slate-50">
+        <Link href="/hotelaria/restaurante/ocupacao" className="inline-flex items-center gap-2 rounded-md border px-3 py-2 text-sm hover:bg-muted/40">
           <ArrowLeft className="h-4 w-4" /> Voltar à ocupação
         </Link>
-        <button type="button" onClick={() => window.print()} className="inline-flex items-center gap-2 rounded-md bg-slate-900 px-3 py-2 text-sm font-semibold text-white">
+        <button type="button" onClick={() => window.print()} className="inline-flex items-center gap-2 rounded-md bg-muted px-3 py-2 text-sm font-semibold text-white">
           <Printer className="h-4 w-4" /> Imprimir / Salvar PDF
         </button>
       </div>
 
       <header className="border-b pb-3">
-        <p className="text-xs font-semibold uppercase tracking-wide text-slate-500">Briffing de produção</p>
+        <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">Briffing de produção</p>
         <h1 className="mt-1 text-2xl font-bold">{formatarDataBR(data)}</h1>
-        <p className="mt-1 text-sm text-slate-600">
+        <p className="mt-1 text-sm text-muted-foreground">
           {totalHospedes} hóspede(s) previsto(s) · {secoes.length} serviço(s) · cardápio e demandas por turno
         </p>
       </header>
 
-      {carregando && <p className="mt-6 text-sm text-slate-500">Carregando...</p>}
-      {erro && <p className="mt-6 rounded border border-red-300 bg-red-50 p-3 text-sm text-red-800">{erro}</p>}
+      {carregando && <p className="mt-6 text-sm text-muted-foreground">Carregando...</p>}
+      {erro && <p className="mt-6 rounded border border-red-500/30 bg-red-500/10 p-3 text-sm text-red-800 dark:text-red-300">{erro}</p>}
       {!carregando && !erro && secoes.length === 0 && (
-        <p className="mt-6 rounded border border-dashed p-6 text-sm text-slate-500">
+        <p className="mt-6 rounded border border-dashed p-6 text-sm text-muted-foreground">
           Nenhuma ocupação ou cardápio cadastrado para {formatarDataBR(data)}. Defina a ocupação em Ocupação.
         </p>
       )}
@@ -166,29 +166,29 @@ export default function BriffingPrint() {
         <section key={secao.servico} className={`mt-6 ${indice > 0 ? "print-break" : ""}`}>
           <div className="flex flex-wrap items-end justify-between gap-2 border-b pb-2">
             <h2 className="text-lg font-bold uppercase tracking-wide">{secao.label}</h2>
-            <p className="text-sm text-slate-600">
+            <p className="text-sm text-muted-foreground">
               {secao.previsao ? `${secao.previsao.ocupacao} hóspede(s)` : "Sem ocupação definida"}
               {secao.previsao?.evento ? ` · ${secao.previsao.evento}` : ""}
             </p>
           </div>
 
-          {secao.erro && <p className="mt-3 rounded border border-red-300 bg-red-50 p-2 text-sm text-red-800">{secao.erro}</p>}
+          {secao.erro && <p className="mt-3 rounded border border-red-500/30 bg-red-500/10 p-2 text-sm text-red-800 dark:text-red-300">{secao.erro}</p>}
 
-          {secao.menus.length === 0 && <p className="mt-3 text-sm text-slate-500">Nenhum cardápio cadastrado para este serviço.</p>}
+          {secao.menus.length === 0 && <p className="mt-3 text-sm text-muted-foreground">Nenhum cardápio cadastrado para este serviço.</p>}
 
           {secao.menus.map((menu) => (
             <div key={menu.id} className="mt-3">
               <h3 className="text-sm font-semibold">{menu.nome}</h3>
               <table className="mt-1 w-full border-collapse text-sm">
                 <thead>
-                  <tr className="border-b text-left text-xs uppercase text-slate-500">
+                  <tr className="border-b text-left text-xs uppercase text-muted-foreground">
                     <th className="py-1">Preparação</th>
                     <th className="py-1">Porções/pax</th>
                   </tr>
                 </thead>
                 <tbody>
                   {menu.itens.map((item) => (
-                    <tr key={item.id} className="border-b border-slate-100">
+                    <tr key={item.id} className="border-b border-border">
                       <td className="py-1">{item.fichaNome}</td>
                       <td className="py-1">{Number(item.porcoesPorPax).toLocaleString("pt-BR")}</td>
                     </tr>
@@ -202,20 +202,20 @@ export default function BriffingPrint() {
             <div className="mt-4">
               <h3 className="text-sm font-semibold">Demanda de insumos do turno</h3>
               {secao.resultado.consolidado.length === 0 ? (
-                <p className="mt-1 rounded border border-amber-300 bg-amber-50 p-2 text-sm text-amber-900">
+                <p className="mt-1 rounded border border-amber-500/30 bg-amber-500/10 p-2 text-sm text-amber-900 dark:text-amber-200">
                   As fichas deste turno estão sem ingredientes. Complete as receitas para gerar a demanda.
                 </p>
               ) : (
                 <table className="mt-1 w-full border-collapse text-sm">
                   <thead>
-                    <tr className="border-b text-left text-xs uppercase text-slate-500">
+                    <tr className="border-b text-left text-xs uppercase text-muted-foreground">
                       <th className="py-1">Ingrediente</th>
                       <th className="py-1 text-right">Quantidade</th>
                     </tr>
                   </thead>
                   <tbody>
                     {secao.resultado.consolidado.map((insumo) => (
-                      <tr key={`${insumo.insumoId}-${insumo.unidade}`} className="border-b border-slate-100">
+                      <tr key={`${insumo.insumoId}-${insumo.unidade}`} className="border-b border-border">
                         <td className="py-1">{insumo.insumoNome}</td>
                         <td className="py-1 text-right">{formatarQuantidade(insumo.quantidadeBase, insumo.unidade)}</td>
                       </tr>
@@ -227,12 +227,12 @@ export default function BriffingPrint() {
           )}
 
           {secao.previsao && !secao.resultado && secao.pratos.length === 0 && (
-            <p className="mt-3 text-sm text-slate-500">Nenhuma preparação selecionada neste turno.</p>
+            <p className="mt-3 text-sm text-muted-foreground">Nenhuma preparação selecionada neste turno.</p>
           )}
         </section>
       ))}
 
-      <footer className="mt-8 border-t pt-3 text-xs text-slate-500">
+      <footer className="mt-8 border-t pt-3 text-xs text-muted-foreground">
         Gerado pelo Vendor.ai · {new Date().toLocaleString("pt-BR")}
       </footer>
     </main>

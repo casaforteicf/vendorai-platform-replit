@@ -377,7 +377,7 @@ export function MediaLibraryWorkflowBridge() {
 
   const automaticBankNotice = pathname === "/midias" && selectAllHost
     ? createPortal(
-      <span className="hidden items-center gap-1 rounded-full bg-emerald-50 px-2 py-1 text-[10px] font-semibold text-emerald-700 2xl:inline-flex" title="O Plano de Mídia e o Gerador de Sites podem reutilizar automaticamente fotos e vídeos desta Biblioteca">
+      <span className="hidden items-center gap-1 rounded-full bg-emerald-500/10 px-2 py-1 text-[10px] font-semibold text-emerald-700 dark:text-emerald-300 2xl:inline-flex" title="O Plano de Mídia e o Gerador de Sites podem reutilizar automaticamente fotos e vídeos desta Biblioteca">
         <Library className="h-3 w-3" /> Banco automático da IA
       </span>,
       selectAllHost,

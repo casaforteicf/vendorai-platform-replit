@@ -17,18 +17,18 @@ export function MarketplaceHome() {
           <MetricCard label="GMV" value={currency(total)} description="Volume transacionado." />
         </section>
 
-        <section className="rounded-[34px] border border-slate-100 bg-white p-6 shadow-sm">
+        <section className="rounded-[34px] border border-border bg-card p-6 shadow-sm">
           <p className="text-xs font-semibold uppercase tracking-wide text-violet-600">Marketplace Enterprise</p>
-          <h2 className="mt-2 text-4xl font-semibold tracking-tight text-slate-950">Render conectado a produtos reais</h2>
-          <p className="mt-3 max-w-3xl text-sm leading-6 text-slate-500">
+          <h2 className="mt-2 text-4xl font-semibold tracking-tight text-foreground">Render conectado a produtos reais</h2>
+          <p className="mt-3 max-w-3xl text-sm leading-6 text-muted-foreground">
             O marketplace transforma objetos do render em produtos especificáveis, orçáveis, compráveis e rastreáveis dentro do ARQDOR.ai.
           </p>
 
           <div className="mt-8 grid gap-4 md:grid-cols-4">
             {["Render", "Especificação", "Orçamento", "Compra"].map((item, index) => (
-              <div key={item} className={["rounded-3xl p-5", index === 0 ? "bg-slate-950 text-white" : "bg-slate-50 text-slate-800"].join(" ")}>
+              <div key={item} className={["rounded-3xl p-5", index === 0 ? "bg-muted text-white" : "bg-muted/40 text-foreground"].join(" ")}>
                 <p className="text-sm font-semibold">{item}</p>
-                <p className={["mt-2 text-xs leading-5", index === 0 ? "text-slate-300" : "text-slate-500"].join(" ")}>
+                <p className={["mt-2 text-xs leading-5", index === 0 ? "text-muted-foreground" : "text-muted-foreground"].join(" ")}>
                   Etapa conectada ao ecossistema de produto.
                 </p>
               </div>

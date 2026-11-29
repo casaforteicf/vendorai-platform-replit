@@ -12,14 +12,14 @@ export function MigrationReports() {
         <MetricCard label="Status" value="Em implantação" description="Sprint 017D finaliza governança." />
       </section>
 
-      <section className="rounded-[34px] border border-slate-100 bg-white p-8 shadow-sm">
+      <section className="rounded-[34px] border border-border bg-card p-8 shadow-sm">
         <p className="text-xs font-semibold uppercase tracking-wide text-violet-600">Relatório</p>
-        <h2 className="mt-2 text-3xl font-semibold text-slate-950">Migration & Audit Summary</h2>
-        <p className="mt-3 max-w-3xl text-sm leading-6 text-slate-500">
+        <h2 className="mt-2 text-3xl font-semibold text-foreground">Migration & Audit Summary</h2>
+        <p className="mt-3 max-w-3xl text-sm leading-6 text-muted-foreground">
           Relatório consolidado de migração mock → API real, auditoria, rastreabilidade, rollback e checklist.
         </p>
 
-        <button type="button" className="mt-6 rounded-2xl bg-slate-950 px-5 py-3 text-sm font-semibold text-white hover:bg-violet-700">
+        <button type="button" className="mt-6 rounded-2xl bg-muted px-5 py-3 text-sm font-semibold text-white hover:bg-violet-700">
           Gerar relatório PDF
         </button>
       </section>

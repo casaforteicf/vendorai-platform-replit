@@ -63,14 +63,14 @@ const pipelineDisplayLabel: Record<string, string> = {
 };
 
 const pipelineDotClass: Record<string, string> = {
-  novo: "bg-slate-600",
-  qualificado: "bg-blue-600",
+  novo: "bg-muted",
+  qualificado: "bg-blue-500/15/15",
   proposta: "bg-violet-600",
-  negociacao: "bg-amber-500",
+  negociacao: "bg-amber-500/15/15",
   conferencia_estoque: "bg-indigo-600",
   contrato: "bg-sky-600",
-  ganho: "bg-emerald-600",
-  perdido: "bg-red-600",
+  ganho: "bg-emerald-500/15/15",
+  perdido: "bg-red-500/15/15",
 };
 
 const hiddenFromCommercialFlow = new Set(["em_aquecimento", "em_execucao", "entregue", "parceiro"]);
@@ -961,7 +961,7 @@ export default function LeadWorkspace() {
                 {nextPending ? <>
                   <span>· Próxima atividade: {nextPending.titulo}</span>
                   <span className={`inline-flex items-center gap-1 ${nextPendingOverdue ? "font-medium text-destructive" : ""}`}><Clock3 className="h-3.5 w-3.5" />{formatDeadline(nextPending.dataVencimento)}</span>
-                </> : <span className="font-medium text-amber-700">· Próxima atividade não definida</span>}
+                </> : <span className="font-medium text-amber-700 dark:text-amber-300 dark:text-amber-300 dark:text-amber-300">· Próxima atividade não definida</span>}
               </div>
             </div>
           </div>
@@ -1351,7 +1351,7 @@ export default function LeadWorkspace() {
           </div>
 
           {pending.length > 0 && (
-            <div className="flex items-start gap-2 rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm text-amber-800">
+            <div className="flex items-start gap-2 rounded-lg border border-amber-500/30/30 bg-amber-500/15/10 p-3 text-sm text-amber-800 dark:text-amber-300 dark:text-amber-300 dark:text-amber-300">
               <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" />
               <span>Há {pending.length} atividade(s) pendente(s){overduePendingCount > 0 ? `, sendo ${overduePendingCount} vencida(s)` : ""}. Elas serão preservadas no histórico.</span>
             </div>

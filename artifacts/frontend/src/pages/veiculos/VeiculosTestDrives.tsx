@@ -22,9 +22,9 @@ const STATUS_LABELS: Record<string, string> = {
 };
 const STATUS_COLORS: Record<string, string> = {
   agendado: "bg-violet-50 text-violet-700 border-violet-200",
-  confirmado: "bg-blue-50 text-blue-700 border-blue-200",
-  realizado: "bg-emerald-50 text-emerald-700 border-emerald-200",
-  cancelado: "bg-red-50 text-red-700 border-red-200",
+  confirmado: "bg-blue-500/10 text-blue-700 dark:text-blue-300 border-blue-500/30",
+  realizado: "bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 border-emerald-500/30",
+  cancelado: "bg-red-500/10 text-red-700 dark:text-red-300 border-red-500/30",
 };
 
 function fmtDate(d: string) {

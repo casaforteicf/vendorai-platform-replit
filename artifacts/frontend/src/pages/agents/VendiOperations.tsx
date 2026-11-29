@@ -415,7 +415,7 @@ export default function VendiOperations() {
                 )}
 
                 {pendingApproval?.toolId && (
-                  <div className="mt-4 rounded-xl border border-amber-500/30 bg-amber-500/5 p-4">
+                  <div className="mt-4 rounded-xl border border-amber-500/30/30 bg-amber-500/15/5 p-4">
                     <div className="flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
                       <div>
                         <div className="flex items-center gap-2 font-medium">
@@ -464,7 +464,7 @@ export default function VendiOperations() {
                   <div className="mt-3 space-y-2">
                     {(detail.mission.successCriteria ?? []).map((item, index) => (
                       <div key={index} className="flex gap-2 text-sm">
-                        <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-emerald-500" />
+                        <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-emerald-500 dark:text-emerald-300" />
                         <span>{item}</span>
                       </div>
                     ))}

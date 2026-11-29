@@ -113,13 +113,13 @@ export function BudgetContractualEditor({ budgetId, token, onSaved }: Props) {
           <Button type="button" size="sm" variant="outline" disabled={busy} onClick={() => void loadFinancialSources()}>Fontes financeiras da obra</Button>
         </div>
       </div>
-      {error && <p role="alert" className="text-sm text-red-700">{error}</p>}
-      {success && <p role="status" className="text-sm text-emerald-700">{success}</p>}
+      {error && <p role="alert" className="text-sm text-red-700 dark:text-red-300 dark:text-red-300 dark:text-red-300">{error}</p>}
+      {success && <p role="status" className="text-sm text-emerald-700 dark:text-emerald-300 dark:text-emerald-300 dark:text-emerald-300">{success}</p>}
       {financeSources && <section className="rounded-lg border bg-muted/30 p-3 text-xs space-y-2">
         <p className="font-semibold">Fontes ERP — obra {financeSources.obraId || "não vinculada"}</p>
         <p>{financeSources.titulos?.length ?? 0} título(s) financeiro(s), {financeSources.medicoes?.length ?? 0} medição(ões) de fase e {financeSources.linhasBase?.length ?? 0} linha(s) de base vinculadas à proposta.</p>
         <p>Os títulos não representam automaticamente as parcelas contratuais.</p>
-        {financeSources.amortizacaoPendente && <div className="rounded-md border border-amber-200 bg-amber-50 p-2 text-amber-900">
+        {financeSources.amortizacaoPendente && <div className="rounded-md border border-amber-500/30/30 bg-amber-500/15/10 p-2 text-amber-900 dark:text-amber-200 dark:text-amber-200 dark:text-amber-300">
           <p>Amortização observada nas medições: R$ {financeSources.amortizacaoPendente.valorAmortizadoObservado}</p>
           <p>{financeSources.amortizacaoPendente.motivo}</p>
           <p>Saldo inicial e saldo remanescente do adiantamento: pendentes de conferência contratual.</p>
@@ -128,11 +128,11 @@ export function BudgetContractualEditor({ budgetId, token, onSaved }: Props) {
         {(financeSources.medicoes ?? []).map((m: any) => <p key={m.id}>Medição {m.data} — {m.etapaNome || "etapa não identificada"} — bruto R$ {m.valorBruto}; amortização R$ {m.amortizacaoEntrada}; líquido R$ {m.valorLiquido}</p>)}
         {(financeSources.titulos ?? []).map((t: any) => <p key={t.id}>{t.descricao} — {t.tipo} / {t.status} — R$ {t.valorOriginal} — vencimento {t.vencimento || "pendente"} — fonte {t.origem}</p>)}
       </section>}
-      {annexPreview && <section className="rounded-lg border border-amber-200 bg-amber-50 p-3 text-xs space-y-2">
+      {annexPreview && <section className="rounded-lg border border-amber-500/30/30 bg-amber-500/15/10 p-3 text-xs space-y-2">
         <p className="font-semibold">Prévia não contratual — {annexPreview.numero || annexPreview.propostaId} / {annexPreview.revision || "revisão não identificada"}</p>
         <p>{annexPreview.anexoA?.items?.length ?? 0} itens no memorial; {annexPreview.anexoB?.etapas?.length ?? 0} etapas previstas; {annexPreview.anexoC?.itensParaVistoria?.length ?? 0} itens candidatos à vistoria.</p>
         <p>Emissão e aceite permanecem bloqueados até validação independente da versão aprovada no servidor.</p>
-        {(annexPreview.pending ?? []).map((p: any, i: number) => <p key={i} className="text-amber-900">• {p.message}</p>)}
+        {(annexPreview.pending ?? []).map((p: any, i: number) => <p key={i} className="text-amber-900 dark:text-amber-200 dark:text-amber-200 dark:text-amber-300">• {p.message}</p>)}
       </section>}
       {budget && <div className="space-y-3">
         {items.map((item, index) => <div key={index} className="space-y-2 rounded-lg border p-3">

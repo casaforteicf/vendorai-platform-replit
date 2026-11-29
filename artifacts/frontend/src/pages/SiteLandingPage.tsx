@@ -21,7 +21,7 @@ function Stars({ n }: { n: number }) {
   return (
     <div className="flex gap-0.5">
       {Array.from({ length: 5 }).map((_, i) => (
-        <Star key={i} className={`h-3.5 w-3.5 ${i < n ? "fill-yellow-400 text-yellow-400" : "text-gray-300"}`} />
+        <Star key={i} className={`h-3.5 w-3.5 ${i < n ? "fill-yellow-400 text-amber-400 dark:text-amber-300 dark:text-amber-300 dark:text-amber-300" : "text-muted-foreground"}`} />
       ))}
     </div>
   );
@@ -33,16 +33,16 @@ function FaqItem({ pergunta, resposta, color }: { pergunta: string; resposta: st
     <div className="border-b last:border-b-0">
       <button
         onClick={() => setOpen(!open)}
-        className="w-full text-left py-4 flex items-start justify-between gap-3 font-medium text-gray-800 hover:text-gray-900 transition-colors"
+        className="w-full text-left py-4 flex items-start justify-between gap-3 font-medium text-foreground hover:text-foreground transition-colors"
       >
         <span>{pergunta}</span>
         <ChevronDown
-          className={`h-5 w-5 flex-shrink-0 transition-transform text-gray-400 ${open ? "rotate-180" : ""}`}
+          className={`h-5 w-5 flex-shrink-0 transition-transform text-muted-foreground ${open ? "rotate-180" : ""}`}
           style={{ color: open ? color : undefined }}
         />
       </button>
       {open && (
-        <p className="pb-4 text-gray-600 text-sm leading-relaxed">{resposta}</p>
+        <p className="pb-4 text-muted-foreground text-sm leading-relaxed">{resposta}</p>
       )}
     </div>
   );
@@ -85,18 +85,18 @@ export default function SiteLandingPage() {
 
   if (htmlSiteStatus === "checking" || isLoading) {
     return (
-      <div className="min-h-screen flex items-center justify-center bg-white">
-        <div className="animate-spin h-10 w-10 border-4 border-blue-600 border-t-transparent rounded-full" />
+      <div className="min-h-screen flex items-center justify-center bg-card">
+        <div className="animate-spin h-10 w-10 border-4 border-blue-500/30/30 border-t-transparent rounded-full" />
       </div>
     );
   }
 
   if (isError || !data) {
     return (
-      <div className="min-h-screen flex flex-col items-center justify-center bg-gray-50 gap-4 px-4 text-center">
-        <div className="w-16 h-16 rounded-full bg-gray-100 flex items-center justify-center text-3xl">🌐</div>
-        <h1 className="text-xl font-semibold text-gray-700">Site não encontrado</h1>
-        <p className="text-gray-500 text-sm max-w-xs">Este link não está disponível ou o site está desativado.</p>
+      <div className="min-h-screen flex flex-col items-center justify-center bg-muted/40 gap-4 px-4 text-center">
+        <div className="w-16 h-16 rounded-full bg-muted/40 flex items-center justify-center text-3xl">🌐</div>
+        <h1 className="text-xl font-semibold text-foreground">Site não encontrado</h1>
+        <p className="text-muted-foreground text-sm max-w-xs">Este link não está disponível ou o site está desativado.</p>
       </div>
     );
   }
@@ -136,7 +136,7 @@ export default function SiteLandingPage() {
   const slogan = gen.slogan ?? companyName;
 
   return (
-    <div className="min-h-screen bg-white font-sans antialiased">
+    <div className="min-h-screen bg-card font-sans antialiased">
 
       {/* ── HERO ──────────────────────────────────────────────────────────── */}
       <section className="relative min-h-[520px] flex items-center justify-center overflow-hidden">
@@ -171,7 +171,7 @@ export default function SiteLandingPage() {
                 href={whatsappUrl}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="inline-flex items-center gap-2 bg-white font-semibold py-3.5 px-7 rounded-full shadow-lg hover:shadow-xl transition-all hover:scale-105 text-sm"
+                className="inline-flex items-center gap-2 bg-card font-semibold py-3.5 px-7 rounded-full shadow-lg hover:shadow-xl transition-all hover:scale-105 text-sm"
                 style={{ color: primaryColor }}
               >
                 <MessageCircle className="h-4 w-4 text-green-500" />
@@ -179,14 +179,14 @@ export default function SiteLandingPage() {
               </a>
             ) : (
               <button
-                className="inline-flex items-center gap-2 bg-white font-semibold py-3.5 px-7 rounded-full shadow-lg text-sm"
+                className="inline-flex items-center gap-2 bg-card font-semibold py-3.5 px-7 rounded-full shadow-lg text-sm"
                 style={{ color: primaryColor }}
               >
                 {heroCta}
               </button>
             )}
             {heroCta2 && (
-              <button className="inline-flex items-center gap-2 border-2 border-white/60 text-white font-medium py-3.5 px-7 rounded-full hover:bg-white/10 transition-all text-sm">
+              <button className="inline-flex items-center gap-2 border-2 border-white/60 text-white font-medium py-3.5 px-7 rounded-full hover:bg-card/10 transition-all text-sm">
                 {heroCta2}
               </button>
             )}
@@ -201,8 +201,8 @@ export default function SiteLandingPage() {
             {diferenciais.map((d, i) => (
               <div key={i} className="text-center">
                 <div className="text-3xl mb-2">{d.icone}</div>
-                <p className="font-bold text-sm text-gray-900">{d.titulo}</p>
-                <p className="text-xs text-gray-500 mt-0.5 leading-relaxed">{d.texto}</p>
+                <p className="font-bold text-sm text-foreground">{d.titulo}</p>
+                <p className="text-xs text-muted-foreground mt-0.5 leading-relaxed">{d.texto}</p>
               </div>
             ))}
           </div>
@@ -211,13 +211,13 @@ export default function SiteLandingPage() {
 
       {/* ── SOBRE ─────────────────────────────────────────────────────────── */}
       {(sobre || bp?.diferenciais) && (
-        <section className="py-20 px-6 bg-white">
+        <section className="py-20 px-6 bg-card">
           <div className="max-w-3xl mx-auto text-center">
-            <h2 className="text-2xl sm:text-3xl font-bold text-gray-900 mb-4">
+            <h2 className="text-2xl sm:text-3xl font-bold text-foreground mb-4">
               {sobre?.titulo ?? `Sobre a ${companyName}`}
             </h2>
             <div className="w-12 h-1 rounded-full mx-auto mb-6" style={{ backgroundColor: accentColor }} />
-            <p className="text-gray-600 leading-relaxed text-base whitespace-pre-line">
+            <p className="text-muted-foreground leading-relaxed text-base whitespace-pre-line">
               {sobre?.texto ?? bp?.diferenciais ?? ""}
             </p>
           </div>
@@ -229,7 +229,7 @@ export default function SiteLandingPage() {
         <section className="py-20 px-6" style={{ backgroundColor: secondaryColor }}>
           <div className="max-w-5xl mx-auto">
             <div className="text-center mb-12">
-              <h2 className="text-2xl sm:text-3xl font-bold text-gray-900 mb-2">
+              <h2 className="text-2xl sm:text-3xl font-bold text-foreground mb-2">
                 {isEcommerce ? "Nossos Produtos" : "O que oferecemos"}
               </h2>
               <div className="w-12 h-1 rounded-full mx-auto" style={{ backgroundColor: accentColor }} />
@@ -238,11 +238,11 @@ export default function SiteLandingPage() {
               {servicos.map((s, i) => (
                 <div
                   key={i}
-                  className="bg-white rounded-2xl p-6 shadow-sm hover:shadow-md transition-shadow border border-gray-100 flex flex-col gap-3"
+                  className="bg-card rounded-2xl p-6 shadow-sm hover:shadow-md transition-shadow border border-border flex flex-col gap-3"
                 >
                   <div className="text-3xl">{s.emoji}</div>
-                  <h3 className="font-bold text-gray-900">{s.titulo}</h3>
-                  <p className="text-sm text-gray-500 leading-relaxed flex-1">{s.descricao}</p>
+                  <h3 className="font-bold text-foreground">{s.titulo}</h3>
+                  <p className="text-sm text-muted-foreground leading-relaxed flex-1">{s.descricao}</p>
                   {whatsappUrl && (
                     <a
                       href={whatsappUrl}
@@ -263,15 +263,15 @@ export default function SiteLandingPage() {
 
       {/* ── PRODUTOS CATÁLOGO (e-commerce) ────────────────────────────────── */}
       {isEcommerce && produtos.length > 0 && (
-        <section className="py-20 px-6 bg-white">
+        <section className="py-20 px-6 bg-card">
           <div className="max-w-5xl mx-auto">
             <div className="text-center mb-4">
-              <h2 className="text-2xl sm:text-3xl font-bold text-gray-900 mb-2">
+              <h2 className="text-2xl sm:text-3xl font-bold text-foreground mb-2">
                 {gen.ecommerce?.titulo ?? "Nossa Loja"}
               </h2>
               <div className="w-12 h-1 rounded-full mx-auto mb-4" style={{ backgroundColor: accentColor }} />
               {gen.ecommerce?.descricao && (
-                <p className="text-gray-500 text-sm max-w-lg mx-auto">{gen.ecommerce.descricao}</p>
+                <p className="text-muted-foreground text-sm max-w-lg mx-auto">{gen.ecommerce.descricao}</p>
               )}
             </div>
 
@@ -285,9 +285,9 @@ export default function SiteLandingPage() {
                   </div>
                 )}
                 {gen.ecommerce?.pagamento && (
-                  <div className="bg-blue-50 rounded-xl p-4">
+                  <div className="bg-blue-500/15/10 rounded-xl p-4">
                     <p className="text-2xl mb-1">💳</p>
-                    <p className="font-medium text-blue-800">{gen.ecommerce.pagamento}</p>
+                    <p className="font-medium text-blue-800 dark:text-blue-300 dark:text-blue-300 dark:text-blue-300">{gen.ecommerce.pagamento}</p>
                   </div>
                 )}
                 {gen.ecommerce?.garantia && (
@@ -303,7 +303,7 @@ export default function SiteLandingPage() {
               {produtos.map((produto) => (
                 <div
                   key={produto.id}
-                  className="border border-gray-100 rounded-2xl overflow-hidden hover:shadow-md transition-shadow flex flex-col"
+                  className="border border-border rounded-2xl overflow-hidden hover:shadow-md transition-shadow flex flex-col"
                 >
                   <div
                     className="h-44 flex items-center justify-center text-5xl"
@@ -312,17 +312,17 @@ export default function SiteLandingPage() {
                     🛍️
                   </div>
                   <div className="p-5 flex flex-col gap-2 flex-1">
-                    <h3 className="font-bold text-gray-900">{produto.nome}</h3>
+                    <h3 className="font-bold text-foreground">{produto.nome}</h3>
                     {produto.descricao && (
-                      <p className="text-sm text-gray-500 flex-1 leading-relaxed">{produto.descricao}</p>
+                      <p className="text-sm text-muted-foreground flex-1 leading-relaxed">{produto.descricao}</p>
                     )}
                     <div className="flex items-center justify-between mt-3">
                       <div>
-                        <span className="text-xs text-gray-400">R$ </span>
+                        <span className="text-xs text-muted-foreground">R$ </span>
                         <span className="text-xl font-extrabold" style={{ color: primaryColor }}>
                           {parseFloat(produto.precoBase).toLocaleString("pt-BR", { minimumFractionDigits: 2 })}
                         </span>
-                        <span className="text-xs text-gray-400 ml-1">/ {produto.unidade}</span>
+                        <span className="text-xs text-muted-foreground ml-1">/ {produto.unidade}</span>
                       </div>
                       {whatsappUrl && (
                         <a
@@ -349,17 +349,17 @@ export default function SiteLandingPage() {
         <section className="py-20 px-6" style={{ backgroundColor: secondaryColor }}>
           <div className="max-w-5xl mx-auto">
             <div className="text-center mb-12">
-              <h2 className="text-2xl sm:text-3xl font-bold text-gray-900 mb-2">O que dizem os clientes</h2>
+              <h2 className="text-2xl sm:text-3xl font-bold text-foreground mb-2">O que dizem os clientes</h2>
               <div className="w-12 h-1 rounded-full mx-auto" style={{ backgroundColor: accentColor }} />
             </div>
             <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
               {depoimentos.map((d, i) => (
-                <div key={i} className="bg-white rounded-2xl p-6 shadow-sm border border-gray-100 flex flex-col gap-3">
+                <div key={i} className="bg-card rounded-2xl p-6 shadow-sm border border-border flex flex-col gap-3">
                   <Stars n={d.estrelas} />
-                  <p className="text-gray-700 text-sm leading-relaxed flex-1">"{d.texto}"</p>
+                  <p className="text-foreground text-sm leading-relaxed flex-1">"{d.texto}"</p>
                   <div className="pt-2 border-t">
-                    <p className="font-semibold text-gray-900 text-sm">{d.nome}</p>
-                    <p className="text-xs text-gray-400">{d.cargo} — {d.empresa}</p>
+                    <p className="font-semibold text-foreground text-sm">{d.nome}</p>
+                    <p className="text-xs text-muted-foreground">{d.cargo} — {d.empresa}</p>
                   </div>
                 </div>
               ))}
@@ -370,13 +370,13 @@ export default function SiteLandingPage() {
 
       {/* ── FAQ ───────────────────────────────────────────────────────────── */}
       {faq.length > 0 && (
-        <section className="py-20 px-6 bg-white">
+        <section className="py-20 px-6 bg-card">
           <div className="max-w-2xl mx-auto">
             <div className="text-center mb-10">
-              <h2 className="text-2xl sm:text-3xl font-bold text-gray-900 mb-2">Perguntas Frequentes</h2>
+              <h2 className="text-2xl sm:text-3xl font-bold text-foreground mb-2">Perguntas Frequentes</h2>
               <div className="w-12 h-1 rounded-full mx-auto" style={{ backgroundColor: accentColor }} />
             </div>
-            <div className="divide-y rounded-2xl border bg-white overflow-hidden px-6">
+            <div className="divide-y rounded-2xl border bg-card overflow-hidden px-6">
               {faq.map((f, i) => (
                 <FaqItem key={i} pergunta={f.pergunta} resposta={f.resposta} color={accentColor} />
               ))}
@@ -403,7 +403,7 @@ export default function SiteLandingPage() {
                 href={whatsappUrl}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="inline-flex items-center gap-2 bg-white font-bold py-4 px-8 rounded-full shadow-xl hover:shadow-2xl transition-all hover:scale-105"
+                className="inline-flex items-center gap-2 bg-card font-bold py-4 px-8 rounded-full shadow-xl hover:shadow-2xl transition-all hover:scale-105"
                 style={{ color: primaryColor }}
               >
                 <MessageCircle className="h-5 w-5 text-green-500" />
@@ -416,24 +416,24 @@ export default function SiteLandingPage() {
 
       {/* ── CONTATO ───────────────────────────────────────────────────────── */}
       {(businessProfile?.telefone || businessProfile?.email) && (
-        <section className="py-16 px-6 bg-gray-50">
+        <section className="py-16 px-6 bg-muted/40">
           <div className="max-w-3xl mx-auto text-center">
-            <h2 className="text-xl font-bold text-gray-800 mb-6">Entre em contato</h2>
+            <h2 className="text-xl font-bold text-foreground mb-6">Entre em contato</h2>
             <div className="flex flex-wrap items-center justify-center gap-6">
               {whatsapp && whatsappUrl && (
-                <a href={whatsappUrl} target="_blank" rel="noopener noreferrer" className="flex items-center gap-2 text-gray-700 hover:text-green-600 transition-colors">
+                <a href={whatsappUrl} target="_blank" rel="noopener noreferrer" className="flex items-center gap-2 text-foreground hover:text-green-600 transition-colors">
                   <MessageCircle className="h-5 w-5 text-green-500" />
                   <span className="font-medium text-sm">{whatsapp}</span>
                 </a>
               )}
               {businessProfile?.telefone && (
-                <a href={`tel:${businessProfile.telefone}`} className="flex items-center gap-2 text-gray-700 hover:text-blue-600 transition-colors">
+                <a href={`tel:${businessProfile.telefone}`} className="flex items-center gap-2 text-foreground hover:text-blue-600 dark:text-blue-300 dark:text-blue-300 dark:text-blue-300 transition-colors">
                   <Phone className="h-4 w-4" style={{ color: primaryColor }} />
                   <span className="font-medium text-sm">{businessProfile.telefone}</span>
                 </a>
               )}
               {businessProfile?.email && (
-                <a href={`mailto:${businessProfile.email}`} className="flex items-center gap-2 text-gray-700 hover:text-blue-600 transition-colors">
+                <a href={`mailto:${businessProfile.email}`} className="flex items-center gap-2 text-foreground hover:text-blue-600 dark:text-blue-300 dark:text-blue-300 dark:text-blue-300 transition-colors">
                   <Mail className="h-4 w-4" style={{ color: primaryColor }} />
                   <span className="font-medium text-sm">{businessProfile.email}</span>
                 </a>

@@ -498,7 +498,7 @@ export function MarketingContextSelector({
               <Badge variant="secondary" className="text-xs">{businessVertical}</Badge>
             </div>
           ) : (
-            <p className="text-xs text-amber-700 dark:text-amber-300">Complete o perfil da empresa para melhorar o contexto da IA.</p>
+            <p className="text-xs text-amber-700 dark:text-amber-300 dark:text-amber-300 dark:text-amber-300">Complete o perfil da empresa para melhorar o contexto da IA.</p>
           )}
         </div>
 
@@ -624,7 +624,7 @@ export function MarketingContextSelector({
             {businessVertical ? (
               <div className="mt-2 flex flex-wrap items-center gap-2"><Badge variant="secondary">{businessVertical}</Badge>{requestedProfile && <Badge variant="outline">Vertical oficial VendorAI</Badge>}</div>
             ) : (
-              <p className="mt-1 text-xs text-amber-700 dark:text-amber-300">A vertical ainda não foi identificada. Complete o perfil da empresa para melhorar o contexto da IA.</p>
+              <p className="mt-1 text-xs text-amber-700 dark:text-amber-300 dark:text-amber-300 dark:text-amber-300">A vertical ainda não foi identificada. Complete o perfil da empresa para melhorar o contexto da IA.</p>
             )}
             <p className="mt-2 text-xs text-muted-foreground">Esta é a empresa que anuncia. Ela não define quem receberá a campanha.</p>
           </div>

@@ -45,6 +45,7 @@ const GRUPOS: Grupo[] = [
     nome: "Cadastros",
     itens: [
       { href: "/hotelaria/restaurante/receitas", nome: "Fichas técnicas", descricao: "Receitas e rendimento", alias: ["/hotelaria/ab/fichas-tecnicas"] },
+      { href: "/hotelaria/restaurante/receitas/importar", nome: "Importar receita (PDF)", descricao: "Leitura e interpretação", alias: ["/hotelaria/ab/receitas/importar"] },
       { href: "/hotelaria/restaurante/catalogo", nome: "Catálogo das 37 receitas", descricao: "Documentos 04–40" },
       { href: "/hotelaria/restaurante/ingredientes", nome: "Ingredientes", descricao: "Insumos e preços" },
       { href: "/hotelaria/restaurante/equipamentos", nome: "Equipamentos", descricao: "Capacidade e programas" },

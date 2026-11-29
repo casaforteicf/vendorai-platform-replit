@@ -155,10 +155,10 @@ export default function Configuracoes({ grupos, titulo, descricao }: { grupos?: 
               {SERVICOS.map(([valor, rotulo]) => <option key={valor} value={valor}>{rotulo}</option>)}
             </select>
           </Campo>
-          {dados && !dados.moduloHabilitado && <p className="text-sm text-amber-700">Módulo desabilitado para o hotel.</p>}
+          {dados && !dados.moduloHabilitado && <p className="text-sm text-amber-700 dark:text-amber-300">Módulo desabilitado para o hotel.</p>}
         </div>
         {dados && dados.parametros.pendencias.length > 0 && (
-          <div className="mt-3 rounded-lg border border-amber-300 bg-amber-50 p-3 text-sm">
+          <div className="mt-3 rounded-lg border border-amber-500/30 bg-amber-500/10 p-3 text-sm">
             <p className="font-medium">Pendências de configuração</p>
             <ul className="mt-1 list-disc pl-5">{dados.parametros.pendencias.slice(0, 10).map((item) => <li key={item}>{item}</li>)}</ul>
           </div>

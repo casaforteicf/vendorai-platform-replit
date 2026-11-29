@@ -100,10 +100,10 @@ const SPIN_TIPO_LABEL: Record<SpinQuestion["tipo"], string> = {
 };
 
 const SPIN_TIPO_COLOR: Record<SpinQuestion["tipo"], string> = {
-  situacao:    "bg-blue-50 text-blue-700 border-blue-200",
-  problema:    "bg-orange-50 text-orange-700 border-orange-200",
+  situacao:    "bg-blue-500/10 text-blue-700 dark:text-blue-300 border-blue-500/30",
+  problema:    "bg-orange-500/10 text-orange-700 dark:text-orange-300 border-orange-500/30",
   implicacao:  "bg-purple-50 text-purple-700 border-purple-200",
-  necessidade: "bg-emerald-50 text-emerald-700 border-emerald-200",
+  necessidade: "bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 border-emerald-500/30",
 };
 
 type AgentAttachment = {
@@ -310,11 +310,11 @@ function AgentCard({
               !agent.ativo
                 ? "border-border bg-muted/50 text-muted-foreground"
                 : configScore < 70
-                  ? "border-amber-200 bg-amber-50 text-amber-700 dark:border-amber-900 dark:bg-amber-950/40 dark:text-amber-400"
-                  : "border-emerald-200 bg-emerald-50 text-emerald-700 dark:border-emerald-900 dark:bg-emerald-950/40 dark:text-emerald-400"
+                  ? "border-amber-500/30 bg-amber-500/10 text-amber-700 dark:text-amber-300 dark:border-amber-500/30 dark:bg-amber-500/15/40 dark:text-amber-400 dark:text-amber-300"
+                  : "border-emerald-500/30 bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 dark:border-emerald-500/30 dark:bg-emerald-500/15/40 dark:text-emerald-400 dark:text-emerald-300"
             }
           >
-            <span className={`mr-1.5 h-1.5 w-1.5 rounded-full ${!agent.ativo ? "bg-muted-foreground/50" : configScore < 70 ? "bg-amber-500" : "bg-emerald-500"}`} />
+            <span className={`mr-1.5 h-1.5 w-1.5 rounded-full ${!agent.ativo ? "bg-muted-foreground/50" : configScore < 70 ? "bg-amber-500/15" : "bg-emerald-500/15"}`} />
             {!agent.ativo ? "Desativado" : configScore < 70 ? "Configuração pendente" : "Operando"}
           </Badge>
         </div>
@@ -633,7 +633,7 @@ function AgentConfigSheet({
             </div>
             <Badge
               variant="outline"
-              className={agent.ativo ? "border-emerald-200 bg-emerald-50 text-emerald-700" : ""}
+              className={agent.ativo ? "border-emerald-500/30 bg-emerald-500/10 text-emerald-700 dark:text-emerald-300" : ""}
             >
               {agent.ativo ? "Operando" : "Desativado"}
             </Badge>
@@ -663,7 +663,7 @@ function AgentConfigSheet({
                 <TabsTrigger value="qualificacao">
                   <HelpCircle className="h-3.5 w-3.5 mr-1.5" />
                   Qualificação
-                  {spinConfig?.approvedAt && <CheckCircle2 className="ml-1.5 h-3 w-3 text-emerald-500" />}
+                  {spinConfig?.approvedAt && <CheckCircle2 className="ml-1.5 h-3 w-3 text-emerald-500 dark:text-emerald-300" />}
                 </TabsTrigger>
               )}
               <TabsTrigger value="teste">Teste</TabsTrigger>
@@ -753,9 +753,9 @@ function AgentConfigSheet({
           </TabsContent>
 
           <TabsContent value="conhecimento" className="flex-1 overflow-y-auto px-6 py-4 space-y-4">
-            <div className="rounded-lg border border-blue-200 bg-blue-50 dark:border-blue-900 dark:bg-blue-950/30 px-3 py-2.5 flex items-start gap-2">
-              <BookOpen className="h-3.5 w-3.5 text-blue-600 dark:text-blue-400 shrink-0 mt-0.5" />
-              <p className="text-xs text-blue-700 dark:text-blue-400">Marque quais itens da base de conhecimento do tenant este agente deve usar como contexto. Pra adicionar novos itens, vá em <span className="font-medium">Base de Conhecimento</span> no menu.</p>
+            <div className="rounded-lg border border-blue-500/30 bg-blue-500/10 dark:border-blue-500/30 dark:bg-blue-500/15/30 px-3 py-2.5 flex items-start gap-2">
+              <BookOpen className="h-3.5 w-3.5 text-blue-600 dark:text-blue-300 dark:text-blue-400 dark:text-blue-300 shrink-0 mt-0.5" />
+              <p className="text-xs text-blue-700 dark:text-blue-300 dark:text-blue-400 dark:text-blue-300">Marque quais itens da base de conhecimento do tenant este agente deve usar como contexto. Pra adicionar novos itens, vá em <span className="font-medium">Base de Conhecimento</span> no menu.</p>
             </div>
             {knowledgeLoading ? (
               <div className="space-y-2"><Skeleton className="h-12 w-full" /><Skeleton className="h-12 w-full" /></div>
@@ -781,7 +781,7 @@ function AgentConfigSheet({
           {agent.agentKey === "sdr" && (
             <TabsContent value="qualificacao" className="flex-1 overflow-y-auto px-6 py-4 space-y-5">
               <div className="space-y-1"><p className="text-sm font-medium">Qualificação por nicho</p><p className="text-xs text-muted-foreground">Descreva seu negócio e a IA gera perguntas SPIN adaptadas ao seu contexto. O SDR usará essas perguntas no lugar da qualificação genérica B2B.</p></div>
-              {spinConfig?.approvedAt && <div className="flex items-center gap-2 rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-2 text-sm text-emerald-700"><CheckCircle2 className="h-4 w-4 shrink-0" /><span>Qualificação customizada ativa — {spinConfig.questions.length} perguntas aprovadas</span></div>}
+              {spinConfig?.approvedAt && <div className="flex items-center gap-2 rounded-lg border border-emerald-500/30 bg-emerald-500/10 px-3 py-2 text-sm text-emerald-700 dark:text-emerald-300"><CheckCircle2 className="h-4 w-4 shrink-0" /><span>Qualificação customizada ativa — {spinConfig.questions.length} perguntas aprovadas</span></div>}
               <div className="space-y-2"><Label htmlFor="spinNicheDesc">Descrição do nicho</Label><Textarea id="spinNicheDesc" value={spinNicheDesc} onChange={(e) => setSpinNicheDesc(e.target.value)} placeholder="Ex: Loja de móveis planejados que vende direto ao consumidor final. Produtos: dormitórios, cozinhas, home offices." rows={3} /></div>
               <Button onClick={handleGenerateSpinQuestions} disabled={spinGenerating || !spinNicheDesc.trim()} variant="outline">{spinGenerating ? <><Loader2 className="mr-2 h-4 w-4 animate-spin" />Gerando…</> : <><Sparkles className="mr-2 h-4 w-4" />Gerar perguntas com IA</>}</Button>
               {spinGenError && <Alert variant="destructive"><AlertCircle className="h-4 w-4" /><AlertDescription>{spinGenError}</AlertDescription></Alert>}
@@ -940,7 +940,7 @@ export default function AgentConfig() {
       )}
 
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-        <Card className="p-4"><p className="text-xs text-muted-foreground">Agentes operando</p><div className="mt-1 flex items-end justify-between"><p className="text-2xl font-semibold">{isLoading ? "—" : activeCount}</p><span className="h-2 w-2 rounded-full bg-emerald-500" /></div></Card>
+        <Card className="p-4"><p className="text-xs text-muted-foreground">Agentes operando</p><div className="mt-1 flex items-end justify-between"><p className="text-2xl font-semibold">{isLoading ? "—" : activeCount}</p><span className="h-2 w-2 rounded-full bg-emerald-500/15" /></div></Card>
         <Card className="p-4"><p className="text-xs text-muted-foreground">Desativados</p><div className="mt-1 flex items-end justify-between"><p className="text-2xl font-semibold">{isLoading ? "—" : inactiveCount}</p><span className="h-2 w-2 rounded-full bg-muted-foreground/40" /></div></Card>
         <Card className="p-4"><p className="text-xs text-muted-foreground">Configuração avançada</p><div className="mt-1 flex items-end justify-between"><p className="text-2xl font-semibold">{isLoading ? "—" : customizedCount}</p><Settings2 className="h-4 w-4 text-muted-foreground" /></div></Card>
         <Card className="p-4"><p className="text-xs text-muted-foreground">Com conhecimento</p><div className="mt-1 flex items-end justify-between"><p className="text-2xl font-semibold">{isLoading ? "—" : knowledgeReadyCount}</p><BookOpen className="h-4 w-4 text-muted-foreground" /></div></Card>
@@ -987,7 +987,7 @@ export default function AgentConfig() {
                 return (
                   <div key={agent.agentKey} className="contents">
                     <button type="button" onClick={() => handleConfigure(agent)} className="min-w-[170px] flex-1 rounded-xl border bg-background p-4 text-left transition hover:border-primary/40 hover:shadow-sm">
-                      <div className="flex items-center justify-between gap-2"><div className="flex h-8 w-8 items-center justify-center rounded-lg bg-primary/10 text-primary"><Icon className="h-4 w-4" /></div><span className={`h-2 w-2 rounded-full ${agent.ativo ? "bg-emerald-500" : "bg-muted-foreground/30"}`} /></div>
+                      <div className="flex items-center justify-between gap-2"><div className="flex h-8 w-8 items-center justify-center rounded-lg bg-primary/10 text-primary"><Icon className="h-4 w-4" /></div><span className={`h-2 w-2 rounded-full ${agent.ativo ? "bg-emerald-500/15" : "bg-muted-foreground/30"}`} /></div>
                       <p className="mt-3 text-sm font-semibold">{agent.nomePerfil || agent.nome}</p>
                       <p className="mt-1 text-xs capitalize text-muted-foreground">{agent.categoria}</p>
                     </button>

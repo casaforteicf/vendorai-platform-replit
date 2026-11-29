@@ -141,7 +141,7 @@ export default function SupermercadoConfig() {
           <Card>
             <CardHeader className="pb-3">
               <CardTitle className="text-sm font-semibold flex items-center gap-2">
-                <Zap className="h-4 w-4 text-amber-500" />
+                <Zap className="h-4 w-4 text-amber-500 dark:text-amber-300" />
                 Automação de Campanhas
               </CardTitle>
             </CardHeader>
@@ -183,7 +183,7 @@ export default function SupermercadoConfig() {
           <Card>
             <CardHeader className="pb-3">
               <CardTitle className="text-sm font-semibold flex items-center gap-2">
-                <RefreshCw className="h-4 w-4 text-blue-500" />
+                <RefreshCw className="h-4 w-4 text-blue-500 dark:text-blue-300" />
                 Integração com ERP
               </CardTitle>
             </CardHeader>

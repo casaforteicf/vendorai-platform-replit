@@ -135,8 +135,8 @@ function ChoiceButton({
       type="button"
       onClick={onClick}
       className={active
-        ? "rounded-xl border-2 border-orange-500 bg-orange-50 px-3 py-2 text-xs font-bold text-orange-800"
-        : "rounded-xl border bg-white px-3 py-2 text-xs font-semibold text-slate-600 hover:border-slate-300 hover:bg-slate-50"}
+        ? "rounded-xl border-2 border-orange-500/30 bg-orange-500/10 px-3 py-2 text-xs font-bold text-orange-800 dark:text-orange-300"
+        : "rounded-xl border bg-card px-3 py-2 text-xs font-semibold text-muted-foreground hover:border-border hover:bg-muted/40"}
     >
       {children}
     </button>
@@ -161,22 +161,22 @@ function ToggleCard({
       type="button"
       onClick={onClick}
       className={active
-        ? "flex w-full items-start gap-3 rounded-xl border-2 border-orange-500 bg-orange-50 p-3 text-left"
-        : "flex w-full items-start gap-3 rounded-xl border bg-white p-3 text-left hover:border-slate-300"}
+        ? "flex w-full items-start gap-3 rounded-xl border-2 border-orange-500/30 bg-orange-500/10 p-3 text-left"
+        : "flex w-full items-start gap-3 rounded-xl border bg-card p-3 text-left hover:border-border"}
     >
       <span className={active
-        ? "grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-orange-500 text-white"
-        : "grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-slate-100 text-slate-600"}
+        ? "grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-orange-500/15 text-white"
+        : "grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-muted/40 text-muted-foreground"}
       >
         <Icon className="h-4 w-4" />
       </span>
       <span className="min-w-0 flex-1">
-        <span className="block text-xs font-bold text-slate-800">{title}</span>
-        <span className="mt-0.5 block text-[10px] leading-4 text-slate-500">{helper}</span>
+        <span className="block text-xs font-bold text-foreground">{title}</span>
+        <span className="mt-0.5 block text-[10px] leading-4 text-muted-foreground">{helper}</span>
       </span>
       <span className={active
-        ? "grid h-5 w-5 shrink-0 place-items-center rounded-full bg-orange-500 text-white"
-        : "h-5 w-5 shrink-0 rounded-full border bg-white"}
+        ? "grid h-5 w-5 shrink-0 place-items-center rounded-full bg-orange-500/15 text-white"
+        : "h-5 w-5 shrink-0 rounded-full border bg-card"}
       >
         {active && <Check className="h-3 w-3" />}
       </span>
@@ -565,18 +565,18 @@ export default function ConceptClientBriefPanel({
   if (showAlternatives) {
     return (
       <div className="space-y-4">
-        <div className="rounded-2xl border border-orange-200 bg-gradient-to-br from-orange-50 to-white p-4">
+        <div className="rounded-2xl border border-orange-500/30 bg-gradient-to-br from-orange-500/20 to-white p-4">
           <div className="flex items-start gap-3">
-            <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-orange-500 text-white">
+            <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-orange-500/15 text-white">
               <Sparkles className="h-5 w-5" />
             </span>
             <div>
-              <div className="text-sm font-bold text-slate-900">Projeto principal desenvolvido</div>
-              <p className="mt-1 text-[11px] leading-5 text-slate-600">
+              <div className="text-sm font-bold text-foreground">Projeto principal desenvolvido</div>
+              <p className="mt-1 text-[11px] leading-5 text-muted-foreground">
                 A IA arquiteta desenvolve uma solução principal, critica o próprio projeto e refina partido, circulação, luz natural, integração e coerência com a futura fachada antes de apresentar.
               </p>
               {!generationError && (
-                <div className="mt-2 inline-flex rounded-full bg-emerald-100 px-2 py-1 text-[10px] font-bold text-emerald-700">
+                <div className="mt-2 inline-flex rounded-full bg-emerald-500/10 px-2 py-1 text-[10px] font-bold text-emerald-700 dark:text-emerald-300">
                   IA especialista em planta residencial
                 </div>
               )}
@@ -585,31 +585,31 @@ export default function ConceptClientBriefPanel({
         </div>
 
         {generationError && (
-          <div className="rounded-xl border border-amber-200 bg-amber-50 p-3 text-[10px] leading-4 text-amber-800">
+          <div className="rounded-xl border border-amber-500/30 bg-amber-500/10 p-3 text-[10px] leading-4 text-amber-800 dark:text-amber-300">
             {generationError}
           </div>
         )}
 
-        <div className="rounded-xl border bg-slate-50 p-3">
-          <div className="text-[10px] font-bold uppercase tracking-[0.12em] text-slate-400">Seu briefing</div>
-          <div className="mt-1 text-[11px] font-semibold leading-5 text-slate-700">{summary}</div>
+        <div className="rounded-xl border bg-muted/40 p-3">
+          <div className="text-[10px] font-bold uppercase tracking-[0.12em] text-muted-foreground">Seu briefing</div>
+          <div className="mt-1 text-[11px] font-semibold leading-5 text-foreground">{summary}</div>
         </div>
 
         <div className="space-y-3">
           {alternatives.map((alternative) => (
-            <div key={alternative.id} className="overflow-hidden rounded-2xl border bg-white shadow-sm">
+            <div key={alternative.id} className="overflow-hidden rounded-2xl border bg-card shadow-sm">
               <div className="p-3">
                 <div className="flex items-start justify-between gap-3">
                   <div>
-                    <div className="text-xs font-bold text-slate-900">{alternative.title}</div>
-                    <p className="mt-1 text-[10px] leading-4 text-slate-500">{alternative.description}</p>
+                    <div className="text-xs font-bold text-foreground">{alternative.title}</div>
+                    <p className="mt-1 text-[10px] leading-4 text-muted-foreground">{alternative.description}</p>
                   </div>
                   <div className="flex shrink-0 flex-col items-end gap-1">
-                    <span className="rounded-full bg-slate-100 px-2 py-1 text-[10px] font-bold text-slate-600">
+                    <span className="rounded-full bg-muted/40 px-2 py-1 text-[10px] font-bold text-muted-foreground">
                       ≈ {alternative.suggestedArea} m²
                     </span>
                     {typeof alternative.architectureScore === "number" && (
-                      <span className="rounded-full bg-emerald-100 px-2 py-1 text-[10px] font-bold text-emerald-700">
+                      <span className="rounded-full bg-emerald-500/10 px-2 py-1 text-[10px] font-bold text-emerald-700 dark:text-emerald-300">
                         Qualidade {alternative.architectureScore}/100
                       </span>
                     )}
@@ -625,7 +625,7 @@ export default function ConceptClientBriefPanel({
                 </div>
 
                 {alternative.floors > 1 && (
-                  <div className="mt-2 text-[10px] font-semibold text-slate-500">
+                  <div className="mt-2 text-[10px] font-semibold text-muted-foreground">
                     Prévia mostra o térreo · projeto com {alternative.floors} pavimentos
                   </div>
                 )}
@@ -650,15 +650,15 @@ export default function ConceptClientBriefPanel({
                 )}
 
                 {alternative.evolution?.history?.length ? (
-                  <div className="mt-2 rounded-lg border bg-white px-2.5 py-2">
-                    <div className="text-[10px] font-bold text-slate-700">Evolução automática da planta</div>
+                  <div className="mt-2 rounded-lg border bg-card px-2.5 py-2">
+                    <div className="text-[10px] font-bold text-foreground">Evolução automática da planta</div>
                     <div className="mt-1 flex flex-wrap gap-1">
                       {alternative.evolution.history.map((step) => (
                         <span
                           key={step.pass}
                           className={step.status === "approved"
-                            ? "rounded-full bg-emerald-100 px-2 py-1 text-[9px] font-bold text-emerald-700"
-                            : "rounded-full bg-amber-100 px-2 py-1 text-[9px] font-bold text-amber-700"}
+                            ? "rounded-full bg-emerald-500/10 px-2 py-1 text-[9px] font-bold text-emerald-700 dark:text-emerald-300"
+                            : "rounded-full bg-amber-500/10 px-2 py-1 text-[9px] font-bold text-amber-700 dark:text-amber-300"}
                         >
                           Passe {step.pass}: {step.score}/100
                         </span>
@@ -668,24 +668,24 @@ export default function ConceptClientBriefPanel({
                 ) : null}
 
                 {alternative.designRationale && (
-                  <div className="mt-2 rounded-lg bg-emerald-50 px-2.5 py-2 text-[10px] leading-4 text-emerald-900">
+                  <div className="mt-2 rounded-lg bg-emerald-500/10 px-2.5 py-2 text-[10px] leading-4 text-emerald-900 dark:text-emerald-200">
                     <span className="font-bold">Lógica da planta: </span>{alternative.designRationale}
                   </div>
                 )}
 
                 {alternative.clientFitSummary && (
-                  <div className="mt-2 rounded-lg bg-orange-50 px-2.5 py-2 text-[10px] leading-4 text-orange-900">
+                  <div className="mt-2 rounded-lg bg-orange-500/10 px-2.5 py-2 text-[10px] leading-4 text-orange-900 dark:text-orange-200">
                     <span className="font-bold">Por que combina com vocês: </span>{alternative.clientFitSummary}
                   </div>
                 )}
 
                 {alternative.programCompliance?.rooms?.length ? (
-                  <div className="mt-2 rounded-lg border bg-slate-50 px-2.5 py-2">
+                  <div className="mt-2 rounded-lg border bg-muted/40 px-2.5 py-2">
                     <div className="flex items-center justify-between gap-2 text-[10px]">
-                      <span className="font-bold text-slate-700">Metragens solicitadas × projeto</span>
+                      <span className="font-bold text-foreground">Metragens solicitadas × projeto</span>
                       <span className={alternative.programCompliance.outsideTargetCount
-                        ? "font-bold text-amber-700"
-                        : "font-bold text-emerald-700"}
+                        ? "font-bold text-amber-700 dark:text-amber-300"
+                        : "font-bold text-emerald-700 dark:text-emerald-300"}
                       >
                         {alternative.programCompliance.outsideTargetCount
                           ? `${alternative.programCompliance.outsideTargetCount} fora da meta`
@@ -694,13 +694,13 @@ export default function ConceptClientBriefPanel({
                     </div>
                     <div className="mt-2 max-h-32 space-y-1 overflow-y-auto pr-1">
                       {alternative.programCompliance.rooms.map((room) => (
-                        <div key={room.id} className="flex items-center justify-between gap-2 text-[9px] text-slate-600">
+                        <div key={room.id} className="flex items-center justify-between gap-2 text-[9px] text-muted-foreground">
                           <span className="truncate">{room.label}</span>
                           <span className={room.status === "outside_target"
-                            ? "shrink-0 font-bold text-red-600"
+                            ? "shrink-0 font-bold text-red-600 dark:text-red-300"
                             : room.status === "warning"
-                              ? "shrink-0 font-bold text-amber-600"
-                              : "shrink-0 font-semibold text-emerald-700"}
+                              ? "shrink-0 font-bold text-amber-600 dark:text-amber-300"
+                              : "shrink-0 font-semibold text-emerald-700 dark:text-emerald-300"}
                           >
                             {room.actualArea.toFixed(1)} / {room.targetArea.toFixed(1)} m²
                           </span>
@@ -711,13 +711,13 @@ export default function ConceptClientBriefPanel({
                 ) : null}
 
                 {alternative.programCompliance?.adjacency?.length ? (
-                  <div className="mt-2 rounded-lg border bg-slate-50 px-2.5 py-2">
+                  <div className="mt-2 rounded-lg border bg-muted/40 px-2.5 py-2">
                     <div className="flex items-center justify-between gap-2 text-[10px]">
-                      <span className="font-bold text-slate-700">Relações entre ambientes</span>
+                      <span className="font-bold text-foreground">Relações entre ambientes</span>
                       <span className={(alternative.programCompliance.adjacencySatisfiedCount ?? 0)
                         === (alternative.programCompliance.adjacencyTotalCount ?? 0)
-                          ? "font-bold text-emerald-700"
-                          : "font-bold text-amber-700"}
+                          ? "font-bold text-emerald-700 dark:text-emerald-300"
+                          : "font-bold text-amber-700 dark:text-amber-300"}
                       >
                         {alternative.programCompliance.adjacencySatisfiedCount ?? 0}/{alternative.programCompliance.adjacencyTotalCount ?? 0} atendidas
                       </span>
@@ -725,14 +725,14 @@ export default function ConceptClientBriefPanel({
                     <div className="mt-2 space-y-1">
                       {alternative.programCompliance.adjacency.map((rule) => (
                         <div key={rule.id} className="flex items-center justify-between gap-2 text-[9px]">
-                          <span className="min-w-0 truncate text-slate-600">
+                          <span className="min-w-0 truncate text-muted-foreground">
                             {rule.fromLabel} · {rule.relation === "direct" ? "conectado a" : rule.relation === "near" ? "próximo de" : "afastado de"} · {rule.toLabel}
                           </span>
                           <span className={rule.satisfied
-                            ? "shrink-0 font-bold text-emerald-700"
+                            ? "shrink-0 font-bold text-emerald-700 dark:text-emerald-300"
                             : rule.required
-                              ? "shrink-0 font-bold text-red-600"
-                              : "shrink-0 font-bold text-amber-600"}
+                              ? "shrink-0 font-bold text-red-600 dark:text-red-300"
+                              : "shrink-0 font-bold text-amber-600 dark:text-amber-300"}
                           >
                             {rule.satisfied ? "OK" : rule.required ? "Corrigir" : "Preferência"}
                           </span>
@@ -745,7 +745,7 @@ export default function ConceptClientBriefPanel({
                 <button
                   type="button"
                   onClick={() => onGenerate(alternative)}
-                  className="mt-3 flex w-full items-center justify-center gap-2 rounded-xl bg-slate-950 px-3 py-2.5 text-xs font-bold text-white hover:bg-slate-800"
+                  className="mt-3 flex w-full items-center justify-center gap-2 rounded-xl bg-muted px-3 py-2.5 text-xs font-bold text-white hover:bg-muted"
                 >
                   <Check className="h-4 w-4" />
                   Usar esta opção
@@ -758,7 +758,7 @@ export default function ConceptClientBriefPanel({
         <button
           type="button"
           onClick={() => setShowAlternatives(false)}
-          className="flex w-full items-center justify-center gap-2 rounded-xl border bg-white px-3 py-2.5 text-xs font-bold text-slate-700 hover:bg-slate-50"
+          className="flex w-full items-center justify-center gap-2 rounded-xl border bg-card px-3 py-2.5 text-xs font-bold text-foreground hover:bg-muted/40"
         >
           <ArrowLeft className="h-4 w-4" />
           Alterar necessidades
@@ -769,22 +769,22 @@ export default function ConceptClientBriefPanel({
 
   return (
     <div className="space-y-5">
-      <div className="rounded-2xl border border-orange-200 bg-gradient-to-br from-orange-50 to-white p-4">
+      <div className="rounded-2xl border border-orange-500/30 bg-gradient-to-br from-orange-500/20 to-white p-4">
         <div className="flex items-start gap-3">
-          <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-orange-500 text-white">
+          <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-orange-500/15 text-white">
             <Sparkles className="h-5 w-5" />
           </span>
           <div>
-            <div className="text-sm font-bold text-slate-900">
+            <div className="text-sm font-bold text-foreground">
               {initialProjectBrief ? "DNA do projeto" : "O que sua casa precisa?"}
             </div>
-            <p className="mt-1 text-[11px] leading-5 text-slate-600">
+            <p className="mt-1 text-[11px] leading-5 text-muted-foreground">
               {initialProjectBrief
                 ? "Este briefing continua orientando a IA durante todo o desenvolvimento. Você pode revisar as preferências sem perder as edições feitas na planta."
                 : "Escolha as necessidades principais. O Arqdor desenvolve um projeto principal e o refina com crítica arquitetônica automática."}
             </p>
             {initialProjectBrief?.selectedAlternativeTitle && (
-              <div className="mt-2 inline-flex rounded-full bg-white px-2 py-1 text-[10px] font-bold text-orange-700 shadow-sm">
+              <div className="mt-2 inline-flex rounded-full bg-card px-2 py-1 text-[10px] font-bold text-orange-700 dark:text-orange-300 shadow-sm">
                 Base atual: {initialProjectBrief.selectedAlternativeTitle}
               </div>
             )}
@@ -793,8 +793,8 @@ export default function ConceptClientBriefPanel({
       </div>
 
       <section>
-        <div className="mb-2 flex items-center gap-2 text-xs font-bold text-slate-800">
-          <BedDouble className="h-4 w-4 text-slate-500" />
+        <div className="mb-2 flex items-center gap-2 text-xs font-bold text-foreground">
+          <BedDouble className="h-4 w-4 text-muted-foreground" />
           Dormitórios
         </div>
         <div className="grid grid-cols-3 gap-2">
@@ -815,7 +815,7 @@ export default function ConceptClientBriefPanel({
       </section>
 
       <section>
-        <div className="mb-2 text-xs font-bold text-slate-800">Suítes</div>
+        <div className="mb-2 text-xs font-bold text-foreground">Suítes</div>
         <div className="grid grid-cols-3 gap-2">
           {([0, 1, 2] as const).map((value) => (
             <ChoiceButton
@@ -830,8 +830,8 @@ export default function ConceptClientBriefPanel({
       </section>
 
       <section>
-        <div className="mb-2 flex items-center gap-2 text-xs font-bold text-slate-800">
-          <Layers3 className="h-4 w-4 text-slate-500" />
+        <div className="mb-2 flex items-center gap-2 text-xs font-bold text-foreground">
+          <Layers3 className="h-4 w-4 text-muted-foreground" />
           Pavimentos
         </div>
         <div className="grid grid-cols-2 gap-2">
@@ -851,8 +851,8 @@ export default function ConceptClientBriefPanel({
       </section>
 
       <section>
-        <div className="mb-2 flex items-center gap-2 text-xs font-bold text-slate-800">
-          <CarFront className="h-4 w-4 text-slate-500" />
+        <div className="mb-2 flex items-center gap-2 text-xs font-bold text-foreground">
+          <CarFront className="h-4 w-4 text-muted-foreground" />
           Garagem
         </div>
         <div className="grid grid-cols-3 gap-2">
@@ -869,7 +869,7 @@ export default function ConceptClientBriefPanel({
       </section>
 
       <section className="space-y-2">
-        <div className="text-xs font-bold text-slate-800">Opcionais</div>
+        <div className="text-xs font-bold text-foreground">Opcionais</div>
         <ToggleCard
           active={brief.gourmet}
           icon={ChefHat}
@@ -893,21 +893,21 @@ export default function ConceptClientBriefPanel({
         />
       </section>
 
-      <section className="rounded-2xl border border-orange-200 bg-orange-50/40 p-4 shadow-sm">
+      <section className="rounded-2xl border border-orange-500/30 bg-orange-500/10/40 p-4 shadow-sm">
         <div className="flex items-start gap-3">
-          <span className="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-orange-500 text-white">
+          <span className="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-orange-500/15 text-white">
             <Ruler className="h-4 w-4" />
           </span>
           <div className="min-w-0 flex-1">
-            <div className="text-xs font-bold text-slate-900">Programa de necessidades e metragens</div>
-            <p className="mt-1 text-[10px] leading-4 text-slate-600">
+            <div className="text-xs font-bold text-foreground">Programa de necessidades e metragens</div>
+            <p className="mt-1 text-[10px] leading-4 text-muted-foreground">
               Informe os ambientes, m² e, quando quiser, largura × profundidade. A IA usa mobiliário, circulação e relações funcionais para transformar essas metas em espaços utilizáveis.
             </p>
           </div>
         </div>
 
-        <div className="mt-4 rounded-xl border bg-white p-3">
-          <label className="text-[10px] font-bold uppercase tracking-[0.1em] text-slate-500">
+        <div className="mt-4 rounded-xl border bg-card p-3">
+          <label className="text-[10px] font-bold uppercase tracking-[0.1em] text-muted-foreground">
             Área construída desejada
           </label>
           <div className="mt-2 flex items-center gap-2">
@@ -924,10 +924,10 @@ export default function ConceptClientBriefPanel({
                   desiredAreaTotal: Number.isFinite(value) ? Math.max(40, Math.min(1200, value)) : undefined,
                 }));
               }}
-              className="w-28 rounded-lg border px-3 py-2 text-sm font-bold text-slate-900 outline-none focus:border-orange-400"
+              className="w-28 rounded-lg border px-3 py-2 text-sm font-bold text-foreground outline-none focus:border-orange-500/30"
             />
-            <span className="text-xs font-semibold text-slate-500">m²</span>
-            <span className="ml-auto text-[10px] text-slate-500">
+            <span className="text-xs font-semibold text-muted-foreground">m²</span>
+            <span className="ml-auto text-[10px] text-muted-foreground">
               Úteis ≈ {Math.round(requestedProgramArea)} m² · estimado ≈ {programValidation.estimatedBuiltArea} m²
             </span>
           </div>
@@ -937,14 +937,14 @@ export default function ConceptClientBriefPanel({
               ...current,
               roomProgram: rebalanceClientRoomProgramToDesiredArea(current),
             }))}
-            className="mt-2 w-full rounded-lg border border-orange-200 bg-orange-50 px-3 py-2 text-[10px] font-bold text-orange-700 hover:bg-orange-100"
+            className="mt-2 w-full rounded-lg border border-orange-500/30 bg-orange-500/10 px-3 py-2 text-[10px] font-bold text-orange-700 dark:text-orange-300 hover:bg-orange-500/10"
           >
             Ajustar automaticamente as metragens à área total
           </button>
           {programValidation.status !== "ok" && (
             <div className={programValidation.status === "blocked"
-              ? "mt-3 rounded-lg border border-red-200 bg-red-50 p-2.5 text-[10px] leading-4 text-red-700"
-              : "mt-3 rounded-lg border border-amber-200 bg-amber-50 p-2.5 text-[10px] leading-4 text-amber-700"}
+              ? "mt-3 rounded-lg border border-red-500/30 bg-red-500/10 p-2.5 text-[10px] leading-4 text-red-700 dark:text-red-300"
+              : "mt-3 rounded-lg border border-amber-500/30 bg-amber-500/10 p-2.5 text-[10px] leading-4 text-amber-700 dark:text-amber-300"}
             >
               <div className="font-bold">
                 {programValidation.status === "blocked" ? "Ajuste necessário antes de gerar" : "Atenção ao programa"}
@@ -960,15 +960,15 @@ export default function ConceptClientBriefPanel({
           {roomProgram.map((item) => {
             const expanded = expandedRoomId === item.id;
             return (
-              <div key={item.id} className="rounded-xl border bg-white p-3">
+              <div key={item.id} className="rounded-xl border bg-card p-3">
                 <div className="flex items-center gap-2">
                   <button
                     type="button"
                     onClick={() => setExpandedRoomId(expanded ? null : item.id)}
                     className="min-w-0 flex-1 text-left"
                   >
-                    <div className="truncate text-[11px] font-bold text-slate-800">{item.label}</div>
-                    <div className="mt-0.5 text-[9px] text-slate-500">
+                    <div className="truncate text-[11px] font-bold text-foreground">{item.label}</div>
+                    <div className="mt-0.5 text-[9px] text-muted-foreground">
                       {item.quantity}× · {item.targetArea.toFixed(1)} m² cada
                       {item.preferredWidth && item.preferredDepth
                         ? ` · ${item.preferredWidth.toFixed(1)} × ${item.preferredDepth.toFixed(1)} m`
@@ -979,7 +979,7 @@ export default function ConceptClientBriefPanel({
                   <button
                     type="button"
                     onClick={() => setExpandedRoomId(expanded ? null : item.id)}
-                    className="grid h-8 w-8 shrink-0 place-items-center rounded-lg border text-slate-500"
+                    className="grid h-8 w-8 shrink-0 place-items-center rounded-lg border text-muted-foreground"
                     aria-label={expanded ? `Fechar detalhes de ${item.label}` : `Editar ${item.label}`}
                   >
                     <ChevronDown className={`h-3.5 w-3.5 transition-transform ${expanded ? "rotate-180" : ""}`} />
@@ -987,7 +987,7 @@ export default function ConceptClientBriefPanel({
                   <button
                     type="button"
                     onClick={() => removeRoomRequest(item.id)}
-                    className="grid h-8 w-8 shrink-0 place-items-center rounded-lg border text-slate-400 hover:border-red-200 hover:bg-red-50 hover:text-red-600"
+                    className="grid h-8 w-8 shrink-0 place-items-center rounded-lg border text-muted-foreground hover:border-red-500/30 hover:bg-red-500/10 hover:text-red-600 dark:text-red-300"
                     aria-label={`Remover ${item.label}`}
                   >
                     <Trash2 className="h-3.5 w-3.5" />
@@ -997,21 +997,21 @@ export default function ConceptClientBriefPanel({
                 {expanded && (
                   <div className="mt-3 border-t pt-3">
                     <div>
-                      <div className="mb-1 text-[9px] font-bold uppercase tracking-[0.08em] text-slate-400">Nome do ambiente</div>
+                      <div className="mb-1 text-[9px] font-bold uppercase tracking-[0.08em] text-muted-foreground">Nome do ambiente</div>
                       <input
                         value={item.label}
                         onChange={(event) => updateRoomRequest(item.id, { label: event.target.value.slice(0, 120) })}
-                        className="h-9 w-full rounded-lg border px-2.5 text-[11px] font-bold text-slate-800 outline-none focus:border-orange-400"
+                        className="h-9 w-full rounded-lg border px-2.5 text-[11px] font-bold text-foreground outline-none focus:border-orange-500/30"
                       />
                     </div>
 
                     <div className="mt-2 grid grid-cols-[1fr_auto] gap-2">
                       <div>
-                        <div className="mb-1 text-[9px] font-bold uppercase tracking-[0.08em] text-slate-400">Tipo de ambiente</div>
+                        <div className="mb-1 text-[9px] font-bold uppercase tracking-[0.08em] text-muted-foreground">Tipo de ambiente</div>
                         <select
                           value={item.kind}
                           onChange={(event) => updateRoomRequest(item.id, { kind: event.target.value as ClientRoomRequest["kind"] })}
-                          className="h-9 w-full rounded-lg border bg-white px-2 text-[10px] font-semibold text-slate-700 outline-none focus:border-orange-400"
+                          className="h-9 w-full rounded-lg border bg-card px-2 text-[10px] font-semibold text-foreground outline-none focus:border-orange-500/30"
                         >
                           <option value="sala">Sala / estar / jantar</option>
                           <option value="cozinha">Cozinha</option>
@@ -1026,13 +1026,13 @@ export default function ConceptClientBriefPanel({
                         </select>
                       </div>
                       <label className="flex min-w-20 flex-col justify-end">
-                        <span className="mb-1 text-[9px] font-bold uppercase tracking-[0.08em] text-slate-400">Prioridade</span>
+                        <span className="mb-1 text-[9px] font-bold uppercase tracking-[0.08em] text-muted-foreground">Prioridade</span>
                         <button
                           type="button"
                           onClick={() => updateRoomRequest(item.id, { required: item.required === false })}
                           className={item.required === false
-                            ? "h-9 rounded-lg border bg-white px-2 text-[9px] font-semibold text-slate-500"
-                            : "h-9 rounded-lg border border-orange-300 bg-orange-50 px-2 text-[9px] font-bold text-orange-700"}
+                            ? "h-9 rounded-lg border bg-card px-2 text-[9px] font-semibold text-muted-foreground"
+                            : "h-9 rounded-lg border border-orange-500/30 bg-orange-500/10 px-2 text-[9px] font-bold text-orange-700 dark:text-orange-300"}
                         >
                           {item.required === false ? "Desejável" : "Obrigatório"}
                         </button>
@@ -1041,27 +1041,27 @@ export default function ConceptClientBriefPanel({
 
                     <div className="mt-2 grid grid-cols-2 gap-2">
                       <div>
-                        <div className="mb-1 text-[9px] font-bold uppercase tracking-[0.08em] text-slate-400">Quantidade</div>
+                        <div className="mb-1 text-[9px] font-bold uppercase tracking-[0.08em] text-muted-foreground">Quantidade</div>
                         <div className="flex h-9 items-center overflow-hidden rounded-lg border">
                           <button
                             type="button"
                             onClick={() => updateRoomRequest(item.id, { quantity: Math.max(1, item.quantity - 1) })}
-                            className="grid h-full w-9 place-items-center text-slate-500 hover:bg-slate-50"
+                            className="grid h-full w-9 place-items-center text-muted-foreground hover:bg-muted/40"
                           >
                             <Minus className="h-3.5 w-3.5" />
                           </button>
-                          <div className="flex-1 text-center text-xs font-bold text-slate-800">{item.quantity}</div>
+                          <div className="flex-1 text-center text-xs font-bold text-foreground">{item.quantity}</div>
                           <button
                             type="button"
                             onClick={() => updateRoomRequest(item.id, { quantity: Math.min(8, item.quantity + 1) })}
-                            className="grid h-full w-9 place-items-center text-slate-500 hover:bg-slate-50"
+                            className="grid h-full w-9 place-items-center text-muted-foreground hover:bg-muted/40"
                           >
                             <Plus className="h-3.5 w-3.5" />
                           </button>
                         </div>
                       </div>
                       <div>
-                        <div className="mb-1 text-[9px] font-bold uppercase tracking-[0.08em] text-slate-400">m² por ambiente</div>
+                        <div className="mb-1 text-[9px] font-bold uppercase tracking-[0.08em] text-muted-foreground">m² por ambiente</div>
                         <div className="flex h-9 items-center rounded-lg border px-2">
                           <input
                             type="number"
@@ -1073,16 +1073,16 @@ export default function ConceptClientBriefPanel({
                               const value = Number(event.target.value);
                               if (Number.isFinite(value)) updateRoomRequest(item.id, { targetArea: Math.max(2.4, Math.min(120, value)) });
                             }}
-                            className="min-w-0 flex-1 bg-transparent text-right text-xs font-bold text-slate-800 outline-none"
+                            className="min-w-0 flex-1 bg-transparent text-right text-xs font-bold text-foreground outline-none"
                           />
-                          <span className="ml-1 text-[10px] text-slate-400">m²</span>
+                          <span className="ml-1 text-[10px] text-muted-foreground">m²</span>
                         </div>
                       </div>
                     </div>
 
                     <div className="mt-2 grid grid-cols-2 gap-2">
                       <div>
-                        <div className="mb-1 text-[9px] font-bold uppercase tracking-[0.08em] text-slate-400">Largura desejada</div>
+                        <div className="mb-1 text-[9px] font-bold uppercase tracking-[0.08em] text-muted-foreground">Largura desejada</div>
                         <div className="flex h-9 items-center rounded-lg border px-2">
                           <input
                             type="number"
@@ -1097,13 +1097,13 @@ export default function ConceptClientBriefPanel({
                                 preferredWidth: raw === "" ? undefined : Math.max(1.2, Math.min(30, Number(raw))),
                               });
                             }}
-                            className="min-w-0 flex-1 bg-transparent text-right text-xs font-bold text-slate-800 outline-none"
+                            className="min-w-0 flex-1 bg-transparent text-right text-xs font-bold text-foreground outline-none"
                           />
-                          <span className="ml-1 text-[10px] text-slate-400">m</span>
+                          <span className="ml-1 text-[10px] text-muted-foreground">m</span>
                         </div>
                       </div>
                       <div>
-                        <div className="mb-1 text-[9px] font-bold uppercase tracking-[0.08em] text-slate-400">Profundidade</div>
+                        <div className="mb-1 text-[9px] font-bold uppercase tracking-[0.08em] text-muted-foreground">Profundidade</div>
                         <div className="flex h-9 items-center rounded-lg border px-2">
                           <input
                             type="number"
@@ -1118,26 +1118,26 @@ export default function ConceptClientBriefPanel({
                                 preferredDepth: raw === "" ? undefined : Math.max(1.2, Math.min(30, Number(raw))),
                               });
                             }}
-                            className="min-w-0 flex-1 bg-transparent text-right text-xs font-bold text-slate-800 outline-none"
+                            className="min-w-0 flex-1 bg-transparent text-right text-xs font-bold text-foreground outline-none"
                           />
-                          <span className="ml-1 text-[10px] text-slate-400">m</span>
+                          <span className="ml-1 text-[10px] text-muted-foreground">m</span>
                         </div>
                       </div>
                     </div>
 
                     <div className="mt-2">
-                      <div className="mb-1 text-[9px] font-bold uppercase tracking-[0.08em] text-slate-400">O que este ambiente precisa ter?</div>
+                      <div className="mb-1 text-[9px] font-bold uppercase tracking-[0.08em] text-muted-foreground">O que este ambiente precisa ter?</div>
                       <input
                         value={item.notes ?? ""}
                         onChange={(event) => updateRoomRequest(item.id, { notes: event.target.value.slice(0, 300) })}
                         placeholder="Ex.: cama king + TV, ilha para 4 lugares, janela para o jardim..."
-                        className="h-9 w-full rounded-lg border px-2.5 text-[10px] text-slate-700 outline-none focus:border-orange-400"
+                        className="h-9 w-full rounded-lg border px-2.5 text-[10px] text-foreground outline-none focus:border-orange-500/30"
                       />
                     </div>
 
                     {brief.floors > 1 && (
                       <div className="mt-2">
-                        <div className="mb-1 text-[9px] font-bold uppercase tracking-[0.08em] text-slate-400">Pavimento preferido</div>
+                        <div className="mb-1 text-[9px] font-bold uppercase tracking-[0.08em] text-muted-foreground">Pavimento preferido</div>
                         <div className="grid grid-cols-3 gap-1.5">
                           {([
                             ["terreo", "Térreo"],
@@ -1149,8 +1149,8 @@ export default function ConceptClientBriefPanel({
                               type="button"
                               onClick={() => updateRoomRequest(item.id, { floorPreference: value })}
                               className={item.floorPreference === value
-                                ? "rounded-lg border border-orange-400 bg-orange-50 px-2 py-1.5 text-[9px] font-bold text-orange-700"
-                                : "rounded-lg border bg-white px-2 py-1.5 text-[9px] font-semibold text-slate-500"}
+                                ? "rounded-lg border border-orange-500/30 bg-orange-500/10 px-2 py-1.5 text-[9px] font-bold text-orange-700 dark:text-orange-300"
+                                : "rounded-lg border bg-card px-2 py-1.5 text-[9px] font-semibold text-muted-foreground"}
                             >
                               {label}
                             </button>
@@ -1168,25 +1168,25 @@ export default function ConceptClientBriefPanel({
         <button
           type="button"
           onClick={addRoomRequest}
-          className="mt-3 flex w-full items-center justify-center gap-2 rounded-xl border border-dashed border-orange-300 bg-white px-3 py-2.5 text-[11px] font-bold text-orange-700 hover:bg-orange-50"
+          className="mt-3 flex w-full items-center justify-center gap-2 rounded-xl border border-dashed border-orange-500/30 bg-card px-3 py-2.5 text-[11px] font-bold text-orange-700 dark:text-orange-300 hover:bg-orange-500/10"
         >
           <Plus className="h-4 w-4" />
           Adicionar outro ambiente
         </button>
 
-        <div className="mt-3 rounded-xl bg-slate-900 px-3 py-2.5 text-[10px] leading-4 text-white">
+        <div className="mt-3 rounded-xl bg-muted px-3 py-2.5 text-[10px] leading-4 text-white">
           <span className="font-bold">Regra da IA:</span> este programa é a base do projeto. Ela deve respeitar área, dimensões preferidas e uso real do ambiente; circulação e escada podem ser criadas quando necessárias.
         </div>
       </section>
 
-      <section className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
+      <section className="rounded-2xl border border-border bg-card p-4 shadow-sm">
         <div className="flex items-start gap-3">
-          <span className="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-slate-900 text-white">
+          <span className="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-muted text-white">
             <Layers3 className="h-4 w-4" />
           </span>
           <div className="min-w-0 flex-1">
-            <div className="text-xs font-bold text-slate-900">Relações entre ambientes</div>
-            <p className="mt-1 text-[10px] leading-4 text-slate-500">
+            <div className="text-xs font-bold text-foreground">Relações entre ambientes</div>
+            <p className="mt-1 text-[10px] leading-4 text-muted-foreground">
               Diga quais espaços precisam ficar conectados, próximos ou afastados. Regras obrigatórias serão validadas na planta antes da aprovação.
             </p>
           </div>
@@ -1194,7 +1194,7 @@ export default function ConceptClientBriefPanel({
 
         <div className="mt-3 space-y-2">
           {adjacencyRules.map((rule) => (
-            <div key={rule.id} className="rounded-xl border bg-slate-50 p-3">
+            <div key={rule.id} className="rounded-xl border bg-muted/40 p-3">
               <div className="grid grid-cols-[1fr_auto_1fr] items-center gap-2">
                 <select
                   value={rule.fromRequestId}
@@ -1207,7 +1207,7 @@ export default function ConceptClientBriefPanel({
                         : rule.toRequestId,
                     });
                   }}
-                  className="h-9 min-w-0 rounded-lg border bg-white px-2 text-[10px] font-semibold text-slate-700"
+                  className="h-9 min-w-0 rounded-lg border bg-card px-2 text-[10px] font-semibold text-foreground"
                 >
                   {roomProgram.map((item) => (
                     <option key={item.id} value={item.id}>{item.label}</option>
@@ -1219,7 +1219,7 @@ export default function ConceptClientBriefPanel({
                   onChange={(event) => updateAdjacencyRule(rule.id, {
                     relation: event.target.value as ClientAdjacencyRule["relation"],
                   })}
-                  className="h-9 rounded-lg border bg-white px-2 text-[9px] font-bold text-slate-700"
+                  className="h-9 rounded-lg border bg-card px-2 text-[9px] font-bold text-foreground"
                   aria-label="Tipo de relação"
                 >
                   <option value="direct">↔ Conectado</option>
@@ -1230,7 +1230,7 @@ export default function ConceptClientBriefPanel({
                 <select
                   value={rule.toRequestId}
                   onChange={(event) => updateAdjacencyRule(rule.id, { toRequestId: event.target.value })}
-                  className="h-9 min-w-0 rounded-lg border bg-white px-2 text-[10px] font-semibold text-slate-700"
+                  className="h-9 min-w-0 rounded-lg border bg-card px-2 text-[10px] font-semibold text-foreground"
                 >
                   {roomProgram
                     .filter((item) => item.id !== rule.fromRequestId)
@@ -1245,15 +1245,15 @@ export default function ConceptClientBriefPanel({
                   type="button"
                   onClick={() => updateAdjacencyRule(rule.id, { required: !rule.required })}
                   className={rule.required
-                    ? "rounded-lg border border-orange-300 bg-orange-50 px-2.5 py-1.5 text-[9px] font-bold text-orange-700"
-                    : "rounded-lg border bg-white px-2.5 py-1.5 text-[9px] font-semibold text-slate-500"}
+                    ? "rounded-lg border border-orange-500/30 bg-orange-500/10 px-2.5 py-1.5 text-[9px] font-bold text-orange-700 dark:text-orange-300"
+                    : "rounded-lg border bg-card px-2.5 py-1.5 text-[9px] font-semibold text-muted-foreground"}
                 >
                   {rule.required ? "Regra obrigatória" : "Preferência"}
                 </button>
                 <button
                   type="button"
                   onClick={() => removeAdjacencyRule(rule.id)}
-                  className="grid h-8 w-8 place-items-center rounded-lg border bg-white text-slate-400 hover:text-red-600"
+                  className="grid h-8 w-8 place-items-center rounded-lg border bg-card text-muted-foreground hover:text-red-600 dark:text-red-300"
                   aria-label="Remover relação"
                 >
                   <Trash2 className="h-3.5 w-3.5" />
@@ -1271,7 +1271,7 @@ export default function ConceptClientBriefPanel({
               ...current,
               adjacencyRules: buildRecommendedAdjacencyRules(current),
             }))}
-            className="flex items-center justify-center gap-2 rounded-xl border border-orange-200 bg-orange-50 px-3 py-2.5 text-[10px] font-bold text-orange-700 disabled:opacity-40"
+            className="flex items-center justify-center gap-2 rounded-xl border border-orange-500/30 bg-orange-500/10 px-3 py-2.5 text-[10px] font-bold text-orange-700 dark:text-orange-300 disabled:opacity-40"
           >
             <Sparkles className="h-4 w-4" />
             Aplicar relações recomendadas
@@ -1280,22 +1280,22 @@ export default function ConceptClientBriefPanel({
             type="button"
             disabled={roomProgram.length < 2}
             onClick={addAdjacencyRule}
-            className="flex items-center justify-center gap-2 rounded-xl border border-dashed border-slate-300 px-3 py-2.5 text-[10px] font-bold text-slate-700 disabled:opacity-40"
+            className="flex items-center justify-center gap-2 rounded-xl border border-dashed border-border px-3 py-2.5 text-[10px] font-bold text-foreground disabled:opacity-40"
           >
             <Plus className="h-4 w-4" />
             Adicionar relação
           </button>
         </div>
 
-        <div className="mt-3 grid grid-cols-3 gap-1.5 text-center text-[9px] text-slate-500">
-          <div className="rounded-lg bg-slate-50 p-2"><b>Conectado</b><br />parede/porta em comum</div>
-          <div className="rounded-lg bg-slate-50 p-2"><b>Próximo</b><br />mesmo setor e curta distância</div>
-          <div className="rounded-lg bg-slate-50 p-2"><b>Afastado</b><br />protege privacidade/ruído</div>
+        <div className="mt-3 grid grid-cols-3 gap-1.5 text-center text-[9px] text-muted-foreground">
+          <div className="rounded-lg bg-muted/40 p-2"><b>Conectado</b><br />parede/porta em comum</div>
+          <div className="rounded-lg bg-muted/40 p-2"><b>Próximo</b><br />mesmo setor e curta distância</div>
+          <div className="rounded-lg bg-muted/40 p-2"><b>Afastado</b><br />protege privacidade/ruído</div>
         </div>
       </section>
 
       <section className="space-y-2">
-        <div className="text-xs font-bold text-slate-800">Preferências de organização</div>
+        <div className="text-xs font-bold text-foreground">Preferências de organização</div>
         <ToggleCard
           active={brief.integratedKitchen}
           icon={Home}
@@ -1312,30 +1312,30 @@ export default function ConceptClientBriefPanel({
         />
       </section>
 
-      <section className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
+      <section className="rounded-2xl border border-border bg-card p-4 shadow-sm">
         <div className="flex items-start gap-3">
-          <span className="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-slate-950 text-white">
+          <span className="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-muted text-white">
             <Sparkles className="h-4 w-4" />
           </span>
           <div>
-            <div className="text-xs font-bold text-slate-900">Entrevista do projeto dos sonhos</div>
-            <p className="mt-1 text-[10px] leading-4 text-slate-500">
+            <div className="text-xs font-bold text-foreground">Entrevista do projeto dos sonhos</div>
+            <p className="mt-1 text-[10px] leading-4 text-muted-foreground">
               A IA não vai perguntar só quantos quartos. Ela entende como vocês vivem, o que valorizam e o que querem evitar.
             </p>
           </div>
         </div>
 
-        <div className="mt-4 rounded-xl bg-slate-50 p-3">
+        <div className="mt-4 rounded-xl bg-muted/40 p-3">
           <div className="mb-3 flex items-center justify-between">
-            <span className="text-[10px] font-bold uppercase tracking-[0.12em] text-slate-400">
+            <span className="text-[10px] font-bold uppercase tracking-[0.12em] text-muted-foreground">
               Pergunta {dreamStep + 1} de 5
             </span>
-            <span className="text-[10px] font-semibold text-slate-500">IA arquiteta</span>
+            <span className="text-[10px] font-semibold text-muted-foreground">IA arquiteta</span>
           </div>
 
           {dreamStep === 0 && (
             <div>
-              <div className="text-xs font-bold text-slate-900">Como vocês querem viver a casa no dia a dia?</div>
+              <div className="text-xs font-bold text-foreground">Como vocês querem viver a casa no dia a dia?</div>
               <div className="mt-3 grid grid-cols-2 gap-2">
                 {([
                   ["familia", "Vida em família"],
@@ -1354,7 +1354,7 @@ export default function ConceptClientBriefPanel({
 
           {dreamStep === 1 && (
             <div>
-              <div className="text-xs font-bold text-slate-900">Qual espaço deve ser o coração da casa?</div>
+              <div className="text-xs font-bold text-foreground">Qual espaço deve ser o coração da casa?</div>
               <div className="mt-3 grid grid-cols-2 gap-2">
                 {([
                   ["social", "Sala / convivência"],
@@ -1373,8 +1373,8 @@ export default function ConceptClientBriefPanel({
 
           {dreamStep === 2 && (
             <div>
-              <div className="text-xs font-bold text-slate-900">O que mais importa no projeto?</div>
-              <p className="mt-1 text-[10px] text-slate-500">Escolha quantos itens fizerem sentido.</p>
+              <div className="text-xs font-bold text-foreground">O que mais importa no projeto?</div>
+              <p className="mt-1 text-[10px] text-muted-foreground">Escolha quantos itens fizerem sentido.</p>
               <div className="mt-3 grid grid-cols-2 gap-2">
                 {([
                   ["luz_natural", "Muita luz natural"],
@@ -1406,15 +1406,15 @@ export default function ConceptClientBriefPanel({
 
           {dreamStep === 3 && (
             <div>
-              <div className="text-xs font-bold text-slate-900">Quem vai viver esta casa e como é a rotina?</div>
-              <p className="mt-1 text-[10px] text-slate-500">Essas respostas viram regras de projeto, não apenas texto de referência.</p>
+              <div className="text-xs font-bold text-foreground">Quem vai viver esta casa e como é a rotina?</div>
+              <p className="mt-1 text-[10px] text-muted-foreground">Essas respostas viram regras de projeto, não apenas texto de referência.</p>
               <div className="mt-3 grid grid-cols-3 gap-2">
                 {([
                   ["adults", "Adultos"],
                   ["children", "Crianças"],
                   ["elderly", "Idosos"],
                 ] as const).map(([key, label]) => (
-                  <label key={key} className="rounded-xl border bg-white p-2.5 text-[10px] font-semibold text-slate-500">
+                  <label key={key} className="rounded-xl border bg-card p-2.5 text-[10px] font-semibold text-muted-foreground">
                     {label}
                     <input
                       type="number"
@@ -1431,7 +1431,7 @@ export default function ConceptClientBriefPanel({
                           [key]: Math.max(0, Math.min(8, Number(event.target.value) || 0)),
                         },
                       }))}
-                      className="mt-1 w-full bg-transparent text-center text-sm font-bold text-slate-800 outline-none"
+                      className="mt-1 w-full bg-transparent text-center text-sm font-bold text-foreground outline-none"
                     />
                   </label>
                 ))}
@@ -1448,14 +1448,14 @@ export default function ConceptClientBriefPanel({
                   },
                 }))}
                 className={vision.household?.pets
-                  ? "mt-2 w-full rounded-xl border-2 border-orange-500 bg-orange-50 px-3 py-2 text-[10px] font-bold text-orange-700"
-                  : "mt-2 w-full rounded-xl border bg-white px-3 py-2 text-[10px] font-semibold text-slate-600"}
+                  ? "mt-2 w-full rounded-xl border-2 border-orange-500/30 bg-orange-500/10 px-3 py-2 text-[10px] font-bold text-orange-700 dark:text-orange-300"
+                  : "mt-2 w-full rounded-xl border bg-card px-3 py-2 text-[10px] font-semibold text-muted-foreground"}
               >
                 {vision.household?.pets ? "✓ Temos pet(s)" : "Temos pet(s)"}
               </button>
 
               <div className="mt-4 space-y-2">
-                <label className="block rounded-xl border bg-white p-2.5 text-[10px] font-semibold text-slate-500">
+                <label className="block rounded-xl border bg-card p-2.5 text-[10px] font-semibold text-muted-foreground">
                   Trabalho em casa
                   <select
                     value={vision.routine?.homeOffice ?? "never"}
@@ -1463,14 +1463,14 @@ export default function ConceptClientBriefPanel({
                       ...current,
                       routine: { ...DEFAULT_VISION.routine!, ...current.routine, homeOffice: event.target.value as NonNullable<ClientVision["routine"]>["homeOffice"] },
                     }))}
-                    className="mt-1 w-full bg-transparent text-[11px] font-bold text-slate-800"
+                    className="mt-1 w-full bg-transparent text-[11px] font-bold text-foreground"
                   >
                     <option value="never">Não / raramente</option>
                     <option value="sometimes">Alguns dias</option>
                     <option value="daily">Todos os dias</option>
                   </select>
                 </label>
-                <label className="block rounded-xl border bg-white p-2.5 text-[10px] font-semibold text-slate-500">
+                <label className="block rounded-xl border bg-card p-2.5 text-[10px] font-semibold text-muted-foreground">
                   Recebemos visitas
                   <select
                     value={vision.routine?.receivesGuests ?? "sometimes"}
@@ -1478,14 +1478,14 @@ export default function ConceptClientBriefPanel({
                       ...current,
                       routine: { ...DEFAULT_VISION.routine!, ...current.routine, receivesGuests: event.target.value as NonNullable<ClientVision["routine"]>["receivesGuests"] },
                     }))}
-                    className="mt-1 w-full bg-transparent text-[11px] font-bold text-slate-800"
+                    className="mt-1 w-full bg-transparent text-[11px] font-bold text-foreground"
                   >
                     <option value="rarely">Raramente</option>
                     <option value="sometimes">Às vezes</option>
                     <option value="often">Com frequência</option>
                   </select>
                 </label>
-                <label className="block rounded-xl border bg-white p-2.5 text-[10px] font-semibold text-slate-500">
+                <label className="block rounded-xl border bg-card p-2.5 text-[10px] font-semibold text-muted-foreground">
                   Uso da cozinha
                   <select
                     value={vision.routine?.cooking ?? "daily"}
@@ -1493,14 +1493,14 @@ export default function ConceptClientBriefPanel({
                       ...current,
                       routine: { ...DEFAULT_VISION.routine!, ...current.routine, cooking: event.target.value as NonNullable<ClientVision["routine"]>["cooking"] },
                     }))}
-                    className="mt-1 w-full bg-transparent text-[11px] font-bold text-slate-800"
+                    className="mt-1 w-full bg-transparent text-[11px] font-bold text-foreground"
                   >
                     <option value="little">Cozinhamos pouco</option>
                     <option value="daily">Uso diário</option>
                     <option value="enthusiast">Cozinha é protagonista</option>
                   </select>
                 </label>
-                <label className="block rounded-xl border bg-white p-2.5 text-[10px] font-semibold text-slate-500">
+                <label className="block rounded-xl border bg-card p-2.5 text-[10px] font-semibold text-muted-foreground">
                   Acessibilidade
                   <select
                     value={vision.routine?.accessibility ?? "none"}
@@ -1508,7 +1508,7 @@ export default function ConceptClientBriefPanel({
                       ...current,
                       routine: { ...DEFAULT_VISION.routine!, ...current.routine, accessibility: event.target.value as NonNullable<ClientVision["routine"]>["accessibility"] },
                     }))}
-                    className="mt-1 w-full bg-transparent text-[11px] font-bold text-slate-800"
+                    className="mt-1 w-full bg-transparent text-[11px] font-bold text-foreground"
                   >
                     <option value="none">Sem necessidade específica</option>
                     <option value="future">Preparar para o futuro</option>
@@ -1522,8 +1522,8 @@ export default function ConceptClientBriefPanel({
           {dreamStep === 4 && (
             <div className="space-y-3">
               <div>
-                <div className="text-xs font-bold text-slate-900">Agora me conte o que faria essa casa ser realmente de vocês.</div>
-                <p className="mt-1 text-[10px] leading-4 text-slate-500">
+                <div className="text-xs font-bold text-foreground">Agora me conte o que faria essa casa ser realmente de vocês.</div>
+                <p className="mt-1 text-[10px] leading-4 text-muted-foreground">
                   Pode escrever de forma natural. Ex.: “quero ver a piscina da cozinha”, “não quero corredor comprido”, “preciso pensar em filhos no futuro”.
                 </p>
               </div>
@@ -1546,7 +1546,7 @@ export default function ConceptClientBriefPanel({
                 className="min-h-16 w-full rounded-xl border px-3 py-2 text-xs outline-none"
               />
               <div>
-                <div className="mb-2 text-[10px] font-bold text-slate-700">Na hora de decidir, a prioridade é:</div>
+                <div className="mb-2 text-[10px] font-bold text-foreground">Na hora de decidir, a prioridade é:</div>
                 <div className="grid grid-cols-3 gap-2">
                   {([
                     ["otimizar", "Otimizar custo"],
@@ -1567,7 +1567,7 @@ export default function ConceptClientBriefPanel({
               type="button"
               onClick={() => setDreamStep((current) => Math.max(0, current - 1))}
               disabled={dreamStep === 0}
-              className="rounded-lg border bg-white px-3 py-2 text-[10px] font-bold text-slate-600 disabled:opacity-35"
+              className="rounded-lg border bg-card px-3 py-2 text-[10px] font-bold text-muted-foreground disabled:opacity-35"
             >
               Voltar
             </button>
@@ -1575,7 +1575,7 @@ export default function ConceptClientBriefPanel({
               type="button"
               onClick={() => setDreamStep((current) => Math.min(4, current + 1))}
               disabled={dreamStep === 4}
-              className="rounded-lg bg-slate-950 px-3 py-2 text-[10px] font-bold text-white disabled:opacity-35"
+              className="rounded-lg bg-muted px-3 py-2 text-[10px] font-bold text-white disabled:opacity-35"
             >
               Próxima pergunta
             </button>
@@ -1583,17 +1583,17 @@ export default function ConceptClientBriefPanel({
         </div>
       </section>
 
-      <div className="rounded-xl border bg-slate-50 p-3">
-        <div className="text-[10px] font-bold uppercase tracking-[0.12em] text-slate-400">Resumo</div>
-        <div className="mt-1 text-[11px] font-semibold leading-5 text-slate-700">{summary}</div>
-        <div className="mt-2 text-[10px] leading-4 text-slate-500">
+      <div className="rounded-xl border bg-muted/40 p-3">
+        <div className="text-[10px] font-bold uppercase tracking-[0.12em] text-muted-foreground">Resumo</div>
+        <div className="mt-1 text-[11px] font-semibold leading-5 text-foreground">{summary}</div>
+        <div className="mt-2 text-[10px] leading-4 text-muted-foreground">
           Estilo de vida: {vision.lifestyle} · coração da casa: {vision.protagonist} · prioridades: {vision.priorities.length} · moradores: {(vision.household?.adults ?? 0) + (vision.household?.children ?? 0) + (vision.household?.elderly ?? 0)}
         </div>
       </div>
 
-      <section className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
-          <div className="text-xs font-bold text-slate-800">Como a IA deve evoluir o projeto?</div>
-          <p className="mt-1 text-[10px] leading-4 text-slate-500">
+      <section className="rounded-2xl border border-border bg-card p-4 shadow-sm">
+          <div className="text-xs font-bold text-foreground">Como a IA deve evoluir o projeto?</div>
+          <p className="mt-1 text-[10px] leading-4 text-muted-foreground">
             O modo muda a liberdade arquitetônica, mas nunca libera a IA para ignorar o briefing ou a funcionalidade.
           </p>
           <div className="mt-3 grid grid-cols-2 gap-2">
@@ -1612,7 +1612,7 @@ export default function ConceptClientBriefPanel({
               </ChoiceButton>
             ))}
           </div>
-          <div className="mt-2 text-[10px] leading-4 text-slate-500">
+          <div className="mt-2 text-[10px] leading-4 text-muted-foreground">
             {intervention === "preservar" && "Corrige problemas mantendo quase toda a organização atual."}
             {intervention === "otimizar" && "Melhora circulação, ergonomia, adjacências e eficiência."}
             {intervention === "valorizar" && "Fortalece partido, luz, integração e identidade arquitetônica."}
@@ -1624,7 +1624,7 @@ export default function ConceptClientBriefPanel({
         type="button"
         onClick={initialProjectBrief ? improveCurrentModel : generateSpecialistAlternatives}
         disabled={generating || (!initialProjectBrief && programValidation.status === "blocked")}
-        className="flex w-full items-center justify-center gap-2 rounded-xl bg-orange-500 px-4 py-3.5 text-sm font-bold text-white shadow-sm hover:bg-orange-600 disabled:cursor-not-allowed disabled:opacity-50"
+        className="flex w-full items-center justify-center gap-2 rounded-xl bg-orange-500/15 px-4 py-3.5 text-sm font-bold text-white shadow-sm hover:bg-orange-500/15 disabled:cursor-not-allowed disabled:opacity-50"
       >
         <Sparkles className="h-4 w-4" />
         {generating
@@ -1636,7 +1636,7 @@ export default function ConceptClientBriefPanel({
             : "Desenvolver meu projeto com IA arquiteta"}
       </button>
 
-      <p className="text-center text-[10px] leading-4 text-slate-400">
+      <p className="text-center text-[10px] leading-4 text-muted-foreground">
         {initialProjectBrief
           ? "A IA trabalha sobre o modelo atual. Ela não cria três plantas novas e preserva as edições já feitas sempre que forem compatíveis com o briefing."
           : programValidation.status === "blocked"

@@ -197,16 +197,16 @@ function SpinSection({
   description: string;
 }) {
   const colorMap = {
-    blue: "bg-blue-100 text-blue-700 dark:bg-blue-900/40 dark:text-blue-300 border-blue-300 dark:border-blue-700",
-    amber: "bg-amber-100 text-amber-700 dark:bg-amber-900/40 dark:text-amber-300 border-amber-300 dark:border-amber-700",
-    orange: "bg-blue-100 text-blue-700 dark:bg-blue-900/40 dark:text-blue-300 border-blue-300 dark:border-blue-700",
-    emerald: "bg-emerald-100 text-emerald-700 dark:bg-emerald-900/40 dark:text-emerald-300 border-emerald-300 dark:border-emerald-700",
+    blue: "bg-blue-500/15/10 text-blue-700 dark:text-blue-300 dark:text-blue-300 dark:text-blue-300 dark:bg-blue-500/15/15/40 dark:text-blue-300 dark:text-blue-300 dark:text-blue-300 dark:text-blue-300 border-blue-500/30/30 dark:border-blue-500/30/30",
+    amber: "bg-amber-500/15/10 text-amber-700 dark:text-amber-300 dark:text-amber-300 dark:text-amber-300 dark:bg-amber-500/15/15/40 dark:text-amber-300 dark:text-amber-300 dark:text-amber-300 dark:text-amber-300 border-amber-500/30/30 dark:border-amber-500/30/30",
+    orange: "bg-blue-500/15/10 text-blue-700 dark:text-blue-300 dark:text-blue-300 dark:text-blue-300 dark:bg-blue-500/15/15/40 dark:text-blue-300 dark:text-blue-300 dark:text-blue-300 dark:text-blue-300 border-blue-500/30/30 dark:border-blue-500/30/30",
+    emerald: "bg-emerald-500/15/10 text-emerald-700 dark:text-emerald-300 dark:text-emerald-300 dark:text-emerald-300 dark:bg-emerald-500/15/15/40 dark:text-emerald-300 dark:text-emerald-300 dark:text-emerald-300 dark:text-emerald-300 border-emerald-500/30/30 dark:border-emerald-500/30/30",
   };
   const dotMap = {
-    blue: "bg-blue-500",
-    amber: "bg-amber-500",
-    orange: "bg-blue-500",
-    emerald: "bg-emerald-500",
+    blue: "bg-blue-500/15/15",
+    amber: "bg-amber-500/15/15",
+    orange: "bg-blue-500/15/15",
+    emerald: "bg-emerald-500/15/15",
   };
   if (!items?.length) return null;
   return (
@@ -720,10 +720,10 @@ export default function LeadBriefingTab({ leadId, tenantId, lead, dealId, roteir
 
   const MEETING_SECTIONS = spinData?.roteiro
     ? [
-        { label: "Situação", key: "situacao" as const, color: "bg-blue-500", items: spinData.roteiro.situacao },
-        { label: "Problema", key: "problema" as const, color: "bg-amber-500", items: spinData.roteiro.problema },
-        { label: "Implicação", key: "implicacao" as const, color: "bg-blue-500", items: spinData.roteiro.implicacao },
-        { label: "Necessidade", key: "necessidade" as const, color: "bg-emerald-500", items: spinData.roteiro.necessidade },
+        { label: "Situação", key: "situacao" as const, color: "bg-blue-500/15/15", items: spinData.roteiro.situacao },
+        { label: "Problema", key: "problema" as const, color: "bg-amber-500/15/15", items: spinData.roteiro.problema },
+        { label: "Implicação", key: "implicacao" as const, color: "bg-blue-500/15/15", items: spinData.roteiro.implicacao },
+        { label: "Necessidade", key: "necessidade" as const, color: "bg-emerald-500/15/15", items: spinData.roteiro.necessidade },
       ]
     : [];
 
@@ -731,15 +731,15 @@ export default function LeadBriefingTab({ leadId, tenantId, lead, dealId, roteir
     <>
     {/* ══ MODO REUNIÃO — Tela cheia ══════════════════════════════════════════ */}
     {meetingMode && spinData?.roteiro && (
-      <div className="fixed inset-0 z-50 bg-gray-950 text-white flex flex-col">
+      <div className="fixed inset-0 z-50 bg-muted text-white flex flex-col">
         {/* Header */}
-        <div className="flex items-center justify-between px-4 py-3 border-b border-gray-800">
+        <div className="flex items-center justify-between px-4 py-3 border-b border-border">
           <div className="flex items-center gap-3">
-            <Compass className="h-5 w-5 text-emerald-400" />
+            <Compass className="h-5 w-5 text-emerald-400 dark:text-emerald-300 dark:text-emerald-300 dark:text-emerald-300" />
             <div>
               <p className="text-sm font-semibold">{lead?.nome ?? "Reunião"}</p>
               {spinData.activity?.dataHoraInicio && (
-                <p className="text-xs text-gray-400">
+                <p className="text-xs text-muted-foreground">
                   {new Date(spinData.activity.dataHoraInicio).toLocaleString("pt-BR", { dateStyle: "short", timeStyle: "short" })}
                 </p>
               )}
@@ -748,13 +748,13 @@ export default function LeadBriefingTab({ leadId, tenantId, lead, dealId, roteir
           <div className="flex items-center gap-2">
             {spinData.activity?.meetLink && (
               <a href={spinData.activity.meetLink} target="_blank" rel="noreferrer"
-                className="flex items-center gap-1 text-xs bg-emerald-700 hover:bg-emerald-600 px-2 py-1 rounded-md transition-colors">
+                className="flex items-center gap-1 text-xs bg-emerald-500/15/15 hover:bg-emerald-500/15/15 px-2 py-1 rounded-md transition-colors">
                 <Video className="h-3.5 w-3.5" />
                 Meet
               </a>
             )}
             <button onClick={() => setMeetingMode(false)}
-              className="p-1.5 rounded-md hover:bg-gray-800 transition-colors">
+              className="p-1.5 rounded-md hover:bg-muted transition-colors">
               <Minimize2 className="h-4 w-4" />
             </button>
           </div>
@@ -765,7 +765,7 @@ export default function LeadBriefingTab({ leadId, tenantId, lead, dealId, roteir
           {MEETING_SECTIONS.map((s, i) => (
             <button key={s.key} onClick={() => setMeetingSection(i)}
               className={`flex-1 text-xs py-1.5 rounded-md font-semibold transition-colors ${
-                meetingSection === i ? `${s.color} text-white` : "bg-gray-800 text-gray-400 hover:bg-gray-700"
+                meetingSection === i ? `${s.color} text-white` : "bg-muted text-muted-foreground hover:bg-muted"
               }`}>
               {s.label[0]}
             </button>
@@ -775,12 +775,12 @@ export default function LeadBriefingTab({ leadId, tenantId, lead, dealId, roteir
         {/* Section content */}
         <div className="flex-1 overflow-y-auto px-4 py-4 space-y-3">
           {meetingSection === 0 && (
-            <div className="mb-4 p-3 bg-gray-800 rounded-lg">
-              <p className="text-xs text-gray-400 uppercase tracking-wider mb-1">Abertura</p>
+            <div className="mb-4 p-3 bg-muted rounded-lg">
+              <p className="text-xs text-muted-foreground uppercase tracking-wider mb-1">Abertura</p>
               <p className="text-sm leading-relaxed">{spinData.roteiro.abertura}</p>
             </div>
           )}
-          <p className="text-xs text-gray-400 uppercase tracking-wider">
+          <p className="text-xs text-muted-foreground uppercase tracking-wider">
             {MEETING_SECTIONS[meetingSection]?.label}
           </p>
           {MEETING_SECTIONS[meetingSection]?.items.map((item, i) => {
@@ -794,52 +794,52 @@ export default function LeadBriefingTab({ leadId, tenantId, lead, dealId, roteir
               })}
                 className={`w-full text-left p-3 rounded-lg border transition-all ${
                   checked
-                    ? "bg-gray-800 border-gray-700 opacity-60"
-                    : "bg-gray-900 border-gray-700 hover:border-gray-600"
+                    ? "bg-muted border-border opacity-60"
+                    : "bg-muted border-border hover:border-border"
                 }`}
               >
                 <div className="flex items-start gap-3">
                   {checked
-                    ? <CheckSquare className="h-4 w-4 text-emerald-400 mt-0.5 shrink-0" />
-                    : <Square className="h-4 w-4 text-gray-500 mt-0.5 shrink-0" />
+                    ? <CheckSquare className="h-4 w-4 text-emerald-400 dark:text-emerald-300 dark:text-emerald-300 dark:text-emerald-300 mt-0.5 shrink-0" />
+                    : <Square className="h-4 w-4 text-muted-foreground mt-0.5 shrink-0" />
                   }
                   <div className="flex-1 min-w-0">
-                    <p className={`text-sm font-medium leading-snug ${checked ? "line-through text-gray-500" : ""}`}>
+                    <p className={`text-sm font-medium leading-snug ${checked ? "line-through text-muted-foreground" : ""}`}>
                       {item.pergunta}
                     </p>
-                    <p className="text-[11px] text-gray-500 mt-1">{item.objetivo}</p>
+                    <p className="text-[11px] text-muted-foreground mt-1">{item.objetivo}</p>
                   </div>
                 </div>
               </button>
             );
           })}
           {meetingSection === MEETING_SECTIONS.length - 1 && (
-            <div className="mt-4 p-3 bg-emerald-900/40 border border-emerald-700 rounded-lg">
-              <p className="text-xs text-emerald-400 uppercase tracking-wider mb-1">Fechamento</p>
+            <div className="mt-4 p-3 bg-emerald-500/15/15/40 border border-emerald-500/30/30 rounded-lg">
+              <p className="text-xs text-emerald-400 dark:text-emerald-300 dark:text-emerald-300 dark:text-emerald-300 uppercase tracking-wider mb-1">Fechamento</p>
               <p className="text-sm leading-relaxed">{spinData.roteiro.fechamento}</p>
             </div>
           )}
           {spinData.roteiro.alertas?.length > 0 && (
-            <div className="mt-2 p-3 bg-amber-900/30 border border-amber-700 rounded-lg">
-              <p className="text-xs text-amber-400 uppercase tracking-wider mb-1">⚠️ Alertas</p>
+            <div className="mt-2 p-3 bg-amber-500/15/15/30 border border-amber-500/30/30 rounded-lg">
+              <p className="text-xs text-amber-400 dark:text-amber-300 dark:text-amber-300 dark:text-amber-300 uppercase tracking-wider mb-1">⚠️ Alertas</p>
               {spinData.roteiro.alertas.map((a, i) => (
-                <p key={i} className="text-sm text-amber-200">{a}</p>
+                <p key={i} className="text-sm text-amber-200 dark:text-amber-300 dark:text-amber-300 dark:text-amber-300">{a}</p>
               ))}
             </div>
           )}
         </div>
 
         {/* Bottom nav */}
-        <div className="flex items-center justify-between px-4 py-3 border-t border-gray-800">
+        <div className="flex items-center justify-between px-4 py-3 border-t border-border">
           <button onClick={() => setMeetingSection((p) => Math.max(0, p - 1))}
             disabled={meetingSection === 0}
-            className="flex items-center gap-1 text-sm px-3 py-1.5 rounded-md bg-gray-800 disabled:opacity-30 hover:bg-gray-700 transition-colors">
+            className="flex items-center gap-1 text-sm px-3 py-1.5 rounded-md bg-muted disabled:opacity-30 hover:bg-muted transition-colors">
             <ChevronLeft className="h-4 w-4" /> Anterior
           </button>
-          <span className="text-xs text-gray-500">{meetingSection + 1} / {MEETING_SECTIONS.length}</span>
+          <span className="text-xs text-muted-foreground">{meetingSection + 1} / {MEETING_SECTIONS.length}</span>
           <button onClick={() => setMeetingSection((p) => Math.min(MEETING_SECTIONS.length - 1, p + 1))}
             disabled={meetingSection === MEETING_SECTIONS.length - 1}
-            className="flex items-center gap-1 text-sm px-3 py-1.5 rounded-md bg-gray-800 disabled:opacity-30 hover:bg-gray-700 transition-colors">
+            className="flex items-center gap-1 text-sm px-3 py-1.5 rounded-md bg-muted disabled:opacity-30 hover:bg-muted transition-colors">
             Próximo <ChevronRight className="h-4 w-4" />
           </button>
         </div>
@@ -873,7 +873,7 @@ export default function LeadBriefingTab({ leadId, tenantId, lead, dealId, roteir
           <Compass className="h-3.5 w-3.5" />
           Roteiro Reunião
           {spinData?.hasNewMessages && (
-            <span className="ml-1 bg-amber-500 text-white text-[9px] px-1.5 py-0.5 rounded-full font-bold">
+            <span className="ml-1 bg-amber-500/15/15 text-white text-[9px] px-1.5 py-0.5 rounded-full font-bold">
               novo
             </span>
           )}
@@ -899,10 +899,10 @@ export default function LeadBriefingTab({ leadId, tenantId, lead, dealId, roteir
                 variant="outline"
                 className={
                   form.needThermometer === "hot"
-                    ? "bg-red-50 text-red-600 border-red-200"
+                    ? "bg-red-500/15/10 text-red-600 dark:text-red-300 dark:text-red-300 dark:text-red-300 border-red-500/30/30"
                     : form.needThermometer === "warm"
-                    ? "bg-amber-50 text-amber-600 border-amber-200"
-                    : "bg-blue-50 text-blue-600 border-blue-200"
+                    ? "bg-amber-500/15/10 text-amber-600 dark:text-amber-300 dark:text-amber-300 dark:text-amber-300 border-amber-500/30/30"
+                    : "bg-blue-500/15/10 text-blue-600 dark:text-blue-300 dark:text-blue-300 dark:text-blue-300 border-blue-500/30/30"
                 }
               >
                 {form.needThermometer === "hot" && <Flame className="h-3 w-3 mr-1 inline" />}
@@ -1043,7 +1043,7 @@ export default function LeadBriefingTab({ leadId, tenantId, lead, dealId, roteir
                 {/* Meta info */}
                 <div className="flex flex-wrap items-center gap-2">
                   {spinData.hasNewMessages && (
-                    <Badge className="bg-amber-100 text-amber-700 border-amber-300 text-[10px]">
+                    <Badge className="bg-amber-500/15/10 text-amber-700 dark:text-amber-300 dark:text-amber-300 dark:text-amber-300 border-amber-500/30/30 text-[10px]">
                       <MessageSquare className="h-2.5 w-2.5 mr-1 inline" />
                       💬 Houve conversa nova desde o roteiro
                     </Badge>
@@ -1110,7 +1110,7 @@ export default function LeadBriefingTab({ leadId, tenantId, lead, dealId, roteir
                     <div className="space-y-2">
                       {spinData.roteiro.objecoes.map((obj, i) => (
                         <div key={i} className="p-2.5 rounded-md bg-muted/40 border">
-                          <p className="font-medium text-amber-700 dark:text-amber-400">"{obj.objecao}"</p>
+                          <p className="font-medium text-amber-700 dark:text-amber-300 dark:text-amber-300 dark:text-amber-300 dark:text-amber-400 dark:text-amber-300 dark:text-amber-300 dark:text-amber-300">"{obj.objecao}"</p>
                           <p className="mt-1 text-muted-foreground">{obj.resposta}</p>
                         </div>
                       ))}
@@ -1119,21 +1119,21 @@ export default function LeadBriefingTab({ leadId, tenantId, lead, dealId, roteir
                 )}
 
                 {/* Fechamento */}
-                <div className="p-3 bg-emerald-50 dark:bg-emerald-900/20 rounded-lg border border-emerald-200 dark:border-emerald-800">
-                  <p className="text-[10px] uppercase tracking-wider font-semibold text-emerald-700 dark:text-emerald-400 mb-1.5">Fechamento</p>
+                <div className="p-3 bg-emerald-500/15/10 dark:bg-emerald-500/15/15/20 rounded-lg border border-emerald-500/30/30 dark:border-emerald-500/30/30">
+                  <p className="text-[10px] uppercase tracking-wider font-semibold text-emerald-700 dark:text-emerald-300 dark:text-emerald-300 dark:text-emerald-300 dark:text-emerald-400 dark:text-emerald-300 dark:text-emerald-300 dark:text-emerald-300 mb-1.5">Fechamento</p>
                   <p className="leading-relaxed">{spinData.roteiro.fechamento}</p>
                 </div>
 
                 {/* Alertas */}
                 {spinData.roteiro.alertas?.length > 0 && (
-                  <div className="p-3 bg-amber-50 dark:bg-amber-900/20 rounded-lg border border-amber-200 dark:border-amber-800">
-                    <p className="text-[10px] uppercase tracking-wider font-semibold text-amber-700 dark:text-amber-400 mb-1.5 flex items-center gap-1">
+                  <div className="p-3 bg-amber-500/15/10 dark:bg-amber-500/15/15/20 rounded-lg border border-amber-500/30/30 dark:border-amber-500/30/30">
+                    <p className="text-[10px] uppercase tracking-wider font-semibold text-amber-700 dark:text-amber-300 dark:text-amber-300 dark:text-amber-300 dark:text-amber-400 dark:text-amber-300 dark:text-amber-300 dark:text-amber-300 mb-1.5 flex items-center gap-1">
                       <AlertTriangle className="h-3 w-3" /> Alertas do Contexto
                     </p>
                     <ul className="space-y-1">
                       {spinData.roteiro.alertas.map((a, i) => (
                         <li key={i} className="flex items-start gap-1.5">
-                          <span className="mt-1 h-1.5 w-1.5 rounded-full bg-amber-500 shrink-0" />
+                          <span className="mt-1 h-1.5 w-1.5 rounded-full bg-amber-500/15/15 shrink-0" />
                           {a}
                         </li>
                       ))}
@@ -1172,7 +1172,7 @@ export default function LeadBriefingTab({ leadId, tenantId, lead, dealId, roteir
                 {/* Fechar Negócio */}
                 {spinData.activity.dealId && (
                   <div className="border-t border-border pt-3">
-                    <Button size="sm" className="h-7 text-xs gap-1 w-full bg-emerald-600 hover:bg-emerald-700"
+                    <Button size="sm" className="h-7 text-xs gap-1 w-full bg-emerald-500/15/15 hover:bg-emerald-500/15/15"
                       onClick={() => void handleCloseDeal()} disabled={isClosingDeal}>
                       {isClosingDeal ? <Loader2 className="h-3 w-3 animate-spin" /> : <Zap className="h-3 w-3" />}
                       Fechar Negócio
@@ -1203,12 +1203,12 @@ export default function LeadBriefingTab({ leadId, tenantId, lead, dealId, roteir
             {summary.doresPrincipais?.length > 0 && (
               <div className="space-y-1.5">
                 <p className="font-medium text-muted-foreground uppercase tracking-wider text-[10px] flex items-center gap-1">
-                  <AlertTriangle className="h-3 w-3 text-amber-500" /> Dores Identificadas
+                  <AlertTriangle className="h-3 w-3 text-amber-500 dark:text-amber-300 dark:text-amber-300 dark:text-amber-300" /> Dores Identificadas
                 </p>
                 <ul className="space-y-1">
                   {summary.doresPrincipais.map((d, i) => (
                     <li key={i} className="flex items-start gap-2">
-                      <span className="mt-0.5 h-1.5 w-1.5 rounded-full bg-amber-500 shrink-0" />
+                      <span className="mt-0.5 h-1.5 w-1.5 rounded-full bg-amber-500/15/15 shrink-0" />
                       <span>{d}</span>
                     </li>
                   ))}
@@ -1219,12 +1219,12 @@ export default function LeadBriefingTab({ leadId, tenantId, lead, dealId, roteir
             {summary.pontosDeForte?.length > 0 && (
               <div className="space-y-1.5">
                 <p className="font-medium text-muted-foreground uppercase tracking-wider text-[10px] flex items-center gap-1">
-                  <CheckCircle2 className="h-3 w-3 text-emerald-500" /> Argumentos de Fechamento
+                  <CheckCircle2 className="h-3 w-3 text-emerald-500 dark:text-emerald-300 dark:text-emerald-300 dark:text-emerald-300" /> Argumentos de Fechamento
                 </p>
                 <ul className="space-y-1">
                   {summary.pontosDeForte.map((p, i) => (
                     <li key={i} className="flex items-start gap-2">
-                      <span className="mt-0.5 h-1.5 w-1.5 rounded-full bg-emerald-500 shrink-0" />
+                      <span className="mt-0.5 h-1.5 w-1.5 rounded-full bg-emerald-500/15/15 shrink-0" />
                       <span>{p}</span>
                     </li>
                   ))}
@@ -1235,7 +1235,7 @@ export default function LeadBriefingTab({ leadId, tenantId, lead, dealId, roteir
             {summary.comoContornarObjecoes?.length > 0 && (
               <div className="space-y-2">
                 <p className="font-medium text-muted-foreground uppercase tracking-wider text-[10px] flex items-center gap-1">
-                  <ShieldCheck className="h-3 w-3 text-blue-500" /> Como Contornar Objeções
+                  <ShieldCheck className="h-3 w-3 text-blue-500 dark:text-blue-300 dark:text-blue-300 dark:text-blue-300" /> Como Contornar Objeções
                 </p>
                 {summary.comoContornarObjecoes.map((o, i) => (
                   <div key={i} className="rounded-md bg-muted/40 border border-border p-2.5 space-y-1">
@@ -1259,12 +1259,12 @@ export default function LeadBriefingTab({ leadId, tenantId, lead, dealId, roteir
             {summary.alertas?.length > 0 && (
               <div className="space-y-1.5">
                 <p className="font-medium text-muted-foreground uppercase tracking-wider text-[10px] flex items-center gap-1">
-                  <AlertTriangle className="h-3 w-3 text-red-500" /> Alertas
+                  <AlertTriangle className="h-3 w-3 text-red-500 dark:text-red-300 dark:text-red-300 dark:text-red-300" /> Alertas
                 </p>
                 <ul className="space-y-1">
                   {summary.alertas.map((a, i) => (
                     <li key={i} className="flex items-start gap-2 text-destructive/80">
-                      <span className="mt-0.5 h-1.5 w-1.5 rounded-full bg-red-500 shrink-0" />
+                      <span className="mt-0.5 h-1.5 w-1.5 rounded-full bg-red-500/15/15 shrink-0" />
                       <span>{a}</span>
                     </li>
                   ))}
@@ -1398,19 +1398,19 @@ export default function LeadBriefingTab({ leadId, tenantId, lead, dealId, roteir
             </Button>
           </div>
           {!segmento && (
-            <div className="flex items-start gap-2 rounded-md border border-amber-200 bg-amber-50 dark:border-amber-800 dark:bg-amber-950/30 px-3 py-2">
-              <AlertTriangle className="h-3.5 w-3.5 text-amber-500 shrink-0 mt-0.5" />
-              <p className="text-xs text-amber-700 dark:text-amber-400">
+            <div className="flex items-start gap-2 rounded-md border border-amber-500/30/30 bg-amber-500/15/10 dark:border-amber-500/30/30 dark:bg-amber-500/15/15/30 px-3 py-2">
+              <AlertTriangle className="h-3.5 w-3.5 text-amber-500 dark:text-amber-300 dark:text-amber-300 dark:text-amber-300 shrink-0 mt-0.5" />
+              <p className="text-xs text-amber-700 dark:text-amber-300 dark:text-amber-300 dark:text-amber-300 dark:text-amber-400 dark:text-amber-300 dark:text-amber-300 dark:text-amber-300">
                 Preencha o campo <span className="font-medium">Segmento / mercado</span> acima e clique em{" "}
                 <span className="font-medium">Gerar com IA</span> para receber perguntas específicas ao tipo de negócio do cliente.
               </p>
             </div>
           )}
           {([
-            { key: "situationAnswers" as const, letter: "S", title: "Situação", desc: "Contexto atual do negócio", color: "bg-blue-500" },
-            { key: "problemAnswers" as const,   letter: "P", title: "Problema",  desc: "Dificuldades e gargalos",  color: "bg-amber-500", extra: "problemMinimized" as const },
-            { key: "implicationAnswers" as const, letter: "I", title: "Implicação", desc: "Impacto dos problemas", color: "bg-blue-500", extra: "implicationEstimatedValue" as const },
-            { key: "needAnswers" as const,      letter: "N", title: "Necessidade", desc: "Solução ideal e urgência", color: "bg-emerald-500", extra: "needThermometer" as const },
+            { key: "situationAnswers" as const, letter: "S", title: "Situação", desc: "Contexto atual do negócio", color: "bg-blue-500/15/15" },
+            { key: "problemAnswers" as const,   letter: "P", title: "Problema",  desc: "Dificuldades e gargalos",  color: "bg-amber-500/15/15", extra: "problemMinimized" as const },
+            { key: "implicationAnswers" as const, letter: "I", title: "Implicação", desc: "Impacto dos problemas", color: "bg-blue-500/15/15", extra: "implicationEstimatedValue" as const },
+            { key: "needAnswers" as const,      letter: "N", title: "Necessidade", desc: "Solução ideal e urgência", color: "bg-emerald-500/15/15", extra: "needThermometer" as const },
           ] as Array<{ key: keyof Pick<BriefingForm,"situationAnswers"|"problemAnswers"|"implicationAnswers"|"needAnswers">; letter: string; title: string; desc: string; color: string; extra?: string }>).map((section) => {
             const answered = form[section.key].filter((i) => i.answer?.trim()).length;
             const total = form[section.key].length;
@@ -1461,9 +1461,9 @@ export default function LeadBriefingTab({ leadId, tenantId, lead, dealId, roteir
                         <label className="text-xs font-medium">Temperatura da necessidade</label>
                         <div className="flex flex-wrap gap-2">
                           {[
-                            { value: "hot",  label: "Dor latente",       icon: Flame,     color: "bg-red-50 text-red-600 border-red-200" },
-                            { value: "warm", label: "Interesse",          icon: CloudSun,  color: "bg-amber-50 text-amber-600 border-amber-200" },
-                            { value: "cold", label: "Sem urgência",       icon: Snowflake, color: "bg-blue-50 text-blue-600 border-blue-200" },
+                            { value: "hot",  label: "Dor latente",       icon: Flame,     color: "bg-red-500/15/10 text-red-600 dark:text-red-300 dark:text-red-300 dark:text-red-300 border-red-500/30/30" },
+                            { value: "warm", label: "Interesse",          icon: CloudSun,  color: "bg-amber-500/15/10 text-amber-600 dark:text-amber-300 dark:text-amber-300 dark:text-amber-300 border-amber-500/30/30" },
+                            { value: "cold", label: "Sem urgência",       icon: Snowflake, color: "bg-blue-500/15/10 text-blue-600 dark:text-blue-300 dark:text-blue-300 dark:text-blue-300 border-blue-500/30/30" },
                           ].map((opt) => {
                             const Icon = opt.icon;
                             const sel = form.needThermometer === opt.value;

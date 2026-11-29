@@ -175,7 +175,7 @@ export function MediaPlanBudgetExecutionBridge() {
               <div key={decision.campaignId} className="flex flex-col gap-3 rounded-xl border bg-background p-3 md:flex-row md:items-center md:justify-between">
                 <div className="min-w-0">
                   <div className="flex flex-wrap items-center gap-2">
-                    {decision.action === "increase" ? <ArrowUpRight className="h-4 w-4 text-emerald-600" /> : <ArrowDownRight className="h-4 w-4 text-amber-600" />}
+                    {decision.action === "increase" ? <ArrowUpRight className="h-4 w-4 text-emerald-600 dark:text-emerald-300" /> : <ArrowDownRight className="h-4 w-4 text-amber-600 dark:text-amber-300" />}
                     <p className="text-sm font-medium">{decision.campaignId}</p>
                     <Badge variant="outline" className="text-[10px]">{decision.action === "increase" ? "aumentar" : "reduzir"} {money(Math.abs(decision.delta))}</Badge>
                   </div>

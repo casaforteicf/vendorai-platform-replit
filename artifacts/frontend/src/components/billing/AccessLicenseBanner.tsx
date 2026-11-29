@@ -73,8 +73,8 @@ export function AccessLicenseBanner() {
 
   return (
     <div className={status.readOnly
-      ? "shrink-0 border-b border-amber-300 bg-amber-50 px-4 py-3 text-amber-950"
-      : "shrink-0 border-b border-blue-200 bg-blue-50 px-4 py-2 text-blue-950"}>
+      ? "shrink-0 border-b border-amber-500/30 bg-amber-500/10 px-4 py-3 text-amber-950 dark:text-amber-200"
+      : "shrink-0 border-b border-blue-500/30 bg-blue-500/10 px-4 py-2 text-blue-950 dark:text-blue-200"}>
       <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-3">
         <div className="flex items-start gap-2">
           {status.readOnly ? <AlertTriangle className="mt-0.5 h-5 w-5" /> : <CheckCircle2 className="mt-0.5 h-5 w-5" />}
@@ -87,7 +87,7 @@ export function AccessLicenseBanner() {
                 ? "Seus dados permanecem disponíveis. Ative seus 5 dias grátis do mês ou compre mais 5 dias para voltar a executar atividades."
                 : `${status.remainingHours ?? 0} horas restantes. Growth inclui todos os módulos liberados para sua operação, sem limite de usuários.`}
             </p>
-            {(activate.error || buy.error) && <p className="mt-1 text-xs font-medium text-red-700">{String((activate.error || buy.error)?.message)}</p>}
+            {(activate.error || buy.error) && <p className="mt-1 text-xs font-medium text-red-700 dark:text-red-300">{String((activate.error || buy.error)?.message)}</p>}
           </div>
         </div>
         <div className="flex flex-wrap gap-2">

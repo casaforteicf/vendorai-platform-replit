@@ -78,8 +78,8 @@ export const CONFIGURATION_LEVEL_LABELS = {
 } as const;
 
 export const CONFIGURATION_LEVEL_CLASSES = {
-  operacional: "border-emerald-500/30 bg-emerald-500/10 text-emerald-700 dark:text-emerald-300",
-  administrativo: "border-amber-500/30 bg-amber-500/10 text-amber-700 dark:text-amber-300",
+  operacional: "border-emerald-500/30/30/30 bg-emerald-500/15/15/10 text-emerald-700 dark:text-emerald-300 dark:text-emerald-300 dark:text-emerald-300 dark:text-emerald-300 dark:text-emerald-300 dark:text-emerald-300 dark:text-emerald-300",
+  administrativo: "border-amber-500/30/30/30 bg-amber-500/15/15/10 text-amber-700 dark:text-amber-300 dark:text-amber-300 dark:text-amber-300 dark:text-amber-300 dark:text-amber-300 dark:text-amber-300 dark:text-amber-300",
   critico: "border-destructive/40 bg-destructive/10 text-destructive",
 } as const;
 
@@ -118,7 +118,7 @@ export function ConfigurationGovernancePanel() {
       {expanded && (
         <div className="mt-4 space-y-3 border-t pt-4">
           {!isAdmin && (
-            <div className="rounded-lg border border-amber-500/30 bg-amber-500/5 p-3 text-xs text-amber-800 dark:text-amber-200">
+            <div className="rounded-lg border border-amber-500/30/30/30 bg-amber-500/15/15/5 p-3 text-xs text-amber-800 dark:text-amber-300 dark:text-amber-300 dark:text-amber-300 dark:text-amber-200 dark:text-amber-300 dark:text-amber-300 dark:text-amber-300">
               Seu acesso a Configurações é operacional. Áreas administrativas e críticas exigem um administrador para alteração.
             </div>
           )}

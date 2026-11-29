@@ -293,7 +293,7 @@ export function BusinessPlanPanel() {
                     <p className="text-xs font-medium text-muted-foreground">Etapa {index + 1}</p>
                     <h4 className="mt-1 font-semibold">{section.title}</h4>
                   </div>
-                  <span className={`rounded-full px-2 py-1 text-[10px] font-semibold ${count ? "bg-emerald-50 text-emerald-700" : "bg-amber-50 text-amber-700"}`}>
+                  <span className={`rounded-full px-2 py-1 text-[10px] font-semibold ${count ? "bg-emerald-500/10 text-emerald-700 dark:text-emerald-300" : "bg-amber-500/10 text-amber-700 dark:text-amber-300"}`}>
                     {count ? "Aprovado" : "Pendente"}
                   </span>
                 </div>
@@ -358,10 +358,10 @@ export function BusinessPlanPanel() {
                     onClick={() => goToIndex(index)}
                     className={`flex w-full items-start gap-3 rounded-lg px-3 py-2.5 text-left transition ${section.id === sectionId ? "bg-primary/10 text-foreground" : "hover:bg-muted/60"}`}
                   >
-                    <span className={`mt-0.5 grid h-6 w-6 shrink-0 place-items-center rounded-full text-[11px] font-semibold ${section.id === sectionId ? "bg-primary text-primary-foreground" : approvedCountForSection ? "bg-emerald-100 text-emerald-700" : "bg-muted text-muted-foreground"}`}>{index + 1}</span>
+                    <span className={`mt-0.5 grid h-6 w-6 shrink-0 place-items-center rounded-full text-[11px] font-semibold ${section.id === sectionId ? "bg-primary text-primary-foreground" : approvedCountForSection ? "bg-emerald-500/10 text-emerald-700 dark:text-emerald-300" : "bg-muted text-muted-foreground"}`}>{index + 1}</span>
                     <span className="min-w-0">
                       <span className="block truncate text-sm font-medium">{section.title}</span>
-                      <span className={`mt-0.5 block text-[11px] ${approvedCountForSection ? "text-emerald-700" : draftCountForSection ? "text-amber-700" : "text-muted-foreground"}`}>{status}</span>
+                      <span className={`mt-0.5 block text-[11px] ${approvedCountForSection ? "text-emerald-700 dark:text-emerald-300" : draftCountForSection ? "text-amber-700 dark:text-amber-300" : "text-muted-foreground"}`}>{status}</span>
                     </span>
                   </button>
                 );
@@ -408,10 +408,10 @@ export function BusinessPlanPanel() {
                   const statusLabel = !validation.hasContent ? "Falta conteúdo" : !validation.hasSource ? "Falta fonte" : record.evidence === "hypothesis" ? "Confirmar" : "OK";
                   const statusOk = validation.ready && record.evidence !== "hypothesis";
                   return (
-                  <details key={record.id} open={record.evidence === "hypothesis" || !validation.ready} className={`rounded-xl border bg-background p-3 ${!validation.ready ? "border-amber-300" : ""}`}>
+                  <details key={record.id} open={record.evidence === "hypothesis" || !validation.ready} className={`rounded-xl border bg-background p-3 ${!validation.ready ? "border-amber-500/30" : ""}`}>
                     <summary className="flex cursor-pointer list-none items-center justify-between gap-3">
                       <div className="min-w-0"><p className="truncate text-sm font-medium">{record.title || "Informação sem título"}</p><p className="mt-0.5 text-[11px] text-muted-foreground">{record.evidence === "hypothesis" ? "Precisa de validação" : record.evidence === "verified" ? "Validado com evidência" : "Informado pela empresa"}</p></div>
-                      <span className={`rounded-full px-2 py-1 text-[10px] font-semibold ${statusOk ? "bg-emerald-50 text-emerald-700" : "bg-amber-50 text-amber-700"}`}>{statusLabel}</span>
+                      <span className={`rounded-full px-2 py-1 text-[10px] font-semibold ${statusOk ? "bg-emerald-500/10 text-emerald-700 dark:text-emerald-300" : "bg-amber-500/10 text-amber-700 dark:text-amber-300"}`}>{statusLabel}</span>
                     </summary>
                     <div className="mt-3 border-t pt-3">
                       <Input aria-label="Título da ficha" value={record.title} onChange={e => update(index, { title: e.target.value })} />
@@ -456,7 +456,7 @@ export function BusinessPlanPanel() {
             <div>
               <p className="text-sm font-semibold">Confirmar esta etapa</p>
               <p className="mt-1 text-xs text-muted-foreground">Salvar mantém como rascunho. Aprovar torna o conteúdo disponível automaticamente aos módulos e agentes compatíveis.</p>
-              {!!invalidRecords.length && <p className="mt-1 text-xs font-medium text-amber-700">{invalidRecords.length} ficha(s) ainda precisam de conteúdo ou fonte. Abra os cards destacados para corrigir.</p>}
+              {!!invalidRecords.length && <p className="mt-1 text-xs font-medium text-amber-700 dark:text-amber-300">{invalidRecords.length} ficha(s) ainda precisam de conteúdo ou fonte. Abra os cards destacados para corrigir.</p>}
             </div>
             <div className="flex flex-wrap gap-2">
               <Button variant="outline" disabled={!!busy || wizardIndex === 0} onClick={() => goToIndex(wizardIndex - 1)}>Anterior</Button>

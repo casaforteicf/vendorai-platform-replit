@@ -176,7 +176,7 @@ export default function Demanda() {
           <Link href="/hotelaria/restaurante/ocupacao" className={botaoClass}>Lançar/importar ocupação</Link>
         </div>
         {dados && dados.pendencias.length > 0 && (
-          <div className="mt-3 rounded-lg border border-amber-300 bg-amber-50 p-3 text-sm">
+          <div className="mt-3 rounded-lg border border-amber-500/30 bg-amber-500/10 p-3 text-sm">
             <p className="font-medium">Pendências de cálculo</p>
             <ul className="mt-1 list-disc pl-5">{dados.pendencias.slice(0, 8).map((item) => <li key={item}>{item}</li>)}</ul>
           </div>

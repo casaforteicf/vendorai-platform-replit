@@ -277,12 +277,12 @@ export function ProductVideoFinalizePanel({ tenantId, sourceVideoUrl, generation
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
           <div className="flex items-center gap-2 text-sm font-bold text-white">
-            <CheckCircle2 className="h-4 w-4 text-emerald-300" />
+            <CheckCircle2 className="h-4 w-4 text-emerald-300 dark:text-emerald-300" />
             Finalizar no VendorAI
           </div>
-          <p className="mt-1 text-xs text-gray-400">Escolha o áudio real, aplique no MP4 e depois organize ou publique sem sair do sistema.</p>
+          <p className="mt-1 text-xs text-muted-foreground">Escolha o áudio real, aplique no MP4 e depois organize ou publique sem sair do sistema.</p>
         </div>
-        <span className="rounded-full border border-emerald-500/20 bg-emerald-500/10 px-2.5 py-1 text-[10px] font-semibold text-emerald-200">
+        <span className="rounded-full border border-emerald-500/30/20 bg-emerald-500/15/10 px-2.5 py-1 text-[10px] font-semibold text-emerald-200 dark:text-emerald-300">
           MP4 na Biblioteca
         </span>
       </div>
@@ -292,14 +292,14 @@ export function ProductVideoFinalizePanel({ tenantId, sourceVideoUrl, generation
           <Music2 className="h-4 w-4 text-cyan-300" />
           <div>
             <p className="text-sm font-semibold text-white">1. Áudio</p>
-            <p className="text-[11px] text-gray-500">Só aparecem trilhas liberadas para uso orgânico.</p>
+            <p className="text-[11px] text-muted-foreground">Só aparecem trilhas liberadas para uso orgânico.</p>
           </div>
         </div>
 
         {tracksLoading ? (
-          <div className="flex items-center gap-2 text-xs text-gray-400"><Loader2 className="h-3.5 w-3.5 animate-spin" /> Carregando trilhas da Central de Mídias…</div>
+          <div className="flex items-center gap-2 text-xs text-muted-foreground"><Loader2 className="h-3.5 w-3.5 animate-spin" /> Carregando trilhas da Central de Mídias…</div>
         ) : tracksError ? (
-          <p className="text-xs text-red-300">{tracksError}</p>
+          <p className="text-xs text-red-300 dark:text-red-300">{tracksError}</p>
         ) : (
           <>
             <select
@@ -313,14 +313,14 @@ export function ProductVideoFinalizePanel({ tenantId, sourceVideoUrl, generation
               ))}
             </select>
             {allowedTracks.length === 0 && (
-              <p className="text-[11px] text-amber-300">Nenhuma trilha está liberada para uso orgânico. Cadastre ou valide uma trilha na Central de Mídias.</p>
+              <p className="text-[11px] text-amber-300 dark:text-amber-300">Nenhuma trilha está liberada para uso orgânico. Cadastre ou valide uma trilha na Central de Mídias.</p>
             )}
           </>
         )}
 
         {selectedTrackId && (
           <div className="space-y-2">
-            <div className="flex items-center justify-between gap-3 text-xs text-gray-400">
+            <div className="flex items-center justify-between gap-3 text-xs text-muted-foreground">
               <span className="flex items-center gap-1.5"><Volume2 className="h-3.5 w-3.5" /> Volume da música</span>
               <span>{musicVolume}%</span>
             </div>
@@ -347,7 +347,7 @@ export function ProductVideoFinalizePanel({ tenantId, sourceVideoUrl, generation
                 {composeLoading ? "Aplicando trilha…" : "Aplicar música ao vídeo"}
               </button>
               {(composedVideoUrl || composeError) && (
-                <button type="button" onClick={useOriginalVideo} className="rounded-xl border border-white/10 px-3 py-2 text-xs text-gray-300 hover:bg-white/5">
+                <button type="button" onClick={useOriginalVideo} className="rounded-xl border border-white/10 px-3 py-2 text-xs text-muted-foreground hover:bg-card/5">
                   Usar vídeo sem música
                 </button>
               )}
@@ -360,14 +360,14 @@ export function ProductVideoFinalizePanel({ tenantId, sourceVideoUrl, generation
 
         {composeLoading && (
           <div className="space-y-1.5">
-            <div className="flex justify-between text-[11px] text-gray-500"><span>Compondo áudio + vídeo</span><span>{composeProgress}%</span></div>
+            <div className="flex justify-between text-[11px] text-muted-foreground"><span>Compondo áudio + vídeo</span><span>{composeProgress}%</span></div>
             <div className="h-1.5 overflow-hidden rounded-full bg-black/30"><div className="h-full rounded-full bg-cyan-400 transition-all" style={{ width: `${composeProgress}%` }} /></div>
           </div>
         )}
-        {composeError && <p className="text-xs text-red-300">{composeError}</p>}
+        {composeError && <p className="text-xs text-red-300 dark:text-red-300">{composeError}</p>}
         {composeDone && composedVideoUrl && (
-          <div className="space-y-2 rounded-xl border border-emerald-500/20 bg-emerald-500/5 p-3">
-            <p className="text-xs font-semibold text-emerald-200">Música aplicada. Este é o vídeo final que será salvo/publicado.</p>
+          <div className="space-y-2 rounded-xl border border-emerald-500/30/20 bg-emerald-500/15/5 p-3">
+            <p className="text-xs font-semibold text-emerald-200 dark:text-emerald-300">Música aplicada. Este é o vídeo final que será salvo/publicado.</p>
             <video controls src={composedVideoUrl} className="w-full max-h-[520px] rounded-lg bg-black" />
           </div>
         )}
@@ -375,10 +375,10 @@ export function ProductVideoFinalizePanel({ tenantId, sourceVideoUrl, generation
 
       <div className="space-y-3 rounded-xl border border-white/10 bg-black/10 p-4">
         <div className="flex items-center gap-2">
-          <Library className="h-4 w-4 text-amber-300" />
+          <Library className="h-4 w-4 text-amber-300 dark:text-amber-300" />
           <div>
             <p className="text-sm font-semibold text-white">2. Organizar ou publicar</p>
-            <p className="text-[11px] text-gray-500">O VendorAI vincula o MP4 final ao conteúdo antes de qualquer publicação.</p>
+            <p className="text-[11px] text-muted-foreground">O VendorAI vincula o MP4 final ao conteúdo antes de qualquer publicação.</p>
           </div>
         </div>
 
@@ -387,7 +387,7 @@ export function ProductVideoFinalizePanel({ tenantId, sourceVideoUrl, generation
             type="button"
             onClick={() => void saveForLater()}
             disabled={saveLoading || publishLoading || !musicReady}
-            className="inline-flex items-center justify-center gap-2 rounded-xl border border-amber-500/25 bg-amber-500/10 px-3 py-2.5 text-xs font-semibold text-amber-100 hover:bg-amber-500/15 disabled:opacity-50"
+            className="inline-flex items-center justify-center gap-2 rounded-xl border border-amber-500/30/25 bg-amber-500/15/10 px-3 py-2.5 text-xs font-semibold text-amber-100 dark:text-amber-300 hover:bg-amber-500/15/15 disabled:opacity-50"
           >
             {saveLoading ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Save className="h-3.5 w-3.5" />}
             Salvar e organizar
@@ -404,15 +404,15 @@ export function ProductVideoFinalizePanel({ tenantId, sourceVideoUrl, generation
               Publicar Reel agora
             </button>
           ) : (
-            <div className="rounded-xl border border-white/10 px-3 py-2.5 text-center text-[11px] text-gray-500">
+            <div className="rounded-xl border border-white/10 px-3 py-2.5 text-center text-[11px] text-muted-foreground">
               Stories: salvar e organizar disponível. A publicação automática desta tela ainda não é usada para vídeo de Story.
             </div>
           )}
         </div>
 
-        {saveMessage && <p className={cn("text-xs", saveMessage.startsWith("Vídeo organizado") ? "text-emerald-300" : "text-red-300")}>{saveMessage}</p>}
-        {publishMessage && <p className="text-xs text-emerald-300">{publishMessage}</p>}
-        {publishError && <p className="text-xs text-red-300">{publishError}</p>}
+        {saveMessage && <p className={cn("text-xs", saveMessage.startsWith("Vídeo organizado") ? "text-emerald-300 dark:text-emerald-300" : "text-red-300 dark:text-red-300")}>{saveMessage}</p>}
+        {publishMessage && <p className="text-xs text-emerald-300 dark:text-emerald-300">{publishMessage}</p>}
+        {publishError && <p className="text-xs text-red-300 dark:text-red-300">{publishError}</p>}
       </div>
     </div>
   );

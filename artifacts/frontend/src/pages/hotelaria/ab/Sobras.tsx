@@ -187,7 +187,7 @@ export default function Sobras() {
             <div className="grid gap-3 sm:grid-cols-3">
               <div className="space-y-1.5">
                 <Label htmlFor="data-sobras">
-                  Data <span className="text-red-600">*</span>
+                  Data <span className="text-red-600 dark:text-red-300">*</span>
                 </Label>
                 <Input
                   id="data-sobras"
@@ -297,7 +297,7 @@ export default function Sobras() {
             {aviso && (
               <p
                 role="status"
-                className="rounded-lg border border-emerald-300 bg-emerald-50 p-3 text-sm text-emerald-900"
+                className="rounded-lg border border-emerald-500/30 bg-emerald-500/10 p-3 text-sm text-emerald-900 dark:text-emerald-200"
               >
                 {aviso}
               </p>
@@ -306,7 +306,7 @@ export default function Sobras() {
             {erro && (
               <p
                 role="alert"
-                className="rounded-lg border border-red-300 bg-red-50 p-3 text-sm text-red-900"
+                className="rounded-lg border border-red-500/30 bg-red-500/10 p-3 text-sm text-red-900 dark:text-red-200"
               >
                 {erro}
               </p>

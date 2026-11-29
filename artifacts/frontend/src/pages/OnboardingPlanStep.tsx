@@ -31,7 +31,7 @@ export default function OnboardingPlanStep({ submitting, onBack, onSelect }: Pro
   return (
     <div className="space-y-6">
       <div className="text-center">
-        <span className="inline-flex rounded-full bg-emerald-50 px-3 py-1 text-xs font-semibold text-emerald-700 ring-1 ring-emerald-200">
+        <span className="inline-flex rounded-full bg-emerald-500/15/10 px-3 py-1 text-xs font-semibold text-emerald-700 dark:text-emerald-300 dark:text-emerald-300 dark:text-emerald-300 ring-1 ring-emerald-200">
           Seu período de experiência está ativo
         </span>
         <h2 className="mt-4 text-2xl font-bold tracking-tight">Escolha como continuar com o VendorAI</h2>
@@ -56,7 +56,7 @@ export default function OnboardingPlanStep({ submitting, onBack, onSelect }: Pro
             <ul className="mt-5 flex-1 space-y-3 border-t pt-5">
               {MONTHLY_FEATURES.map((item) => (
                 <li key={item} className="flex gap-2.5 text-sm leading-5">
-                  <Check className="mt-0.5 h-4 w-4 shrink-0 text-emerald-500" />
+                  <Check className="mt-0.5 h-4 w-4 shrink-0 text-emerald-500 dark:text-emerald-300 dark:text-emerald-300 dark:text-emerald-300" />
                   <span>{item}</span>
                 </li>
               ))}
@@ -80,7 +80,7 @@ export default function OnboardingPlanStep({ submitting, onBack, onSelect }: Pro
             <ul className="mt-5 flex-1 space-y-3 border-t pt-5">
               {PERIOD_FEATURES.map((item) => (
                 <li key={item} className="flex gap-2.5 text-sm leading-5">
-                  <Check className="mt-0.5 h-4 w-4 shrink-0 text-emerald-500" />
+                  <Check className="mt-0.5 h-4 w-4 shrink-0 text-emerald-500 dark:text-emerald-300 dark:text-emerald-300 dark:text-emerald-300" />
                   <span>{item}</span>
                 </li>
               ))}

@@ -238,7 +238,7 @@ export default function PhotoMeasureEditor({ itemId, offlineKey, imageUrl, onClo
         {photos.map((photo, index) => <Button key={photo.storageUrl} size="sm" variant={activePath === photo.storageUrl ? "default" : "outline"} onClick={() => { setSelectedPhotoPath(photo.storageUrl); setUploadedImage(null); setPoints([]); }}>Foto {index + 1}</Button>)}
       </div>}
       {currentImage ? (
-        <div className="relative mx-auto w-full max-w-3xl overflow-hidden rounded border bg-slate-950" onClick={markPoint} role="button" tabIndex={0} aria-label="Marcar pontos da medida na fotografia" onKeyDown={(e) => { if (e.key === "Escape") setPoints([]); }}>
+        <div className="relative mx-auto w-full max-w-3xl overflow-hidden rounded border bg-muted" onClick={markPoint} role="button" tabIndex={0} aria-label="Marcar pontos da medida na fotografia" onKeyDown={(e) => { if (e.key === "Escape") setPoints([]); }}>
           <img src={currentImage} alt="Fotografia de referência para medição" className="block w-full select-none" draggable={false} />
           <svg className="pointer-events-none absolute inset-0 h-full w-full" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
             {visibleMeasures.map((m) => (
@@ -273,7 +273,7 @@ export default function PhotoMeasureEditor({ itemId, offlineKey, imageUrl, onClo
           <Button variant="outline" onClick={exportAnnotations}>Exportar anotações JSON</Button>
         </div>
       )}
-      <p className="text-xs text-amber-700" role="status">{message || "Rascunho local: ainda não integrado ao armazenamento R2 nem à aprovação para fabricação."}</p>
+      <p className="text-xs text-amber-700 dark:text-amber-300" role="status">{message || "Rascunho local: ainda não integrado ao armazenamento R2 nem à aprovação para fabricação."}</p>
     </section>
   );
 }

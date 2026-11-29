@@ -48,7 +48,7 @@ export function ModuleRegistryPanel({
                   <button
                     type="button"
                     onClick={() => onNavigate?.(module.routeKeys[0])}
-                    className="rounded-full bg-slate-950 px-3 py-1 text-xs font-semibold text-white"
+                    className="rounded-full bg-muted px-3 py-1 text-xs font-semibold text-white"
                   >
                     abrir
                   </button>

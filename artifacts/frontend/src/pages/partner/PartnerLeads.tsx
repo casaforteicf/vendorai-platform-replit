@@ -27,10 +27,10 @@ import { format, parseISO } from "date-fns";
 import { ptBR } from "date-fns/locale";
 
 const STATUS_BADGE: Record<string, { label: string; className: string }> = {
-  novo:            { label: "Novo",             className: "bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-300" },
-  em_negociacao:   { label: "Em Negociação",    className: "bg-yellow-100 text-yellow-700 dark:bg-yellow-900/40 dark:text-yellow-400" },
-  cliente:         { label: "Cliente",           className: "bg-emerald-100 text-emerald-700 dark:bg-emerald-900/40 dark:text-emerald-400" },
-  perdido:         { label: "Perdido",           className: "bg-red-100 text-red-700 dark:bg-red-900/40 dark:text-red-400" },
+  novo:            { label: "Novo",             className: "bg-muted/40 text-foreground dark:bg-muted dark:text-muted-foreground" },
+  em_negociacao:   { label: "Em Negociação",    className: "bg-amber-500/10 text-amber-700 dark:text-amber-300 dark:bg-amber-500/15/40 dark:text-amber-400 dark:text-amber-300" },
+  cliente:         { label: "Cliente",           className: "bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 dark:bg-emerald-500/15/40 dark:text-emerald-400 dark:text-emerald-300" },
+  perdido:         { label: "Perdido",           className: "bg-red-500/10 text-red-700 dark:text-red-300 dark:bg-red-500/15/40 dark:text-red-400 dark:text-red-300" },
 };
 
 function StatusBadge({ status }: { status: string }) {

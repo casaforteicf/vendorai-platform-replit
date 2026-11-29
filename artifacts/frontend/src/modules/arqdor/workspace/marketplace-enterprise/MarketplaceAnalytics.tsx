@@ -15,18 +15,18 @@ export function MarketplaceAnalytics() {
         <MetricCard label="GMV" value={currency(total)} description="Volume transacionado." />
       </section>
 
-      <section className="rounded-[34px] border border-slate-100 bg-white p-5 shadow-sm">
+      <section className="rounded-[34px] border border-border bg-card p-5 shadow-sm">
         <p className="text-xs font-semibold uppercase tracking-wide text-violet-600">Performance</p>
-        <h2 className="mt-1 text-xl font-semibold text-slate-950">Categorias mais fortes</h2>
+        <h2 className="mt-1 text-xl font-semibold text-foreground">Categorias mais fortes</h2>
 
         <div className="mt-6 space-y-4">
           {["Iluminação", "MDF", "Pedras", "Móveis", "Tecidos"].map((category, index) => (
             <div key={category}>
               <div className="mb-1 flex items-center justify-between text-sm">
-                <span className="font-semibold text-slate-800">{category}</span>
-                <span className="text-slate-500">{95 - index * 9}%</span>
+                <span className="font-semibold text-foreground">{category}</span>
+                <span className="text-muted-foreground">{95 - index * 9}%</span>
               </div>
-              <div className="h-3 overflow-hidden rounded-full bg-slate-100">
+              <div className="h-3 overflow-hidden rounded-full bg-muted/40">
                 <div className="h-full rounded-full bg-violet-600" style={{ width: `${95 - index * 9}%` }} />
               </div>
             </div>

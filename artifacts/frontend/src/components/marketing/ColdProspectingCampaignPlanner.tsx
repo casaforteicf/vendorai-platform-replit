@@ -168,7 +168,7 @@ export default function ColdProspectingCampaignPlanner() {
         <div>
           <div className="flex flex-wrap items-center gap-2">
             <h2 className="text-xl font-semibold">Prospecção Inteligente</h2>
-            <Badge className={currentlyActive ? "bg-emerald-600" : ""}>{currentlyActive ? "Busca ativa" : "Planejamento"}</Badge>
+            <Badge className={currentlyActive ? "bg-emerald-500/15" : ""}>{currentlyActive ? "Busca ativa" : "Planejamento"}</Badge>
             <Badge variant="outline">Piloto: Odontologia Brasil</Badge>
             <Badge variant="secondary">Validação inicial: 5/dia</Badge>
           </div>
@@ -209,13 +209,13 @@ export default function ColdProspectingCampaignPlanner() {
       </div>
 
       <div className="grid gap-3 lg:grid-cols-2">
-        <Card className="border-emerald-200/80">
+        <Card className="border-emerald-500/30/80">
           <CardHeader>
-            <CardTitle className="flex items-center gap-2 text-base"><ShieldCheck className="h-4 w-4 text-emerald-600" />Programado pelo sistema</CardTitle>
+            <CardTitle className="flex items-center gap-2 text-base"><ShieldCheck className="h-4 w-4 text-emerald-600 dark:text-emerald-300" />Programado pelo sistema</CardTitle>
             <CardDescription>Regras de segurança e inteligência aplicadas automaticamente em todas as campanhas frias.</CardDescription>
           </CardHeader>
           <CardContent className="space-y-2">
-            {AUTOMATIC_RULES.map((rule) => <div key={rule} className="flex items-start gap-2 text-sm"><CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-emerald-600" /><span>{rule}</span></div>)}
+            {AUTOMATIC_RULES.map((rule) => <div key={rule} className="flex items-start gap-2 text-sm"><CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-emerald-600 dark:text-emerald-300" /><span>{rule}</span></div>)}
           </CardContent>
         </Card>
         <Card>
@@ -241,7 +241,7 @@ export default function ColdProspectingCampaignPlanner() {
             <div className="rounded-lg border bg-background p-3"><strong>Cadeia de agentes</strong><p className="mt-1 text-muted-foreground">Prospector → Revenue Scout/score → LP → SDR → Follow-up 48h → Closer → CRM/JARVIS.</p></div>
             <div className="rounded-lg border bg-background p-3"><strong>Intenção</strong><p className="mt-1 text-muted-foreground">Visita à LP, clique no CTA e formulário elevam o Intent Score e ajudam a priorizar o Closer.</p></div>
           </div>
-          <div className="flex items-start gap-2 rounded-lg border border-emerald-200 bg-emerald-500/10/60 p-3 text-emerald-800 dark:text-emerald-200"><CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0" /><span>Nenhum prospect frio recebe abordagem automática apenas por score. A campanha exige evidências mínimas e LP publicada.</span></div>
+          <div className="flex items-start gap-2 rounded-lg border border-emerald-500/30 bg-emerald-500/15/10/60 p-3 text-emerald-800 dark:text-emerald-300 dark:text-emerald-200 dark:text-emerald-300"><CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0" /><span>Nenhum prospect frio recebe abordagem automática apenas por score. A campanha exige evidências mínimas e LP publicada.</span></div>
         </CardContent>
       </Card>
 

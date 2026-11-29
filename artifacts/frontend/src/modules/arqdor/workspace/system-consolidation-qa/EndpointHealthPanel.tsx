@@ -23,7 +23,7 @@ export function EndpointHealthPanel({
           type="button"
           onClick={onCheck}
           disabled={checking}
-          className="rounded-2xl bg-slate-950 px-4 py-2 text-sm font-semibold text-white disabled:opacity-50"
+          className="rounded-2xl bg-muted px-4 py-2 text-sm font-semibold text-white disabled:opacity-50"
         >
           {checking ? "Verificando..." : "Rodar health check"}
         </button>

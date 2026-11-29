@@ -571,7 +571,7 @@ export function TenantInternationalProfileCard({
                   <IdCard className="h-3.5 w-3.5" /> {tenant.tenantCode}
                 </Badge>
               )}
-              <Badge variant="outline" className={commercialForm.isDemo ? "text-violet-700 border-violet-200" : "text-emerald-700 border-emerald-200"}>
+              <Badge variant="outline" className={commercialForm.isDemo ? "text-violet-700 border-violet-200" : "text-emerald-700 dark:text-emerald-300 border-emerald-500/30"}>
                 {commercialForm.isDemo ? "DEMO" : "CLIENTE"}
               </Badge>
             </div>
@@ -602,7 +602,7 @@ export function TenantInternationalProfileCard({
                   onChange={(event) => setCommercialForm((current) => ({ ...current, demoExpiresAt: event.target.value }))}
                 />
                 {demoExpiryMissing && (
-                  <p className="text-xs text-red-600">A data de validade é obrigatória para tenants Demo.</p>
+                  <p className="text-xs text-red-600 dark:text-red-300">A data de validade é obrigatória para tenants Demo.</p>
                 )}
               </div>
             )}

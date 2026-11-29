@@ -133,7 +133,7 @@ export default function Producao() {
       </Card>
 
       {cronograma && cronograma.pendencias.length > 0 && (
-        <div className="rounded-xl border border-red-300 bg-red-50 p-4 text-sm">
+        <div className="rounded-xl border border-red-500/30 bg-red-500/10 p-4 text-sm">
           <p className="font-semibold">Conflitos e pendências</p>
           <ul className="mt-1 list-disc pl-5">{cronograma.pendencias.map((item) => <li key={item}>{item}</li>)}</ul>
         </div>
@@ -176,7 +176,7 @@ export default function Producao() {
               <p className="text-xs text-muted-foreground">{equipamento.tipo} · {equipamento.status} · {equipamento.ordens} ordem(ns)</p>
               <p className="mt-2 text-sm tabular-nums">{equipamento.minutosOcupados} / {equipamento.minutosDisponiveis} min</p>
               <div className="mt-2 h-2 w-full rounded-full bg-muted">
-                <div className={`h-2 rounded-full ${(equipamento.ocupacaoPercentual ?? 0) > 100 ? "bg-red-500" : (equipamento.ocupacaoPercentual ?? 0) > 90 ? "bg-amber-500" : "bg-emerald-500"}`} style={{ width: `${Math.min(100, equipamento.ocupacaoPercentual ?? 0)}%` }} />
+                <div className={`h-2 rounded-full ${(equipamento.ocupacaoPercentual ?? 0) > 100 ? "bg-red-500/15" : (equipamento.ocupacaoPercentual ?? 0) > 90 ? "bg-amber-500/15" : "bg-emerald-500/15"}`} style={{ width: `${Math.min(100, equipamento.ocupacaoPercentual ?? 0)}%` }} />
               </div>
               <p className="mt-1 text-xs text-muted-foreground">{equipamento.ocupacaoPercentual === null ? "Capacidade não informada" : `${equipamento.ocupacaoPercentual}% da janela`}</p>
             </div>

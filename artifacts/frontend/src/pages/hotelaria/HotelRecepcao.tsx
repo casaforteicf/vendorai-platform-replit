@@ -470,7 +470,7 @@ export default function HotelRecepcao() {
             <div className="grid gap-2 sm:grid-cols-3">
               <div className="rounded border p-3"><span className="text-xs text-muted-foreground">Lançamentos</span><p className="text-lg font-semibold">{brl(folioDetail.folio.charges_total)}</p></div>
               <div className="rounded border p-3"><span className="text-xs text-muted-foreground">Pagamentos</span><p className="text-lg font-semibold">{brl(folioDetail.folio.payments_total)}</p></div>
-              <div className="rounded border p-3"><span className="text-xs text-muted-foreground">Saldo</span><p className={`text-lg font-semibold ${Number(folioDetail.folio.balance) > 0 ? "text-red-700" : "text-emerald-700"}`}>{brl(folioDetail.folio.balance)}</p></div>
+              <div className="rounded border p-3"><span className="text-xs text-muted-foreground">Saldo</span><p className={`text-lg font-semibold ${Number(folioDetail.folio.balance) > 0 ? "text-red-700 dark:text-red-300" : "text-emerald-700 dark:text-emerald-300"}`}>{brl(folioDetail.folio.balance)}</p></div>
             </div>
 
             <div>
@@ -598,7 +598,7 @@ export default function HotelRecepcao() {
               <strong>{booking.room_code} · {booking.guest_name}</strong>
               <p>{day(booking.arrival_date)} a {day(booking.departure_date)} · {booking.guest_count} hóspede(s) · {booking.status} · total {brl(booking.total_amount)}</p>
               {booking.folio_balance !== null && booking.folio_balance !== undefined && Number(booking.folio_balance) > 0 && (
-                <p className="text-xs text-red-700">Conta em aberto: {brl(booking.folio_balance)}</p>
+                <p className="text-xs text-red-700 dark:text-red-300">Conta em aberto: {brl(booking.folio_balance)}</p>
               )}
             </div>
             <div className="flex flex-wrap gap-2">

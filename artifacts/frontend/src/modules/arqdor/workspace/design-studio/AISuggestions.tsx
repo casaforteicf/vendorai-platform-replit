@@ -41,7 +41,7 @@ export function AISuggestions({ suggestions = defaultSuggestions, onUse }: AISug
             <button
               type="button"
               onClick={() => onUse?.(suggestion.prompt || "")}
-              className="mt-3 rounded-xl bg-white px-3 py-2 text-xs font-semibold text-violet-700 shadow-sm transition hover:bg-violet-100"
+              className="mt-3 rounded-xl bg-card px-3 py-2 text-xs font-semibold text-violet-700 shadow-sm transition hover:bg-violet-100"
             >
               {suggestion.actionLabel || "Aplicar"}
             </button>

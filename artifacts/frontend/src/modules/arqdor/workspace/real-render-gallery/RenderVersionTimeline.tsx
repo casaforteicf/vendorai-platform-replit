@@ -37,11 +37,11 @@ export function RenderVersionTimeline({
                 : "border-[var(--arq-border)] bg-[var(--arq-card-soft)] hover:bg-[var(--arq-card)]",
             ].join(" ")}
           >
-            <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-slate-950 text-sm font-semibold text-white">
+            <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-muted text-sm font-semibold text-white">
               {index + 1}
             </div>
 
-            <div className="h-16 w-20 shrink-0 overflow-hidden rounded-2xl bg-slate-200">
+            <div className="h-16 w-20 shrink-0 overflow-hidden rounded-2xl bg-muted/60">
               {item.imageUrl ? <img src={item.thumbUrl || item.imageUrl} alt={item.title} className="h-full w-full object-cover" /> : null}
             </div>
 

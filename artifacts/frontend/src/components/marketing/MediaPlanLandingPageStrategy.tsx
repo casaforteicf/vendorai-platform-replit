@@ -296,7 +296,7 @@ export function MediaPlanLandingPageStrategy() {
               <div key={lp.tipo} className="rounded-xl border bg-background p-3">
                 <div className="flex items-center justify-between gap-2">
                   <div className="flex items-center gap-2 text-sm font-semibold"><Icon className="h-4 w-4 text-primary" />{lp.nome}</div>
-                  <CheckCircle2 className="h-4 w-4 text-emerald-600" />
+                  <CheckCircle2 className="h-4 w-4 text-emerald-600 dark:text-emerald-300" />
                 </div>
                 <p className="mt-2 text-xs leading-relaxed text-muted-foreground">{lp.objetivo}</p>
                 <Badge variant="secondary" className="mt-3 text-[10px]">Modelo sugerido</Badge>

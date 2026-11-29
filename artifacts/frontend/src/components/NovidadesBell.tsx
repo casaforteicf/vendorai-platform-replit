@@ -23,8 +23,8 @@ interface ChangelogEntry {
 
 const TIPO_CONFIG: Record<string, { label: string; className: string; icon: React.ReactNode }> = {
   novidade: { label: "Novidade", className: "bg-violet-50 text-violet-700 border-violet-200", icon: <Sparkles className="h-3 w-3" /> },
-  melhoria: { label: "Melhoria", className: "bg-blue-50 text-blue-700 border-blue-200", icon: <Wrench className="h-3 w-3" /> },
-  correcao: { label: "Correção", className: "bg-emerald-50 text-emerald-700 border-emerald-200", icon: <Bug className="h-3 w-3" /> },
+  melhoria: { label: "Melhoria", className: "bg-blue-500/15/10 text-blue-700 dark:text-blue-300 dark:text-blue-300 dark:text-blue-300 border-blue-500/30/30", icon: <Wrench className="h-3 w-3" /> },
+  correcao: { label: "Correção", className: "bg-emerald-500/15/10 text-emerald-700 dark:text-emerald-300 dark:text-emerald-300 dark:text-emerald-300 border-emerald-500/30/30", icon: <Bug className="h-3 w-3" /> },
 };
 
 export function NovidadesBell({ variant = "sidebar" }: { variant?: "sidebar" | "icon" } = {}) {
@@ -75,7 +75,7 @@ export function NovidadesBell({ variant = "sidebar" }: { variant?: "sidebar" | "
         <button
           type="button"
           onClick={() => handleOpen(true)}
-          className="relative rounded-lg p-2 text-slate-300 hover:bg-white/5 focus-visible:outline focus-visible:outline-2 focus-visible:outline-cyan-300"
+          className="relative rounded-lg p-2 text-muted-foreground hover:bg-card/5 focus-visible:outline focus-visible:outline-2 focus-visible:outline-cyan-300"
           aria-label={count > 0 ? `Novidades: ${count} não lidas` : "Novidades"}
         >
           <Bell className="h-[18px] w-[18px]" />
@@ -104,7 +104,7 @@ export function NovidadesBell({ variant = "sidebar" }: { variant?: "sidebar" | "
           </SheetHeader>
           <div className="mt-4 space-y-4">
             {marcarLido.isError ? (
-              <div role="alert" className="rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-800">
+              <div role="alert" className="rounded-lg border border-amber-500/30/30 bg-amber-500/15/10 px-3 py-2 text-xs text-amber-800 dark:text-amber-300 dark:text-amber-300 dark:text-amber-300">
                 Não foi possível marcar as novidades como lidas. O contador será mantido até o servidor confirmar.
               </div>
             ) : null}

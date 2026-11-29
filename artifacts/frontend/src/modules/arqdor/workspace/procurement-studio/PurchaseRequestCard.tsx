@@ -12,13 +12,13 @@ export function PurchaseRequestCard({ request, selected, onSelect }: Props) {
   return (
     <button type="button" onClick={() => onSelect(request)} className="text-left">
       <article className={[
-        "rounded-[30px] border bg-white p-5 shadow-sm transition hover:-translate-y-0.5 hover:shadow-md",
-        selected ? "border-violet-300 ring-4 ring-violet-100" : "border-slate-100",
+        "rounded-[30px] border bg-card p-5 shadow-sm transition hover:-translate-y-0.5 hover:shadow-md",
+        selected ? "border-violet-300 ring-4 ring-violet-100" : "border-border",
       ].join(" ")}>
         <div className="flex items-start justify-between gap-3">
           <div>
-            <p className="text-base font-semibold text-slate-950">{request.code}</p>
-            <p className="mt-1 text-sm text-slate-500">{request.itemName}</p>
+            <p className="text-base font-semibold text-foreground">{request.code}</p>
+            <p className="mt-1 text-sm text-muted-foreground">{request.itemName}</p>
           </div>
           <span className={`rounded-full px-3 py-1 text-xs font-semibold ${statusClass(request.status)}`}>
             {request.status}
@@ -36,7 +36,7 @@ export function PurchaseRequestCard({ request, selected, onSelect }: Props) {
           <span className={`rounded-full px-3 py-1 text-xs font-semibold ${priorityClass(request.priority)}`}>
             {request.priority}
           </span>
-          <span className="text-xs font-semibold text-slate-500">{request.discipline}</span>
+          <span className="text-xs font-semibold text-muted-foreground">{request.discipline}</span>
         </div>
       </article>
     </button>
@@ -45,9 +45,9 @@ export function PurchaseRequestCard({ request, selected, onSelect }: Props) {
 
 function Info({ label, value }: { label: string; value: string }) {
   return (
-    <div className="rounded-2xl bg-slate-50 p-3">
-      <p className="text-xs text-slate-400">{label}</p>
-      <p className="mt-1 font-semibold text-slate-800">{value}</p>
+    <div className="rounded-2xl bg-muted/40 p-3">
+      <p className="text-xs text-muted-foreground">{label}</p>
+      <p className="mt-1 font-semibold text-foreground">{value}</p>
     </div>
   );
 }

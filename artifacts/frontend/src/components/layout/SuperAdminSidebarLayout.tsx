@@ -161,7 +161,7 @@ export function SuperAdminSidebarLayout({ children }: { children: React.ReactNod
         <Icon className="h-4 w-4 shrink-0" />
         <span className="flex-1">{item.name}</span>
         {item.badge !== undefined && (
-          <span className="min-w-[18px] rounded-full bg-red-500 px-1.5 py-0.5 text-center text-[10px] font-bold text-white">
+          <span className="min-w-[18px] rounded-full bg-red-500/15 px-1.5 py-0.5 text-center text-[10px] font-bold text-white">
             {item.badge > 99 ? "99+" : item.badge}
           </span>
         )}

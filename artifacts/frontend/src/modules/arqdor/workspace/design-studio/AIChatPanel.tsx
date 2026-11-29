@@ -42,20 +42,20 @@ export function AIChatPanel({
   };
 
   return (
-    <div className="flex h-full flex-col bg-white">
-      <div className="border-b border-slate-100 p-5">
+    <div className="flex h-full flex-col bg-card">
+      <div className="border-b border-border p-5">
         <div className="flex items-start justify-between gap-4">
           <div>
             <p className="text-xs font-medium uppercase tracking-wide text-violet-600">IA contextual</p>
-            <h3 className="mt-1 text-lg font-semibold text-slate-950">ARQDOR Copilot</h3>
-            <p className="mt-1 text-xs text-slate-500">{contextLabel}</p>
+            <h3 className="mt-1 text-lg font-semibold text-foreground">ARQDOR Copilot</h3>
+            <p className="mt-1 text-xs text-muted-foreground">{contextLabel}</p>
           </div>
 
           {onClose ? (
             <button
               type="button"
               onClick={onClose}
-              className="rounded-xl px-3 py-2 text-sm text-slate-500 hover:bg-slate-50"
+              className="rounded-xl px-3 py-2 text-sm text-muted-foreground hover:bg-muted/40"
             >
               Fechar
             </button>
@@ -65,22 +65,22 @@ export function AIChatPanel({
 
       <div className="min-h-0 flex-1 space-y-5 overflow-y-auto p-5">
         <section>
-          <p className="mb-3 text-sm font-semibold text-slate-950">Ações rápidas</p>
+          <p className="mb-3 text-sm font-semibold text-foreground">Ações rápidas</p>
           <QuickActions onSelect={submit} />
         </section>
 
         <section>
-          <p className="mb-3 text-sm font-semibold text-slate-950">Sugestões da IA</p>
+          <p className="mb-3 text-sm font-semibold text-foreground">Sugestões da IA</p>
           <AISuggestions onUse={submit} />
         </section>
 
         <section>
-          <p className="mb-3 text-sm font-semibold text-slate-950">Histórico</p>
+          <p className="mb-3 text-sm font-semibold text-foreground">Histórico</p>
           <PromptHistory items={history} onReuse={(value) => setPrompt(value)} />
         </section>
       </div>
 
-      <div className="border-t border-slate-100 p-4">
+      <div className="border-t border-border p-4">
         <label className="sr-only" htmlFor="arqdor-ai-prompt">
           Comando para IA
         </label>
@@ -89,13 +89,13 @@ export function AIChatPanel({
           value={prompt}
           onChange={(event) => setPrompt(event.target.value)}
           placeholder="Ex: deixe essa cozinha mais sofisticada..."
-          className="min-h-[92px] w-full resize-none rounded-2xl border border-slate-200 bg-slate-50 p-3 text-sm outline-none transition focus:border-violet-300 focus:bg-white focus:ring-4 focus:ring-violet-100"
+          className="min-h-[92px] w-full resize-none rounded-2xl border border-border bg-muted/40 p-3 text-sm outline-none transition focus:border-violet-300 focus:bg-card focus:ring-4 focus:ring-violet-100"
         />
 
         <button
           type="button"
           onClick={() => submit()}
-          className="mt-3 w-full rounded-2xl bg-slate-950 px-4 py-3 text-sm font-semibold text-white transition hover:bg-violet-700 disabled:cursor-not-allowed disabled:opacity-50"
+          className="mt-3 w-full rounded-2xl bg-muted px-4 py-3 text-sm font-semibold text-white transition hover:bg-violet-700 disabled:cursor-not-allowed disabled:opacity-50"
           disabled={!prompt.trim()}
         >
           Enviar comando

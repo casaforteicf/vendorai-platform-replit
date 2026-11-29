@@ -486,7 +486,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       {sessionRecoveryError ? (
         <div
           role="status"
-          className="fixed left-1/2 top-3 z-[100] w-[min(92vw,720px)] -translate-x-1/2 rounded-xl border border-amber-200 bg-amber-50 px-4 py-2 text-xs text-amber-900 shadow"
+          className="fixed left-1/2 top-3 z-[100] w-[min(92vw,720px)] -translate-x-1/2 rounded-xl border border-amber-500/30/30 bg-amber-500/15/10 px-4 py-2 text-xs text-amber-900 dark:text-amber-200 dark:text-amber-200 dark:text-amber-300 shadow"
         >
           {sessionRecoveryError}
         </div>

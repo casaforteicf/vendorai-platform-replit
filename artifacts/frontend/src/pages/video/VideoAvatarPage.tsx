@@ -762,7 +762,7 @@ export default function VideoAvatarPage() {
   const captureCount = [Boolean(faceFile), Boolean(voiceFile), Boolean(videoFile)].filter(Boolean).length;
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-slate-50 via-white to-indigo-50/40 text-slate-950">
+    <div className="min-h-screen bg-gradient-to-br from-slate-50 via-white to-indigo-50/40 text-foreground">
       <div className="mx-auto max-w-[1440px] space-y-4 px-4 py-5 lg:px-6">
         <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
           <div>
@@ -781,13 +781,13 @@ export default function VideoAvatarPage() {
             <button
               type="button"
               onClick={() => toast({ title: "Como funciona", description: "Cadastre a pessoa uma vez, faça foto, voz e vídeo, confirme as autorizações e reutilize o Dublê Digital nos próximos vídeos." })}
-              className="inline-flex items-center justify-center gap-2 rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-sm font-medium text-slate-700 shadow-sm hover:bg-slate-50"
+              className="inline-flex items-center justify-center gap-2 rounded-xl border border-border bg-card px-4 py-2.5 text-sm font-medium text-foreground shadow-sm hover:bg-muted/40"
             >
               <HelpCircle className="h-4 w-4" /> Como funciona
             </button>
             <button
               onClick={() => { resetCreate(); setShowCreate(true); setCreateStep(1); }}
-              className="inline-flex items-center justify-center gap-2 rounded-xl bg-blue-600 px-4 py-2.5 text-sm font-semibold text-white shadow-sm hover:bg-blue-500"
+              className="inline-flex items-center justify-center gap-2 rounded-xl bg-blue-500/15 px-4 py-2.5 text-sm font-semibold text-white shadow-sm hover:bg-blue-500/15"
             >
               <Plus className="h-4 w-4" /> Criar Dublê Digital
             </button>
@@ -796,7 +796,7 @@ export default function VideoAvatarPage() {
 
         {!showCreate && (
           <>
-            <section className="rounded-2xl border border-slate-200 bg-white p-3 shadow-sm">
+            <section className="rounded-2xl border border-border bg-card p-3 shadow-sm">
               <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
                 <div className="flex flex-wrap gap-2">
                   {([
@@ -821,8 +821,8 @@ export default function VideoAvatarPage() {
                       className={cn(
                         "rounded-lg px-3 py-2 text-xs font-medium transition-colors",
                         dubleFilter === value
-                          ? "border border-blue-200 bg-blue-50 text-blue-700"
-                          : "border border-slate-200 bg-slate-50 text-slate-600 hover:bg-white hover:text-slate-900",
+                          ? "border border-blue-500/30 bg-blue-500/10 text-blue-700 dark:text-blue-300"
+                          : "border border-border bg-muted/40 text-muted-foreground hover:bg-card hover:text-foreground",
                       )}
                     >
                       {label}
@@ -830,14 +830,14 @@ export default function VideoAvatarPage() {
                   ))}
                 </div>
                 <div className="relative flex gap-2">
-                  <Search className="pointer-events-none absolute left-3 top-1/2 z-10 h-4 w-4 -translate-y-1/2 text-slate-400" />
+                  <Search className="pointer-events-none absolute left-3 top-1/2 z-10 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
                   <input
                     value={dubleSearch}
                     onChange={(event) => setDubleSearch(event.target.value)}
                     placeholder="Buscar dublê..."
-                    className="w-full min-w-[250px] rounded-xl border border-slate-200 bg-white py-2 pl-10 pr-3 text-sm outline-none focus:border-blue-300 focus:ring-2 focus:ring-blue-500/10"
+                    className="w-full min-w-[250px] rounded-xl border border-border bg-card py-2 pl-10 pr-3 text-sm outline-none focus:border-blue-500/30 focus:ring-2 focus:ring-blue-500/10"
                   />
-                  <button onClick={() => void loadAll(true)} className="rounded-xl border border-slate-200 bg-white p-2 text-slate-500 hover:bg-slate-50" aria-label="Atualizar">
+                  <button onClick={() => void loadAll(true)} className="rounded-xl border border-border bg-card p-2 text-muted-foreground hover:bg-muted/40" aria-label="Atualizar">
                     <RefreshCw className="h-4 w-4" />
                   </button>
                 </div>
@@ -847,7 +847,7 @@ export default function VideoAvatarPage() {
             {loading ? (
               <div className="flex min-h-[300px] items-center justify-center"><Loader2 className="h-6 w-6 animate-spin text-purple-500" /></div>
             ) : filteredIdentities.length === 0 ? (
-              <section className="rounded-2xl border border-dashed border-slate-300 bg-white px-6 py-16 text-center shadow-sm">
+              <section className="rounded-2xl border border-dashed border-border bg-card px-6 py-16 text-center shadow-sm">
                 <div className="mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-2xl bg-purple-500/10 text-purple-600">
                   <UserRound className="h-7 w-7" />
                 </div>
@@ -861,7 +861,7 @@ export default function VideoAvatarPage() {
                   <button
                     type="button"
                     onClick={() => { resetCreate(); setShowCreate(true); setCreateStep(1); }}
-                    className="mt-5 inline-flex items-center gap-2 rounded-xl bg-blue-600 px-4 py-2.5 text-sm font-semibold text-white hover:bg-blue-500"
+                    className="mt-5 inline-flex items-center gap-2 rounded-xl bg-blue-500/15 px-4 py-2.5 text-sm font-semibold text-white hover:bg-blue-500/15"
                   >
                     <Plus className="h-4 w-4" /> Criar Dublê Digital
                   </button>
@@ -875,27 +875,27 @@ export default function VideoAvatarPage() {
                   const references = [Boolean(identity.face_reference_asset_id), Boolean(capture?.voice?.referenceAssetId), Boolean(capture?.video?.referenceAssetId)].filter(Boolean).length;
                   const ready = identity.status === "active" && references === 3;
                   return (
-                    <article key={identity.id} className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm transition-shadow hover:shadow-md">
+                    <article key={identity.id} className="rounded-2xl border border-border bg-card p-4 shadow-sm transition-shadow hover:shadow-md">
                       <div className="flex items-start justify-between gap-3">
                         <div className="flex min-w-0 items-center gap-3">
-                          <div className="flex h-20 w-20 shrink-0 items-center justify-center rounded-2xl border border-slate-200 bg-gradient-to-br from-violet-100 to-slate-100 text-violet-600"><UserRound className="h-8 w-8" /></div>
+                          <div className="flex h-20 w-20 shrink-0 items-center justify-center rounded-2xl border border-border bg-gradient-to-br from-violet-100 to-slate-100 text-violet-600"><UserRound className="h-8 w-8" /></div>
                           <div className="min-w-0">
                             <h3 className="truncate font-semibold">{identity.display_name}</h3>
-                            <p className="mt-1 text-xs text-slate-500">{identity.kind === "person" ? "Pessoa real autorizada" : "Persona da marca"}</p>
+                            <p className="mt-1 text-xs text-muted-foreground">{identity.kind === "person" ? "Pessoa real autorizada" : "Persona da marca"}</p>
                             <div className="mt-2 flex flex-wrap gap-1.5">
-                              <span className="rounded-md border border-slate-200 bg-slate-50 px-2 py-0.5 text-[10px] text-slate-600">{identityMarket.name}</span>
-                              <span className="rounded-md border border-slate-200 bg-slate-50 px-2 py-0.5 text-[10px] text-slate-600">{identityMarket.locale}</span>
+                              <span className="rounded-md border border-border bg-muted/40 px-2 py-0.5 text-[10px] text-muted-foreground">{identityMarket.name}</span>
+                              <span className="rounded-md border border-border bg-muted/40 px-2 py-0.5 text-[10px] text-muted-foreground">{identityMarket.locale}</span>
                             </div>
                           </div>
                         </div>
-                        <span className={cn("rounded-full px-2 py-1 text-[10px] font-medium", ready ? "bg-emerald-500/10 text-emerald-700" : "bg-amber-500/10 text-amber-700")}>
+                        <span className={cn("rounded-full px-2 py-1 text-[10px] font-medium", ready ? "bg-emerald-500/15/10 text-emerald-700 dark:text-emerald-300" : "bg-amber-500/15/10 text-amber-700 dark:text-amber-300")}>
                           {ready ? "Pronto" : `${references}/3 capturas`}
                         </span>
                       </div>
-                      <div className="mt-4 grid grid-cols-3 divide-x divide-slate-100 rounded-xl border border-slate-200 bg-slate-50/60 py-2 text-center text-xs">
-                        <div className="px-2"><div className={identity.face_reference_asset_id ? "font-semibold text-emerald-600" : "text-slate-400"}>{identity.face_reference_asset_id ? "✓" : "○"}</div><div className="mt-1 text-slate-600">Foto</div></div>
-                        <div className="px-2"><div className={capture?.voice?.referenceAssetId ? "font-semibold text-emerald-600" : "text-slate-400"}>{capture?.voice?.referenceAssetId ? "✓" : "○"}</div><div className="mt-1 text-slate-600">Voz</div></div>
-                        <div className="px-2"><div className={capture?.video?.referenceAssetId ? "font-semibold text-emerald-600" : "text-slate-400"}>{capture?.video?.referenceAssetId ? "✓" : "○"}</div><div className="mt-1 text-slate-600">Vídeo</div></div>
+                      <div className="mt-4 grid grid-cols-3 divide-x divide-slate-100 rounded-xl border border-border bg-muted/40/60 py-2 text-center text-xs">
+                        <div className="px-2"><div className={identity.face_reference_asset_id ? "font-semibold text-emerald-600 dark:text-emerald-300" : "text-muted-foreground"}>{identity.face_reference_asset_id ? "✓" : "○"}</div><div className="mt-1 text-muted-foreground">Foto</div></div>
+                        <div className="px-2"><div className={capture?.voice?.referenceAssetId ? "font-semibold text-emerald-600 dark:text-emerald-300" : "text-muted-foreground"}>{capture?.voice?.referenceAssetId ? "✓" : "○"}</div><div className="mt-1 text-muted-foreground">Voz</div></div>
+                        <div className="px-2"><div className={capture?.video?.referenceAssetId ? "font-semibold text-emerald-600 dark:text-emerald-300" : "text-muted-foreground"}>{capture?.video?.referenceAssetId ? "✓" : "○"}</div><div className="mt-1 text-muted-foreground">Vídeo</div></div>
                       </div>
                       <div className="mt-4 flex gap-2">
                         <button
@@ -903,13 +903,13 @@ export default function VideoAvatarPage() {
                           onClick={() => void loadIdentity(identity.id)}
                           className={cn(
                             "inline-flex flex-1 items-center justify-center gap-2 rounded-lg px-3 py-2 text-xs font-semibold",
-                            ready ? "border border-slate-200 bg-white text-slate-800 hover:bg-slate-50" : "bg-violet-600 text-white hover:bg-violet-500",
+                            ready ? "border border-border bg-card text-foreground hover:bg-muted/40" : "bg-violet-600 text-white hover:bg-violet-500",
                           )}
                         >
                           <Play className="h-3.5 w-3.5" /> {ready ? "Abrir dublê" : "Continuar captura"}
                         </button>
-                        <button type="button" onClick={() => void loadIdentity(identity.id)} className="inline-flex items-center gap-2 rounded-lg border border-slate-200 px-3 py-2 text-xs font-medium text-slate-700 hover:bg-slate-50"><Pencil className="h-3.5 w-3.5" /> Editar</button>
-                        <button type="button" className="rounded-lg border border-slate-200 px-2.5 py-2 text-slate-500 hover:bg-slate-50" aria-label="Mais ações"><MoreHorizontal className="h-4 w-4" /></button>
+                        <button type="button" onClick={() => void loadIdentity(identity.id)} className="inline-flex items-center gap-2 rounded-lg border border-border px-3 py-2 text-xs font-medium text-foreground hover:bg-muted/40"><Pencil className="h-3.5 w-3.5" /> Editar</button>
+                        <button type="button" className="rounded-lg border border-border px-2.5 py-2 text-muted-foreground hover:bg-muted/40" aria-label="Mais ações"><MoreHorizontal className="h-4 w-4" /></button>
                       </div>
                     </article>
                   );
@@ -918,12 +918,12 @@ export default function VideoAvatarPage() {
             )}
 
             {detail && (
-              <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
+              <section className="rounded-2xl border border-border bg-card p-5 shadow-sm">
                 <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
                   <div>
                     <div className="flex flex-wrap items-center gap-2">
                       <h2 className="text-lg font-bold">{detail.identity.display_name}</h2>
-                      <CheckCircle2 className="h-4 w-4 text-emerald-500" />
+                      <CheckCircle2 className="h-4 w-4 text-emerald-500 dark:text-emerald-300" />
                       <span className="rounded-full border px-2 py-0.5 text-[10px] text-muted-foreground">{detailMarket.name} · {detailMarket.locale}</span>
                     </div>
                     <p className="mt-1 text-xs text-muted-foreground">Identidade audiovisual reutilizável para geração de vídeos.</p>
@@ -932,9 +932,9 @@ export default function VideoAvatarPage() {
                 </div>
 
                 <div className="mt-4 grid gap-3 sm:grid-cols-3">
-                  <div className="rounded-xl border p-3"><p className="text-xs font-semibold">Foto</p><p className={cn("mt-1 text-xs", detail.identity.face_reference_asset_id ? "text-emerald-600" : "text-muted-foreground")}>{detail.identity.face_reference_asset_id ? "✓ Referência salva" : "— Não cadastrada"}</p></div>
-                  <div className="rounded-xl border p-3"><p className="text-xs font-semibold">Voz</p><p className={cn("mt-1 text-xs", detailVoiceReference ? "text-emerald-600" : "text-muted-foreground")}>{detailVoiceReference ? "✓ Referência salva" : "— Não cadastrada"}</p></div>
-                  <div className="rounded-xl border p-3"><p className="text-xs font-semibold">Vídeo</p><p className={cn("mt-1 text-xs", detailVideoReferenceId ? "text-emerald-600" : "text-muted-foreground")}>{detailVideoReferenceId ? "✓ Referência salva" : "— Não cadastrado"}</p></div>
+                  <div className="rounded-xl border p-3"><p className="text-xs font-semibold">Foto</p><p className={cn("mt-1 text-xs", detail.identity.face_reference_asset_id ? "text-emerald-600 dark:text-emerald-300" : "text-muted-foreground")}>{detail.identity.face_reference_asset_id ? "✓ Referência salva" : "— Não cadastrada"}</p></div>
+                  <div className="rounded-xl border p-3"><p className="text-xs font-semibold">Voz</p><p className={cn("mt-1 text-xs", detailVoiceReference ? "text-emerald-600 dark:text-emerald-300" : "text-muted-foreground")}>{detailVoiceReference ? "✓ Referência salva" : "— Não cadastrada"}</p></div>
+                  <div className="rounded-xl border p-3"><p className="text-xs font-semibold">Vídeo</p><p className={cn("mt-1 text-xs", detailVideoReferenceId ? "text-emerald-600 dark:text-emerald-300" : "text-muted-foreground")}>{detailVideoReferenceId ? "✓ Referência salva" : "— Não cadastrado"}</p></div>
                 </div>
 
                 <details className="mt-4 rounded-xl border">
@@ -942,7 +942,7 @@ export default function VideoAvatarPage() {
                   <div className="space-y-4 border-t p-4">
                     <div>
                       <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">Autorizações ativas</p>
-                      <div className="mt-2 flex flex-wrap gap-2">{CONSENT_OPTIONS.map((option) => <span key={option.scope} className={cn("rounded-full border px-2.5 py-1 text-[11px]", activeConsentScopes.has(option.scope) ? "bg-emerald-500/10 text-emerald-700" : "text-muted-foreground")}>{activeConsentScopes.has(option.scope) ? "✓ " : "— "}{option.label}</span>)}</div>
+                      <div className="mt-2 flex flex-wrap gap-2">{CONSENT_OPTIONS.map((option) => <span key={option.scope} className={cn("rounded-full border px-2.5 py-1 text-[11px]", activeConsentScopes.has(option.scope) ? "bg-emerald-500/15/10 text-emerald-700 dark:text-emerald-300" : "text-muted-foreground")}>{activeConsentScopes.has(option.scope) ? "✓ " : "— "}{option.label}</span>)}</div>
                     </div>
 
                     <section className="rounded-xl border p-4">
@@ -965,17 +965,17 @@ export default function VideoAvatarPage() {
         )}
 
         {showCreate && (
-          <section className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-lg">
-            <div className="flex items-center justify-between border-b border-slate-200 px-5 py-4">
+          <section className="overflow-hidden rounded-2xl border border-border bg-card shadow-lg">
+            <div className="flex items-center justify-between border-b border-border px-5 py-4">
               <div>
                 <h2 className="text-xl font-bold">Criar Dublê Digital</h2>
-                <p className="mt-1 text-sm text-slate-500">Uma captura guiada, feita uma vez. Depois, é só reutilizar.</p>
+                <p className="mt-1 text-sm text-muted-foreground">Uma captura guiada, feita uma vez. Depois, é só reutilizar.</p>
               </div>
-              <button type="button" onClick={() => { resetCreate(); setShowCreate(false); }} className="rounded-lg border border-slate-200 px-3 py-2 text-xs text-slate-600 hover:bg-slate-50">Cancelar</button>
+              <button type="button" onClick={() => { resetCreate(); setShowCreate(false); }} className="rounded-lg border border-border px-3 py-2 text-xs text-muted-foreground hover:bg-muted/40">Cancelar</button>
             </div>
 
             <div className="grid lg:grid-cols-[280px_1fr]">
-              <aside className="border-b border-slate-200 bg-slate-50/70 p-4 lg:min-h-[520px] lg:border-b-0 lg:border-r">
+              <aside className="border-b border-border bg-muted/40/70 p-4 lg:min-h-[520px] lg:border-b-0 lg:border-r">
                 <div className="grid grid-cols-5 gap-2 lg:grid-cols-1 lg:gap-1">
                   {wizardSteps.map((label, index) => {
                     const step = (index + 1) as 1 | 2 | 3 | 4 | 5;
@@ -989,16 +989,16 @@ export default function VideoAvatarPage() {
                         onClick={() => { if (step <= createStep) setCreateStep(step); }}
                         className={cn(
                           "flex min-w-0 items-center gap-3 rounded-xl p-3 text-left transition-colors",
-                          active ? "bg-violet-100 text-violet-800" : done ? "text-slate-700 hover:bg-white" : "cursor-default text-slate-400",
+                          active ? "bg-violet-100 text-violet-800" : done ? "text-foreground hover:bg-card" : "cursor-default text-muted-foreground",
                         )}
                       >
                         <span className={cn(
                           "flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-xs font-semibold",
-                          active ? "bg-violet-600 text-white" : done ? "bg-emerald-500 text-white" : "bg-slate-200 text-slate-500",
+                          active ? "bg-violet-600 text-white" : done ? "bg-emerald-500/15 text-white" : "bg-muted/60 text-muted-foreground",
                         )}>{done ? "✓" : step}</span>
                         <span className="hidden min-w-0 lg:block">
                           <span className="block text-sm font-semibold">{label}</span>
-                          <span className="mt-0.5 block text-xs text-slate-500">{subtitles[index]}</span>
+                          <span className="mt-0.5 block text-xs text-muted-foreground">{subtitles[index]}</span>
                         </span>
                       </button>
                     );
@@ -1015,19 +1015,19 @@ export default function VideoAvatarPage() {
                   </div>
                   <label className="block space-y-1.5">
                     <span className="text-sm font-medium">Nome</span>
-                    <input value={displayName} onChange={(event) => setDisplayName(event.target.value)} placeholder="Ex.: Marcos — Comercial" className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-sm outline-none focus:ring-2 focus:ring-blue-500/20" />
+                    <input value={displayName} onChange={(event) => setDisplayName(event.target.value)} placeholder="Ex.: Marcos — Comercial" className="w-full rounded-xl border border-border bg-card px-3 py-2.5 text-sm outline-none focus:ring-2 focus:ring-blue-500/20" />
                   </label>
                   <div className="grid gap-4 sm:grid-cols-2">
                     <label className="space-y-1.5">
                       <span className="text-sm font-medium">Tipo</span>
-                      <select value={kind} onChange={(event) => setKind(event.target.value as "person" | "persona")} className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-sm outline-none">
+                      <select value={kind} onChange={(event) => setKind(event.target.value as "person" | "persona")} className="w-full rounded-xl border border-border bg-card px-3 py-2.5 text-sm outline-none">
                         <option value="person">Pessoa real autorizada</option>
                         <option value="persona">Persona da marca</option>
                       </select>
                     </label>
                     <label className="space-y-1.5">
                       <span className="text-sm font-medium">Idioma base</span>
-                      <select value={captureMarket} onChange={(event) => setCaptureMarket(event.target.value as MarketCode)} className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-sm outline-none">
+                      <select value={captureMarket} onChange={(event) => setCaptureMarket(event.target.value as MarketCode)} className="w-full rounded-xl border border-border bg-card px-3 py-2.5 text-sm outline-none">
                         {Object.values(CAPTURE_MARKETS).map((market) => <option key={market.code} value={market.code}>{market.name} · {market.locale}</option>)}
                       </select>
                     </label>
@@ -1049,7 +1049,7 @@ export default function VideoAvatarPage() {
 
                   {showMobileQr && (
                     <div className="grid gap-4 rounded-xl border bg-muted/20 p-4 sm:grid-cols-[150px_1fr] sm:items-center">
-                      <div className="rounded-xl bg-white p-2"><img src={mobileQrUrl} alt="QR Code para captura no celular" className="aspect-square w-full" /></div>
+                      <div className="rounded-xl bg-card p-2"><img src={mobileQrUrl} alt="QR Code para captura no celular" className="aspect-square w-full" /></div>
                       <div>
                         <p className="font-medium">Continue a captura no celular</p>
                         <p className="mt-1 text-sm text-muted-foreground">Escaneie o QR Code e entre na mesma conta.</p>
@@ -1065,7 +1065,7 @@ export default function VideoAvatarPage() {
                     <div className="rounded-xl border p-4">
                       <div className="flex items-start justify-between gap-3">
                         <div><ImagePlus className="mb-2 h-5 w-5 text-purple-600" /><p className="font-semibold">Foto</p><p className="mt-1 text-xs text-muted-foreground">Rosto claro e bem iluminado.</p></div>
-                        {faceFile && <CheckCircle2 className="h-5 w-5 text-emerald-500" />}
+                        {faceFile && <CheckCircle2 className="h-5 w-5 text-emerald-500 dark:text-emerald-300" />}
                       </div>
                       <button type="button" onClick={() => faceInput.current?.click()} className="mt-4 w-full rounded-lg border px-3 py-2 text-xs font-medium hover:bg-muted"><Upload className="mr-2 inline h-3.5 w-3.5" />Escolher foto</button>
                       <p className="mt-2 truncate text-[11px] text-muted-foreground">{faceFile?.name ?? "Não enviada"}</p>
@@ -1078,7 +1078,7 @@ export default function VideoAvatarPage() {
                         <span className="rounded-full bg-muted px-2 py-1 text-[10px]">{voiceCaptureStatus.label}</span>
                       </div>
                       <div className="mt-4 grid grid-cols-2 gap-2">
-                        <button type="button" disabled={videoRecording} onClick={() => voiceRecording ? stopVoiceRecording() : void startVoiceRecording()} className={cn("rounded-lg px-3 py-2 text-xs font-semibold text-white", voiceRecording ? "bg-red-600" : "bg-cyan-600", videoRecording && "opacity-40")}>
+                        <button type="button" disabled={videoRecording} onClick={() => voiceRecording ? stopVoiceRecording() : void startVoiceRecording()} className={cn("rounded-lg px-3 py-2 text-xs font-semibold text-white", voiceRecording ? "bg-red-500/15" : "bg-cyan-600", videoRecording && "opacity-40")}>
                           {voiceRecording ? `Parar ${formatDuration(voiceElapsed)}` : "Gravar"}
                         </button>
                         <button type="button" disabled={voiceRecording} onClick={() => voiceInput.current?.click()} className="rounded-lg border px-3 py-2 text-xs font-medium disabled:opacity-40">Enviar áudio</button>
@@ -1093,7 +1093,7 @@ export default function VideoAvatarPage() {
                         <span className="rounded-full bg-muted px-2 py-1 text-[10px]">{videoCaptureStatus.label}</span>
                       </div>
                       <div className="mt-4 grid grid-cols-2 gap-2">
-                        <button type="button" disabled={voiceRecording} onClick={() => videoRecording ? stopVideoRecording() : void startVideoRecording()} className={cn("rounded-lg px-3 py-2 text-xs font-semibold text-white", videoRecording ? "bg-red-600" : "bg-fuchsia-600", voiceRecording && "opacity-40")}>
+                        <button type="button" disabled={voiceRecording} onClick={() => videoRecording ? stopVideoRecording() : void startVideoRecording()} className={cn("rounded-lg px-3 py-2 text-xs font-semibold text-white", videoRecording ? "bg-red-500/15" : "bg-fuchsia-600", voiceRecording && "opacity-40")}>
                           {videoRecording ? `Parar ${formatDuration(videoElapsed)}` : "Gravar"}
                         </button>
                         <button type="button" disabled={videoRecording} onClick={() => videoInput.current?.click()} className="rounded-lg border px-3 py-2 text-xs font-medium disabled:opacity-40">Enviar vídeo</button>
@@ -1104,7 +1104,7 @@ export default function VideoAvatarPage() {
                   </div>
 
                   {videoRecording && (
-                    <div className="grid gap-4 rounded-xl border border-red-500/20 bg-red-500/5 p-4 lg:grid-cols-[360px_1fr]">
+                    <div className="grid gap-4 rounded-xl border border-red-500/30/20 bg-red-500/15/5 p-4 lg:grid-cols-[360px_1fr]">
                       <video ref={videoPreview} muted playsInline className="aspect-video w-full rounded-xl bg-black object-cover" />
                       <div><p className="text-sm font-semibold">Gravando referência · {formatDuration(videoElapsed)}</p><p className="mt-1 text-xs text-muted-foreground">Mantenha a câmera na altura dos olhos, com luz frontal e sem filtros.</p></div>
                     </div>
@@ -1134,13 +1134,13 @@ export default function VideoAvatarPage() {
                   </div>
                   <div className="grid gap-3 sm:grid-cols-2">
                     {CONSENT_OPTIONS.map((option) => (
-                      <label key={option.scope} className={cn("flex cursor-pointer gap-3 rounded-xl border p-4", consents[option.scope] && "border-emerald-500/40 bg-emerald-500/5")}>
+                      <label key={option.scope} className={cn("flex cursor-pointer gap-3 rounded-xl border p-4", consents[option.scope] && "border-emerald-500/30/40 bg-emerald-500/15/5")}>
                         <input type="checkbox" checked={consents[option.scope]} onChange={() => setConsents((current) => ({ ...current, [option.scope]: !current[option.scope] }))} className="mt-1 accent-emerald-600" />
                         <span><span className="block text-sm font-medium">{option.label}</span><span className="mt-1 block text-xs text-muted-foreground">{option.description}</span></span>
                       </label>
                     ))}
                   </div>
-                  <label className={cn("flex cursor-pointer gap-3 rounded-xl border p-4", authorizationConfirmed ? "border-emerald-500/40 bg-emerald-500/5" : "border-amber-500/30 bg-amber-500/5")}>
+                  <label className={cn("flex cursor-pointer gap-3 rounded-xl border p-4", authorizationConfirmed ? "border-emerald-500/30/40 bg-emerald-500/15/5" : "border-amber-500/30/30 bg-amber-500/15/5")}>
                     <input type="checkbox" checked={authorizationConfirmed} onChange={(event) => setAuthorizationConfirmed(event.target.checked)} className="mt-1 accent-emerald-600" />
                     <span><span className="block text-sm font-semibold">Declaro que possuo autorização para os usos selecionados</span><span className="mt-1 block text-xs text-muted-foreground">O VendorAI registra quem cadastrou, as finalidades autorizadas e o idioma base da captura.</span></span>
                   </label>
@@ -1154,9 +1154,9 @@ export default function VideoAvatarPage() {
                     <p className="mt-1 text-sm text-muted-foreground">Confira o material antes de concluir. A análise técnica profunda ocorre após salvar.</p>
                   </div>
                   <div className="grid gap-3 sm:grid-cols-3">
-                    <div className="rounded-xl border p-4"><p className="text-sm font-semibold">Foto</p><p className={cn("mt-2 text-xs", faceFile ? "text-emerald-600" : "text-muted-foreground")}>{faceFile ? "✓ Pronta" : "— Não enviada"}</p></div>
-                    <div className="rounded-xl border p-4"><p className="text-sm font-semibold">Voz</p><p className={cn("mt-2 text-xs", voiceFile ? "text-emerald-600" : "text-muted-foreground")}>{voiceFile ? `✓ ${formatDuration(voiceDuration)}` : "— Não enviada"}</p></div>
-                    <div className="rounded-xl border p-4"><p className="text-sm font-semibold">Vídeo</p><p className={cn("mt-2 text-xs", videoFile ? "text-emerald-600" : "text-muted-foreground")}>{videoFile ? `✓ ${formatDuration(videoDuration)}` : "— Não enviado"}</p></div>
+                    <div className="rounded-xl border p-4"><p className="text-sm font-semibold">Foto</p><p className={cn("mt-2 text-xs", faceFile ? "text-emerald-600 dark:text-emerald-300" : "text-muted-foreground")}>{faceFile ? "✓ Pronta" : "— Não enviada"}</p></div>
+                    <div className="rounded-xl border p-4"><p className="text-sm font-semibold">Voz</p><p className={cn("mt-2 text-xs", voiceFile ? "text-emerald-600 dark:text-emerald-300" : "text-muted-foreground")}>{voiceFile ? `✓ ${formatDuration(voiceDuration)}` : "— Não enviada"}</p></div>
+                    <div className="rounded-xl border p-4"><p className="text-sm font-semibold">Vídeo</p><p className={cn("mt-2 text-xs", videoFile ? "text-emerald-600 dark:text-emerald-300" : "text-muted-foreground")}>{videoFile ? `✓ ${formatDuration(videoDuration)}` : "— Não enviado"}</p></div>
                   </div>
                   <div className="rounded-xl border bg-muted/20 p-4 text-sm">
                     <div className="flex items-center justify-between"><span className="text-muted-foreground">Dublê</span><strong>{displayName}</strong></div>
@@ -1168,10 +1168,10 @@ export default function VideoAvatarPage() {
 
               {createStep === 5 && (
                 <div className="mx-auto max-w-2xl py-6 text-center">
-                  <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-2xl bg-emerald-500/10 text-emerald-600"><ShieldCheck className="h-8 w-8" /></div>
+                  <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-2xl bg-emerald-500/15/10 text-emerald-600 dark:text-emerald-300"><ShieldCheck className="h-8 w-8" /></div>
                   <h3 className="mt-4 text-xl font-bold">Tudo pronto para criar o Dublê Digital</h3>
                   <p className="mx-auto mt-2 max-w-lg text-sm text-muted-foreground">Ao concluir, foto, voz, vídeo e autorizações serão salvos na mesma Identidade Audiovisual. Não será criado um cadastro paralelo.</p>
-                  <button disabled={saving || !displayName.trim() || voiceRecording || videoRecording || !authorizationConfirmed} onClick={() => void createIdentity()} className="mt-6 inline-flex items-center gap-2 rounded-xl bg-blue-600 px-5 py-3 text-sm font-semibold text-white hover:bg-blue-500 disabled:opacity-50">
+                  <button disabled={saving || !displayName.trim() || voiceRecording || videoRecording || !authorizationConfirmed} onClick={() => void createIdentity()} className="mt-6 inline-flex items-center gap-2 rounded-xl bg-blue-500/15 px-5 py-3 text-sm font-semibold text-white hover:bg-blue-500/15 disabled:opacity-50">
                     {saving ? <Loader2 className="h-4 w-4 animate-spin" /> : <CheckCircle2 className="h-4 w-4" />} Finalizar captura do Dublê
                   </button>
                 </div>
@@ -1179,7 +1179,7 @@ export default function VideoAvatarPage() {
               </div>
             </div>
 
-            <div className="flex items-center justify-between border-t border-slate-200 bg-white px-5 py-4 lg:pl-[300px]">
+            <div className="flex items-center justify-between border-t border-border bg-card px-5 py-4 lg:pl-[300px]">
               <button
                 type="button"
                 disabled={createStep === 1 || saving}
@@ -1198,7 +1198,7 @@ export default function VideoAvatarPage() {
                     (createStep === 3 && !canContinueStep3)
                   }
                   onClick={() => setCreateStep((Math.min(5, createStep + 1)) as 1 | 2 | 3 | 4 | 5)}
-                  className="rounded-xl bg-blue-600 px-5 py-2.5 text-sm font-semibold text-white shadow-sm hover:bg-blue-500 disabled:opacity-40"
+                  className="rounded-xl bg-blue-500/15 px-5 py-2.5 text-sm font-semibold text-white shadow-sm hover:bg-blue-500/15 disabled:opacity-40"
                 >
                   Continuar
                 </button>

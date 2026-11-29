@@ -455,7 +455,7 @@ export default function Insumos() {
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div>
           <h1 className="text-2xl font-bold flex items-center gap-2">
-            <Package className="h-6 w-6 text-blue-500" />
+            <Package className="h-6 w-6 text-blue-500 dark:text-blue-300 dark:text-blue-300 dark:text-blue-300" />
             Insumos, Materiais e Mão de Obra
           </h1>
           <p className="text-sm text-muted-foreground mt-1">Cadastro central de materiais, serviços, equipamentos e mão de obra para as composições da obra</p>

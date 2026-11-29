@@ -12,7 +12,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/u
 import { Store, CheckCircle2, ChevronRight, Tag, GitBranch, Bot, Loader2, Sparkles, Shirt, HardHat, ShoppingCart, Search, Layers3, PackageCheck, AlertTriangle, Pencil, Plus, Trash2, ArrowUp, ArrowDown, RotateCcw, ShieldCheck, RefreshCw } from "lucide-react";
 
 const VERTICAL_MODULES: Record<string, { icon: React.ElementType; color: string }> = {
-  "Construção & Reforma": { icon: HardHat, color: "bg-orange-50 text-orange-700 border-orange-200" },
+  "Construção & Reforma": { icon: HardHat, color: "bg-orange-500/15/10 text-orange-700 dark:text-orange-300 dark:text-orange-300 dark:text-orange-300 border-orange-500/30/30" },
   "Varejo de Roupas & Acessórios": { icon: Shirt, color: "bg-purple-50 text-purple-700 border-purple-200" },
   Supermercado: { icon: ShoppingCart, color: "bg-green-50 text-green-700 border-green-200" },
 };
@@ -291,7 +291,7 @@ export default function MarketplaceV2() {
                 <Button variant="ghost" className="w-full" onClick={resetEditor}><RotateCcw className="h-4 w-4 mr-2" />Restaurar padrão</Button>
               </div>}
 
-              <div className="rounded-xl border border-amber-200 bg-amber-50 p-3 text-amber-900"><div className="flex gap-2"><AlertTriangle className="h-4 w-4 mt-0.5" /><p className="text-xs">Revise o impacto acima. Operações de substituição exigem confirmação adicional. Categorias oficiais e vínculos de catálogo são protegidos.</p></div></div>
+              <div className="rounded-xl border border-amber-500/30/30 bg-amber-500/15/10 p-3 text-amber-900 dark:text-amber-200 dark:text-amber-200 dark:text-amber-300"><div className="flex gap-2"><AlertTriangle className="h-4 w-4 mt-0.5" /><p className="text-xs">Revise o impacto acima. Operações de substituição exigem confirmação adicional. Categorias oficiais e vínculos de catálogo são protegidos.</p></div></div>
 
               <div className="sticky bottom-0 -mx-4 sm:-mx-6 px-4 sm:px-6 py-3 bg-background border-t grid grid-cols-2 gap-2"><Button variant="outline" onClick={() => setPreviewTemplate(null)}>Cancelar</Button><Button disabled={applying || loadingImpact} onClick={applyConfiguration}>{applying ? <><Loader2 className="h-4 w-4 mr-2 animate-spin" />Aplicando...</> : isAlreadyActive ? "Salvar reconfiguração" : isVerticalPreview ? "Ativar módulo" : "Usar template"}</Button></div>
             </div>

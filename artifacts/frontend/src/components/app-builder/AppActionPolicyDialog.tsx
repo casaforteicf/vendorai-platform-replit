@@ -161,10 +161,10 @@ export default function AppActionPolicyDialog({ app, token, open, onOpenChange, 
         </DialogHeader>
 
         <div className="rounded-xl border bg-muted/20 p-4 text-xs leading-5 text-muted-foreground">
-          <div className="flex items-start gap-2"><ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-emerald-600" /><p>Esta tela altera somente o <strong>working draft</strong> da App Instance. O runtime continua usando o snapshot publicado até você criar uma nova versão e publicá-la.</p></div>
+          <div className="flex items-start gap-2"><ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-emerald-600 dark:text-emerald-300" /><p>Esta tela altera somente o <strong>working draft</strong> da App Instance. O runtime continua usando o snapshot publicado até você criar uma nova versão e publicá-la.</p></div>
         </div>
 
-        {!loginReady && <div className="rounded-xl border border-amber-200 bg-amber-50 p-4 text-xs leading-5 text-amber-800">Actions externas exigem autenticação do App User. Ative o login por e-mail em <strong>Gerenciar usuários</strong> antes de publicar.</div>}
+        {!loginReady && <div className="rounded-xl border border-amber-500/30 bg-amber-500/10 p-4 text-xs leading-5 text-amber-800 dark:text-amber-300">Actions externas exigem autenticação do App User. Ative o login por e-mail em <strong>Gerenciar usuários</strong> antes de publicar.</div>}
 
         {loading ? <div className="flex min-h-56 items-center justify-center"><Loader2 className="h-6 w-6 animate-spin text-muted-foreground" /></div> : (
           <div className="space-y-3">

@@ -734,7 +734,7 @@ export function SidebarLayout({ children, arqdorVisible = false }: { children: R
             "text-[10px] font-bold px-1.5 py-0.5 rounded-full min-w-[18px] text-center",
             isActive
               ? "bg-primary/15 text-primary"
-              : "bg-red-500 text-white"
+              : "bg-red-500/15 text-white"
           )}>
             {item.badge > 99 ? "99+" : item.badge}
           </span>
@@ -1420,9 +1420,9 @@ export function SidebarLayout({ children, arqdorVisible = false }: { children: R
         </header>
 
         {isSuperAdmin && tenantOverride && (
-          <div className="shrink-0 flex items-center justify-between gap-3 px-4 py-2 bg-amber-50 border-b border-amber-200 text-amber-800 text-sm">
+          <div className="shrink-0 flex items-center justify-between gap-3 px-4 py-2 bg-amber-500/10 border-b border-amber-500/30 text-amber-800 dark:text-amber-300 text-sm">
             <div className="flex items-center gap-2 min-w-0">
-              <AlertCircle className="h-4 w-4 text-amber-600 shrink-0" />
+              <AlertCircle className="h-4 w-4 text-amber-600 dark:text-amber-300 shrink-0" />
               <span className="truncate">
                 {tenantOverride.preview ? (
                   <>
@@ -1440,7 +1440,7 @@ export function SidebarLayout({ children, arqdorVisible = false }: { children: R
             <Button
               size="sm"
               variant="ghost"
-              className="h-7 text-amber-700 hover:text-amber-900 hover:bg-amber-100 shrink-0 gap-1.5"
+              className="h-7 text-amber-700 dark:text-amber-300 hover:text-amber-900 dark:text-amber-200 hover:bg-amber-500/10 shrink-0 gap-1.5"
               onClick={() => { clearTenantOverride(); }}
             >
               <LogOut className="h-3.5 w-3.5" />

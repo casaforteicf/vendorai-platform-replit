@@ -165,10 +165,10 @@ function roleLabel(value: string) {
 }
 
 function statusBadge(status: string) {
-  if (status === "ativo" || status === "atingida") return "bg-emerald-100 text-emerald-700";
-  if (status === "convidado" || status === "ativa") return "bg-blue-100 text-blue-700";
-  if (status === "bloqueado" || status === "pausada") return "bg-amber-100 text-amber-700";
-  return "bg-slate-100 text-slate-600";
+  if (status === "ativo" || status === "atingida") return "bg-emerald-500/15/10 text-emerald-700 dark:text-emerald-300 dark:text-emerald-300 dark:text-emerald-300";
+  if (status === "convidado" || status === "ativa") return "bg-blue-500/15/10 text-blue-700 dark:text-blue-300 dark:text-blue-300 dark:text-blue-300";
+  if (status === "bloqueado" || status === "pausada") return "bg-amber-500/15/10 text-amber-700 dark:text-amber-300 dark:text-amber-300 dark:text-amber-300";
+  return "bg-muted/40 text-muted-foreground";
 }
 
 export default function EquipeProducao({
@@ -397,7 +397,7 @@ export default function EquipeProducao({
     <div className="space-y-4">
       <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
         <div>
-          <h2 className="text-lg font-semibold flex items-center gap-2"><HardHat className="h-5 w-5 text-blue-500" />Equipe & Produção</h2>
+          <h2 className="text-lg font-semibold flex items-center gap-2"><HardHat className="h-5 w-5 text-blue-500 dark:text-blue-300 dark:text-blue-300 dark:text-blue-300" />Equipe & Produção</h2>
           <p className="text-sm text-muted-foreground">Executores, acessos por obra, metas, apontamentos e KPIs operacionais.</p>
         </div>
         <div className="flex flex-wrap gap-2">
@@ -434,7 +434,7 @@ export default function EquipeProducao({
                   <div><Label>Jornada</Label><Input value={executorForm.jornada} onChange={(e) => setExecutorForm((f) => ({ ...f, jornada: e.target.value }))} /></div>
                   <div><Label>Centro de custo</Label><Input value={executorForm.centroCusto} onChange={(e) => setExecutorForm((f) => ({ ...f, centroCusto: e.target.value }))} /></div>
                 </div>
-                <div className="rounded-lg bg-muted/50 p-3 text-xs text-muted-foreground flex gap-2"><ShieldCheck className="h-4 w-4 shrink-0 text-emerald-600" />As permissões são aplicadas somente nesta obra. O mesmo usuário pode ter outro papel em outra obra.</div>
+                <div className="rounded-lg bg-muted/50 p-3 text-xs text-muted-foreground flex gap-2"><ShieldCheck className="h-4 w-4 shrink-0 text-emerald-600 dark:text-emerald-300 dark:text-emerald-300 dark:text-emerald-300" />As permissões são aplicadas somente nesta obra. O mesmo usuário pode ter outro papel em outra obra.</div>
                 <div className="flex justify-end gap-2"><Button type="button" variant="outline" onClick={() => setExecutorOpen(false)}>Cancelar</Button><Button type="submit" disabled={saving}>{saving ? "Salvando..." : "Adicionar"}</Button></div>
               </form>
             </DialogContent>
@@ -488,13 +488,13 @@ export default function EquipeProducao({
 
       <Dialog open={inviteOpen} onOpenChange={setInviteOpen}>
         <DialogContent className="max-w-lg">
-          <DialogHeader><DialogTitle className="flex items-center gap-2"><KeyRound className="h-5 w-5 text-blue-500" />Acesso de campo</DialogTitle></DialogHeader>
+          <DialogHeader><DialogTitle className="flex items-center gap-2"><KeyRound className="h-5 w-5 text-blue-500 dark:text-blue-300 dark:text-blue-300 dark:text-blue-300" />Acesso de campo</DialogTitle></DialogHeader>
           {inviteData ? (
             <div className="space-y-4">
-              <div className="rounded-xl bg-slate-50 p-4">
+              <div className="rounded-xl bg-muted/40 p-4">
                 <p className="font-medium">{inviteData.executorName}</p>
                 <p className="mt-1 text-xs text-muted-foreground">Login: {inviteData.loginIdentifier}</p>
-                <div className={`mt-3 flex items-center gap-2 rounded-lg p-2 text-xs ${inviteData.emailSent ? "bg-emerald-50 text-emerald-700" : "bg-amber-50 text-amber-700"}`}>
+                <div className={`mt-3 flex items-center gap-2 rounded-lg p-2 text-xs ${inviteData.emailSent ? "bg-emerald-500/15/10 text-emerald-700 dark:text-emerald-300 dark:text-emerald-300 dark:text-emerald-300" : "bg-amber-500/15/10 text-amber-700 dark:text-amber-300 dark:text-amber-300 dark:text-amber-300"}`}>
                   <MailCheck className="h-4 w-4" />
                   {inviteData.emailSent ? "Convite enviado por e-mail." : "E-mail não enviado automaticamente. Compartilhe o link por WhatsApp ou outro canal."}
                 </div>
@@ -511,7 +511,7 @@ export default function EquipeProducao({
                 <Button type="button" variant="outline" onClick={() => void copyInvite(inviteData.whatsappText, "Mensagem")}><MessageCircle className="mr-2 h-4 w-4" />Copiar mensagem</Button>
                 <Button type="button" onClick={() => void copyInvite(inviteData.inviteUrl, "Link")}><Copy className="mr-2 h-4 w-4" />Copiar link</Button>
               </div>
-              <div className="rounded-lg bg-emerald-50 p-3 text-xs text-emerald-800 flex gap-2">
+              <div className="rounded-lg bg-emerald-500/15/10 p-3 text-xs text-emerald-800 dark:text-emerald-300 dark:text-emerald-300 dark:text-emerald-300 flex gap-2">
                 <ShieldCheck className="h-4 w-4 shrink-0" />
                 O executor criará a própria senha. O login gerado é restrito a esta obra e não abre CRM, configurações ou outras obras.
               </div>
@@ -557,7 +557,7 @@ export default function EquipeProducao({
               <CardContent className="space-y-2">
                 {latest.length === 0 ? <p className="text-sm text-muted-foreground py-5 text-center">Ainda não há produção apontada.</p> : latest.map((row) => (
                   <div key={row.id} className="flex items-start justify-between gap-3 border-b last:border-0 pb-2 last:pb-0">
-                    <div><p className="text-sm font-medium">{row.executor_nome || "Executor"}</p><p className="text-xs text-muted-foreground">{row.etapa_nome || "Sem etapa"} · {String(row.data).slice(0, 10).split("-").reverse().join("/")}</p>{row.bloqueio ? <p className="text-xs text-amber-700 mt-1">Bloqueio: {row.bloqueio}</p> : null}</div>
+                    <div><p className="text-sm font-medium">{row.executor_nome || "Executor"}</p><p className="text-xs text-muted-foreground">{row.etapa_nome || "Sem etapa"} · {String(row.data).slice(0, 10).split("-").reverse().join("/")}</p>{row.bloqueio ? <p className="text-xs text-amber-700 dark:text-amber-300 dark:text-amber-300 dark:text-amber-300 mt-1">Bloqueio: {row.bloqueio}</p> : null}</div>
                     <div className="text-right"><p className="text-sm font-semibold">{number(row.quantidade, 2)} {row.unidade || ""}</p><p className="text-xs text-muted-foreground">{number(row.horas)} h</p></div>
                   </div>
                 ))}
@@ -616,7 +616,7 @@ export default function EquipeProducao({
               <CardContent className="p-4 space-y-3">
                 <div className="flex items-start justify-between gap-2"><div><p className="font-medium">{meta.nome}</p><p className="text-xs text-muted-foreground">{meta.executor_nome || "Meta geral"}{meta.etapa_nome ? ` · ${meta.etapa_nome}` : ""}</p></div><Badge variant="secondary" className={statusBadge(meta.status)}>{meta.status}</Badge></div>
                 <div><div className="mb-1 flex justify-between text-xs"><span>{number(meta.realizado, 2)} {meta.unidade || ""}</span><span>Meta {number(meta.valor_meta, 2)} {meta.unidade || ""}</span></div><Progress value={Math.min(100, Number(meta.atingimento_pct))} className="h-2" /></div>
-                <div className="flex justify-between text-xs text-muted-foreground"><span>{meta.periodo}</span><strong className={Number(meta.atingimento_pct) >= 100 ? "text-emerald-600" : Number(meta.atingimento_pct) < 80 ? "text-amber-600" : ""}>{number(meta.atingimento_pct)}%</strong></div>
+                <div className="flex justify-between text-xs text-muted-foreground"><span>{meta.periodo}</span><strong className={Number(meta.atingimento_pct) >= 100 ? "text-emerald-600 dark:text-emerald-300 dark:text-emerald-300 dark:text-emerald-300" : Number(meta.atingimento_pct) < 80 ? "text-amber-600 dark:text-amber-300 dark:text-amber-300 dark:text-amber-300" : ""}>{number(meta.atingimento_pct)}%</strong></div>
                 {meta.status === "ativa" ? <Button size="sm" variant="outline" className="w-full" onClick={() => void closeMeta(meta)}>{Number(meta.atingimento_pct) >= 100 ? "Marcar como atingida" : "Encerrar meta"}</Button> : null}
               </CardContent>
             </Card>

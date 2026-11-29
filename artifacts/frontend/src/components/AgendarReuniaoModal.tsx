@@ -467,7 +467,7 @@ export function AgendarReuniaoModal({
             <div className="rounded-md bg-muted/50 px-3 py-2 text-xs text-muted-foreground">
               <span className="font-medium">Calendário conectado:</span> {selectedAgenda.googleEmail}
               {modalidade === "meet" && (
-                <span className="block mt-0.5 text-emerald-600 font-medium">✓ Link do Google Meet será gerado automaticamente</span>
+                <span className="block mt-0.5 text-emerald-600 dark:text-emerald-300 dark:text-emerald-300 dark:text-emerald-300 font-medium">✓ Link do Google Meet será gerado automaticamente</span>
               )}
             </div>
           )}

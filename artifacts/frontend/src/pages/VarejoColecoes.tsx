@@ -27,9 +27,9 @@ const STATUS_LABELS: Record<string, string> = {
   planejamento: "Planejamento", ativa: "Ativa", encerrada: "Encerrada",
 };
 const STATUS_COLORS: Record<string, string> = {
-  planejamento: "bg-yellow-100 text-yellow-800",
+  planejamento: "bg-amber-500/15/10 text-amber-800 dark:text-amber-300 dark:text-amber-300 dark:text-amber-300",
   ativa: "bg-green-100 text-green-800",
-  encerrada: "bg-gray-100 text-gray-600",
+  encerrada: "bg-muted/40 text-muted-foreground",
 };
 const ano = new Date().getFullYear();
 

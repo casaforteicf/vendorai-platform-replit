@@ -110,9 +110,9 @@ function formatDate(d: string): string {
 }
 
 const tipoConfig = {
-  entrada: { label: "Entrada", icon: ArrowDownToLine, className: "text-emerald-600 bg-emerald-50 border-emerald-200" },
-  saida:   { label: "Saída",   icon: ArrowUpFromLine, className: "text-red-600 bg-red-50 border-red-200" },
-  ajuste:  { label: "Ajuste",  icon: SlidersHorizontal, className: "text-blue-600 bg-blue-50 border-blue-200" },
+  entrada: { label: "Entrada", icon: ArrowDownToLine, className: "text-emerald-600 dark:text-emerald-300 dark:text-emerald-300 dark:text-emerald-300 bg-emerald-500/15/10 border-emerald-500/30/30" },
+  saida:   { label: "Saída",   icon: ArrowUpFromLine, className: "text-red-600 dark:text-red-300 dark:text-red-300 dark:text-red-300 bg-red-500/15/10 border-red-500/30/30" },
+  ajuste:  { label: "Ajuste",  icon: SlidersHorizontal, className: "text-blue-600 dark:text-blue-300 dark:text-blue-300 dark:text-blue-300 bg-blue-500/15/10 border-blue-500/30/30" },
 } as const;
 
 // ── CSV parser ────────────────────────────────────────────────────────────────
@@ -352,7 +352,7 @@ export default function Estoque() {
             <p className="text-sm text-muted-foreground">
               {items.length} {items.length === 1 ? "item" : "itens"} cadastrados
               {lowStockCount > 0 && (
-                <span className="ml-2 text-red-600 font-medium">
+                <span className="ml-2 text-red-600 dark:text-red-300 dark:text-red-300 dark:text-red-300 font-medium">
                   · {lowStockCount} com estoque baixo
                 </span>
               )}
@@ -373,7 +373,7 @@ export default function Estoque() {
 
       {/* Low-stock alert banner */}
       {lowStockCount > 0 && (
-        <div className="flex items-center gap-3 px-4 py-3 rounded-lg bg-red-50 border border-red-200 text-red-700 text-sm">
+        <div className="flex items-center gap-3 px-4 py-3 rounded-lg bg-red-500/15/10 border border-red-500/30/30 text-red-700 dark:text-red-300 dark:text-red-300 dark:text-red-300 text-sm">
           <AlertTriangle className="h-4 w-4 shrink-0" />
           <span>
             <strong>{lowStockCount} {lowStockCount === 1 ? "item está" : "itens estão"} abaixo</strong> da quantidade mínima. Verifique e reabasteça.
@@ -474,11 +474,11 @@ export default function Estoque() {
                               <AlertTriangle className="h-3 w-3" />Baixo
                             </Badge>
                           ) : (
-                            <Badge variant="secondary" className="text-xs text-emerald-700 bg-emerald-50 border-emerald-200 shrink-0">Normal</Badge>
+                            <Badge variant="secondary" className="text-xs text-emerald-700 dark:text-emerald-300 dark:text-emerald-300 dark:text-emerald-300 bg-emerald-500/15/10 border-emerald-500/30/30 shrink-0">Normal</Badge>
                           )}
                         </div>
                         <div className="flex items-center gap-4 text-sm">
-                          <span className={low ? "text-red-600 font-bold" : "font-semibold"}>
+                          <span className={low ? "text-red-600 dark:text-red-300 dark:text-red-300 dark:text-red-300 font-bold" : "font-semibold"}>
                             {formatQty(item.quantidadeAtual)} {item.unidade}
                           </span>
                           <span className="text-muted-foreground text-xs">mín. {formatQty(item.quantidadeMinima)}</span>
@@ -525,13 +525,13 @@ export default function Estoque() {
                       const low = isLowStock(item);
                       const prodNome = produtoMap[item.produtoId] ?? item.produtoId;
                       return (
-                        <TableRow key={item.id} className={low ? "bg-red-50/50" : undefined}>
+                        <TableRow key={item.id} className={low ? "bg-red-500/15/10/50" : undefined}>
                           <TableCell className="font-medium">{prodNome}</TableCell>
                           <TableCell className="text-muted-foreground text-sm">
                             {categoriaMap[item.produtoId] || <span className="text-muted-foreground/40">—</span>}
                           </TableCell>
                           <TableCell className="text-center">
-                            <span className={low ? "text-red-600 font-bold" : "font-semibold"}>
+                            <span className={low ? "text-red-600 dark:text-red-300 dark:text-red-300 dark:text-red-300 font-bold" : "font-semibold"}>
                               {formatQty(item.quantidadeAtual)}
                             </span>
                           </TableCell>
@@ -554,7 +554,7 @@ export default function Estoque() {
                                 Estoque Baixo
                               </Badge>
                             ) : (
-                              <Badge variant="secondary" className="text-xs text-emerald-700 bg-emerald-50 border-emerald-200">
+                              <Badge variant="secondary" className="text-xs text-emerald-700 dark:text-emerald-300 dark:text-emerald-300 dark:text-emerald-300 bg-emerald-500/15/10 border-emerald-500/30/30">
                                 Normal
                               </Badge>
                             )}
@@ -674,7 +674,7 @@ export default function Estoque() {
                             <span className="text-xs font-normal text-muted-foreground ml-1">/{produto.unidade}</span>
                           </span>
                           {qty !== null ? (
-                            <Badge variant={low ? "destructive" : "secondary"} className={`text-xs ${!low ? "text-emerald-700 bg-emerald-50 border-emerald-200" : ""}`}>
+                            <Badge variant={low ? "destructive" : "secondary"} className={`text-xs ${!low ? "text-emerald-700 dark:text-emerald-300 dark:text-emerald-300 dark:text-emerald-300 bg-emerald-500/15/10 border-emerald-500/30/30" : ""}`}>
                               <Warehouse className="h-3 w-3 mr-1" />
                               {formatQty(inv?.quantidadeAtual)} {inv?.unidade}
                             </Badge>
@@ -941,7 +941,7 @@ export default function Estoque() {
               <p className="text-sm text-muted-foreground mt-1">
                 <strong>{produtoMap[movItem.produtoId] ?? movItem.produtoId}</strong>
                 {" — "}estoque atual:{" "}
-                <strong className={isLowStock(movItem) ? "text-red-600" : ""}>
+                <strong className={isLowStock(movItem) ? "text-red-600 dark:text-red-300 dark:text-red-300 dark:text-red-300" : ""}>
                   {formatQty(movItem.quantidadeAtual)} {movItem.unidade}
                 </strong>
               </p>
@@ -964,19 +964,19 @@ export default function Estoque() {
                       <SelectContent>
                         <SelectItem value="entrada">
                           <span className="flex items-center gap-2">
-                            <ArrowDownToLine className="h-4 w-4 text-emerald-600" />
+                            <ArrowDownToLine className="h-4 w-4 text-emerald-600 dark:text-emerald-300 dark:text-emerald-300 dark:text-emerald-300" />
                             Entrada — adicionar ao estoque
                           </span>
                         </SelectItem>
                         <SelectItem value="saida">
                           <span className="flex items-center gap-2">
-                            <ArrowUpFromLine className="h-4 w-4 text-red-600" />
+                            <ArrowUpFromLine className="h-4 w-4 text-red-600 dark:text-red-300 dark:text-red-300 dark:text-red-300" />
                             Saída — retirar do estoque
                           </span>
                         </SelectItem>
                         <SelectItem value="ajuste">
                           <span className="flex items-center gap-2">
-                            <SlidersHorizontal className="h-4 w-4 text-blue-600" />
+                            <SlidersHorizontal className="h-4 w-4 text-blue-600 dark:text-blue-300 dark:text-blue-300 dark:text-blue-300" />
                             Ajuste — corrigir quantidade
                           </span>
                         </SelectItem>
@@ -1075,9 +1075,9 @@ export default function Estoque() {
 
             {/* Parse errors */}
             {csvParseErrors.length > 0 && (
-              <div className="rounded-lg bg-red-50 border border-red-200 p-3 space-y-1">
+              <div className="rounded-lg bg-red-500/15/10 border border-red-500/30/30 p-3 space-y-1">
                 {csvParseErrors.map((err, i) => (
-                  <p key={i} className="text-sm text-red-700 flex items-start gap-1.5">
+                  <p key={i} className="text-sm text-red-700 dark:text-red-300 dark:text-red-300 dark:text-red-300 flex items-start gap-1.5">
                     <XCircle className="h-4 w-4 mt-0.5 shrink-0" />{err}
                   </p>
                 ))}
@@ -1125,21 +1125,21 @@ export default function Estoque() {
             {/* Import result */}
             {importResult && (
               <div className="space-y-3">
-                <div className="flex items-center gap-3 rounded-lg bg-emerald-50 border border-emerald-200 p-4">
-                  <CheckCircle2 className="h-6 w-6 text-emerald-600 shrink-0" />
+                <div className="flex items-center gap-3 rounded-lg bg-emerald-500/15/10 border border-emerald-500/30/30 p-4">
+                  <CheckCircle2 className="h-6 w-6 text-emerald-600 dark:text-emerald-300 dark:text-emerald-300 dark:text-emerald-300 shrink-0" />
                   <div>
-                    <p className="font-semibold text-emerald-800">Importação concluída</p>
-                    <p className="text-sm text-emerald-700">
+                    <p className="font-semibold text-emerald-800 dark:text-emerald-300 dark:text-emerald-300 dark:text-emerald-300">Importação concluída</p>
+                    <p className="text-sm text-emerald-700 dark:text-emerald-300 dark:text-emerald-300 dark:text-emerald-300">
                       {importResult.imported} importado{importResult.imported !== 1 ? "s" : ""}
                       {importResult.skipped > 0 && ` · ${importResult.skipped} ignorado${importResult.skipped !== 1 ? "s" : ""} (já existiam)`}
                     </p>
                   </div>
                 </div>
                 {importResult.errors.length > 0 && (
-                  <div className="rounded-lg bg-red-50 border border-red-200 p-3 space-y-1">
-                    <p className="text-sm font-medium text-red-800">Erros em {importResult.errors.length} linha{importResult.errors.length !== 1 ? "s" : ""}:</p>
+                  <div className="rounded-lg bg-red-500/15/10 border border-red-500/30/30 p-3 space-y-1">
+                    <p className="text-sm font-medium text-red-800 dark:text-red-300 dark:text-red-300 dark:text-red-300">Erros em {importResult.errors.length} linha{importResult.errors.length !== 1 ? "s" : ""}:</p>
                     {importResult.errors.map((err, i) => (
-                      <p key={i} className="text-xs text-red-700 flex items-start gap-1.5">
+                      <p key={i} className="text-xs text-red-700 dark:text-red-300 dark:text-red-300 dark:text-red-300 flex items-start gap-1.5">
                         <XCircle className="h-3.5 w-3.5 mt-0.5 shrink-0" />
                         Linha {err.row} ({err.nome}): {err.error}
                       </p>
@@ -1291,7 +1291,7 @@ function ProdutoDetailSheet({
               <div className="rounded-lg border p-4 space-y-3">
                 <div className="flex items-center justify-between">
                   <div>
-                    <p className={`text-2xl font-bold tabular-nums ${low ? "text-red-600" : "text-emerald-600"}`}>
+                    <p className={`text-2xl font-bold tabular-nums ${low ? "text-red-600 dark:text-red-300 dark:text-red-300 dark:text-red-300" : "text-emerald-600 dark:text-emerald-300 dark:text-emerald-300 dark:text-emerald-300"}`}>
                       {formatQty(inventoryItem.quantidadeAtual)}
                       <span className="text-sm font-normal text-muted-foreground ml-1">{inventoryItem.unidade}</span>
                     </p>
@@ -1304,7 +1304,7 @@ function ProdutoDetailSheet({
                       <AlertTriangle className="h-3 w-3" /> Estoque Baixo
                     </Badge>
                   ) : (
-                    <Badge variant="secondary" className="text-emerald-700 bg-emerald-50 border-emerald-200">
+                    <Badge variant="secondary" className="text-emerald-700 dark:text-emerald-300 dark:text-emerald-300 dark:text-emerald-300 bg-emerald-500/15/10 border-emerald-500/30/30">
                       Normal
                     </Badge>
                   )}
@@ -1340,7 +1340,7 @@ function ProdutoDetailSheet({
                         </span>
                         <span className="text-muted-foreground truncate max-w-[120px]">{mov.motivo}</span>
                       </div>
-                      <span className={`font-bold tabular-nums ${mov.tipo === "saida" ? "text-red-600" : "text-emerald-600"}`}>
+                      <span className={`font-bold tabular-nums ${mov.tipo === "saida" ? "text-red-600 dark:text-red-300 dark:text-red-300 dark:text-red-300" : "text-emerald-600 dark:text-emerald-300 dark:text-emerald-300 dark:text-emerald-300"}`}>
                         {mov.tipo === "saida" ? "-" : "+"}{formatQty(mov.quantidade)}
                       </span>
                     </div>

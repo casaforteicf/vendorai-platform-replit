@@ -6,13 +6,13 @@ export function ProductCard({ product, selected, onSelect }: { product: Marketpl
   return (
     <button type="button" onClick={() => onSelect(product)} className="text-left">
       <article className={[
-        "rounded-[30px] border bg-white p-5 shadow-sm transition hover:-translate-y-0.5 hover:shadow-md",
-        selected ? "border-violet-300 ring-4 ring-violet-100" : "border-slate-100",
+        "rounded-[30px] border bg-card p-5 shadow-sm transition hover:-translate-y-0.5 hover:shadow-md",
+        selected ? "border-violet-300 ring-4 ring-violet-100" : "border-border",
       ].join(" ")}>
         <div className="flex items-start justify-between gap-3">
           <div>
-            <p className="text-base font-semibold text-slate-950">{product.name}</p>
-            <p className="mt-1 text-sm text-slate-500">{product.manufacturer} • {product.collection}</p>
+            <p className="text-base font-semibold text-foreground">{product.name}</p>
+            <p className="mt-1 text-sm text-muted-foreground">{product.manufacturer} • {product.collection}</p>
           </div>
           <span className={`rounded-full px-3 py-1 text-xs font-semibold ${productStatusClass(product.status)}`}>{product.status}</span>
         </div>
@@ -36,9 +36,9 @@ export function ProductCard({ product, selected, onSelect }: { product: Marketpl
 
 function Info({ label, value }: { label: string; value: string }) {
   return (
-    <div className="rounded-2xl bg-slate-50 p-3">
-      <p className="text-xs text-slate-400">{label}</p>
-      <p className="mt-1 font-semibold text-slate-800">{value}</p>
+    <div className="rounded-2xl bg-muted/40 p-3">
+      <p className="text-xs text-muted-foreground">{label}</p>
+      <p className="mt-1 font-semibold text-foreground">{value}</p>
     </div>
   );
 }

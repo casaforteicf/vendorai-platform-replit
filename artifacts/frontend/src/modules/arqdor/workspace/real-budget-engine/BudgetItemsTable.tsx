@@ -52,12 +52,12 @@ export function BudgetItemsTable({
                     <div className="flex flex-wrap items-center gap-2">
                       <p className="font-medium text-[var(--arq-foreground)]">{item.item}</p>
                       {item.specificationOutdated ? (
-                        <span className="rounded-full bg-amber-50 px-2 py-0.5 text-[10px] font-semibold text-amber-800">Revisar especificação</span>
+                        <span className="rounded-full bg-amber-500/10 px-2 py-0.5 text-[10px] font-semibold text-amber-800 dark:text-amber-300">Revisar especificação</span>
                       ) : null}
                     </div>
                     <p className="mt-1 text-xs text-[var(--arq-muted)]">{item.description || item.productName || item.materialName || "-"}</p>
                     {item.specificationOutdated ? (
-                      <p className="mt-1 text-[11px] font-medium text-amber-700">
+                      <p className="mt-1 text-[11px] font-medium text-amber-700 dark:text-amber-300">
                         {item.specificationImpact === "removed" ? "Item removido do projeto." : item.specificationImpact === "quantity_changed" ? "Quantidade alterada no projeto." : "Geometria alterada no projeto."}
                         {item.specificationRevision ? ` Revisão ${item.specificationRevision}.` : ""}
                       </p>
@@ -77,7 +77,7 @@ export function BudgetItemsTable({
                     <button
                       type="button"
                       onClick={() => onSelect(item)}
-                      className="rounded-full bg-slate-100 px-3 py-1 text-xs font-semibold text-[var(--arq-foreground)]"
+                      className="rounded-full bg-muted/40 px-3 py-1 text-xs font-semibold text-[var(--arq-foreground)]"
                     >
                       editar
                     </button>

@@ -562,24 +562,24 @@ export default function SmartStoryboardQualityDirectorPanel() {
   if (!tenantId || !manifest?.master) return null;
 
   return (
-    <section className={cn("overflow-hidden rounded-3xl border bg-card shadow-sm", gate?.publishReady ? "border-emerald-500/25" : gate ? "border-amber-500/25" : "border-sky-500/20")} data-testid="smart-storyboard-quality-director">
-      <div className={cn("border-b border-border px-4 py-4 sm:px-5", gate?.publishReady ? "bg-gradient-to-r from-emerald-500/[0.09] via-card to-card" : "bg-gradient-to-r from-sky-500/[0.08] via-card to-card")}>
+    <section className={cn("overflow-hidden rounded-3xl border bg-card shadow-sm", gate?.publishReady ? "border-emerald-500/30/25" : gate ? "border-amber-500/30/25" : "border-sky-500/20")} data-testid="smart-storyboard-quality-director">
+      <div className={cn("border-b border-border px-4 py-4 sm:px-5", gate?.publishReady ? "bg-gradient-to-r from-emerald-500/20/[0.09] via-card to-card" : "bg-gradient-to-r from-sky-500/[0.08] via-card to-card")}>
         <div className="flex flex-col gap-4 xl:flex-row xl:items-start xl:justify-between">
           <div className="flex items-start gap-3">
-            <div className={cn("flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl", gate?.publishReady ? "bg-emerald-500/10 text-emerald-600 dark:text-emerald-300" : "bg-sky-500/10 text-sky-600 dark:text-sky-300")}>
+            <div className={cn("flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl", gate?.publishReady ? "bg-emerald-500/15/10 text-emerald-600 dark:text-emerald-300 dark:text-emerald-300 dark:text-emerald-300" : "bg-sky-500/10 text-sky-600 dark:text-sky-300")}>
               {gate?.publishReady ? <ShieldCheck className="h-5 w-5" /> : gate ? <ShieldX className="h-5 w-5" /> : <Gauge className="h-5 w-5" />}
             </div>
             <div>
               <div className="flex flex-wrap items-center gap-2">
                 <h2 className="font-semibold text-foreground">Creative Quality Director</h2>
-                <span className={cn("rounded-full border px-2 py-0.5 text-[10px] font-semibold", gate?.publishReady ? "border-emerald-500/25 bg-emerald-500/10 text-emerald-700 dark:text-emerald-300" : gate ? "border-amber-500/25 bg-amber-500/10 text-amber-700 dark:text-amber-300" : "border-sky-500/25 bg-sky-500/10 text-sky-700 dark:text-sky-300")}>
+                <span className={cn("rounded-full border px-2 py-0.5 text-[10px] font-semibold", gate?.publishReady ? "border-emerald-500/30/25 bg-emerald-500/15/10 text-emerald-700 dark:text-emerald-300 dark:text-emerald-300 dark:text-emerald-300" : gate ? "border-amber-500/30/25 bg-amber-500/15/10 text-amber-700 dark:text-amber-300 dark:text-amber-300 dark:text-amber-300" : "border-sky-500/25 bg-sky-500/10 text-sky-700 dark:text-sky-300")}>
                   {gate?.publishReady ? "APROVADO" : gate ? "BLOQUEADO" : "QA FINAL"}
                 </span>
               </div>
               <p className="mt-1 max-w-3xl text-sm leading-relaxed text-muted-foreground">Audita o Master final antes da publicação: direção visual, legibilidade, enquadramento, marca, CTA, formato do canal, duração, áudio/loudness, locução, transições e integridade técnica. O resultado fica gravado no asset e no projeto.</p>
             </div>
           </div>
-          <button type="button" onClick={() => void analyze()} disabled={loading} className={cn("inline-flex h-10 items-center gap-2 self-start rounded-xl px-4 text-sm font-semibold text-white disabled:opacity-40", gate?.publishReady ? "bg-emerald-600 hover:bg-emerald-500" : "bg-sky-600 hover:bg-sky-500")}>
+          <button type="button" onClick={() => void analyze()} disabled={loading} className={cn("inline-flex h-10 items-center gap-2 self-start rounded-xl px-4 text-sm font-semibold text-white disabled:opacity-40", gate?.publishReady ? "bg-emerald-500/15 hover:bg-emerald-500/15" : "bg-sky-600 hover:bg-sky-500")}>
             {loading ? <Loader2 className="h-4 w-4 animate-spin" /> : gate ? <RefreshCw className="h-4 w-4" /> : <Sparkles className="h-4 w-4" />}
             {loading ? stage : gate ? "Executar QA novamente" : "Executar QA final"}
           </button>
@@ -589,18 +589,18 @@ export default function SmartStoryboardQualityDirectorPanel() {
       {gate ? (
         <div className="p-4 sm:p-5">
           <div className="grid gap-3 lg:grid-cols-[220px_minmax(0,1fr)]">
-            <div className={cn("rounded-2xl border p-4", gate.publishReady ? "border-emerald-500/25 bg-emerald-500/[0.06]" : "border-amber-500/25 bg-amber-500/[0.06]")}>
+            <div className={cn("rounded-2xl border p-4", gate.publishReady ? "border-emerald-500/30/25 bg-emerald-500/15/[0.06]" : "border-amber-500/30/25 bg-amber-500/15/[0.06]")}>
               <div className="text-[10px] font-semibold uppercase tracking-[0.14em] text-muted-foreground">Creative Quality Score</div>
               <div className="mt-2 flex items-end gap-2"><span className="text-5xl font-bold tracking-tight text-foreground">{gate.score}</span><span className="pb-1 text-sm font-semibold text-muted-foreground">/100</span></div>
-              <div className="mt-3 h-2 overflow-hidden rounded-full bg-muted"><div className={cn("h-full rounded-full", gate.publishReady ? "bg-emerald-500" : "bg-amber-500")} style={{ width: `${gate.score}%` }} /></div>
+              <div className="mt-3 h-2 overflow-hidden rounded-full bg-muted"><div className={cn("h-full rounded-full", gate.publishReady ? "bg-emerald-500/15" : "bg-amber-500/15")} style={{ width: `${gate.score}%` }} /></div>
               <p className="mt-2 text-xs text-muted-foreground">Mínimo para liberar: {gate.minimumScore}/100.</p>
-              <div className="mt-3 flex flex-wrap gap-2 text-[10px]"><span className="rounded-full bg-emerald-500/10 px-2 py-1 font-semibold text-emerald-700 dark:text-emerald-300">{summary.pass} aprovados</span><span className="rounded-full bg-amber-500/10 px-2 py-1 font-semibold text-amber-700 dark:text-amber-300">{summary.warn} alertas</span><span className="rounded-full bg-red-500/10 px-2 py-1 font-semibold text-red-700 dark:text-red-300">{summary.fail} falhas</span></div>
+              <div className="mt-3 flex flex-wrap gap-2 text-[10px]"><span className="rounded-full bg-emerald-500/15/10 px-2 py-1 font-semibold text-emerald-700 dark:text-emerald-300 dark:text-emerald-300 dark:text-emerald-300">{summary.pass} aprovados</span><span className="rounded-full bg-amber-500/15/10 px-2 py-1 font-semibold text-amber-700 dark:text-amber-300 dark:text-amber-300 dark:text-amber-300">{summary.warn} alertas</span><span className="rounded-full bg-red-500/15/10 px-2 py-1 font-semibold text-red-700 dark:text-red-300 dark:text-red-300 dark:text-red-300">{summary.fail} falhas</span></div>
             </div>
 
             <div className="grid gap-2 sm:grid-cols-2 xl:grid-cols-3">
               {gate.metrics.map((item) => (
                 <div key={item.id} className="rounded-2xl border border-border bg-background/55 p-3">
-                  <div className="flex items-center justify-between gap-2"><span className="text-xs font-semibold text-foreground">{item.label}</span>{item.status === "pass" ? <CheckCircle2 className="h-4 w-4 text-emerald-500" /> : item.status === "warn" ? <AlertTriangle className="h-4 w-4 text-amber-500" /> : <ShieldX className="h-4 w-4 text-red-500" />}</div>
+                  <div className="flex items-center justify-between gap-2"><span className="text-xs font-semibold text-foreground">{item.label}</span>{item.status === "pass" ? <CheckCircle2 className="h-4 w-4 text-emerald-500 dark:text-emerald-300" /> : item.status === "warn" ? <AlertTriangle className="h-4 w-4 text-amber-500 dark:text-amber-300" /> : <ShieldX className="h-4 w-4 text-red-500 dark:text-red-300" />}</div>
                   <div className="mt-2 flex items-baseline gap-1"><span className="text-xl font-bold text-foreground">{item.score}</span><span className="text-[10px] text-muted-foreground">/100 · peso {item.weight}%</span></div>
                   <p className="mt-1 text-[11px] leading-relaxed text-muted-foreground">{item.detail}</p>
                 </div>
@@ -610,20 +610,20 @@ export default function SmartStoryboardQualityDirectorPanel() {
 
           {(gate.blockers.length > 0 || gate.warnings.length > 0) && (
             <div className="mt-4 grid gap-3 lg:grid-cols-2">
-              <div className={cn("rounded-2xl border p-3", gate.blockers.length ? "border-red-500/25 bg-red-500/[0.05]" : "border-emerald-500/20 bg-emerald-500/[0.04]")}>
-                <div className="flex items-center gap-2 text-xs font-semibold">{gate.blockers.length ? <ShieldX className="h-4 w-4 text-red-500" /> : <BadgeCheck className="h-4 w-4 text-emerald-500" />}Bloqueios de publicação</div>
+              <div className={cn("rounded-2xl border p-3", gate.blockers.length ? "border-red-500/30/25 bg-red-500/15/[0.05]" : "border-emerald-500/30/20 bg-emerald-500/15/[0.04]")}>
+                <div className="flex items-center gap-2 text-xs font-semibold">{gate.blockers.length ? <ShieldX className="h-4 w-4 text-red-500 dark:text-red-300" /> : <BadgeCheck className="h-4 w-4 text-emerald-500 dark:text-emerald-300" />}Bloqueios de publicação</div>
                 {gate.blockers.length ? <ul className="mt-2 space-y-1.5 text-xs text-muted-foreground">{gate.blockers.map((item) => <li key={item}>• {item}</li>)}</ul> : <p className="mt-2 text-xs text-muted-foreground">Nenhum bloqueio crítico encontrado.</p>}
               </div>
-              <div className="rounded-2xl border border-amber-500/20 bg-amber-500/[0.04] p-3">
-                <div className="flex items-center gap-2 text-xs font-semibold"><AlertTriangle className="h-4 w-4 text-amber-500" />Alertas de melhoria</div>
+              <div className="rounded-2xl border border-amber-500/30/20 bg-amber-500/15/[0.04] p-3">
+                <div className="flex items-center gap-2 text-xs font-semibold"><AlertTriangle className="h-4 w-4 text-amber-500 dark:text-amber-300" />Alertas de melhoria</div>
                 {gate.warnings.length ? <ul className="mt-2 space-y-1.5 text-xs text-muted-foreground">{gate.warnings.map((item) => <li key={item}>• {item}</li>)}</ul> : <p className="mt-2 text-xs text-muted-foreground">Sem alertas adicionais.</p>}
               </div>
             </div>
           )}
 
-          <div className={cn("mt-4 flex flex-col gap-3 rounded-2xl border p-4 sm:flex-row sm:items-center sm:justify-between", gate.publishReady ? "border-emerald-500/25 bg-emerald-500/[0.06]" : "border-red-500/25 bg-red-500/[0.05]")}>
+          <div className={cn("mt-4 flex flex-col gap-3 rounded-2xl border p-4 sm:flex-row sm:items-center sm:justify-between", gate.publishReady ? "border-emerald-500/30/25 bg-emerald-500/15/[0.06]" : "border-red-500/30/25 bg-red-500/15/[0.05]")}>
             <div>
-              <div className={cn("flex items-center gap-2 text-sm font-semibold", gate.publishReady ? "text-emerald-700 dark:text-emerald-300" : "text-red-700 dark:text-red-300")}>{gate.publishReady ? <ShieldCheck className="h-4 w-4" /> : <ShieldX className="h-4 w-4" />}{gate.publishReady ? "Liberado para publicação" : "Publicação bloqueada pelo Quality Gate"}</div>
+              <div className={cn("flex items-center gap-2 text-sm font-semibold", gate.publishReady ? "text-emerald-700 dark:text-emerald-300 dark:text-emerald-300 dark:text-emerald-300" : "text-red-700 dark:text-red-300 dark:text-red-300 dark:text-red-300")}>{gate.publishReady ? <ShieldCheck className="h-4 w-4" /> : <ShieldX className="h-4 w-4" />}{gate.publishReady ? "Liberado para publicação" : "Publicação bloqueada pelo Quality Gate"}</div>
               <p className="mt-1 text-xs text-muted-foreground">{gate.publishReady ? "O asset final recebeu publishReady=true e o relatório de QA foi persistido no projeto." : "O asset final recebeu publishReady=false. Corrija os bloqueios, gere a nova versão necessária e execute o QA novamente."}</p>
             </div>
             <div className="flex items-center gap-2 text-xs text-muted-foreground"><Volume2 className="h-4 w-4" />{gate.technical ? `${gate.technical.width}×${gate.technical.height} · ${gate.technical.duration.toFixed(1)}s` : `${gate.targetFormat} · ${gate.channel}`}</div>

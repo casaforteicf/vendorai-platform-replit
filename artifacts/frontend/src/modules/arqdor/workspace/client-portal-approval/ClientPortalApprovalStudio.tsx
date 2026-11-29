@@ -57,14 +57,14 @@ export default function ClientPortalApprovalStudio({ arqState, onNavigate }: Cli
               <button
                 type="button"
                 onClick={() => setView("proposal")}
-                className={`rounded-2xl px-4 py-2 text-sm font-semibold ${view === "proposal" ? "bg-slate-950 text-white" : "border border-[var(--arq-border)] bg-[var(--arq-card)] text-[var(--arq-foreground)]"}`}
+                className={`rounded-2xl px-4 py-2 text-sm font-semibold ${view === "proposal" ? "bg-muted text-white" : "border border-[var(--arq-border)] bg-[var(--arq-card)] text-[var(--arq-foreground)]"}`}
               >
                 Proposta e aprovações
               </button>
               <button
                 type="button"
                 onClick={() => setView("portal")}
-                className={`rounded-2xl px-4 py-2 text-sm font-semibold ${view === "portal" ? "bg-slate-950 text-white" : "border border-[var(--arq-border)] bg-[var(--arq-card)] text-[var(--arq-foreground)]"}`}
+                className={`rounded-2xl px-4 py-2 text-sm font-semibold ${view === "portal" ? "bg-muted text-white" : "border border-[var(--arq-border)] bg-[var(--arq-card)] text-[var(--arq-foreground)]"}`}
               >
                 Conteúdo do portal
               </button>
@@ -89,7 +89,7 @@ export default function ClientPortalApprovalStudio({ arqState, onNavigate }: Cli
                     type="button"
                     onClick={() => void createFromBudget()}
                     disabled={creating}
-                    className="rounded-2xl bg-slate-950 px-4 py-2 text-sm font-semibold text-white hover:bg-slate-800 disabled:opacity-50"
+                    className="rounded-2xl bg-muted px-4 py-2 text-sm font-semibold text-white hover:bg-muted disabled:opacity-50"
                   >
                     {creating ? "Criando..." : "Criar proposta do orçamento"}
                   </button>

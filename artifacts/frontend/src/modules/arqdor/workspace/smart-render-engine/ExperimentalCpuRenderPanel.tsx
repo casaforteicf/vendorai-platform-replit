@@ -186,14 +186,14 @@ export function ExperimentalCpuRenderPanel({options,tenantId,authToken,arqdorPro
    },{mode:"diffuse",samples,denoise:denoise?0.5:0});
   }catch(error){job.current=null;setCompleted(false);setStatus(error instanceof Error?error.message:String(error));}
  };
- return <section className="rounded-2xl border border-amber-200 bg-white p-4 space-y-3" aria-label="Prévia física experimental">
+ return <section className="rounded-2xl border border-amber-500/30 bg-card p-4 space-y-3" aria-label="Prévia física experimental">
   <div className="flex items-center justify-between gap-2">
-   <div><h3 className="text-sm font-semibold text-slate-900">Prévia física CPU — experimental</h3>
-    <p className="text-xs text-slate-500">Não substitui o render IA, não publica imagens e não altera a geometria.</p></div>
-   <span className="text-xs text-amber-700">Laboratório</span>
+   <div><h3 className="text-sm font-semibold text-foreground">Prévia física CPU — experimental</h3>
+    <p className="text-xs text-muted-foreground">Não substitui o render IA, não publica imagens e não altera a geometria.</p></div>
+   <span className="text-xs text-amber-700 dark:text-amber-300">Laboratório</span>
   </div>
-  <p className="text-xs text-slate-600" role="status">Aceleração: WebGPU {accelerators?.webgpu==="available"?"detectada":accelerators?.webgpu==="blocked"?"bloqueada":accelerators?"indisponível":"verificando"} · Prévia WebGPU limitada a 512 triângulos; nela apenas câmera, cores básicas, sol e exposição são aplicados (sem path tracing ou controles PBR) · Render físico principal: CPU. GPU servidor: não configurada.</p>
-  <canvas ref={canvas} className="block w-full rounded-lg bg-slate-900" aria-label="Imagem do render experimental"/>
+  <p className="text-xs text-muted-foreground" role="status">Aceleração: WebGPU {accelerators?.webgpu==="available"?"detectada":accelerators?.webgpu==="blocked"?"bloqueada":accelerators?"indisponível":"verificando"} · Prévia WebGPU limitada a 512 triângulos; nela apenas câmera, cores básicas, sol e exposição são aplicados (sem path tracing ou controles PBR) · Render físico principal: CPU. GPU servidor: não configurada.</p>
+  <canvas ref={canvas} className="block w-full rounded-lg bg-muted" aria-label="Imagem do render experimental"/>
   <div className="flex flex-wrap items-center gap-3 text-sm">
    <label>Passagens <select value={samples} onChange={e=>setSamples(Number(e.target.value))} className="rounded border p-1">
     {[1,4,8,16,32].map(v=><option key={v} value={v}>{v}</option>)}
@@ -207,13 +207,13 @@ export function ExperimentalCpuRenderPanel({options,tenantId,authToken,arqdorPro
    {selectedMaterial && <label>Transmissão <input type="range" min="0" max="1" step="0.05" value={transmission} onChange={e=>setTransmission(Number(e.target.value))}/>{transmission.toFixed(2)}</label>}
    <label>Rebotes <select value={bounceCount} onChange={e=>setBounceCount(Number(e.target.value))} className="rounded border p-1">{[1,2,3,4].map(v=><option key={v} value={v}>{v}</option>)}</select></label>
    <label className="flex items-center gap-2"><input type="checkbox" checked={denoise} onChange={e=>setDenoise(e.target.checked)}/>Filtro de ruído</label>
-   <button type="button" onClick={start} className="rounded bg-slate-900 px-3 py-2 text-white">Renderizar prévia CPU</button>
+   <button type="button" onClick={start} className="rounded bg-muted px-3 py-2 text-white">Renderizar prévia CPU</button>
    <button type="button" disabled={gpuBusy||accelerators?.webgpu!=="available"||options.geometry.truncated||options.geometry.totalTriangles<1||options.geometry.totalTriangles>512} onClick={()=>void startGpu()} className="rounded border px-3 py-2 disabled:opacity-40">Renderizar prévia WebGPU (até 512 triângulos)</button>
    <button type="button" onClick={stop} className="rounded border px-3 py-2">Cancelar</button>
    <button type="button" disabled={!completed||!!job.current||gpuBusy} onClick={exportPng} className="rounded border px-3 py-2 disabled:opacity-40">Exportar PNG local</button>
    {tenantId && authToken && arqdorProjectId && <button type="button" disabled={!completed||!!job.current||gpuBusy||saving} onClick={()=>void saveToLibrary()} className="rounded border px-3 py-2 disabled:opacity-40">{saving?"Salvando...":"Salvar na Biblioteca (experimental)"}</button>}
   </div>
-  <div role="status" className="text-xs text-slate-600">{status} · {progress}%</div>
+  <div role="status" className="text-xs text-muted-foreground">{status} · {progress}%</div>
   {tenantId && authToken && arqdorProjectId && <div className="space-y-2">
    <button type="button" disabled={loadingVersions} onClick={()=>void (async()=>{
     const response=await fetch(`/api/tenants/${encodeURIComponent(tenantId)}/media/projects?kind=mixed&arqdorProjectId=${encodeURIComponent(arqdorProjectId)}&limit=1`,{headers:{Authorization:`Bearer ${authToken}`}});
@@ -226,14 +226,14 @@ export function ExperimentalCpuRenderPanel({options,tenantId,authToken,arqdorPro
    {savedVersions.length>0 && <div className="flex flex-wrap gap-2">{savedVersions.map(v=><button type="button" key={v.id} className="rounded border p-1 text-xs" onClick={()=>setComparison(v.image)}><img src={v.image} alt={v.label} className="h-14 w-20 object-cover"/>{v.label}</button>)}</div>}
   </div>}
   {history.length>0 && <div className="space-y-2">
-   <p className="text-xs text-slate-600">Últimas três prévias desta cena (somente nesta sessão)</p>
+   <p className="text-xs text-muted-foreground">Últimas três prévias desta cena (somente nesta sessão)</p>
    <div className="flex flex-wrap gap-2">{history.map((entry,index)=><button key={index} type="button" onClick={()=>setComparison(entry.image)} className="rounded border p-1 text-xs">
     <img src={entry.image} alt={entry.label} className="h-14 w-20 object-cover"/>{entry.label}
    </button>)}</div>
    {comparison && <div className="space-y-2"><button type="button" onClick={()=>setComparison(null)} className="text-xs underline">Fechar comparação</button>
     <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-     <figure><figcaption className="text-xs text-slate-600">Versão selecionada</figcaption><img src={comparison} alt="Prévia selecionada" className="w-full rounded border"/></figure>
-     {latestCompletedImage && <figure><figcaption className="text-xs text-slate-600">Última versão concluída</figcaption><img src={latestCompletedImage} alt="Última prévia concluída" className="w-full rounded border"/></figure>}
+     <figure><figcaption className="text-xs text-muted-foreground">Versão selecionada</figcaption><img src={comparison} alt="Prévia selecionada" className="w-full rounded border"/></figure>
+     {latestCompletedImage && <figure><figcaption className="text-xs text-muted-foreground">Última versão concluída</figcaption><img src={latestCompletedImage} alt="Última prévia concluída" className="w-full rounded border"/></figure>}
     </div></div>}
   </div>}
  </section>;

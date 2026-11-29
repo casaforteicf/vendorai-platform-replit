@@ -65,10 +65,10 @@ function statusLabel(status: ItemStatus) {
 }
 
 function statusClass(status: ItemStatus) {
-  if (status === "conferido" || status === "resolvido") return "bg-emerald-50 text-emerald-700 border-emerald-200";
-  if (status === "divergente") return "bg-red-50 text-red-700 border-red-200";
-  if (status === "nao_executado") return "bg-slate-100 text-slate-700 border-slate-200";
-  return "bg-amber-50 text-amber-700 border-amber-200";
+  if (status === "conferido" || status === "resolvido") return "bg-emerald-500/15/10 text-emerald-700 dark:text-emerald-300 dark:text-emerald-300 dark:text-emerald-300 border-emerald-500/30/30";
+  if (status === "divergente") return "bg-red-500/15/10 text-red-700 dark:text-red-300 dark:text-red-300 dark:text-red-300 border-red-500/30/30";
+  if (status === "nao_executado") return "bg-muted/40 text-foreground border-border";
+  return "bg-amber-500/15/10 text-amber-700 dark:text-amber-300 dark:text-amber-300 dark:text-amber-300 border-amber-500/30/30";
 }
 
 export default function OperationalMeasurementChecklist() {
@@ -291,7 +291,7 @@ export default function OperationalMeasurementChecklist() {
       </div>
 
       {createdDraft && <div role="status" className="rounded-lg border p-3 text-sm">Rascunho Arqdor criado: {createdDraft}. Revisão técnica obrigatória antes de fabricação.</div>}
-      {error && <div className="rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-700 flex gap-2"><TriangleAlert className="h-4 w-4 mt-0.5" />{error}</div>}
+      {error && <div className="rounded-lg border border-red-500/30/30 bg-red-500/15/10 p-3 text-sm text-red-700 dark:text-red-300 dark:text-red-300 dark:text-red-300 flex gap-2"><TriangleAlert className="h-4 w-4 mt-0.5" />{error}</div>}
 
       {!run ? (
         <Card>
@@ -333,12 +333,12 @@ export default function OperationalMeasurementChecklist() {
             <Card><CardContent className="p-4"><div className="text-xs text-muted-foreground">Progresso</div><div className="text-2xl font-semibold">{progress}%</div></CardContent></Card>
             <Card><CardContent className="p-4"><div className="text-xs text-muted-foreground">Itens</div><div className="text-2xl font-semibold">{items.length}</div></CardContent></Card>
             <Card><CardContent className="p-4"><div className="text-xs text-muted-foreground">Pendentes</div><div className="text-2xl font-semibold">{pending}</div></CardContent></Card>
-            <Card><CardContent className="p-4"><div className="text-xs text-muted-foreground">Divergências</div><div className="text-2xl font-semibold text-red-600">{divergent}</div></CardContent></Card>
+            <Card><CardContent className="p-4"><div className="text-xs text-muted-foreground">Divergências</div><div className="text-2xl font-semibold text-red-600 dark:text-red-300 dark:text-red-300 dark:text-red-300">{divergent}</div></CardContent></Card>
           </div>
 
           <div className="space-y-3 print:hidden">
             {items.map((item, index) => (
-              <Card key={item.id} className={item.status === "divergente" ? "border-red-300" : ""}>
+              <Card key={item.id} className={item.status === "divergente" ? "border-red-500/30/30" : ""}>
                 <CardContent className="p-4">
                   <div className="grid gap-4 lg:grid-cols-[110px_1fr_170px_170px_210px] items-start">
                     <div className="flex items-center justify-center min-h-24 rounded-lg border bg-muted/20 overflow-hidden">
@@ -385,13 +385,13 @@ export default function OperationalMeasurementChecklist() {
                     <div className="space-y-2">
                       <div className="text-xs font-medium text-muted-foreground">Resultado</div>
                       <div className="text-xs text-muted-foreground">Tolerância permitida: ±{run.toleranceMm} mm</div>
-                      {(item.larguraOriginal != null && item.larguraConferida == null || item.alturaOriginal != null && item.alturaConferida == null) && <div className="text-xs text-amber-700">Conferência incompleta: informe as medidas previstas.</div>}
-                      {(Math.abs(item.diferencaLargura ?? 0) > run.toleranceMm || Math.abs(item.diferencaAltura ?? 0) > run.toleranceMm) && <div className="text-xs text-red-700">Divergência acima da tolerância. Revise antes de liberar.</div>}
+                      {(item.larguraOriginal != null && item.larguraConferida == null || item.alturaOriginal != null && item.alturaConferida == null) && <div className="text-xs text-amber-700 dark:text-amber-300 dark:text-amber-300 dark:text-amber-300">Conferência incompleta: informe as medidas previstas.</div>}
+                      {(Math.abs(item.diferencaLargura ?? 0) > run.toleranceMm || Math.abs(item.diferencaAltura ?? 0) > run.toleranceMm) && <div className="text-xs text-red-700 dark:text-red-300 dark:text-red-300 dark:text-red-300">Divergência acima da tolerância. Revise antes de liberar.</div>}
                       <div className="text-sm">
-                        Δ L: <strong className={Math.abs(item.diferencaLargura ?? 0) > run.toleranceMm ? "text-red-600" : ""}>{item.diferencaLargura ?? "—"}</strong> mm
+                        Δ L: <strong className={Math.abs(item.diferencaLargura ?? 0) > run.toleranceMm ? "text-red-600 dark:text-red-300 dark:text-red-300 dark:text-red-300" : ""}>{item.diferencaLargura ?? "—"}</strong> mm
                       </div>
                       <div className="text-sm">
-                        Δ A: <strong className={Math.abs(item.diferencaAltura ?? 0) > run.toleranceMm ? "text-red-600" : ""}>{item.diferencaAltura ?? "—"}</strong> mm
+                        Δ A: <strong className={Math.abs(item.diferencaAltura ?? 0) > run.toleranceMm ? "text-red-600 dark:text-red-300 dark:text-red-300 dark:text-red-300" : ""}>{item.diferencaAltura ?? "—"}</strong> mm
                       </div>
                       <div className="flex flex-wrap gap-1.5 print:hidden">
                         <Button size="sm" variant="outline" disabled={run.status === "concluido" || busy === item.id} onClick={() => saveItem(item, { status: "nao_executado" })}>Não executado</Button>

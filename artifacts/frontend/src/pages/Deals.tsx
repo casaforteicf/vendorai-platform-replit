@@ -91,14 +91,14 @@ const ContractGeneratorModal = lazy(() => import("@/components/ContractGenerator
 // ─── Constants ───────────────────────────────────────────────────────────────
 
 const ETAPAS: { value: string; label: string; color: string; bg: string }[] = [
-  { value: "novo",                label: "Novo",        color: "text-slate-600",   bg: "bg-slate-100" },
-  { value: "qualificado",         label: "Qualificado", color: "text-blue-600",    bg: "bg-blue-100" },
+  { value: "novo",                label: "Novo",        color: "text-muted-foreground",   bg: "bg-muted/40" },
+  { value: "qualificado",         label: "Qualificado", color: "text-blue-600 dark:text-blue-300 dark:text-blue-300 dark:text-blue-300",    bg: "bg-blue-500/15/10" },
   { value: "proposta",            label: "Orçamento",   color: "text-violet-600",  bg: "bg-violet-100" },
-  { value: "negociacao",          label: "Negociação",  color: "text-amber-600",   bg: "bg-amber-100" },
+  { value: "negociacao",          label: "Negociação",  color: "text-amber-600 dark:text-amber-300 dark:text-amber-300 dark:text-amber-300",   bg: "bg-amber-500/15/10" },
   { value: "conferencia_estoque", label: "Fechamento",  color: "text-indigo-600",  bg: "bg-indigo-100" },
   { value: "contrato",            label: "Contrato",    color: "text-sky-600",     bg: "bg-sky-100" },
-  { value: "ganho",               label: "Pedido",      color: "text-emerald-600", bg: "bg-emerald-100" },
-  { value: "perdido",             label: "Perdido",     color: "text-red-600",     bg: "bg-red-100" },
+  { value: "ganho",               label: "Pedido",      color: "text-emerald-600 dark:text-emerald-300 dark:text-emerald-300 dark:text-emerald-300", bg: "bg-emerald-500/15/10" },
+  { value: "perdido",             label: "Perdido",     color: "text-red-600 dark:text-red-300 dark:text-red-300 dark:text-red-300",     bg: "bg-red-500/15/10" },
 ];
 
 const ETAPA_PROBABILIDADE: Record<string, number> = {
@@ -132,14 +132,14 @@ interface KanbanColumnDef {
 }
 
 const KANBAN_COLUMNS: KanbanColumnDef[] = [
-  { dropId: "novo", label: "Novo", color: "text-slate-600", bg: "bg-slate-100", order: 1, isSpecial: false, onDrop: { etapa: "novo" } },
-  { dropId: "qualificado", label: "Qualificado", color: "text-blue-600", bg: "bg-blue-100", order: 2, isSpecial: false, onDrop: { etapa: "qualificado" } },
+  { dropId: "novo", label: "Novo", color: "text-muted-foreground", bg: "bg-muted/40", order: 1, isSpecial: false, onDrop: { etapa: "novo" } },
+  { dropId: "qualificado", label: "Qualificado", color: "text-blue-600 dark:text-blue-300 dark:text-blue-300 dark:text-blue-300", bg: "bg-blue-500/15/10", order: 2, isSpecial: false, onDrop: { etapa: "qualificado" } },
   { dropId: "proposta", label: "Orçamento", color: "text-violet-600", bg: "bg-violet-100", order: 3, isSpecial: false, onDrop: { etapa: "proposta" } },
-  { dropId: "negociacao", label: "Negociação", color: "text-amber-600", bg: "bg-amber-100", order: 4, isSpecial: false, onDrop: { etapa: "negociacao" } },
+  { dropId: "negociacao", label: "Negociação", color: "text-amber-600 dark:text-amber-300 dark:text-amber-300 dark:text-amber-300", bg: "bg-amber-500/15/10", order: 4, isSpecial: false, onDrop: { etapa: "negociacao" } },
   { dropId: "conferencia_estoque", label: "Fechamento", color: "text-indigo-600", bg: "bg-indigo-100", order: 5, isSpecial: false, onDrop: { etapa: "conferencia_estoque" } },
   { dropId: "contrato", label: "Contrato", color: "text-sky-600", bg: "bg-sky-100", order: 6, isSpecial: false, onDrop: { etapa: "contrato" } },
-  { dropId: "ganho", label: "Pedido", color: "text-emerald-600", bg: "bg-emerald-100", order: 7, isSpecial: false, onDrop: { etapa: "ganho" } },
-  { dropId: "perdido", label: "Perdido", color: "text-red-600", bg: "bg-red-100", order: -1, isSpecial: true, onDrop: { etapa: "perdido" } },
+  { dropId: "ganho", label: "Pedido", color: "text-emerald-600 dark:text-emerald-300 dark:text-emerald-300 dark:text-emerald-300", bg: "bg-emerald-500/15/10", order: 7, isSpecial: false, onDrop: { etapa: "ganho" } },
+  { dropId: "perdido", label: "Perdido", color: "text-red-600 dark:text-red-300 dark:text-red-300 dark:text-red-300", bg: "bg-red-500/15/10", order: -1, isSpecial: true, onDrop: { etapa: "perdido" } },
 ];
 
 /** Map deals to their visual column ID (handles the two aquecimento virtual splits). */
@@ -173,12 +173,12 @@ function dealsForColumn(col: KanbanColumnDef, deals: Deal[]): Deal[] {
 const TERMINAL_ETAPAS = new Set<string>(["ganho", "entregue", "perdido"]);
 
 const ETAPAS_SAAS: { value: DealEtapaSaas; label: string; color: string; bg: string; icon: React.ElementType }[] = [
-  { value: "lead_qualificado",  label: "Lead Qualificado",  color: "text-slate-600",   bg: "bg-slate-50",    icon: User },
-  { value: "demo_agendada",     label: "Demo Agendada",     color: "text-blue-600",    bg: "bg-blue-50",     icon: BarChart3 },
+  { value: "lead_qualificado",  label: "Lead Qualificado",  color: "text-muted-foreground",   bg: "bg-muted/40",    icon: User },
+  { value: "demo_agendada",     label: "Demo Agendada",     color: "text-blue-600 dark:text-blue-300 dark:text-blue-300 dark:text-blue-300",    bg: "bg-blue-500/15/10",     icon: BarChart3 },
   { value: "trial_ativo",       label: "Trial Ativo",       color: "text-cyan-600",    bg: "bg-cyan-50",     icon: RefreshCw },
   { value: "proposta_enviada",  label: "Orçamento Enviado", color: "text-violet-600",  bg: "bg-violet-50",   icon: Package },
-  { value: "fechamento",        label: "Fechamento",        color: "text-amber-600",   bg: "bg-amber-50",    icon: TrendingUp },
-  { value: "onboarding",        label: "Onboarding",        color: "text-emerald-600", bg: "bg-emerald-50",  icon: Users },
+  { value: "fechamento",        label: "Fechamento",        color: "text-amber-600 dark:text-amber-300 dark:text-amber-300 dark:text-amber-300",   bg: "bg-amber-500/15/10",    icon: TrendingUp },
+  { value: "onboarding",        label: "Onboarding",        color: "text-emerald-600 dark:text-emerald-300 dark:text-emerald-300 dark:text-emerald-300", bg: "bg-emerald-500/15/10",  icon: Users },
   { value: "expansao",          label: "Expansão",          color: "text-indigo-600",  bg: "bg-indigo-50",   icon: Sparkles },
 ];
 
@@ -327,7 +327,7 @@ function MotivosPerdaDialog({
     <Dialog open={open} onOpenChange={(v) => !v && handleCancel()}>
       <DialogContent className="max-w-md">
         <DialogHeader>
-          <DialogTitle className="flex items-center gap-2 text-red-600">
+          <DialogTitle className="flex items-center gap-2 text-red-600 dark:text-red-300 dark:text-red-300 dark:text-red-300">
             <AlertTriangle className="h-5 w-5" />
             Motivo da perda
           </DialogTitle>
@@ -372,7 +372,7 @@ function MotivosPerdaDialog({
             <Button
               type="button"
               size="sm"
-              className="bg-red-600 hover:bg-red-700 text-white"
+              className="bg-red-500/15/15 hover:bg-red-500/15/15 text-white"
               onClick={handleConfirm}
               disabled={!lostReason}
             >
@@ -431,9 +431,9 @@ type PlanoAcompanhamentoCard = {
 
 function propostaLabel(status: string): { text: string; className: string } {
   if (status === "aceita")    return { text: "Aprovado",    className: "bg-green-100 text-green-700 border-green-200" };
-  if (status === "rejeitada") return { text: "Descartado",  className: "bg-red-100 text-red-600 border-red-200" };
-  if (status === "expirada")  return { text: "Finalizado",  className: "bg-gray-100 text-gray-600 border-gray-200" };
-  return                             { text: "Em Análise",  className: "bg-blue-100 text-blue-700 border-blue-200" };
+  if (status === "rejeitada") return { text: "Descartado",  className: "bg-red-500/15/10 text-red-600 dark:text-red-300 dark:text-red-300 dark:text-red-300 border-red-500/30/30" };
+  if (status === "expirada")  return { text: "Finalizado",  className: "bg-muted/40 text-muted-foreground border-border" };
+  return                             { text: "Em Análise",  className: "bg-blue-500/15/10 text-blue-700 dark:text-blue-300 dark:text-blue-300 dark:text-blue-300 border-blue-500/30/30" };
 }
 
 function DealCard({
@@ -493,9 +493,9 @@ function DealCard({
         overlay
           ? "shadow-2xl rotate-1 cursor-grabbing border-border"
           : isSlaLate
-            ? "cursor-grab active:cursor-grabbing border-red-400 bg-red-50/50 shadow-[0_0_10px_rgba(239,68,68,0.35)] hover:shadow-[0_0_16px_rgba(239,68,68,0.55)] transition-all"
+            ? "cursor-grab active:cursor-grabbing border-red-500/30/30 bg-red-500/15/10/50 shadow-[0_0_10px_rgba(239,68,68,0.35)] hover:shadow-[0_0_16px_rgba(239,68,68,0.55)] transition-all"
             : isOverdue
-            ? "cursor-grab active:cursor-grabbing border-yellow-400 bg-yellow-50/40 shadow-[0_0_10px_rgba(234,179,8,0.35)] hover:shadow-[0_0_16px_rgba(234,179,8,0.55)] transition-all"
+            ? "cursor-grab active:cursor-grabbing border-amber-500/30/30 bg-amber-500/15/10/40 shadow-[0_0_10px_rgba(234,179,8,0.35)] hover:shadow-[0_0_16px_rgba(234,179,8,0.55)] transition-all"
             : "cursor-grab active:cursor-grabbing border-border hover:border-primary/40 hover:shadow-sm transition-all"
       }`}
       onClick={onClick}
@@ -503,17 +503,17 @@ function DealCard({
     >
       {/* Tempo na etapa estourado — SLA configurado pelo admin */}
       {isSlaLate && (
-        <div className="flex items-center gap-1 rounded-full px-2 py-0.5 bg-red-100 border border-red-300 w-fit">
-          <AlertTriangle className="h-3 w-3 text-red-700" />
-          <span className="text-[10px] font-bold text-red-800 uppercase tracking-wide">Tempo esgotado</span>
+        <div className="flex items-center gap-1 rounded-full px-2 py-0.5 bg-red-500/15/10 border border-red-500/30/30 w-fit">
+          <AlertTriangle className="h-3 w-3 text-red-700 dark:text-red-300 dark:text-red-300 dark:text-red-300" />
+          <span className="text-[10px] font-bold text-red-800 dark:text-red-300 dark:text-red-300 dark:text-red-300 uppercase tracking-wide">Tempo esgotado</span>
         </div>
       )}
 
       {/* Atrasado badge */}
       {isOverdue && (
-        <div className="flex items-center gap-1 rounded-full px-2 py-0.5 bg-yellow-100 border border-yellow-300 w-fit">
-          <AlertTriangle className="h-3 w-3 text-yellow-700" />
-          <span className="text-[10px] font-bold text-yellow-800 uppercase tracking-wide">Atrasado</span>
+        <div className="flex items-center gap-1 rounded-full px-2 py-0.5 bg-amber-500/15/10 border border-amber-500/30/30 w-fit">
+          <AlertTriangle className="h-3 w-3 text-amber-700 dark:text-amber-300 dark:text-amber-300 dark:text-amber-300" />
+          <span className="text-[10px] font-bold text-amber-800 dark:text-amber-300 dark:text-amber-300 dark:text-amber-300 uppercase tracking-wide">Atrasado</span>
         </div>
       )}
 
@@ -547,7 +547,7 @@ function DealCard({
 
       {/* Prazo */}
       {deadline && (
-        <div className={`flex items-center gap-1.5 text-xs pl-6 ${isOverdue ? "text-yellow-700 font-semibold" : "text-muted-foreground"}`}>
+        <div className={`flex items-center gap-1.5 text-xs pl-6 ${isOverdue ? "text-amber-700 dark:text-amber-300 dark:text-amber-300 dark:text-amber-300 font-semibold" : "text-muted-foreground"}`}>
           <Clock className="h-3 w-3 shrink-0" />
           <span>Prazo: {deadline.toLocaleDateString("pt-BR")}</span>
         </div>
@@ -590,7 +590,7 @@ function DealCard({
               ? "bg-violet-100 text-violet-700"
               : deal.tipoFechamento === "pedido_e_contrato"
                 ? "bg-indigo-100 text-indigo-700"
-                : "bg-slate-100 text-slate-600"
+                : "bg-muted/40 text-muted-foreground"
           }`}>
             {deal.tipoFechamento === "contrato"
               ? "Contrato"
@@ -604,7 +604,7 @@ function DealCard({
       {/* Motivo de perda */}
       {deal.lostReason && (
         <div className="pl-6 space-y-1">
-          <span className="inline-flex items-center rounded-full px-2 py-0.5 text-[10px] font-semibold bg-red-50 text-red-600 border border-red-100">
+          <span className="inline-flex items-center rounded-full px-2 py-0.5 text-[10px] font-semibold bg-red-500/15/10 text-red-600 dark:text-red-300 dark:text-red-300 dark:text-red-300 border border-red-500/30/30">
             {MOTIVOS_PERDA.find((m) => m.value === deal.lostReason)?.label ?? deal.lostReason}
           </span>
           {deal.lostReasonDetail && (
@@ -681,7 +681,7 @@ function DealCard({
             type="button"
             variant="ghost"
             size="sm"
-            className="w-full h-7 px-2 text-[10px] gap-1 text-blue-700 hover:text-blue-800 hover:bg-blue-50"
+            className="w-full h-7 px-2 text-[10px] gap-1 text-blue-700 dark:text-blue-300 dark:text-blue-300 dark:text-blue-300 hover:text-blue-800 dark:text-blue-300 dark:text-blue-300 dark:text-blue-300 hover:bg-blue-500/15/10"
             onClick={onReturnToQualified}
             data-testid={`deal-return-qualified-${deal.id}`}
           >
@@ -703,7 +703,7 @@ function DealCard({
               type="button"
               variant="ghost"
               size="sm"
-              className="h-7 px-2 text-[10px] gap-1 text-emerald-700 hover:text-emerald-800 hover:bg-emerald-50"
+              className="h-7 px-2 text-[10px] gap-1 text-emerald-700 dark:text-emerald-300 dark:text-emerald-300 dark:text-emerald-300 hover:text-emerald-800 dark:text-emerald-300 dark:text-emerald-300 dark:text-emerald-300 hover:bg-emerald-500/15/10"
               onClick={onAdvance}
               data-testid={`deal-advance-${deal.id}`}
             >
@@ -728,7 +728,7 @@ function DealCard({
               type="button"
               variant="ghost"
               size="icon"
-              className="h-7 w-7 text-red-600 hover:text-red-700 hover:bg-red-50"
+              className="h-7 w-7 text-red-600 dark:text-red-300 dark:text-red-300 dark:text-red-300 hover:text-red-700 dark:text-red-300 dark:text-red-300 dark:text-red-300 hover:bg-red-500/15/10"
               onClick={onRemove}
               title="Retirar da pipeline"
               data-testid={`deal-remove-${deal.id}`}
@@ -828,7 +828,7 @@ function DealFollowupPreview({ deal }: { deal: Deal }) {
             </div>
           ) : error ? (
             <div>
-              <p className="text-[11px] text-red-600">{error}</p>
+              <p className="text-[11px] text-red-600 dark:text-red-300 dark:text-red-300 dark:text-red-300">{error}</p>
               <button type="button" className="mt-1 text-[10px] font-medium text-primary underline" onClick={() => { setPlano(null); void loadPreview(); }}>
                 Tentar novamente
               </button>
@@ -860,7 +860,7 @@ function DealFollowupPreview({ deal }: { deal: Deal }) {
                 {plano.canaisAlternativos.slice(0, 3).map((canal) => (
                   <span key={canal} className="rounded bg-background px-1.5 py-0.5 text-[9px] text-muted-foreground">Plano B: {canalLabel[canal] ?? canal}</span>
                 ))}
-                {plano.requerHumano && <span className="rounded bg-amber-50 px-1.5 py-0.5 text-[9px] font-semibold text-amber-700">Requer humano</span>}
+                {plano.requerHumano && <span className="rounded bg-amber-500/15/10 px-1.5 py-0.5 text-[9px] font-semibold text-amber-700 dark:text-amber-300 dark:text-amber-300 dark:text-amber-300">Requer humano</span>}
               </div>
               {plano.motivo && <p className="text-[10px] leading-relaxed text-muted-foreground"><strong>Por quê:</strong> {plano.motivo}</p>}
               <div className="flex items-center justify-between border-t pt-1.5 text-[9px] text-muted-foreground">
@@ -923,7 +923,7 @@ function BriefingBadge({
 
   if (t === "hot") {
     return (
-      <span className="inline-flex items-center gap-0.5 rounded-full px-1.5 py-0.5 text-[10px] font-semibold bg-red-50 text-red-600 border border-red-100">
+      <span className="inline-flex items-center gap-0.5 rounded-full px-1.5 py-0.5 text-[10px] font-semibold bg-red-500/15/10 text-red-600 dark:text-red-300 dark:text-red-300 dark:text-red-300 border border-red-500/30/30">
         <Flame className="h-3 w-3" />
         Hot
       </span>
@@ -931,14 +931,14 @@ function BriefingBadge({
   }
   if (t === "warm") {
     return (
-      <span className="inline-flex items-center gap-0.5 rounded-full px-1.5 py-0.5 text-[10px] font-semibold bg-amber-50 text-amber-600 border border-amber-100">
+      <span className="inline-flex items-center gap-0.5 rounded-full px-1.5 py-0.5 text-[10px] font-semibold bg-amber-500/15/10 text-amber-600 dark:text-amber-300 dark:text-amber-300 dark:text-amber-300 border border-amber-500/30/30">
         <Cloud className="h-3 w-3" />
         Warm
       </span>
     );
   }
   return (
-    <span className="inline-flex items-center gap-0.5 rounded-full px-1.5 py-0.5 text-[10px] font-semibold bg-slate-50 text-slate-500 border border-slate-100">
+    <span className="inline-flex items-center gap-0.5 rounded-full px-1.5 py-0.5 text-[10px] font-semibold bg-muted/40 text-muted-foreground border border-border">
       <Snowflake className="h-3 w-3" />
       Cold
     </span>
@@ -957,14 +957,14 @@ function ClosureStatusBadge({
   if (!status || status === "na") return null;
 
   const configs: Record<string, { text: string; className: string }> = {
-    pending: { text: "Gerando...", className: "bg-amber-50 text-amber-700 border-amber-200" },
-    sent:    { text: "Enviado",   className: "bg-blue-50 text-blue-700 border-blue-200" },
-    signed:  { text: "Assinado",  className: "bg-emerald-50 text-emerald-700 border-emerald-200" },
-    failed:  { text: "Erro",      className: "bg-red-50 text-red-700 border-red-200" },
-    skipped: { text: "Ignorado",  className: "bg-slate-50 text-slate-600 border-slate-200" },
+    pending: { text: "Gerando...", className: "bg-amber-500/15/10 text-amber-700 dark:text-amber-300 dark:text-amber-300 dark:text-amber-300 border-amber-500/30/30" },
+    sent:    { text: "Enviado",   className: "bg-blue-500/15/10 text-blue-700 dark:text-blue-300 dark:text-blue-300 dark:text-blue-300 border-blue-500/30/30" },
+    signed:  { text: "Assinado",  className: "bg-emerald-500/15/10 text-emerald-700 dark:text-emerald-300 dark:text-emerald-300 dark:text-emerald-300 border-emerald-500/30/30" },
+    failed:  { text: "Erro",      className: "bg-red-500/15/10 text-red-700 dark:text-red-300 dark:text-red-300 dark:text-red-300 border-red-500/30/30" },
+    skipped: { text: "Ignorado",  className: "bg-muted/40 text-muted-foreground border-border" },
   };
 
-  const cfg = configs[status] ?? { text: status, className: "bg-slate-50 text-slate-600 border-slate-200" };
+  const cfg = configs[status] ?? { text: status, className: "bg-muted/40 text-muted-foreground border-border" };
 
   return (
     <span
@@ -1064,13 +1064,13 @@ function KanbanColumn({
             {deals.length}
           </span>
           {overdueCount > 0 && (
-            <span className="inline-flex items-center gap-0.5 text-[10px] font-bold text-yellow-700 bg-yellow-100 border border-yellow-300 rounded-full px-1.5 py-0.5">
+            <span className="inline-flex items-center gap-0.5 text-[10px] font-bold text-amber-700 dark:text-amber-300 dark:text-amber-300 dark:text-amber-300 bg-amber-500/15/10 border border-amber-500/30/30 rounded-full px-1.5 py-0.5">
               <AlertTriangle className="h-2.5 w-2.5" />
               {overdueCount}
             </span>
           )}
           {slaOverdueCount > 0 && (
-            <span className="inline-flex items-center gap-0.5 text-[10px] font-bold text-red-700 bg-red-100 border border-red-300 rounded-full px-1.5 py-0.5">
+            <span className="inline-flex items-center gap-0.5 text-[10px] font-bold text-red-700 dark:text-red-300 dark:text-red-300 dark:text-red-300 bg-red-500/15/10 border border-red-500/30/30 rounded-full px-1.5 py-0.5">
               <AlertTriangle className="h-2.5 w-2.5" />
               {slaOverdueCount}
             </span>
@@ -1193,13 +1193,13 @@ function SaasDealCard({
       {/* Plan + Seats */}
       <div className="pl-6 flex flex-wrap gap-2">
         {deal.planoContratado && (
-          <span className="inline-flex items-center gap-1 text-[11px] bg-slate-100 text-slate-600 rounded-full px-2 py-0.5">
+          <span className="inline-flex items-center gap-1 text-[11px] bg-muted/40 text-muted-foreground rounded-full px-2 py-0.5">
             <Package className="h-3 w-3" />
             {deal.planoContratado}
           </span>
         )}
         {deal.seats != null && (
-          <span className="inline-flex items-center gap-1 text-[11px] bg-slate-100 text-slate-600 rounded-full px-2 py-0.5">
+          <span className="inline-flex items-center gap-1 text-[11px] bg-muted/40 text-muted-foreground rounded-full px-2 py-0.5">
             <Users className="h-3 w-3" />
             {deal.seats} seats
           </span>
@@ -1216,9 +1216,9 @@ function SaasDealCard({
         )}
         {deal.probChurn != null && deal.probChurn > 0 && (
           <span className={`inline-flex items-center gap-1 text-[10px] font-semibold rounded-full px-1.5 py-0.5 ml-auto ${
-            deal.probChurn >= 70 ? "bg-red-100 text-red-700" :
-            deal.probChurn >= 40 ? "bg-amber-100 text-amber-700" :
-            "bg-slate-100 text-slate-600"
+            deal.probChurn >= 70 ? "bg-red-500/15/10 text-red-700 dark:text-red-300 dark:text-red-300 dark:text-red-300" :
+            deal.probChurn >= 40 ? "bg-amber-500/15/10 text-amber-700 dark:text-amber-300 dark:text-amber-300 dark:text-amber-300" :
+            "bg-muted/40 text-muted-foreground"
           }`}>
             <AlertTriangle className="h-2.5 w-2.5" />
             {deal.probChurn}% churn
@@ -1962,7 +1962,7 @@ function EditDealSheet({
                 {extractedInfo.itens && extractedInfo.itens.length > 0 && (
                   <div className="space-y-1 mt-1">
                     {extractedInfo.itens.slice(0, 4).map((item, i) => (
-                      <div key={i} className="flex justify-between text-[11px] text-violet-700 bg-white/60 rounded px-2 py-1">
+                      <div key={i} className="flex justify-between text-[11px] text-violet-700 bg-card/60 rounded px-2 py-1">
                         <span className="truncate flex-1">{item.descricao}</span>
                         {item.valorTotal != null && (
                           <span className="ml-2 font-medium whitespace-nowrap">
@@ -2271,16 +2271,16 @@ function EditDealSheet({
           </Suspense>
         ) : null}
         {/* ── Quote attachment ──────────────────────────────────── */}
-        {quoteFileUrl && (          <div className="mt-4 rounded-lg border border-slate-200 bg-slate-50 p-3 space-y-1.5">
-            <p className="text-xs font-medium text-slate-700 flex items-center gap-1.5">
-              <Paperclip className="h-3.5 w-3.5 text-slate-500" />
+        {quoteFileUrl && (          <div className="mt-4 rounded-lg border border-border bg-muted/40 p-3 space-y-1.5">
+            <p className="text-xs font-medium text-foreground flex items-center gap-1.5">
+              <Paperclip className="h-3.5 w-3.5 text-muted-foreground" />
               Orçamento importado
             </p>
             <a
               href={`/api/storage/objects${quoteFileUrl.replace(/^\/objects/, "")}`}
               target="_blank"
               rel="noopener noreferrer"
-              className="flex items-center gap-2 text-xs text-blue-600 hover:text-blue-800 hover:underline truncate"
+              className="flex items-center gap-2 text-xs text-blue-600 dark:text-blue-300 dark:text-blue-300 dark:text-blue-300 hover:text-blue-800 dark:text-blue-300 dark:text-blue-300 dark:text-blue-300 hover:underline truncate"
             >
               <FileUp className="h-3.5 w-3.5 shrink-0" />
               <span className="truncate">
@@ -2292,21 +2292,21 @@ function EditDealSheet({
 
         {/* ── Closure status ──────────────────────────────────── */}
         {deal?.etapa === "ganho" && (deal.contractStatus || deal.onboardingStatus) && (
-          <div className="mt-4 rounded-lg border border-slate-200 bg-slate-50 p-3 space-y-2">
-            <p className="text-xs font-medium text-slate-700 flex items-center gap-1.5">
-              <FileCheck className="h-3.5 w-3.5 text-slate-500" />
+          <div className="mt-4 rounded-lg border border-border bg-muted/40 p-3 space-y-2">
+            <p className="text-xs font-medium text-foreground flex items-center gap-1.5">
+              <FileCheck className="h-3.5 w-3.5 text-muted-foreground" />
               Status do fechamento
             </p>
             <div className="space-y-1.5">
               {deal.contractStatus && deal.contractStatus !== "na" && (
                 <div className="flex items-center justify-between text-xs">
-                  <span className="text-slate-600">Contrato</span>
+                  <span className="text-muted-foreground">Contrato</span>
                   <span className={`inline-flex items-center rounded-full px-2 py-0.5 text-[10px] font-semibold border ${
-                    deal.contractStatus === "pending" ? "bg-amber-50 text-amber-700 border-amber-200" :
-                    deal.contractStatus === "sent"    ? "bg-blue-50 text-blue-700 border-blue-200" :
-                    deal.contractStatus === "signed"  ? "bg-emerald-50 text-emerald-700 border-emerald-200" :
-                    deal.contractStatus === "failed"  ? "bg-red-50 text-red-700 border-red-200" :
-                    "bg-slate-50 text-slate-600 border-slate-200"
+                    deal.contractStatus === "pending" ? "bg-amber-500/15/10 text-amber-700 dark:text-amber-300 dark:text-amber-300 dark:text-amber-300 border-amber-500/30/30" :
+                    deal.contractStatus === "sent"    ? "bg-blue-500/15/10 text-blue-700 dark:text-blue-300 dark:text-blue-300 dark:text-blue-300 border-blue-500/30/30" :
+                    deal.contractStatus === "signed"  ? "bg-emerald-500/15/10 text-emerald-700 dark:text-emerald-300 dark:text-emerald-300 dark:text-emerald-300 border-emerald-500/30/30" :
+                    deal.contractStatus === "failed"  ? "bg-red-500/15/10 text-red-700 dark:text-red-300 dark:text-red-300 dark:text-red-300 border-red-500/30/30" :
+                    "bg-muted/40 text-muted-foreground border-border"
                   }`}>
                     {deal.contractStatus === "pending" && "Gerando..."}
                     {deal.contractStatus === "sent" && "Enviado para assinatura"}
@@ -2318,19 +2318,19 @@ function EditDealSheet({
                 </div>
               )}
               {deal.contractError && (
-                <p className="text-[10px] text-red-600 bg-red-50 rounded px-2 py-1 border border-red-100">
+                <p className="text-[10px] text-red-600 dark:text-red-300 dark:text-red-300 dark:text-red-300 bg-red-500/15/10 rounded px-2 py-1 border border-red-500/30/30">
                   Erro contrato: {deal.contractError}
                 </p>
               )}
               {deal.onboardingStatus && deal.onboardingStatus !== "na" && (
                 <div className="flex items-center justify-between text-xs">
-                  <span className="text-slate-600">Onboarding</span>
+                  <span className="text-muted-foreground">Onboarding</span>
                   <span className={`inline-flex items-center rounded-full px-2 py-0.5 text-[10px] font-semibold border ${
-                    deal.onboardingStatus === "pending" ? "bg-amber-50 text-amber-700 border-amber-200" :
-                    deal.onboardingStatus === "sent"    ? "bg-blue-50 text-blue-700 border-blue-200" :
-                    deal.onboardingStatus === "completed" ? "bg-emerald-50 text-emerald-700 border-emerald-200" :
-                    deal.onboardingStatus === "failed"  ? "bg-red-50 text-red-700 border-red-200" :
-                    "bg-slate-50 text-slate-600 border-slate-200"
+                    deal.onboardingStatus === "pending" ? "bg-amber-500/15/10 text-amber-700 dark:text-amber-300 dark:text-amber-300 dark:text-amber-300 border-amber-500/30/30" :
+                    deal.onboardingStatus === "sent"    ? "bg-blue-500/15/10 text-blue-700 dark:text-blue-300 dark:text-blue-300 dark:text-blue-300 border-blue-500/30/30" :
+                    deal.onboardingStatus === "completed" ? "bg-emerald-500/15/10 text-emerald-700 dark:text-emerald-300 dark:text-emerald-300 dark:text-emerald-300 border-emerald-500/30/30" :
+                    deal.onboardingStatus === "failed"  ? "bg-red-500/15/10 text-red-700 dark:text-red-300 dark:text-red-300 dark:text-red-300 border-red-500/30/30" :
+                    "bg-muted/40 text-muted-foreground border-border"
                   }`}>
                     {deal.onboardingStatus === "pending" && "Pendente"}
                     {deal.onboardingStatus === "sent" && "Convite enviado"}
@@ -2341,18 +2341,18 @@ function EditDealSheet({
                 </div>
               )}
               {deal.onboardingError && (
-                <p className="text-[10px] text-red-600 bg-red-50 rounded px-2 py-1 border border-red-100">
+                <p className="text-[10px] text-red-600 dark:text-red-300 dark:text-red-300 dark:text-red-300 bg-red-500/15/10 rounded px-2 py-1 border border-red-500/30/30">
                   Erro onboarding: {deal.onboardingError}
                 </p>
               )}
               {deal.chargeStatus && deal.chargeStatus !== "na" && (
                 <div className="flex items-center justify-between text-xs">
-                  <span className="text-slate-600">Cobrança</span>
+                  <span className="text-muted-foreground">Cobrança</span>
                   <span className={`inline-flex items-center rounded-full px-2 py-0.5 text-[10px] font-semibold border ${
-                    deal.chargeStatus === "manual_paid" ? "bg-emerald-50 text-emerald-700 border-emerald-200" :
-                    deal.chargeStatus === "PENDING" || deal.chargeStatus === "RECEIVED" ? "bg-emerald-50 text-emerald-700 border-emerald-200" :
-                    deal.chargeStatus === "OVERDUE" ? "bg-red-50 text-red-700 border-red-200" :
-                    "bg-slate-50 text-slate-600 border-slate-200"
+                    deal.chargeStatus === "manual_paid" ? "bg-emerald-500/15/10 text-emerald-700 dark:text-emerald-300 dark:text-emerald-300 dark:text-emerald-300 border-emerald-500/30/30" :
+                    deal.chargeStatus === "PENDING" || deal.chargeStatus === "RECEIVED" ? "bg-emerald-500/15/10 text-emerald-700 dark:text-emerald-300 dark:text-emerald-300 dark:text-emerald-300 border-emerald-500/30/30" :
+                    deal.chargeStatus === "OVERDUE" ? "bg-red-500/15/10 text-red-700 dark:text-red-300 dark:text-red-300 dark:text-red-300 border-red-500/30/30" :
+                    "bg-muted/40 text-muted-foreground border-border"
                   }`}>
                     {deal.chargeStatus === "manual_paid" && "Pago manualmente"}
                     {deal.chargeStatus === "PENDING" && "Pendente"}
@@ -2364,7 +2364,7 @@ function EditDealSheet({
                 </div>
               )}
               {deal.chargeLink && (
-                <a href={deal.chargeLink} target="_blank" rel="noopener noreferrer" className="flex items-center gap-1.5 text-[11px] text-blue-600 hover:text-blue-800 hover:underline">
+                <a href={deal.chargeLink} target="_blank" rel="noopener noreferrer" className="flex items-center gap-1.5 text-[11px] text-blue-600 dark:text-blue-300 dark:text-blue-300 dark:text-blue-300 hover:text-blue-800 dark:text-blue-300 dark:text-blue-300 dark:text-blue-300 hover:underline">
                   <CreditCard className="h-3 w-3" /> Link de pagamento
                 </a>
               )}
@@ -2373,7 +2373,7 @@ function EditDealSheet({
                   type="button"
                   size="sm"
                   variant="outline"
-                  className="w-full text-xs border-red-300 text-red-700 hover:bg-red-50 gap-1.5"
+                  className="w-full text-xs border-red-500/30/30 text-red-700 dark:text-red-300 dark:text-red-300 dark:text-red-300 hover:bg-red-500/15/10 gap-1.5"
                   onClick={() => {
                     updateDeal.mutate(
                       { id: deal.id, data: { contractStatus: "pending" } },
@@ -2398,24 +2398,24 @@ function EditDealSheet({
 
         {/* ── Loss reason section (perdido) ─────────────────── */}
         {deal?.etapa === "perdido" && deal?.lostReason && (
-          <div className="mt-4 rounded-lg border border-red-200 bg-red-50 p-3 space-y-2">
-            <p className="text-xs font-medium text-red-700 flex items-center gap-1.5">
+          <div className="mt-4 rounded-lg border border-red-500/30/30 bg-red-500/15/10 p-3 space-y-2">
+            <p className="text-xs font-medium text-red-700 dark:text-red-300 dark:text-red-300 dark:text-red-300 flex items-center gap-1.5">
               <AlertTriangle className="h-3.5 w-3.5" />
               Motivo da perda
             </p>
             <div className="space-y-1.5">
               <div className="flex items-center gap-1.5 text-xs">
-                <span className="inline-flex items-center rounded-full px-2 py-0.5 text-[10px] font-semibold bg-red-100 text-red-700 border border-red-200">
+                <span className="inline-flex items-center rounded-full px-2 py-0.5 text-[10px] font-semibold bg-red-500/15/10 text-red-700 dark:text-red-300 dark:text-red-300 dark:text-red-300 border border-red-500/30/30">
                   {MOTIVOS_PERDA.find((m) => m.value === deal.lostReason)?.label ?? deal.lostReason}
                 </span>
                 {deal.lostAt && (
-                  <span className="text-[10px] text-red-500">
+                  <span className="text-[10px] text-red-500 dark:text-red-300 dark:text-red-300 dark:text-red-300">
                     {new Date(deal.lostAt).toLocaleDateString("pt-BR")}
                   </span>
                 )}
               </div>
               {deal.lostReasonDetail && (
-                <p className="text-[11px] text-red-700 bg-white/60 rounded px-2 py-1 border border-red-100">
+                <p className="text-[11px] text-red-700 dark:text-red-300 dark:text-red-300 dark:text-red-300 bg-card/60 rounded px-2 py-1 border border-red-500/30/30">
                   {deal.lostReasonDetail}
                 </p>
               )}
@@ -2424,19 +2424,19 @@ function EditDealSheet({
         )}
 
         {deal?.etapa === "ganho" && tenantSlug && (
-          <div className="mt-4 rounded-lg border border-emerald-200 bg-emerald-50 p-3 space-y-2">
-            <p className="text-xs font-medium text-emerald-800 flex items-center gap-1.5">
+          <div className="mt-4 rounded-lg border border-emerald-500/30/30 bg-emerald-500/15/10 p-3 space-y-2">
+            <p className="text-xs font-medium text-emerald-800 dark:text-emerald-300 dark:text-emerald-300 dark:text-emerald-300 flex items-center gap-1.5">
               <Link2 className="h-3.5 w-3.5" />
               Link do questionário para o cliente
             </p>
-            <p className="text-[11px] text-emerald-700 break-all font-mono bg-white/70 rounded px-2 py-1 border border-emerald-100">
+            <p className="text-[11px] text-emerald-700 dark:text-emerald-300 dark:text-emerald-300 dark:text-emerald-300 break-all font-mono bg-card/70 rounded px-2 py-1 border border-emerald-500/30/30">
               {`${window.location.origin}/questionario/${tenantSlug}`}
             </p>
             <Button
               type="button"
               size="sm"
               variant="outline"
-              className="w-full border-emerald-300 text-emerald-700 hover:bg-emerald-100 text-xs gap-1.5"
+              className="w-full border-emerald-500/30/30 text-emerald-700 dark:text-emerald-300 dark:text-emerald-300 dark:text-emerald-300 hover:bg-emerald-500/15/10 text-xs gap-1.5"
               onClick={() => {
                 navigator.clipboard.writeText(`${window.location.origin}/questionario/${tenantSlug}`);
                 setCopied(true);
@@ -2462,7 +2462,7 @@ function EditDealSheet({
                 </span>
               )}
             </div>
-            <div className="text-[11px] text-foreground/80 whitespace-pre-wrap leading-relaxed bg-white/60 rounded px-2 py-2 border border-primary/10 max-h-80 overflow-y-auto">
+            <div className="text-[11px] text-foreground/80 whitespace-pre-wrap leading-relaxed bg-card/60 rounded px-2 py-2 border border-primary/10 max-h-80 overflow-y-auto">
               {(deal as any).aiBriefing}
             </div>
           </div>
@@ -2591,7 +2591,7 @@ export default function Deals() {
     // configuração antiga do tenant omite a etapa inicial.
     const configuredStages = pipelineStages.some((stage) => stage.key === "novo")
       ? pipelineStages
-      : [{ key: "novo", label: "Novo", ordem: -1, color: "text-slate-600", bg: "bg-slate-100" }, ...pipelineStages];
+      : [{ key: "novo", label: "Novo", ordem: -1, color: "text-muted-foreground", bg: "bg-muted/40" }, ...pipelineStages];
     if (pipelineStages.length === 0) {
       return ETAPAS
         .filter((stage) => stage.value !== "conferencia_estoque")
@@ -2604,15 +2604,15 @@ export default function Deals() {
       .map((stage) => ({
         value: stage.key,
         label: stage.label,
-        color: stage.color ?? "text-gray-600",
-        bg: stage.bg ?? "bg-gray-100",
+        color: stage.color ?? "text-muted-foreground",
+        bg: stage.bg ?? "bg-muted/40",
       }));
   }, [pipelineStages]);
 
   const kanbanColumns = useMemo<KanbanColumnDef[]>(() => {
     const configuredStages = pipelineStages.some((stage) => stage.key === "novo")
       ? pipelineStages
-      : [{ key: "novo", label: "Novo", ordem: -1, color: "text-slate-600", bg: "bg-slate-100" }, ...pipelineStages];
+      : [{ key: "novo", label: "Novo", ordem: -1, color: "text-muted-foreground", bg: "bg-muted/40" }, ...pipelineStages];
     const staticByKey = new Map(
       KANBAN_COLUMNS.map((column) => [column.onDrop.etapa, column] as const),
     );
@@ -2635,8 +2635,8 @@ export default function Deals() {
         return {
           dropId: stage.key,
           label: stage.label,
-          color: stage.color ?? fallback?.color ?? "text-gray-600",
-          bg: stage.bg ?? fallback?.bg ?? "bg-gray-100",
+          color: stage.color ?? fallback?.color ?? "text-muted-foreground",
+          bg: stage.bg ?? fallback?.bg ?? "bg-muted/40",
           order: stage.ordem,
           isSpecial: fallback?.isSpecial ?? ["perdido", "entregue"].includes(stage.key),
           onDrop: { etapa: stage.key },
@@ -3469,15 +3469,15 @@ export default function Deals() {
                       <div className={cn(
                         "rounded px-2 py-1.5 text-[11px]",
                         createExtractedInfo.confianca >= 0.7
-                          ? "bg-emerald-50 text-emerald-700 border border-emerald-200"
-                          : "bg-amber-50 text-amber-800 border border-amber-200"
+                          ? "bg-emerald-500/15/10 text-emerald-700 dark:text-emerald-300 dark:text-emerald-300 dark:text-emerald-300 border border-emerald-500/30/30"
+                          : "bg-amber-500/15/10 text-amber-800 dark:text-amber-300 dark:text-amber-300 dark:text-amber-300 border border-amber-500/30/30"
                       )}>
                         Confiança da leitura: {Math.round(createExtractedInfo.confianca * 100)}%
                         {createExtractedInfo.confianca < 0.7 && " — revise os dados antes de continuar."}
                       </div>
                     )}
                     {(!createExtractedInfo.cliente || !createExtractedInfo.clienteTelefone || !createExtractedInfo.clienteCidade) && (
-                      <div className="rounded border border-amber-200 bg-amber-50 px-2 py-1.5 text-[11px] text-amber-800">
+                      <div className="rounded border border-amber-500/30/30 bg-amber-500/15/10 px-2 py-1.5 text-[11px] text-amber-800 dark:text-amber-300 dark:text-amber-300 dark:text-amber-300">
                         Conferir:
                         {!createExtractedInfo.cliente && " nome do cliente;"}
                         {!createExtractedInfo.clienteTelefone && " telefone;"}
@@ -3516,7 +3516,7 @@ export default function Deals() {
                     {createExtractedInfo.itens && createExtractedInfo.itens.length > 0 && (
                       <div className="space-y-1 mt-1">
                         {createExtractedInfo.itens.slice(0, 4).map((item, i) => (
-                          <div key={i} className="flex justify-between text-[11px] text-violet-700 bg-white/60 rounded px-2 py-1">
+                          <div key={i} className="flex justify-between text-[11px] text-violet-700 bg-card/60 rounded px-2 py-1">
                             <span className="truncate flex-1">{item.descricao}</span>
                             {item.valorTotal != null && (
                               <span className="ml-2 font-medium whitespace-nowrap">
@@ -3531,7 +3531,7 @@ export default function Deals() {
                       </div>
                     )}
                     {createBudgetImportId && (
-                      <div className="space-y-2 rounded border border-violet-200 bg-white p-2">
+                      <div className="space-y-2 rounded border border-violet-200 bg-card p-2">
                         <p className="text-xs font-semibold">Revisão obrigatória de itens ({createExtractedInfo.itens?.length ?? 0})</p>
                         {createExtractedInfo.itens?.map((item, index) => (
                           <div key={index} className="grid grid-cols-6 gap-1.5">
@@ -3768,12 +3768,12 @@ export default function Deals() {
               return (
               <div key={deal.id} className={[
                 "border rounded-xl p-4 space-y-2",
-                slaLate ? "bg-red-50/50 border-red-400 shadow-[0_0_10px_rgba(239,68,68,0.35)]" : "bg-card border-border",
+                slaLate ? "bg-red-500/15/10/50 border-red-500/30/30 shadow-[0_0_10px_rgba(239,68,68,0.35)]" : "bg-card border-border",
               ].join(" ")}>
                 {slaLate && (
-                  <div className="flex items-center gap-1 rounded-full px-2 py-0.5 bg-red-100 border border-red-300 w-fit">
-                    <AlertTriangle className="h-3 w-3 text-red-700" />
-                    <span className="text-[10px] font-bold text-red-800 uppercase tracking-wide">Tempo esgotado</span>
+                  <div className="flex items-center gap-1 rounded-full px-2 py-0.5 bg-red-500/15/10 border border-red-500/30/30 w-fit">
+                    <AlertTriangle className="h-3 w-3 text-red-700 dark:text-red-300 dark:text-red-300 dark:text-red-300" />
+                    <span className="text-[10px] font-bold text-red-800 dark:text-red-300 dark:text-red-300 dark:text-red-300 uppercase tracking-wide">Tempo esgotado</span>
                   </div>
                 )}
                 <div className="flex items-start justify-between gap-2">
@@ -3796,7 +3796,7 @@ export default function Deals() {
                   <div className={[
                     "flex items-center gap-1.5 text-xs",
                     new Date(deal.dataFechamentoPrevista) < new Date() && !TERMINAL_ETAPAS.has(deal.etapa ?? "")
-                      ? "text-yellow-600 font-semibold"
+                      ? "text-amber-600 dark:text-amber-300 dark:text-amber-300 dark:text-amber-300 font-semibold"
                       : "text-muted-foreground",
                   ].join(" ")}>
                     <Clock className="h-3 w-3 shrink-0" />
@@ -3817,7 +3817,7 @@ export default function Deals() {
                     <Button
                       variant="outline"
                       size="sm"
-                      className="h-8 text-xs gap-1 text-blue-700 border-blue-200 hover:bg-blue-50"
+                      className="h-8 text-xs gap-1 text-blue-700 dark:text-blue-300 dark:text-blue-300 dark:text-blue-300 border-blue-500/30/30 hover:bg-blue-500/15/10"
                       onClick={() => openReturnToQualified(deal)}
                     >
                       <ArrowLeft className="h-3.5 w-3.5" />
@@ -3827,7 +3827,7 @@ export default function Deals() {
                   <Button
                     variant="ghost"
                     size="icon"
-                    className="h-8 w-8 text-red-600 hover:bg-red-50"
+                    className="h-8 w-8 text-red-600 dark:text-red-300 dark:text-red-300 dark:text-red-300 hover:bg-red-500/15/10"
                     title="Retirar da pipeline"
                     onClick={() => openRemoveFromPipeline(deal)}
                   >
@@ -3947,7 +3947,7 @@ export default function Deals() {
         <DialogContent className="max-w-lg">
           <DialogHeader>
             <DialogTitle className="flex items-center gap-2">
-              <ArrowLeft className="h-5 w-5 text-blue-600" />
+              <ArrowLeft className="h-5 w-5 text-blue-600 dark:text-blue-300 dark:text-blue-300 dark:text-blue-300" />
               Voltar para Qualificado
             </DialogTitle>
           </DialogHeader>
@@ -4001,7 +4001,7 @@ export default function Deals() {
                 />
               </div>
             </div>
-            <div className="rounded-md border border-blue-100 bg-blue-50 p-3 text-xs text-blue-800">
+            <div className="rounded-md border border-blue-500/30/30 bg-blue-500/15/10 p-3 text-xs text-blue-800 dark:text-blue-300 dark:text-blue-300 dark:text-blue-300">
               Enquanto esta tarefa estiver pendente, o negócio não poderá avançar novamente de Qualificado para Orçamento.
             </div>
             <div className="flex justify-end gap-2">

@@ -80,7 +80,7 @@ export default function AiMusicGenerator({ tenantId, onGenerated }: AiMusicGener
 
   if (checking) {
     return (
-      <div className="rounded-xl border border-white/10 p-4 flex items-center gap-2 text-xs text-gray-400">
+      <div className="rounded-xl border border-white/10 p-4 flex items-center gap-2 text-xs text-muted-foreground">
         <Loader2 className="h-3.5 w-3.5 animate-spin" /> Verificando motor de música…
       </div>
     );
@@ -88,12 +88,12 @@ export default function AiMusicGenerator({ tenantId, onGenerated }: AiMusicGener
 
   if (capability !== "ready") {
     return (
-      <div className="rounded-xl border border-amber-500/20 bg-amber-500/5 p-4 space-y-2">
+      <div className="rounded-xl border border-amber-500/30/20 bg-amber-500/15/5 p-4 space-y-2">
         <div className="flex items-start gap-2.5">
-          <WandSparkles className="h-4 w-4 text-amber-300 mt-0.5 shrink-0" />
+          <WandSparkles className="h-4 w-4 text-amber-300 dark:text-amber-300 mt-0.5 shrink-0" />
           <div>
-            <p className="text-xs font-medium text-amber-200">Motor de música aguardando GPU</p>
-            <p className="mt-1 text-[11px] leading-relaxed text-gray-500">
+            <p className="text-xs font-medium text-amber-200 dark:text-amber-300">Motor de música aguardando GPU</p>
+            <p className="mt-1 text-[11px] leading-relaxed text-muted-foreground">
               O recurso está instalado no VendorAI, mas só será liberado quando o worker GPU confirmar modelo e CUDA prontos.
             </p>
           </div>
@@ -101,7 +101,7 @@ export default function AiMusicGenerator({ tenantId, onGenerated }: AiMusicGener
         <button
           type="button"
           onClick={() => void loadCapability()}
-          className="text-[11px] text-amber-300 hover:text-amber-200"
+          className="text-[11px] text-amber-300 dark:text-amber-300 hover:text-amber-200 dark:text-amber-300"
         >
           Verificar novamente
         </button>
@@ -116,8 +116,8 @@ export default function AiMusicGenerator({ tenantId, onGenerated }: AiMusicGener
           <Sparkles className="h-4 w-4" />
         </div>
         <div>
-          <p className="text-xs font-medium text-gray-200">Criar trilha instrumental</p>
-          <p className="text-[11px] text-gray-500">Descreva clima, ritmo, instrumentos e finalidade do vídeo.</p>
+          <p className="text-xs font-medium text-muted-foreground">Criar trilha instrumental</p>
+          <p className="text-[11px] text-muted-foreground">Descreva clima, ritmo, instrumentos e finalidade do vídeo.</p>
         </div>
       </div>
 
@@ -126,11 +126,11 @@ export default function AiMusicGenerator({ tenantId, onGenerated }: AiMusicGener
         onChange={(event) => setPrompt(event.target.value.slice(0, 1500))}
         rows={3}
         placeholder="Ex.: trilha elegante e tecnológica, ritmo crescente, piano leve e synth, para anúncio premium de 30 segundos"
-        className="w-full resize-none rounded-xl border border-white/10 bg-black/20 px-3 py-2.5 text-xs text-gray-200 outline-none placeholder:text-gray-600 focus:border-purple-500/40"
+        className="w-full resize-none rounded-xl border border-white/10 bg-black/20 px-3 py-2.5 text-xs text-muted-foreground outline-none placeholder:text-muted-foreground focus:border-purple-500/40"
       />
 
       <div>
-        <p className="mb-1.5 text-[11px] font-medium text-gray-500">Duração</p>
+        <p className="mb-1.5 text-[11px] font-medium text-muted-foreground">Duração</p>
         <div className="grid grid-cols-4 gap-1.5">
           {DURATION_OPTIONS.map((duration) => (
             <button
@@ -141,7 +141,7 @@ export default function AiMusicGenerator({ tenantId, onGenerated }: AiMusicGener
                 "rounded-lg border px-2 py-1.5 text-[11px] transition-all",
                 durationSeconds === duration
                   ? "border-purple-500/40 bg-purple-500/10 text-purple-200"
-                  : "border-white/10 text-gray-500 hover:border-white/20",
+                  : "border-white/10 text-muted-foreground hover:border-white/20",
               )}
             >
               {duration}s
@@ -155,23 +155,23 @@ export default function AiMusicGenerator({ tenantId, onGenerated }: AiMusicGener
           value={style}
           onChange={(event) => setStyle(event.target.value.slice(0, 200))}
           placeholder="Estilo"
-          className="min-w-0 rounded-lg border border-white/10 bg-black/20 px-2.5 py-2 text-[11px] text-gray-200 outline-none placeholder:text-gray-600 focus:border-purple-500/40"
+          className="min-w-0 rounded-lg border border-white/10 bg-black/20 px-2.5 py-2 text-[11px] text-muted-foreground outline-none placeholder:text-muted-foreground focus:border-purple-500/40"
         />
         <input
           value={mood}
           onChange={(event) => setMood(event.target.value.slice(0, 120))}
           placeholder="Clima"
-          className="min-w-0 rounded-lg border border-white/10 bg-black/20 px-2.5 py-2 text-[11px] text-gray-200 outline-none placeholder:text-gray-600 focus:border-purple-500/40"
+          className="min-w-0 rounded-lg border border-white/10 bg-black/20 px-2.5 py-2 text-[11px] text-muted-foreground outline-none placeholder:text-muted-foreground focus:border-purple-500/40"
         />
         <input
           value={energy}
           onChange={(event) => setEnergy(event.target.value.slice(0, 120))}
           placeholder="Energia"
-          className="min-w-0 rounded-lg border border-white/10 bg-black/20 px-2.5 py-2 text-[11px] text-gray-200 outline-none placeholder:text-gray-600 focus:border-purple-500/40"
+          className="min-w-0 rounded-lg border border-white/10 bg-black/20 px-2.5 py-2 text-[11px] text-muted-foreground outline-none placeholder:text-muted-foreground focus:border-purple-500/40"
         />
       </div>
 
-      {error && <div className="rounded-lg border border-red-500/20 bg-red-500/5 px-3 py-2 text-[11px] text-red-300">{error}</div>}
+      {error && <div className="rounded-lg border border-red-500/30/20 bg-red-500/15/5 px-3 py-2 text-[11px] text-red-300 dark:text-red-300">{error}</div>}
 
       <button
         type="button"
@@ -183,7 +183,7 @@ export default function AiMusicGenerator({ tenantId, onGenerated }: AiMusicGener
         {generating ? "Gerando trilha…" : "Gerar com IA"}
       </button>
 
-      <p className="text-[10px] leading-relaxed text-gray-600">
+      <p className="text-[10px] leading-relaxed text-muted-foreground">
         A trilha gerada é salva automaticamente na Biblioteca com o registro de origem e direitos do Media Engine.
       </p>
     </div>

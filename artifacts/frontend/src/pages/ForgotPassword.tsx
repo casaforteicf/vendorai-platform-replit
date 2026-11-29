@@ -81,9 +81,9 @@ export default function ForgotPassword() {
 
         {sent ? (
           <div className="space-y-4">
-            <div className="rounded-lg border border-emerald-200 bg-emerald-50 p-4 text-center">
-              <p className="text-sm text-emerald-800 font-medium">{copy.sentMessage}</p>
-              <p className="text-xs text-emerald-700 mt-1">{copy.expiration}</p>
+            <div className="rounded-lg border border-emerald-500/30/30 bg-emerald-500/15/10 p-4 text-center">
+              <p className="text-sm text-emerald-800 dark:text-emerald-300 dark:text-emerald-300 dark:text-emerald-300 font-medium">{copy.sentMessage}</p>
+              <p className="text-xs text-emerald-700 dark:text-emerald-300 dark:text-emerald-300 dark:text-emerald-300 mt-1">{copy.expiration}</p>
             </div>
             <VendorBackButton to="/login" label={copy.backLogin} className="w-full" />
           </div>

@@ -15,7 +15,7 @@ export function ApprovalTimelinePanel({ events }: { events: ProposalEvent[] }) {
                 <p className="text-sm font-semibold text-[var(--arq-foreground)]">{event.message}</p>
                 <p className="mt-1 text-xs text-[var(--arq-muted)]">{event.actorType} {event.actorName ? `• ${event.actorName}` : ""}</p>
               </div>
-              <span className="rounded-full bg-slate-100 px-3 py-1 text-xs font-semibold text-[var(--arq-muted)]">{event.type}</span>
+              <span className="rounded-full bg-muted/40 px-3 py-1 text-xs font-semibold text-[var(--arq-muted)]">{event.type}</span>
             </div>
             <p className="mt-3 text-xs text-[var(--arq-muted)]">{new Date(event.createdAt).toLocaleString("pt-BR")}</p>
           </article>

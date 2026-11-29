@@ -99,7 +99,7 @@ function signed(value: number | null, suffix = "%") {
 
 function metricTone(value: number | null) {
   if (value === null || value === 0) return "text-muted-foreground";
-  return value > 0 ? "text-emerald-600" : "text-red-600";
+  return value > 0 ? "text-emerald-600 dark:text-emerald-300" : "text-red-600 dark:text-red-300";
 }
 
 export default function SearchConsoleInsightsPanel({ tenantId }: { tenantId: string }) {
@@ -217,8 +217,8 @@ export default function SearchConsoleInsightsPanel({ tenantId }: { tenantId: str
   if (!connection.verified) {
     return (
       <div className="space-y-4">
-        <Card className="border-amber-500/30 bg-amber-500/10/40 dark:bg-amber-950/10">
-          <CardHeader><CardTitle className="text-base flex items-center gap-2"><AlertTriangle className="h-4 w-4 text-amber-600" />Google conectado — falta validar o site</CardTitle></CardHeader>
+        <Card className="border-amber-500/30/30 bg-amber-500/15/10/40 dark:bg-amber-500/15/10">
+          <CardHeader><CardTitle className="text-base flex items-center gap-2"><AlertTriangle className="h-4 w-4 text-amber-600 dark:text-amber-300" />Google conectado — falta validar o site</CardTitle></CardHeader>
           <CardContent className="space-y-4">
             <p className="text-sm text-muted-foreground">A conta já foi autorizada. O VendorAI publicou a identificação necessária; confirme a propriedade para liberar os dados de busca.</p>
             {connection.siteUrl && <p className="text-xs font-mono rounded-md border bg-background px-3 py-2 break-all">{connection.siteUrl}</p>}
@@ -274,7 +274,7 @@ export default function SearchConsoleInsightsPanel({ tenantId }: { tenantId: str
               <div className="rounded-lg border p-3"><p className="text-xs text-muted-foreground">Sessões Google orgânico</p><p className="mt-1 text-xl font-semibold">{formatNumber(data.visitorIntelligence.sessions)}</p></div>
               <div className="rounded-lg border p-3"><p className="text-xs text-muted-foreground">Leads identificados</p><p className="mt-1 text-xl font-semibold">{formatNumber(data.visitorIntelligence.identifiedLeads)}</p></div>
               <div className="rounded-lg border p-3"><p className="text-xs text-muted-foreground">Conversões</p><p className="mt-1 text-xl font-semibold">{formatNumber(data.visitorIntelligence.conversions)}</p><p className="text-xs text-muted-foreground">{data.visitorIntelligence.conversionRate.toFixed(1).replace(".", ",")}% das sessões</p></div>
-              <div className="rounded-lg border p-3"><p className="text-xs text-muted-foreground">Oportunidades quentes</p><p className="mt-1 text-xl font-semibold flex items-center gap-1.5"><Flame className="h-4 w-4 text-orange-600" />{formatNumber(data.visitorIntelligence.hotOpportunities)}</p></div>
+              <div className="rounded-lg border p-3"><p className="text-xs text-muted-foreground">Oportunidades quentes</p><p className="mt-1 text-xl font-semibold flex items-center gap-1.5"><Flame className="h-4 w-4 text-orange-600 dark:text-orange-300" />{formatNumber(data.visitorIntelligence.hotOpportunities)}</p></div>
             </div>
             {data.visitorIntelligence.topSessions.length > 0 && (
               <div className="rounded-lg border overflow-hidden">
@@ -283,7 +283,7 @@ export default function SearchConsoleInsightsPanel({ tenantId }: { tenantId: str
                   {data.visitorIntelligence.topSessions.map((session) => (
                     <div key={session.sessionId} className="flex flex-col gap-2 px-3 py-3 md:flex-row md:items-center md:justify-between">
                       <div className="min-w-0">
-                        <div className="flex items-center gap-2"><Badge variant="outline">{session.intentScore}/100 · {session.intentLabel}</Badge>{session.leadId && <Badge className="bg-emerald-600"><Users className="h-3 w-3 mr-1" />Lead</Badge>}</div>
+                        <div className="flex items-center gap-2"><Badge variant="outline">{session.intentScore}/100 · {session.intentLabel}</Badge>{session.leadId && <Badge className="bg-emerald-500/15"><Users className="h-3 w-3 mr-1" />Lead</Badge>}</div>
                         <p className="mt-1 truncate text-sm font-medium">{session.currentPath || "/"}</p>
                         <p className="text-xs text-muted-foreground">{[session.city, session.region].filter(Boolean).join(" / ") || "Localização não disponível"}</p>
                       </div>

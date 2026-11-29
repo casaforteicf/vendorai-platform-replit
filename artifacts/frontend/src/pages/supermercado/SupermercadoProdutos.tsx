@@ -311,7 +311,7 @@ export default function SupermercadoProdutos() {
                       </p>
                     )}
                   </div>
-                  {p.destaqueWhatsapp && <Star className="h-4 w-4 text-amber-400 fill-amber-400 shrink-0" />}
+                  {p.destaqueWhatsapp && <Star className="h-4 w-4 text-amber-400 dark:text-amber-300 fill-amber-400 shrink-0" />}
                 </div>
 
                 <div className="flex items-center gap-2 flex-wrap">
@@ -320,10 +320,10 @@ export default function SupermercadoProdutos() {
                       <span className="text-xs line-through text-muted-foreground">
                         R$ {Number(p.precoVenda).toFixed(2)}
                       </span>
-                      <span className="text-sm font-bold text-emerald-600">
+                      <span className="text-sm font-bold text-emerald-600 dark:text-emerald-300">
                         R$ {Number(p.precoPromocional).toFixed(2)}
                       </span>
-                      <Badge className="text-[10px] bg-emerald-50 text-emerald-700 border-emerald-200">Promo</Badge>
+                      <Badge className="text-[10px] bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 border-emerald-500/30">Promo</Badge>
                     </>
                   ) : (
                     <span className="text-sm font-bold">R$ {Number(p.precoVenda).toFixed(2)}</span>

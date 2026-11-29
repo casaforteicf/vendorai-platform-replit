@@ -224,7 +224,7 @@ export default function Financeiro({ aba }: { aba: "cmv" | "custos" | "lucrativi
       )}
 
       {cmv && cmv.pendencias.length > 0 && (
-        <div className="rounded-xl border border-amber-300 bg-amber-50 p-4 text-sm">
+        <div className="rounded-xl border border-amber-500/30 bg-amber-500/10 p-4 text-sm">
           <p className="font-semibold">Ressalvas do cálculo</p>
           <ul className="mt-1 list-disc pl-5">{cmv.pendencias.map((item) => <li key={item}>{item}</li>)}</ul>
         </div>

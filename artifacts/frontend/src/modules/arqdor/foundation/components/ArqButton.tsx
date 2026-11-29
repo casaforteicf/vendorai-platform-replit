@@ -3,9 +3,9 @@ import type { ButtonHTMLAttributes, ReactNode } from "react";
 type Variant = "primary" | "secondary" | "ghost";
 
 const variantClass: Record<Variant, string> = {
-  primary: "bg-slate-950 text-white hover:bg-violet-700",
-  secondary: "border border-slate-200 bg-white text-slate-700 hover:border-violet-200 hover:text-violet-700",
-  ghost: "bg-transparent text-slate-600 hover:bg-slate-100 hover:text-slate-950",
+  primary: "bg-muted text-white hover:bg-violet-700",
+  secondary: "border border-border bg-card text-foreground hover:border-violet-200 hover:text-violet-700",
+  ghost: "bg-transparent text-muted-foreground hover:bg-muted/40 hover:text-foreground",
 };
 
 export function ArqButton({

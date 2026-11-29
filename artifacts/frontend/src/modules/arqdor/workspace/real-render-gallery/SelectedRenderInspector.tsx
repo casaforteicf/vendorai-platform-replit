@@ -13,7 +13,7 @@ export function SelectedRenderInspector({ item }: { item?: RenderGalleryItem | n
 
   return (
     <section className="overflow-hidden rounded-[34px] border border-[var(--arq-border)] bg-[var(--arq-card)] shadow-sm">
-      <div className="aspect-[16/10] bg-slate-100">
+      <div className="aspect-[16/10] bg-muted/40">
         {item.imageUrl ? (
           <img src={item.imageUrl} alt={item.title} className="h-full w-full object-cover" />
         ) : (

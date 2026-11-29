@@ -593,7 +593,7 @@ export default function MediaPlanReviewWorkspace() {
         <div className="space-y-4">
           <section className="rounded-3xl border bg-card p-4 shadow-sm sm:p-5">
             <div className="flex flex-wrap items-center gap-2">
-              <Badge className="border-blue-200 bg-blue-50 text-blue-700 hover:bg-blue-50">Em revisão</Badge>
+              <Badge className="border-blue-500/30 bg-blue-500/10 text-blue-700 dark:text-blue-300 hover:bg-blue-500/10">Em revisão</Badge>
               <Badge variant="secondary">{execution.calendarItem.canal || "Instagram"} / {(execution.calendarItem.tipo || "reels").replaceAll("_", " ")}</Badge>
               <Badge variant="outline">Lote 1 de {Math.max(1, Math.ceil((sortedItems.length || 10) / 10))}</Badge>
             </div>
@@ -612,20 +612,20 @@ export default function MediaPlanReviewWorkspace() {
 
           <section className="rounded-3xl border bg-card p-4 shadow-sm sm:p-5">
             <div className="mx-auto max-w-[430px]">
-              <div className="relative aspect-[9/16] overflow-hidden rounded-[28px] border bg-slate-950 shadow-xl">
+              <div className="relative aspect-[9/16] overflow-hidden rounded-[28px] border bg-muted shadow-xl">
                 {previewUrl ? (
                   mainMedia?.type === "video"
                     ? <video src={previewUrl} controls autoPlay loop muted playsInline className="absolute inset-0 h-full w-full object-cover" />
                     : <img src={previewUrl} alt="Prévia do material" className="absolute inset-0 h-full w-full object-cover" />
                 ) : <div className="absolute inset-0" style={{ background: `linear-gradient(145deg, ${brandColor}, #151515 78%)` }} />}
                 <div className="pointer-events-none absolute inset-0 bg-gradient-to-b from-black/15 via-transparent to-black/55" />
-                <div className="pointer-events-none absolute left-6 top-6 rounded-xl bg-blue-500 px-3 py-2 text-sm font-bold text-white">V</div>
+                <div className="pointer-events-none absolute left-6 top-6 rounded-xl bg-blue-500/15 px-3 py-2 text-sm font-bold text-white">V</div>
                 <div className="pointer-events-none absolute right-5 top-5 rounded-full bg-black/45 px-3 py-1 text-[11px] font-semibold text-white">REELS</div>
                 {mainMedia?.type !== "video" ? (
                   <div className="pointer-events-none absolute inset-x-6 bottom-8 text-white">
                     <h3 className="max-w-[90%] text-3xl font-extrabold leading-[.98] sm:text-4xl">{firstSentence(headline, 70)}</h3>
                     {supportingText ? <p className="mt-4 max-w-[88%] text-sm leading-snug text-white/90">{firstSentence(supportingText, 105)}</p> : null}
-                    {cta ? <span className="mt-5 inline-flex rounded-full bg-blue-500 px-4 py-2 text-xs font-semibold">{firstSentence(cta, 32)} →</span> : null}
+                    {cta ? <span className="mt-5 inline-flex rounded-full bg-blue-500/15 px-4 py-2 text-xs font-semibold">{firstSentence(cta, 32)} →</span> : null}
                   </div>
                 ) : null}
                 {!previewUrl ? <div className="absolute right-5 bottom-5 rounded-full bg-black/45 p-2 text-white/70"><ImageIcon className="h-5 w-5" /></div> : null}
@@ -639,11 +639,11 @@ export default function MediaPlanReviewWorkspace() {
                 {productionState === "processing" ? (
                   <div className="flex h-20 min-w-48 shrink-0 items-center gap-2 rounded-xl border border-indigo-200 bg-indigo-50 px-3 text-xs font-medium text-indigo-800"><Loader2 className="h-4 w-4 animate-spin" />IA criando cenas e montando vídeo</div>
                 ) : !previewUrl ? (
-                  <button type="button" onClick={() => navigate(`/content?tab=campanhas&source=media-plan&mediaPlanId=${execution.mediaPlanId ?? ""}`)} className="flex h-20 min-w-40 shrink-0 flex-col items-center justify-center rounded-xl border border-dashed border-blue-300 bg-blue-50 text-xs font-semibold text-blue-800"><Sparkles className="mb-1 h-5 w-5" />{productionState === "failed" ? "Tentar gerar novamente" : "Gerar mídia com IA"}</button>
+                  <button type="button" onClick={() => navigate(`/content?tab=campanhas&source=media-plan&mediaPlanId=${execution.mediaPlanId ?? ""}`)} className="flex h-20 min-w-40 shrink-0 flex-col items-center justify-center rounded-xl border border-dashed border-blue-500/30 bg-blue-500/10 text-xs font-semibold text-blue-800 dark:text-blue-300"><Sparkles className="mb-1 h-5 w-5" />{productionState === "failed" ? "Tentar gerar novamente" : "Gerar mídia com IA"}</button>
                 ) : null}
                 <button type="button" onClick={openAdvanced} className="flex h-20 min-w-32 shrink-0 flex-col items-center justify-center rounded-xl border border-dashed text-xs text-muted-foreground"><Plus className="mb-1 h-5 w-5" />Usar mídia própria</button>
               </div>
-              {productionDetail ? <p className={`mt-2 text-xs ${productionState === "failed" ? "text-red-700" : "text-muted-foreground"}`}>{productionDetail}</p> : null}
+              {productionDetail ? <p className={`mt-2 text-xs ${productionState === "failed" ? "text-red-700 dark:text-red-300" : "text-muted-foreground"}`}>{productionDetail}</p> : null}
               {productionState === "failed" ? (
                 <div className="mt-2 flex flex-wrap gap-2">
                   <Button size="sm" variant="outline" className="h-8 text-xs" onClick={() => navigate("/midias")}>
@@ -658,7 +658,7 @@ export default function MediaPlanReviewWorkspace() {
 
             {isVideoItem && !hasFinalVideo ? (
               <Button
-                className="mt-4 h-12 w-full rounded-xl bg-blue-500 text-base hover:bg-blue-600"
+                className="mt-4 h-12 w-full rounded-xl bg-blue-500/15 text-base hover:bg-blue-500/15"
                 onClick={() => void buildPhotoVideo()}
                 disabled={buildingVideo || productionState === "processing"}
               >
@@ -666,7 +666,7 @@ export default function MediaPlanReviewWorkspace() {
                 {buildingVideo || productionState === "processing" ? "Montando o vídeo…" : "Montar vídeo com as fotos"}
               </Button>
             ) : (
-              <Button className="mt-4 h-12 w-full rounded-xl bg-blue-500 text-base hover:bg-blue-600" onClick={() => void approve()} disabled={approving || !previewUrl}>{approving ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : productionState === "processing" ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Check className="mr-2 h-4 w-4" />}{productionState === "processing" ? "Aguardando mídia da IA" : !previewUrl ? "Gere a mídia para aprovar" : "Aprovar material"}</Button>
+              <Button className="mt-4 h-12 w-full rounded-xl bg-blue-500/15 text-base hover:bg-blue-500/15" onClick={() => void approve()} disabled={approving || !previewUrl}>{approving ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : productionState === "processing" ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Check className="mr-2 h-4 w-4" />}{productionState === "processing" ? "Aguardando mídia da IA" : !previewUrl ? "Gere a mídia para aprovar" : "Aprovar material"}</Button>
             )}
             <div className="mt-2 grid grid-cols-3 gap-2">
               <Button variant="outline" className="h-11" onClick={() => quickEditRef.current?.scrollIntoView({ behavior: "smooth", block: "start" })}><Pencil className="mr-1.5 h-4 w-4" />Editar texto</Button>
@@ -693,7 +693,7 @@ export default function MediaPlanReviewWorkspace() {
           <section className="rounded-3xl border bg-card p-5 shadow-sm">
             <h3 className="text-lg font-semibold">Qualidade do material</h3>
             {channelIssues.length > 0 ? (
-              <div className="mt-2 rounded-xl border border-amber-300 bg-amber-50 p-2.5 text-[11px] text-amber-900">
+              <div className="mt-2 rounded-xl border border-amber-500/30 bg-amber-500/10 p-2.5 text-[11px] text-amber-900 dark:text-amber-200">
                 <p className="font-semibold">Ajustes necessários para o canal</p>
                 <ul className="mt-1 list-disc space-y-0.5 pl-4">
                   {channelIssues.map((issue) => <li key={issue.code}>{issue.message}</li>)}
@@ -703,8 +703,8 @@ export default function MediaPlanReviewWorkspace() {
             <div className="mt-4 grid gap-5 sm:grid-cols-[150px_1fr]">
               <div className="flex h-36 w-36 items-center justify-center rounded-full" style={{ background: `conic-gradient(#10b981 ${score * 3.6}deg, #e5e7eb 0)` }}><div className="flex h-28 w-28 flex-col items-center justify-center rounded-full bg-card"><span className="text-4xl font-semibold">{score}</span><span className="text-sm text-muted-foreground">/ 100</span></div></div>
               <div className="space-y-3">
-                <div><p className="text-sm font-semibold">Pontos fortes</p><div className="mt-2 space-y-1.5">{strongPoints.map((item) => <p key={item} className="flex items-center gap-2 text-sm text-muted-foreground"><span className="flex h-4 w-4 items-center justify-center rounded-full bg-emerald-500 text-white"><Check className="h-3 w-3" /></span>{item}</p>)}</div></div>
-                <div><p className="text-sm font-semibold">Ajustes sugeridos</p><div className="mt-2 space-y-1.5">{suggestions.length ? suggestions.map((item) => <p key={item} className="text-sm text-blue-700">• {item}</p>) : <p className="text-sm text-emerald-700">Nenhum ajuste crítico identificado.</p>}</div></div>
+                <div><p className="text-sm font-semibold">Pontos fortes</p><div className="mt-2 space-y-1.5">{strongPoints.map((item) => <p key={item} className="flex items-center gap-2 text-sm text-muted-foreground"><span className="flex h-4 w-4 items-center justify-center rounded-full bg-emerald-500/15 text-white"><Check className="h-3 w-3" /></span>{item}</p>)}</div></div>
+                <div><p className="text-sm font-semibold">Ajustes sugeridos</p><div className="mt-2 space-y-1.5">{suggestions.length ? suggestions.map((item) => <p key={item} className="text-sm text-blue-700 dark:text-blue-300">• {item}</p>) : <p className="text-sm text-emerald-700 dark:text-emerald-300">Nenhum ajuste crítico identificado.</p>}</div></div>
               </div>
             </div>
           </section>
@@ -741,9 +741,9 @@ export default function MediaPlanReviewWorkspace() {
 
           <section className="rounded-3xl border bg-card p-5 shadow-sm">
             <div className="flex items-center justify-between"><h3 className="text-lg font-semibold">Cenas do vídeo</h3><button type="button" onClick={openAdvanced} className="text-sm font-medium text-primary">Ver todas →</button></div>
-            <div className="mt-4 grid grid-cols-2 gap-2 sm:grid-cols-4">{scenes.map((scene, index) => <button type="button" key={`${scene.title}-${index}`} onClick={openAdvanced} className="text-left"><div className="relative aspect-[4/5] overflow-hidden rounded-xl border bg-slate-950">{previewUrl ? (mainMedia?.type === "video"
+            <div className="mt-4 grid grid-cols-2 gap-2 sm:grid-cols-4">{scenes.map((scene, index) => <button type="button" key={`${scene.title}-${index}`} onClick={openAdvanced} className="text-left"><div className="relative aspect-[4/5] overflow-hidden rounded-xl border bg-muted">{previewUrl ? (mainMedia?.type === "video"
                     ? <video src={previewUrl} muted playsInline preload="metadata" className="h-full w-full object-cover opacity-80" />
-                    : <img src={previewUrl} alt="" className="h-full w-full object-cover opacity-80" />) : <div className="h-full w-full" style={{ background: `linear-gradient(145deg, ${brandColor}, #111)` }} />}<div className="absolute inset-0 bg-black/25" /><span className="absolute bottom-2 right-2 rounded-full bg-white px-2 py-1 text-[10px] font-bold text-slate-900">{scene.score}</span><span className="absolute inset-x-2 bottom-9 line-clamp-3 text-[10px] font-semibold uppercase leading-tight text-white">{scene.title}</span></div><p className="mt-1 text-xs font-medium">Cena {index + 1}</p><p className="text-[10px] text-muted-foreground">{scene.start} – {scene.end}</p></button>)}</div>
+                    : <img src={previewUrl} alt="" className="h-full w-full object-cover opacity-80" />) : <div className="h-full w-full" style={{ background: `linear-gradient(145deg, ${brandColor}, #111)` }} />}<div className="absolute inset-0 bg-black/25" /><span className="absolute bottom-2 right-2 rounded-full bg-card px-2 py-1 text-[10px] font-bold text-foreground">{scene.score}</span><span className="absolute inset-x-2 bottom-9 line-clamp-3 text-[10px] font-semibold uppercase leading-tight text-white">{scene.title}</span></div><p className="mt-1 text-xs font-medium">Cena {index + 1}</p><p className="text-[10px] text-muted-foreground">{scene.start} – {scene.end}</p></button>)}</div>
           </section>
 
           <section className="rounded-3xl border bg-card shadow-sm">

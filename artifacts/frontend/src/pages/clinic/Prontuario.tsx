@@ -297,7 +297,7 @@ export default function Prontuario() {
               {dirty ? " Há alterações não salvas." : ""}
             </span>
             {dirty && (
-              <Badge variant="outline" className="bg-amber-50 text-amber-700 border-amber-200">
+              <Badge variant="outline" className="bg-amber-500/10 text-amber-700 dark:text-amber-300 border-amber-500/30">
                 Não salvo
               </Badge>
             )}

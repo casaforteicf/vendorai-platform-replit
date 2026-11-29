@@ -478,7 +478,7 @@ export default function Catalogo() {
                     <Image className="h-10 w-10 text-muted-foreground/20" />
                   )}
                   {isPromo && (
-                    <Badge className="absolute top-2 left-2 bg-red-600 text-white border-0 shadow-sm">
+                    <Badge className="absolute top-2 left-2 bg-red-500/15 text-white border-0 shadow-sm">
                       {desconto ? `PROMOÇÃO · ${desconto}% OFF` : "PROMOÇÃO"}
                     </Badge>
                   )}
@@ -530,7 +530,7 @@ export default function Catalogo() {
                     isPromo ? (
                       <div className="flex items-baseline gap-2 flex-wrap">
                         <span className="text-xs text-muted-foreground line-through">{fmt(Number(p.precoBase))}</span>
-                        <span className="text-sm font-semibold text-red-600">{fmt(Number(p.precoPromocional))}</span>
+                        <span className="text-sm font-semibold text-red-600 dark:text-red-300">{fmt(Number(p.precoPromocional))}</span>
                       </div>
                     ) : (
                       <p className="text-sm font-semibold text-green-700">{fmt(Number(p.precoBase))}</p>

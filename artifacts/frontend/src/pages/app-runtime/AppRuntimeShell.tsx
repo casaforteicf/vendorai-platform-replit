@@ -138,9 +138,9 @@ function appIdentity(manifest: RuntimeManifest | null) {
 
 function RuntimeSkeleton() {
   return <div className="space-y-4" aria-label="Carregando conteúdo">
-    <div className="h-40 animate-pulse rounded-3xl bg-slate-200/70" />
-    <div className="grid grid-cols-2 gap-3"><div className="h-24 animate-pulse rounded-2xl bg-slate-200/70" /><div className="h-24 animate-pulse rounded-2xl bg-slate-200/70" /></div>
-    <div className="grid grid-cols-2 gap-3"><div className="h-52 animate-pulse rounded-2xl bg-slate-200/70" /><div className="h-52 animate-pulse rounded-2xl bg-slate-200/70" /></div>
+    <div className="h-40 animate-pulse rounded-3xl bg-muted/60/70" />
+    <div className="grid grid-cols-2 gap-3"><div className="h-24 animate-pulse rounded-2xl bg-muted/60/70" /><div className="h-24 animate-pulse rounded-2xl bg-muted/60/70" /></div>
+    <div className="grid grid-cols-2 gap-3"><div className="h-52 animate-pulse rounded-2xl bg-muted/60/70" /><div className="h-52 animate-pulse rounded-2xl bg-muted/60/70" /></div>
   </div>;
 }
 
@@ -315,46 +315,46 @@ export default function AppRuntimeShell({ appId }: Props) {
   }
 
   if (manifestLoading) {
-    return <div className="flex min-h-screen items-center justify-center bg-slate-50"><div className="text-center"><Loader2 className="mx-auto h-7 w-7 animate-spin text-slate-500" /><p className="mt-3 text-sm text-slate-500">{copy.loading}</p></div></div>;
+    return <div className="flex min-h-screen items-center justify-center bg-muted/40"><div className="text-center"><Loader2 className="mx-auto h-7 w-7 animate-spin text-muted-foreground" /><p className="mt-3 text-sm text-muted-foreground">{copy.loading}</p></div></div>;
   }
 
   if (notFound || !manifest) {
-    return <div className="flex min-h-screen items-center justify-center bg-slate-50 px-5"><div className="w-full max-w-md rounded-2xl border bg-white p-8 text-center shadow-sm"><Smartphone className="mx-auto h-9 w-9 text-slate-400" /><h1 className="mt-4 text-xl font-semibold text-slate-900">{copy.unavailable}</h1><p className="mt-2 text-sm leading-6 text-slate-500">{copy.unavailableBody}</p></div></div>;
+    return <div className="flex min-h-screen items-center justify-center bg-muted/40 px-5"><div className="w-full max-w-md rounded-2xl border bg-card p-8 text-center shadow-sm"><Smartphone className="mx-auto h-9 w-9 text-muted-foreground" /><h1 className="mt-4 text-xl font-semibold text-foreground">{copy.unavailable}</h1><p className="mt-2 text-sm leading-6 text-muted-foreground">{copy.unavailableBody}</p></div></div>;
   }
 
   const accentStyle = identity.primary ? { backgroundColor: identity.primary } : undefined;
 
   if (sessionChecking) {
-    return <div className="flex min-h-screen items-center justify-center bg-slate-50"><Loader2 className="h-7 w-7 animate-spin text-slate-500" /></div>;
+    return <div className="flex min-h-screen items-center justify-center bg-muted/40"><Loader2 className="h-7 w-7 animate-spin text-muted-foreground" /></div>;
   }
 
   if (authEnabled && !session) {
     return (
-      <div className="min-h-screen bg-slate-50 px-4 pb-8 sm:py-14" style={{ paddingTop: "max(2rem, env(safe-area-inset-top))" }}>
+      <div className="min-h-screen bg-muted/40 px-4 pb-8 sm:py-14" style={{ paddingTop: "max(2rem, env(safe-area-inset-top))" }}>
         <div className="mx-auto w-full max-w-md">
           <div className="mb-6 text-center">
-            {identity.logoUrl ? <img src={identity.logoUrl} alt="" className="mx-auto h-14 max-w-[180px] object-contain" /> : <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-slate-900 text-white"><Smartphone className="h-6 w-6" /></div>}
-            <h1 className="mt-4 text-2xl font-bold tracking-tight text-slate-950">{identity.name}</h1>
+            {identity.logoUrl ? <img src={identity.logoUrl} alt="" className="mx-auto h-14 max-w-[180px] object-contain" /> : <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-muted text-white"><Smartphone className="h-6 w-6" /></div>}
+            <h1 className="mt-4 text-2xl font-bold tracking-tight text-foreground">{identity.name}</h1>
           </div>
-          <div className="rounded-2xl border bg-white p-5 shadow-sm sm:p-7">
+          <div className="rounded-2xl border bg-card p-5 shadow-sm sm:p-7">
             {stage === "email" ? (
               <form onSubmit={requestCode} className="space-y-5">
-                <div><div className="flex items-center gap-2"><KeyRound className="h-5 w-5 text-slate-700" /><h2 className="text-lg font-semibold text-slate-900">{copy.access}</h2></div><p className="mt-2 text-sm leading-6 text-slate-500">{copy.emailHelp}</p></div>
-                <label className="block"><span className="mb-1.5 block text-sm font-medium text-slate-700">{copy.email}</span><Input type="email" autoComplete="email" value={email} onChange={(event) => setEmail(event.target.value)} placeholder={copy.emailPlaceholder} className="h-11" required /></label>
-                {message && <p className="rounded-lg bg-slate-50 px-3 py-2 text-xs leading-5 text-slate-600">{message}</p>}
+                <div><div className="flex items-center gap-2"><KeyRound className="h-5 w-5 text-foreground" /><h2 className="text-lg font-semibold text-foreground">{copy.access}</h2></div><p className="mt-2 text-sm leading-6 text-muted-foreground">{copy.emailHelp}</p></div>
+                <label className="block"><span className="mb-1.5 block text-sm font-medium text-foreground">{copy.email}</span><Input type="email" autoComplete="email" value={email} onChange={(event) => setEmail(event.target.value)} placeholder={copy.emailPlaceholder} className="h-11" required /></label>
+                {message && <p className="rounded-lg bg-muted/40 px-3 py-2 text-xs leading-5 text-muted-foreground">{message}</p>}
                 <Button type="submit" className="h-11 w-full" style={accentStyle} disabled={busy}>{busy ? <><Loader2 className="mr-2 h-4 w-4 animate-spin" />{copy.sending}</> : <><Mail className="mr-2 h-4 w-4" />{copy.send}</>}</Button>
               </form>
             ) : (
               <form onSubmit={verifyCode} className="space-y-5">
-                <div><div className="flex items-center gap-2"><Mail className="h-5 w-5 text-slate-700" /><h2 className="text-lg font-semibold text-slate-900">{copy.codeTitle}</h2></div><p className="mt-2 text-sm leading-6 text-slate-500">{copy.codeHelp} <strong className="text-slate-800">{email}</strong>.</p></div>
-                <label className="block"><span className="mb-1.5 block text-sm font-medium text-slate-700">{copy.code}</span><Input inputMode="numeric" autoComplete="one-time-code" value={code} onChange={(event) => setCode(event.target.value.replace(/\D/g, "").slice(0, 6))} placeholder="000000" className="h-12 text-center font-mono text-xl tracking-[0.35em]" required /></label>
-                {message && <p className="rounded-lg bg-slate-50 px-3 py-2 text-xs leading-5 text-slate-600">{message}</p>}
+                <div><div className="flex items-center gap-2"><Mail className="h-5 w-5 text-foreground" /><h2 className="text-lg font-semibold text-foreground">{copy.codeTitle}</h2></div><p className="mt-2 text-sm leading-6 text-muted-foreground">{copy.codeHelp} <strong className="text-foreground">{email}</strong>.</p></div>
+                <label className="block"><span className="mb-1.5 block text-sm font-medium text-foreground">{copy.code}</span><Input inputMode="numeric" autoComplete="one-time-code" value={code} onChange={(event) => setCode(event.target.value.replace(/\D/g, "").slice(0, 6))} placeholder="000000" className="h-12 text-center font-mono text-xl tracking-[0.35em]" required /></label>
+                {message && <p className="rounded-lg bg-muted/40 px-3 py-2 text-xs leading-5 text-muted-foreground">{message}</p>}
                 <Button type="submit" className="h-11 w-full" style={accentStyle} disabled={busy || code.length !== 6}>{busy ? <><Loader2 className="mr-2 h-4 w-4 animate-spin" />{copy.verifying}</> : copy.verify}</Button>
                 <Button type="button" variant="ghost" className="w-full" onClick={() => { setStage("email"); setCode(""); setMessage(null); }}>{copy.changeEmail}</Button>
               </form>
             )}
           </div>
-          <p className="mt-5 text-center text-xs text-slate-400"><ShieldCheck className="mr-1 inline h-3.5 w-3.5" />{copy.secure}</p>
+          <p className="mt-5 text-center text-xs text-muted-foreground"><ShieldCheck className="mr-1 inline h-3.5 w-3.5" />{copy.secure}</p>
         </div>
       </div>
     );
@@ -362,34 +362,34 @@ export default function AppRuntimeShell({ appId }: Props) {
 
   if (!authEnabled && !session) {
     return (
-      <div className="min-h-screen bg-slate-50 px-4 py-10" style={{ paddingTop: "max(2rem, env(safe-area-inset-top))" }}>
-        <div className="mx-auto max-w-3xl rounded-2xl border bg-white p-6 shadow-sm sm:p-9">
-          <div className="flex items-center gap-4">{identity.logoUrl ? <img src={identity.logoUrl} alt="" className="h-12 w-12 rounded-xl object-contain" /> : <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-slate-900 text-white"><Smartphone className="h-5 w-5" /></div>}<div><h1 className="text-xl font-bold text-slate-950">{identity.name}</h1><p className="mt-1 text-sm text-slate-500">{copy.publicOnlyBody}</p></div></div>
-          {publicContent && identity.navigation.length > 0 && <div className="mt-7"><p className="mb-3 text-xs font-semibold uppercase tracking-wider text-slate-400">{copy.modules}</p><div className="grid gap-3 sm:grid-cols-2">{identity.navigation.map((item) => <div key={item.key} className="rounded-xl border p-4"><p className="text-sm font-semibold text-slate-800">{item.label}</p><p className="mt-1 text-xs text-slate-400">{copy.moduleReady}</p></div>)}</div></div>}
+      <div className="min-h-screen bg-muted/40 px-4 py-10" style={{ paddingTop: "max(2rem, env(safe-area-inset-top))" }}>
+        <div className="mx-auto max-w-3xl rounded-2xl border bg-card p-6 shadow-sm sm:p-9">
+          <div className="flex items-center gap-4">{identity.logoUrl ? <img src={identity.logoUrl} alt="" className="h-12 w-12 rounded-xl object-contain" /> : <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-muted text-white"><Smartphone className="h-5 w-5" /></div>}<div><h1 className="text-xl font-bold text-foreground">{identity.name}</h1><p className="mt-1 text-sm text-muted-foreground">{copy.publicOnlyBody}</p></div></div>
+          {publicContent && identity.navigation.length > 0 && <div className="mt-7"><p className="mb-3 text-xs font-semibold uppercase tracking-wider text-muted-foreground">{copy.modules}</p><div className="grid gap-3 sm:grid-cols-2">{identity.navigation.map((item) => <div key={item.key} className="rounded-xl border p-4"><p className="text-sm font-semibold text-foreground">{item.label}</p><p className="mt-1 text-xs text-muted-foreground">{copy.moduleReady}</p></div>)}</div></div>}
         </div>
       </div>
     );
   }
 
   return (
-    <div className="min-h-screen bg-slate-50">
-      <header className="sticky top-0 z-50 border-b bg-white/95 backdrop-blur" style={{ paddingTop: "env(safe-area-inset-top)" }}>
+    <div className="min-h-screen bg-muted/40">
+      <header className="sticky top-0 z-50 border-b bg-card/95 backdrop-blur" style={{ paddingTop: "env(safe-area-inset-top)" }}>
         <div className="mx-auto hidden h-16 max-w-6xl items-center gap-3 px-6 sm:flex">
-          {identity.logoUrl ? <img src={identity.logoUrl} alt="" className="h-9 max-w-[150px] object-contain" /> : <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-slate-900 text-white"><Smartphone className="h-4 w-4" /></div>}
-          <span className="truncate text-sm font-semibold text-slate-900">{identity.name}</span>
-          <div className="ml-auto flex items-center gap-3"><div className="text-right"><p className="max-w-[220px] truncate text-sm font-medium text-slate-700">{session?.user.displayName || identity.name}</p>{session?.user.email && <p className="max-w-[220px] truncate text-[11px] text-slate-400">{session.user.email}</p>}</div><Button size="sm" variant="ghost" onClick={logout}><LogOut className="mr-1.5 h-4 w-4" />{copy.logout}</Button></div>
+          {identity.logoUrl ? <img src={identity.logoUrl} alt="" className="h-9 max-w-[150px] object-contain" /> : <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-muted text-white"><Smartphone className="h-4 w-4" /></div>}
+          <span className="truncate text-sm font-semibold text-foreground">{identity.name}</span>
+          <div className="ml-auto flex items-center gap-3"><div className="text-right"><p className="max-w-[220px] truncate text-sm font-medium text-foreground">{session?.user.displayName || identity.name}</p>{session?.user.email && <p className="max-w-[220px] truncate text-[11px] text-muted-foreground">{session.user.email}</p>}</div><Button size="sm" variant="ghost" onClick={logout}><LogOut className="mr-1.5 h-4 w-4" />{copy.logout}</Button></div>
         </div>
         <div className="grid h-16 grid-cols-[48px_1fr_48px] items-center px-3 sm:hidden">
-          <button type="button" onClick={() => setMenuOpen((value) => !value)} className="flex h-11 w-11 items-center justify-center rounded-full text-slate-600 hover:bg-slate-100" aria-label={copy.openProfile}><UserRound className="h-6 w-6" /></button>
-          <div className="flex min-w-0 items-center justify-center">{identity.logoUrl ? <img src={identity.logoUrl} alt={identity.name} className="h-9 max-w-[150px] object-contain" /> : <span className="truncate text-sm font-bold text-slate-900">{identity.name}</span>}</div>
-          <button type="button" onClick={() => setMenuOpen((value) => !value)} className="flex h-11 w-11 items-center justify-center rounded-full text-slate-600 hover:bg-slate-100" aria-label={copy.openMenu}><Menu className="h-5 w-5" /></button>
+          <button type="button" onClick={() => setMenuOpen((value) => !value)} className="flex h-11 w-11 items-center justify-center rounded-full text-muted-foreground hover:bg-muted/40" aria-label={copy.openProfile}><UserRound className="h-6 w-6" /></button>
+          <div className="flex min-w-0 items-center justify-center">{identity.logoUrl ? <img src={identity.logoUrl} alt={identity.name} className="h-9 max-w-[150px] object-contain" /> : <span className="truncate text-sm font-bold text-foreground">{identity.name}</span>}</div>
+          <button type="button" onClick={() => setMenuOpen((value) => !value)} className="flex h-11 w-11 items-center justify-center rounded-full text-muted-foreground hover:bg-muted/40" aria-label={copy.openMenu}><Menu className="h-5 w-5" /></button>
         </div>
-        {menuOpen && <div className="border-t bg-white px-4 py-4 shadow-sm sm:hidden"><div className="flex items-center gap-3"><div className="flex h-11 w-11 items-center justify-center rounded-full bg-slate-100"><UserRound className="h-5 w-5 text-slate-500" /></div><div className="min-w-0 flex-1"><p className="truncate text-sm font-semibold text-slate-900">{session?.user.displayName || identity.name}</p>{session?.user.email && <p className="truncate text-xs text-slate-400">{session.user.email}</p>}</div></div><Button size="sm" variant="ghost" className="mt-3 w-full justify-start" onClick={logout}><LogOut className="mr-2 h-4 w-4" />{copy.logout}</Button></div>}
+        {menuOpen && <div className="border-t bg-card px-4 py-4 shadow-sm sm:hidden"><div className="flex items-center gap-3"><div className="flex h-11 w-11 items-center justify-center rounded-full bg-muted/40"><UserRound className="h-5 w-5 text-muted-foreground" /></div><div className="min-w-0 flex-1"><p className="truncate text-sm font-semibold text-foreground">{session?.user.displayName || identity.name}</p>{session?.user.email && <p className="truncate text-xs text-muted-foreground">{session.user.email}</p>}</div></div><Button size="sm" variant="ghost" className="mt-3 w-full justify-start" onClick={logout}><LogOut className="mr-2 h-4 w-4" />{copy.logout}</Button></div>}
       </header>
       <main className="mx-auto max-w-6xl px-3 py-4 sm:px-6 sm:py-8">
         <section className="min-w-0">
           {runtimeLoading && <RuntimeSkeleton />}
-          {!runtimeLoading && runtimeError && <div className="rounded-2xl border border-amber-200 bg-amber-50 p-6 text-sm text-amber-900"><p>{copy.runtimeError}</p><Button type="button" variant="outline" size="sm" className="mt-4" onClick={() => setRuntimeReloadKey((value) => value + 1)}><RefreshCw className="mr-2 h-4 w-4" />{copy.retry}</Button></div>}
+          {!runtimeLoading && runtimeError && <div className="rounded-2xl border border-amber-500/30 bg-amber-500/10 p-6 text-sm text-amber-900 dark:text-amber-200"><p>{copy.runtimeError}</p><Button type="button" variant="outline" size="sm" className="mt-4" onClick={() => setRuntimeReloadKey((value) => value + 1)}><RefreshCw className="mr-2 h-4 w-4" />{copy.retry}</Button></div>}
           {!runtimeLoading && !runtimeError && runtimePayload && <SchemaRuntimeRenderer payload={runtimePayload} lang={lang} />}
         </section>
       </main>

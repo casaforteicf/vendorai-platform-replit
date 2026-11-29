@@ -215,13 +215,13 @@ export function MessagingMediaPlanBridge({ pathname }: { pathname: string }) {
           <div className="flex items-start justify-between gap-3 flex-wrap">
             <div>
               <div className="flex items-center gap-2 flex-wrap">
-                <Badge className="bg-emerald-600">Direção do plano carregada</Badge>
+                <Badge className="bg-emerald-500/15">Direção do plano carregada</Badge>
                 <Badge variant="outline" className="gap-1"><Sparkles className="h-3 w-3" />WhatsApp / E-mail</Badge>
               </div>
               <p className="mt-2 font-semibold">{campaignName}</p>
               <p className="mt-1 text-sm text-muted-foreground">O rascunho usa o mesmo público, oferta, objetivo, KPI e regras do Plano de Mídia; você revisa antes de qualquer envio.</p>
             </div>
-            <div className="flex items-center gap-1.5 text-xs text-emerald-700 dark:text-emerald-300"><ShieldCheck className="h-4 w-4" />Nenhum envio é feito automaticamente</div>
+            <div className="flex items-center gap-1.5 text-xs text-emerald-700 dark:text-emerald-300 dark:text-emerald-300 dark:text-emerald-300"><ShieldCheck className="h-4 w-4" />Nenhum envio é feito automaticamente</div>
           </div>
 
           <div className="grid gap-2 md:grid-cols-2">
