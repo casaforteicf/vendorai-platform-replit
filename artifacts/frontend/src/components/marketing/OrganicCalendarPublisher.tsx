@@ -348,14 +348,14 @@ export function OrganicCalendarPublisher({ pathname }: { pathname: string }) {
               <p className="mt-2 font-semibold">Publicar a campanha sem sair do Plano de Mídia</p>
               <p className="mt-1 text-sm text-muted-foreground">Instagram, Facebook e LinkedIn usam a peça já aprovada. O estado exibido vem da fila real e permanece após recarregar a página.</p>
             </div>
-            <div className="flex items-center gap-1.5 text-xs text-emerald-700"><ShieldCheck className="h-4 w-4" />Publicado só após confirmação do canal</div>
+            <div className="flex items-center gap-1.5 text-xs text-emerald-700 dark:text-emerald-300"><ShieldCheck className="h-4 w-4" />Publicado só após confirmação do canal</div>
           </div>
 
           {hasFacebookPlanned && facebook && !facebook.ready && (
-            <div className="rounded-lg border border-amber-300 bg-amber-50/60 p-3 flex items-center justify-between gap-3 flex-wrap">
+            <div className="rounded-lg border border-amber-500/30 bg-amber-500/10/60 p-3 flex items-center justify-between gap-3 flex-wrap">
               <div>
-                <p className="text-sm font-semibold text-amber-900">Facebook planejado, mas a Page ainda não está liberada</p>
-                <p className="mt-1 text-xs text-amber-800">{facebookReason(facebook.reason)}</p>
+                <p className="text-sm font-semibold text-amber-900 dark:text-amber-200">Facebook planejado, mas a Page ainda não está liberada</p>
+                <p className="mt-1 text-xs text-amber-800 dark:text-amber-200">{facebookReason(facebook.reason)}</p>
               </div>
               {(facebook.reconnectMeta || facebook.reason === "meta_not_connected") && (
                 <Button size="sm" variant="outline" disabled={busy === "reconnect-meta"} onClick={() => void reconnectMeta()}>
@@ -372,7 +372,7 @@ export function OrganicCalendarPublisher({ pathname }: { pathname: string }) {
             </div>
           )}
 
-          {loadError && <div role="alert" className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-amber-300 bg-amber-50 p-3 text-sm text-amber-900"><span>Não foi possível conferir todos os dados de publicação. As ações ficam bloqueadas até uma nova verificação.</span><Button type="button" size="sm" variant="outline" disabled={loading} onClick={() => setRefreshAttempt((attempt) => attempt + 1)}><RefreshCw className="mr-1.5 h-3.5 w-3.5" />{loading ? "Verificando..." : "Verificar novamente"}</Button></div>}
+          {loadError && <div role="alert" className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-amber-500/30 bg-amber-500/10 p-3 text-sm text-amber-900 dark:text-amber-200"><span>Não foi possível conferir todos os dados de publicação. As ações ficam bloqueadas até uma nova verificação.</span><Button type="button" size="sm" variant="outline" disabled={loading} onClick={() => setRefreshAttempt((attempt) => attempt + 1)}><RefreshCw className="mr-1.5 h-3.5 w-3.5" />{loading ? "Verificando..." : "Verificar novamente"}</Button></div>}
           {loading ? (
             <div className="flex items-center gap-2 py-3 text-sm text-muted-foreground"><Loader2 className="h-4 w-4 animate-spin" />Carregando peças aprovadas…</div>
           ) : (
@@ -398,10 +398,10 @@ export function OrganicCalendarPublisher({ pathname }: { pathname: string }) {
                         <span className="text-xs font-semibold uppercase tracking-wide">{label} · {item.tipo}</span>
                       </div>
                       <p className="mt-1 text-sm font-medium truncate">{item.temaSugerido}</p>
-                      {isPublished && <p className="mt-1 text-xs text-emerald-700 flex items-center gap-1"><CheckCircle2 className="h-3.5 w-3.5" />Publicado e confirmado pelo canal</p>}
-                      {isQueued && <p className="mt-1 text-xs text-amber-700 flex items-center gap-1"><Clock3 className="h-3.5 w-3.5" />Aguardando processamento</p>}
-                      {isScheduled && <p className="mt-1 text-xs text-blue-700 flex items-center gap-1"><Clock3 className="h-3.5 w-3.5" />Publicação agendada</p>}
-                      {isPublishing && <p className="mt-1 text-xs text-blue-700 flex items-center gap-1"><Loader2 className="h-3.5 w-3.5 animate-spin" />Publicando no canal</p>}
+                      {isPublished && <p className="mt-1 text-xs text-emerald-700 dark:text-emerald-300 flex items-center gap-1"><CheckCircle2 className="h-3.5 w-3.5" />Publicado e confirmado pelo canal</p>}
+                      {isQueued && <p className="mt-1 text-xs text-amber-700 dark:text-amber-300 flex items-center gap-1"><Clock3 className="h-3.5 w-3.5" />Aguardando processamento</p>}
+                      {isScheduled && <p className="mt-1 text-xs text-blue-700 dark:text-blue-300 flex items-center gap-1"><Clock3 className="h-3.5 w-3.5" />Publicação agendada</p>}
+                      {isPublishing && <p className="mt-1 text-xs text-blue-700 dark:text-blue-300 flex items-center gap-1"><Loader2 className="h-3.5 w-3.5 animate-spin" />Publicando no canal</p>}
                       {isFailed && <p className="mt-1 text-xs text-destructive flex items-center gap-1"><AlertCircle className="h-3.5 w-3.5" />A tentativa falhou; a peça continua aprovada</p>}
                     </div>
                     {isFailed && publication ? (

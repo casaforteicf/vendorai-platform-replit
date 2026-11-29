@@ -255,9 +255,9 @@ export function MediaPlanPublicationModeControl() {
         )}
 
         {performanceInsight?.aprendizados && (
-          <div className="rounded-xl border border-emerald-200/70 bg-emerald-50/50 p-3 dark:border-emerald-900/50 dark:bg-emerald-950/10">
+          <div className="rounded-xl border border-emerald-200/70 bg-emerald-500/10/50 p-3 dark:border-emerald-900/50 dark:bg-emerald-950/10">
             <div className="flex flex-wrap items-center gap-2">
-              <BrainCircuit className="h-4 w-4 text-emerald-700 dark:text-emerald-400" />
+              <BrainCircuit className="h-4 w-4 text-emerald-700 dark:text-emerald-300 dark:text-emerald-400" />
               <p className="text-sm font-semibold">Resultados e aprendizado</p>
               <Badge variant="outline" className="text-[10px]">{performanceInsight.baseadoEmPosts} posts analisados</Badge>
               <Badge variant="outline" className="gap-1 text-[10px]"><TrendingUp className="h-3 w-3" /> Próximo ciclo</Badge>

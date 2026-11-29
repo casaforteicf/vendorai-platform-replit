@@ -217,7 +217,7 @@ export default function SearchConsoleInsightsPanel({ tenantId }: { tenantId: str
   if (!connection.verified) {
     return (
       <div className="space-y-4">
-        <Card className="border-amber-300 bg-amber-50/40 dark:bg-amber-950/10">
+        <Card className="border-amber-500/30 bg-amber-500/10/40 dark:bg-amber-950/10">
           <CardHeader><CardTitle className="text-base flex items-center gap-2"><AlertTriangle className="h-4 w-4 text-amber-600" />Google conectado — falta validar o site</CardTitle></CardHeader>
           <CardContent className="space-y-4">
             <p className="text-sm text-muted-foreground">A conta já foi autorizada. O VendorAI publicou a identificação necessária; confirme a propriedade para liberar os dados de busca.</p>

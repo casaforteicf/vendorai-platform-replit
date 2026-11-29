@@ -241,7 +241,7 @@ export default function ColdProspectingCampaignPlanner() {
             <div className="rounded-lg border bg-background p-3"><strong>Cadeia de agentes</strong><p className="mt-1 text-muted-foreground">Prospector → Revenue Scout/score → LP → SDR → Follow-up 48h → Closer → CRM/JARVIS.</p></div>
             <div className="rounded-lg border bg-background p-3"><strong>Intenção</strong><p className="mt-1 text-muted-foreground">Visita à LP, clique no CTA e formulário elevam o Intent Score e ajudam a priorizar o Closer.</p></div>
           </div>
-          <div className="flex items-start gap-2 rounded-lg border border-emerald-200 bg-emerald-50/60 p-3 text-emerald-800"><CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0" /><span>Nenhum prospect frio recebe abordagem automática apenas por score. A campanha exige evidências mínimas e LP publicada.</span></div>
+          <div className="flex items-start gap-2 rounded-lg border border-emerald-200 bg-emerald-500/10/60 p-3 text-emerald-800 dark:text-emerald-200"><CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0" /><span>Nenhum prospect frio recebe abordagem automática apenas por score. A campanha exige evidências mínimas e LP publicada.</span></div>
         </CardContent>
       </Card>
 
