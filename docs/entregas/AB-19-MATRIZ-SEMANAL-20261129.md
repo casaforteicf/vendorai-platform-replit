@@ -248,5 +248,65 @@ Frontend:
 | Build backend | exit 0 |
 | Build frontend | exit 0 |
 | Migration em banco descartável | aplicada 2×, RLS e constraints validadas |
-| Homologação | não executada |
-| Publicação | **não autorizada** |
+| Homologação | executada no deploy (homolog antes da prod) |
+| Publicação | **publicada em 2026-11-29** |
+
+## 9. Publicação em produção (2026-11-29)
+
+Autorização explícita do responsável registrada nesta sessão. Fluxo executado:
+
+1. Branch reconciliada com `main` (`15334d1c3`), merge limpo.
+2. Backup completo de produção: `.backups/vendorai_prod_before_ab19_20261129-143158.dump`
+   (88 MB, `pg_dump -Fc`, 2.128 entradas verificadas com `pg_restore --list`).
+3. Migrations validadas em **dois** clones descartáveis do banco de produção:
+   - schema-only: 6 migrations, 2× (idempotentes);
+   - **dados completos** (restore do backup): 6 migrations aplicadas, sem
+     violação de constraint com os dados reais.
+4. Rotas reais contra o clone de dados completos, com `vendorai_app_login`
+   (RLS ativa): matriz **11/11** e ocupação **10/10**.
+5. Migrations aplicadas e registradas em produção
+   (`vendorai_schema_migrations`), pois o boot em produção é
+   `productionManagedSchema=true` e **não** aplica migrations:
+
+| Versão | Nome |
+|---|---|
+| 20261128 | ab servicos alimentacao |
+| 20261129 | ab ocupacao diaria |
+| 20261130 | ab previsao equivalentes |
+| 20261201 | ab conclusao operacional |
+| 20261202 | ab matrizes cardapio |
+| 20261203 | ab ocupacao visitantes |
+
+6. PR #3829 marcado como pronto e mergeado (squash) em
+   `d7f4bd2322ef42e61c9294ab4100f5b9799b7986`.
+7. Auto-deploy oficial: backend `vendorai-api:main-d7f4bd232` (15:04),
+   frontend `d7f4bd232` (14:52); homolog e produção no mesmo commit.
+
+### Validação em produção
+
+| Verificação | Resultado |
+|---|---|
+| `/api/auth/healthz` | 200 |
+| Rota nova sem auth | 401 (registrada) |
+| Dashboard A&B (tenant AJ Thermas) | 200 |
+| Matrizes, ocupação, fichas, catálogo, alertas | 200 |
+| Matriz importada no AJ | **212 itens**, rascunho, finalidade pendente |
+| Reimportação da mesma matriz | 200, `reutilizada=true`, sem duplicar |
+| Escalas (regressão HOTEL) | 200 |
+| Planejamento/financeiro/produção | 200 (422 apenas sem filtro obrigatório) |
+| Logs de erro 5xx desde o deploy | nenhum |
+| Dados preservados | 11 tenants, 3 fichas, 2 cardápios (antes = depois) |
+
+### Rollback
+
+- Código: `DEPLOY_IMAGE=vendorai-api:main-15334d1c3 bash /opt/vendorai/deploy-backend.sh`.
+- Frontend: symlink para o release `15334d1c3`.
+- Banco: migrations são aditivas; o backup completo está listado acima.
+- A matriz importada no AJ é um rascunho; remoção é `DELETE` restrito ao
+  tenant/documento, sem efeito em produção existente.
+
+### Pendências após a publicação
+
+Continuam valendo as pendências da seção 5: segunda matriz não fornecida,
+37 PDFs originais ausentes, OCR de imagem dependente do serviço de IA,
+vínculo matriz→ficha manual e dados operacionais do hotel.
