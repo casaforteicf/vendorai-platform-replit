@@ -1,17 +1,22 @@
 import { Router, type IRouter } from "express";
-import { and, desc, eq, gte, inArray, lte, sql } from "drizzle-orm";
+import { and, asc, desc, eq, gte, inArray, lte, sql } from "drizzle-orm";
 import {
   abBriffingPrevisoesTable,
   abCardapioItensTable,
   abCardapiosTable,
+  abDespesasRestauranteTable,
+  abEquipamentosTable,
   abEstoqueAvaliacoesTable,
   abEstoqueSaldosTable,
+  abExtrasConvocacoesTable,
   abFichasTecnicasTable,
   abOcupacaoDiariaTable,
   abOrdensCompraTable,
   abParametrosTable,
   abProducaoOrdensTable,
+  abProdutividadeFuncaoTable,
   abRecebimentosTable,
+  abReceitaAtribuicaoTable,
   abSobrasTable,
   insumosTable,
 } from "@workspace/db";
@@ -19,6 +24,8 @@ import { abAllowed, withTenantTx } from "../lib/ab/escopo.js";
 import { getRestaurantRecommendations } from "../services/restaurant-intelligence.js";
 import { calcularDemandaServico, SERVICOS_ALIMENTACAO } from "../lib/ab/demanda.js";
 import { consolidarConfiguracao, numeroParametro, percentualParaFracao } from "../lib/ab/parametros.js";
+import { calcularReceitaAtribuida } from "../lib/ab/cmv.js";
+import { dimensionarEquipe } from "../lib/ab/equipe.js";
 
 const router: IRouter = Router();
 
@@ -75,7 +82,11 @@ router.get("/tenants/:tenantId/ab/dashboard", async (req, res) => {
         ));
 
       const saldos = await tx.select().from(abEstoqueSaldosTable).where(eq(abEstoqueSaldosTable.tenantId, tenantId));
-      const insumos = await tx.select({ id: insumosTable.id, preco: insumosTable.precoUnitario }).from(insumosTable)
+      const insumos = await tx.select({
+        id: insumosTable.id,
+        preco: insumosTable.precoUnitario,
+        categoria: insumosTable.categoria,
+      }).from(insumosTable)
         .where(eq(insumosTable.tenantId, tenantId));
       const ordens = await tx.select().from(abOrdensCompraTable)
         .where(and(
@@ -113,9 +124,37 @@ router.get("/tenants/:tenantId/ab/dashboard", async (req, res) => {
           eq(abRecebimentosTable.status, "aprovado"),
           gte(abRecebimentosTable.createdAt, new Date(`${inicioMes}T00:00:00Z`)),
         ));
+      const ocupacoesMes = await tx.select().from(abOcupacaoDiariaTable)
+        .where(and(
+          eq(abOcupacaoDiariaTable.tenantId, tenantId),
+          gte(abOcupacaoDiariaTable.data, inicioMes),
+          lte(abOcupacaoDiariaTable.data, hoje),
+        ));
+      const receitaTabela = await tx.select().from(abReceitaAtribuicaoTable)
+        .where(and(
+          eq(abReceitaAtribuicaoTable.tenantId, tenantId),
+          eq(abReceitaAtribuicaoTable.ativo, true),
+          lte(abReceitaAtribuicaoTable.vigenciaInicio, hoje),
+        ))
+        .orderBy(asc(abReceitaAtribuicaoTable.vigenciaInicio));
+      const despesasMes = await tx.select().from(abDespesasRestauranteTable)
+        .where(and(
+          eq(abDespesasRestauranteTable.tenantId, tenantId),
+          gte(abDespesasRestauranteTable.data, inicioMes),
+          lte(abDespesasRestauranteTable.data, hoje),
+        ));
+      const extrasMes = await tx.select().from(abExtrasConvocacoesTable)
+        .where(and(
+          eq(abExtrasConvocacoesTable.tenantId, tenantId),
+          gte(abExtrasConvocacoesTable.data, inicioMes),
+          lte(abExtrasConvocacoesTable.data, hoje),
+        ));
+      const equipamentos = await tx.select().from(abEquipamentosTable)
+        .where(and(eq(abEquipamentosTable.tenantId, tenantId), eq(abEquipamentosTable.ativo, true)));
       return {
         config, ocupacaoHoje, previsoesHoje, ocupacoes14, previsoes14, saldos, insumos,
         ordens, producaoHoje, menusHoje, itensMenuHoje, fichas, sobras14, avaliacoesMes, recebimentosMes,
+        ocupacoesMes, receitaTabela, despesasMes, extrasMes, equipamentos,
         refeicoesMes: Number(previsoesMes[0]?.total ?? 0),
       };
     });
@@ -208,6 +247,92 @@ router.get("/tenants/:tenantId/ab/dashboard", async (req, res) => {
       ? Math.round((cmvMes / dados.refeicoesMes) * 100) / 100
       : null;
 
+    // ── Receita atribuída, despesas e resultado ──────────────────────────
+    // A receita NÃO é a diária inteira: é a parcela de alimentação cadastrada
+    // por pensionamento. Sem tabela vigente única, fica "não apurado".
+    const pessoasDiaMes = dados.ocupacoesMes.reduce(
+      (soma, item) => soma + Number(item.adultos ?? 0) + Number(item.criancas ?? 0),
+      0,
+    );
+    const candidatosReceita = dados.receitaTabela.filter(
+      (item) => !item.vigenciaFim || item.vigenciaFim >= inicioMes,
+    );
+    const pensionamentosVigentes = [...new Set(candidatosReceita.map((item) => item.pensionamento))];
+    let receitaMes: number | null = null;
+    let motivoReceita: string | null = null;
+    if (pensionamentosVigentes.length === 0) {
+      motivoReceita = "Nenhum valor de alimentação por pensionamento cadastrado para o mês.";
+    } else if (pensionamentosVigentes.length > 1) {
+      motivoReceita = `Mais de um pensionamento vigente (${pensionamentosVigentes.join(", ")}). A apuração por pensionamento está em CMV.`;
+    } else {
+      const pensionamento = pensionamentosVigentes[0]!;
+      const vigente = candidatosReceita.filter((item) => item.pensionamento === pensionamento).at(-1)!;
+      receitaMes = calcularReceitaAtribuida({
+        pessoasPorPensionamento: [{ pensionamento, pessoasDia: pessoasDiaMes }],
+        valores: [{ pensionamento, valorPorPessoaDia: Number(vigente.valorPessoaDia) }],
+      }).receita;
+    }
+
+    const despesasMesTotal = Math.round(
+      dados.despesasMes.reduce((soma, item) => soma + Number(item.valor), 0) * 100,
+    ) / 100;
+    const extrasMesTotal = Math.round(
+      dados.extrasMes.reduce((soma, item) => soma + Number(item.valor), 0) * 100,
+    ) / 100;
+
+    const resultadoOperacional = receitaMes !== null && cmvMes !== null
+      ? Math.round((receitaMes - cmvMes - despesasMesTotal - extrasMesTotal) * 100) / 100
+      : null;
+    const margemOperacional = resultadoOperacional !== null && receitaMes !== null && receitaMes > 0
+      ? Math.round((resultadoOperacional / receitaMes) * 10000) / 100
+      : null;
+
+    const custoPorColaborador = cmvMes !== null && (ocupacao?.funcionarios ?? 0) > 0
+      ? Math.round((cmvMes / Number(ocupacao!.funcionarios)) * 100) / 100
+      : null;
+
+    const comprasPrevistasValor = Math.round(
+      dados.ordens
+        .filter((item) => item.status === "sugerida")
+        .reduce((soma, item) => {
+          const preco = item.insumoId ? precoPorInsumo.get(item.insumoId) : null;
+          return preco === null || preco === undefined ? soma : soma + Number(item.quantidade) * preco;
+        }, 0) * 100,
+    ) / 100;
+
+    const categoriaPorInsumo = new Map(
+      dados.insumos.map((item) => [item.id, item.categoria ?? "Sem categoria"]),
+    );
+    const comprasPorCategoria = new Map<string, number>();
+    for (const recebimento of dados.recebimentosMes) {
+      const preco = recebimento.insumoId ? precoPorInsumo.get(recebimento.insumoId) : null;
+      if (preco === null || preco === undefined) continue;
+      const categoria = categoriaPorInsumo.get(recebimento.insumoId!) ?? "Sem categoria";
+      comprasPorCategoria.set(categoria, (comprasPorCategoria.get(categoria) ?? 0) + Number(recebimento.quantidade) * preco);
+    }
+
+    const desperdicioCusto = Math.round(
+      dados.sobras14.reduce((soma, item) => {
+        const unitario = item.custoUnitario !== null && item.custoUnitario !== undefined
+          ? Number(item.custoUnitario)
+          : item.insumoId
+            ? precoPorInsumo.get(item.insumoId) ?? null
+            : null;
+        return unitario === null ? soma : soma + Number(item.pesoKg) * unitario;
+      }, 0) * 100,
+    ) / 100;
+
+    const extrasHoje = dados.extrasMes.filter((item) => item.data === hoje);
+    const capacidade = {
+      equipamentosAtivos: dados.equipamentos.length,
+      comCapacidadePorCiclo: dados.equipamentos.filter((item) => item.capacidadePorCiclo !== null).length,
+      tipos: [...new Set(dados.equipamentos.map((item) => item.tipo))],
+      utilizacao: null as number | null,
+      motivoUtilizacao: dados.equipamentos.length === 0
+        ? "Nenhum equipamento cadastrado para calcular capacidade."
+        : "A utilização por serviço depende da janela de produção e dos programas por equipamento.",
+    };
+
     // ── Produção e cardápio ─────────────────────────────────────────────
     const fichasPorId = new Map(dados.fichas.map((item) => [item.id, item]));
     const pratosSemFicha = dados.itensMenuHoje.filter((item) => {
@@ -250,14 +375,63 @@ router.get("/tenants/:tenantId/ab/dashboard", async (req, res) => {
     // ── Equipe ──────────────────────────────────────────────────────────
     // Quantidade real de pessoas escaladas hoje; necessidade fica pendente
     // enquanto não houver produtividade por função parametrizada.
+    // Necessidade de equipe: usa produtividade POR FUNÇÃO e a refeição de maior
+    // volume do dia. Se não há produtividade cadastrada, devolve motivo em vez
+    // de um número inventado. Extras são sugestão com custo, nunca convocação.
     const equipe = await withTenantTx(tenantId, async (tx) => {
-      const escalados = await tx.execute(sql`
-        SELECT count(*)::int AS total FROM ab_equipe
-         WHERE tenant_id = ${tenantId} AND ativo = true
-           AND dias_semana::jsonb @> to_jsonb(${new Date(`${hoje}T12:00:00Z`).getUTCDay()}::int)
-      `);
-      const total = ((escalados as { rows?: Array<{ total: number }> }).rows ?? [])[0]?.total ?? 0;
-      return { escaladosHoje: total, necessidade: null };
+      const escalados = (await tx.execute(sql`
+        SELECT COALESCE(c.nome, 'Sem função') AS funcao, count(*)::int AS total
+          FROM ab_equipe e
+          LEFT JOIN ab_cargos c ON c.tenant_id = e.tenant_id AND c.id = e.cargo_id
+         WHERE e.tenant_id = ${tenantId} AND e.ativo = true
+           AND e.dias_semana::jsonb @> to_jsonb(${new Date(`${hoje}T12:00:00Z`).getUTCDay()}::int)
+         GROUP BY 1
+      `) as unknown as { rows?: Array<{ funcao: string; total: number }> }).rows ?? [];
+      const totalEscalados = escalados.reduce((soma, item) => soma + item.total, 0);
+      const produtividade = await tx.select().from(abProdutividadeFuncaoTable)
+        .where(eq(abProdutividadeFuncaoTable.tenantId, tenantId));
+
+      const referencia = [...demandaPorServico]
+        .filter((item) => (item.atendimentosPrevistos ?? 0) > 0)
+        .sort((a, b) => (b.atendimentosPrevistos ?? 0) - (a.atendimentosPrevistos ?? 0))[0] ?? null;
+
+      if (produtividade.length === 0 || !referencia?.atendimentosPrevistos) {
+        return {
+          escaladosHoje: totalEscalados,
+          necessidade: null as number | null,
+          deficit: null as number | null,
+          extrasNecessarios: null as number | null,
+          custoPrevistoExtras: null as number | null,
+          baseServico: null as string | null,
+          motivo: produtividade.length === 0
+            ? "Necessidade de equipe: configure a produtividade por função."
+            : "Necessidade de equipe: sem demanda prevista para o dia.",
+        };
+      }
+
+      const dimensionamento = dimensionarEquipe({
+        refeicoes: referencia.atendimentosPrevistos,
+        funcoes: produtividade.map((funcao) => {
+          const doFuncao = escalados.find((item) => item.funcao.toLowerCase() === funcao.funcao.toLowerCase());
+          return {
+            funcao: funcao.funcao,
+            refeicoesPorHora: Number(funcao.refeicoesPorHora),
+            horasDisponiveis: Number(funcao.horasTurno),
+            profissionaisDisponiveis: doFuncao?.total ?? 0,
+            custoHora: funcao.custoHora === null ? null : Number(funcao.custoHora),
+          };
+        }),
+      });
+
+      return {
+        escaladosHoje: totalEscalados,
+        necessidade: dimensionamento.profissionaisNecessarios,
+        deficit: dimensionamento.deficitTotal,
+        extrasNecessarios: dimensionamento.deficitTotal,
+        custoPrevistoExtras: dimensionamento.custoPrevisto,
+        baseServico: referencia.servico,
+        motivo: dimensionamento.pendencias.length > 0 ? dimensionamento.pendencias.join(" ") : null,
+      };
     });
 
     return res.json({
@@ -270,7 +444,10 @@ router.get("/tenants/:tenantId/ab/dashboard", async (req, res) => {
         insumosSemPreco,
         fonte: "ab_estoque_saldos × preço do insumo",
       },
-      compras,
+      compras: {
+        ...compras,
+        previstasValor: comprasPrevistasValor,
+      },
       cmv: {
         valorMes: cmvMes === null ? null : Math.round(cmvMes * 100) / 100,
         meta,
@@ -278,20 +455,45 @@ router.get("/tenants/:tenantId/ab/dashboard", async (req, res) => {
         motivoPercentual: "Depende de receita atribuível configurada por pensionamento.",
         custoPorRefeicao,
         custoPorHospedeDia: cmvMes !== null && ocupacao?.hospedes ? Math.round((cmvMes / ocupacao.hospedes) * 100) / 100 : null,
+        custoPorColaborador,
         serie: serieCmv,
       },
+      financeiro: {
+        receitaAtribuida: receitaMes,
+        motivoReceita,
+        pessoasDia: pessoasDiaMes,
+        despesas: despesasMesTotal,
+        extras: extrasMesTotal,
+        resultadoOperacional,
+        margemOperacional,
+        metodo: "receita = pessoas-dia × parcela de alimentação do pensionamento; resultado = receita − CMV − despesas − extras",
+        fonte: "ab_receita_atribuicao, ab_despesas_restaurante, ab_extras_convocacoes, ab_estoque_avaliacoes e ab_recebimentos",
+      },
+      capacidade,
       producao,
       desperdicio: {
         kg14: Math.round(desperdicio14 * 1000) / 1000,
+        custo14: desperdicioCusto,
         serie: serieDesperdicio,
       },
       equipe,
-      series: { ocupacao: serieOcupacao, demanda: serieDemanda },
+      series: {
+        ocupacao: serieOcupacao,
+        demanda: serieDemanda,
+        comprasCategoria: [...comprasPorCategoria.entries()]
+          .map(([categoria, valor]) => ({ categoria, valor: Math.round(valor * 100) / 100 }))
+          .sort((a, b) => b.valor - a.valor),
+      },
+      extrasHoje: {
+        previstas: extrasHoje.length,
+        custo: Math.round(extrasHoje.reduce((soma, item) => soma + Number(item.valor), 0) * 100) / 100,
+      },
       indicadoresIndisponiveis: [
         ...(avaliacoes.length === 0 ? ["CMV do mês: sem avaliação de estoque registrada."] : []),
         "CMV %: requer receita atribuível por pensionamento.",
-        "Equipe necessária: requer produtividade por função parametrizada.",
-        "Receita atribuída: requer valor por pensionamento em Configurações.",
+        ...(equipe.necessidade === null && equipe.motivo ? [equipe.motivo] : []),
+        ...(receitaMes === null && motivoReceita ? [`Receita atribuída: ${motivoReceita}`] : []),
+        ...(capacidade.utilizacao === null && capacidade.motivoUtilizacao ? [`Capacidade produtiva: ${capacidade.motivoUtilizacao}`] : []),
       ],
     });
   } catch (error) {

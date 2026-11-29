@@ -20,12 +20,29 @@ type Dashboard = {
   ocupacao: { adultos: number | null; criancas: number | null; uh: number | null; chegadas: number | null; saidas: number | null; funcionarios: number | null; eventos: number | null; hospedes: number } | null;
   demandaPorServico: DemandaServico[];
   estoque: { valor: number; insumosComSaldo: number; insumosSemPreco: number; fonte: string };
-  compras: { abertas: number; aprovadas: number; aguardandoEntrega: number; recebimentosMes: number; valorEstimadoMes: number };
-  cmv: { valorMes: number | null; meta: number | null; percentual: number | null; motivoPercentual: string; custoPorRefeicao: number | null; custoPorHospedeDia: number | null; serie: Array<{ data: string; valor: number }> };
+  compras: { abertas: number; aprovadas: number; aguardandoEntrega: number; recebimentosMes: number; valorEstimadoMes: number; previstasValor: number };
+  cmv: { valorMes: number | null; meta: number | null; percentual: number | null; motivoPercentual: string; custoPorRefeicao: number | null; custoPorHospedeDia: number | null; custoPorColaborador: number | null; serie: Array<{ data: string; valor: number }> };
+  financeiro: {
+    receitaAtribuida: number | null;
+    motivoReceita: string | null;
+    pessoasDia: number;
+    despesas: number;
+    extras: number;
+    resultadoOperacional: number | null;
+    margemOperacional: number | null;
+    metodo: string;
+    fonte: string;
+  };
+  capacidade: { equipamentosAtivos: number; comCapacidadePorCiclo: number; tipos: string[]; utilizacao: number | null; motivoUtilizacao: string | null };
   producao: { ordens: number; planejadas: number; emAndamento: number; concluidas: number; cardapios: number; pratos: number; pratosSemFicha: number };
-  desperdicio: { kg14: number; serie: Array<{ data: string; kg: number }> };
-  equipe: { escaladosHoje: number; necessidade: number | null };
-  series: { ocupacao: Array<{ data: string; hospedes: number | null; uh: number | null }>; demanda: Array<{ data: string; atendimentos: number; diasComPrevisao: number }> };
+  desperdicio: { kg14: number; custo14: number; serie: Array<{ data: string; kg: number }> };
+  equipe: { escaladosHoje: number; necessidade: number | null; deficit: number | null; extrasNecessarios: number | null; custoPrevistoExtras: number | null; baseServico: string | null; motivo: string | null };
+  extrasHoje: { previstas: number; custo: number };
+  series: {
+    ocupacao: Array<{ data: string; hospedes: number | null; uh: number | null }>;
+    demanda: Array<{ data: string; atendimentos: number; diasComPrevisao: number }>;
+    comprasCategoria: Array<{ categoria: string; valor: number }>;
+  };
   indicadoresIndisponiveis: string[];
 };
 
@@ -97,6 +114,7 @@ export default function RestaurantDashboard() {
   }
 
   const ocupacao = dados?.ocupacao;
+  const financeiro = dados?.financeiro;
   const totalAtendimentos = dados?.demandaPorServico.reduce((soma, item) => soma + (item.atendimentosPrevistos ?? 0), 0) ?? null;
   const ocupacaoSerie = dados?.series.ocupacao.map((item) => item.hospedes ?? 0) ?? [];
   const demandaSerie = dados?.series.demanda.map((item) => item.atendimentos) ?? [];
@@ -155,9 +173,40 @@ export default function RestaurantDashboard() {
     {
       titulo: "Colaboradores escalados",
       valor: formatarNumero(dados?.equipe.escaladosHoje ?? 0),
-      detalhe: dados?.equipe.necessidade === null ? "Necessidade depende de produtividade por função" : `${dados?.equipe.necessidade} necessários`,
+      detalhe: dados?.equipe.necessidade === null || dados === null
+        ? "Necessidade depende de produtividade por função"
+        : `${dados.equipe.necessidade} necessários · déficit ${dados.equipe.deficit ?? 0}`,
       icone: Users,
       href: "/hotelaria/restaurante/escalas",
+    },
+    {
+      titulo: "Receita atribuída (mês)",
+      valor: financeiro?.receitaAtribuida === null || financeiro?.receitaAtribuida === undefined
+        ? "Não apurada"
+        : formatarMoeda(financeiro.receitaAtribuida),
+      detalhe: financeiro?.receitaAtribuida === null || financeiro === undefined
+        ? "Parcela de alimentação por pensionamento"
+        : `${formatarNumero(financeiro.pessoasDia ?? 0)} pessoas-dia no mês`,
+      icone: Banknote,
+      href: "/hotelaria/restaurante/lucratividade",
+    },
+    {
+      titulo: "Resultado operacional (mês)",
+      valor: financeiro?.resultadoOperacional === null || financeiro?.resultadoOperacional === undefined
+        ? "Não apurado"
+        : formatarMoeda(financeiro.resultadoOperacional),
+      detalhe: financeiro?.margemOperacional === null || financeiro === undefined
+        ? "Requer receita e CMV apurados"
+        : `Margem ${formatarNumero(financeiro.margemOperacional, 2)}%`,
+      icone: Activity,
+      href: "/hotelaria/restaurante/lucratividade",
+    },
+    {
+      titulo: "Compras previstas (sugeridas)",
+      valor: formatarMoeda(dados?.compras.previstasValor ?? null),
+      detalhe: "Valor estimado das ordens ainda não aprovadas",
+      icone: Package,
+      href: "/hotelaria/restaurante/compras",
     },
   ];
 
@@ -236,6 +285,72 @@ export default function RestaurantDashboard() {
           </div>
         </div>
       </section>
+
+      {dados ? (
+        <section className="grid gap-4 lg:grid-cols-2">
+          <div className="rounded-xl border bg-card p-5">
+            <h2 className="font-semibold">Resultado do mês</h2>
+            <p className="mt-1 text-sm text-muted-foreground">{dados.financeiro.metodo}</p>
+            <dl className="mt-3 space-y-2 text-sm">
+              {[
+                ["Receita atribuída", dados.financeiro.receitaAtribuida],
+                ["CMV realizado", dados.cmv.valorMes],
+                ["Despesas operacionais", dados.financeiro.despesas],
+                ["Extras", dados.financeiro.extras],
+                ["Resultado operacional", dados.financeiro.resultadoOperacional],
+              ].map(([rotulo, valor]) => (
+                <div key={String(rotulo)} className="flex items-center justify-between gap-3 border-b pb-2 last:border-0">
+                  <dt>{rotulo}</dt>
+                  <dd className="font-medium tabular-nums">
+                    {typeof valor === "number" ? formatarMoeda(valor) : "Não apurado"}
+                  </dd>
+                </div>
+              ))}
+            </dl>
+            <p className="mt-2 text-xs text-muted-foreground">Fonte: {dados.financeiro.fonte}.</p>
+            {dados.financeiro.motivoReceita ? <p className="mt-1 text-xs text-amber-700">{dados.financeiro.motivoReceita}</p> : null}
+          </div>
+          <div className="rounded-xl border bg-card p-5">
+            <h2 className="font-semibold">Compras por categoria (mês)</h2>
+            <p className="mt-1 text-sm text-muted-foreground">Valor recebido e aprovado, agrupado pela categoria do insumo.</p>
+            {dados.series.comprasCategoria.length === 0 ? (
+              <p className="mt-3 text-sm text-muted-foreground">Nenhum recebimento aprovado no mês.</p>
+            ) : (
+              <ul className="mt-3 space-y-2 text-sm">
+                {dados.series.comprasCategoria.map((item) => {
+                  const maximo = Math.max(1, ...dados.series.comprasCategoria.map((linha) => linha.valor));
+                  return (
+                    <li key={item.categoria}>
+                      <div className="flex items-center justify-between gap-3">
+                        <span>{item.categoria}</span>
+                        <span className="tabular-nums">{formatarMoeda(item.valor)}</span>
+                      </div>
+                      <div className="mt-1 h-2 rounded bg-muted">
+                        <div className="h-2 rounded bg-primary/70" style={{ width: `${(item.valor / maximo) * 100}%` }} />
+                      </div>
+                    </li>
+                  );
+                })}
+              </ul>
+            )}
+            <div className="mt-4 grid gap-2 sm:grid-cols-3">
+              <div className="rounded-lg border p-3">
+                <p className="text-xs text-muted-foreground">Equipamentos ativos</p>
+                <p className="text-lg font-semibold tabular-nums">{dados.capacidade.equipamentosAtivos}</p>
+              </div>
+              <div className="rounded-lg border p-3">
+                <p className="text-xs text-muted-foreground">Com capacidade por ciclo</p>
+                <p className="text-lg font-semibold tabular-nums">{dados.capacidade.comCapacidadePorCiclo}</p>
+              </div>
+              <div className="rounded-lg border p-3">
+                <p className="text-xs text-muted-foreground">Extras hoje</p>
+                <p className="text-lg font-semibold tabular-nums">{dados.extrasHoje.previstas} · {formatarMoeda(dados.extrasHoje.custo)}</p>
+              </div>
+            </div>
+            <p className="mt-2 text-xs text-muted-foreground">{dados.capacidade.motivoUtilizacao}</p>
+          </div>
+        </section>
+      ) : null}
 
       {dados && dados.indicadoresIndisponiveis.length > 0 && (
         <section className="rounded-xl border border-amber-500/40 bg-amber-50/40 p-5 text-sm">
