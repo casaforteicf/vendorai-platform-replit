@@ -33,6 +33,9 @@ export type EscalaStaff = {
 
 export type EscalaDia = { date: string; pax: number; morning: number; targets: number[] };
 export type EscalaExtra = { name: string; phone: string; role: string; group: number; days: number[]; notes: string };
+export type StatusAprovacao = "rascunho" | "aprovado" | "publicado";
+export type EscalaAprovacao = { status: StatusAprovacao; by?: string; at?: string; note?: string };
+export const ROTULOS_APROVACAO: Record<StatusAprovacao, string> = { rascunho: "Rascunho", aprovado: "Aprovado", publicado: "Publicado" };
 export type EscalaState = {
   start: string;
   cost: number;
@@ -42,6 +45,8 @@ export type EscalaState = {
   rates: { weekday: number; weekend: number; holiday: number };
   holidays: Record<string, boolean>;
   extraPeople: EscalaExtra[];
+  /** Fluxo de aprovação/publicação (rascunho → aprovado → publicado). */
+  approval?: EscalaAprovacao;
   /** Base de metas por faixa de Pax (4 níveis × 8 grupos). */
   matrix?: number[][];
   /** Mínimo de meta por grupo/dia (8 posições). */
@@ -102,6 +107,7 @@ export function estadoInicial(start: string): EscalaState {
     rates: { weekday: 120, weekend: 120, holiday: 120 },
     holidays: {},
     extraPeople: [],
+    approval: { status: "rascunho" },
     matrix: matrizPadrao(),
     minimums: minimosPadrao(),
   };
@@ -123,6 +129,7 @@ export function trocarPeriodo(state: EscalaState, novoInicio: string): EscalaSta
     rates: { ...state.rates },
     holidays: {},
     extraPeople: state.extraPeople.map((e) => ({ ...e, days: [...e.days] })),
+    approval: { status: "rascunho" },
   };
 }
 
@@ -171,6 +178,16 @@ export function normalizarEstado(input: unknown, fallbackStart: string): EscalaS
       days: Array.isArray(e.days) ? e.days.map(Number) : [0, 1, 2, 3, 4, 5, 6],
       notes: String(e.notes ?? ""),
     })) : [],
+    approval: (() => {
+      const a = raw.approval && typeof raw.approval === "object" ? raw.approval as EscalaAprovacao : null;
+      const status: StatusAprovacao = a && (a.status === "aprovado" || a.status === "publicado") ? a.status : "rascunho";
+      return {
+        status,
+        ...(typeof a?.by === "string" && a.by ? { by: a.by } : {}),
+        ...(typeof a?.at === "string" && a.at ? { at: a.at } : {}),
+        ...(typeof a?.note === "string" && a.note ? { note: a.note } : {}),
+      };
+    })(),
     matrix: Array.isArray(raw.matrix) && raw.matrix.length === 4 && raw.matrix.every((linha) => Array.isArray(linha) && linha.length === GRUPOS.length && linha.every((v) => Number.isFinite(Number(v))))
       ? raw.matrix.map((linha) => linha.map((v) => Math.max(0, Math.round(Number(v)))))
       : matrizPadrao(),
@@ -342,6 +359,19 @@ export function problemasEscala(state: EscalaState): string[] {
   return out;
 }
 
+
+/** Resumo dos dias com cobertura abaixo da meta (extras necessários). */
+export function alertasCobertura(state: EscalaState): string[] {
+  const total = diasNoMes(state.start);
+  const recorte = { ...state, days: state.days.slice(0, total), staff: state.staff.map((s) => ({ ...s, schedule: s.schedule.slice(0, total) })) };
+  const dias = contar(recorte)
+    .map((c, d) => ({ d, extras: c.totalExtras }))
+    .filter((x) => x.extras > 0);
+  if (dias.length === 0) return [];
+  const totalExtras = dias.reduce((a, x) => a + x.extras, 0);
+  const maiores = [...dias].sort((a, b) => b.extras - a.extras).slice(0, 3).map((x) => `${rotuloDia(state, x.d)} (${x.extras})`).join(", ");
+  return [`${dias.length} dia(s) com cobertura abaixo da meta; ${totalExtras} extra(s) no mês. Maiores: ${maiores}.`];
+}
 
 export function validar(state: EscalaState): Array<{ nome: string; alertas: string }> {
   const out: Array<{ nome: string; alertas: string }> = [];

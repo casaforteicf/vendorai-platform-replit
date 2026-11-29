@@ -7,6 +7,8 @@ import {
   JANELAS,
   MATRIZ_METAS,
   NIVEIS,
+  ROTULOS_APROVACAO,
+  alertasCobertura,
   avisosEscala,
   chaveData,
   contar,
@@ -140,6 +142,22 @@ export default function HotelEscalas() {
       : "Escala gerada com 2 folgas por semana e domingo de folga. Revise e salve.");
   }
 
+  async function aprovar(acao: "aprovar" | "publicar" | "reabrir") {
+    if (!tenantId || !token) return;
+    const observacao = window.prompt(acao === "reabrir" ? "Motivo da reabertura (opcional):" : "Observação (opcional):") ?? "";
+    setErro(null);
+    try {
+      const resposta = await fetch(`${base}/aprovacao`, { method: "POST", headers, body: JSON.stringify({ acao, observacao }) });
+      const body = await resposta.json();
+      if (!resposta.ok) throw new Error(body?.error ?? "Falha na aprovação");
+      if (body.config?.state) setEstado(normalizarEstado(body.config.state, estado.start));
+      setVersao(body.config?.version ?? null);
+      setMensagem(acao === "aprovar" ? "Escala aprovada." : acao === "publicar" ? "Escala publicada." : "Escala reaberta como rascunho.");
+    } catch (falha) {
+      setErro(falha instanceof Error ? falha.message : String(falha));
+    }
+  }
+
   async function salvar() {
     if (!tenantId || !token) return;
     if (pendencias.length > 0) {
@@ -154,8 +172,9 @@ export default function HotelEscalas() {
       const resposta = await fetch(base, { method: "PUT", headers, body: JSON.stringify({ nome: "Escala A&B", state: estado }) });
       const body = await resposta.json();
       if (!resposta.ok) throw new Error(body?.error ?? "Falha ao salvar");
+      if (body.config?.state) setEstado(normalizarEstado(body.config.state, estado.start));
       setVersao(body.config?.version ?? null);
-      setMensagem(`Escala salva na versão ${body.config?.version ?? "?"}.`);
+      setMensagem(`Escala salva na versão ${body.config?.version ?? "?"} (rascunho).`);
     } catch (falha) {
       setErro(falha instanceof Error ? falha.message : String(falha));
     } finally {
@@ -254,7 +273,10 @@ export default function HotelEscalas() {
   const pendencias = problemasEscala(estadoMes);
   const feriadosMes = estado.days.slice(0, totalDiasMes).filter((_, d) => estado.holidays[chaveData(estado, d)]).length;
   const avisos = avisosEscala(estadoMes);
+  const coberturaAlertas = alertasCobertura(estadoMes);
   const alertas = [...pendencias, ...avisos];
+  const aprovacao = estado.approval ?? { status: "rascunho" as const };
+  const podeAprovar = Boolean(user?.platformRole === "tenant_admin" || user?.role === "admin" || user?.userFunction === "administrador");
   const totalExtras = contagemMes.reduce((a, b) => a + b.totalExtras, 0);
   const custo = custoExtras(estadoMes);
   const diaCoberturaEfetivo = Math.min(diaCobertura, totalDiasMes - 1);
@@ -290,6 +312,20 @@ export default function HotelEscalas() {
             <button type="button" className="rounded-md border border-[#d8c88d] px-3 py-2 text-sm" onClick={() => void carregarHistorico()}>Histórico</button>
           </div>
         </header>
+
+        <div className="flex flex-wrap items-center gap-2 rounded-lg border border-[#d8c88d]/40 bg-[#141414] p-3">
+          <span className="text-xs uppercase tracking-wide text-[#b9ae91]">Status</span>
+          <span className={`rounded-full px-2 py-0.5 text-xs font-semibold ${aprovacao.status === "publicado" ? "bg-emerald-900/60 text-emerald-200" : aprovacao.status === "aprovado" ? "bg-amber-900/50 text-amber-200" : "bg-zinc-800 text-zinc-300"}`}>{ROTULOS_APROVACAO[aprovacao.status]}</span>
+          {aprovacao.by && <span className="text-xs text-[#b9ae91]">por {aprovacao.by}</span>}
+          {aprovacao.at && <span className="text-xs text-[#b9ae91]">{new Date(aprovacao.at).toLocaleString("pt-BR")}</span>}
+          {aprovacao.note && <span className="text-xs text-[#b9ae91]">{aprovacao.note}</span>}
+          <div className="ml-auto flex flex-wrap gap-2">
+            {podeAprovar && aprovacao.status === "rascunho" && <button type="button" className={`rounded-md border px-3 py-1.5 text-sm ${ouro}`} onClick={() => void aprovar("aprovar")}>Aprovar</button>}
+            {podeAprovar && aprovacao.status === "aprovado" && <button type="button" className={`rounded-md border px-3 py-1.5 text-sm ${ouro}`} onClick={() => void aprovar("publicar")}>Publicar</button>}
+            {podeAprovar && aprovacao.status !== "rascunho" && <button type="button" className="rounded-md border border-[#d8c88d] px-3 py-1.5 text-sm" onClick={() => void aprovar("reabrir")}>Reabrir</button>}
+            {!podeAprovar && <span className="text-xs text-[#b9ae91]">Aprovação restrita ao administrador.</span>}
+          </div>
+        </div>
 
         {erro && <p role="alert" className="rounded-lg border border-red-500/50 bg-red-950/40 p-3 text-sm text-red-200">{erro}</p>}
         {mensagem && <p role="status" className="rounded-lg border border-[#e9b900]/50 bg-[#2a2104] p-3 text-sm text-[#ffe58a]">{mensagem}</p>}
@@ -597,6 +633,15 @@ export default function HotelEscalas() {
                 <ul className="mt-1 list-disc space-y-0.5 pl-5">
                   {avisos.map((item, i) => <li key={i}>{item}</li>)}
                 </ul>
+              </div>
+            )}
+            {coberturaAlertas.length > 0 && (
+              <div className="mt-3 rounded-lg border border-amber-500/40 bg-amber-950/20 p-3 text-sm text-amber-200">
+                <p className="font-semibold">Cobertura</p>
+                <ul className="mt-1 list-disc space-y-0.5 pl-5">
+                  {coberturaAlertas.map((item, i) => <li key={i}>{item}</li>)}
+                </ul>
+                <p className="mt-1 text-xs">Detalhes por dia e grupo na aba Extras.</p>
               </div>
             )}
             <p className="mt-2 text-xs text-[#b9ae91]">Pares críticos são configurados na aba Parâmetros.</p>

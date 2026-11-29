@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { avisosEscala, contar, diasNoMes, estadoInicial, fmtHoras, gerarEscala, gerarMetas, matrizPadrao, metasDoDia, minutosTrabalho, normalizarEstado, problemasEscala, rotuloDia, tipoTarifa, trocarPeriodo, validar, valorTarifa } from "./escala-ab";
+import { alertasCobertura, avisosEscala, contar, diasNoMes, estadoInicial, fmtHoras, gerarEscala, gerarMetas, matrizPadrao, metasDoDia, minutosTrabalho, normalizarEstado, problemasEscala, rotuloDia, tipoTarifa, trocarPeriodo, validar, valorTarifa } from "./escala-ab";
 
 describe("AJEscala — cálculo", () => {
   it("cria 35 dias e datas sequenciais", () => {
@@ -123,6 +123,22 @@ describe("AJEscala — cálculo", () => {
     expect(normalizado.matrix?.[0]?.[0]).toBe(4);
     expect(normalizado.minimums?.[0]).toBe(2);
     expect(normalizarEstado({ start: "2026-12-01", matrix: [[1]] }, "2026-12-01").matrix).toEqual(matrizPadrao());
+  });
+
+  it("aprovação inicia em rascunho, normaliza e a troca de período reabre", () => {
+    const estado = estadoInicial("2026-12-01");
+    expect(estado.approval?.status).toBe("rascunho");
+    const publicado = normalizarEstado({ start: "2026-12-01", approval: { status: "publicado", by: "u", at: "2026-11-29T12:00:00.000Z" } }, "2026-12-01");
+    expect(publicado.approval?.status).toBe("publicado");
+    expect(normalizarEstado({ start: "2026-12-01", approval: { status: "x" } }, "2026-12-01").approval?.status).toBe("rascunho");
+    expect(trocarPeriodo(publicado, "2027-01-01").approval?.status).toBe("rascunho");
+  });
+
+  it("resume cobertura abaixo da meta", () => {
+    const estado = estadoInicial("2026-12-01");
+    estado.staff = [{ name: "A", role: "Auxiliar", sector: "Salão", shift: "M", regime: "5x2 integral", start: "08:00", breakStart: "", breakEnd: "", end: "17:24", sunday: 1, schedule: Array(35).fill("T") }];
+    estado.days[0]!.targets = Array(8).fill(1);
+    expect(alertasCobertura(estado)[0]).toContain("1 dia(s)");
   });
 
   it("avisa setores sem colaboradores", () => {
