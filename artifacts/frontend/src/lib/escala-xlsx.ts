@@ -33,6 +33,194 @@ function setorDaAba(nome: string): string | null {
   return null;
 }
 
+const DATA_CURTA = /^(\d{2})\/(\d{2})$/;
+
+function numeroPlanilha(valor: unknown): number {
+  const texto = String(valor ?? "").trim();
+  if (!texto) return 0;
+  const normalizado = texto.includes(",") ? texto.replace(/\./g, "").replace(",", ".") : texto;
+  const numero = Number(normalizado);
+  return Number.isFinite(numero) ? numero : 0;
+}
+
+function textoCelula(valor: unknown): string {
+  return String(valor ?? "").replace(/\s+/g, " ").trim();
+}
+
+/**
+ * Formato "escala unica": uma aba com Setor/Colaborador/Cargo/Turno/Regime,
+ * horarios individuais e uma coluna por dia (T trabalho, F folga, D descanso
+ * 12x36), mais as abas "Cobertura diaria" e "Extras por turno".
+ *
+ * E o formato da planilha gerencial de dezembro do AJ. Diferente do formato
+ * antigo (abas por setor com blocos ALMOCO/JANTAR), aqui o turno e o setor ja
+ * vem na linha do colaborador — nao ha nada a inferir.
+ */
+function lerEscalaUnica(
+  wb: { SheetNames: string[]; Sheets: Record<string, unknown> },
+  XLSX: { utils: { sheet_to_json: (ws: unknown, opts: Record<string, unknown>) => unknown } },
+  inicio: string,
+  atual: EscalaState,
+): { estado: EscalaState; resumo: ResumoPlanilha } | null {
+  const linhasDe = (nome: string): unknown[][] => {
+    const ws = wb.Sheets[nome];
+    if (!ws) return [];
+    return XLSX.utils.sheet_to_json(ws, { header: 1, raw: true, defval: "" }) as unknown[][];
+  };
+  const normalizarLinha = (linha: unknown[] | undefined) => (linha ?? []).map((v) => normalizar(v));
+
+  let abaEscala: string | null = null;
+  let linhaCabecalho = -1;
+  let colunasDias: number[] = [];
+  let cabecalho: string[] = [];
+
+  for (const nome of wb.SheetNames) {
+    const rows = linhasDe(nome);
+    const idx = rows.findIndex((linha) => {
+      const cells = normalizarLinha(linha);
+      const dias = cells.filter((c) => DATA_CURTA.test(c)).length;
+      return cells.includes("COLABORADOR") && dias >= 5;
+    });
+    if (idx >= 0) {
+      abaEscala = nome;
+      linhaCabecalho = idx;
+      cabecalho = normalizarLinha(rows[idx]);
+      colunasDias = (rows[idx] ?? [])
+        .map((valor, indice) => (DATA_CURTA.test(textoCelula(valor)) ? indice : -1))
+        .filter((indice) => indice >= 0);
+      break;
+    }
+  }
+  if (!abaEscala || linhaCabecalho < 0) return null;
+
+  const coluna = (nome: string) => cabecalho.indexOf(normalizar(nome));
+  const cSetor = coluna("SETOR");
+  const cNome = coluna("COLABORADOR");
+  const cCargo = coluna("CARGO");
+  const cTurno = coluna("TURNO");
+  const cRegime = coluna("REGIME");
+  const cEntrada = coluna("ENTRADA");
+  const cIntervaloInicio = coluna("INICIO INTERVALO");
+  const cIntervaloFim = coluna("FIM INTERVALO");
+  const cSaida = coluna("SAIDA");
+  if (cNome < 0) return null;
+
+  const rowsEscala = linhasDe(abaEscala);
+  const anteriorPorNome = new Map(atual.staff.map((s) => [normalizar(s.name), s]));
+  const staff: EscalaStaff[] = [];
+  const setores: Record<string, number> = {};
+
+  for (let i = linhaCabecalho + 1; i < rowsEscala.length; i += 1) {
+    const linha = rowsEscala[i] ?? [];
+    const nome = textoCelula(linha[cNome]);
+    if (!nome) break; // fim do bloco de colaboradores
+    const setor = textoCelula(linha[cSetor]) || "Cozinha";
+    const turno = (textoCelula(linha[cTurno]) || "M").toUpperCase();
+    const anterior = anteriorPorNome.get(normalizar(nome));
+    const horario = horarioDoGrupo(setor, turno);
+    const schedule = colunasDias.map((indice) => (normalizar(linha[indice]) === "T" ? "T" : "F"));
+    while (schedule.length < 35) schedule.push("F");
+
+    staff.push({
+      name: nome,
+      role: textoCelula(linha[cCargo]) || anterior?.role || "Auxiliar",
+      sector: setor,
+      shift: turno,
+      regime: textoCelula(linha[cRegime]) || anterior?.regime || "5x2 integral",
+      start: textoCelula(linha[cEntrada]) || horario.start,
+      breakStart: cIntervaloInicio >= 0 ? textoCelula(linha[cIntervaloInicio]) : horario.breakStart,
+      breakEnd: cIntervaloFim >= 0 ? textoCelula(linha[cIntervaloFim]) : horario.breakEnd,
+      end: textoCelula(linha[cSaida]) || horario.end,
+      sunday: anterior?.sunday ?? 1,
+      schedule: schedule.slice(0, 35),
+    });
+    setores[setor] = (setores[setor] ?? 0) + 1;
+  }
+  if (staff.length === 0) return null;
+
+  // Cobertura diaria: pax da noite, pax da manha e metas por turno.
+  const abaCobertura = wb.SheetNames.find((nome) => normalizar(nome).includes("COBERTURA"));
+  const cobertura = abaCobertura ? linhasDe(abaCobertura) : [];
+  const cabecalhoCobertura = normalizarLinha(cobertura[0]);
+  const cData = cabecalhoCobertura.indexOf("DATA");
+  const cPax = cabecalhoCobertura.indexOf("PAX NOITE");
+  const cManha = cabecalhoCobertura.indexOf("PAX MANHA ESTIMADO");
+  const colunasMeta = ["COZINHA M", "COZINHA N", "SALAO M", "SALAO N", "SALAO P", "CONFEITARIA M", "CONFEITARIA N", "QUIOSQUE"]
+    .map((nome) => cabecalhoCobertura.indexOf(nome));
+
+  const base = estadoInicial(inicio);
+  const porRotulo = new Map(cobertura.slice(1).map((linha) => [
+    textoCelula(linha[cData]),
+    {
+      pax: numeroPlanilha(linha[cPax]),
+      morning: numeroPlanilha(linha[cManha]),
+      targets: colunasMeta.map((indice) => (indice >= 0 ? numeroPlanilha(linha[indice]) : 0)),
+    },
+  ]));
+
+  // Metas por turno: a cobertura traz os ATIVOS, nao a meta. A meta (que inclui
+  // os extras necessarios) esta na aba "Extras por turno", uma linha por
+  // data x grupo. Sem isso o deficit de equipe seria sempre zero.
+  const GRUPOS_TURNO = ["COZINHA M", "COZINHA N", "SALAO M", "SALAO N", "SALAO P", "CONFEITARIA M", "CONFEITARIA N", "QUIOSQUE"];
+  const abaExtras = wb.SheetNames.find((nome) => normalizar(nome).includes("EXTRAS"));
+  const extras = abaExtras ? linhasDe(abaExtras) : [];
+  const cabecalhoExtras = normalizarLinha(extras[0]);
+  const cDataExtra = cabecalhoExtras.indexOf("DATA");
+  const cGrupoExtra = cabecalhoExtras.findIndex((nome) => nome.startsWith("SETOR E TURNO"));
+  const cMetaExtra = cabecalhoExtras.indexOf("META");
+  const cCusto = cabecalhoExtras.findIndex((nome) => nome.startsWith("CUSTO UNITARIO"));
+  const metasPorDia = new Map<string, number[]>();
+  for (const linha of extras.slice(1)) {
+    const data = textoCelula(linha[cDataExtra]);
+    const grupo = GRUPOS_TURNO.indexOf(normalizar(linha[cGrupoExtra]));
+    if (!data || grupo < 0 || cMetaExtra < 0) continue;
+    const metas = metasPorDia.get(data) ?? Array(GRUPOS_TURNO.length).fill(0);
+    metas[grupo] = numeroPlanilha(linha[cMetaExtra]);
+    metasPorDia.set(data, metas);
+  }
+  const custo = cCusto >= 0 ? numeroPlanilha(extras[1]?.[cCusto]) : 0;
+
+  let diasComOcupacao = 0;
+  const days = base.days.map((dia) => {
+    const ocupacao = porRotulo.get(dia.date);
+    const meta = metasPorDia.get(dia.date);
+    if (!ocupacao && !meta) return dia;
+    diasComOcupacao += 1;
+    return {
+      ...dia,
+      pax: ocupacao?.pax ?? 0,
+      morning: ocupacao?.morning ?? 0,
+      targets: meta ?? ocupacao?.targets ?? dia.targets,
+    };
+  });
+
+  const prefixoMes = inicio.slice(0, 7);
+  const holidays = Object.fromEntries(
+    Object.entries(atual.holidays ?? {}).filter(([data]) => data.startsWith(prefixoMes)),
+  );
+
+  return {
+    estado: {
+      ...atual,
+      start: inicio,
+      cost: custo > 0 ? custo : atual.cost,
+      staff,
+      days,
+      holidays,
+      rates: atual.rates,
+      criticalPairs: atual.criticalPairs,
+      extraPeople: atual.extraPeople ?? [],
+    },
+    resumo: {
+      colaboradores: staff.length,
+      setores,
+      abas: [abaEscala, ...(abaCobertura ? [abaCobertura] : []), ...(abaExtras ? [abaExtras] : [])],
+      abasIgnoradas: wb.SheetNames.filter((nome) => ![(abaEscala as string), abaCobertura, abaExtras].includes(nome)),
+      diasComOcupacao,
+    },
+  };
+}
+
 export type ResumoPlanilha = {
   colaboradores: number;
   setores: Record<string, number>;
@@ -56,6 +244,16 @@ export async function lerPlanilhaEscala(
   const XLSX = await import("xlsx");
   const wb = XLSX.read(new Uint8Array(arquivo), { type: "array" });
   const mes = Number(inicio.slice(5, 7));
+
+  // Formato novo (aba unica) tem prioridade: nao ha setor a inferir do nome da aba.
+  const unica = lerEscalaUnica(
+    wb as unknown as { SheetNames: string[]; Sheets: Record<string, unknown> },
+    XLSX as unknown as { utils: { sheet_to_json: (ws: unknown, opts: Record<string, unknown>) => unknown } },
+    inicio,
+    atual,
+  );
+  if (unica) return unica;
+
   const staff: EscalaStaff[] = [];
   const setores: Record<string, number> = {};
   const abas: string[] = [];

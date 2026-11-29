@@ -1,6 +1,8 @@
+import { readFileSync } from "node:fs";
+import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";
 import * as XLSX from "xlsx";
-import { estadoInicial, metasDoDia } from "./escala-ab";
+import { contar, custoExtras, estadoInicial, metasDoDia, problemasEscala } from "./escala-ab";
 import { lerPlanilhaEscala } from "./escala-xlsx";
 
 function dias(): string[] {
@@ -92,5 +94,55 @@ describe("AJEscala — importação XLSX", () => {
     const { resumo } = await lerPlanilhaEscala(buffer, "2026-11-01", estadoInicial("2026-11-01"));
     expect(resumo.colaboradores).toBe(0);
     expect(resumo.abasIgnoradas.length).toBe(1);
+  });
+});
+
+const arquivoDezembro = readFileSync(resolve(process.cwd(), "src/lib/__fixtures__/escala-ab-dezembro.xlsx"));
+const bufferDezembro = arquivoDezembro.buffer.slice(
+  arquivoDezembro.byteOffset,
+  arquivoDezembro.byteOffset + arquivoDezembro.byteLength,
+) as ArrayBuffer;
+
+describe("lerPlanilhaEscala — formato unificado (escala A&B dezembro)", () => {
+  it("reconhece 33 colaboradores, 4 setores e 35 dias", async () => {
+    const { estado, resumo } = await lerPlanilhaEscala(bufferDezembro, "2026-12-01", estadoInicial("2026-12-01"));
+    expect(resumo.colaboradores).toBe(33);
+    expect(resumo.setores).toEqual({ Cozinha: 11, Quiosque: 2, Salão: 13, Confeitaria: 7 });
+    expect(resumo.diasComOcupacao).toBe(35);
+    expect(estado.staff).toHaveLength(33);
+    expect(estado.days).toHaveLength(35);
+    expect(resumo.abasIgnoradas).toEqual(["Controle ciclos", "Orientações"]);
+  });
+
+  it("preserva horários individuais e o regime de cada colaborador", async () => {
+    const { estado } = await lerPlanilhaEscala(bufferDezembro, "2026-12-01", estadoInicial("2026-12-01"));
+    const alef = estado.staff.find((s) => s.name === "ALEF STROHER");
+    expect(alef).toMatchObject({
+      sector: "Cozinha", role: "Aux. cozinha", shift: "N", regime: "5x2 integral",
+      start: "13:26", breakStart: "16:00", breakEnd: "17:00", end: "22:50",
+    });
+    const gilmar = estado.staff.find((s) => s.name === "GILMAR FERREIRA");
+    expect(gilmar?.regime).toBe("12x36");
+    expect(gilmar?.schedule.slice(0, 4)).toEqual(["T", "F", "T", "F"]); // D = descanso
+  });
+
+  it("importa ocupação e metas por turno exatamente como a planilha", async () => {
+    const { estado } = await lerPlanilhaEscala(bufferDezembro, "2026-12-01", estadoInicial("2026-12-01"));
+    expect(estado.days[0]).toMatchObject({ date: "01/12", pax: 107, morning: 107, targets: [4, 4, 5, 3, 1, 3, 2, 1] });
+    // 06/12: 25 ativos + 4 extras = meta 29, distribuída 5/5/6/4/2/3/3/1.
+    expect(estado.days[5]).toMatchObject({ date: "06/12", pax: 160, morning: 189, targets: [5, 5, 6, 4, 2, 3, 3, 1] });
+  });
+
+  it("reproduz o custo de extras e o total de extras da planilha", async () => {
+    const { estado } = await lerPlanilhaEscala(bufferDezembro, "2026-12-01", estadoInicial("2026-12-01"));
+    expect(estado.cost).toBe(120);
+    expect(custoExtras(estado)).toBe(3120);
+    const extras = contar(estado).reduce((soma, dia) => soma + dia.extras.reduce((a, b) => a + b, 0), 0);
+    expect(extras).toBe(26);
+  });
+
+  it("passa nas regras de folga e domingo do módulo", async () => {
+    const { estado } = await lerPlanilhaEscala(bufferDezembro, "2026-12-01", estadoInicial("2026-12-01"));
+    expect(problemasEscala(estado)).toEqual([]);
   });
 });

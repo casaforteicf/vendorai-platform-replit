@@ -1,0 +1,73 @@
+# AB-20 — Importação da escala A&B (formato unificado)
+
+Atualização: 2026-11-29. Branch: `feat/ab-escala-import-unificado`.
+Estado: implementado, testado e **publicado em produção** no tenant AJ Thermas.
+
+## 1. Objetivo
+
+A planilha real `Escala_AB_Dezembro_Balanceada_Final.xlsx` chegou no formato
+**unificado**: uma aba com 33 colaboradores, horários individuais e 35 dias
+(01/12 a 04/01), mais as abas de cobertura e extras. O importador existente só
+entendia o formato antigo (abas por setor com blocos ALMOÇO/JANTAR), então
+importar essa planilha resultava em zero colaboradores.
+
+## 2. O que foi entregue
+
+- `lerPlanilhaEscala` reconhece o formato unificado (`Setor`, `Colaborador`,
+  `Cargo`, `Turno`, `Regime`, `Entrada`, intervalos, `Saída` + colunas de dia).
+- Mapeamento explícito: `T` = trabalho, `F` = folga, `D` = descanso 12x36
+  (convertido em folga), preservando horários individuais e regime.
+- Ocupação da aba **Cobertura diária**: Pax noite, Pax manhã e metas por turno.
+- Metas por turno vêm da aba **Extras por turno** (`Meta`), não dos ativos da
+  cobertura — sem isso o déficit de equipe seria sempre zero. O custo unitário
+  (R$ 120) também vem dessa aba.
+- Feriados do mês são preservados; tarifas, pares críticos e contatos de extras
+  do estado atual são mantidos.
+- Formato antigo continua funcionando (testes originais preservados).
+
+## 3. Evidências
+
+Arquivo real importado:
+
+| Métrica | Resultado |
+|---|---|
+| Colaboradores | 33 |
+| Setores | Cozinha 11 · Salão 13 · Confeitaria 7 · Quiosque 2 |
+| Dias com cobertura | 35 (01/12 a 04/01) |
+| Custo de extras | **R$ 3.120** (igual à soma da planilha) |
+| Extras necessários | **26** (igual à planilha) |
+| Regras de folga/domingo | **0 problemas** |
+
+Testes:
+
+```
+npx vitest run src/lib/escala-xlsx.test.ts
+Test Files 1 passed | Tests 8 passed
+```
+
+Inclui os 3 testes do formato antigo + 5 do formato unificado (contagens,
+horários/regime, metas do dia 01/12 e 06/12, custo/extras, regras).
+Build frontend: exit 0.
+
+## 4. Publicação no tenant AJ Thermas
+
+- `PUT /hotelaria/escalas` em produção: **200**, versão **5**.
+- Histórico preservado: v4 (`import:escala-dezembro-final`) → v5 (autorizada).
+- Diferença em relação à versão anterior:
+  - escalas de dezembro dos 33 colaboradores: **inalteradas**;
+  - cobertura/metas de **13 dias** atualizadas (01–06/12, 24, 25, 31/12 e 01–04/01);
+  - fechamento de janeiro (01–04/01) preenchido, onde antes havia padding.
+- `GET /hotelaria/escalas` confirma 33 colaboradores, 35 dias e dia 01/12 com
+  107/107 e metas `[4,4,5,3,1,3,2,1]`.
+
+## 5. Pendências
+
+- Validação visual na tela de Escalas (sem credenciais de UI nesta sessão).
+- Segunda matriz de cardápio e PDFs das 37 receitas continuam ausentes.
+- OCR de imagem segue dependente do serviço de IA oficial.
+
+## 6. Rollback
+
+- A versão 4 permanece em `hotel_escala_versoes`; restaurar pelo histórico da
+  tela ou por `PUT` com o estado da v4.
+- O código novo só estende o parser; o formato antigo continua coberto por teste.
