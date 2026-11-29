@@ -39,9 +39,15 @@ O importador do formato **“escala única”** já foi entregue no lote **AB-20
 - `tsc` do frontend: sem erros nos arquivos alterados.
 - API inalterada; `tsc launch-ci` + `esbuild`: exit 0.
 
-## Publicação
+## Publicação (2026-11-29)
 
-Merge na `main` + auto-deploy da Contabo.
+- PR **#3837** → merge squash **`32f3e1ae3`**.
+- Backend **`32f3e1ae3`** e frontend **`32f3e1ae3`** no ar; release
+  `/var/www/vendorai-app/releases/32f3e1ae3…`; `healthz` **200**.
+- Bundle do frontend contém “Matriz de metas”, “Mínimos por grupo/dia” e
+  “Recalcular metas”.
+- Importador unificado **AB-20 (#3833)** já estava em produção; os 8 testes
+  usam a planilha real de dezembro.
 
 ## Próximo P1
 
