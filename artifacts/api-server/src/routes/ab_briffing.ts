@@ -1,20 +1,21 @@
 import { Router, type IRouter } from "express";
 import { and, desc, eq, gte, lte } from "drizzle-orm";
 import { z } from "zod/v4";
-import { abBriffingPrevisoesTable } from "@workspace/db";
+import { abBriffingPrevisoesTable, abOcupacaoDiariaTable } from "@workspace/db";
 import { abAllowed, camposInvalidos, withTenantTx } from "../lib/ab/escopo.js";
 
 const router: IRouter = Router();
 
-const SERVICOS = ["cafe_manha", "almoco", "jantar", "outro"] as const;
+const SERVICOS = ["cafe_manha", "lanche_manha", "almoco", "lanche_tarde", "jantar", "refeitorio", "evento", "outro"] as const;
 
 const corpoPrevisao = z.object({
   data: z.iso.date(),
   servico: z.enum(SERVICOS),
   ocupacao: z.number().int().min(0).max(100_000),
+  adultosEquivalentes: z.number().finite().min(0).max(100_000).nullable().optional(),
   evento: z.string().trim().max(255).nullable().optional(),
   observacoes: z.string().trim().max(2000).nullable().optional(),
-}).strict();
+}).strict().refine(item => item.adultosEquivalentes == null || item.adultosEquivalentes <= item.ocupacao, { path: ["adultosEquivalentes"], message: "Equivalentes não podem exceder pessoas" });
 
 function selectPrevisao() {
   return {
@@ -22,6 +23,7 @@ function selectPrevisao() {
     data: abBriffingPrevisoesTable.data,
     servico: abBriffingPrevisoesTable.servico,
     ocupacao: abBriffingPrevisoesTable.ocupacao,
+    adultosEquivalentes: abBriffingPrevisoesTable.adultosEquivalentes,
     evento: abBriffingPrevisoesTable.evento,
     observacoes: abBriffingPrevisoesTable.observacoes,
     updatedAt: abBriffingPrevisoesTable.updatedAt,
@@ -82,8 +84,9 @@ router.put("/tenants/:tenantId/ab/briffing/previsoes", async (req, res) => {
       if (existente) {
         const [row] = await tx.update(abBriffingPrevisoesTable).set({
           ocupacao: input.data.ocupacao,
-          evento: input.data.evento ?? null,
-          observacoes: input.data.observacoes ?? null,
+          adultosEquivalentes: input.data.adultosEquivalentes == null ? null : input.data.adultosEquivalentes.toFixed(3),
+          ...(input.data.evento !== undefined ? { evento: input.data.evento } : {}),
+          ...(input.data.observacoes !== undefined ? { observacoes: input.data.observacoes } : {}),
           updatedAt: new Date(),
         }).where(eq(abBriffingPrevisoesTable.id, existente.id)).returning(selectPrevisao());
         return row;
@@ -93,6 +96,7 @@ router.put("/tenants/:tenantId/ab/briffing/previsoes", async (req, res) => {
         data: input.data.data,
         servico: input.data.servico,
         ocupacao: input.data.ocupacao,
+          adultosEquivalentes: input.data.adultosEquivalentes == null ? null : input.data.adultosEquivalentes.toFixed(3),
         evento: input.data.evento ?? null,
         observacoes: input.data.observacoes ?? null,
         createdBy: req.user?.sub ?? null,
@@ -121,6 +125,72 @@ router.delete("/tenants/:tenantId/ab/briffing/previsoes/:id", async (req, res) =
   } catch (error) {
     console.error("[ab-briffing] delete", error);
     return res.status(500).json({ error: "Não foi possível excluir a previsão" });
+  }
+});
+
+
+const quantidadeDiaria = z.number().int().min(0).max(100000).nullable();
+const corpoOcupacaoDiaria = z.object({
+  data: z.iso.date(),
+  adultos: quantidadeDiaria,
+  criancas: quantidadeDiaria,
+  uh: quantidadeDiaria,
+  chegadas: quantidadeDiaria,
+  saidas: quantidadeDiaria,
+  funcionarios: quantidadeDiaria,
+  eventos: quantidadeDiaria,
+  visitantes: quantidadeDiaria,
+}).strict();
+
+router.get("/tenants/:tenantId/ab/ocupacao-diaria", async (req, res) => {
+  const tenantId = String(req.params.tenantId);
+  if (!abAllowed(req, tenantId)) return res.status(403).json({ error: "Forbidden" });
+  const filtro = z.object({ de: z.iso.date(), ate: z.iso.date() }).safeParse(req.query);
+  if (!filtro.success) return res.status(422).json({ error: "Período inválido" });
+  const { de, ate } = filtro.data;
+  if (ate < de || Date.parse(ate) - Date.parse(de) > 366 * 86400000) return res.status(422).json({ error: "Período inválido (máximo 367 dias)" });
+  try {
+    const ocupacoes = await withTenantTx(tenantId, tx => tx.select().from(abOcupacaoDiariaTable)
+      .where(and(eq(abOcupacaoDiariaTable.tenantId, tenantId), gte(abOcupacaoDiariaTable.data, de), lte(abOcupacaoDiariaTable.data, ate)))
+      .orderBy(abOcupacaoDiariaTable.data));
+    return res.json({ ocupacoes });
+  } catch (error) {
+    console.error("[ab-ocupacao-diaria] list", error);
+    return res.status(500).json({ error: "Não foi possível consultar a ocupação diária" });
+  }
+});
+
+router.put("/tenants/:tenantId/ab/ocupacao-diaria", async (req, res) => {
+  const tenantId = String(req.params.tenantId);
+  if (!abAllowed(req, tenantId, true)) return res.status(403).json({ error: "Forbidden" });
+  const entrada = z.object({ ocupacoes: z.array(corpoOcupacaoDiaria).min(1).max(31) }).strict().safeParse(req.body);
+  if (!entrada.success) return res.status(422).json({ error: "Ocupação inválida", fields: camposInvalidos(entrada.error) });
+  if (new Set(entrada.data.ocupacoes.map(item => item.data)).size !== entrada.data.ocupacoes.length) return res.status(422).json({ error: "Datas duplicadas" });
+  try {
+    const ocupacoes = await withTenantTx(tenantId, async tx => {
+      const registros = [];
+      for (const item of entrada.data.ocupacoes) {
+        const { data, ...quantidades } = item;
+        const [registro] = await tx.insert(abOcupacaoDiariaTable).values({
+          tenantId,
+          data,
+          ...quantidades,
+          origem: "manual",
+          atualizadoPor: req.user?.sub ?? null,
+        })
+          .onConflictDoUpdate({
+            target: [abOcupacaoDiariaTable.tenantId, abOcupacaoDiariaTable.data],
+            set: { ...quantidades, origem: "manual", atualizadoPor: req.user?.sub ?? null, updatedAt: new Date() },
+          })
+          .returning();
+        registros.push(registro);
+      }
+      return registros;
+    });
+    return res.json({ ocupacoes });
+  } catch (error) {
+    console.error("[ab-ocupacao-diaria] save", error);
+    return res.status(500).json({ error: "Não foi possível salvar a ocupação diária" });
   }
 });
 

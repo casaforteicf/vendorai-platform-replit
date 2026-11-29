@@ -207,6 +207,45 @@ describe("Restaurante — parsers de importação", () => {
     expect(avisos).toHaveLength(0);
   });
 
+  it("importa as oito datas de referência da ocupação, preservando o zero confirmado", () => {
+    const csv = [
+      "data;servico;ocupacao",
+      "28/11/2026;almoco;112",
+      "29/11/2026;almoco;53",
+      "30/11/2026;almoco;112",
+      "01/12/2026;almoco;111",
+      "02/12/2026;almoco;47",
+      "03/12/2026;almoco;0",
+      "04/12/2026;almoco;109",
+      "05/12/2026;almoco;209",
+    ].join("\n");
+    const { rows } = parseDelimited(csv);
+    const avisos: string[] = [];
+    const itens = parseBriffingDelimitado(rows, avisos);
+    expect(itens).toHaveLength(8);
+    expect(avisos).toHaveLength(0);
+    expect(itens[5]).toMatchObject({ data: "2026-12-03", ocupacao: 0 });
+    expect(itens.reduce((soma, item) => soma + item.ocupacao, 0)).toBe(753);
+    expect(itens[7]!.ocupacao).toBe(209);
+  });
+
+  it("não transforma ocupação desconhecida em zero", () => {
+    const { rows } = parseDelimited("data;servico;ocupacao\n28/11/2026;almoco;\n");
+    const avisos: string[] = [];
+    const itens = parseBriffingDelimitado(rows, avisos);
+    expect(itens).toHaveLength(0);
+    expect(avisos[0]).toMatch(/ignorada/i);
+  });
+
+  it("avisa data/serviço duplicado em vez de sobrescrever em silêncio", () => {
+    const { rows } = parseDelimited("data;servico;ocupacao\n28/11/2026;almoco;112\n28/11/2026;almoco;999\n");
+    const avisos: string[] = [];
+    const itens = parseBriffingDelimitado(rows, avisos);
+    expect(itens).toHaveLength(1);
+    expect(itens[0]!.ocupacao).toBe(112);
+    expect(avisos.join(" ")).toMatch(/duplicado/i);
+  });
+
   it("lê cardápio em texto com item no formato receita: porções", () => {
     const avisos: string[] = [];
     const cardapios = parseCardapiosTexto(

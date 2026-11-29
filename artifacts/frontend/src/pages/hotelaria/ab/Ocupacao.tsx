@@ -5,6 +5,11 @@ import { useAuth } from "@/contexts/AuthContext";
 import { formatarDataBR, hojeISO } from "@/lib/ab/datas";
 import {
   excluirPrevisaoBriffing,
+  CAMPOS_OCUPACAO_DIARIA,
+  listarOcupacaoDiaria,
+  salvarOcupacaoDiaria,
+  type CampoOcupacaoDiaria,
+  type OcupacaoDiariaInput,
   listarPrevisoesBriffing,
   mensagemDoErro,
   salvarPrevisaoBriffing,
@@ -14,7 +19,7 @@ import {
 } from "@/lib/ab/client";
 import RestaurantModulesNav from "../RestaurantModulesNav";
 
-type Linha = { data: string; cafe_manha: string; almoco: string; jantar: string };
+type Linha = { data: string } & Record<Exclude<CardapioServico, "outro">, string>;
 
 function somarDias(iso: string, dias: number): string {
   const data = new Date(`${iso}T12:00:00`);
@@ -28,15 +33,32 @@ function gerarLinhas(inicio: string): Linha[] {
     cafe_manha: "",
     almoco: "",
     jantar: "",
+    lanche_manha: "",
+    lanche_tarde: "",
+    refeitorio: "",
+    evento: "",
   }));
 }
 
 const SERVICOS_DIA: Array<{ chave: Exclude<CardapioServico, "outro">; label: string }> = [
   { chave: "cafe_manha", label: "Café da manhã" },
+  { chave: "lanche_manha", label: "Lanche da manhã" },
   { chave: "almoco", label: "Almoço" },
+  { chave: "lanche_tarde", label: "Lanche da tarde" },
   { chave: "jantar", label: "Jantar" },
+  { chave: "evento", label: "Eventos" },
+  { chave: "refeitorio", label: "Refeitório" },
 ];
 
+const ROTULOS_DIARIOS: Record<CampoOcupacaoDiaria, string> = { adultos: "Adultos", criancas: "Crianças", uh: "UH ocupadas", chegadas: "Chegadas (pessoas)", saidas: "Saídas (pessoas)", funcionarios: "Funcionários", eventos: "Participantes de eventos", visitantes: "Visitantes" };
+type LinhaDiaria = { data: string } & Record<CampoOcupacaoDiaria, string>;
+function linhasDiarias(inicio: string, registros: OcupacaoDiariaInput[]): LinhaDiaria[] {
+  return gerarLinhas(inicio).map(({ data }) => {
+    const registro = registros.find(item => item.data === data);
+    return { data, ...Object.fromEntries(CAMPOS_OCUPACAO_DIARIA.map(campo => [campo, registro?.[campo] == null ? "" : String(registro[campo])])) } as LinhaDiaria;
+  });
+}
+type ServicoDiario = Exclude<CardapioServico, "outro">;
 function chave(data: string, servico: string): string {
   return `${data}|${servico}`;
 }
@@ -47,22 +69,68 @@ export default function Ocupacao() {
   const auth = useMemo<AbAuth>(() => ({ token: token ?? "", tenantId }), [token, tenantId]);
   const [inicio, setInicio] = useState(hojeISO());
   const [linhas, setLinhas] = useState<Linha[]>(() => gerarLinhas(hojeISO()));
+  const [equivalencias, setEquivalencias] = useState<Record<string, number | null>>({});
   const [ids, setIds] = useState<Record<string, string>>({});
   const [carregando, setCarregando] = useState(false);
   const [salvando, setSalvando] = useState<string | null>(null);
   const [erro, setErro] = useState<string | null>(null);
   const [aviso, setAviso] = useState<string | null>(null);
 
+  const [adesao, setAdesao] = useState<Partial<Record<ServicoDiario, string>>>({});
+  const [fatorInfantil, setFatorInfantil] = useState("");
+  const [escopoPrevisao, setEscopoPrevisao] = useState("");
+  const [diarias, setDiarias] = useState<LinhaDiaria[]>([]);
+  const [escopoDiario, setEscopoDiario] = useState("");
+  const [erroDiario, setErroDiario] = useState<string | null>(null);
+  const [avisoDiario, setAvisoDiario] = useState<string | null>(null);
+  const [salvandoDiario, setSalvandoDiario] = useState(false);
+  const escopo = tenantId + ":" + inicio;
   const fim = useMemo(() => somarDias(inicio, 6), [inicio]);
+
+  useEffect(() => {
+    let ativo = true;
+    setEscopoDiario("");
+    setErroDiario(null);
+    setAvisoDiario(null);
+    if (tenantId && token) {
+      void listarOcupacaoDiaria(auth, inicio, fim).then(registros => {
+        if (ativo) { setDiarias(linhasDiarias(inicio, registros)); setEscopoDiario(escopo); }
+      }).catch(falha => { if (ativo) setErroDiario(mensagemDoErro(falha)); });
+    }
+    return () => { ativo = false; };
+  }, [auth, inicio, fim, escopo, tenantId, token]);
+
+  async function salvarDiarias() {
+    if (escopoDiario !== escopo || salvandoDiario || !token || !tenantId) return;
+    setErroDiario(null);
+    setAvisoDiario(null);
+    setSalvandoDiario(true);
+    try {
+      const entradas = diarias.map(linha => {
+        const campos = Object.fromEntries(CAMPOS_OCUPACAO_DIARIA.map(campo => {
+          const bruto = linha[campo].trim();
+          const valor = bruto === "" ? null : Number(bruto);
+          if (valor !== null && (!Number.isInteger(valor) || valor < 0 || valor > 100000)) throw new Error("Valor inválido: " + ROTULOS_DIARIOS[campo] + " em " + linha.data);
+          return [campo, valor];
+        }));
+        return { data: linha.data, ...campos } as OcupacaoDiariaInput;
+      });
+      await salvarOcupacaoDiaria(auth, entradas);
+      setAvisoDiario("Ocupação diária salva. As previsões de refeições não foram alteradas.");
+    } catch (falha) { setErroDiario(mensagemDoErro(falha)); }
+    finally { setSalvandoDiario(false); }
+  }
 
   const carregar = useCallback(async () => {
     if (!tenantId || !token) return;
     setCarregando(true);
+    setEscopoPrevisao("");
     setErro(null);
     try {
       const previsoes = await listarPrevisoesBriffing(auth, { de: inicio, ate: fim });
       const mapa = new Map<string, BriffingPrevisao>(previsoes.map((item) => [chave(item.data, item.servico), item]));
       const novosIds: Record<string, string> = {};
+      const novasEquivalencias: Record<string, number | null> = {};
       const novasLinhas = gerarLinhas(inicio).map((linha) => {
         const atualizada = { ...linha };
         for (const servico of SERVICOS_DIA) {
@@ -70,12 +138,15 @@ export default function Ocupacao() {
           if (previsao) {
             atualizada[servico.chave] = String(previsao.ocupacao);
             novosIds[chave(linha.data, servico.chave)] = previsao.id;
+            novasEquivalencias[chave(linha.data, servico.chave)] = previsao.adultosEquivalentes == null ? null : Number(previsao.adultosEquivalentes);
           }
         }
         return atualizada;
       });
       setLinhas(novasLinhas);
       setIds(novosIds);
+      setEquivalencias(novasEquivalencias);
+      setEscopoPrevisao(tenantId + ":" + inicio);
     } catch (falha) {
       setErro(mensagemDoErro(falha));
     } finally {
@@ -85,7 +156,47 @@ export default function Ocupacao() {
 
   useEffect(() => { void carregar(); }, [carregar]);
 
+  const sugestoes = useMemo(() => diarias.flatMap(dia => {
+    const contagem = (valor: string) => valor.trim() !== "" && Number.isInteger(Number(valor)) && Number(valor) >= 0 && Number(valor) <= 100000 ? Number(valor) : null;
+    const adultos = contagem(dia.adultos);
+    const criancas = contagem(dia.criancas);
+    return SERVICOS_DIA.flatMap(servico => {
+      const bruto = adesao[servico.chave] ?? "";
+      const percentual = bruto.trim() === "" ? null : Number(bruto);
+      if (percentual === null || !Number.isFinite(percentual) || percentual < 0 || percentual > 100) return [];
+      const visitantes = contagem(dia.visitantes);
+      const base = servico.chave === "evento" ? contagem(dia.eventos) : servico.chave === "refeitorio" ? contagem(dia.funcionarios) : adultos === null || criancas === null ? null : adultos + criancas + (visitantes ?? 0);
+      if (base === null) return [];
+      const pessoas = Math.round(base * percentual / 100);
+      if (pessoas > 100000) return [];
+      const fator = fatorInfantil.trim() === "" ? null : Number(fatorInfantil);
+      const equivalentes = servico.chave === "evento" || servico.chave === "refeitorio" || adultos === null || criancas === null || fator === null || !Number.isFinite(fator) || fator < 0 || fator > 100 ? null : (adultos + criancas * fator / 100) * percentual / 100;
+      return [{ data: dia.data, servico: servico.chave, label: servico.label, pessoas, equivalentes }];
+    });
+  }), [diarias, adesao, fatorInfantil]);
+
+  function aplicarSugestoes() {
+    if (escopoDiario !== escopo || escopoPrevisao !== escopo || carregando || salvando !== null) return;
+    const mapa = new Map(sugestoes.map(item => [chave(item.data, item.servico), item]));
+    const novas = { ...equivalencias };
+    for (const item of sugestoes) {
+      const k = chave(item.data, item.servico);
+      if (!ids[k] && linhas.find(l => l.data === item.data)?.[item.servico]?.trim() === "") novas[k] = item.equivalentes == null ? null : Math.min(item.pessoas, Number(item.equivalentes.toFixed(3)));
+    }
+    setEquivalencias(novas);
+    setLinhas(prev => prev.map(linha => {
+      const nova = { ...linha };
+      for (const servico of SERVICOS_DIA) {
+        const valor = mapa.get(chave(linha.data, servico.chave));
+        if (valor !== undefined && nova[servico.chave].trim() === "" && !ids[chave(linha.data, servico.chave)]) nova[servico.chave] = String(valor.pessoas);
+      }
+      return nova;
+    }));
+    setAviso("Sugestões inseridas apenas em campos sem previsão anterior. Revise e salve para confirmar. A equivalência infantil será salva separadamente para o planejamento de ingredientes.");
+  }
+
   function atualizar(data: string, servico: Exclude<CardapioServico, "outro">, valor: string) {
+    setEquivalencias(prev => ({ ...prev, [chave(data, servico)]: null }));
     setLinhas((lista) => lista.map((linha) => linha.data === data ? { ...linha, [servico]: valor } : linha));
   }
 
@@ -106,7 +217,7 @@ export default function Ocupacao() {
         const chaveServico = chave(linha.data, servico.chave);
         const existente = proximosIds[chaveServico];
         if (valor !== null) {
-          const salva = await salvarPrevisaoBriffing(auth, { data: linha.data, servico: servico.chave, ocupacao: valor });
+          const salva = await salvarPrevisaoBriffing(auth, { data: linha.data, servico: servico.chave, ocupacao: valor, adultosEquivalentes: equivalencias[chaveServico] ?? null });
           proximosIds[chaveServico] = salva.id;
         } else if (existente) {
           await excluirPrevisaoBriffing(auth, existente);
@@ -142,7 +253,7 @@ export default function Ocupacao() {
           const chaveServico = chave(linha.data, servico.chave);
           const existente = proximosIds[chaveServico];
           if (valor !== null) {
-            const salva = await salvarPrevisaoBriffing(auth, { data: linha.data, servico: servico.chave, ocupacao: valor });
+            const salva = await salvarPrevisaoBriffing(auth, { data: linha.data, servico: servico.chave, ocupacao: valor, adultosEquivalentes: equivalencias[chaveServico] ?? null });
             proximosIds[chaveServico] = salva.id;
           } else if (existente) {
             await excluirPrevisaoBriffing(auth, existente);
@@ -183,22 +294,50 @@ export default function Ocupacao() {
 
       <section className="flex flex-wrap items-end gap-3 rounded-xl border p-4">
         <label className="text-sm">Início do período
-          <input type="date" className="mt-1 block rounded-md border p-2" value={inicio} onChange={(event) => setInicio(event.target.value || hojeISO())} />
+          <input type="date" className="mt-1 block rounded-md border p-2" value={inicio} disabled={salvandoDiario || salvando !== null} onChange={(event) => setInicio(event.target.value || hojeISO())} />
         </label>
         <p className="pb-2 text-sm text-muted-foreground">Até {formatarDataBR(fim)} (7 dias)</p>
         <button type="button" className="rounded-md border px-3 py-2 text-sm hover:bg-muted" onClick={() => void carregar()}><CalendarDays className="mr-1 inline h-4 w-4" />Atualizar</button>
-        <button type="button" disabled={salvando !== null || carregando || !tenantId || !token} className="ml-auto inline-flex items-center gap-2 rounded-md bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground disabled:opacity-60" onClick={() => void salvarTudo()}>
+        <button type="button" disabled={salvando !== null || carregando || !tenantId || !token || !!erro || escopoPrevisao !== escopo} className="ml-auto inline-flex items-center gap-2 rounded-md bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground disabled:opacity-60" onClick={() => void salvarTudo()}>
           <Save className="h-4 w-4" /> {salvando === "todos" ? "Salvando..." : "Salvar período"}
         </button>
       </section>
 
+      <section className="space-y-3 rounded-xl border p-4">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div><h2 className="font-semibold">Ocupação geral do hotel</h2><p className="text-sm text-muted-foreground">Informe pessoas presentes e movimentação separadamente. Campo vazio = desconhecido; zero = confirmado.</p></div>
+          <button type="button" disabled={escopoDiario !== escopo || salvandoDiario || !token} onClick={() => void salvarDiarias()} className="rounded-md bg-primary px-3 py-2 text-sm text-primary-foreground disabled:opacity-50">{salvandoDiario ? "Salvando..." : "Salvar ocupação diária"}</button>
+        </div>
+        {erroDiario && <p role="alert" className="text-sm text-destructive">{erroDiario}</p>}
+        {avisoDiario && <p role="status" className="text-sm">{avisoDiario}</p>}
+        {escopoDiario !== escopo ? <p className="text-sm text-muted-foreground">Ocupação diária indisponível ou em carregamento.</p> : <div className="overflow-x-auto">
+          <table className="w-full min-w-[950px] text-sm">
+            <thead><tr><th className="p-2 text-left">Data</th>{CAMPOS_OCUPACAO_DIARIA.map(campo => <th key={campo} className="p-2 text-left">{ROTULOS_DIARIOS[campo]}</th>)}<th>Total hóspedes presentes</th></tr></thead>
+            <tbody>{diarias.map(linha => <tr key={linha.data} className="border-t"><td className="p-2">{formatarDataBR(linha.data)}</td>
+              {CAMPOS_OCUPACAO_DIARIA.map(campo => <td key={campo} className="p-2"><input type="number" min={0} max={100000} step={1} disabled={salvandoDiario} aria-label={ROTULOS_DIARIOS[campo] + " " + linha.data} className="w-24 rounded-md border bg-background p-2" placeholder="—" value={linha[campo]} onChange={event => { const valor = event.target.value; setDiarias(prev => prev.map(item => item.data === linha.data ? { ...item, [campo]: valor } : item)); }} /></td>)}
+              <td>{linha.adultos !== "" && linha.criancas !== "" ? Number(linha.adultos) + Number(linha.criancas) : "—"}</td></tr>)}</tbody>
+          </table>
+        </div>}
+      </section>
+      <section className="space-y-3 rounded-xl border p-4">
+        <h2 className="font-semibold">Sugestões de demanda por refeição</h2>
+        <p className="text-sm text-muted-foreground">Defina a adesão estimada de cada serviço. Considere pensão, horários de chegada e saída e eventos antes de confirmar. Nenhum percentual é presumido.</p>
+        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+          {SERVICOS_DIA.map(servico => <label key={servico.chave} className="text-sm">{servico.label} (%)<input type="number" min={0} max={100} step="any" value={adesao[servico.chave] ?? ""} onChange={event => { const valor = event.target.value; setAdesao(prev => ({ ...prev, [servico.chave]: valor })); }} className="mt-1 block w-full rounded border bg-background p-2" placeholder="Não informado" /></label>)}
+          <label className="text-sm">Equivalência infantil (%)<input type="number" min={0} max={100} step="any" value={fatorInfantil} onChange={event => setFatorInfantil(event.target.value)} className="mt-1 block w-full rounded border bg-background p-2" placeholder="Opcional" /></label>
+        </div>
+        <p className="text-xs text-muted-foreground">Equivalência infantil é salva com a previsão e utilizada pelo planejamento de ingredientes. Alterar manualmente a contagem de pessoas limpa a equivalência anterior. Os percentuais valem somente para esta sessão.</p>
+        {escopoDiario === escopo && escopoPrevisao === escopo && sugestoes.length > 0 && <div className="max-h-64 overflow-auto"><table className="w-full text-sm"><thead><tr><th className="text-left">Data</th><th className="text-left">Serviço</th><th>Pessoas</th><th>Adultos equivalentes</th><th>Situação</th></tr></thead><tbody>{sugestoes.map(item => <tr key={chave(item.data,item.servico)} className="border-t"><td>{formatarDataBR(item.data)}</td><td>{item.label}</td><td className="text-center">{item.pessoas}</td><td className="text-center">{item.equivalentes === null ? "—" : item.equivalentes.toFixed(1)}</td><td>{ids[chave(item.data,item.servico)] || linhas.find(l => l.data === item.data)?.[item.servico]?.trim() ? "Preservar previsão" : "Disponível"}</td></tr>)}</tbody></table></div>}
+        <button type="button" disabled={escopoDiario !== escopo || escopoPrevisao !== escopo || carregando || salvando !== null || sugestoes.length === 0} onClick={aplicarSugestoes} className="rounded bg-primary px-3 py-2 text-sm text-primary-foreground disabled:opacity-50">Preencher previsões vazias para revisão</button>
+      </section>
+      <h2 className="font-semibold">Previsão independente por refeição</h2>
       <section className="overflow-x-auto rounded-xl border">
         <table className="w-full min-w-[760px] text-sm">
           <thead className="bg-muted/40 text-left">
             <tr>
               <th className="p-3">Data</th>
-              {SERVICOS_DIA.map((servico) => <th key={servico.chave} className="p-3">{servico.label} (hóspedes)</th>)}
-              <th className="p-3">Atendimentos previstos</th>
+              {SERVICOS_DIA.map((servico) => <th key={servico.chave} className="p-3">{servico.label} (pessoas)</th>)}
+              <th className="p-3">Atendimentos informados</th>
               <th className="p-3 text-right">Ações</th>
             </tr>
           </thead>
@@ -221,13 +360,14 @@ export default function Ocupacao() {
                         aria-label={`${servico.label} de ${formatarDataBR(linha.data)}`}
                         onChange={(event) => atualizar(linha.data, servico.chave, event.target.value)}
                       />
+                      {equivalencias[chave(linha.data, servico.chave)] != null && <p className="text-xs text-muted-foreground">{equivalencias[chave(linha.data, servico.chave)]} equivalentes</p>}
                     </td>
                   ))}
-                  <td className="p-3 font-semibold">{SERVICOS_DIA.every(servico => linha[servico.chave].trim() !== "") ? total : "—"}</td>
+                  <td className="p-3 font-semibold">{SERVICOS_DIA.some(servico => linha[servico.chave].trim() !== "") ? total : "—"}</td>
                   <td className="p-3 text-right">
                     <div className="flex justify-end gap-2">
                       <Link href={`/hotelaria/restaurante/briffing/imprimir?data=${linha.data}`} className="rounded border px-2 py-1 text-xs hover:bg-muted">Relatório</Link>
-                      <button type="button" disabled={salvando !== null || carregando || !tenantId || !token} className="rounded border px-2 py-1 text-xs hover:bg-muted" onClick={() => void salvarLinha(linha)}>
+                      <button type="button" disabled={salvando !== null || carregando || !tenantId || !token || !!erro || escopoPrevisao !== escopo} className="rounded border px-2 py-1 text-xs hover:bg-muted" onClick={() => void salvarLinha(linha)}>
                         {salvando === linha.data ? "Salvando..." : "Salvar dia"}
                       </button>
                     </div>

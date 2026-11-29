@@ -24,8 +24,12 @@ import { formatarDataBR, hojeISO } from "@/lib/ab/datas";
 
 const SERVICOS: Array<{ chave: CardapioServico; label: string }> = [
   { chave: "cafe_manha", label: "Café da manhã" },
+  { chave: "lanche_manha", label: "Lanche da manhã" },
   { chave: "almoco", label: "Almoço" },
+  { chave: "lanche_tarde", label: "Lanche da tarde" },
   { chave: "jantar", label: "Jantar" },
+  { chave: "evento", label: "Eventos" },
+  { chave: "refeitorio", label: "Refeitório" },
   { chave: "outro", label: "Outro" },
 ];
 

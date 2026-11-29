@@ -28,7 +28,7 @@ const router: IRouter = Router();
 
 const TIPOS = ["receitas", "cardapios", "ingredientes", "briffing"] as const;
 type TipoImportacao = (typeof TIPOS)[number];
-const SERVICOS = ["cafe_manha", "almoco", "jantar", "outro"] as const;
+const SERVICOS = ["cafe_manha", "lanche_manha", "almoco", "lanche_tarde", "jantar", "refeitorio", "evento", "outro"] as const;
 
 const UNIDADES = new Set(["g", "ml", "un"]);
 
@@ -119,7 +119,11 @@ function normalizarServico(value: unknown): (typeof SERVICOS)[number] | null {
   if (["cafe_manha", "cafe da manha", "café da manhã", "breakfast", "manha", "manhã"].includes(raw)) return "cafe_manha";
   if (["almoco", "almoço", "lunch"].includes(raw)) return "almoco";
   if (["jantar", "janta", "dinner"].includes(raw)) return "jantar";
-  if (["outro", "outros", "evento", "eventos"].includes(raw)) return "outro";
+  if (["lanche_manha", "lanche da manha", "lanche manha"].includes(raw)) return "lanche_manha";
+  if (["lanche_tarde", "lanche da tarde", "lanche tarde"].includes(raw)) return "lanche_tarde";
+  if (["refeitorio", "refeitorio funcionarios"].includes(raw)) return "refeitorio";
+  if (["evento", "eventos"].includes(raw)) return "evento";
+  if (["outro", "outros"].includes(raw)) return "outro";
   return null;
 }
 
@@ -615,7 +619,12 @@ export function parseBriffingDelimitado(rows: string[][], avisos: string[]): Bri
       continue;
     }
     const servico = normalizarServico(row[idxServico] ?? "") ?? "outro";
-    mapa.set(`${data}|${servico}`, {
+    const chave = `${data}|${servico}`;
+    if (mapa.has(chave)) {
+      avisos.push(`Data/serviço duplicado no documento (${data} · ${servico}); a linha anterior foi mantida para revisão.`);
+      continue;
+    }
+    mapa.set(chave, {
       data,
       servico,
       ocupacao,
@@ -1151,6 +1160,7 @@ router.post("/tenants/:tenantId/restaurante/importacoes/confirmar", async (req, 
             if (existente) {
               await tx.update(abBriffingPrevisoesTable).set({
                 ocupacao: previsao.ocupacao,
+                adultosEquivalentes: null,
                 evento: previsao.evento ?? null,
                 observacoes: previsao.observacoes ?? null,
                 updatedAt: new Date(),
@@ -1162,6 +1172,7 @@ router.post("/tenants/:tenantId/restaurante/importacoes/confirmar", async (req, 
                 data: previsao.data,
                 servico: previsao.servico,
                 ocupacao: previsao.ocupacao,
+                adultosEquivalentes: null,
                 evento: previsao.evento ?? null,
                 observacoes: previsao.observacoes ?? null,
                 createdBy: req.user?.sub ?? null,

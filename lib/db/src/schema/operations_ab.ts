@@ -1,5 +1,6 @@
 import {
   pgTable,
+  primaryKey,
   text,
   boolean,
   integer,
@@ -124,9 +125,24 @@ export const abFichasTecnicasTable = pgTable(
       .notNull()
       .references(() => tenantsTable.id, { onDelete: "cascade" }),
     nome: text("nome").notNull(),
+    /** Código de catálogo da ficha (ex.: 04, 20) — único por hotel. */
+    codigo: text("codigo"),
+    categoria: text("categoria"),
+    versao: integer("versao").notNull().default(1),
+    /** rascunho | pendente | validada | inativa */
+    status: text("status").notNull().default("rascunho"),
+    descricao: text("descricao"),
+    imagemUrl: text("imagem_url"),
+    /** Referência ao documento original importado (nome/caminho/hash). */
+    documentoOriginal: text("documento_original"),
+    autor: text("autor"),
+    revisaoEm: date("revisao_em", { mode: "string" }),
     /** Rendimento em porções (o que a tela de FichaTecnica pede). */
     rendimentoPorcoes: numeric("rendimento_porcoes", { precision: 12, scale: 3 }).notNull(),
     /** Modo de preparo em texto livre, preservando quebras de linha do PDF. */
+    pesoFinalG: numeric("peso_final_g", { precision: 15, scale: 3 }),
+    pesoPorcaoG: numeric("peso_porcao_g", { precision: 15, scale: 3 }),
+    rendimentoPercentual: numeric("rendimento_percentual", { precision: 6, scale: 2 }),
     modoPreparo: text("modo_preparo"),
     observacoes: text("observacoes"),
     ativo: boolean("ativo").notNull().default(true),
@@ -251,6 +267,21 @@ export const abSobrasTable = pgTable(
     insumoNome: text("insumo_nome").notNull(),
     pesoKg: numeric("peso_kg", { precision: 12, scale: 3 }).notNull(),
     motivo: text("motivo").notNull(),
+    /** Classificação detalhada (sobra não exposta, resto de prato…). */
+    classificacao: text("classificacao"),
+    servico: text("servico"),
+    receitaId: text("receita_id"),
+    lote: text("lote"),
+    quantidade: numeric("quantidade", { precision: 15, scale: 4 }),
+    unidade: text("unidade").notNull().default("kg"),
+    custoUnitario: numeric("custo_unitario", { precision: 15, scale: 4 }),
+    destino: text("destino"),
+    tempoExposicaoMin: integer("tempo_exposicao_min"),
+    temperaturaC: numeric("temperatura_c", { precision: 6, scale: 2 }),
+    condicaoSanitaria: text("condicao_sanitaria"),
+    aprovacaoStatus: text("aprovacao_status").notNull().default("pendente"),
+    aprovadoPor: text("aprovado_por"),
+    aprovadoEm: timestamp("aprovado_em", { withTimezone: true }),
     /** URL do objeto no storage (R2). */
     fotoUrl: text("foto_url"),
     observacao: text("observacao"),
@@ -913,8 +944,12 @@ export type InsertAbRequisicao = typeof abRequisicoesTable.$inferInsert;
  */
 export const AB_SERVICOS_CARDAPIO = [
   "cafe_manha",
+  "lanche_manha",
   "almoco",
+  "lanche_tarde",
   "jantar",
+  "refeitorio",
+  "evento",
   "outro",
 ] as const;
 
@@ -953,7 +988,7 @@ export const abCardapioModelosTable = pgTable(
     unique("ab_cardapio_modelos_tenant_servico_nome_uq").on(table.tenantId, table.servico, table.nome),
     index("ab_cardapio_modelos_tenant_servico_idx").on(table.tenantId, table.servico, table.ativo),
     check("ab_cardapio_modelos_nome_nao_vazio", sql`length(btrim(${table.nome})) > 0`),
-    check("ab_cardapio_modelos_servico_valido", sql`${table.servico} IN ('cafe_manha', 'almoco', 'jantar', 'outro')`),
+    check("ab_cardapio_modelos_servico_valido", sql`${table.servico} IN ('cafe_manha', 'lanche_manha', 'almoco', 'lanche_tarde', 'jantar', 'refeitorio', 'evento', 'outro')`),
   ],
 );
 
@@ -970,6 +1005,7 @@ export const abCardapioModeloItensTable = pgTable(
     fichaId: text("ficha_id").notNull(),
     fichaNome: text("ficha_nome").notNull(),
     categoria: text("categoria").notNull().default("outro"),
+    posicao: text("posicao"),
     percentualRateio: numeric("percentual_rateio", { precision: 5, scale: 2 }),
     ordem: integer("ordem").notNull().default(0),
     observacao: text("observacao"),
@@ -1012,7 +1048,7 @@ export const abCardapioGradeTable = pgTable(
     unique("ab_cardapio_grade_tenant_id_uq").on(table.tenantId, table.id),
     unique("ab_cardapio_grade_tenant_dia_servico_uq").on(table.tenantId, table.diaSemana, table.servico),
     check("ab_cardapio_grade_dia_valido", sql`${table.diaSemana} BETWEEN 0 AND 6`),
-    check("ab_cardapio_grade_servico_valido", sql`${table.servico} IN ('cafe_manha', 'almoco', 'jantar', 'outro')`),
+    check("ab_cardapio_grade_servico_valido", sql`${table.servico} IN ('cafe_manha', 'lanche_manha', 'almoco', 'lanche_tarde', 'jantar', 'refeitorio', 'evento', 'outro')`),
   ],
 );
 
@@ -1038,6 +1074,9 @@ export const abCardapiosTable = pgTable(
     servico: text("servico").notNull(),
     /** Modelo que originou esta escala; nulo em cardápio avulso. */
     modeloId: text("modelo_id"),
+    versao: integer("versao").notNull().default(1),
+    /** rascunho | em_revisao | aprovado | publicado | cancelado */
+    status: text("status").notNull().default("rascunho"),
     ativo: boolean("ativo").notNull().default(true),
     observacao: text("observacao"),
     createdBy: text("created_by").notNull(),
@@ -1060,7 +1099,7 @@ export const abCardapiosTable = pgTable(
     check("ab_cardapios_nome_nao_vazio", sql`length(btrim(${table.nome})) > 0`),
     check(
       "ab_cardapios_servico_valido",
-      sql`${table.servico} IN ('cafe_manha', 'almoco', 'jantar', 'outro')`,
+      sql`${table.servico} IN ('cafe_manha', 'lanche_manha', 'almoco', 'lanche_tarde', 'jantar', 'refeitorio', 'evento', 'outro')`,
     ),
   ],
 );
@@ -1126,6 +1165,9 @@ export const abCardapioItensTable = pgTable(
     fichaId: text("ficha_id").notNull(),
     fichaNome: text("ficha_nome").notNull(),
     categoria: text("categoria").notNull().default("outro"),
+    /** Posição do buffet (gado, frango, massa_1…). Separada do grupo de rateio. */
+    posicao: text("posicao"),
+    aprovado: boolean("aprovado").notNull().default(false),
     percentualRateio: numeric("percentual_rateio", { precision: 5, scale: 2 }),
     modeloItemId: text("modelo_item_id"),
     porcoesPorPax: numeric("porcoes_por_pax", { precision: 8, scale: 3 })
@@ -1194,6 +1236,7 @@ export const abBriffingPrevisoesTable = pgTable(
     data: date("data", { mode: "string" }).notNull(),
     servico: text("servico").notNull(),
     ocupacao: integer("ocupacao").notNull(),
+    adultosEquivalentes: numeric("adultos_equivalentes", { precision: 12, scale: 3 }),
     evento: text("evento"),
     observacoes: text("observacoes"),
     createdBy: text("created_by"),
@@ -1209,11 +1252,40 @@ export const abBriffingPrevisoesTable = pgTable(
     index("ab_briffing_previsoes_tenant_data_idx").on(table.tenantId, table.data),
     check(
       "ab_briffing_previsoes_servico_check",
-      sql`${table.servico} IN ('cafe_manha', 'almoco', 'jantar', 'outro')`,
+      sql`${table.servico} IN ('cafe_manha', 'lanche_manha', 'almoco', 'lanche_tarde', 'jantar', 'refeitorio', 'evento', 'outro')`,
     ),
+    check("ab_briffing_equivalentes_check", sql`${table.adultosEquivalentes} IS NULL OR (${table.adultosEquivalentes} >= 0 AND ${table.adultosEquivalentes} <= ${table.ocupacao})`),
     check("ab_briffing_previsoes_ocupacao_check", sql`${table.ocupacao} >= 0`),
   ],
 );
 
 export const selectAbBriffingPrevisaoSchema = createSelectSchema(abBriffingPrevisoesTable);
 export type AbBriffingPrevisao = typeof abBriffingPrevisoesTable.$inferSelect;
+
+/** Ocupação diária informada, independente da demanda de refeições. */
+export const abOcupacaoDiariaTable = pgTable("ab_ocupacao_diaria", {
+  tenantId: text("tenant_id").notNull().references(() => tenantsTable.id, { onDelete: "cascade" }),
+  data: date("data", { mode: "string" }).notNull(),
+  adultos: integer("adultos"),
+  criancas: integer("criancas"),
+  uh: integer("uh"),
+  chegadas: integer("chegadas"),
+  saidas: integer("saidas"),
+  funcionarios: integer("funcionarios"),
+  eventos: integer("eventos"),
+  /** Visitantes do dia; nulo = não informado (não vira zero). */
+  visitantes: integer("visitantes"),
+  /** manual | importacao | integracao */
+  origem: text("origem").notNull().default("manual"),
+  atualizadoPor: text("atualizado_por"),
+  updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+}, (table) => [primaryKey({ columns: [table.tenantId, table.data] }),
+  check("ab_ocupacao_diaria_adultos_check", sql`${table.adultos} >= 0`),
+  check("ab_ocupacao_diaria_criancas_check", sql`${table.criancas} >= 0`),
+  check("ab_ocupacao_diaria_uh_check", sql`${table.uh} >= 0`),
+  check("ab_ocupacao_diaria_chegadas_check", sql`${table.chegadas} >= 0`),
+  check("ab_ocupacao_diaria_saidas_check", sql`${table.saidas} >= 0`),
+  check("ab_ocupacao_diaria_funcionarios_check", sql`${table.funcionarios} >= 0`),
+  check("ab_ocupacao_diaria_eventos_check", sql`${table.eventos} >= 0`),
+  check("ab_ocupacao_diaria_visitantes_check", sql`${table.visitantes} IS NULL OR ${table.visitantes} >= 0`),
+]);

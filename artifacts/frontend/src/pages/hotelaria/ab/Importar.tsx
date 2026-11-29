@@ -8,14 +8,18 @@ type Tipo = "receitas" | "cardapios" | "ingredientes" | "briffing";
 type Insumo = { nome: string; unidade: "g" | "ml" | "un"; quantidadePorPorcao: number; fatorCorrecao: number };
 type Receita = { nome: string; rendimentoPorcoes: number; modoPreparo: string; insumos: Insumo[] };
 type ItemCardapio = { receitaNome: string; porcoesPorPax: number };
-type Cardapio = { nome: string; data: string; servico: "cafe_manha" | "almoco" | "jantar" | "outro"; itens: ItemCardapio[] };
+type Cardapio = { nome: string; data: string; servico: "cafe_manha" | "lanche_manha" | "almoco" | "lanche_tarde" | "jantar" | "refeitorio" | "evento" | "outro"; itens: ItemCardapio[] };
 type Ingrediente = { nome: string; unidade: "g" | "ml" | "un"; precoUnitario: string | null; categoria: string | null };
-type Previsao = { data: string; servico: "cafe_manha" | "almoco" | "jantar" | "outro"; ocupacao: number; evento: string | null; observacoes: string | null };
+type Previsao = { data: string; servico: "cafe_manha" | "lanche_manha" | "almoco" | "lanche_tarde" | "jantar" | "refeitorio" | "evento" | "outro"; ocupacao: number; evento: string | null; observacoes: string | null };
 
 const SERVICOS = [
   { value: "cafe_manha", label: "Café da manhã" },
+  { value: "lanche_manha", label: "Lanche da manhã" },
   { value: "almoco", label: "Almoço" },
+  { value: "lanche_tarde", label: "Lanche da tarde" },
   { value: "jantar", label: "Jantar" },
+  { value: "evento", label: "Eventos" },
+  { value: "refeitorio", label: "Refeitório" },
   { value: "outro", label: "Outro" },
 ] as const;
 

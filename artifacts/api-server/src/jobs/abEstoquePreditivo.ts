@@ -1,4 +1,4 @@
-import { and, eq, gte, inArray } from "drizzle-orm";
+import { and, eq, gte, lt, inArray, sql } from "drizzle-orm";
 import {
   abEstoqueSaldosTable,
   abHistoricoConsumoTable,
@@ -100,6 +100,8 @@ export async function executarMotorPreditivo(
     resumo.tenantsAvaliados += 1;
     try {
       const sugestoes = await withTenantTx(tenantId, async (tx) => {
+        // Serialize concurrent runs for the same tenant to prevent duplicate suggestions.
+        await tx.execute(sql`select pg_advisory_xact_lock(hashtext(${tenantId}), hashtext('ab-estoque-preditivo'))`);
         const saldos = await tx
           .select()
           .from(abEstoqueSaldosTable)
@@ -133,6 +135,7 @@ export async function executarMotorPreditivo(
             and(
               eq(abHistoricoConsumoTable.tenantId, tenantId),
               gte(abHistoricoConsumoTable.data, desdeConsumo),
+              lt(abHistoricoConsumoTable.data, dataReferencia),
             ),
           );
 
@@ -166,7 +169,7 @@ export async function executarMotorPreditivo(
           .where(
             and(
               eq(abOrdensCompraTable.tenantId, tenantId),
-              inArray(abOrdensCompraTable.status, ["sugerida", "aprovada", "enviada", "recebida"]),
+              inArray(abOrdensCompraTable.status, ["sugerida", "aprovada", "pendente_entrega", "parcialmente_recebida", "recebida"]),
               eq(abOrdensCompraTable.coberturaInicio, dataReferencia),
               eq(abOrdensCompraTable.coberturaFim, coberturaFim),
             ),

@@ -1,50 +1,154 @@
 import { Link, useLocation } from "wouter";
 
-const LINKS = [
-  { href: "/hotelaria/restaurante", name: "Visão geral" },
-  { href: "/hotelaria/restaurante/receitas", name: "Receitas", aliases: ["/hotelaria/ab/fichas-tecnicas"] },
-  { href: "/hotelaria/restaurante/ingredientes", name: "Ingredientes" },
-  { href: "/hotelaria/restaurante/cardapios", name: "Cardápios", aliases: ["/hotelaria/ab/cardapios"] },
-  { href: "/hotelaria/restaurante/briffing", name: "Briffing", aliases: ["/hotelaria/ab/briffing"] },
-  { href: "/hotelaria/restaurante/importar", name: "Importar" },
-  { href: "/hotelaria/restaurante/planejamento", name: "Planejamento", aliases: ["/hotelaria/planejamento"] },
-  { href: "/hotelaria/restaurante/ocupacao", name: "Ocupação" },
-  { href: "/hotelaria/restaurante/sobras", name: "Sobras", aliases: ["/hotelaria/ab/sobras"] },
-  { href: "/hotelaria/restaurante/compras", name: "Compras", aliases: ["/hotelaria/ab/ordens-compra"] },
-  { href: "/hotelaria/restaurante/cotacoes", name: "Cotações", aliases: ["/hotelaria/ab/cotacoes"] },
-  { href: "/hotelaria/restaurante/recebimento", name: "Recebimento", aliases: ["/hotelaria/ab/recebimento"] },
-  { href: "/hotelaria/restaurante/requisicao", name: "Requisição", aliases: ["/hotelaria/ab/requisicao"] },
-  { href: "/hotelaria/restaurante/cmv", name: "CMV", aliases: ["/hotelaria/ab/cmv"] },
-  { href: "/hotelaria/restaurante/mapeamento", name: "Mapeamento", aliases: ["/hotelaria/ab/mapeamento"] },
-  { href: "/hotelaria/restaurante/cargos", name: "Cargos", aliases: ["/hotelaria/ab/cargos"] },
-  { href: "/hotelaria/restaurante/custos", name: "Custos", aliases: ["/hotelaria/receitas"] },
-] as const;
+/**
+ * Navegação do Restaurante A&B.
+ *
+ * Estrutura por FINALIDADE (Gestão, Planejamento, Cadastros, Suprimentos,
+ * Controle, Configurações), como aprovado na missão. Um único menu agrupado
+ * substitui a duplicidade entre menu lateral e superior: cada item aparece em
+ * um lugar só.
+ *
+ * Rotas antigas continuam válidas por `alias` — nenhum link salvo quebra.
+ */
 
-const GROUPS = [
-  { name: "Planejamento", indices: [6,7,3,1,2,5] },
-  { name: "Operação", indices: [4,15] },
-  { name: "Suprimentos", indices: [9,10,11,12,14] },
-  { name: "Controladoria", indices: [13,16,8] },
-] as const;
+type Item = {
+  href: string;
+  nome: string;
+  descricao: string;
+  alias?: string[];
+};
+
+type Grupo = { nome: string; itens: Item[] };
+
+const GRUPOS: Grupo[] = [
+  {
+    nome: "Gestão",
+    itens: [
+      { href: "/hotelaria/restaurante", nome: "Dashboard gerencial", descricao: "Indicadores do dia e do mês" },
+      { href: "/hotelaria/restaurante/alertas", nome: "Central de alertas", descricao: "Riscos e pendências" },
+      { href: "/hotelaria/restaurante/recomendacoes", nome: "Recomendações do Vendi", descricao: "Ações priorizadas" },
+    ],
+  },
+  {
+    nome: "Planejamento",
+    itens: [
+      { href: "/hotelaria/restaurante/ocupacao", nome: "Ocupação", descricao: "Hóspedes e movimentação" },
+      { href: "/hotelaria/restaurante/demanda", nome: "Previsão de demanda", descricao: "Adesão e equivalentes" },
+      { href: "/hotelaria/restaurante/cardapios", nome: "Cardápios", descricao: "Menu por data e serviço", alias: ["/hotelaria/ab/cardapios"] },
+      { href: "/hotelaria/restaurante/cardapios-modelos", nome: "Modelos de cardápio", descricao: "Grade semanal", alias: ["/hotelaria/ab/cardapios-modelos"] },
+      { href: "/hotelaria/restaurante/cardapios-matriz", nome: "Matriz semanal importada", descricao: "Documento original e fichas", alias: ["/hotelaria/ab/cardapios-matriz"] },
+      { href: "/hotelaria/restaurante/producao", nome: "Programação de produção", descricao: "Ordens, lotes e conflitos" },
+      { href: "/hotelaria/restaurante/escalas", nome: "Escalas e equipe", descricao: "Extras e produtividade" },
+    ],
+  },
+  {
+    nome: "Cadastros",
+    itens: [
+      { href: "/hotelaria/restaurante/receitas", nome: "Fichas técnicas", descricao: "Receitas e rendimento", alias: ["/hotelaria/ab/fichas-tecnicas"] },
+      { href: "/hotelaria/restaurante/catalogo", nome: "Catálogo das 37 receitas", descricao: "Documentos 04–40" },
+      { href: "/hotelaria/restaurante/ingredientes", nome: "Ingredientes", descricao: "Insumos e preços" },
+      { href: "/hotelaria/restaurante/equipamentos", nome: "Equipamentos", descricao: "Capacidade e programas" },
+    ],
+  },
+  {
+    nome: "Suprimentos",
+    itens: [
+      { href: "/hotelaria/restaurante/estoque", nome: "Estoque e posições", descricao: "Saldos, lotes e valor" },
+      { href: "/hotelaria/restaurante/transferencias", nome: "Transferências", descricao: "Movimento entre posições" },
+      { href: "/hotelaria/restaurante/inventarios", nome: "Inventários", descricao: "Contagem cega e ajustes" },
+      { href: "/hotelaria/restaurante/requisicao", nome: "Requisições", descricao: "Saída para produção", alias: ["/hotelaria/ab/requisicao"] },
+      { href: "/hotelaria/restaurante/compras", nome: "Compras", descricao: "Ordens e aprovação", alias: ["/hotelaria/ab/ordens-compra"] },
+      { href: "/hotelaria/restaurante/cotacoes", nome: "Cotações", descricao: "Fornecedores", alias: ["/hotelaria/ab/cotacoes"] },
+      { href: "/hotelaria/restaurante/recebimento", nome: "Recebimentos", descricao: "Lotes e conferência", alias: ["/hotelaria/ab/recebimento"] },
+      { href: "/hotelaria/restaurante/mapeamento", nome: "Mapeamento produto/insumo", descricao: "Integração de catálogos", alias: ["/hotelaria/ab/mapeamento"] },
+    ],
+  },
+  {
+    nome: "Controle",
+    itens: [
+      { href: "/hotelaria/restaurante/consumo", nome: "Consumo", descricao: "Saídas de produção" },
+      { href: "/hotelaria/restaurante/sobras", nome: "Sobras", descricao: "Registro e destinação", alias: ["/hotelaria/ab/sobras"] },
+      { href: "/hotelaria/restaurante/desperdicios", nome: "Desperdícios", descricao: "Indicadores e metas" },
+      { href: "/hotelaria/restaurante/qualidade", nome: "Qualidade", descricao: "Aprovação sanitária" },
+      { href: "/hotelaria/restaurante/cmv", nome: "CMV", descricao: "Real, projetado e meta" },
+      { href: "/hotelaria/restaurante/custos", nome: "Custos", descricao: "Despesas operacionais" },
+      { href: "/hotelaria/restaurante/lucratividade", nome: "Lucratividade", descricao: "Resultado e margem" },
+    ],
+  },
+  {
+    nome: "Configurações",
+    itens: [
+      { href: "/hotelaria/restaurante/configuracoes", nome: "Parâmetros e metas", descricao: "Adesão, gramatura, CMV" },
+      { href: "/hotelaria/restaurante/horarios", nome: "Horários e regras", descricao: "Serviço, janela, bloqueios" },
+      { href: "/hotelaria/restaurante/permissoes", nome: "Permissões", descricao: "Perfis e acesso" },
+      { href: "/hotelaria/restaurante/cargos", nome: "Cargos de A&B", descricao: "Funções operacionais", alias: ["/hotelaria/ab/cargos"] },
+    ],
+  },
+];
+
+const TODOS = GRUPOS.flatMap((grupo) => grupo.itens);
+
+function ativo(item: Item, local: string): boolean {
+  if (local === item.href) return true;
+  if (item.alias?.includes(local)) return true;
+  return local.startsWith(item.href + "/");
+}
 
 export default function RestaurantModulesNav() {
   const [location] = useLocation();
-  const active = (link: typeof LINKS[number]) => location === link.href || ("aliases" in link && link.aliases.some(alias => location === alias));
+  const grupoAtual = GRUPOS.find((grupo) => grupo.itens.some((item) => ativo(item, location)));
+  const paginaAtual = TODOS.find((item) => ativo(item, location));
+
   return (
-    <nav aria-label="Módulos do Restaurante" className="mb-4 flex flex-wrap items-center gap-2 rounded-xl border bg-card p-3">
-      <Link href="/hotelaria" className="rounded-lg px-3 py-2 text-sm hover:bg-muted">← Hotelaria</Link>
-      <Link href={LINKS[0].href} aria-current={active(LINKS[0]) ? "page" : undefined} className={`rounded-lg px-3 py-2 text-sm font-medium ${active(LINKS[0]) ? "bg-primary text-primary-foreground" : "hover:bg-muted"}`}>Visão gerencial</Link>
-      {GROUPS.map(group => (
-        <details key={group.name} className="relative group">
-          <summary className={`cursor-pointer rounded-lg px-3 py-2 text-sm font-medium ${group.indices.some(i => active(LINKS[i])) ? "bg-primary/10 text-primary" : "hover:bg-muted"}`}>{group.name}</summary>
-          <div className="absolute left-0 z-30 mt-1 grid min-w-48 gap-1 rounded-lg border bg-popover p-2 text-popover-foreground shadow-lg">
-            {group.indices.map(i => {
-              const link = LINKS[i];
-              return <Link key={link.href} href={link.href} aria-current={active(link) ? "page" : undefined} className={`rounded-md px-3 py-2 text-sm ${active(link) ? "bg-primary text-primary-foreground" : "hover:bg-muted"}`} onClick={event => event.currentTarget.closest("details")?.removeAttribute("open")}>{link.name}</Link>;
-            })}
-          </div>
-        </details>
-      ))}
-    </nav>
+    <div className="mb-4 w-full min-w-0 space-y-2">
+      <nav aria-label="Navegação do restaurante" className="flex w-full flex-wrap items-center gap-2 rounded-xl border bg-card p-2">
+        <Link href="/hotelaria" className="rounded-lg px-3 py-2 text-sm hover:bg-muted">← Hotelaria</Link>
+        <Link
+          href="/hotelaria/restaurante"
+          aria-current={location === "/hotelaria/restaurante" ? "page" : undefined}
+          className={`rounded-lg px-3 py-2 text-sm font-medium ${location === "/hotelaria/restaurante" ? "bg-primary text-primary-foreground" : "hover:bg-muted"}`}
+        >
+          Visão gerencial
+        </Link>
+        {GRUPOS.map((grupo) => {
+          const temAtivo = grupo.itens.some((item) => ativo(item, location));
+          return (
+            <details key={grupo.nome} className="group relative">
+              <summary
+                className={`cursor-pointer list-none rounded-lg px-3 py-2 text-sm font-medium ${temAtivo ? "bg-primary/10 text-primary" : "hover:bg-muted"}`}
+                aria-label={`Menu ${grupo.nome}`}
+              >
+                {grupo.nome}
+              </summary>
+              <div className="absolute left-0 z-40 mt-1 grid w-72 gap-1 rounded-lg border bg-popover p-2 text-popover-foreground shadow-xl">
+                {grupo.itens.map((item) => (
+                  <Link
+                    key={item.href}
+                    href={item.href}
+                    aria-current={ativo(item, location) ? "page" : undefined}
+                    onClick={(event) => event.currentTarget.closest("details")?.removeAttribute("open")}
+                    className={`rounded-md px-3 py-2 text-sm ${ativo(item, location) ? "bg-primary text-primary-foreground" : "hover:bg-muted"}`}
+                  >
+                    <span className="block font-medium">{item.nome}</span>
+                    <span className={`block text-xs ${ativo(item, location) ? "text-primary-foreground/80" : "text-muted-foreground"}`}>{item.descricao}</span>
+                  </Link>
+                ))}
+              </div>
+            </details>
+          );
+        })}
+      </nav>
+      <nav aria-label="Você está em" className="flex flex-wrap items-center gap-1 px-1 text-xs text-muted-foreground">
+        <Link href="/hotelaria" className="hover:underline">Hotelaria</Link>
+        <span aria-hidden>/</span>
+        <span>{grupoAtual?.nome ?? "Restaurante"}</span>
+        {paginaAtual && (
+          <>
+            <span aria-hidden>/</span>
+            <span className="font-medium text-foreground">{paginaAtual.nome}</span>
+          </>
+        )}
+      </nav>
+    </div>
   );
 }

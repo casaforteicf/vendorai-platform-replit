@@ -14,7 +14,7 @@ import { abAllowed, camposInvalidos, withTenantTx } from "../lib/ab/escopo.js";
 const router: IRouter = Router();
 
 const dataISO = z.iso.date();
-const SERVICOS = ["cafe_manha", "almoco", "jantar", "outro"] as const;
+const SERVICOS = ["cafe_manha", "lanche_manha", "almoco", "lanche_tarde", "jantar", "refeitorio", "evento", "outro"] as const;
 
 /**
  * Planejamento do restaurante usando o A&B novo:
@@ -48,7 +48,7 @@ router.post("/tenants/:tenantId/ab/planejamento/previsoes-periodo", async (req, 
           observacoes: "Planejamento por período",
         }).onConflictDoUpdate({
           target: [abBriffingPrevisoesTable.tenantId, abBriffingPrevisoesTable.data, abBriffingPrevisoesTable.servico],
-          set: { ocupacao: entrada.data.ocupacao, updatedAt: new Date() },
+          set: { ocupacao: entrada.data.ocupacao, adultosEquivalentes: null, updatedAt: new Date() },
         });
         atualizados += 1;
         cursor.setUTCDate(cursor.getUTCDate() + 1);
@@ -142,33 +142,26 @@ router.get("/tenants/:tenantId/ab/planejamento/necessidades", async (req, res) =
       }
 
       const acumulado = new Map<string, Necessidade>();
-      const dias: Array<{ data: string; servico: string; ocupacao: number; menu: string }> = [];
+      const dias: Array<{ data: string; servico: string; ocupacao: number; adultosEquivalentes: number; menu: string }> = [];
 
       for (const menu of menus) {
         const previsao = previsoes.find((item) => item.data === menu.data && item.servico === menu.servico);
         if (!previsao || previsao.ocupacao <= 0) continue;
         const itensMenu = itens.filter((item) => item.cardapioId === menu.id);
-        dias.push({ data: menu.data, servico: menu.servico, ocupacao: previsao.ocupacao, menu: menu.nome });
+        const baseProducao = previsao.adultosEquivalentes == null ? previsao.ocupacao : Number(previsao.adultosEquivalentes);
+        dias.push({ adultosEquivalentes: baseProducao, data: menu.data, servico: menu.servico, ocupacao: previsao.ocupacao, menu: menu.nome });
 
         for (const item of itensMenu) {
           const ficha = porFicha.get(item.fichaId);
           if (!ficha) continue;
-          const categoria = item.categoria as "proteina" | "acompanhamento" | "outro";
-          const grupo = itensMenu.filter((outro) => outro.categoria === categoria);
-          const percentual = item.percentualRateio
-            ? Number(item.percentualRateio)
-            : grupo.length > 0 ? 100 / grupo.length : 0;
+          // A quantidade por porção da ficha já representa o insumo necessário.
+          // Não inferir peso pronto pelo maior ingrediente (mistura g e ml).
+          // Até existir rendimento pronto validado, usar a porção explícita do cardápio.
           const listaFicha = insumosPorFicha.get(ficha.id) ?? [];
-          const referencia = Math.max(0, ...listaFicha
-            .filter((insumo) => insumo.unidadeBase !== "un")
-            .map((insumo) => Number(insumo.quantidadePorPorcao)));
-          let fator = Number(item.porcoesPorPax) || 1;
-          if (categoria !== "outro" && referencia > 0) {
-            const alvo = (categoria === "proteina" ? proteina : acompanhamento) * (percentual / 100);
-            fator = alvo / referencia;
-          }
+          const fator = Number(item.porcoesPorPax);
+          if (!Number.isFinite(fator) || fator <= 0) continue;
           for (const insumo of listaFicha) {
-            const quantidade = Number(insumo.quantidadePorPorcao) * fator * previsao.ocupacao * (Number(insumo.fatorCorrecao) || 1);
+            const quantidade = Number(insumo.quantidadePorPorcao) * fator * baseProducao * (Number(insumo.fatorCorrecao) || 1);
             const chave = `${insumo.insumoId ?? insumo.insumoNome}|${insumo.unidadeBase}`;
             const atual = acumulado.get(chave) ?? {
               insumoId: insumo.insumoId ?? insumo.insumoNome,
@@ -191,7 +184,7 @@ router.get("/tenants/:tenantId/ab/planejamento/necessidades", async (req, res) =
         comprar: Number(Math.max(0, item.necessario - item.disponivel).toFixed(3)),
       })).sort((a, b) => a.insumoNome.localeCompare(b.insumoNome));
 
-      return { dias, necessidades, proteinaPorAdulto: proteina, acompanhamentoPorAdulto: acompanhamento };
+      return { dias, necessidades, proteinaPorAdulto: proteina, acompanhamentoPorAdulto: acompanhamento, metodoCalculo: "porcoes_por_pax", avisos: ["Gramaturas de categoria não aplicadas: rendimento final das fichas precisa ser validado."] };
     });
     return res.json(resultado);
   } catch (erro) {

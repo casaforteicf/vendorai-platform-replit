@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { Link } from "wouter";
-import HotelModulesNav from "../HotelModulesNav";
+import RestaurantModulesNav from "../RestaurantModulesNav";
 import { useAuth } from "@/contexts/AuthContext";
 import {
   aplicarHospedesPeriodo,
@@ -17,8 +17,12 @@ import { hojeISO } from "@/lib/ab/datas";
 
 const SERVICOS: Array<{ valor: CardapioServico; rotulo: string }> = [
   { valor: "cafe_manha", rotulo: "Café da manhã" },
+  { valor: "lanche_manha", rotulo: "Lanche da manhã" },
   { valor: "almoco", rotulo: "Almoço" },
+  { valor: "lanche_tarde", rotulo: "Lanche da tarde" },
   { valor: "jantar", rotulo: "Jantar" },
+  { valor: "evento", rotulo: "Eventos" },
+  { valor: "refeitorio", rotulo: "Refeitório" },
   { valor: "outro", rotulo: "Outro" },
 ];
 
@@ -35,9 +39,7 @@ export default function AbPlanejamento() {
   const [inicio, setInicio] = useState(hojeISO());
   const [fim, setFim] = useState(maisDias(hojeISO(), 6));
   const [servico, setServico] = useState<CardapioServico>("almoco");
-  const [hospedes, setHospedes] = useState(150);
-  const [proteina, setProteina] = useState(300);
-  const [acompanhamento, setAcompanhamento] = useState(150);
+  const [hospedes, setHospedes] = useState<number | "">("");
   const [dados, setDados] = useState<RespostaPlanejamento | null>(null);
   const [erro, setErro] = useState<string | null>(null);
   const [aviso, setAviso] = useState<string | null>(null);
@@ -47,6 +49,7 @@ export default function AbPlanejamento() {
   const carregar = useCallback(async () => {
     if (!tenantId || !token) return;
     setBusy(true);
+    setDados(null);
     setErro(null);
     try {
       if (fornecedores.length === 0) {
@@ -55,19 +58,18 @@ export default function AbPlanejamento() {
       setDados(await listarNecessidadesPlanejamento(auth, {
         dataInicio: inicio,
         dataFim: fim,
-        proteinaPorAdulto: proteina,
-        acompanhamentoPorAdulto: acompanhamento,
       }));
     } catch (falha) {
       setErro(mensagemDoErro(falha));
     } finally {
       setBusy(false);
     }
-  }, [acompanhamento, auth, fim, inicio, proteina, tenantId, token]);
+  }, [auth, fim, inicio, tenantId, token]);
 
   useEffect(() => { void carregar(); }, [carregar]);
 
   async function aplicar() {
+    if (hospedes === "" || !Number.isInteger(hospedes) || hospedes < 0 || hospedes > 100000) { setErro("Informe uma quantidade válida de hóspedes."); return; }
     setBusy(true);
     setErro(null);
     setAviso(null);
@@ -88,6 +90,7 @@ export default function AbPlanejamento() {
   }
 
   async function gerarCotacao() {
+    if (!window.confirm("Confirme que verificou estoque reservado, validade e pedidos pendentes antes de gerar esta cotação.")) return;
     const itens = (dados?.necessidades ?? [])
       .filter((item) => item.comprar > 0)
       .filter((item) => /^[0-9a-f-]{36}$/i.test(item.insumoId))
@@ -116,6 +119,7 @@ export default function AbPlanejamento() {
   }
 
   async function gerarCompra() {
+    if (!window.confirm("Confirme que verificou estoque reservado, validade e pedidos pendentes antes de gerar esta ordem.")) return;
     const itens = (dados?.necessidades ?? [])
       .filter((item) => item.comprar > 0)
       .filter((item) => /^[0-9a-f-]{36}$/i.test(item.insumoId))
@@ -137,8 +141,8 @@ export default function AbPlanejamento() {
   const faltas = (dados?.necessidades ?? []).filter((item) => item.comprar > 0);
 
   return (
-    <main className="mx-auto max-w-6xl space-y-5 p-4 sm:p-8">
-      <HotelModulesNav />
+    <main className="w-full min-w-0 space-y-5 p-4 sm:p-8">
+      <RestaurantModulesNav />
       <header>
         <p className="text-xs font-medium uppercase tracking-wide text-muted-foreground">Hotelaria · A&amp;B</p>
         <h1 className="mt-1 text-2xl font-semibold">Planejamento integrado</h1>
@@ -163,11 +167,9 @@ export default function AbPlanejamento() {
             {SERVICOS.map((item) => <option key={item.valor} value={item.valor}>{item.rotulo}</option>)}
           </select>
         </label>
-        <label className="text-sm">Hóspedes/dia<input type="number" min={0} className="mt-1 w-full rounded-md border p-2" value={hospedes} onChange={(e) => setHospedes(Number(e.target.value))} /></label>
-        <label className="text-sm">Proteína/adulto (g)<input type="number" min={0} className="mt-1 w-full rounded-md border p-2" value={proteina} onChange={(e) => setProteina(Number(e.target.value))} /></label>
-        <label className="text-sm">Acompanhamento/adulto (g)<input type="number" min={0} className="mt-1 w-full rounded-md border p-2" value={acompanhamento} onChange={(e) => setAcompanhamento(Number(e.target.value))} /></label>
+        <label className="text-sm">Hóspedes/dia<input type="number" min={0} className="mt-1 w-full rounded-md border p-2" value={hospedes} onChange={(e) => setHospedes(e.target.value === "" ? "" : Number(e.target.value))} /></label>
         <div className="flex items-end gap-2 sm:col-span-3 lg:col-span-6">
-          <button type="button" disabled={busy} onClick={() => void aplicar()} className="rounded-md bg-indigo-600 px-3 py-2 text-sm text-white disabled:opacity-50">Aplicar hóspedes ao período</button>
+          <button type="button" disabled={busy} onClick={() => void aplicar()} className="rounded-md bg-primary px-3 py-2 text-sm text-primary-foreground disabled:opacity-50">Aplicar hóspedes ao período</button>
           <button type="button" disabled={busy} onClick={() => void carregar()} className="rounded-md border px-3 py-2 text-sm">Atualizar</button>
         </div>
       </section>
@@ -180,7 +182,7 @@ export default function AbPlanejamento() {
             {dados?.dias.map((dia) => (
               <div key={`${dia.data}-${dia.servico}`} className="flex justify-between gap-2 border-b py-1">
                 <span>{dia.data} · {SERVICOS.find((s) => s.valor === dia.servico)?.rotulo ?? dia.servico} · {dia.menu}</span>
-                <strong>{dia.ocupacao} hóspedes</strong>
+                <strong>{dia.ocupacao} pessoas{dia.adultosEquivalentes != null && dia.adultosEquivalentes !== dia.ocupacao ? ` · ${dia.adultosEquivalentes.toFixed(1)} equivalentes` : ""}</strong>
               </div>
             ))}
           </div>
@@ -190,7 +192,7 @@ export default function AbPlanejamento() {
           <div className="flex flex-wrap items-center justify-between gap-2">
             <h2 className="font-semibold">Necessidades e compras</h2>
             <div className="flex flex-wrap gap-2">
-              <button type="button" disabled={busy || faltas.length === 0} onClick={() => void gerarCotacao()} className="rounded-md bg-indigo-600 px-3 py-2 text-sm text-white disabled:opacity-50">
+              <button type="button" disabled={busy || faltas.length === 0 || !!erro} onClick={() => void gerarCotacao()} className="rounded-md bg-primary px-3 py-2 text-sm text-primary-foreground disabled:opacity-50">
                 Gerar cotação ({faltas.length})
               </button>
               <button type="button" disabled={busy || faltas.length === 0} onClick={() => void gerarCompra()} className="rounded-md border px-3 py-2 text-sm disabled:opacity-50">
@@ -198,6 +200,7 @@ export default function AbPlanejamento() {
               </button>
             </div>
           </div>
+          <p className="mt-2 text-xs text-muted-foreground">Cálculo por porções cadastradas nas fichas e cardápios. As metas em gramas dependem de rendimento final validado. As faltas são estimativas: confirme reservas, pedidos pendentes e saldos antes de comprar.</p>
           {(dados?.necessidades.length ?? 0) === 0 && <p className="mt-2 text-sm text-muted-foreground">Nenhuma necessidade calculada.</p>}
           <div className="mt-2 max-h-[420px] overflow-auto">
             <table className="w-full text-sm">

@@ -32,6 +32,11 @@ import { runAutonomousProspectingCycle } from "./vendi-autonomous-prospecting.js
 import { listProspectingSources } from "./prospecting-source-catalog.js";
 import { summarizeProspectingSourceHealth } from "./prospecting-source-health.js";
 import { getProspectingSourcePerformance } from "./prospecting-source-performance.js";
+import {
+  getRestaurantDemand,
+  getRestaurantOverview,
+  getRestaurantRecommendations,
+} from "./restaurant-intelligence.js";
 
 export type VendiToolRisk = "low" | "medium" | "high";
 export type VendiToolDomain =
@@ -49,6 +54,7 @@ export type VendiToolDomain =
   | "purchasing"
   | "omnichannel"
   | "customer_intelligence"
+  | "restaurant"
   | "admin";
 
 export type VendiToolContext = {
@@ -770,6 +776,68 @@ register({
     const page = await fetchRenderedPage({ url, allowedHosts: [host], maxTextChars: 50000 });
     const data = await extractStructuredData({ tenantId, goal, page, schema });
     return { ok: true, data, evidence: { source: "web:structured-extract", url: page.url, fetchedAt: page.fetchedAt } };
+  },
+});
+
+register({
+  id: "restaurant.overview",
+  domain: "restaurant",
+  description:
+    "Resumo do restaurante: ocupação do dia, demanda por serviço, estoque, compras, desperdício, fichas pendentes e alertas abertos.",
+  risk: "low",
+  mutates: false,
+  externalEffect: false,
+  inputHint: "{}",
+  execute: async ({ tenantId }) => {
+    const data = await getRestaurantOverview(tenantId);
+    return {
+      ok: true,
+      data,
+      evidence: { source: "ab:overview", period: data.data, tables: data.evidencias.tabelas },
+    };
+  },
+});
+
+register({
+  id: "restaurant.demand",
+  domain: "restaurant",
+  description:
+    "Demanda consolidada por serviço em um período: pessoas reais, adultos equivalentes e previsões confirmadas.",
+  risk: "low",
+  mutates: false,
+  externalEffect: false,
+  inputHint: "{dataInicio: 'YYYY-MM-DD', dataFim: 'YYYY-MM-DD'}",
+  execute: async ({ tenantId }, input) => {
+    const inicio = String(input.dataInicio ?? "").slice(0, 10);
+    const fim = String(input.dataFim ?? inicio).slice(0, 10);
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(inicio) || !/^\d{4}-\d{2}-\d{2}$/.test(fim) || fim < inicio) {
+      throw new Error("dataInicio/dataFim inválidas");
+    }
+    const data = await getRestaurantDemand(tenantId, { inicio, fim });
+    return {
+      ok: true,
+      data,
+      evidence: { source: "ab:demand", period: { inicio, fim }, tables: data.evidencias.tabelas },
+    };
+  },
+});
+
+register({
+  id: "restaurant.recommendations",
+  domain: "restaurant",
+  description:
+    "Recomendações priorizadas do restaurante, derivadas de alertas determinísticos (estoque, validade, CMV, compras, fichas).",
+  risk: "low",
+  mutates: false,
+  externalEffect: false,
+  inputHint: "{}",
+  execute: async ({ tenantId }) => {
+    const data = await getRestaurantRecommendations(tenantId);
+    return {
+      ok: true,
+      data,
+      evidence: { source: "ab:recommendations", date: data.data, count: data.recomendacoes.length },
+    };
   },
 });
 
