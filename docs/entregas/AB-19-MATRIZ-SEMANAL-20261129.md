@@ -76,6 +76,22 @@ Resultado sobre o documento real:
 - Rota `/hotelaria/restaurante/cardapios-matriz` (+ alias) no menu
   “Planejamento”.
 
+## 2.1 Ocupação — visitantes por dia
+
+O motor de demanda já aceitava `visitantes`, mas só existia o parâmetro global
+`demanda.visitantes_padrao`. Visitante de evento não é o mesmo número todo dia.
+
+- Migration `20261203_ab_ocupacao_visitantes.sql` (aditiva/idempotente):
+  `visitantes` (nullable = não informado), `origem`
+  (`manual|importacao|integracao`) e `atualizado_por`.
+- `PUT /ab/ocupacao-diaria` grava `visitantes` e registra autoria/origem.
+- Demanda e dashboard usam `ocupacao.visitantes` com fallback explícito para o
+  parâmetro global — ausência continua não sendo zero.
+- Grid da tela de Ocupação ganhou a coluna “Visitantes”.
+- Teste: 10 adultos + 4 crianças + 3 visitantes, equivalência 50% → 17 pessoas
+  e 15 equivalentes. Migration aplicada 2× em banco descartável; visitante
+  negativo e origem inválida recusados.
+
 ## 3. Dashboard — indicadores acrescentados
 
 Todos os novos blocos informam **método e fonte**, e devolvem `null` + motivo

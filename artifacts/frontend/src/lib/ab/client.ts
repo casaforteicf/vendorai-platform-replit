@@ -1125,7 +1125,7 @@ export async function removerItemOrdemCompra(
   );
 }
 
-export const CAMPOS_OCUPACAO_DIARIA = ["adultos", "criancas", "uh", "chegadas", "saidas", "funcionarios", "eventos"] as const;
+export const CAMPOS_OCUPACAO_DIARIA = ["adultos", "criancas", "uh", "chegadas", "saidas", "funcionarios", "eventos", "visitantes"] as const;
 export type CampoOcupacaoDiaria = typeof CAMPOS_OCUPACAO_DIARIA[number];
 export type OcupacaoDiariaInput = { data: string } & Record<CampoOcupacaoDiaria, number | null>;
 

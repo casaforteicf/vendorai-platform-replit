@@ -193,7 +193,7 @@ router.get("/tenants/:tenantId/ab/dashboard", async (req, res) => {
         adultos: dados.ocupacaoHoje.adultos ?? 0,
         criancas: dados.ocupacaoHoje.criancas ?? 0,
         eventos: dados.ocupacaoHoje.eventos ?? 0,
-        visitantes: numeroParametro(dados.config, "demanda.visitantes_padrao") ?? 0,
+        visitantes: dados.ocupacaoHoje.visitantes ?? (numeroParametro(dados.config, "demanda.visitantes_padrao") ?? 0),
         funcionarios: incluirFuncionarios || servico === "refeitorio"
           ? dados.ocupacaoHoje.funcionarios ?? (numeroParametro(dados.config, "demanda.funcionarios_refeicao") ?? 0)
           : 0,

@@ -1273,6 +1273,11 @@ export const abOcupacaoDiariaTable = pgTable("ab_ocupacao_diaria", {
   saidas: integer("saidas"),
   funcionarios: integer("funcionarios"),
   eventos: integer("eventos"),
+  /** Visitantes do dia; nulo = não informado (não vira zero). */
+  visitantes: integer("visitantes"),
+  /** manual | importacao | integracao */
+  origem: text("origem").notNull().default("manual"),
+  atualizadoPor: text("atualizado_por"),
   updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
 }, (table) => [primaryKey({ columns: [table.tenantId, table.data] }),
   check("ab_ocupacao_diaria_adultos_check", sql`${table.adultos} >= 0`),
@@ -1282,4 +1287,5 @@ export const abOcupacaoDiariaTable = pgTable("ab_ocupacao_diaria", {
   check("ab_ocupacao_diaria_saidas_check", sql`${table.saidas} >= 0`),
   check("ab_ocupacao_diaria_funcionarios_check", sql`${table.funcionarios} >= 0`),
   check("ab_ocupacao_diaria_eventos_check", sql`${table.eventos} >= 0`),
+  check("ab_ocupacao_diaria_visitantes_check", sql`${table.visitantes} IS NULL OR ${table.visitantes} >= 0`),
 ]);

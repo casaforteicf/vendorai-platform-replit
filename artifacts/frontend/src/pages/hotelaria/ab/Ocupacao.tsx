@@ -50,7 +50,7 @@ const SERVICOS_DIA: Array<{ chave: Exclude<CardapioServico, "outro">; label: str
   { chave: "refeitorio", label: "Refeitório" },
 ];
 
-const ROTULOS_DIARIOS: Record<CampoOcupacaoDiaria, string> = { adultos: "Adultos", criancas: "Crianças", uh: "UH ocupadas", chegadas: "Chegadas (pessoas)", saidas: "Saídas (pessoas)", funcionarios: "Funcionários", eventos: "Participantes de eventos" };
+const ROTULOS_DIARIOS: Record<CampoOcupacaoDiaria, string> = { adultos: "Adultos", criancas: "Crianças", uh: "UH ocupadas", chegadas: "Chegadas (pessoas)", saidas: "Saídas (pessoas)", funcionarios: "Funcionários", eventos: "Participantes de eventos", visitantes: "Visitantes" };
 type LinhaDiaria = { data: string } & Record<CampoOcupacaoDiaria, string>;
 function linhasDiarias(inicio: string, registros: OcupacaoDiariaInput[]): LinhaDiaria[] {
   return gerarLinhas(inicio).map(({ data }) => {
@@ -164,7 +164,8 @@ export default function Ocupacao() {
       const bruto = adesao[servico.chave] ?? "";
       const percentual = bruto.trim() === "" ? null : Number(bruto);
       if (percentual === null || !Number.isFinite(percentual) || percentual < 0 || percentual > 100) return [];
-      const base = servico.chave === "evento" ? contagem(dia.eventos) : servico.chave === "refeitorio" ? contagem(dia.funcionarios) : adultos === null || criancas === null ? null : adultos + criancas;
+      const visitantes = contagem(dia.visitantes);
+      const base = servico.chave === "evento" ? contagem(dia.eventos) : servico.chave === "refeitorio" ? contagem(dia.funcionarios) : adultos === null || criancas === null ? null : adultos + criancas + (visitantes ?? 0);
       if (base === null) return [];
       const pessoas = Math.round(base * percentual / 100);
       if (pessoas > 100000) return [];

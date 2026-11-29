@@ -130,7 +130,7 @@ router.get("/tenants/:tenantId/ab/demanda", async (req, res) => {
             adultos: ocupacao.adultos ?? 0,
             criancas: ocupacao.criancas ?? 0,
             eventos: ocupacao.eventos ?? 0,
-            visitantes: numeroParametro(config, "demanda.visitantes_padrao") ?? 0,
+            visitantes: ocupacao.visitantes ?? (numeroParametro(config, "demanda.visitantes_padrao") ?? 0),
             funcionarios: incluirFuncionarios || servico === "refeitorio"
               ? ocupacao.funcionarios ?? (numeroParametro(config, "demanda.funcionarios_refeicao") ?? 0)
               : 0,
@@ -276,7 +276,7 @@ router.post("/tenants/:tenantId/ab/demanda/confirmar", async (req, res) => {
             adultos: ocupacao.adultos ?? 0,
             criancas: ocupacao.criancas ?? 0,
             eventos: ocupacao.eventos ?? 0,
-            visitantes: numeroParametro(config, "demanda.visitantes_padrao") ?? 0,
+            visitantes: ocupacao.visitantes ?? (numeroParametro(config, "demanda.visitantes_padrao") ?? 0),
             funcionarios: incluirFuncionarios || servico === "refeitorio"
               ? ocupacao.funcionarios ?? (numeroParametro(config, "demanda.funcionarios_refeicao") ?? 0)
               : 0,

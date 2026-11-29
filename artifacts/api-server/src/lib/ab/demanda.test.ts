@@ -43,6 +43,14 @@ describe("motor de demanda — equivalência infantil", () => {
     expect(demanda.equivalentesPrevistos).toBe(108.9);
   });
 
+  it("soma visitantes do dia às pessoas e à base de produção", () => {
+    const demanda = calcularDemandaServico({ adultos: 10, criancas: 4, visitantes: 3 }, parametrosBase);
+    expect(demanda.pessoas).toBe(17);
+    expect(demanda.adultosEquivalentes).toBe(15); // 10 + 4×0,5 + 3
+    expect(demanda.pessoasPrevistas).toBe(17);
+    expect(demanda.equivalentesPrevistos).toBe(15);
+  });
+
   it("não presume adesão nem equivalência ausentes", () => {
     const demanda = calcularDemandaServico({ adultos: 50, criancas: 10 }, {
       servico: "cafe_manha",

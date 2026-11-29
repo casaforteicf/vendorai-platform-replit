@@ -139,6 +139,7 @@ const corpoOcupacaoDiaria = z.object({
   saidas: quantidadeDiaria,
   funcionarios: quantidadeDiaria,
   eventos: quantidadeDiaria,
+  visitantes: quantidadeDiaria,
 }).strict();
 
 router.get("/tenants/:tenantId/ab/ocupacao-diaria", async (req, res) => {
@@ -170,8 +171,17 @@ router.put("/tenants/:tenantId/ab/ocupacao-diaria", async (req, res) => {
       const registros = [];
       for (const item of entrada.data.ocupacoes) {
         const { data, ...quantidades } = item;
-        const [registro] = await tx.insert(abOcupacaoDiariaTable).values({ tenantId, data, ...quantidades })
-          .onConflictDoUpdate({ target: [abOcupacaoDiariaTable.tenantId, abOcupacaoDiariaTable.data], set: { ...quantidades, updatedAt: new Date() } })
+        const [registro] = await tx.insert(abOcupacaoDiariaTable).values({
+          tenantId,
+          data,
+          ...quantidades,
+          origem: "manual",
+          atualizadoPor: req.user?.sub ?? null,
+        })
+          .onConflictDoUpdate({
+            target: [abOcupacaoDiariaTable.tenantId, abOcupacaoDiariaTable.data],
+            set: { ...quantidades, origem: "manual", atualizadoPor: req.user?.sub ?? null, updatedAt: new Date() },
+          })
           .returning();
         registros.push(registro);
       }
