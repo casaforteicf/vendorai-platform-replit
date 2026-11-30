@@ -25,7 +25,7 @@ import {
   percentualParaFracao,
 } from "../lib/ab/parametros.js";
 
-const SERVICOS = ["cafe_manha", "almoco", "jantar"] as const;
+const SERVICOS = ["cafe_manha", "almoco", "jantar", "refeitorio"] as const;
 
 export type ResultadoBriefingAutomatico = {
   datas: string[];
@@ -70,7 +70,9 @@ export async function gerarBriefingsPadrao(
       const ocupacao = porData.get(data);
       const adultos = ocupacao?.adultos ?? ocupacao?.previsaoAdultos ?? null;
       const criancas = ocupacao?.criancas ?? ocupacao?.previsaoCriancas ?? null;
-      if (adultos === null && criancas === null) {
+      const funcionarios = ocupacao?.funcionarios ?? null;
+      // Refeitório pode existir mesmo sem hóspedes (ex.: equipe no hotel).
+      if (adultos === null && criancas === null && funcionarios === null) {
         semDados.push(data);
         continue;
       }
@@ -84,15 +86,20 @@ export async function gerarBriefingsPadrao(
           preservados += 1;
           continue;
         }
+        if (servico === "refeitorio") {
+          if (funcionarios === null) continue;
+        } else if (adultos === null && criancas === null) {
+          continue;
+        }
         const adesaoConfigurada = percentualParaFracao(numeroParametro(config, "demanda.adesao", servico));
         const adesao = adesaoConfigurada ?? 1; // padrão operacional: 100%
         const visitantes = servico === "almoco" ? dayUse + passantes : servico === "jantar" ? jantarExtra + passantes : 0;
         const demanda = calcularDemandaServico({
-          adultos: adultos ?? 0,
-          criancas: criancas ?? 0,
-          visitantes,
+          adultos: servico === "refeitorio" ? 0 : adultos ?? 0,
+          criancas: servico === "refeitorio" ? 0 : criancas ?? 0,
+          visitantes: servico === "refeitorio" ? 0 : visitantes,
           eventos: 0,
-          funcionarios: 0,
+          funcionarios: servico === "refeitorio" ? funcionarios ?? 0 : 0,
         }, {
           servico,
           adesao,
