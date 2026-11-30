@@ -20,6 +20,7 @@ import { recordIntelligenceEvent } from "../services/customer-intelligence-histo
 import { evaluatePipelineAI } from "../services/pipeline-ai-orchestrator.js";
 import { analyzeLeadIntelligence, AnalysisAlreadyInFlightError } from "../lib/analyze-intelligence.js";
 import { buildUserFunctionFilter } from "../middlewares/auth.js";
+import { seesWholeTenantWallet } from "../lib/crm-visibility.js";
 
 const router: IRouter = Router();
 
@@ -414,11 +415,39 @@ router.get("/tenants/:tenantId/activities", async (req, res) => {
     )),
   ));
 
-  const isAdmin = req.user?.platformRole === "super_admin" || req.user?.platformRole === "tenant_admin";
+  const isAdmin = seesWholeTenantWallet(req.user);
   const isSeller = req.user?.platformRole === "tenant_seller";
   const userFn = req.user?.userFunction as string | undefined;
   const userId = req.user?.sub;
-  if (!isAdmin && userId && (isSeller || userFn === "vendedor" || userFn === "representante_comercial" || userFn === "entrega")) {
+
+  // Histórico do lead: quem tem acesso ao lead enxerga TODAS as atividades dele,
+  // inclusive as criadas por outro usuário (ex.: admin que cadastrou o lead e
+  // anexou fotos/documentos). Antes o filtro por `responsavelId` era aplicado
+  // também nas consultas por `leadId`, então o novo responsável abria o lead e
+  // não via as atividades/anexos do usuário anterior. A carteira continua
+  // protegida pela mesma regra de `GET /leads/:id` (admin ou o responsável).
+  let canReadWholeLeadHistory = false;
+  if (leadId && !isAdmin) {
+    const [lead] = await db
+      .select({ id: leadsTable.id, assignedTo: leadsTable.assignedTo })
+      .from(leadsTable)
+      .where(and(eq(leadsTable.id, leadId), eq(leadsTable.tenantId, tenantId)))
+      .limit(1);
+
+    if (!lead) {
+      res.status(404).json({ error: "Lead not found" });
+      return;
+    }
+
+    canReadWholeLeadHistory = Boolean(userId) && lead.assignedTo === userId;
+    if (!canReadWholeLeadHistory) {
+      res.status(403).json({ error: "Access denied to this lead" });
+      return;
+    }
+  }
+
+  if (!isAdmin && userId && !canReadWholeLeadHistory &&
+      (isSeller || userFn === "vendedor" || userFn === "representante_comercial" || userFn === "entrega")) {
     conditions.push(eq(activitiesTable.responsavelId, userId));
   }
 

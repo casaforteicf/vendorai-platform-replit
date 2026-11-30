@@ -46,6 +46,7 @@ import { Badge } from "@/components/ui/badge";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Switch } from "@/components/ui/switch";
 import { USER_MODULES, modulesForFunction, type UserModuleKey } from "@/lib/moduleAccess";
+import { resolveTeamMemberFunctionLabel } from "@/lib/team-function-label";
 import { ProspectorLocationMap, type ProspectorGeoArea } from "@/components/ProspectorLocationMap";
 import {
   Select,
@@ -610,9 +611,9 @@ export default function Usuarios() {
   const customTenantFunctions = tenantFunctions.filter((item) => !item.systemKey);
 
   function getFunctionLabel(targetUser: any) {
-    const customFunction = getCustomFunction(targetUser.customFunctionId);
-    if (customFunction) return customFunction.name;
-    return getStandardFunctionLabel((targetUser.userFunction ?? "outro") as UserFunction);
+    // Mesma regra da tela de Configurações > Equipe: função personalizada,
+    // nome configurado para a função nativa ou o rótulo padrão.
+    return resolveTeamMemberFunctionLabel(targetUser, tenantFunctions);
   }
 
   function getFunctionFilterValue(targetUser: any) {
