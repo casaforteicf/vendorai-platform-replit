@@ -47,6 +47,12 @@ const SERVICOS: Record<string, string> = {
   lanche_tarde: "Lanche da tarde", jantar: "Jantar", refeitorio: "Refeitório", evento: "Eventos", outro: "Não confirmado",
 };
 
+const SERVICOS_PLANEJADOS = [
+  { chave: "cafe_manha", rotulo: "Café da manhã" },
+  { chave: "almoco", rotulo: "Almoço" },
+  { chave: "jantar", rotulo: "Jantar" },
+] as const;
+
 function mesAtual(): string {
   const agora = new Date();
   return `${agora.getFullYear()}-${String(agora.getMonth() + 1).padStart(2, "0")}`;
@@ -74,7 +80,7 @@ export default function PlanejamentoMensal() {
   const [uh, setUh] = useState("");
   const [fator, setFator] = useState("1.3");
   const [matrizes, setMatrizes] = useState<Matriz[]>([]);
-  const [matrizId, setMatrizId] = useState("");
+  const [selecao, setSelecao] = useState<Record<string, string>>({});
   const [compras, setCompras] = useState<Compras | null>(null);
   const [erro, setErro] = useState<string | null>(null);
   const [aviso, setAviso] = useState<string | null>(null);
@@ -84,9 +90,13 @@ export default function PlanejamentoMensal() {
     if (!token || !tenantId) return;
     void abFetch<{ matrizes: Matriz[] }>(auth, "/cardapios/matrizes")
       .then((resposta) => {
-        const confirmadas = resposta.matrizes.filter((matriz) => matriz.finalidadeConfirmada);
-        setMatrizes(confirmadas);
-        if (confirmadas[0]) setMatrizId(confirmadas[0].id);
+        setMatrizes(resposta.matrizes);
+        const inicial: Record<string, string> = {};
+        for (const servico of SERVICOS_PLANEJADOS) {
+          const confirmada = resposta.matrizes.find((matriz) => matriz.finalidadeConfirmada && matriz.servico === servico.chave);
+          if (confirmada) inicial[servico.chave] = confirmada.id;
+        }
+        setSelecao(inicial);
       })
       .catch(() => setMatrizes([]));
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -133,19 +143,47 @@ export default function PlanejamentoMensal() {
     });
   }
 
-  async function gerarCardapios() {
+  async function gerarCardapiosServico(chave: string, rotulo: string) {
+    const matrizId = selecao[chave];
     if (!matrizId) {
-      setErro("Nenhuma matriz com finalidade confirmada. Confirme a finalidade da matriz primeiro.");
+      setErro(`Sem matriz confirmada para ${rotulo}. Confirme ou crie a matriz desse serviço.`);
       return;
     }
-    await executar("cardapios", async () => {
+    await executar(`cardapios-${chave}`, async () => {
       const { inicio, fim } = periodoDoMes(mes);
-      const resposta = await abFetch<{ criados: number; pulados: number; ignoradas: string[] }>(auth, `/cardapios/matrizes/${matrizId}/gerar-periodo`, {
+      const resposta = await abFetch<{ criados: number; pulados: number }>(auth, `/cardapios/matrizes/${matrizId}/gerar-periodo`, {
         method: "POST",
         body: JSON.stringify({ dataInicio: inicio, dataFim: fim, sobrescrever: false }),
       });
-      return `Cardápios do mês: ${resposta.criados} criado(s), ${resposta.pulados} dia(s) pulado(s) por já existir ou faltar ficha.`;
+      return `${rotulo}: ${resposta.criados} cardápio(s) criado(s), ${resposta.pulados} dia(s) pulado(s).`;
     });
+  }
+
+  async function gerarTodos() {
+    setErro(null);
+    setAviso(null);
+    setOcupado("cardapios");
+    const mensagens: string[] = [];
+    try {
+      const { inicio, fim } = periodoDoMes(mes);
+      for (const servico of SERVICOS_PLANEJADOS) {
+        const matrizId = selecao[servico.chave];
+        if (!matrizId) {
+          mensagens.push(`${servico.rotulo}: sem matriz confirmada`);
+          continue;
+        }
+        const resposta = await abFetch<{ criados: number; pulados: number }>(auth, `/cardapios/matrizes/${matrizId}/gerar-periodo`, {
+          method: "POST",
+          body: JSON.stringify({ dataInicio: inicio, dataFim: fim, sobrescrever: false }),
+        });
+        mensagens.push(`${servico.rotulo}: ${resposta.criados} criado(s), ${resposta.pulados} pulado(s)`);
+      }
+      setAviso(mensagens.join(" · "));
+    } catch (falha) {
+      setErro(mensagemApi(falha));
+    } finally {
+      setOcupado(null);
+    }
   }
 
   async function carregarCompras() {
@@ -170,7 +208,7 @@ export default function PlanejamentoMensal() {
         {[
           { rotulo: "Mês", valor: mes, icone: CalendarRange },
           { rotulo: "Hóspedes previstos", valor: totalPessoas ? String(totalPessoas) : "—", icone: Users },
-          { rotulo: "Matrizes confirmadas", valor: String(matrizes.length), icone: ClipboardList },
+          { rotulo: "Matrizes confirmadas", valor: String(matrizes.filter((matriz) => matriz.finalidadeConfirmada).length), icone: ClipboardList },
           { rotulo: "Compras do mês", valor: compras ? compras.porInsumo.length + " insumo(s)" : "—", icone: Package },
         ].map((item) => {
           const Icone = item.icone;
@@ -205,20 +243,38 @@ export default function PlanejamentoMensal() {
           </button>
           <p className="mt-2 text-xs text-muted-foreground">Serviços sem adesão parametrizada ficam pendentes e não geram número.</p>
         </Card>
-        <Card titulo="3. Cardápio semanal repetido" descricao="O cardápio é semanal: gera uma ocorrência por dia do mês, repetindo o dia da semana da matriz. Dias já existentes são preservados.">
-          <div className="flex flex-wrap items-end gap-2">
-            <Campo label="Matriz">
-              <select className={inputClass} value={matrizId} onChange={(e) => setMatrizId(e.target.value)}>
-                {matrizes.length === 0 ? <option value="">Nenhuma matriz confirmada</option> : matrizes.map((matriz) => (
-                  <option key={matriz.id} value={matriz.id}>{matriz.nome} · {SERVICOS[matriz.servico] ?? matriz.servico} · {matriz.resumo.vinculados}/{matriz.resumo.itens} fichas</option>
-                ))}
-              </select>
-            </Campo>
-            <button type="button" className={botaoPrimarioClass} disabled={ocupado !== null} onClick={() => void gerarCardapios()}>
-              {ocupado === "cardapios" ? <Loader2 className="mr-1 inline h-4 w-4 animate-spin" /> : null} Gerar cardápios do mês
-            </button>
+        <Card
+          titulo="3. Cardápios semanais por serviço"
+          descricao="Cada serviço tem sua matriz semanal. O sistema repete o dia da semana da matriz em todos os dias do mês; dias já existentes são preservados."
+          acoes={<button type="button" className={botaoPrimarioClass} disabled={ocupado !== null} onClick={() => void gerarTodos()}>{ocupado === "cardapios" ? <Loader2 className="mr-1 inline h-4 w-4 animate-spin" /> : null} Gerar todos os serviços</button>}
+        >
+          <div className="space-y-2">
+            {SERVICOS_PLANEJADOS.map((servico) => {
+              const opcoes = matrizes.filter((matriz) => matriz.finalidadeConfirmada && matriz.servico === servico.chave);
+              return (
+                <div key={servico.chave} className="grid items-end gap-2 rounded-lg border p-2 sm:grid-cols-[140px_1fr_auto]">
+                  <p className="text-sm font-medium">{servico.rotulo}</p>
+                  <select
+                    className={inputClass}
+                    value={selecao[servico.chave] ?? ""}
+                    onChange={(evento) => setSelecao((atual) => ({ ...atual, [servico.chave]: evento.target.value }))}
+                  >
+                    {opcoes.length === 0 ? <option value="">Sem matriz confirmada</option> : opcoes.map((matriz) => (
+                      <option key={matriz.id} value={matriz.id}>{matriz.nome} · {matriz.resumo.vinculados}/{matriz.resumo.itens} fichas</option>
+                    ))}
+                  </select>
+                  <button type="button" className={botaoClass} disabled={ocupado !== null || !selecao[servico.chave]} onClick={() => void gerarCardapiosServico(servico.chave, servico.rotulo)}>
+                    {ocupado === `cardapios-${servico.chave}` ? "Gerando…" : "Gerar serviço"}
+                  </button>
+                </div>
+              );
+            })}
           </div>
-          {matrizes.length === 0 ? <p className="mt-2 text-xs text-amber-700">Confirme a finalidade da matriz em “Matriz semanal importada”.</p> : null}
+          {SERVICOS_PLANEJADOS.some((servico) => !matrizes.some((matriz) => matriz.finalidadeConfirmada && matriz.servico === servico.chave)) ? (
+            <p className="mt-2 text-xs text-amber-700">
+              Falta matriz confirmada para algum serviço. Use “Matriz semanal importada” para confirmar ou duplicar a matriz para outro serviço.
+            </p>
+          ) : null}
         </Card>
       </div>
 

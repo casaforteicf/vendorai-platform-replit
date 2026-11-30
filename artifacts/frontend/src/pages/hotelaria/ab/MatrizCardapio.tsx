@@ -168,6 +168,8 @@ export default function MatrizCardapioPage() {
   const [fichas, setFichas] = useState<Ficha[]>([]);
   const [secao, setSecao] = useState<(typeof SECOES)[number][0]>("buffet");
   const [servico, setServico] = useState<string>("almoco");
+  const [servicoDuplicar, setServicoDuplicar] = useState<string>("jantar");
+  const [nomeDuplicar, setNomeDuplicar] = useState<string>("");
   const [dataGeracao, setDataGeracao] = useState("");
   const [erro, setErro] = useState<string | null>(null);
   const [aviso, setAviso] = useState<string | null>(null);
@@ -302,6 +304,31 @@ export default function MatrizCardapioPage() {
       setAviso(resposta.aviso ?? (fichaId ? `Ficha vinculada a "${item.item}".` : "Vínculo removido."));
     } catch (falha) {
       setErro(mensagemApi(falha));
+    }
+  }
+
+  async function duplicarMatriz() {
+    if (!detalhe) return;
+    setErro(null);
+    setAviso(null);
+    setProcessando(true);
+    try {
+      const rotulo = SERVICOS.find(([valor]) => valor === servicoDuplicar)?.[1] ?? servicoDuplicar;
+      const resposta = await abFetch<{ matriz: MatrizDetalhe }>(auth, `/cardapios/matrizes/${detalhe.id}/duplicar`, {
+        method: "POST",
+        body: JSON.stringify({
+          nome: nomeDuplicar.trim() || `${detalhe.nome} — ${rotulo}`,
+          servico: servicoDuplicar,
+        }),
+      });
+      setDetalhe(resposta.matriz);
+      setNomeDuplicar("");
+      await carregarLista();
+      setAviso(`Matriz duplicada para ${rotulo}. Ajuste os itens e vincule as fichas dessa cópia.`);
+    } catch (falha) {
+      setErro(mensagemApi(falha));
+    } finally {
+      setProcessando(false);
     }
   }
 
@@ -508,6 +535,22 @@ export default function MatrizCardapioPage() {
           ) : (
             <MatrizTabela itens={detalhe.itens} secao={secao} />
           )}
+
+          <div className="mt-5 rounded-lg border border-dashed p-3">
+            <p className="text-sm font-medium">Duplicar esta matriz para outro serviço</p>
+            <p className="mt-1 text-xs text-muted-foreground">Use quando o mesmo cardápio semanal serve para almoço e jantar (ou café). A cópia é independente: editar uma não altera a outra.</p>
+            <div className="mt-2 grid gap-2 sm:grid-cols-[1fr_200px_auto] sm:items-end">
+              <Campo label="Nome da cópia">
+                <input className={inputClass} value={nomeDuplicar} onChange={(evento) => setNomeDuplicar(evento.target.value)} placeholder={`${detalhe.nome} — ${SERVICOS.find(([valor]) => valor === servicoDuplicar)?.[1] ?? ""}`} />
+              </Campo>
+              <Campo label="Serviço da cópia">
+                <select className={inputClass} value={servicoDuplicar} onChange={(evento) => setServicoDuplicar(evento.target.value)}>
+                  {SERVICOS.map(([valor, rotulo]) => <option key={valor} value={valor}>{rotulo}</option>)}
+                </select>
+              </Campo>
+              <button type="button" className={botaoClass} disabled={processando} onClick={() => void duplicarMatriz()}>Duplicar matriz</button>
+            </div>
+          </div>
         </Card>
       ) : null}
     </AbPage>
