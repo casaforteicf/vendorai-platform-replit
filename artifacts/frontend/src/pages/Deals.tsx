@@ -629,9 +629,9 @@ function DealCard({
         const lbl = propostaLabel(proposta.status);
         const orcVal = proposta.valorTotal ? parseFloat(proposta.valorTotal) : null;
         return (
-          <div className="pl-1 pt-1 border-t border-border/50 flex items-center gap-1.5">
+          <div className="pl-1 pt-1 border-t border-border/50 flex flex-wrap items-center gap-x-1.5 gap-y-1">
             <FileText className="h-3 w-3 shrink-0 text-muted-foreground/60" />
-            <span className="text-[11px] text-muted-foreground truncate flex-1">{proposta.titulo}</span>
+            <span className="text-[11px] text-muted-foreground truncate flex-1 min-w-[6.5rem]">{proposta.titulo}</span>
             {orcVal != null && !isNaN(orcVal) && (
               <span className="text-[11px] font-mono font-semibold text-foreground shrink-0">
                 {orcVal.toLocaleString("pt-BR", { style: "currency", currency: "BRL" })}
@@ -681,7 +681,7 @@ function DealCard({
             type="button"
             variant="ghost"
             size="sm"
-            className="w-full h-7 px-2 text-[10px] gap-1 text-blue-700 dark:text-blue-300 dark:text-blue-300 dark:text-blue-300 hover:text-blue-800 dark:text-blue-300 dark:text-blue-300 dark:text-blue-300 hover:bg-blue-500/15/10"
+            className="w-full h-auto min-h-7 px-2 py-1 text-[11px] leading-snug whitespace-normal text-center gap-1 text-blue-700 dark:text-blue-300 hover:text-blue-800 hover:bg-blue-500/15/10"
             onClick={onReturnToQualified}
             data-testid={`deal-return-qualified-${deal.id}`}
           >
