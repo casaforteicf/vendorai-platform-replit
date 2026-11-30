@@ -44,6 +44,8 @@ const linhaGravavel = z.object({
 const corpoGravacao = z.object({
   linhas: z.array(linhaGravavel).min(1).max(60),
   sobrescrever: z.boolean().optional().default(false),
+  /** Recalcula café/almoço/jantar do período; padrão true na importação. */
+  sobrescreverBriefings: z.boolean().optional().default(true),
   origemArquivo: z.string().trim().max(255).optional(),
 }).strict();
 
@@ -145,7 +147,7 @@ router.post("/tenants/:tenantId/ab/ocupacao/importar-imagem", async (req, res) =
     let briefings = null;
     let briefingErro: string | null = null;
     try {
-      briefings = await gerarBriefingsPadrao(tenantId, parsed.data.linhas.map((linha) => linha.data));
+      briefings = await gerarBriefingsPadrao(tenantId, parsed.data.linhas.map((linha) => linha.data), { sobrescrever: parsed.data.sobrescreverBriefings });
     } catch (erro) {
       console.error("[ab-ocupacao-imagem] briefing automatico", erro);
       briefingErro = "A ocupação foi gravada, mas o briefing automático falhou; gere em Planejamento mensal.";
