@@ -371,8 +371,12 @@ router.get("/tenants/:tenantId/ads/campaigns", async (req, res) => {
     .where(inArray(adCreativesTable.campaignId, rows.map((row) => row.id)))
     .orderBy(desc(adCreativesTable.geradoEm));
   const latestByCampaign = new Map<string, typeof creatives[number]>();
+  const allByCampaign = new Map<string, typeof creatives>();
   for (const creative of creatives) {
     if (!latestByCampaign.has(creative.campaignId)) latestByCampaign.set(creative.campaignId, creative);
+    const bucket = allByCampaign.get(creative.campaignId);
+    if (bucket) bucket.push(creative);
+    else allByCampaign.set(creative.campaignId, [creative]);
   }
   return res.json(rows.map((row) => ({
     ...row,
@@ -380,6 +384,9 @@ router.get("/tenants/:tenantId/ads/campaigns", async (req, res) => {
     // repara só na resposta, sem reescrever o banco.
     segmentacao: repairStoredAudiencePlan(row.segmentacao),
     latestCreative: latestByCampaign.get(row.id) ?? null,
+    // Variações de criativo já existem no banco (cada geração cria uma linha);
+    // a tela precisa das versões para comparar e escolher qual aprovar.
+    creatives: allByCampaign.get(row.id) ?? [],
   })));
 });
 
@@ -810,6 +817,12 @@ router.post("/tenants/:tenantId/ads/creatives/:id/aprovar", async (req, res) => 
   if (!campanha || campanha.tenantId !== tenantId) return res.status(403).json({ error: "Forbidden" });
 
   const userId = (req as any).user?.sub as string | undefined;
+  // Só uma versão aprovada por campanha: é a variação escolhida que vai para a
+  // plataforma. Sem isso duas versões aprovadas deixavam a publicação ambígua.
+  await db.update(adCreativesTable)
+    .set({ status: "rascunho", aprovadoPorId: null, aprovadoEm: null })
+    .where(and(eq(adCreativesTable.campaignId, creative.campaignId), eq(adCreativesTable.status, "aprovado")));
+
   const [row] = await db.update(adCreativesTable)
     .set({ status: "aprovado", aprovadoPorId: userId ?? null, aprovadoEm: new Date() })
     .where(eq(adCreativesTable.id, creative.id))
