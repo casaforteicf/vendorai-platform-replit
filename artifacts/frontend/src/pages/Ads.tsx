@@ -183,6 +183,24 @@ interface AdCreative {
   geradoEm?: string;
 }
 
+interface AdVariantResult {
+  id: string;
+  label: string;
+  status: string;
+  geradoEm?: string;
+  headline: string | null;
+  leads: number;
+  won: number;
+  revenue: number;
+  measured: boolean;
+}
+
+interface AdVariantsResponse {
+  variants: AdVariantResult[];
+  unattributed: { leads: number; won: number; revenue: number };
+  caveat: string | null;
+}
+
 interface ItemBusca { id: string; label: string; imagens?: string[] }
 
 interface AdsOverviewAlert {
@@ -302,6 +320,7 @@ export default function Ads() {
   const [expandedCreative, setExpandedCreative] = useState<Record<string, AdCreative | null>>({});
   const [mediaCreative, setMediaCreative] = useState<AdCreative | null>(null);
   const [mediaPickerOpen, setMediaPickerOpen] = useState(false);
+  const [variantsCampaignId, setVariantsCampaignId] = useState<string | null>(null);
   const [reservationDecision, setReservationDecision] = useState<VehicleReservation | null>(null);
   const [decision, setDecision] = useState<"manter" | "avancar" | "perdido">("manter");
   const [justification, setJustification] = useState("");
@@ -680,6 +699,16 @@ export default function Ads() {
       toast({ title: "Decisão registrada", description: "A pipeline e o anúncio foram atualizados." });
     },
     onError: (e: any) => toast({ title: "Justificativa obrigatória", description: e.message, variant: "destructive" }),
+  });
+
+  const variantsQuery = useQuery({
+    queryKey: ["ad-variants", tenantId, variantsCampaignId],
+    enabled: Boolean(tenantId && variantsCampaignId),
+    queryFn: async () => {
+      const r = await fetch(`/api/tenants/${tenantId}/ads/campaigns/${variantsCampaignId}/variants`, { headers: authHeaders() });
+      if (!r.ok) throw new Error((await r.json().catch(() => ({})))?.error ?? "Não foi possível carregar o resultado por versão");
+      return (await r.json()) as AdVariantsResponse;
+    },
   });
 
   const gerarCriativo = useMutation({
@@ -1172,7 +1201,58 @@ export default function Ads() {
                                     </Button>
                                   ))}
                                 </div>
-                                <p className="text-[11px] text-muted-foreground">A versão aprovada é a que vai para a plataforma.</p>
+                                <div className="flex flex-wrap items-center gap-2">
+                                  <p className="text-[11px] text-muted-foreground">A versão aprovada é a que vai para a plataforma.</p>
+                                  <Button
+                                    size="sm"
+                                    variant="ghost"
+                                    className="h-6 px-1.5 text-[11px]"
+                                    onClick={() => setVariantsCampaignId((current) => (current === c.id ? null : c.id))}
+                                  >
+                                    {variantsCampaignId === c.id ? "Ocultar resultado" : "Ver resultado por versão"}
+                                  </Button>
+                                </div>
+                                {variantsCampaignId === c.id && (
+                                  <div className="rounded-md border bg-background/60 p-2">
+                                    {variantsQuery.isLoading && <p className="text-[11px] text-muted-foreground">Carregando resultado…</p>}
+                                    {variantsQuery.isError && <p className="text-[11px] text-destructive">{(variantsQuery.error as Error).message}</p>}
+                                    {variantsQuery.data && (
+                                      <div className="space-y-1.5">
+                                        <table className="w-full text-[11px]">
+                                          <thead>
+                                            <tr className="text-left text-muted-foreground">
+                                              <th className="font-medium">Versão</th>
+                                              <th className="font-medium">Leads</th>
+                                              <th className="font-medium">Vendas</th>
+                                              <th className="font-medium">Receita</th>
+                                            </tr>
+                                          </thead>
+                                          <tbody>
+                                            {variantsQuery.data.variants.map((variant) => (
+                                              <tr key={variant.id} className={variant.status === "aprovado" ? "font-medium" : ""}>
+                                                <td>V{variant.label.replace(/^v/i, "")}{variant.status === "aprovado" ? " · no ar" : ""}</td>
+                                                <td>{variant.measured ? variant.leads : "—"}</td>
+                                                <td>{variant.measured ? variant.won : "—"}</td>
+                                                <td>{variant.measured ? `R$ ${variant.revenue.toFixed(2)}` : "—"}</td>
+                                              </tr>
+                                            ))}
+                                          </tbody>
+                                        </table>
+                                        {variantsQuery.data.unattributed.leads > 0 && (
+                                          <p className="text-[11px] text-muted-foreground">
+                                            {variantsQuery.data.unattributed.leads} lead(s) chegaram sem marcador de versão (link divulgado fora do anúncio).
+                                          </p>
+                                        )}
+                                        <p className="text-[11px] text-muted-foreground">
+                                          Conta leads e vendas que chegaram por página nossa com o marcador da versão (utm_content). Impressões, cliques e gasto são da campanha inteira — a plataforma não separa por versão.
+                                        </p>
+                                        {variantsQuery.data.caveat && (
+                                          <p className="text-[11px] text-amber-700 dark:text-amber-300">{variantsQuery.data.caveat}</p>
+                                        )}
+                                      </div>
+                                    )}
+                                  </div>
+                                )}
                               </div>
                             );
                           })()}
