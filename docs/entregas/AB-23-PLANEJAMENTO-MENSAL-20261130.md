@@ -1,6 +1,6 @@
 # AB-23 — Planejamento mensal: previsão, briefing, cardápio semanal e compras
 
-Atualização: 2026-11-30. Branch: `feat/ab-planejamento-mensal`.
+Atualização: 2026-11-30. Branch: `feat/ab-planejamento-mensal`. Estado: **publicado** (merge `95864525c`).
 
 ## 1. Objetivo
 
@@ -63,6 +63,32 @@ previsão do mês → gerar briefings → gerar cardápios (matriz) → calcular
   colunas presentes.
 - Build backend/frontend: 0.
 - Validação em produção registrada na sequência.
+
+## 6.1 Runtime (banco descartável, schema de produção)
+
+Cadeia completa com 100 adultos + 20 crianças previstos, adesão 100% e
+equivalência infantil 50%, ficha de arroz 50 g/porção, estoque 1.000 g:
+
+| Etapa | Resultado |
+|---|---|
+| Briefing do almoço | 1 criado, 120 pessoas, 110 equivalentes |
+| Necessidade | **5.500 g** (50 g × 110) |
+| Estoque | 1.000 g |
+| Segurança 10% | 550 g |
+| **Compra** | **5.050 g** |
+| Média diária | 5.500 g |
+| Previsão de janeiro | 31 dias, soma exata 310 adultos |
+
+**8/8 verificações OK.** Banco descartável removido ao final.
+
+## 6.2 Produção
+
+- Backend/frontend `main-95864525c`; health 200.
+- `GET /ab/planejamento/compras-mensal` no AJ: 200 com aviso correto
+  (“nenhum cardápio com previsão”), sem inventar número.
+- Tela: `docs/evidencias/planejamento-mensal.png`.
+- A segunda matriz **não é necessária**: a mesma matriz semanal é repetida
+  pelo endpoint de período.
 
 ## 7. Pendências
 
