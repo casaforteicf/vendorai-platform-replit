@@ -12,6 +12,7 @@ import {
   insumosTable,
 } from "@workspace/db";
 import { abAllowed, camposInvalidos, withTenantTx } from "../lib/ab/escopo.js";
+import { interpretarImportacaoIA, mimeDoArquivo } from "../lib/importacao-ia.js";
 
 const router: IRouter = Router();
 
@@ -827,6 +828,7 @@ router.post("/tenants/:tenantId/restaurante/importacoes/preview", async (req, re
     tipo: z.enum(TIPOS),
     filename: z.string().trim().min(1).max(200),
     base64: z.string().min(1),
+    usarIA: z.boolean().optional().default(false),
   }).strict().safeParse(req.body);
   if (!input.success) return res.status(422).json({ error: "Payload inválido", fields: camposInvalidos(input.error) });
 
@@ -835,42 +837,83 @@ router.post("/tenants/:tenantId/restaurante/importacoes/preview", async (req, re
   if (buffer.length > 8_000_000) return res.status(422).json({ error: "Arquivo maior que 8 MB" });
 
   const avisos: string[] = [];
+  const mime = mimeDoArquivo(input.data.filename, buffer);
+  const ehImagem = mime.startsWith("image/");
   try {
-    const { texto, formato } = await extrairTexto(buffer, input.data.filename);
-    let itens: ReceitaImportada[] | CardapioImportado[] | IngredienteImportado[] | BriffingImportado[];
-    if (formato === "json") {
-      itens = normalizarJson(input.data.tipo, parseJson(texto, input.data.tipo), avisos);
-    } else if (formato === "csv") {
-      const { rows } = parseDelimited(texto);
-      itens = input.data.tipo === "receitas"
-        ? parseReceitasDelimitado(rows, avisos)
-        : input.data.tipo === "cardapios"
-          ? parseCardapiosDelimitado(rows)
-          : input.data.tipo === "briffing"
-            ? parseBriffingDelimitado(rows, avisos)
-            : parseIngredientesDelimitado(rows, avisos);
-    } else if (input.data.tipo === "receitas") {
-      itens = parseReceitasTexto(texto, input.data.filename, avisos);
-    } else if (input.data.tipo === "cardapios") {
-      itens = parseCardapiosTexto(texto, avisos);
-    } else if (input.data.tipo === "briffing") {
-      itens = parseBriffingTexto(texto, avisos);
-    } else {
-      itens = parseIngredientesLinhas(texto.split(/\r?\n/), avisos);
+    let texto = "";
+    let formato = ehImagem ? "imagem" : "";
+    if (!ehImagem) {
+      try {
+        const extraido = await extrairTexto(buffer, input.data.filename);
+        texto = extraido.texto;
+        formato = extraido.formato;
+      } catch (erro) {
+        // Formatos que o extrator não cobre caem na IA; se a IA também não
+        // conseguir, o erro real aparece depois.
+        formato = "desconhecido";
+      }
+    }
+
+    let itens: ReceitaImportada[] | CardapioImportado[] | IngredienteImportado[] | BriffingImportado[] = [];
+    if (!input.data.usarIA && !ehImagem && texto.trim().length > 0) {
+      if (formato === "json") {
+        itens = normalizarJson(input.data.tipo, parseJson(texto, input.data.tipo), avisos);
+      } else if (formato === "csv") {
+        const { rows } = parseDelimited(texto);
+        itens = input.data.tipo === "receitas"
+          ? parseReceitasDelimitado(rows, avisos)
+          : input.data.tipo === "cardapios"
+            ? parseCardapiosDelimitado(rows)
+            : input.data.tipo === "briffing"
+              ? parseBriffingDelimitado(rows, avisos)
+              : parseIngredientesDelimitado(rows, avisos);
+      } else if (input.data.tipo === "receitas") {
+        itens = parseReceitasTexto(texto, input.data.filename, avisos);
+      } else if (input.data.tipo === "cardapios") {
+        itens = parseCardapiosTexto(texto, avisos);
+      } else if (input.data.tipo === "briffing") {
+        itens = parseBriffingTexto(texto, avisos);
+      } else {
+        itens = parseIngredientesLinhas(texto.split(/\r?\n/), avisos);
+      }
+    }
+
+    let origem: "heuristica" | "ia" = "heuristica";
+    let confianca: number | null = null;
+
+    // IA entra quando o operador pede, quando é imagem ou quando a heurística
+    // não reconheceu nada. Ela devolve o MESMO formato revisável da tela.
+    if (input.data.usarIA || ehImagem || itens.length === 0) {
+      try {
+        const ia = await interpretarImportacaoIA(tenantId, input.data.tipo, {
+          buffer,
+          filename: input.data.filename,
+          mimeType: mime,
+          texto: texto || undefined,
+        });
+        avisos.push(...ia.avisos);
+        confianca = ia.confianca;
+        origem = "ia";
+        itens = ia.itens as typeof itens;
+      } catch (erro) {
+        if (itens.length === 0) throw erro;
+        avisos.push("A IA não conseguiu complementar a leitura; prevalece o que foi reconhecido pelo formato.");
+      }
     }
 
     if (itens.length === 0) {
       return res.status(422).json({
-        error: "Não foi possível reconhecer itens no arquivo. Confira o formato ou use o modelo CSV.",
+        error: "Não foi possível reconhecer itens no arquivo. Tente marcar 'Interpretar com IA' ou escolher o tipo correto (ocupação, receita, ingrediente, cardápio).",
         formato,
         avisos,
       });
     }
-    return res.json({ tipo: input.data.tipo, formato, itens, avisos } satisfies Preview);
+    return res.json({ tipo: input.data.tipo, formato, itens, avisos, origem, confianca } satisfies Preview & { origem: string; confianca: number | null });
   } catch (error) {
     console.error("[restaurante-importacao] preview", error);
+    const status = (error as { status?: number }).status;
     const message = error instanceof Error ? error.message : "Falha ao ler o arquivo";
-    return res.status(422).json({ error: message });
+    return res.status(typeof status === "number" ? status : 422).json({ error: message, avisos });
   }
 });
 

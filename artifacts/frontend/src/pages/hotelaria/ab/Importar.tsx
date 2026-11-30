@@ -68,6 +68,9 @@ export default function Importar() {
   const [avisos, setAvisos] = useState<string[]>([]);
   const [erro, setErro] = useState<string | null>(null);
   const [aviso, setAviso] = useState<string | null>(null);
+  const [usarIA, setUsarIA] = useState(true);
+  const [origem, setOrigem] = useState("");
+  const [confianca, setConfianca] = useState<number | null>(null);
   const [lendo, setLendo] = useState(false);
   const [salvando, setSalvando] = useState(false);
 
@@ -80,6 +83,8 @@ export default function Importar() {
     setErro(null);
     setAviso(null);
     setFormato("");
+    setOrigem("");
+    setConfianca(null);
   }
 
   async function lerArquivo() {
@@ -87,16 +92,36 @@ export default function Importar() {
     limpar();
     setLendo(true);
     try {
-      const base64 = await new Promise<string>((resolve, reject) => {
-        const reader = new FileReader();
-        reader.onload = () => resolve(String(reader.result).split(",")[1] ?? "");
-        reader.onerror = () => reject(new Error("Falha ao ler o arquivo."));
-        reader.readAsDataURL(arquivo);
-      });
+      const base64DeTexto = (texto: string): string => {
+        const bytes = new TextEncoder().encode(texto);
+        let binario = "";
+        for (const byte of bytes) binario += String.fromCharCode(byte);
+        return btoa(binario);
+      };
+
+      let nomeEnvio = arquivo.name;
+      let base64: string;
+      if (/\.xlsx?$/i.test(arquivo.name)) {
+        // O backend não carrega parser de XLSX; a planilha vira CSV aqui e a IA
+        // interpreta o conteúdo da primeira aba.
+        const XLSX = await import("xlsx");
+        const wb = XLSX.read(await arquivo.arrayBuffer(), { type: "array" });
+        const primeira = wb.SheetNames[0];
+        if (!primeira) throw new Error("A planilha não tem abas.");
+        base64 = base64DeTexto(XLSX.utils.sheet_to_csv(wb.Sheets[primeira]!));
+        nomeEnvio = `${arquivo.name.replace(/\.xlsx?$/i, ".csv")}`;
+      } else {
+        base64 = await new Promise<string>((resolve, reject) => {
+          const reader = new FileReader();
+          reader.onload = () => resolve(String(reader.result).split(",")[1] ?? "");
+          reader.onerror = () => reject(new Error("Falha ao ler o arquivo."));
+          reader.readAsDataURL(arquivo);
+        });
+      }
       const resposta = await fetch(`${base}/preview`, {
         method: "POST",
         headers: { ...headers, "Content-Type": "application/json" },
-        body: JSON.stringify({ tipo, filename: arquivo.name, base64 }),
+        body: JSON.stringify({ tipo, filename: nomeEnvio, base64, usarIA }),
       });
       const payload = await resposta.json().catch(() => ({}));
       if (!resposta.ok) {
@@ -104,12 +129,14 @@ export default function Importar() {
         throw new Error(payload?.error ?? "Falha ao interpretar o arquivo.");
       }
       setFormato(payload.formato ?? "");
+      setOrigem(payload.origem ?? "");
+      setConfianca(typeof payload.confianca === "number" ? payload.confianca : null);
       setAvisos(payload.avisos ?? []);
       if (tipo === "receitas") setReceitas((payload.itens ?? []).map((receita: Receita) => ({ ...receita, modoPreparo: receita.modoPreparo ?? "" })));
       if (tipo === "cardapios") setCardapios(payload.itens ?? []);
       if (tipo === "ingredientes") setIngredientes(payload.itens ?? []);
       if (tipo === "briffing") setBriffing(payload.itens ?? []);
-      setAviso(`${(payload.itens ?? []).length} item(ns) reconhecido(s). Revise e edite antes de confirmar.`);
+      setAviso(`${(payload.itens ?? []).length} item(ns) reconhecido(s)${payload.origem === "ia" ? " por IA" : ""}${typeof payload.confianca === "number" ? ` (confiança ${Math.round(payload.confianca * 100)}%)` : ""}. Revise e edite antes de confirmar.`);
     } catch (error) {
       setErro(error instanceof Error ? error.message : String(error));
     } finally {
@@ -177,8 +204,7 @@ export default function Importar() {
           <p className="text-xs font-medium uppercase tracking-wide text-muted-foreground">Restaurante</p>
           <h1 className="mt-1 text-2xl font-semibold">Importar receitas, ingredientes e cardápios</h1>
           <p className="max-w-2xl text-sm text-muted-foreground">
-            Aceita CSV/TSV, TXT, JSON, PDF e DOCX. O sistema mostra um preview editável; nada é gravado
-            até você clicar em Confirmar importação.
+            Aceita CSV/TSV, TXT, JSON, PDF, DOCX, XLSX e imagens (PNG/JPG/WEBP). Quando a leitura por formato não basta, a IA interpreta o documento. Nada é gravado até você confirmar.
           </p>
         </div>
         <div className="flex flex-wrap gap-2">
@@ -208,12 +234,16 @@ export default function Importar() {
           </select>
         </label>
         <label className="text-sm">Arquivo
-          <input type="file" accept=".csv,.tsv,.txt,.json,.pdf,.docx" className="mt-1 block rounded-md border p-1.5 text-sm" onChange={(event) => { setArquivo(event.target.files?.[0] ?? null); limpar(); }} />
+          <input type="file" accept=".csv,.tsv,.txt,.json,.pdf,.docx,.xlsx,.xls,image/png,image/jpeg,image/webp" className="mt-1 block rounded-md border p-1.5 text-sm" onChange={(event) => { setArquivo(event.target.files?.[0] ?? null); limpar(); }} />
+        </label>
+        <label className="flex items-center gap-2 pb-2 text-sm">
+          <input type="checkbox" checked={usarIA} onChange={(event) => setUsarIA(event.target.checked)} />
+          Interpretar com IA
         </label>
         <button type="button" disabled={lendo || !arquivo} className="inline-flex items-center gap-2 rounded-md border px-3 py-2 text-sm" onClick={() => void lerArquivo()}>
           <FileUp className="h-4 w-4" /> {lendo ? "Interpretando..." : "Gerar preview"}
         </button>
-        {formato && <span className="text-xs text-muted-foreground">Formato detectado: {formato.toUpperCase()}</span>}
+        {formato && <span className="text-xs text-muted-foreground">Formato: {formato.toUpperCase()}{origem === "ia" ? " · IA" : ""}{confianca !== null ? ` · confiança ${Math.round(confianca * 100)}%` : ""}</span>}
         {tipo === "cardapios" && (
           <label className="flex items-center gap-2 text-sm text-muted-foreground">
             <input type="checkbox" checked={criarFichasFaltantes} onChange={(event) => setCriarFichasFaltantes(event.target.checked)} />
