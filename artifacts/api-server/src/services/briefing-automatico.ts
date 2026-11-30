@@ -100,8 +100,13 @@ export async function gerarBriefingsPadrao(
           margemSeguranca: percentualParaFracao(numeroParametro(config, "demanda.margem_seguranca", servico)),
         });
         if (demanda.pessoasPrevistas === null) continue;
-        const pessoas = Math.round(demanda.pessoasPrevistas);
-        const equivalentes = demanda.equivalentesPrevistos === null ? null : demanda.equivalentesPrevistos.toFixed(3);
+        // Arredonda pessoas para cima: a margem pode gerar 50,4 pessoas e o
+        // banco exige adultos_equivalentes <= ocupacao. O equivalente é
+        // limitado às pessoas para não violar a constraint por arredondamento.
+        const pessoas = Math.ceil(demanda.pessoasPrevistas);
+        const equivalentes = demanda.equivalentesPrevistos === null
+          ? null
+          : Math.min(demanda.equivalentesPrevistos, pessoas).toFixed(3);
         await tx.insert(abBriffingPrevisoesTable).values({
           tenantId,
           data,
