@@ -31,6 +31,9 @@ export function buildAdVideoPrompt(input: {
 
   return [
     "Vídeo publicitário vertical (9:16) de 15 segundos, ritmo dinâmico, câmera em movimento suave, cortes limpos, luz natural.",
+    "ESTRUTURA: 0-3s gancho visual forte (resultado, detalhe ou transformação, sem introdução lenta); 3-9s aplicação real com close e contexto de uso; 9-15s fechamento com assinatura da marca em cena e convite ao próximo passo.",
+    "ESTÉTICA: paleta da marca, contraste alto, profundidade de campo, movimento de câmera intencional, transições no ritmo (corte no beat).",
+    "Reserve a faixa inferior da tela (últimos 20%) para legenda e CTA que serão aplicados por cima — não coloque elemento importante ali.",
     product ? `Produto/serviço em cena: ${product}.` : "",
     audience ? `Contexto de uso para: ${audience}.` : "",
     headline ? `Mensagem principal a comunicar visualmente: ${headline}.` : "",
@@ -92,7 +95,7 @@ export async function startAdCreativeVideo(input: {
     operation: "video_generate",
     context: {
       prompt,
-      style: "commercial, photorealistic, dynamic",
+      style: "commercial, photorealistic, dynamic, high-contrast, brand-led",
       aspectRatio: "portrait",
       duration: AD_VIDEO_SECONDS,
       generationMode: "ai_only",

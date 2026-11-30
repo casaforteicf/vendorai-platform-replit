@@ -1,6 +1,7 @@
 import { Router, type IRouter } from "express";
 import { and, desc, eq } from "drizzle-orm";
 import { z } from "zod/v4";
+import type { SiteGeneratorConfig } from "@workspace/db";
 import {
   businessProfilesTable,
   contentAutopilotArticlesTable,
@@ -18,6 +19,7 @@ import { canonicalDealValueSql } from "../lib/deal-value.js";
 import { anthropic } from "@workspace/integrations-anthropic-ai";
 import { getActiveCatalogPreview } from "../lib/catalog-readiness.js";
 import coreRouter, { publicSiteGeneratorRouter as corePublicSiteGeneratorRouter } from "./site_generator_core.js";
+import { injectInteractiveVideo, resolveInteractiveVideoInput } from "../lib/interactive-video.js";
 
 function hasAccess(req: any, res: any, tenantId: string): boolean {
   const user = req.user;
@@ -289,6 +291,7 @@ router.get("/tenants/:tenantId/site-generator/:siteId/preview", async (req, res)
       siteType: generatedSitesTable.siteType,
       published: generatedSitesTable.published,
       siteSlug: generatedSitesTable.siteSlug,
+      config: generatedSitesTable.config,
       createdAt: generatedSitesTable.createdAt,
       updatedAt: generatedSitesTable.updatedAt,
     })
@@ -302,7 +305,8 @@ router.get("/tenants/:tenantId/site-generator/:siteId/preview", async (req, res)
   res.setHeader("Cache-Control", "no-store");
   if (req.query.format === "html") {
     res.setHeader("Content-Type", "text/html; charset=utf-8");
-    res.send(site.html);
+    // O preview mostra o mesmo vídeo interativo que a página publicada terá.
+    res.send(injectInteractiveVideo(site.html, resolveInteractiveVideoInput(site.config as SiteGeneratorConfig | null)));
     return;
   }
   res.json({ site });
