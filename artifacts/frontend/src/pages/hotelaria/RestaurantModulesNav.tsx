@@ -72,6 +72,7 @@ const GRUPOS: Grupo[] = [
       { href: "/hotelaria/restaurante/consumo", nome: "Consumo", descricao: "Saídas de produção" },
       { href: "/hotelaria/restaurante/sobras", nome: "Sobras", descricao: "Registro e destinação", alias: ["/hotelaria/ab/sobras"] },
       { href: "/hotelaria/restaurante/desperdicios", nome: "Desperdícios", descricao: "Indicadores e metas" },
+      { href: "/hotelaria/restaurante/revisao-demanda", nome: "Revisão de demanda", descricao: "Sobras → ajuste", alias: ["/hotelaria/ab/revisao-demanda"] },
       { href: "/hotelaria/restaurante/qualidade", nome: "Qualidade", descricao: "Aprovação sanitária" },
       { href: "/hotelaria/restaurante/cmv", nome: "CMV", descricao: "Real, projetado e meta" },
       { href: "/hotelaria/restaurante/custos", nome: "Custos", descricao: "Despesas operacionais" },
