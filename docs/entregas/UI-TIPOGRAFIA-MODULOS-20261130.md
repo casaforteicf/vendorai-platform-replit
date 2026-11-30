@@ -1,7 +1,7 @@
 # UI-TIPOGRAFIA-MÓDULOS — auditoria das telas fora do CRM (2026-11-30)
 
 - **Lote:** UI-TIPOGRAFIA-MÓDULOS (continuação do lote UI-TIPOGRAFIA, PR #3861)
-- **Versão:** v1
+- **Versão:** v1 (publicada)
 - **Solicitante:** Marcos Reisdorfer ("pode rever todas as telas e deixar otimizada para todo tipo de dispositivo")
 
 ## Objetivo
@@ -57,6 +57,18 @@ formulários) vale o piso global.
   hotelaria alvo 19px → 24px, **0 rotas com overflow horizontal**.
 - Verificação visual: ARQDOR 1366/390, Hotelaria restaurante 1366/390, Marketing plano de mídia 1366,
   Beauty 1366, Supermercado 1366, Praça executivo 1366 — evidências nesta pasta.
+
+## Publicação
+
+- PRs: [#3869](https://github.com/casaforteicf/vendorai-platform-replit/pull/3869) (ARQDOR + hotelaria) e
+  [#3875](https://github.com/casaforteicf/vendorai-platform-replit/pull/3875) (tagline da marca no mobile).
+- Commits na `main`: `9e42ca1c` e `acfedf0b`.
+- Deploy automático do frontend: release `3bcbcb427b699a573153606635927850d387090a` em
+  `/var/www/vendorai-app/current` (30/11/2026 ~16:40 -03).
+- Reauditoria **em produção** (12 rotas de módulo × 4 viewports = 48 combinações, sessão logada):
+  **0 rotas com problema**; `/arch/studio` 12% → **0%** em todas as viewports; pior caso geral 1%
+  (Marketing plano de mídia); 0px de overflow horizontal; menor alvo de toque 16px (link inline de
+  texto, isento pela WCAG 2.5.8) e 23–40px nos controles.
 
 ## Pendências
 
