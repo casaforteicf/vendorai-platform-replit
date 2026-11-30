@@ -35,7 +35,9 @@ import { PhoneInput } from "@/components/ui/phone-input";
 import {
   Select,
   SelectContent,
+  SelectGroup,
   SelectItem,
+  SelectLabel,
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
@@ -349,7 +351,7 @@ export function NewLeadDialog({
 
   const duplicate = duplicateCandidate ?? serverDuplicate;
 
-  const { data: tenantUsers = [] } = useListTenantUsers(tenantId, {
+  const usersQuery = useListTenantUsers(tenantId, {
     query: {
       enabled: !!tenantId && open && isAdmin,
       queryKey: getListTenantUsersQueryKey(tenantId),
@@ -358,14 +360,31 @@ export function NewLeadDialog({
     },
   });
 
+  // A atribuição manual lista TODOS os usuários ativos do tenant. O check
+  // "Pode receber leads" (aba Distribuição) não esconde ninguém daqui: ele só
+  // define quem entra na distribuição automática. A lista é separada em
+  // "recebem automático" x "só manual" para o admin não concluir que alguém
+  // "não aparece" por não estar no rodízio.
+  const tenantUsers = (usersQuery.data ?? []) as unknown as AssignmentUser[];
+
   const activeUsers = useMemo(
-    () => (tenantUsers as unknown as AssignmentUser[]).filter((user) => user.active !== false),
+    () => tenantUsers.filter((user) => user.active !== false),
     [tenantUsers],
   );
 
   const assignableUsers = useMemo(
     () => activeUsers.filter(canReceiveLeads),
     [activeUsers],
+  );
+
+  const manualOnlyUsers = useMemo(
+    () => activeUsers.filter((user) => !canReceiveLeads(user)),
+    [activeUsers],
+  );
+
+  const inactiveUsers = useMemo(
+    () => tenantUsers.filter((user) => user.active === false),
+    [tenantUsers],
   );
 
   const { data: crmPeople = { items: [] } } = useQuery<{ items: CrmPersonOption[] }>({
@@ -1508,25 +1527,81 @@ export function NewLeadDialog({
                   render={({ field }) => (
                     <FormItem>
                       <FormLabel>Responsável *</FormLabel>
-                      <Select value={field.value} onValueChange={field.onChange}>
-                        <FormControl><SelectTrigger><SelectValue /></SelectTrigger></FormControl>
-                        <SelectContent>
+                      <Select
+                        value={field.value}
+                        onValueChange={field.onChange}
+                        disabled={usersQuery.isLoading || usersQuery.isError}
+                      >
+                        <FormControl>
+                          <SelectTrigger>
+                            <SelectValue placeholder={usersQuery.isLoading ? "Carregando equipe..." : "Selecione o responsável"} />
+                          </SelectTrigger>
+                        </FormControl>
+                        <SelectContent className="w-[var(--radix-select-trigger-width)] min-w-[var(--radix-select-trigger-width)]">
                           <SelectItem value="__auto__">Distribuir automaticamente</SelectItem>
-                          {activeUsers.map((user) => (
-                            <SelectItem key={user.id} value={user.id}>{user.name || user.email || user.id}</SelectItem>
-                          ))}
-                          {representativeFunctions.map((representative) => (
-                            <SelectItem key={representative.id} value={`${REPRESENTATIVE_PREFIX}${representative.id}`}>
-                              {representative.name} · empresa representante
-                            </SelectItem>
-                          ))}
-                          {activeUsers.length === 0 && representativeFunctions.length === 0 && (
+                          {assignableUsers.length > 0 && (
+                            <SelectGroup>
+                              <SelectLabel className="text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">
+                                Recebem leads automáticos
+                              </SelectLabel>
+                              {assignableUsers.map((user) => (
+                                <SelectItem key={user.id} value={user.id}>{user.name || user.email || user.id}</SelectItem>
+                              ))}
+                            </SelectGroup>
+                          )}
+                          {manualOnlyUsers.length > 0 && (
+                            <SelectGroup>
+                              <SelectLabel className="text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">
+                                Só atribuição manual
+                              </SelectLabel>
+                              {manualOnlyUsers.map((user) => (
+                                <SelectItem key={user.id} value={user.id}>{user.name || user.email || user.id}</SelectItem>
+                              ))}
+                            </SelectGroup>
+                          )}
+                          {inactiveUsers.length > 0 && (
+                            <SelectGroup>
+                              <SelectLabel className="text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">
+                                Inativos (não podem receber)
+                              </SelectLabel>
+                              {inactiveUsers.map((user) => (
+                                <SelectItem key={user.id} value={user.id} disabled>
+                                  {user.name || user.email || user.id} · inativo
+                                </SelectItem>
+                              ))}
+                            </SelectGroup>
+                          )}
+                          {representativeFunctions.length > 0 && (
+                            <SelectGroup>
+                              <SelectLabel className="text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">
+                                Empresas representantes
+                              </SelectLabel>
+                              {representativeFunctions.map((representative) => (
+                                <SelectItem key={representative.id} value={`${REPRESENTATIVE_PREFIX}${representative.id}`}>
+                                  {representative.name} · empresa representante
+                                </SelectItem>
+                              ))}
+                            </SelectGroup>
+                          )}
+                          {!usersQuery.isLoading && !usersQuery.isError && activeUsers.length === 0 && representativeFunctions.length === 0 && (
                             <SelectItem value="__none_available__" disabled>Nenhum usuário ativo disponível</SelectItem>
                           )}
                         </SelectContent>
                       </Select>
+                      {usersQuery.isError && (
+                        <p className="text-xs text-red-600 dark:text-red-300">
+                          Não foi possível carregar a equipe agora.{" "}
+                          <button
+                            type="button"
+                            className="font-semibold underline underline-offset-2"
+                            onClick={() => void usersQuery.refetch()}
+                          >
+                            Tentar novamente
+                          </button>
+                        </p>
+                      )}
                       <p className="text-[11px] leading-relaxed text-muted-foreground">
-                        Obrigatório. Atribuição manual: mostra todos os usuários ativos. Automático: usa apenas usuários habilitados para receber leads e prioriza cidade, região e segmento configurados; se não encontrar ninguém, o lead não será criado. Empresas representantes autorizadas aparecem junto da equipe.
+                        Obrigatório. A lista manual mostra todos os usuários ativos, separados entre quem entra na distribuição automática e quem só pode ser escolhido à mão — o check &quot;Pode receber leads&quot;, na aba Distribuição do usuário, controla apenas o rodízio automático e não esconde ninguém desta lista. Automático: usa apenas usuários habilitados e prioriza cidade, região e segmento configurados; se não encontrar ninguém, o lead não será criado.
                       </p>
                       <FormMessage />
                     </FormItem>
