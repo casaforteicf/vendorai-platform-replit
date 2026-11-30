@@ -1,7 +1,7 @@
 # UI-TIPOGRAFIA — escala fluida, piso de legibilidade e responsividade (2026-11-30)
 
 - **Lote:** UI-TIPOGRAFIA
-- **Versão:** v1
+- **Versão:** v1 (publicada)
 - **Data:** 2026-11-30
 - **Solicitante:** Marcos Reisdorfer ("fontes e layout/UX: entender medidas e disposição; às vezes parece
   pequeno, às vezes bom; revisar todas as telas e otimizar para todo tipo de dispositivo")
@@ -68,6 +68,16 @@ conteúdo foi escondido: onde não cabe, a tabela rola na horizontal.
   Leads 1366, Dashboard 390, Configurações 1920, Central de Trabalho 1366.
   Evidências: `docs/entregas/assets/ui-tipografia/` (`antes-*`, `depois-*`, `compare-*`).
 
+## Publicação
+
+- PR: [#3861](https://github.com/casaforteicf/vendorai-platform-replit/pull/3861) (merge squash)
+- Commit na `main`: `a3851f887433de076d0078928dcd85ba05ac098b`
+- Deploy automático do frontend (Contabo): release `f3d232cd174d525761ee9055066e627f9075a711`
+  em `/var/www/vendorai-app/current` (30/11/2026 ~14:15 -03), com `vendor-type-caption` presente no CSS publicado.
+- Reauditoria **em produção** (`https://app.appvendorai.com`, sessão `tenant_admin` logada, 10 rotas ×
+  4 viewports): **0 rotas com problema** — pior caso 2% de texto < 12px (Configurações no mobile),
+  0px de overflow horizontal. Evidências: `prod-negocios-1920.png`, `prod-leads-1366.png`.
+
 ## Impacto e dependências
 
 - Só frontend. Aumento de ~1–2px no texto e de ~8% na altura de cards/linhas: algumas listas passam a
@@ -84,10 +94,9 @@ conteúdo foi escondido: onde não cabe, a tabela rola na horizontal.
 | validado tecnicamente | sim (build + auditoria em 4 viewports + verificação visual) |
 | homologado | não se aplica (frontend, sem endpoint novo) |
 | aprovado | pendente de confirmação visual do solicitante |
-| publicado | a preencher após o deploy automático do frontend |
+| publicado | **sim** — release `f3d232cd1` em `app.appvendorai.com` (30/11/2026 14:15 -03) |
 
 ## Próximo passo
 
-- Após o deploy, repetir a auditoria em `app.appvendorai.com` e anexar o resultado aqui.
 - Se o solicitante quiser densidade ainda maior em telas grandes, o caminho é aumentar
   `--vendor-type-body` (1 linha) — não voltar a px fixo.
