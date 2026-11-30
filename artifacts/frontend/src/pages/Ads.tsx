@@ -13,6 +13,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 import { useToast } from "@/hooks/use-toast";
 import { clampDisplayText } from "@/lib/text-display";
+import { buildPublishChecklist } from "@/lib/publish-checklist";
 import { parseAudienceSummary } from "@/lib/audience-summary";
 import { Megaphone, Plus, Loader2, Sparkles, Check, Copy, Search, HelpCircle, Trash2, RefreshCw, AlertTriangle, Eye, Images, X } from "lucide-react";
 import { MediaAssetPicker, mediaAssetUrl } from "@/components/media/MediaAssetPicker";
@@ -147,6 +148,7 @@ interface AdCampaign {
   pausarAoInteresse: boolean;
   slaNegociacaoHoras: number;
   latestCreative: AdCreative | null;
+  creatives?: AdCreative[];
   segmentacao?: {
     origemInstagram?: { mediaId: string; variationIndex: number; contentGenerationId: string; instagramConnectionId?: string };
     instagramConnectionId?: string;
@@ -178,6 +180,7 @@ interface AdCreative {
   descriptions: string[];
   imagens: string[];
   status: "rascunho" | "aprovado";
+  geradoEm?: string;
 }
 
 interface ItemBusca { id: string; label: string; imagens?: string[] }
@@ -1149,6 +1152,61 @@ export default function Ads() {
                               {creative.descriptions.map((d, i) => <p key={i} className="text-sm">{clampDisplayText(d, 600)}</p>)}
                             </div>
                           </div>
+                          {(() => {
+                            const variants = [...(c.creatives ?? [])].sort((a, b) =>
+                              new Date(a.geradoEm ?? 0).getTime() - new Date(b.geradoEm ?? 0).getTime());
+                            if (variants.length < 2) return null;
+                            return (
+                              <div className="space-y-1 border-t pt-2">
+                                <p className="text-xs font-medium text-muted-foreground">Variações geradas ({variants.length})</p>
+                                <div className="flex flex-wrap gap-1">
+                                  {variants.map((variant, index) => (
+                                    <Button
+                                      key={variant.id}
+                                      size="sm"
+                                      variant={variant.id === creative.id ? "default" : "outline"}
+                                      className="h-7 text-[11px]"
+                                      onClick={() => setExpandedCreative((prev) => ({ ...prev, [c.id]: variant }))}
+                                    >
+                                      V{index + 1}{variant.status === "aprovado" ? " ✓" : ""}
+                                    </Button>
+                                  ))}
+                                </div>
+                                <p className="text-[11px] text-muted-foreground">A versão aprovada é a que vai para a plataforma.</p>
+                              </div>
+                            );
+                          })()}
+
+                          {(() => {
+                            const checklist = buildPublishChecklist({
+                              creativeApproved: creative.status === "aprovado",
+                              published: Boolean(c.externalCampaignId),
+                              active: c.status === "ativo",
+                              dailyBudget: c.orcamentoDiario,
+                            });
+                            return (
+                              <div className="rounded-md border bg-background/60 p-2">
+                                <div className="flex items-center justify-between gap-2">
+                                  <p className="text-xs font-semibold">Checklist de publicação</p>
+                                  {checklist.next && <span className="text-[11px] text-muted-foreground">Próximo: {checklist.next.label}</span>}
+                                </div>
+                                <ol className="mt-1.5 grid gap-1 sm:grid-cols-3">
+                                  {checklist.steps.map((step, index) => (
+                                    <li key={step.key} className="flex items-start gap-1.5 text-[11px]">
+                                      <span className={`mt-0.5 flex h-4 w-4 shrink-0 items-center justify-center rounded-full text-[9px] font-bold ${step.state === "done" ? "bg-emerald-600 text-white" : step.state === "current" ? "bg-primary text-primary-foreground" : "bg-muted text-muted-foreground"}`}>
+                                        {step.state === "done" ? "✓" : index + 1}
+                                      </span>
+                                      <span className="min-w-0">
+                                        <span className={step.state === "pending" ? "text-muted-foreground" : "font-medium"}>{step.label}</span>
+                                        <span className="block text-muted-foreground">{step.detail}</span>
+                                      </span>
+                                    </li>
+                                  ))}
+                                </ol>
+                              </div>
+                            );
+                          })()}
+
                           <div className="flex gap-2 pt-1">
                             {creative.status === "aprovado" ? (
                               <Badge className="bg-green-100 text-green-800"><Check className="h-3 w-3 mr-1" /> Aprovado</Badge>
@@ -1159,7 +1217,7 @@ export default function Ads() {
                               </Button>
                             )}
                             <Button size="sm" variant="ghost" onClick={() => gerarCriativo.mutate(c.id)} disabled={gerarCriativo.isPending}>
-                              Gerar de novo
+                              Nova variação
                             </Button>
                           </div>
 
