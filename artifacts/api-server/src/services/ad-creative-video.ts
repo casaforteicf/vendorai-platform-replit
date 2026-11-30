@@ -1,7 +1,8 @@
-import { and, eq, inArray } from "drizzle-orm";
-import { db, mediaAssetsTable, type AdCampaign, type AdCreative } from "@workspace/db";
+import { and, desc, eq, inArray } from "drizzle-orm";
+import { db, mediaAssetsTable, pool, type AdCampaign, type AdCreative } from "@workspace/db";
 import { sanitizeCampaignText } from "../lib/text-sanity.js";
 import { createVendorAiMediaGenerationJob } from "./vendorai-media-engine.js";
+import { mediaProviderAvailable } from "./media-provider-router.js";
 
 /**
  * Vídeo do anúncio.
@@ -13,6 +14,81 @@ import { createVendorAiMediaGenerationJob } from "./vendorai-media-engine.js";
  */
 
 export const AD_VIDEO_SECONDS = 15;
+
+/**
+ * Sem provedor de vídeo de IA o Media Engine monta o vídeo com as fotos — e
+ * nesse modo a trilha escolhida NÃO é aplicada. A tela precisa saber disso
+ * antes de prometer música.
+ */
+export function adVideoProviderReady(): boolean {
+  return mediaProviderAvailable("google-vertex", "video_standard")
+    || mediaProviderAvailable("replicate", "video_standard");
+}
+
+
+export interface AdVideoMusicChoice {
+  /** auto = trilha padrão do Brand Video Kit ou a mais recente da Biblioteca. */
+  mode?: "auto" | "none" | "asset";
+  assetId?: string | null;
+}
+
+/** Insere as imagens do criativo e, quando houver, a trilha (role music). */
+export function buildAdVideoMediaInputs(input: {
+  imageAssetIds: string[];
+  musicAssetId?: string | null;
+}): Array<{ assetId: string; type: "image" | "audio"; role: string }> {
+  return [
+    ...input.imageAssetIds.slice(0, 6).map((assetId) => ({ assetId, type: "image" as const, role: "auto" })),
+    ...(input.musicAssetId ? [{ assetId: input.musicAssetId, type: "audio" as const, role: "music" }] : []),
+  ];
+}
+
+/**
+ * Com mídia (foto/trilha) o modo é híbrido — o motor usa o material real.
+ * Sem mídia nenhuma, ai_only (só prompt).
+ */
+export function resolveAdVideoGenerationMode(input: {
+  imageAssetIds: string[];
+  musicAssetId?: string | null;
+}): "hybrid" | "ai_only" {
+  return input.imageAssetIds.length > 0 || Boolean(input.musicAssetId) ? "hybrid" : "ai_only";
+}
+
+/** Trilha do vídeo: escolha explícita > padrão do Brand Video Kit > mais recente da Biblioteca. */
+export async function resolveAdVideoMusicAssetId(
+  tenantId: string,
+  choice?: AdVideoMusicChoice | null,
+): Promise<string | null> {
+  if (choice?.mode === "none") return null;
+
+  if (choice?.assetId) {
+    const [asset] = await db
+      .select({ id: mediaAssetsTable.id })
+      .from(mediaAssetsTable)
+      .where(and(eq(mediaAssetsTable.tenantId, tenantId), eq(mediaAssetsTable.id, choice.assetId)))
+      .limit(1);
+    if (asset) return asset.id;
+  }
+
+  try {
+    const kit = await pool.query(
+      `SELECT default_music_asset_id FROM media_brand_video_kits WHERE tenant_id = $1 AND status = 'active' LIMIT 1`,
+      [tenantId],
+    );
+    const defaultMusic = kit.rows[0]?.default_music_asset_id;
+    if (defaultMusic) return String(defaultMusic);
+  } catch {
+    // Brand kit é opcional; segue para a Biblioteca.
+  }
+
+  const [track] = await db
+    .select({ id: mediaAssetsTable.id })
+    .from(mediaAssetsTable)
+    .where(and(eq(mediaAssetsTable.tenantId, tenantId), eq(mediaAssetsTable.type, "audio")))
+    .orderBy(desc(mediaAssetsTable.createdAt))
+    .limit(1);
+  return track?.id ?? null;
+}
 
 /** Prompt do vídeo: parte do criativo aprovado, não inventa preço/garantia. */
 export function buildAdVideoPrompt(input: {
@@ -74,7 +150,8 @@ export async function startAdCreativeVideo(input: {
   userId?: string | null;
   campaign: AdCampaign;
   creative: AdCreative;
-}): Promise<{ projectId: string; jobId: string }> {
+  music?: AdVideoMusicChoice | null;
+}): Promise<{ projectId: string; jobId: string; musicAssetId: string | null; providerReady: boolean }> {
   const headline = Array.isArray(input.creative.headlines) ? input.creative.headlines[0] ?? null : null;
   const primaryText = Array.isArray(input.creative.headlines) ? input.creative.headlines[1] ?? null : null;
   const description = Array.isArray(input.creative.descriptions) ? input.creative.descriptions[0] ?? null : null;
@@ -88,6 +165,9 @@ export async function startAdCreativeVideo(input: {
   });
 
   const assetIds = await creativeImageAssetIds(input.tenantId, Array.isArray(input.creative.imagens) ? input.creative.imagens : []);
+  const musicAssetId = await resolveAdVideoMusicAssetId(input.tenantId, input.music ?? { mode: "auto" });
+  const mediaInputs = buildAdVideoMediaInputs({ imageAssetIds: assetIds, musicAssetId });
+  const generationMode = resolveAdVideoGenerationMode({ imageAssetIds: assetIds, musicAssetId });
   const job = await createVendorAiMediaGenerationJob({
     tenantId: input.tenantId,
     userId: input.userId ?? null,
@@ -98,12 +178,12 @@ export async function startAdCreativeVideo(input: {
       style: "commercial, photorealistic, dynamic, high-contrast, brand-led",
       aspectRatio: "portrait",
       duration: AD_VIDEO_SECONDS,
-      generationMode: "ai_only",
-      mediaInputs: assetIds.slice(0, 6).map((assetId) => ({ assetId, type: "image", role: "auto" })),
+      generationMode,
+      mediaInputs,
       effects: { preset: "social", intensity: "medium", transition: "smooth", motion: "ken_burns" },
       adsContext: { campaignId: input.campaign.id, creativeId: input.creative.id },
     },
   });
 
-  return { projectId: job.projectId, jobId: job.jobId };
+  return { projectId: job.projectId, jobId: job.jobId, musicAssetId, providerReady: adVideoProviderReady() };
 }

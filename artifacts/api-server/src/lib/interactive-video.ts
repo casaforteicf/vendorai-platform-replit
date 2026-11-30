@@ -100,6 +100,14 @@ export function buildInteractiveVideoBlock(input: InteractiveVideoInput): string
   var video=section.querySelector('.vai-iv-video'),cta=section.querySelector('.vai-iv-cta'),fill=section.querySelector('.vai-iv-fill');
   if(!video)return;
   var at=Number(section.getAttribute('data-cta-at'))||8,shown=false;
+  // Permite ajustar o CTA por link de campanha: ?iv_cta=5&iv_label=Quero%20or%C3%A7amento
+  try{
+    var q=new URLSearchParams(location.search);
+    var qAt=Number(q.get('iv_cta'));
+    if(qAt>=1&&qAt<=120)at=qAt;
+    var qLabel=q.get('iv_label');
+    if(qLabel){var mainLink=section.querySelector('.vai-iv-cta-main');if(mainLink)mainLink.textContent=qLabel.slice(0,40)}
+  }catch(e){}
   function reveal(){if(shown||!cta)return;shown=true;cta.style.display='flex';cta.setAttribute('data-vai-revealed','1')}
   video.addEventListener('timeupdate',function(){
     var duration=video.duration||0;

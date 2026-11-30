@@ -324,6 +324,8 @@ export default function Ads() {
   const [variantsCampaignId, setVariantsCampaignId] = useState<string | null>(null);
   const [videoCreative, setVideoCreative] = useState<AdCreative | null>(null);
   const [videoPickerOpen, setVideoPickerOpen] = useState(false);
+  const [musicPickerOpen, setMusicPickerOpen] = useState(false);
+  const [videoMusic, setVideoMusic] = useState<{ mode: "auto" | "none" | "asset"; assetId?: string; label?: string }>({ mode: "auto" });
   const [reservationDecision, setReservationDecision] = useState<VehicleReservation | null>(null);
   const [decision, setDecision] = useState<"manter" | "avancar" | "perdido">("manter");
   const [justification, setJustification] = useState("");
@@ -810,6 +812,10 @@ export default function Ads() {
     mutationFn: async (creativeId: string) => {
       const start = await fetch(`/api/tenants/${tenantId}/ads/creatives/${creativeId}/video`, {
         method: "POST", headers: authHeaders(),
+        body: JSON.stringify({
+          musicMode: videoMusic.mode,
+          ...(videoMusic.mode === "asset" && videoMusic.assetId ? { musicAssetId: videoMusic.assetId } : {}),
+        }),
       });
       const started = await start.json().catch(() => ({})) as { projectId?: string; error?: string };
       if (!start.ok || !started.projectId) throw new Error(started.error ?? "Não foi possível iniciar o vídeo.");
@@ -1199,7 +1205,21 @@ export default function Ads() {
                             )}
                             <div className="flex items-center justify-between gap-2 pt-1">
                               <p className="text-xs font-medium text-muted-foreground">Vídeo do anúncio</p>
-                              <div className="flex gap-1.5">
+                              <div className="flex flex-wrap gap-1.5">
+                                <select
+                                  aria-label="Trilha do vídeo"
+                                  className="h-7 rounded-md border bg-background px-1.5 text-[11px]"
+                                  value={videoMusic.mode}
+                                  onChange={(event) => {
+                                    const value = event.target.value as "auto" | "none" | "asset";
+                                    if (value === "asset") { setMusicPickerOpen(true); return; }
+                                    setVideoMusic({ mode: value });
+                                  }}
+                                >
+                                  <option value="auto">Música automática</option>
+                                  <option value="none">Sem música</option>
+                                  <option value="asset">{videoMusic.mode === "asset" && videoMusic.label ? `Trilha: ${videoMusic.label}` : "Escolher trilha…"}</option>
+                                </select>
                                 <Button size="sm" variant="outline" className="h-7 text-xs"
                                   onClick={() => { setVideoCreative(creative); setVideoPickerOpen(true); }}>
                                   <Images className="h-3.5 w-3.5 mr-1" /> Biblioteca
@@ -1214,7 +1234,7 @@ export default function Ads() {
                             </div>
                             {(creative.videos ?? []).length === 0 ? (
                               <p className="rounded-md border border-dashed px-3 py-2 text-xs text-muted-foreground">
-                                Sem vídeo. Gere pelo Media Engine (com as fotos do criativo) ou escolha um da Biblioteca. A Meta usa o vídeo no lugar da imagem quando ele existe.
+                                Sem vídeo. Gere pelo Media Engine (com as fotos do criativo e a trilha escolhida) ou escolha um da Biblioteca. A Meta usa o vídeo no lugar da imagem quando ele existe.
                               </p>
                             ) : (
                               <div className="flex flex-wrap gap-2">
@@ -1826,6 +1846,22 @@ export default function Ads() {
           </div>
         </DialogContent>
       </Dialog>
+
+      <MediaAssetPicker
+        tenantId={tenantId}
+        open={musicPickerOpen}
+        onOpenChange={setMusicPickerOpen}
+        allowedTypes={["audio"]}
+        maxSelection={1}
+        title="Escolher trilha do vídeo"
+        confirmLabel="Usar esta trilha"
+        onConfirm={(assets) => {
+          const asset = assets[0];
+          if (!asset) return;
+          setVideoMusic({ mode: "asset", assetId: asset.id, label: (asset.originalFilename || "trilha").slice(0, 24) });
+          setMusicPickerOpen(false);
+        }}
+      />
 
       <MediaAssetPicker
         tenantId={tenantId}
