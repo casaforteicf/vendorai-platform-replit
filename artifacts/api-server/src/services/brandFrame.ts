@@ -181,3 +181,72 @@ export async function generateHighlightCover(opts: { corPrimaria: string; logoUr
 
   return sharp(background).composite(composites).jpeg({ quality: 92 }).toBuffer();
 }
+
+/**
+ * Capa de campanha da marca — 16:9, sem foto.
+ *
+ * Usada quando a campanha é aprovada sem capa definida: garante identidade
+ * visual imediata (cor + logo do tenant) sem gastar geração de imagem por IA.
+ * A capa por IA continua disponível como upgrade explícito.
+ */
+export async function generateCampaignBrandCover(opts: {
+  corPrimaria: string;
+  logoUrl?: string | null;
+  label: string;
+}): Promise<Buffer> {
+  const width = 1536;
+  const height = 1024;
+  const primary = /^#[0-9a-fA-F]{3,6}$/.test(opts.corPrimaria || "") ? opts.corPrimaria : "#A78BFA";
+  const secondary = darken(primary, 0.55);
+
+  const backgroundSvg = `
+    <svg width="${width}" height="${height}" xmlns="http://www.w3.org/2000/svg">
+      <defs>
+        <linearGradient id="bg" x1="0%" y1="0%" x2="100%" y2="100%">
+          <stop offset="0%" stop-color="${primary}" />
+          <stop offset="100%" stop-color="${secondary}" />
+        </linearGradient>
+      </defs>
+      <rect width="100%" height="100%" fill="url(#bg)" />
+      <circle cx="${Math.round(width * 0.86)}" cy="${Math.round(height * 0.18)}" r="${Math.round(height * 0.34)}" fill="#ffffff" fill-opacity="0.06" />
+      <circle cx="${Math.round(width * 0.12)}" cy="${Math.round(height * 0.92)}" r="${Math.round(height * 0.42)}" fill="#000000" fill-opacity="0.08" />
+    </svg>`;
+  const background = await sharp(Buffer.from(backgroundSvg)).png().toBuffer();
+
+  const composites: { input: Buffer; left: number; top: number }[] = [];
+  let contentBottom = Math.round(height * 0.42);
+
+  if (opts.logoUrl) {
+    try {
+      const logoRes = await fetch(opts.logoUrl);
+      if (logoRes.ok) {
+        const logoBuf = Buffer.from(await logoRes.arrayBuffer());
+        const maxW = Math.round(width * 0.28);
+        const maxH = Math.round(height * 0.2);
+        const resizedLogo = await sharp(logoBuf).resize({ width: maxW, height: maxH, fit: "inside" }).png().toBuffer();
+        const logoMeta = await sharp(resizedLogo).metadata();
+        const logoW = logoMeta.width ?? maxW;
+        const logoH = logoMeta.height ?? maxH;
+        const logoTop = Math.round(height * 0.34);
+        composites.push({ input: resizedLogo, left: Math.round((width - logoW) / 2), top: logoTop });
+        contentBottom = logoTop + logoH + 28;
+      }
+    } catch {
+      // Logo é opcional — a capa de gradiente sozinha continua válida.
+    }
+  }
+
+  const labelText = escapeXml((opts.label || "").trim().slice(0, 26).toUpperCase());
+  if (labelText) {
+    const labelSvg = `
+      <svg width="${width}" height="140" xmlns="http://www.w3.org/2000/svg">
+        <text x="50%" y="50%" text-anchor="middle" dominant-baseline="middle"
+          font-family="Arial, sans-serif" font-weight="700" font-size="46" fill="#ffffff" fill-opacity="0.94" letter-spacing="3">
+          ${labelText}
+        </text>
+      </svg>`;
+    composites.push({ input: Buffer.from(labelSvg), left: 0, top: Math.min(contentBottom, height - 180) });
+  }
+
+  return sharp(background).composite(composites).jpeg({ quality: 92 }).toBuffer();
+}

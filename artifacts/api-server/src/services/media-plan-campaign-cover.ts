@@ -1,4 +1,8 @@
+import { desc, eq } from "drizzle-orm";
+import { db, tenantsTable, type MediaPlanCampaign } from "@workspace/db";
 import { getOpenAIForTenant } from "../lib/agent-engine.js";
+import { generateCampaignBrandCover } from "./brandFrame.js";
+import { ObjectStorageService } from "../lib/objectStorage.js";
 import { sanitizeCampaignText } from "../lib/text-sanity.js";
 import { logger } from "../lib/logger.js";
 import { captureGeneratedMedia } from "./media-library.js";
@@ -118,4 +122,48 @@ export async function generateCampaignCover(input: {
   });
 
   return { coverUrl: captured.storageUrl, model: usedModel };
+}
+
+
+/**
+ * Garante identidade visual em toda campanha aprovada.
+ *
+ * Ao aprovar o planejamento, campanha sem capa recebe uma capa da marca
+ * (cor primária + logo do tenant, gerada localmente com sharp). Sem custo de
+ * IA e sem depender de o usuário clicar em nada. A capa por IA continua sendo
+ * o upgrade explícito, com um clique.
+ */
+export async function ensureCampaignBrandCovers(input: {
+  tenantId: string;
+  campaigns: MediaPlanCampaign[];
+}): Promise<MediaPlanCampaign[]> {
+  const missing = input.campaigns.filter((campaign) => !campaign.coverUrl);
+  if (missing.length === 0) return input.campaigns;
+
+  const [tenant] = await db
+    .select({ corPrimaria: tenantsTable.corPrimaria, logoUrl: tenantsTable.logoUrl })
+    .from(tenantsTable)
+    .where(eq(tenantsTable.id, input.tenantId))
+    .limit(1);
+
+  const storage = new ObjectStorageService();
+  const covers = new Map<string, string>();
+  for (const campaign of missing) {
+    try {
+      const buffer = await generateCampaignBrandCover({
+        corPrimaria: tenant?.corPrimaria ?? "#A78BFA",
+        logoUrl: tenant?.logoUrl ?? null,
+        label: sanitizeCampaignText(campaign.nome, 26),
+      });
+      const objectPath = await storage.savePrivateBuffer(buffer, "image/jpeg", `capa-campanha-${campaign.id}.jpg`, input.tenantId);
+      covers.set(campaign.id, objectPath);
+    } catch (error) {
+      logger.warn({ error, tenantId: input.tenantId, campaignId: campaign.id }, "media-plan: falha ao gerar capa da marca");
+    }
+  }
+
+  if (covers.size === 0) return input.campaigns;
+  return input.campaigns.map((campaign) =>
+    covers.has(campaign.id) ? { ...campaign, coverUrl: covers.get(campaign.id) } : campaign,
+  );
 }

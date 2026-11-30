@@ -5,7 +5,7 @@ import { db, adCampaignsTable, adPerformanceSnapshotsTable, contentCalendarItems
 import { generateMediaPlan, MediaPlanError } from "../services/media-plan.js";
 import { alignMediaFunctionsInContent, enrichMediaPlanForPeriod } from "../services/media-plan-period.js";
 import { MEDIA_FUNCTION_VERSION } from "../services/media-channel-functions.js";
-import { generateCampaignCover } from "../services/media-plan-campaign-cover.js";
+import { ensureCampaignBrandCovers, generateCampaignCover } from "../services/media-plan-campaign-cover.js";
 
 const router: IRouter = Router();
 
@@ -507,6 +507,15 @@ router.patch("/tenants/:tenantId/media-plan/:planId", async (req, res) => {
     if (!hasRequiredMultichannelCoverage(nextConteudo)) {
       res.status(422).json({ error: "O planejamento precisa estar completo em campanhas e canais antes da aprovação." });
       return;
+    }
+    // Campanha aprovada não nasce sem identidade visual: a capa da marca é
+    // gerada aqui (cor + logo do tenant, sem custo de IA). A capa por IA segue
+    // como upgrade de um clique.
+    if (nextConteudo.campanhas?.length) {
+      nextConteudo.campanhas = await ensureCampaignBrandCovers({
+        tenantId,
+        campaigns: nextConteudo.campanhas,
+      });
     }
     nextConteudo.statusPlanejamento = "aprovado";
     nextConteudo.aprovadoEm = new Date().toISOString();
