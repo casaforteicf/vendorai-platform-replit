@@ -142,8 +142,8 @@ export default function RestaurantModulesNav() {
           );
         })}
       </nav>
-      <nav aria-label="Você está em" className="flex flex-wrap items-center gap-1 px-1 text-xs text-muted-foreground">
-        <Link href="/hotelaria" className="hover:underline">Hotelaria</Link>
+      <nav aria-label="Você está em" className="flex flex-wrap items-center gap-1 px-1 py-1 text-xs text-muted-foreground">
+        <Link href="/hotelaria" className="inline-flex min-h-6 items-center hover:underline">Hotelaria</Link>
         <span aria-hidden>/</span>
         <span>{grupoAtual?.nome ?? "Restaurante"}</span>
         {paginaAtual && (
