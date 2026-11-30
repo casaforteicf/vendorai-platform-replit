@@ -96,6 +96,10 @@ function unique(values: string[], max: number): string[] {
     const value = clean(raw).slice(0, 80);
     const key = value.toLocaleLowerCase("pt-BR");
     if (!value || seen.has(key)) continue;
+    // Termo de pesquisa/segmentação não tem rótulo nem separador de plano.
+    // "Extensões/ativos 5: ..." ou "Canal · Tema" eram rótulos vazando para o
+    // anúncio como se fossem palavra-chave.
+    if (/[:·]/.test(value)) continue;
     seen.add(key);
     result.push(value);
     if (result.length >= max) break;
