@@ -29,6 +29,7 @@ import { decideItemReservation, reserveUniqueItem } from "../services/item-reser
 import { enrichAdsSegmentacao, repairStoredAudiencePlan } from "../services/ad-audience-plan.js";
 import { pickLibraryImages } from "../services/ad-creative-media.js";
 import { variantLabel } from "../services/ad-creative-variants.js";
+import { isAllowedAdVideoUrl, startAdCreativeVideo } from "../services/ad-creative-video.js";
 import { setGoogleAdsCampaignStatus, syncGoogleAdsReviewStatus, GoogleAdsPublishError } from "../services/google-ads-campaign-publish.js";
 import { setMetaAdsCampaignStatus, syncMetaAdsReviewStatus, MetaAdsPublishError } from "../services/meta-ads-campaign-publish.js";
 import { publishCampaignThroughChannelRegistry } from "../services/channelPublishBridge.js";
@@ -716,7 +717,8 @@ router.post("/tenants/:tenantId/ads/campaigns/:id/gerar-criativo", async (req, r
 });
 
 const creativeMediaBodySchema = z.object({
-  imagens: z.array(z.string().trim().min(1).max(1200)).max(10),
+  imagens: z.array(z.string().trim().min(1).max(1200)).max(10).optional(),
+  videos: z.array(z.string().trim().min(1).max(1200)).max(6).optional(),
 });
 
 function isAllowedCreativeMediaUrl(url: string): boolean {
@@ -751,8 +753,11 @@ router.patch("/tenants/:tenantId/ads/creatives/:id/media", async (req, res) => {
   if (!canAccess(req, tenantId)) return res.status(403).json({ error: "Forbidden" });
   const parsed = creativeMediaBodySchema.safeParse(req.body ?? {});
   if (!parsed.success) return res.status(422).json({ error: parsed.error.message });
-  if (!parsed.data.imagens.every(isAllowedCreativeMediaUrl)) {
+  if (!(parsed.data.imagens ?? []).every(isAllowedCreativeMediaUrl)) {
     return res.status(422).json({ error: "Use uma imagem da Biblioteca de Mídias do tenant." });
+  }
+  if (!(parsed.data.videos ?? []).every(isAllowedAdVideoUrl)) {
+    return res.status(422).json({ error: "Use um vídeo da Biblioteca de Mídias do tenant." });
   }
   const found = await loadCreativeForTenant(tenantId, req.params.id as string);
   if (!found) return res.status(404).json({ error: "Criativo não encontrado" });
@@ -760,7 +765,8 @@ router.patch("/tenants/:tenantId/ads/creatives/:id/media", async (req, res) => {
   const [updated] = await db
     .update(adCreativesTable)
     .set({
-      imagens: parsed.data.imagens.map(toServedMediaUrl),
+      ...(parsed.data.imagens ? { imagens: parsed.data.imagens.map(toServedMediaUrl) } : {}),
+      ...(parsed.data.videos ? { videos: parsed.data.videos.map(toServedMediaUrl) } : {}),
       status: "rascunho",
       aprovadoEm: null,
       aprovadoPorId: null,
@@ -775,6 +781,34 @@ router.patch("/tenants/:tenantId/ads/creatives/:id/media", async (req, res) => {
  * texto aprovado. A imagem nova entra na frente e a anterior continua
  * disponível para comparação.
  */
+/**
+ * Gera o vídeo do criativo pelo Media Engine e devolve projeto/job.
+ * O vídeo leva minutos; a tela acompanha o projeto e anexa quando termina.
+ */
+router.post("/tenants/:tenantId/ads/creatives/:id/video", async (req, res) => {
+  const tenantId = req.params.tenantId as string;
+  if (!canAccess(req, tenantId)) return res.status(403).json({ error: "Forbidden" });
+  const found = await loadCreativeForTenant(tenantId, req.params.id as string);
+  if (!found) return res.status(404).json({ error: "Criativo não encontrado" });
+
+  try {
+    const job = await startAdCreativeVideo({
+      tenantId,
+      userId: (req as any).user?.sub ?? null,
+      campaign: found.campanha,
+      creative: found.creative,
+    });
+    logger.info({ tenantId, creativeId: found.creative.id, ...job }, "ads: geração de vídeo do criativo iniciada");
+    return res.status(202).json({
+      ...job,
+      message: "Vídeo em geração. Ele aparece aqui quando ficar pronto (pode levar alguns minutos).",
+    });
+  } catch (error) {
+    req.log.error({ err: error, tenantId, creativeId: found.creative.id }, "ads: falha ao iniciar vídeo do criativo");
+    return res.status(502).json({ error: error instanceof Error ? error.message : "Não foi possível iniciar o vídeo agora." });
+  }
+});
+
 router.post("/tenants/:tenantId/ads/creatives/:id/imagem", async (req, res) => {
   const tenantId = req.params.tenantId as string;
   if (!canAccess(req, tenantId)) return res.status(403).json({ error: "Forbidden" });
