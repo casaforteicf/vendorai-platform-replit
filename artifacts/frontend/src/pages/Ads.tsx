@@ -12,6 +12,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/u
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 import { useToast } from "@/hooks/use-toast";
+import { clampDisplayText } from "@/lib/text-display";
 import { Megaphone, Plus, Loader2, Sparkles, Check, Copy, Search, HelpCircle, Trash2, RefreshCw, AlertTriangle, Eye } from "lucide-react";
 import { MarketingContextSelector, type MarketingContextValue } from "@/components/marketing/MarketingContextSelector";
 
@@ -893,7 +894,7 @@ export default function Ads() {
                       {c.segmentacao?.audiencePlan && (
                         <div className="mt-2 rounded-md border bg-muted/30 p-2 space-y-1">
                           <p className="text-xs font-semibold">Segmentação preparada para revisão</p>
-                          <p className="text-xs text-muted-foreground">{c.segmentacao.audiencePlan.summary}</p>
+                          <p className="text-xs text-muted-foreground">{clampDisplayText(c.segmentacao.audiencePlan.summary, 1200)}</p>
                           {c.plataforma === "google" ? (
                             <div className="flex flex-wrap gap-1">
                               {c.segmentacao.audiencePlan.google.keywords.map((keyword) => <Badge key={keyword} variant="secondary" className="font-normal">{keyword}</Badge>)}
@@ -1025,13 +1026,13 @@ export default function Ads() {
                           <div>
                             <p className="text-xs font-medium text-muted-foreground mb-1">{c.tipoAnuncio === "imagem" ? "Título + texto principal" : `Títulos (${creative.headlines.length})`}</p>
                             <div className="flex flex-wrap gap-1">
-                              {creative.headlines.map((h, i) => <Badge key={i} variant="secondary" className="font-normal">{h}</Badge>)}
+                              {creative.headlines.map((h, i) => <Badge key={i} variant="secondary" className="font-normal">{clampDisplayText(h, 120)}</Badge>)}
                             </div>
                           </div>
                           <div>
                             <p className="text-xs font-medium text-muted-foreground mb-1">Descrições ({creative.descriptions.length})</p>
                             <div className="space-y-1">
-                              {creative.descriptions.map((d, i) => <p key={i} className="text-sm">{d}</p>)}
+                              {creative.descriptions.map((d, i) => <p key={i} className="text-sm">{clampDisplayText(d, 600)}</p>)}
                             </div>
                           </div>
                           <div className="flex gap-2 pt-1">

@@ -97,6 +97,8 @@ function CampaignExecutionWorkspace({ mediaPlanId, campaignId }: { mediaPlanId: 
   const [showBriefing, setShowBriefing] = useState(false);
   const [coverPickerOpen, setCoverPickerOpen] = useState(false);
   const [savingCover, setSavingCover] = useState(false);
+  const [generatingCover, setGeneratingCover] = useState(false);
+  const [coverNotice, setCoverNotice] = useState<string | null>(null);
 
   async function load() {
     if (!tenantId) return;
@@ -186,6 +188,28 @@ function CampaignExecutionWorkspace({ mediaPlanId, campaignId }: { mediaPlanId: 
     }
   }
 
+  async function generateCampaignCoverWithAi() {
+    if (!plan || !selectedCampaign || !tenantId) return;
+    setGeneratingCover(true);
+    setCoverNotice(null);
+    setError(null);
+    try {
+      const response = await fetch(`/api/tenants/${tenantId}/media-plan/${plan.id}/campaigns/${selectedCampaign.id}/cover`, {
+        method: "POST",
+        headers: { ...authHeaders(), "Content-Type": "application/json" },
+        body: JSON.stringify({}),
+      });
+      const body = await response.json().catch(() => ({})) as MediaPlan & { error?: string };
+      if (!response.ok) throw new Error(body.error || "Não foi possível gerar a capa com IA.");
+      setPlan(body);
+      setCoverNotice("Capa gerada pela IA a partir do briefing. Troque se quiser outra direção visual.");
+    } catch (error) {
+      setError(error instanceof Error ? error.message : "Não foi possível gerar a capa com IA.");
+    } finally {
+      setGeneratingCover(false);
+    }
+  }
+
   const campaignStatus = useMemo(() => {
     if (summary.total === 0) return "Rascunho";
     if (summary.published === summary.total) return "Finalizada";
@@ -258,16 +282,28 @@ function CampaignExecutionWorkspace({ mediaPlanId, campaignId }: { mediaPlanId: 
                 </div>
               )}
               <div className="flex gap-1 border-t p-2">
-                <Button type="button" size="sm" variant="ghost" className="h-7 flex-1 text-xs" disabled={savingCover} onClick={() => setCoverPickerOpen(true)}>
-                  {savingCover ? <Loader2 className="mr-1 h-3 w-3 animate-spin" /> : <Images className="mr-1 h-3 w-3" />}
-                  {selectedCampaign.coverUrl ? "Trocar capa" : "Adicionar capa"}
+                <Button
+                  type="button"
+                  size="sm"
+                  variant="secondary"
+                  className="h-7 flex-1 text-xs"
+                  disabled={generatingCover || savingCover}
+                  title="Gera a capa com IA a partir do briefing da campanha"
+                  onClick={() => void generateCampaignCoverWithAi()}
+                >
+                  {generatingCover ? <Loader2 className="mr-1 h-3 w-3 animate-spin" /> : <Sparkles className="mr-1 h-3 w-3" />}
+                  {generatingCover ? "Gerando…" : selectedCampaign.coverUrl ? "Gerar outra" : "Gerar com IA"}
+                </Button>
+                <Button type="button" size="sm" variant="ghost" className="h-7 px-2 text-xs" disabled={savingCover || generatingCover} onClick={() => setCoverPickerOpen(true)} title="Escolher uma imagem da Biblioteca de Mídias">
+                  <Images className="h-3 w-3" />
                 </Button>
                 {selectedCampaign.coverUrl && (
-                  <Button type="button" size="sm" variant="ghost" className="h-7 px-2 text-xs" disabled={savingCover} onClick={() => void saveCampaignCover(null)}>
+                  <Button type="button" size="sm" variant="ghost" className="h-7 px-2 text-xs" disabled={savingCover || generatingCover} onClick={() => void saveCampaignCover(null)}>
                     Remover
                   </Button>
                 )}
               </div>
+              {coverNotice && <p className="border-t px-2 py-1 text-[10px] text-muted-foreground">{coverNotice}</p>}
             </div>
             <div className="min-w-0 flex-1">
               <div className="flex flex-wrap items-center gap-2"><Badge variant="outline">{campaignStatus}</Badge><span className="text-xs text-muted-foreground">{plan.conteudo.periodoDias ?? 30} dias</span><Badge variant="secondary" className="max-w-full truncate">KPI: {selectedCampaign.kpiPrincipal}</Badge></div>
