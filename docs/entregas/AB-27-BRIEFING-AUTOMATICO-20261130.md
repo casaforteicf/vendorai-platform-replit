@@ -1,6 +1,6 @@
 # AB-27 — Ocupação gera café, almoço e jantar automaticamente
 
-Atualização: 2026-11-30. Branch: `feat/ab-briefing-automatico`.
+Atualização: 2026-11-30. Branch: `feat/ab-briefing-automatico`. Estado: **publicado** (`8701b6e9a` + correções `23a1471c5`, `c21b45c26`, `b8fedffd9`).
 
 ## 1. Padrão operacional
 
@@ -44,6 +44,38 @@ Ocupação: 100 adultos + 20 crianças, day use 5, passantes 3, jantar extra 7.
 
 Segunda execução: 0 criados, **3 preservados**. Banco descartável removido.
 Migration aplicada 2× em clone (idempotente, 3 colunas).
+
+## 4.1 Aplicação em produção (AJ)
+
+As 8 datas importadas (30/11 a 07/12) foram gravadas na ocupação diária
+(adultos = total informado; crianças não informadas) e geraram **24 briefings**
+(café/almoço/jantar × 8):
+
+| Data | Café | Almoço | Jantar |
+|---|---:|---:|---:|
+| 30/11 | 121 | 121 | 121 |
+| 01/12 | 119 | 119 | 119 |
+| 02/12 | 51 | 51 | 51 |
+| 03/12 | 0 | 0 | 0 |
+| 04/12 | 116 | 116 | 116 |
+| 05/12 | 157 | 157 | 157 |
+| 06/12 | 165 | 165 | 165 |
+| 07/12 | 111 | 111 | 111 |
+
+Valores iguais porque day use/passantes/jantar extra ainda são zero; ao
+preencher esses campos na grade de Ocupação e salvar, os três briefings são
+recalculados.
+
+Correções encontradas na validação real:
+1. margem de 5% arredondava equivalentes acima das pessoas (constraint) —
+   pessoas agora sobem e o equivalente é limitado;
+2. briefing antigo (almoço 150) era preservado — importação passou a
+   recalcular por padrão (`sobrescreverBriefings=true`);
+3. salvar a ocupação manual também recalcula os três briefings por padrão.
+
+Os 8 registros antigos com serviço `outro` permanecem (importação genérica
+anterior); podem ser ignorados ou removidos, pois café/almoço/jantar agora
+estão corretos.
 
 ## 5. Observação sobre a importação anterior
 
