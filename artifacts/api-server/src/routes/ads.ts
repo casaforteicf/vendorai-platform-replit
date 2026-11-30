@@ -785,9 +785,16 @@ router.patch("/tenants/:tenantId/ads/creatives/:id/media", async (req, res) => {
  * Gera o vídeo do criativo pelo Media Engine e devolve projeto/job.
  * O vídeo leva minutos; a tela acompanha o projeto e anexa quando termina.
  */
+const creativeVideoBodySchema = z.object({
+  musicMode: z.enum(["auto", "none", "asset"]).optional(),
+  musicAssetId: z.string().trim().min(1).max(120).optional(),
+}).optional();
+
 router.post("/tenants/:tenantId/ads/creatives/:id/video", async (req, res) => {
   const tenantId = req.params.tenantId as string;
   if (!canAccess(req, tenantId)) return res.status(403).json({ error: "Forbidden" });
+  const parsed = creativeVideoBodySchema.safeParse(req.body ?? {});
+  if (!parsed.success) return res.status(422).json({ error: parsed.error.message });
   const found = await loadCreativeForTenant(tenantId, req.params.id as string);
   if (!found) return res.status(404).json({ error: "Criativo não encontrado" });
 
@@ -797,11 +804,22 @@ router.post("/tenants/:tenantId/ads/creatives/:id/video", async (req, res) => {
       userId: (req as any).user?.sub ?? null,
       campaign: found.campanha,
       creative: found.creative,
+      music: parsed.data?.musicMode === "none"
+        ? { mode: "none" }
+        : parsed.data?.musicMode === "asset" && parsed.data.musicAssetId
+          ? { mode: "asset", assetId: parsed.data.musicAssetId }
+          : { mode: "auto" },
     });
     logger.info({ tenantId, creativeId: found.creative.id, ...job }, "ads: geração de vídeo do criativo iniciada");
+    const musicApplied = Boolean(job.musicAssetId) && job.providerReady;
     return res.status(202).json({
       ...job,
-      message: "Vídeo em geração. Ele aparece aqui quando ficar pronto (pode levar alguns minutos).",
+      music: musicApplied ? "aplicada" : job.musicAssetId ? "pendente (modo fotos)" : "sem música",
+      message: !job.providerReady
+        ? "Vídeo em geração no modo fotos (sem provedor de vídeo de IA): a trilha não é aplicada nesse modo."
+        : job.musicAssetId
+          ? "Vídeo em geração com trilha. Ele aparece aqui quando ficar pronto (pode levar alguns minutos)."
+          : "Vídeo em geração sem trilha. Ele aparece aqui quando ficar pronto (pode levar alguns minutos).",
     });
   } catch (error) {
     req.log.error({ err: error, tenantId, creativeId: found.creative.id }, "ads: falha ao iniciar vídeo do criativo");

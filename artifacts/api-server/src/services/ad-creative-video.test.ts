@@ -36,3 +36,29 @@ describe("vídeo do anúncio", () => {
     expect(isAllowedAdVideoUrl("")).toBe(false);
   });
 });
+
+describe("mídia e modo do vídeo do anúncio", () => {
+  it("inclui a trilha como áudio role music", async () => {
+    const { buildAdVideoMediaInputs } = await import("./ad-creative-video");
+    const inputs = buildAdVideoMediaInputs({ imageAssetIds: ["img-1", "img-2"], musicAssetId: "track-1" });
+    expect(inputs).toEqual([
+      { assetId: "img-1", type: "image", role: "auto" },
+      { assetId: "img-2", type: "image", role: "auto" },
+      { assetId: "track-1", type: "audio", role: "music" },
+    ]);
+  });
+
+  it("sem trilha e sem imagem cai para ai_only", async () => {
+    const { buildAdVideoMediaInputs, resolveAdVideoGenerationMode } = await import("./ad-creative-video");
+    expect(resolveAdVideoGenerationMode({ imageAssetIds: [], musicAssetId: null })).toBe("ai_only");
+    expect(resolveAdVideoGenerationMode({ imageAssetIds: ["a"], musicAssetId: null })).toBe("hybrid");
+    expect(resolveAdVideoGenerationMode({ imageAssetIds: [], musicAssetId: "t" })).toBe("hybrid");
+    expect(buildAdVideoMediaInputs({ imageAssetIds: [] })).toEqual([]);
+  });
+
+  it("limita a 6 imagens no insumo", async () => {
+    const { buildAdVideoMediaInputs } = await import("./ad-creative-video");
+    const inputs = buildAdVideoMediaInputs({ imageAssetIds: ["1","2","3","4","5","6","7"] });
+    expect(inputs).toHaveLength(6);
+  });
+});
