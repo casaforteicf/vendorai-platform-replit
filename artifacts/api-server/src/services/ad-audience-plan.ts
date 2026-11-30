@@ -1,3 +1,5 @@
+import { clampText, collapseRepeatedSegments } from "../lib/text-sanity.js";
+
 export type MarketingTrackingPlan = {
   campaignKey?: string;
   utmCampaign?: string;
@@ -65,7 +67,26 @@ type Segmentacao = {
 };
 
 function clean(value: unknown): string {
-  return typeof value === "string" ? value.replace(/\s+/g, " ").trim() : "";
+  return typeof value === "string" ? collapseRepeatedSegments(value) : "";
+}
+
+const SUMMARY_MAX_LENGTH = 1400;
+
+/**
+ * Plano já persistido pode ter sido gerado com texto repetido (loop de IA).
+ * A leitura repara o resumo sem tocar em nenhum outro campo nem no banco.
+ */
+export function repairStoredAudiencePlan<T>(segmentacao: T): T {
+  if (!segmentacao || typeof segmentacao !== "object") return segmentacao;
+  const record = segmentacao as Record<string, unknown>;
+  const plan = record["audiencePlan"];
+  if (!plan || typeof plan !== "object") return segmentacao;
+  const planRecord = plan as Record<string, unknown>;
+  const summary = planRecord["summary"];
+  if (typeof summary !== "string") return segmentacao;
+  const repaired = clampText(collapseRepeatedSegments(summary), SUMMARY_MAX_LENGTH);
+  if (repaired === summary) return segmentacao;
+  return { ...record, audiencePlan: { ...planRecord, summary: repaired } } as T;
 }
 
 function unique(values: string[], max: number): string[] {
@@ -124,7 +145,10 @@ function buildRemarketingRules(offers: string[]): RemarketingAudienceRule[] {
 
 export function buildAdsAudiencePlan(segmentacao: Segmentacao): AdsAudiencePlan | undefined {
   const context = segmentacao.marketingContext;
-  if (!context) return segmentacao.audiencePlan;
+  if (!context) {
+    const existing = repairStoredAudiencePlan(segmentacao);
+    return existing.audiencePlan;
+  }
 
   const legacy = parseLegacyContext(clean(context.nicheName));
   const audienceSegment = clean(context.audienceSegment) || legacy.audienceSegment;
@@ -173,19 +197,26 @@ export function buildAdsAudiencePlan(segmentacao: Segmentacao): AdsAudiencePlan 
 
   if (!keywords.length && !interestQueries.length && !context.campaignId && !campaignName) return undefined;
 
+  const clip = (value: string, max: number) => clampText(value, max);
+  const primaryKeyword = clean(intelligence?.seo?.primaryKeyword);
+  const masterTracking = clean(intelligence?.tracking?.utmCampaign);
+
   return {
-    summary: [
-      campaignName && `Campanha: ${campaignName}`, audienceSegment && `Público: ${audienceSegment}`,
-      audienceNiche && `Nicho: ${audienceNiche}`, offers.length && `Oferta: ${offers.join(", ")}`,
-      campaignGoal && `Objetivo: ${campaignGoal}`, location && `Local: ${location}`, region && `Região: ${region}`,
-      project && `Empreendimento/local: ${project}`, details && `Contexto: ${details}`,
-      differentiators && `Diferenciais obrigatórios: ${differentiators}`,
-      restrictions && `Restrições criativas: ${restrictions}`, primaryKpi && `KPI: ${primaryKpi}`,
-      clean(intelligence?.seo?.primaryKeyword) && `Keyword principal: ${clean(intelligence?.seo?.primaryKeyword)}`,
-      clean(intelligence?.tracking?.utmCampaign) && `Tracking mestre: ${clean(intelligence?.tracking?.utmCampaign)}`,
+    summary: clampText([
+      campaignName && `Campanha: ${clip(campaignName, 120)}`,
+      audienceSegment && `Público: ${clip(audienceSegment, 200)}`,
+      audienceNiche && `Nicho: ${clip(audienceNiche, 160)}`,
+      offers.length && `Oferta: ${clip(offers.join(", "), 200)}`,
+      campaignGoal && `Objetivo: ${clip(campaignGoal, 300)}`,
+      location && `Local: ${clip(location, 120)}`, region && `Região: ${clip(region, 120)}`,
+      project && `Empreendimento/local: ${clip(project, 160)}`, details && `Contexto: ${clip(details, 400)}`,
+      differentiators && `Diferenciais obrigatórios: ${clip(differentiators, 400)}`,
+      restrictions && `Restrições criativas: ${clip(restrictions, 400)}`, primaryKpi && `KPI: ${clip(primaryKpi, 160)}`,
+      primaryKeyword && `Keyword principal: ${clip(primaryKeyword, 120)}`,
+      masterTracking && `Tracking mestre: ${clip(masterTracking, 120)}`,
       context.researchEnabled && "Pesquisa pública: solicitada", context.seoTrackingEnabled && "SEO/tracking: habilitado",
       "Remarketing comportamental: planejado",
-    ].filter(Boolean).join(" · "),
+    ].filter(Boolean).join(" · "), SUMMARY_MAX_LENGTH),
     google: { keywords }, meta: { interestQueries }, remarketing,
   };
 }

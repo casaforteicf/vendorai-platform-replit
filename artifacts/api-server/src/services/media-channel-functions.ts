@@ -298,6 +298,30 @@ export function alignMediaChannelFunction(
   };
 }
 
+const EXPLICIT_PILAR_LABELS: Array<[string, string]> = [
+  ["descoberta", "descoberta"],
+  ["educacao", "educação"],
+  ["consideracao", "consideração"],
+  ["relacionamento", "relacionamento"],
+  ["qualificacao", "qualificação"],
+  ["prova", "prova"],
+  ["otimizacao", "otimização"],
+  ["intencao", "intenção"],
+  ["conversao", "conversão"],
+  ["remarketing", "remarketing"],
+];
+
+/**
+ * O rótulo antes dos dois-pontos é a classificação declarada pela própria
+ * função da mídia ("Conversão: alinhar promessa, prova e CTA"). Antes, palavras
+ * do texto descritivo venciam o rótulo — Landing Page virava "prova" porque a
+ * descrição cita "prova". Se o prefixo é um pilar conhecido, ele manda.
+ */
+function explicitPilar(functionText: string): string | null {
+  const label = normalize(functionText.split(":")[0] ?? "");
+  return EXPLICIT_PILAR_LABELS.find(([key]) => key === label)?.[1] ?? null;
+}
+
 export function mediaActionFunction(canal: string, formato: string, index = 0): { pilar: string; funcao: string } {
   const definition = resolveMediaChannelFunction(canal);
   if (!definition) return { pilar: "conteúdo", funcao: "Apoiar o objetivo da campanha" };
@@ -309,6 +333,8 @@ export function mediaActionFunction(canal: string, formato: string, index = 0): 
 
   const functionText = format?.funcao ?? definition.funcao;
   const value = normalize(functionText);
+  const labeled = explicitPilar(functionText);
+  if (labeled) return { pilar: labeled, funcao: functionText };
   let pilar = "consideração";
   if (value.includes("descob") || value.includes("alcance") || value.includes("atenc") || value.includes("prospecc")) pilar = "descoberta";
   else if (value.includes("educ") || value.includes("explic") || value.includes("autoridade")) pilar = "educação";
