@@ -179,6 +179,7 @@ interface AdCreative {
   headlines: string[];
   descriptions: string[];
   imagens: string[];
+  videos?: string[];
   status: "rascunho" | "aprovado";
   geradoEm?: string;
 }
@@ -321,6 +322,8 @@ export default function Ads() {
   const [mediaCreative, setMediaCreative] = useState<AdCreative | null>(null);
   const [mediaPickerOpen, setMediaPickerOpen] = useState(false);
   const [variantsCampaignId, setVariantsCampaignId] = useState<string | null>(null);
+  const [videoCreative, setVideoCreative] = useState<AdCreative | null>(null);
+  const [videoPickerOpen, setVideoPickerOpen] = useState(false);
   const [reservationDecision, setReservationDecision] = useState<VehicleReservation | null>(null);
   const [decision, setDecision] = useState<"manter" | "avancar" | "perdido">("manter");
   const [justification, setJustification] = useState("");
@@ -774,9 +777,9 @@ export default function Ads() {
   });
 
   const alterarMidiaCriativo = useMutation({
-    mutationFn: async ({ creativeId, imagens }: { creativeId: string; imagens: string[] }) => {
+    mutationFn: async ({ creativeId, imagens, videos }: { creativeId: string; imagens?: string[]; videos?: string[] }) => {
       const r = await fetch(`/api/tenants/${tenantId}/ads/creatives/${creativeId}/media`, {
-        method: "PATCH", headers: authHeaders(), body: JSON.stringify({ imagens }),
+        method: "PATCH", headers: authHeaders(), body: JSON.stringify({ ...(imagens ? { imagens } : {}), ...(videos ? { videos } : {}) }),
       });
       if (!r.ok) throw new Error((await r.json())?.error ?? "Falha ao salvar a imagem do anúncio");
       return (await r.json()) as AdCreative;
@@ -801,6 +804,37 @@ export default function Ads() {
       toast({ title: "Imagem gerada pela IA", description: "Revise antes de aprovar o criativo." });
     },
     onError: (e: any) => toast({ title: "Não foi possível gerar a imagem", description: e.message, variant: "destructive" }),
+  });
+
+  const gerarVideoCriativo = useMutation({
+    mutationFn: async (creativeId: string) => {
+      const start = await fetch(`/api/tenants/${tenantId}/ads/creatives/${creativeId}/video`, {
+        method: "POST", headers: authHeaders(),
+      });
+      const started = await start.json().catch(() => ({})) as { projectId?: string; error?: string };
+      if (!start.ok || !started.projectId) throw new Error(started.error ?? "Não foi possível iniciar o vídeo.");
+
+      // O vídeo roda no Media Engine: acompanha o projeto e anexa quando sai.
+      for (let attempt = 0; attempt < 120; attempt += 1) {
+        await new Promise((resolve) => window.setTimeout(resolve, 5000));
+        const projectResponse = await fetch(`/api/tenants/${tenantId}/media/projects/${started.projectId}`, { headers: authHeaders(), cache: "no-store" });
+        if (!projectResponse.ok) continue;
+        const project = await projectResponse.json().catch(() => ({})) as { assets?: Array<{ type?: string; storageUrl?: string }> };
+        const video = (project.assets ?? []).find((asset) => asset.type === "video" && asset.storageUrl);
+        if (!video?.storageUrl) continue;
+        const save = await fetch(`/api/tenants/${tenantId}/ads/creatives/${creativeId}/media`, {
+          method: "PATCH", headers: authHeaders(), body: JSON.stringify({ videos: [video.storageUrl] }),
+        });
+        if (!save.ok) throw new Error((await save.json().catch(() => ({})))?.error ?? "Vídeo gerado, mas não foi possível anexar ao criativo.");
+        return (await save.json()) as AdCreative;
+      }
+      throw new Error("O vídeo ainda está em geração. Ele aparece aqui quando terminar (veja a Biblioteca de Mídias).");
+    },
+    onSuccess: (creative) => {
+      setExpandedCreative((prev) => ({ ...prev, [creative.campaignId]: creative }));
+      toast({ title: "Vídeo anexado ao criativo", description: "Revise o vídeo antes de aprovar o criativo." });
+    },
+    onError: (e: any) => toast({ title: "Vídeo do anúncio", description: e.message, variant: "destructive" }),
   });
 
   const publicarCampanha = useMutation({
@@ -1156,6 +1190,42 @@ export default function Ads() {
                                       title="Remover esta imagem"
                                       className="absolute right-1 top-1 rounded bg-black/65 px-1.5 text-[11px] leading-4 text-white"
                                       onClick={() => alterarMidiaCriativo.mutate({ creativeId: creative.id, imagens: creative.imagens.filter((item) => item !== url) })}
+                                    >
+                                      <X className="h-3 w-3" />
+                                    </button>
+                                  </div>
+                                ))}
+                              </div>
+                            )}
+                            <div className="flex items-center justify-between gap-2 pt-1">
+                              <p className="text-xs font-medium text-muted-foreground">Vídeo do anúncio</p>
+                              <div className="flex gap-1.5">
+                                <Button size="sm" variant="outline" className="h-7 text-xs"
+                                  onClick={() => { setVideoCreative(creative); setVideoPickerOpen(true); }}>
+                                  <Images className="h-3.5 w-3.5 mr-1" /> Biblioteca
+                                </Button>
+                                <Button size="sm" variant="secondary" className="h-7 text-xs"
+                                  disabled={gerarVideoCriativo.isPending}
+                                  onClick={() => gerarVideoCriativo.mutate(creative.id)}>
+                                  {gerarVideoCriativo.isPending ? <Loader2 className="h-3.5 w-3.5 mr-1 animate-spin" /> : <Sparkles className="h-3.5 w-3.5 mr-1" />}
+                                  {gerarVideoCriativo.isPending ? "Gerando vídeo…" : (creative.videos?.length ? "Gerar outro vídeo" : "Gerar vídeo com IA")}
+                                </Button>
+                              </div>
+                            </div>
+                            {(creative.videos ?? []).length === 0 ? (
+                              <p className="rounded-md border border-dashed px-3 py-2 text-xs text-muted-foreground">
+                                Sem vídeo. Gere pelo Media Engine (com as fotos do criativo) ou escolha um da Biblioteca. A Meta usa o vídeo no lugar da imagem quando ele existe.
+                              </p>
+                            ) : (
+                              <div className="flex flex-wrap gap-2">
+                                {(creative.videos ?? []).map((url) => (
+                                  <div key={url} className="relative w-40 overflow-hidden rounded-md border border-border">
+                                    <video src={mediaAssetUrl(url)} controls className="h-24 w-full bg-black object-cover" />
+                                    <button
+                                      type="button"
+                                      title="Remover este vídeo"
+                                      className="absolute right-1 top-1 rounded bg-black/65 px-1.5 text-[11px] leading-4 text-white"
+                                      onClick={() => alterarMidiaCriativo.mutate({ creativeId: creative.id, imagens: creative.imagens, videos: (creative.videos ?? []).filter((item) => item !== url) })}
                                     >
                                       <X className="h-3 w-3" />
                                     </button>
@@ -1756,6 +1826,23 @@ export default function Ads() {
           </div>
         </DialogContent>
       </Dialog>
+
+      <MediaAssetPicker
+        tenantId={tenantId}
+        open={videoPickerOpen}
+        onOpenChange={setVideoPickerOpen}
+        allowedTypes={["video"]}
+        maxSelection={1}
+        title="Escolher vídeo da Biblioteca"
+        confirmLabel="Usar vídeo no anúncio"
+        onConfirm={(assets) => {
+          if (!videoCreative || !assets.length) return;
+          const urls = assets.map((asset) => asset.storageUrl).filter(Boolean);
+          if (!urls.length) return;
+          alterarMidiaCriativo.mutate({ creativeId: videoCreative.id, imagens: videoCreative.imagens, videos: [urls[0]!] });
+          setVideoPickerOpen(false);
+        }}
+      />
 
       <MediaAssetPicker
         tenantId={tenantId}
