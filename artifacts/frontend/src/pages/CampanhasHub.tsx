@@ -73,6 +73,15 @@ function campaignNameFromPilar(pilar: string) {
   return pilar.split(" · ")[0]?.trim() || "Campanha";
 }
 
+function campaignInitials(name: string) {
+  return (name || "Campanha")
+    .split(/\s+/)
+    .filter(Boolean)
+    .slice(0, 2)
+    .map((word) => word[0]?.toUpperCase() ?? "")
+    .join("");
+}
+
 function statusLabel(status: string) {
   // Mesmo contrato de estado das outras telas do Marketing.
   return deriveOperationalState({ calendarStatus: status }).label;
@@ -142,6 +151,12 @@ function CampaignExecutionWorkspace({ mediaPlanId, campaignId }: { mediaPlanId: 
       .filter((item) => normalize(campaignNameFromPilar(item.pilar)) === normalize(selectedCampaign.nome))
       .sort((a, b) => new Date(a.dataAgendada).getTime() - new Date(b.dataAgendada).getTime());
   }, [calendar, selectedCampaign]);
+
+  const productionItems = useMemo(() => selectedItems.filter((item) => item.status === "gerado"), [selectedItems]);
+  const overdueItems = useMemo(
+    () => selectedItems.filter((item) => item.status !== "publicado" && new Date(item.dataAgendada).getTime() < Date.now()),
+    [selectedItems],
+  );
 
   const summary = useMemo(() => ({
     total: selectedItems.length,
@@ -276,9 +291,11 @@ function CampaignExecutionWorkspace({ mediaPlanId, campaignId }: { mediaPlanId: 
               {selectedCampaign.coverUrl ? (
                 <img src={mediaAssetUrl(selectedCampaign.coverUrl)} alt="" className="h-32 w-full object-cover lg:h-36" />
               ) : (
-                <div className="flex h-24 items-center justify-center gap-2 text-xs text-muted-foreground lg:h-36">
-                  <Megaphone className="h-4 w-4" />
-                  Capa da campanha
+                <div className="flex h-24 items-center justify-center bg-gradient-to-br from-primary/85 via-primary/60 to-primary/25 text-primary-foreground lg:h-36">
+                  <div className="text-center px-2">
+                    <p className="text-base font-semibold tracking-[0.18em]">{campaignInitials(selectedCampaign.nome)}</p>
+                    <p className="mt-0.5 text-[10px] opacity-85">Capa da campanha</p>
+                  </div>
                 </div>
               )}
               <div className="flex gap-1 border-t p-2">
@@ -348,6 +365,39 @@ function CampaignExecutionWorkspace({ mediaPlanId, campaignId }: { mediaPlanId: 
         <Card><CardContent className="p-3 text-center"><p className="text-[10px] text-muted-foreground">Publicadas</p><p className="mt-1 text-xl font-semibold">{summary.published}</p></CardContent></Card>
       </div>
 
+      {summary.production > 0 && (
+        <Card className="border-primary/25">
+          <CardContent className="p-4">
+            <div className="flex flex-wrap items-start justify-between gap-3">
+              <div>
+                <p className="text-sm font-semibold">Em produção agora ({summary.production})</p>
+                <p className="mt-0.5 text-xs text-muted-foreground">
+                  {overdueItems.length > 0
+                    ? `${overdueItems.length} ${overdueItems.length === 1 ? "ação está atrasada" : "ações estão atrasadas"} em relação à data planejada.`
+                    : "Tudo dentro do prazo planejado."}
+                </p>
+              </div>
+              <Button size="sm" variant="outline" onClick={() => setShowDetails(true)}>
+                Ver {summary.total} {summary.total === 1 ? "ação" : "ações"}<ArrowRight className="ml-1 h-3.5 w-3.5" />
+              </Button>
+            </div>
+            <ul className="mt-3 space-y-1.5">
+              {productionItems.slice(0, 3).map((item) => (
+                <li key={item.id} className="flex items-center gap-2 text-xs">
+                  {statusIcon(item.status)}
+                  <span className="min-w-0 flex-1 truncate">{item.temaSugerido}</span>
+                  <span className="shrink-0 text-muted-foreground">{item.canal}</span>
+                  <span className="shrink-0 text-muted-foreground">{new Date(item.dataAgendada).toLocaleDateString("pt-BR")}</span>
+                </li>
+              ))}
+              {productionItems.length > 3 && (
+                <li className="text-[11px] text-muted-foreground">+ {productionItems.length - 3} em produção</li>
+              )}
+            </ul>
+          </CardContent>
+        </Card>
+      )}
+
       <Card>
         <CardContent className="p-4 md:p-5">
           <div className="mb-3"><p className="font-semibold">Canais da campanha</p><p className="mt-0.5 text-xs text-muted-foreground">{summary.total} ações agrupadas por canal.</p></div>
@@ -385,24 +435,45 @@ function CampaignExecutionWorkspace({ mediaPlanId, campaignId }: { mediaPlanId: 
       <Card>
         <CardContent className="p-4 md:p-5">
           <div className="flex flex-wrap items-center justify-between gap-3">
-            <div><p className="flex items-center gap-2 font-semibold"><CalendarDays className="h-4 w-4 text-primary" />Detalhes das ações</p><p className="mt-0.5 text-xs text-muted-foreground">Abra somente se precisar revisar itens individualmente.</p></div>
-            <Button size="sm" variant="outline" onClick={() => setShowDetails((current) => !current)}>{showDetails ? <ChevronUp className="mr-1 h-3.5 w-3.5" /> : <ChevronDown className="mr-1 h-3.5 w-3.5" />}{showDetails ? "Ocultar" : `Ver ${summary.total}`}</Button>
+            <div><p className="flex items-center gap-2 font-semibold"><CalendarDays className="h-4 w-4 text-primary" />Detalhes das ações</p><p className="mt-0.5 text-xs text-muted-foreground">O que está em produção, atrasado e publicado, por etapa.</p></div>
+            <Button size="sm" variant="outline" onClick={() => setShowDetails((current) => !current)}>{showDetails ? <ChevronUp className="mr-1 h-3.5 w-3.5" /> : <ChevronDown className="mr-1 h-3.5 w-3.5" />}{showDetails ? "Ocultar" : `Ver ${summary.total} ações`}</Button>
           </div>
 
           {showDetails && (
             <div className="mt-4">
               {selectedItems.length === 0 ? <div className="rounded-lg border border-dashed p-5 text-sm text-muted-foreground">Nenhuma ação operacional encontrada para esta campanha.</div> : (
                 <>
-                  <div className="divide-y rounded-lg border">
-                    {selectedItems.slice(0, 20).map((item) => (
-                      <div key={item.id} className="flex items-center gap-3 p-3">
-                        <div className="shrink-0">{statusIcon(item.status)}</div>
-                        <div className="min-w-0 flex-1"><div className="flex flex-wrap items-center gap-2"><span className="text-xs font-medium uppercase text-primary">{item.canal}</span><span className="text-[11px] text-muted-foreground">{item.tipo}</span></div><p className="mt-0.5 truncate text-sm font-medium">{item.temaSugerido}</p></div>
-                        <div className="shrink-0 text-right"><p className="text-xs font-medium">{statusLabel(item.status)}</p><p className="text-[10px] text-muted-foreground">{new Date(item.dataAgendada).toLocaleDateString("pt-BR")}</p></div>
+                  <div className="space-y-3">
+                    {[
+                      { key: "producao", title: "Em produção", items: productionItems },
+                      { key: "preparar", title: "A preparar", items: selectedItems.filter((item) => item.status === "aprovado" || item.status === "planejado") },
+                      { key: "publicadas", title: "Publicadas", items: selectedItems.filter((item) => item.status === "publicado") },
+                    ].filter((group) => group.items.length > 0).map((group) => (
+                      <div key={group.key}>
+                        <p className="mb-1 text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">{group.title} ({group.items.length})</p>
+                        <div className="divide-y rounded-lg border">
+                          {group.items.slice(0, 12).map((item) => {
+                            const late = item.status !== "publicado" && new Date(item.dataAgendada).getTime() < Date.now();
+                            return (
+                              <div key={item.id} className="flex items-center gap-3 p-3">
+                                <div className="shrink-0">{statusIcon(item.status)}</div>
+                                <div className="min-w-0 flex-1">
+                                  <div className="flex flex-wrap items-center gap-2">
+                                    <span className="text-xs font-medium uppercase text-primary">{item.canal}</span>
+                                    <span className="text-[11px] text-muted-foreground">{item.tipo}</span>
+                                    {late && <Badge variant="outline" className="border-amber-500/40 bg-amber-500/15/10 text-[10px] text-amber-700 dark:text-amber-300">atrasada</Badge>}
+                                  </div>
+                                  <p className="mt-0.5 truncate text-sm font-medium">{item.temaSugerido}</p>
+                                </div>
+                                <div className="shrink-0 text-right"><p className="text-xs font-medium">{statusLabel(item.status)}</p><p className="text-[10px] text-muted-foreground">{new Date(item.dataAgendada).toLocaleDateString("pt-BR")}</p></div>
+                              </div>
+                            );
+                          })}
+                          {group.items.length > 12 && <p className="p-2 text-[11px] text-muted-foreground">+ {group.items.length - 12} nesta etapa</p>}
+                        </div>
                       </div>
                     ))}
                   </div>
-                  {selectedItems.length > 20 && <p className="mt-2 text-xs text-muted-foreground">Mostrando 20 de {selectedItems.length} ações.</p>}
                   <Button className="mt-3" size="sm" variant="outline" onClick={() => setLocation(executionUrl("conteudos"))}>Abrir produção completa <ArrowRight className="ml-1 h-3.5 w-3.5" /></Button>
                 </>
               )}
