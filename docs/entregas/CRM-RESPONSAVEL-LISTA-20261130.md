@@ -1,7 +1,7 @@
 # CRM-RESPONSAVEL-LISTA — lista de responsável do novo lead (2026-11-30)
 
 - **Lote:** CRM-RESPONSAVEL-LISTA
-- **Versão:** v1
+- **Versão:** v1 (publicada)
 - **Data de abertura/última atualização:** 2026-11-30
 - **Solicitante:** Marcos Reisdorfer (relato do tenant Krafht — usuária Edinara Krasnievicz, `edi@krafht.com.br`)
 
@@ -68,6 +68,18 @@ usuários ativos; automático continua exigindo elegibilidade).
   - seleção de "Edinara Krasnievicz" grava o valor no campo (`triggerText = "Edinara Krasnievicz"`);
   - **zero** erros de console / exceções.
 
+## Publicação
+
+- PR: [#3850](https://github.com/casaforteicf/vendorai-platform-replit/pull/3850) (merge squash)
+- Commit na `main`: `4cf5d1101802c298c96b68cfa5a7e888caa9d5e1`
+- Deploy automático do frontend (Contabo): `OK 20261130-141201 frontend=1116e9a3d...`;
+  release ativo `/var/www/vendorai-app/current -> releases/1116e9a3d...`, chunk
+  `NewLeadDialog-local-CuU1kyWa.js` contendo o agrupamento novo.
+- Revalidação **na produção** (`https://app.appvendorai.com`, 30/11 10:17 -03, navegador headless,
+  somente leitura): 13 opções, Edinara em "Recebem leads automáticos", seleção grava o campo,
+  largura 733px = largura do campo, **zero** erros de console.
+  Evidências: `prod-lista-agrupada.png` e `prod-edinara-selecionada.png`.
+
 ## Impacto e dependências
 
 - Frontend apenas; nenhum contrato de API, schema ou regra de distribuição alterado.
@@ -83,7 +95,7 @@ usuários ativos; automático continua exigindo elegibilidade).
 | validado tecnicamente | sim (build + auditorias + reprodução em navegador, ver acima) |
 | homologado | não se aplica — alteração de frontend sem endpoint novo |
 | aprovado | pendente de confirmação visual do solicitante |
-| publicado | pendente (deploy automático do frontend na Contabo ao entrar na `main`) |
+| publicado | **sim** — frontend `1116e9a3d` em `app.appvendorai.com` (30/11/2026 10:12 -03) |
 
 ## Pendências / próximo passo
 
