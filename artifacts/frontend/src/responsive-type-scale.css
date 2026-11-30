@@ -97,6 +97,27 @@ main.vendor-scrollbar {
   font-size: var(--vendor-type-compact);
 }
 
+/* `<small>` sem classe própria herda 0.8em do navegador (≈11,2px) — era o
+ * caso das telas de Comissões e de listas com subtítulo. */
+small {
+  font-size: var(--vendor-type-label);
+  line-height: 1.45;
+}
+
+/* Checkbox/radio nativos (13px em alguns módulos) com área mínima de toque. */
+input[type="checkbox"],
+input[type="radio"] {
+  min-width: 16px;
+  min-height: 16px;
+}
+
+/* Botão só de ícone (sem rótulo) com área mínima mesmo no desktop:
+ * medido 12×12px em ações inline de detalhe de lead. */
+.vendor-page-canvas :where(button, a[role="button"]):not(:has(> span)) {
+  min-width: 24px;
+  min-height: 24px;
+}
+
 /* Tabelas densas: cabeçalho sobe de 12px para o rótulo fluido, célula
  * acompanha o corpo. Tabular nums preserva alinhamento de valores. */
 .vendor-page-canvas :where(thead th) {
