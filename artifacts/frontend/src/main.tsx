@@ -17,6 +17,8 @@ import "./budget-dialog-policy.css";
 import "./mobile-floating-controls.css";
 import "./vendorai-ui2.css";
 import "./jarvis-mobile.css";
+// Escala tipográfica fluida: precisa ser o ÚLTIMO CSS a entrar.
+import "./responsive-type-scale.css";
 import { setupApiClient } from "./lib/api";
 import { installVisitorTelemetry } from "./lib/visitorIntelligence";
 
