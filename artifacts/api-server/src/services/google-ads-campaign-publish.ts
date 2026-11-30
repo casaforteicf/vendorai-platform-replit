@@ -25,6 +25,7 @@ import {
   type AdCampaign,
 } from "@workspace/db";
 import { logger } from "../lib/logger.js";
+import { resolveCreativeVariantLabel, withVariantUtm } from "./ad-creative-variants.js";
 import { resolveWhatsappAdCtaCopy, resolveWhatsappAdCtaUrl } from "./whatsapp-ad-cta.js";
 import { buildResumoItem } from "../lib/adItemSummary.js";
 import {
@@ -277,7 +278,11 @@ export async function publishCampaignToGoogleAds(tenantId: string, campaignId: s
     throw new GoogleAdsPublishError("Criativo aprovado está sem títulos ou descrições.");
   }
 
-  const finalUrl = await resolveFinalUrl(tenantId, campanha);
+  const finalUrl = withVariantUtm(
+    await resolveFinalUrl(tenantId, campanha),
+    // Marcador da versão para atribuir lead/venda ao criativo publicado.
+    await resolveCreativeVariantLabel(campanha.id, creative.id).catch(() => null),
+  );
   const whatsappCta = campanha.destinoClique === "whatsapp" ? await resolveWhatsappAdCtaCopy(tenantId) : null;
   const { accessToken, customerId } = await getValidAccessToken(tenantId);
   const requestedLocations = campanha.segmentacao?.localizacao?.locais ?? [];

@@ -35,6 +35,7 @@ import {
   type AdCampaign,
 } from "@workspace/db";
 import { logger } from "../lib/logger.js";
+import { resolveCreativeVariantLabel, withVariantUtm } from "./ad-creative-variants.js";
 import { resolveWhatsappAdCtaCopy, resolveWhatsappAdCtaUrl } from "./whatsapp-ad-cta.js";
 import {
   getMetaAdsConnectionByTenantId,
@@ -423,7 +424,13 @@ export async function publishCampaignToMetaAds(tenantId: string, campaignId: str
   const whatsappCta = campanha.destinoClique === "whatsapp" ? await resolveWhatsappAdCtaCopy(tenantId) : null;
   const description = [creative.descriptions[0] ?? "", whatsappCta].filter(Boolean).join(" · ");
 
-  const finalUrl = origemInstagram ? null : await resolveFinalUrl(tenantId, campanha);
+  const finalUrl = origemInstagram
+    ? null
+    : withVariantUtm(
+        await resolveFinalUrl(tenantId, campanha),
+        // Marcador da versão para atribuir lead/venda ao criativo publicado.
+        await resolveCreativeVariantLabel(campanha.id, creative.id).catch(() => null),
+      );
   const { accessToken, adAccountId } = await getValidAccessToken(tenantId);
   const adAccountPath = normalizeMetaAdAccountId(adAccountId);
   const selectedInstagramConnectionId =

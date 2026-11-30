@@ -1,5 +1,5 @@
 import { Router, type IRouter } from "express";
-import { and, desc, eq, inArray, sql } from "drizzle-orm";
+import { and, asc, desc, eq, inArray, sql } from "drizzle-orm";
 import { z } from "zod/v4";
 import {
   db,
@@ -28,6 +28,7 @@ import { decideVehicleReservation, reserveUniqueVehicle } from "../services/vehi
 import { decideItemReservation, reserveUniqueItem } from "../services/item-reservation.js";
 import { enrichAdsSegmentacao, repairStoredAudiencePlan } from "../services/ad-audience-plan.js";
 import { pickLibraryImages } from "../services/ad-creative-media.js";
+import { variantLabel } from "../services/ad-creative-variants.js";
 import { setGoogleAdsCampaignStatus, syncGoogleAdsReviewStatus, GoogleAdsPublishError } from "../services/google-ads-campaign-publish.js";
 import { setMetaAdsCampaignStatus, syncMetaAdsReviewStatus, MetaAdsPublishError } from "../services/meta-ads-campaign-publish.js";
 import { publishCampaignThroughChannelRegistry } from "../services/channelPublishBridge.js";
@@ -838,6 +839,80 @@ async function getCampanhaPlataforma(tenantId: string, campaignId: string): Prom
     .where(and(eq(adCampaignsTable.id, campaignId), eq(adCampaignsTable.tenantId, tenantId)));
   return row?.plataforma ?? null;
 }
+
+/**
+ * Resultado por versão do criativo.
+ *
+ * Não depende de insights por anúncio da plataforma: cada publicação leva
+ * `utm_content=v{n}` na URL final, então leads e vendas que chegam por página
+ * nossa ficam atribuídos ao anúncio (ad_campaign_id) e à versão (utm_content).
+ * Impressões/cliques/gasto continuam sendo da campanha inteira.
+ */
+router.get("/tenants/:tenantId/ads/campaigns/:id/variants", async (req, res) => {
+  const tenantId = req.params.tenantId as string;
+  const campaignId = req.params.id as string;
+  if (!canAccess(req, tenantId)) return res.status(403).json({ error: "Forbidden" });
+
+  const [campaign] = await db
+    .select({ id: adCampaignsTable.id, utmCode: adCampaignsTable.utmCode, destinoClique: adCampaignsTable.destinoClique })
+    .from(adCampaignsTable)
+    .where(and(eq(adCampaignsTable.id, campaignId), eq(adCampaignsTable.tenantId, tenantId)))
+    .limit(1);
+  if (!campaign) return res.status(404).json({ error: "Campanha não encontrada" });
+
+  const creatives = await db
+    .select({
+      id: adCreativesTable.id,
+      status: adCreativesTable.status,
+      geradoEm: adCreativesTable.geradoEm,
+      headlines: adCreativesTable.headlines,
+    })
+    .from(adCreativesTable)
+    .where(eq(adCreativesTable.campaignId, campaignId))
+    .orderBy(asc(adCreativesTable.geradoEm), asc(adCreativesTable.id));
+
+  const metrics = await db
+    .select({
+      variant: sql<string>`coalesce(${leadsTable.discoveryData}->'attribution'->>'utmContent', '')`,
+      leads: sql<number>`count(distinct ${leadsTable.id})`,
+      won: sql<number>`count(distinct ${dealsTable.id}) filter (where ${dealsTable.etapa} = 'ganho')`,
+      revenue: sql<string>`coalesce(sum(${dealsTable.valor}) filter (where ${dealsTable.etapa} = 'ganho'), 0)`,
+    })
+    .from(leadsTable)
+    .leftJoin(dealsTable, and(eq(dealsTable.leadId, leadsTable.id), eq(dealsTable.tenantId, leadsTable.tenantId)))
+    .where(and(eq(leadsTable.tenantId, tenantId), eq(leadsTable.adCampaignId, campaignId)))
+    .groupBy(sql`coalesce(${leadsTable.discoveryData}->'attribution'->>'utmContent', '')`);
+
+  const byVariant = new Map(metrics.map((row) => [row.variant || "", row]));
+  const variants = creatives.map((creative, index) => {
+    const label = variantLabel(index);
+    const row = byVariant.get(label);
+    return {
+      id: creative.id,
+      label,
+      status: creative.status,
+      geradoEm: creative.geradoEm,
+      headline: Array.isArray(creative.headlines) ? creative.headlines[0] ?? null : null,
+      leads: Number(row?.leads ?? 0),
+      won: Number(row?.won ?? 0),
+      revenue: Number(row?.revenue ?? 0),
+      measured: Boolean(row),
+    };
+  });
+  const unattributed = byVariant.get("") ?? null;
+
+  return res.json({
+    campaignId,
+    utmCode: campaign.utmCode,
+    variants,
+    unattributed: unattributed
+      ? { leads: Number(unattributed.leads ?? 0), won: Number(unattributed.won ?? 0), revenue: Number(unattributed.revenue ?? 0) }
+      : { leads: 0, won: 0, revenue: 0 },
+    caveat: campaign.destinoClique === "whatsapp"
+      ? "Anúncio com destino WhatsApp não passa por página rastreada: leads por versão só aparecem quando o clique abre uma página nossa."
+      : null,
+  });
+});
 
 router.post("/tenants/:tenantId/ads/campaigns/:id/publicar", async (req, res) => {
   const tenantId = req.params.tenantId as string;
