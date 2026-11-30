@@ -133,19 +133,19 @@ export default function ImportarOcupacaoImagem() {
   return (
     <AbPage
       titulo="Importar ocupação por imagem"
-      descricao="Envie foto ou print do relatório de ocupação. A IA lê a tabela e você revisa antes de gravar; previsão existente não é sobrescrita sem confirmação."
+      descricao="Envie foto, print ou PDF do relatório de ocupação. A IA lê a tabela e você revisa antes de gravar; previsão existente não é sobrescrita sem confirmação."
       erro={erro}
       aviso={aviso}
       carregando={carregando && !previa}
       acoes={<Link href="/hotelaria/restaurante/ocupacao" className={botaoClass}>Voltar para Ocupação</Link>}
     >
-      <Card titulo="1. Enviar imagem" descricao="PNG, JPG ou WEBP, até 10 MB. Zero impresso é zero; célula ilegível fica pendente.">
+      <Card titulo="1. Enviar imagem" descricao="PNG, JPG, WEBP ou PDF, até 10 MB. Zero impresso é zero; célula ilegível fica pendente.">
         <div className="flex flex-wrap items-end gap-3">
           <Campo label="Imagem do relatório">
             <input
               ref={entrada}
               type="file"
-              accept="image/png,image/jpeg,image/webp"
+              accept="image/png,image/jpeg,image/webp,application/pdf,.pdf"
               className={inputClass}
               onChange={(evento) => {
                 setArquivo(evento.target.files?.[0] ?? null);

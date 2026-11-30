@@ -9,7 +9,7 @@
  *    silenciosa.
  */
 import { z } from "zod/v4";
-import { callOpenAIImageExtraction } from "../ai-gateway.js";
+import { callOpenAIFileExtraction, callOpenAIImageExtraction } from "../ai-gateway.js";
 
 export const linhaOcupacaoSchema = z.object({
   data: z.string().trim().max(40).nullable().optional(),
@@ -169,17 +169,26 @@ export async function interpretarOcupacaoImagem(
   tenantId: string,
   arquivo: { buffer: Buffer; nomeArquivo: string },
 ) {
-  const mime = tipoImagem(arquivo.buffer);
-  if (!mime) throw new Error("Envie uma imagem PNG, JPG ou WEBP.");
-  if (arquivo.buffer.length > 10 * 1024 * 1024) throw new Error("Imagem acima de 10 MB.");
+  const ehPdf = arquivo.buffer.subarray(0, 5).toString("latin1") === "%PDF-";
+  const mime = ehPdf ? "application/pdf" : tipoImagem(arquivo.buffer);
+  if (!mime) throw new Error("Envie uma imagem PNG, JPG, WEBP ou um PDF.");
+  if (arquivo.buffer.length > 10 * 1024 * 1024) throw new Error("Arquivo acima de 10 MB.");
 
-  const resposta = await callOpenAIImageExtraction(
-    tenantId,
-    "document_extraction",
-    { buffer: arquivo.buffer, mimeType: mime },
-    PROMPT,
-    { maxTokens: 3000, model: "gpt-4.1-mini" },
-  );
+  const resposta = ehPdf
+    ? await callOpenAIFileExtraction(
+        tenantId,
+        "document_extraction",
+        { buffer: arquivo.buffer, mimeType: mime, filename: arquivo.nomeArquivo },
+        PROMPT,
+        { maxTokens: 3000, model: "gpt-4.1-mini" },
+      )
+    : await callOpenAIImageExtraction(
+        tenantId,
+        "document_extraction",
+        { buffer: arquivo.buffer, mimeType: mime },
+        PROMPT,
+        { maxTokens: 3000, model: "gpt-4.1-mini" },
+      );
   const normalizado = normalizarLinhasOcupacao(extrairJson(resposta.content || ""));
   return {
     ...normalizado,
