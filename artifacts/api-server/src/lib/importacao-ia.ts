@@ -77,7 +77,7 @@ function servicoNormalizado(valor: unknown): (typeof SERVICOS)[number] | null {
 const PROMPTS: Record<TipoImportacaoIA, string> = {
   briffing: `Extraia SOMENTE a tabela de ocupação/hóspedes/refeições do documento.
 Responda JSON: {"itens":[{"data":"AAAA-MM-DD","servico":"cafe_manha|lanche_manha|almoco|lanche_tarde|jantar|refeitorio|evento|outro","ocupacao":number,"evento":string|null,"observacoes":string|null}],"avisos":[string],"confianca":0-1}
-Regras: não invente ocupação. Se o documento for escala de funcionários, receita ou cardápio, devolva itens vazio e aviso "documento não parece ser ocupação". Datas sem ano = aviso e não invente.`,
+Regras: não invente ocupação. Se o documento for escala de funcionários, receita ou cardápio, devolva itens vazio e aviso "documento não parece ser ocupação". Datas sem ano = aviso e não invente. Ocupação geral do hotel sem serviço explícito = servico "outro"; só use "refeitorio" quando o documento citar colaboradores/refeitório.`,
   receitas: `Extraia a(s) receita(s)/ficha(s) técnica(s) do documento.
 Responda JSON: {"itens":[{"nome":string,"rendimentoPorcoes":number|null,"modoPreparo":string|null,"insumos":[{"nome":string,"quantidade":number|null,"unidade":string|null,"fatorCorrecao":number|null,"observacao":string|null}]}],"avisos":[string],"confianca":0-1}
 Regras: não invente ingrediente, peso ou rendimento. "a gosto"/medida caseira = quantidade null e observação. Preserve o modo de preparo.`,
