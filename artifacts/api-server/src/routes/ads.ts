@@ -26,7 +26,7 @@ import { gerarShoppingFeedXml, gerarFeedToken, validarFeedToken } from "../lib/a
 import { buildResumoItem } from "../lib/adItemSummary.js";
 import { decideVehicleReservation, reserveUniqueVehicle } from "../services/vehicle-reservation.js";
 import { decideItemReservation, reserveUniqueItem } from "../services/item-reservation.js";
-import { enrichAdsSegmentacao } from "../services/ad-audience-plan.js";
+import { enrichAdsSegmentacao, repairStoredAudiencePlan } from "../services/ad-audience-plan.js";
 import { setGoogleAdsCampaignStatus, syncGoogleAdsReviewStatus, GoogleAdsPublishError } from "../services/google-ads-campaign-publish.js";
 import { setMetaAdsCampaignStatus, syncMetaAdsReviewStatus, MetaAdsPublishError } from "../services/meta-ads-campaign-publish.js";
 import { publishCampaignThroughChannelRegistry } from "../services/channelPublishBridge.js";
@@ -339,7 +339,13 @@ router.get("/tenants/:tenantId/ads/campaigns", async (req, res) => {
   for (const creative of creatives) {
     if (!latestByCampaign.has(creative.campaignId)) latestByCampaign.set(creative.campaignId, creative);
   }
-  return res.json(rows.map((row) => ({ ...row, latestCreative: latestByCampaign.get(row.id) ?? null })));
+  return res.json(rows.map((row) => ({
+    ...row,
+    // Plano salvo por versões anteriores pode ter texto repetido (loop de IA);
+    // repara só na resposta, sem reescrever o banco.
+    segmentacao: repairStoredAudiencePlan(row.segmentacao),
+    latestCreative: latestByCampaign.get(row.id) ?? null,
+  })));
 });
 
 router.delete("/tenants/:tenantId/ads/campaigns/:id", async (req, res) => {
