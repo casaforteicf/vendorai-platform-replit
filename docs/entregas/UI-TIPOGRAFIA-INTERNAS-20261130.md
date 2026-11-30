@@ -1,7 +1,7 @@
 # UI-TIPOGRAFIA-INTERNAS — telas internas de módulo e detalhe (2026-11-30)
 
 - **Lote:** UI-TIPOGRAFIA-INTERNAS (3º passe do lote UI-TIPOGRAFIA)
-- **Versão:** v1
+- **Versão:** v1 (publicada)
 - **Solicitante:** Marcos Reisdorfer ("sim pode receber leads sim, e também pode editar as telas internas")
 
 ## Objetivo
@@ -52,6 +52,17 @@ com sessão do tenant que tem projeto (`/arch/projetos/:id`, `/arch/studio`).
 - **Canvas do ARQDOR**: os painéis técnicos (render, paleta, camadas) seguem com 8–9px por design; o piso
   global vale fora deles. Medição do canvas deu 0% porque os rótulos densos só montam com o projeto aberto.
 - Nenhuma regra de negócio, API ou dado foi alterada.
+
+## Publicação
+
+- PR: [#3886](https://github.com/casaforteicf/vendorai-platform-replit/pull/3886) (merge squash) —
+  commit na `main`: `d875511c0cedbf84aeab46b8018811f0c017d33f`.
+- Deploy automático do frontend: release `b0ffa1b8c25cbfc6702ad6484d6ffca103368478`
+  em `/var/www/vendorai-app/current` (30/11/2026 ~18:25 -03). Regra publicada confirmada no CSS:
+  `small{font-size:var(--vendor-type-label);line-height:1.45}`.
+- Reauditoria **em produção** (sessão logada, 4 viewports): `/comissoes` 0%, `/leads/:id` 0% com alvo 24px
+  (desktop) e 30–32px (tablet/mobile), hotelaria/equipe 16px, catálogo 15–16px (checkbox com rótulo),
+  ARQDOR `/arch/studio` 0% (inclui tenant com projetos). **0 overflow horizontal em todas.**
 
 ## Pendências
 
