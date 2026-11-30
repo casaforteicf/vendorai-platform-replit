@@ -13,7 +13,8 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 import { useToast } from "@/hooks/use-toast";
 import { clampDisplayText } from "@/lib/text-display";
-import { Megaphone, Plus, Loader2, Sparkles, Check, Copy, Search, HelpCircle, Trash2, RefreshCw, AlertTriangle, Eye } from "lucide-react";
+import { Megaphone, Plus, Loader2, Sparkles, Check, Copy, Search, HelpCircle, Trash2, RefreshCw, AlertTriangle, Eye, Images, X } from "lucide-react";
+import { MediaAssetPicker, mediaAssetUrl } from "@/components/media/MediaAssetPicker";
 import { MarketingContextSelector, type MarketingContextValue } from "@/components/marketing/MarketingContextSelector";
 
 function LabelTip({ children, tip }: { children: React.ReactNode; tip: string }) {
@@ -295,6 +296,8 @@ export default function Ads() {
   const [itemSearch, setItemSearch] = useState("");
   const [itemListaAberta, setItemListaAberta] = useState(false);
   const [expandedCreative, setExpandedCreative] = useState<Record<string, AdCreative | null>>({});
+  const [mediaCreative, setMediaCreative] = useState<AdCreative | null>(null);
+  const [mediaPickerOpen, setMediaPickerOpen] = useState(false);
   const [reservationDecision, setReservationDecision] = useState<VehicleReservation | null>(null);
   const [decision, setDecision] = useState<"manter" | "avancar" | "perdido">("manter");
   const [justification, setJustification] = useState("");
@@ -737,6 +740,36 @@ export default function Ads() {
     onError: (error: Error) => toast({ title: "Não foi possível aprovar o criativo", description: error.message, variant: "destructive" }),
   });
 
+  const alterarMidiaCriativo = useMutation({
+    mutationFn: async ({ creativeId, imagens }: { creativeId: string; imagens: string[] }) => {
+      const r = await fetch(`/api/tenants/${tenantId}/ads/creatives/${creativeId}/media`, {
+        method: "PATCH", headers: authHeaders(), body: JSON.stringify({ imagens }),
+      });
+      if (!r.ok) throw new Error((await r.json())?.error ?? "Falha ao salvar a imagem do anúncio");
+      return (await r.json()) as AdCreative;
+    },
+    onSuccess: (creative) => {
+      setExpandedCreative((prev) => ({ ...prev, [creative.campaignId]: creative }));
+      toast({ title: "Imagem do anúncio atualizada", description: "O criativo voltou para rascunho e precisa ser aprovado de novo." });
+    },
+    onError: (e: any) => toast({ title: "Não foi possível salvar a imagem", description: e.message, variant: "destructive" }),
+  });
+
+  const gerarImagemCriativo = useMutation({
+    mutationFn: async (creativeId: string) => {
+      const r = await fetch(`/api/tenants/${tenantId}/ads/creatives/${creativeId}/imagem`, {
+        method: "POST", headers: authHeaders(),
+      });
+      if (!r.ok) throw new Error((await r.json())?.error ?? "Falha ao gerar a imagem");
+      return (await r.json()) as AdCreative;
+    },
+    onSuccess: (creative) => {
+      setExpandedCreative((prev) => ({ ...prev, [creative.campaignId]: creative }));
+      toast({ title: "Imagem gerada pela IA", description: "Revise antes de aprovar o criativo." });
+    },
+    onError: (e: any) => toast({ title: "Não foi possível gerar a imagem", description: e.message, variant: "destructive" }),
+  });
+
   const publicarCampanha = useMutation({
     mutationFn: async (campaignId: string) => {
       const r = await fetch(`/api/tenants/${tenantId}/ads/campaigns/${campaignId}/publicar`, {
@@ -1020,9 +1053,51 @@ export default function Ads() {
                         </Button>
                       ) : (
                         <div className="border rounded-lg p-3 space-y-2 bg-muted/30">
-                          {c.tipoAnuncio === "imagem" && creative.imagens[0] && (
-                            <img src={creative.imagens[0]} alt="Criativo gerado" className="rounded-md w-full max-w-xs border border-border" />
-                          )}
+                          <div className="space-y-2">
+                            <div className="flex items-center justify-between gap-2">
+                              <p className="text-xs font-medium text-muted-foreground">
+                                Imagem do anúncio{creative.imagens.length > 1 ? ` (${creative.imagens.length})` : ""}
+                              </p>
+                              <div className="flex gap-1.5">
+                                <Button size="sm" variant="outline" className="h-7 text-xs"
+                                  onClick={() => { setMediaCreative(creative); setMediaPickerOpen(true); }}>
+                                  <Images className="h-3.5 w-3.5 mr-1" /> Biblioteca
+                                </Button>
+                                <Button size="sm" variant="secondary" className="h-7 text-xs"
+                                  disabled={gerarImagemCriativo.isPending}
+                                  onClick={() => gerarImagemCriativo.mutate(creative.id)}>
+                                  {gerarImagemCriativo.isPending ? <Loader2 className="h-3.5 w-3.5 mr-1 animate-spin" /> : <Sparkles className="h-3.5 w-3.5 mr-1" />}
+                                  {creative.imagens.length ? "Gerar outra" : "Gerar com IA"}
+                                </Button>
+                              </div>
+                            </div>
+                            {creative.imagens.length === 0 ? (
+                              <p className="rounded-md border border-dashed px-3 py-2 text-xs text-muted-foreground">
+                                Sem imagem: use a Biblioteca da empresa (o que já existe) ou gere com IA. A mídia real tem prioridade.
+                              </p>
+                            ) : (
+                              <div className="flex flex-wrap gap-2">
+                                {creative.imagens.map((url) => (
+                                  <div key={url} className="relative h-24 w-24 overflow-hidden rounded-md border border-border">
+                                    <img src={mediaAssetUrl(url)} alt="Imagem do anúncio" className="h-full w-full object-cover" />
+                                    <button
+                                      type="button"
+                                      title="Remover esta imagem"
+                                      className="absolute right-1 top-1 rounded bg-black/65 px-1.5 text-[11px] leading-4 text-white"
+                                      onClick={() => alterarMidiaCriativo.mutate({ creativeId: creative.id, imagens: creative.imagens.filter((item) => item !== url) })}
+                                    >
+                                      <X className="h-3 w-3" />
+                                    </button>
+                                  </div>
+                                ))}
+                              </div>
+                            )}
+                            {c.tipoAnuncio === "rsa_pmax" && c.plataforma === "google" && (
+                              <p className="text-[11px] text-muted-foreground">
+                                Anúncio de pesquisa no Google entrega texto; a imagem fica como material da campanha e entra em Performance Max, Display e Meta.
+                              </p>
+                            )}
+                          </div>
                           <div>
                             <p className="text-xs font-medium text-muted-foreground mb-1">{c.tipoAnuncio === "imagem" ? "Título + texto principal" : `Títulos (${creative.headlines.length})`}</p>
                             <div className="flex flex-wrap gap-1">
@@ -1504,6 +1579,23 @@ export default function Ads() {
           </div>
         </DialogContent>
       </Dialog>
+
+      <MediaAssetPicker
+        tenantId={tenantId}
+        open={mediaPickerOpen}
+        onOpenChange={setMediaPickerOpen}
+        allowedTypes={["image"]}
+        maxSelection={6}
+        title="Escolher imagem da Biblioteca"
+        confirmLabel="Usar imagem no anúncio"
+        onConfirm={(assets) => {
+          if (!mediaCreative || !assets.length) return;
+          const urls = assets.map((asset) => asset.storageUrl).filter(Boolean);
+          const merged = Array.from(new Set([...urls, ...mediaCreative.imagens])).slice(0, 6);
+          alterarMidiaCriativo.mutate({ creativeId: mediaCreative.id, imagens: merged });
+          setMediaPickerOpen(false);
+        }}
+      />
     </div>
   );
 }

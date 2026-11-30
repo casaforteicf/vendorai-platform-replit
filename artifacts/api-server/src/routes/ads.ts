@@ -27,6 +27,7 @@ import { buildResumoItem } from "../lib/adItemSummary.js";
 import { decideVehicleReservation, reserveUniqueVehicle } from "../services/vehicle-reservation.js";
 import { decideItemReservation, reserveUniqueItem } from "../services/item-reservation.js";
 import { enrichAdsSegmentacao, repairStoredAudiencePlan } from "../services/ad-audience-plan.js";
+import { pickLibraryImages } from "../services/ad-creative-media.js";
 import { setGoogleAdsCampaignStatus, syncGoogleAdsReviewStatus, GoogleAdsPublishError } from "../services/google-ads-campaign-publish.js";
 import { setMetaAdsCampaignStatus, syncMetaAdsReviewStatus, MetaAdsPublishError } from "../services/meta-ads-campaign-publish.js";
 import { publishCampaignThroughChannelRegistry } from "../services/channelPublishBridge.js";
@@ -157,18 +158,29 @@ function validateAutonomousCampaignControl(campanha: AdCampaign) {
   }
 }
 
-async function generateCreativeForCampaign(tenantId: string, campanha: AdCampaign) {
-  if (campanha.tipoAnuncio !== "rsa_pmax" && campanha.tipoAnuncio !== "imagem") {
-    throw new AdAutomationError("Geração de criativo por IA só se aplica a campanhas rsa_pmax ou imagem.", 400);
-  }
+/** URL de mídia servida pela API (a que o <img> do app consegue abrir). */
+function toServedMediaUrl(storageUrl: string): string {
+  const value = storageUrl.trim();
+  return value.startsWith("/objects/") ? `/api/storage${value}` : value;
+}
+
+async function resolveCampaignCreativeItem(tenantId: string, campanha: AdCampaign) {
   if (campanha.itemTipo !== "landing_page" && campanha.itemTipo !== "livre" && !campanha.itemId) {
     throw new AdAutomationError("Campanha sem item_id; geração por item único não se aplica.", 400);
   }
-
   const item = (campanha.itemTipo === "produto" || campanha.itemTipo === "veiculo" || campanha.itemTipo === "imovel")
     ? await buildResumoItem(campanha.itemTipo, campanha.itemId as string, tenantId)
     : { itemTipo: campanha.itemTipo, resumo: await buildResumoLivreOuLandingPage(campanha, tenantId), nomeCurto: campanha.itemLabel || campanha.vertical };
   if (!item) throw new AdAutomationError("Item de origem da campanha não encontrado.", 404);
+  return item;
+}
+
+async function generateCreativeForCampaign(tenantId: string, campanha: AdCampaign) {
+  if (campanha.tipoAnuncio !== "rsa_pmax" && campanha.tipoAnuncio !== "imagem") {
+    throw new AdAutomationError("Geração de criativo por IA só se aplica a campanhas rsa_pmax ou imagem.", 400);
+  }
+
+  const item = await resolveCampaignCreativeItem(tenantId, campanha);
 
   const previousRejectionReason = (campanha.segmentacao as any)?.previousRejectionReason;
   if (previousRejectionReason) {
@@ -190,17 +202,40 @@ async function generateCreativeForCampaign(tenantId: string, campanha: AdCampaig
   }
 
   const [profile] = await db.select().from(businessProfilesTable).where(eq(businessProfilesTable.tenantId, tenantId));
+
+  // Mídia real primeiro: foto escolhida no briefing, senão a Biblioteca do
+  // tenant (imagem relacionada ao produto/público). Só sem mídia real é que a
+  // IA gera uma imagem nova — antes a Biblioteca nunca era considerada.
+  let existingImages: string[] = [];
   if (campanha.imagemEscolhidaUrl) {
+    existingImages = [toServedMediaUrl(campanha.imagemEscolhidaUrl)];
+  } else {
+    try {
+      const library = await pickLibraryImages({
+        tenantId,
+        contextText: `${item.resumo} ${item.nomeCurto ?? ""} ${campanha.itemLabel ?? ""}`,
+        limit: 3,
+      });
+      existingImages = library.map(toServedMediaUrl);
+    } catch (error) {
+      logger.warn({ error, tenantId, campanhaId: campanha.id }, "ads: falha ao buscar mídia da Biblioteca; seguindo com IA");
+    }
+  }
+
+  if (existingImages.length > 0) {
     const gerado = await gerarCriativoImagem(item, tenantId, profile ?? {}, logger, { pularGeracaoDeImagem: true });
     if (!gerado) throw new AdAutomationError("Falha ao gerar texto do criativo de imagem.", 502);
     const [creative] = await db.insert(adCreativesTable).values({
       campaignId: campanha.id,
       headlines: [gerado.headline, gerado.primaryText],
       descriptions: gerado.description ? [gerado.description] : [],
-      imagens: [campanha.imagemEscolhidaUrl],
+      imagens: existingImages,
     }).returning();
     if (!creative) throw new AdAutomationError("Falha ao persistir criativo de imagem.", 500);
-    logger.info({ tenantId, campanhaId: campanha.id, creativeId: creative.id }, "ads: criativo de imagem gerado com foto existente");
+    logger.info(
+      { tenantId, campanhaId: campanha.id, creativeId: creative.id, source: campanha.imagemEscolhidaUrl ? "briefing" : "media_library" },
+      "ads: criativo de imagem gerado com mídia existente do tenant",
+    );
     return creative;
   }
 
@@ -669,6 +704,96 @@ router.post("/tenants/:tenantId/ads/campaigns/:id/gerar-criativo", async (req, r
     if (error instanceof AdAutomationError) return res.status(error.status).json({ error: error.message });
     req.log.error({ error, tenantId, campaignId: campanha.id }, "ads: falha inesperada ao gerar criativo");
     return res.status(500).json({ error: "Falha inesperada ao gerar criativo." });
+  }
+});
+
+const creativeMediaBodySchema = z.object({
+  imagens: z.array(z.string().trim().min(1).max(1200)).max(10),
+});
+
+function isAllowedCreativeMediaUrl(url: string): boolean {
+  return url.startsWith("/objects/")
+    || url.startsWith("/api/storage/")
+    || /^https:\/\//i.test(url);
+}
+
+async function loadCreativeForTenant(tenantId: string, creativeId: string) {
+  const [creative] = await db
+    .select()
+    .from(adCreativesTable)
+    .where(eq(adCreativesTable.id, creativeId))
+    .limit(1);
+  if (!creative) return null;
+  const [campanha] = await db
+    .select()
+    .from(adCampaignsTable)
+    .where(eq(adCampaignsTable.id, creative.campaignId))
+    .limit(1);
+  if (!campanha || campanha.tenantId !== tenantId) return null;
+  return { creative, campanha };
+}
+
+/**
+ * Troca ou remove a imagem do criativo depois de gerado.
+ * Qualquer mudança de mídia volta o criativo para rascunho: ele precisa ser
+ * aprovado de novo antes de publicar (o texto publicado já não é mais o mesmo).
+ */
+router.patch("/tenants/:tenantId/ads/creatives/:id/media", async (req, res) => {
+  const tenantId = req.params.tenantId as string;
+  if (!canAccess(req, tenantId)) return res.status(403).json({ error: "Forbidden" });
+  const parsed = creativeMediaBodySchema.safeParse(req.body ?? {});
+  if (!parsed.success) return res.status(422).json({ error: parsed.error.message });
+  if (!parsed.data.imagens.every(isAllowedCreativeMediaUrl)) {
+    return res.status(422).json({ error: "Use uma imagem da Biblioteca de Mídias do tenant." });
+  }
+  const found = await loadCreativeForTenant(tenantId, req.params.id as string);
+  if (!found) return res.status(404).json({ error: "Criativo não encontrado" });
+
+  const [updated] = await db
+    .update(adCreativesTable)
+    .set({
+      imagens: parsed.data.imagens.map(toServedMediaUrl),
+      status: "rascunho",
+      aprovadoEm: null,
+      aprovadoPorId: null,
+    })
+    .where(eq(adCreativesTable.id, found.creative.id))
+    .returning();
+  return res.json(updated);
+});
+
+/**
+ * Gera uma imagem nova por IA para um criativo que já existe, sem refazer o
+ * texto aprovado. A imagem nova entra na frente e a anterior continua
+ * disponível para comparação.
+ */
+router.post("/tenants/:tenantId/ads/creatives/:id/imagem", async (req, res) => {
+  const tenantId = req.params.tenantId as string;
+  if (!canAccess(req, tenantId)) return res.status(403).json({ error: "Forbidden" });
+  const found = await loadCreativeForTenant(tenantId, req.params.id as string);
+  if (!found) return res.status(404).json({ error: "Criativo não encontrado" });
+  if (found.campanha.tipoAnuncio !== "imagem" && found.campanha.tipoAnuncio !== "rsa_pmax") {
+    return res.status(422).json({ error: "Este tipo de anúncio não usa imagem." });
+  }
+
+  try {
+    const item = await resolveCampaignCreativeItem(tenantId, found.campanha);
+    const [profile] = await db.select().from(businessProfilesTable).where(eq(businessProfilesTable.tenantId, tenantId));
+    const gerado = await gerarCriativoImagem(item, tenantId, profile ?? {}, logger);
+    if (!gerado?.imageUrl) return res.status(502).json({ error: "A IA não retornou imagem. Tente novamente." });
+
+    const imagens = [toServedMediaUrl(gerado.imageUrl), ...found.creative.imagens].slice(0, 6);
+    const [updated] = await db
+      .update(adCreativesTable)
+      .set({ imagens, status: "rascunho", aprovadoEm: null, aprovadoPorId: null })
+      .where(eq(adCreativesTable.id, found.creative.id))
+      .returning();
+    logger.info({ tenantId, creativeId: found.creative.id }, "ads: imagem do criativo regenerada por IA");
+    return res.json(updated);
+  } catch (error) {
+    req.log.error({ err: error, tenantId, creativeId: found.creative.id }, "ads: falha ao gerar imagem do criativo");
+    const message = error instanceof Error ? error.message : "Não foi possível gerar a imagem agora.";
+    return res.status(502).json({ error: message });
   }
 });
 
