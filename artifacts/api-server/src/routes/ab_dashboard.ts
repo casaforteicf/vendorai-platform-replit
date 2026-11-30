@@ -164,9 +164,9 @@ router.get("/tenants/:tenantId/ab/dashboard", async (req, res) => {
     // ── Ocupação e demanda de hoje ───────────────────────────────────────
     const ocupacao = dados.ocupacaoHoje
       ? {
-          adultos: dados.ocupacaoHoje.adultos,
-          criancas: dados.ocupacaoHoje.criancas,
-          uh: dados.ocupacaoHoje.uh,
+          adultos: dados.ocupacaoHoje.adultos ?? dados.ocupacaoHoje.previsaoAdultos,
+          criancas: dados.ocupacaoHoje.criancas ?? dados.ocupacaoHoje.previsaoCriancas,
+          uh: dados.ocupacaoHoje.uh ?? dados.ocupacaoHoje.previsaoUh,
           chegadas: dados.ocupacaoHoje.chegadas,
           saidas: dados.ocupacaoHoje.saidas,
           funcionarios: dados.ocupacaoHoje.funcionarios,
@@ -190,8 +190,8 @@ router.get("/tenants/:tenantId/ab/dashboard", async (req, res) => {
       const incluirFuncionarios = dados.config.valores["demanda.aplicar_funcionarios"] === true
         || dados.config.porServico[servico]?.["demanda.aplicar_funcionarios"] === true;
       const demanda = calcularDemandaServico({
-        adultos: dados.ocupacaoHoje.adultos ?? 0,
-        criancas: dados.ocupacaoHoje.criancas ?? 0,
+        adultos: dados.ocupacaoHoje.adultos ?? dados.ocupacaoHoje.previsaoAdultos ?? 0,
+        criancas: dados.ocupacaoHoje.criancas ?? dados.ocupacaoHoje.previsaoCriancas ?? 0,
         eventos: dados.ocupacaoHoje.eventos ?? 0,
         visitantes: dados.ocupacaoHoje.visitantes ?? (numeroParametro(dados.config, "demanda.visitantes_padrao") ?? 0),
         funcionarios: incluirFuncionarios || servico === "refeitorio"
