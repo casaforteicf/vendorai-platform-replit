@@ -3,6 +3,7 @@ import { and, desc, eq, gte, lte } from "drizzle-orm";
 import { z } from "zod/v4";
 import { abBriffingPrevisoesTable, abOcupacaoDiariaTable } from "@workspace/db";
 import { abAllowed, camposInvalidos, withTenantTx } from "../lib/ab/escopo.js";
+import { gerarBriefingsPadrao } from "../services/briefing-automatico.js";
 
 const router: IRouter = Router();
 
@@ -140,6 +141,9 @@ const corpoOcupacaoDiaria = z.object({
   funcionarios: quantidadeDiaria,
   eventos: quantidadeDiaria,
   visitantes: quantidadeDiaria,
+  dayUse: quantidadeDiaria,
+  passantes: quantidadeDiaria,
+  jantarExtra: quantidadeDiaria,
 }).strict();
 
 router.get("/tenants/:tenantId/ab/ocupacao-diaria", async (req, res) => {
@@ -187,7 +191,8 @@ router.put("/tenants/:tenantId/ab/ocupacao-diaria", async (req, res) => {
       }
       return registros;
     });
-    return res.json({ ocupacoes });
+    const briefings = await gerarBriefingsPadrao(tenantId, ocupacoes.map((item: { data: string }) => item.data));
+    return res.json({ ocupacoes, briefings });
   } catch (error) {
     console.error("[ab-ocupacao-diaria] save", error);
     return res.status(500).json({ error: "Não foi possível salvar a ocupação diária" });

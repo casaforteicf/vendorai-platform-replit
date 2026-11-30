@@ -4,6 +4,7 @@ import { z } from "zod/v4";
 import { abOcupacaoDiariaTable } from "@workspace/db";
 import { abAllowed, camposInvalidos, withTenantTx } from "../lib/ab/escopo.js";
 import { interpretarOcupacaoImagem } from "../lib/ab/ocupacao-imagem.js";
+import { gerarBriefingsPadrao } from "../services/briefing-automatico.js";
 
 const router: IRouter = Router();
 
@@ -33,6 +34,9 @@ const linhaGravavel = z.object({
   funcionarios: numero.optional(),
   eventos: numero.optional(),
   visitantes: numero.optional(),
+  dayUse: numero.optional(),
+  passantes: numero.optional(),
+  jantarExtra: numero.optional(),
   total: numero.optional(),
   observacao: z.string().trim().max(300).nullable().optional(),
 });
@@ -118,6 +122,9 @@ router.post("/tenants/:tenantId/ab/ocupacao/importar-imagem", async (req, res) =
           funcionarios: escolher(linha.funcionarios, existente?.funcionarios),
           eventos: escolher(linha.eventos, existente?.eventos),
           visitantes: escolher(linha.visitantes, existente?.visitantes),
+          dayUse: escolher(linha.dayUse, existente?.dayUse),
+          passantes: escolher(linha.passantes, existente?.passantes),
+          jantarExtra: escolher(linha.jantarExtra, existente?.jantarExtra),
           origem: "importacao" as const,
           atualizadoPor: req.user?.sub ?? null,
           updatedAt: new Date(),
@@ -135,8 +142,11 @@ router.post("/tenants/:tenantId/ab/ocupacao/importar-imagem", async (req, res) =
       return { gravadas, preservadas };
     });
 
+    const briefings = await gerarBriefingsPadrao(tenantId, parsed.data.linhas.map((linha) => linha.data));
+
     return res.json({
       ...resultado,
+      briefings,
       origemArquivo: parsed.data.origemArquivo ?? null,
       mensagem: resultado.preservadas.length > 0
         ? `${resultado.gravadas} dia(s) gravado(s); ${resultado.preservadas.length} preservado(s) por já existirem.`

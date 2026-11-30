@@ -50,7 +50,7 @@ const SERVICOS_DIA: Array<{ chave: Exclude<CardapioServico, "outro">; label: str
   { chave: "refeitorio", label: "Refeitório" },
 ];
 
-const ROTULOS_DIARIOS: Record<CampoOcupacaoDiaria, string> = { adultos: "Adultos", criancas: "Crianças", uh: "UH ocupadas", chegadas: "Chegadas (pessoas)", saidas: "Saídas (pessoas)", funcionarios: "Funcionários", eventos: "Participantes de eventos", visitantes: "Visitantes" };
+const ROTULOS_DIARIOS: Record<CampoOcupacaoDiaria, string> = { adultos: "Adultos", criancas: "Crianças", uh: "UH ocupadas", chegadas: "Chegadas (pessoas)", saidas: "Saídas (pessoas)", funcionarios: "Funcionários", eventos: "Participantes de eventos", visitantes: "Visitantes", dayUse: "Day use (almoço)", passantes: "Passantes", jantarExtra: "Jantar extra" };
 type LinhaDiaria = { data: string } & Record<CampoOcupacaoDiaria, string>;
 function linhasDiarias(inicio: string, registros: OcupacaoDiariaInput[]): LinhaDiaria[] {
   return gerarLinhas(inicio).map(({ data }) => {

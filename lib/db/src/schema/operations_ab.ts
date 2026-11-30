@@ -1279,6 +1279,12 @@ export const abOcupacaoDiariaTable = pgTable("ab_ocupacao_diaria", {
   previsaoAdultos: integer("previsao_adultos"),
   previsaoCriancas: integer("previsao_criancas"),
   previsaoUh: integer("previsao_uh"),
+  /** Pessoas que consomem só o almoço (day use). */
+  dayUse: integer("day_use"),
+  /** Passantes que podem consumir almoço e/ou jantar. */
+  passantes: integer("passantes"),
+  /** Pessoas extras apenas no jantar. */
+  jantarExtra: integer("jantar_extra"),
   /** manual | importacao | integracao */
   origem: text("origem").notNull().default("manual"),
   atualizadoPor: text("atualizado_por"),
@@ -1293,4 +1299,5 @@ export const abOcupacaoDiariaTable = pgTable("ab_ocupacao_diaria", {
   check("ab_ocupacao_diaria_eventos_check", sql`${table.eventos} >= 0`),
   check("ab_ocupacao_diaria_visitantes_check", sql`${table.visitantes} IS NULL OR ${table.visitantes} >= 0`),
   check("ab_ocupacao_diaria_previsao_check", sql`(${table.previsaoAdultos} IS NULL OR ${table.previsaoAdultos} >= 0) AND (${table.previsaoCriancas} IS NULL OR ${table.previsaoCriancas} >= 0) AND (${table.previsaoUh} IS NULL OR ${table.previsaoUh} >= 0)`),
+  check("ab_ocupacao_diaria_extras_check", sql`(${table.dayUse} IS NULL OR ${table.dayUse} >= 0) AND (${table.passantes} IS NULL OR ${table.passantes} >= 0) AND (${table.jantarExtra} IS NULL OR ${table.jantarExtra} >= 0)`),
 ]);

@@ -24,6 +24,9 @@ type Linha = {
   funcionarios: number | null;
   eventos: number | null;
   visitantes: number | null;
+  dayUse: number | null;
+  passantes: number | null;
+  jantarExtra: number | null;
   total: number | null;
   observacao: string | null;
 };
@@ -45,6 +48,9 @@ const CAMPOS: Array<{ chave: keyof Linha; rotulo: string }> = [
   { chave: "funcionarios", rotulo: "Funcionários" },
   { chave: "eventos", rotulo: "Eventos" },
   { chave: "visitantes", rotulo: "Visitantes" },
+  { chave: "dayUse", rotulo: "Day use (almoço)" },
+  { chave: "passantes", rotulo: "Passantes" },
+  { chave: "jantarExtra", rotulo: "Jantar extra" },
 ];
 
 function numeroOuNulo(valor: string): number | null {
@@ -117,6 +123,9 @@ export default function ImportarOcupacaoImagem() {
             funcionarios: linha.funcionarios,
             eventos: linha.eventos,
             visitantes: linha.visitantes,
+            dayUse: linha.dayUse,
+            passantes: linha.passantes,
+            jantarExtra: linha.jantarExtra,
           })),
           sobrescrever,
           origemArquivo: arquivo?.name,
