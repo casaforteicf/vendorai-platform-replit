@@ -12,6 +12,7 @@ import {
   type SitePageSpec,
 } from "@workspace/vendor-brain/site-generator-2";
 import {
+  absolutizeInternalMediaUrl,
   buildSiteGenerator2Config,
   enhanceSiteGenerator2Html,
 } from "../lib/site-generator-2-runtime.js";
@@ -23,9 +24,8 @@ function canAccess(req: any, tenantId: string): boolean {
   return req.user?.platformRole === "super_admin" || req.user?.tenantId === tenantId;
 }
 
-function publicMediaUrl(storageUrl: string): string {
-  if (storageUrl.startsWith("/objects/")) return `/api/storage${storageUrl}`;
-  return storageUrl;
+function publicMediaUrl(storageUrl: string, origin: string): string {
+  return absolutizeInternalMediaUrl(storageUrl, origin);
 }
 
 function asPageSpec(value: unknown): SitePageSpec | null {
@@ -36,7 +36,7 @@ function asPageSpec(value: unknown): SitePageSpec | null {
     : null;
 }
 
-async function resolveAutomaticMedia(tenantId: string, config: SiteGeneratorConfig) {
+async function resolveAutomaticMedia(tenantId: string, config: SiteGeneratorConfig, origin: string) {
   const unique = (values: string[]) => [...new Set(values.filter(Boolean))];
   const currentImages = unique(Array.isArray(config.images) ? config.images : []);
   const currentVideos = unique(Array.isArray(config.videos) ? config.videos : []);
@@ -124,15 +124,17 @@ async function resolveAutomaticMedia(tenantId: string, config: SiteGeneratorConf
     return score(b) - score(a);
   });
 
+  const currentImageKeys = new Set(currentImages.map((url) => absolutizeInternalMediaUrl(url, origin)));
+  const currentVideoKeys = new Set(currentVideos.map((url) => absolutizeInternalMediaUrl(url, origin)));
   const pickedImages = ranked
     .filter((asset) => asset.type === "image")
-    .map((asset) => publicMediaUrl(asset.storageUrl))
-    .filter((url) => !currentImages.includes(url))
+    .map((asset) => publicMediaUrl(asset.storageUrl, origin))
+    .filter((url) => !currentImageKeys.has(absolutizeInternalMediaUrl(url, origin)))
     .slice(0, Math.max(0, targetImages - currentImages.length));
   const pickedVideos = ranked
     .filter((asset) => asset.type === "video")
-    .map((asset) => publicMediaUrl(asset.storageUrl))
-    .filter((url) => !currentVideos.includes(url))
+    .map((asset) => publicMediaUrl(asset.storageUrl, origin))
+    .filter((url) => !currentVideoKeys.has(absolutizeInternalMediaUrl(url, origin)))
     .slice(0, Math.max(0, targetVideos - currentVideos.length));
 
   return {
@@ -223,7 +225,9 @@ router.use(async (req, res, next) => {
   if (!config.type) return next();
 
   try {
-    const media = await resolveAutomaticMedia(tenantId, config);
+    const forwardedHost = String(req.headers["x-forwarded-host"] ?? "").split(",")[0]?.trim();
+    const publicOrigin = `${req.protocol}://${forwardedHost || req.get("host") || ""}`;
+    const media = await resolveAutomaticMedia(tenantId, config, publicOrigin);
     const withMedia: SiteGeneratorConfig = {
       ...config,
       images: media.images,

@@ -7,7 +7,7 @@ import { getOpenAIForTenant } from "../lib/agent-engine.js";
 import { injectArqdorSiteButton } from "./arqdor_public_link.js";
 import { SITE_GENERATOR_SYSTEM_PROMPT, extractHtmlDocument, prepareSiteHtml, validateSiteHtml } from "../lib/site-html-quality.js";
 import { computeSiteSeoScore } from "../lib/site-seo-analysis.js";
-import { ensureRequiredImagesInHtml, normalizeRequiredImageUrls } from "../lib/site-required-images.js";
+import { ensureRequiredImagesInHtml, normalizeRequiredImageUrls, pruneUnverifiedImages } from "../lib/site-required-images.js";
 import { ObjectStorageService } from "../lib/objectStorage.js";
 
 // Prefer Anthropic when available; fallback to OpenAI
@@ -1089,6 +1089,22 @@ async function runGenerateSite(
       );
     }
     html = requiredImagesResult.html;
+
+    // Mesma regra do Site Generator 2.0: o modelo não pode publicar imagem
+    // externa que o tenant nunca forneceu — ela sempre chega quebrada.
+    const prunedImages = pruneUnverifiedImages(html, [
+      ...absoluteImages,
+      ...absoluteVideos,
+      ...absoluteProducts.map((product) => product.imageUrl).filter(Boolean) as string[],
+      ...(absoluteLogoUrl ? [absoluteLogoUrl] : []),
+    ]);
+    if (prunedImages.removed.length > 0) {
+      log.warn(
+        { tenantId, removedCount: prunedImages.removed.length, sample: prunedImages.removed.slice(0, 8) },
+        "Site generator: imagens externas não fornecidas pelo tenant removidas do HTML",
+      );
+    }
+    html = prunedImages.html;
 
     const siteDisplayName = focusProduct?.name ?? enrichedConfig.name;
     const siteSlug = await generateUniqueSiteSlug(siteDisplayName, config.type);
