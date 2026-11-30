@@ -13,6 +13,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 import { useToast } from "@/hooks/use-toast";
 import { clampDisplayText } from "@/lib/text-display";
+import { parseAudienceSummary } from "@/lib/audience-summary";
 import { Megaphone, Plus, Loader2, Sparkles, Check, Copy, Search, HelpCircle, Trash2, RefreshCw, AlertTriangle, Eye, Images, X } from "lucide-react";
 import { MediaAssetPicker, mediaAssetUrl } from "@/components/media/MediaAssetPicker";
 import { MarketingContextSelector, type MarketingContextValue } from "@/components/marketing/MarketingContextSelector";
@@ -858,6 +859,11 @@ export default function Ads() {
             <Card><CardContent className="p-3"><p className="text-xs text-muted-foreground">Vendas</p><p className="text-xl font-bold">{adsOverview.totals.sales}</p></CardContent></Card>
             <Card className={adsOverview.totals.unresolvedAlerts > 0 ? "border-amber-500/30/30 bg-amber-500/15/10" : ""}><CardContent className="p-3"><p className="text-xs text-muted-foreground">Alertas</p><p className="text-xl font-bold">{adsOverview.totals.unresolvedAlerts}</p></CardContent></Card>
           </div>
+          {adsOverview.totals.activeCampaigns === 0 && adsOverview.totals.spend === 0 && (
+            <p className="text-xs text-muted-foreground">
+              Ainda sem veiculação. Crie a campanha, gere o criativo, publique pausada e clique em Ativar — os números aparecem aqui depois disso.
+            </p>
+          )}
           {adsOverview.campaigns.some((item) => item.alerts.length > 0) && (
             <Card className="border-amber-500/30/30">
               <CardContent className="pt-4 space-y-2">
@@ -875,8 +881,10 @@ export default function Ads() {
       )}
 
       <Card className="bg-muted/30">
-        <CardContent className="pt-4 text-sm space-y-2">
-          <p className="font-medium">Como colocar um anúncio no ar</p>
+        <CardContent className="py-3 text-sm">
+          <details>
+            <summary className="cursor-pointer select-none font-medium">Como colocar um anúncio no ar</summary>
+            <div className="mt-3 space-y-2">
           <div className="grid gap-2 sm:grid-cols-3 py-2">
             {["1. Configurar público e oferta", "2. Gerar e aprovar", "3. Publicar pausada e ativar"].map((step) => (
               <div key={step} className="rounded-md border bg-background px-2 py-2 text-center text-xs font-medium">{step}</div>
@@ -899,6 +907,8 @@ export default function Ads() {
               </Button>
             </div>
           )}
+            </div>
+          </details>
         </CardContent>
       </Card>
 
@@ -927,7 +937,36 @@ export default function Ads() {
                       {c.segmentacao?.audiencePlan && (
                         <div className="mt-2 rounded-md border bg-muted/30 p-2 space-y-1">
                           <p className="text-xs font-semibold">Segmentação preparada para revisão</p>
-                          <p className="text-xs text-muted-foreground">{clampDisplayText(c.segmentacao.audiencePlan.summary, 1200)}</p>
+                          {(() => {
+                            const entries = parseAudienceSummary(c.segmentacao.audiencePlan.summary).slice(0, 14);
+                            if (entries.length === 0) return null;
+                            const [primary, ...rest] = entries;
+                            return (
+                              <div className="space-y-1">
+                                <div className="grid gap-x-4 gap-y-1 sm:grid-cols-2">
+                                  {[primary, ...rest.slice(0, 5)].map((entry, index) => (
+                                    <div key={`${entry.label}-${index}`} className="min-w-0 text-xs">
+                                      {entry.label ? <span className="text-muted-foreground">{entry.label}: </span> : null}
+                                      <span className="line-clamp-2 text-foreground">{clampDisplayText(entry.value, 220)}</span>
+                                    </div>
+                                  ))}
+                                </div>
+                                {rest.length > 5 && (
+                                  <details className="text-xs text-muted-foreground">
+                                    <summary className="cursor-pointer select-none">Ver o briefing completo ({rest.length - 5})</summary>
+                                    <div className="mt-1 grid gap-x-4 gap-y-1 sm:grid-cols-2">
+                                      {rest.slice(5).map((entry, index) => (
+                                        <div key={`${entry.label}-extra-${index}`} className="min-w-0">
+                                          {entry.label ? <span className="text-muted-foreground">{entry.label}: </span> : null}
+                                          <span className="line-clamp-3 text-foreground">{clampDisplayText(entry.value, 320)}</span>
+                                        </div>
+                                      ))}
+                                    </div>
+                                  </details>
+                                )}
+                              </div>
+                            );
+                          })()}
                           {c.plataforma === "google" ? (
                             <div className="flex flex-wrap gap-1">
                               {c.segmentacao.audiencePlan.google.keywords.map((keyword) => <Badge key={keyword} variant="secondary" className="font-normal">{keyword}</Badge>)}
