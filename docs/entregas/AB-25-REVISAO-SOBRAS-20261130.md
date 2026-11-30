@@ -1,6 +1,6 @@
 # AB-25 — Onde alimentar os dados e revisão da demanda pelas sobras
 
-Atualização: 2026-11-30. Branch: `feat/ab-revisao-sobras`.
+Atualização: 2026-11-30. Branch: `feat/ab-revisao-sobras`. Estado: **publicado** (`a988e7791`).
 
 ## 1. Onde alimentar cada dado
 
@@ -56,6 +56,15 @@ Runtime em clone de schema de produção, com 10 kg de sobra de almoço,
 | top item | Arroz |
 
 **8/8 OK.** Banco descartável removido.
+
+## 3.1 Produção
+
+- Backend/frontend `main-a988e7791`; health 200.
+- `GET /ab/qualidade/revisao-demanda?dias=28` no AJ: **200**, 0 kg, com avisos
+  “nenhuma sobra registrada” e “meta não configurada” — sem número inventado.
+- Tela: `docs/evidencias/revisao-demanda.png`.
+- Cartão “Onde alimentar cada dado” no Planejamento mensal:
+  `docs/evidencias/planejamento-mensal.png`.
 
 ## 4. Pendências de dados no AJ
 
