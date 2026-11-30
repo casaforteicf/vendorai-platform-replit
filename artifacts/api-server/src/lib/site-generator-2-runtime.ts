@@ -6,6 +6,8 @@ import {
 } from "@workspace/vendor-brain/site-generator-2";
 import type { SiteGeneratorConfig } from "@workspace/db";
 import { computeSiteSeoScore } from "./site-seo-analysis.js";
+import { pruneUnverifiedImages } from "./site-required-images.js";
+import { logger } from "./logger.js";
 
 const RUNTIME_STYLE_ID = "vendorai-site-generator-2-style";
 const RUNTIME_SCRIPT_ID = "vendorai-site-generator-2-runtime";
@@ -60,6 +62,34 @@ function normalizePublicUrl(url: string): string {
   if (!url) return url;
   if (url.startsWith("/objects/")) return `/api/storage${url}`;
   return url;
+}
+
+/**
+ * Origem pública do VendorAI para mídia embutida no HTML do site.
+ *
+ * Mídia selecionada automaticamente precisa chegar ao modelo (e ao HTML
+ * salvo) como URL absoluta: o preview é aberto também como documento `blob:`,
+ * que não resolve caminhos relativos, e o site publicado roda em outro host.
+ * Origem inválida mantém o caminho relativo — nunca inventamos host.
+ */
+export function resolvePublicOrigin(raw: string | null | undefined): string {
+  try {
+    const url = new URL(String(raw ?? ""));
+    if (url.protocol !== "http:" && url.protocol !== "https:") return "";
+    return url.origin;
+  } catch {
+    return "";
+  }
+}
+
+export function absolutizeInternalMediaUrl(url: string, origin?: string | null): string {
+  const value = String(url ?? "").trim();
+  if (!value) return value;
+  const base = resolvePublicOrigin(origin);
+  const toAbsolute = (path: string) => (base ? `${base}${path}` : path);
+  if (value.startsWith("/objects/")) return toAbsolute(`/api/storage${value}`);
+  if (value.startsWith("/api/storage/")) return toAbsolute(value);
+  return value;
 }
 
 function classifySection(block: string, fallback: string): string {
@@ -298,6 +328,21 @@ export function enhanceSiteGenerator2Html(input: {
   let html = stripRuntime(input.html);
   html = ensureSemanticMarkers(html, pageSpec);
   html = ensureMediaPerformance(html, input.config.name || "Site");
+
+  // Imagem externa que o tenant nunca forneceu não carrega em produção e vira
+  // ícone quebrado. Só fica o que é interno, relativo ou está na lista real.
+  const pruned = pruneUnverifiedImages(html, [
+    ...mediaRefs,
+    ...(input.config.logoUrl ? [input.config.logoUrl] : []),
+  ]);
+  if (pruned.removed.length > 0) {
+    logger.warn(
+      { removedCount: pruned.removed.length, sample: pruned.removed.slice(0, 8) },
+      "Site Generator 2: imagens externas não fornecidas pelo tenant removidas do HTML",
+    );
+  }
+  html = pruned.html;
+
   html = ensureSeo(html, {
     config: input.config,
     published: Boolean(input.published),

@@ -336,9 +336,12 @@ Gere um JSON com EXATAMENTE esta estrutura (todos os campos obrigatórios):
     return;
   }
 
-  // Hero image via Unsplash Source (keyword from AI)
-  const keyword = encodeURIComponent(generated.imageKeyword ?? vertical);
-  const heroImageUrl = `https://images.unsplash.com/1600x900/?${keyword}&auto=format&fit=crop&q=80`;
+  // O hero deste fluxo legado não recebe foto real do tenant. A URL antiga
+  // (`https://images.unsplash.com/1600x900/?<keyword>`) não é um endpoint
+  // válido — images.unsplash.com exige o id de uma foto existente — e o
+  // resultado era um fundo quebrado no hero. Sem imagem real, o template usa
+  // o gradiente da marca, que sempre renderiza.
+  const heroImageUrl: string | null = null;
 
   // Upsert site_config
   const existingRows = await db

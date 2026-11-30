@@ -10,6 +10,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { Badge } from "@/components/ui/badge";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { useToast } from "@/hooks/use-toast";
+import { withPreviewBaseUrl } from "@/lib/site-preview-document";
 import { Building2, CheckCircle2, Copy, FileBox, Globe, ImageIcon, LayoutTemplate, Loader2, Lock, Megaphone, Package, Plus, Quote, RefreshCw, Search, ShieldCheck, ShoppingCart, Sparkles, Trash2, Unlock, Upload, Video, Wand2 } from "lucide-react";
 import {
   CampaignSiteBriefingPicker,
@@ -185,7 +186,9 @@ function CoreEditor({ onNew, tenantId, token }: { onNew: () => void; tenantId: s
 
   function openInNewTab() {
     if (!html) return;
-    const blob = new Blob([html], { type: "text/html;charset=utf-8" });
+    // URL blob não tem base navegável: sem <base>, toda mídia relativa
+    // (/api/storage/...) e o painel de QA falham. Ver site-preview-document.ts.
+    const blob = new Blob([withPreviewBaseUrl(html, window.location.origin)], { type: "text/html;charset=utf-8" });
     const url = URL.createObjectURL(blob);
     const popup = window.open(url, "_blank", "noopener,noreferrer");
     if (!popup) {
@@ -197,7 +200,8 @@ function CoreEditor({ onNew, tenantId, token }: { onNew: () => void; tenantId: s
       anchor.click();
       document.body.removeChild(anchor);
     }
-    window.setTimeout(() => URL.revokeObjectURL(url), 60_000);
+    // Sem revoke: recarregar a aba do preview precisa continuar funcionando
+    // enquanto o usuário revisa o site. O Blob é liberado com o fechamento da aba.
   }
 
   return <div className="space-y-4">
@@ -481,7 +485,9 @@ function GeneratorWorkspace() {
       const siteRes = await resilientFetch(`/api/tenants/${tenantId}/site-generator/${latest.id}/preview?format=html`, { headers: { ...headers(token), Accept: "text/html" }, cache: "no-store" });
       const siteHtml = await siteRes.text();
       if (!siteRes.ok || !siteHtml.trim()) throw new Error(`Não foi possível carregar o site (${siteRes.status})`);
-      const blob = new Blob([siteHtml], { type: "text/html;charset=utf-8" });
+      // Mesmo motivo do CoreEditor.openInNewTab: o documento blob precisa de
+      // uma base explícita para resolver mídia e chamadas de API do preview.
+      const blob = new Blob([withPreviewBaseUrl(siteHtml, window.location.origin)], { type: "text/html;charset=utf-8" });
       const url = URL.createObjectURL(blob);
       const anchor = document.createElement("a");
       anchor.href = url;
@@ -490,7 +496,6 @@ function GeneratorWorkspace() {
       document.body.appendChild(anchor);
       anchor.click();
       document.body.removeChild(anchor);
-      window.setTimeout(() => URL.revokeObjectURL(url), 60_000);
     } catch (e) {
       toast({ title: "Não foi possível visualizar o site", description: e instanceof Error ? e.message : undefined, variant: "destructive" });
     }

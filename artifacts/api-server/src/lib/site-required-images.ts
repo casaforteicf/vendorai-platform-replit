@@ -70,3 +70,87 @@ export function ensureRequiredImagesInHtml(
 
   return { html: `${html}${gallery}`, injected: missing };
 }
+
+function imageSourceFromTag(tag: string): string {
+  const quoted = tag.match(/\bsrc\s*=\s*(["'])(.*?)\1/i);
+  if (quoted?.[2]) return quoted[2].trim();
+  const unquoted = tag.match(/\bsrc\s*=\s*([^\s>]+)/i);
+  return unquoted?.[1] ? unquoted[1].trim() : "";
+}
+
+/** Compara mídia por caminho (sem host) para reconhecer o mesmo ativo em
+ *  formato relativo (`/api/storage/...`) ou absoluto (`https://app.../api/...`). */
+function mediaKey(value: string): string {
+  const raw = value.trim();
+  if (!raw) return "";
+  if (/^https?:\/\//i.test(raw)) {
+    try {
+      const url = new URL(raw);
+      return `${url.pathname}${url.search}`;
+    } catch {
+      return raw;
+    }
+  }
+  return raw;
+}
+
+function isInternalMediaPath(pathname: string): boolean {
+  return pathname.startsWith("/api/storage/")
+    || pathname.startsWith("/api/sites/")
+    || pathname.startsWith("/objects/");
+}
+
+/**
+ * Remove imagens que o site não pode servir.
+ *
+ * O modelo às vezes inventa `<img src="https://images.unsplash.com/...">`
+ * (ou placeholders/exemplos) quando o tenant não tem mídia real. Essas URLs
+ * não existem, mas o HTML é salvo do mesmo jeito e o resultado são ícones de
+ * imagem quebrada no preview e no site publicado.
+ *
+ * Regra conservadora: mantém Data URI, mídia interna do VendorAI, caminhos
+ * relativos do próprio site e qualquer URL que esteja na lista de mídias
+ * fornecidas pelo tenant. Só remove URL externa que ninguém forneceu.
+ */
+export function pruneUnverifiedImages(
+  html: string,
+  allowedMedia: readonly string[] | null | undefined,
+): { html: string; removed: string[] } {
+  const allowedKeys = new Set(
+    normalizeRequiredImageUrls(allowedMedia)
+      .flatMap((url) => [mediaKey(url), url.trim()])
+      .filter(Boolean),
+  );
+  const removed: string[] = [];
+  const result = html.replace(/<img\b[^>]*>/gi, (tag) => {
+    const src = imageSourceFromTag(tag);
+    if (!src) {
+      // <img> só com srcset é válido; sem nenhuma fonte, viraria ícone quebrado.
+      if (/\bsrcset\s*=/i.test(tag)) return tag;
+      removed.push("(sem src)");
+      return "";
+    }
+    if (/^(?:data|blob):/i.test(src)) return tag;
+    if (/^\/(?!\/)/.test(src) || !/^[a-z][a-z0-9+.-]*:|^\/\//i.test(src)) {
+      // Caminho relativo ao próprio documento/site — não é URL inventada.
+      return tag;
+    }
+    if (!/^https?:\/\//i.test(src) && !/^\/\//i.test(src)) {
+      removed.push(src);
+      return "";
+    }
+    let pathname = "";
+    try {
+      const url = new URL(src.startsWith("//") ? `https:${src}` : src);
+      pathname = `${url.pathname}${url.search}`;
+    } catch {
+      removed.push(src);
+      return "";
+    }
+    if (isInternalMediaPath(pathname)) return tag;
+    if (allowedKeys.has(pathname) || allowedKeys.has(src.trim())) return tag;
+    removed.push(src);
+    return "";
+  });
+  return { html: result, removed };
+}
