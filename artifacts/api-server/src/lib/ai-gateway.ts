@@ -612,6 +612,90 @@ export async function callOpenAIFileExtraction(
   };
 }
 
+/**
+ * Extração a partir de IMAGEM (foto/print). Usa o mesmo quota/key/log do
+ * gateway; a diferença é o tipo de conteúdo `input_image`.
+ */
+export async function callOpenAIImageExtraction(
+  tenantId: string,
+  feature: AiFeature,
+  image: { buffer: Buffer; mimeType: string },
+  instruction: string,
+  options: { model?: string; maxTokens?: number; log?: Logger } = {},
+): Promise<{ content: string; inputTokens: number; outputTokens: number; costUsd: number; usedByok: boolean }> {
+  const model = resolveTextModel({
+    tenantId,
+    feature,
+    requestedModel: options.model ?? "gpt-4.1-mini",
+    legacyDefault: "gpt-4.1-mini",
+  });
+  const estimatedInputTokens = Math.ceil((instruction.length / 4) + Math.max(1500, image.buffer.length / 700));
+  const estimatedCost = estimateCost(model ?? "gpt-4.1-mini", estimatedInputTokens, options.maxTokens ?? 3000);
+  const quota = await checkQuota(tenantId, estimatedCost, options.log);
+  if (!quota.ok) {
+    throw new AiGatewayError(quota.reason, quota.httpStatus, quota.details);
+  }
+
+  const key = await resolveAIKey(tenantId, "openai");
+  const openai = new OpenAI({ apiKey: key.apiKey });
+  let response: any;
+  try {
+    response = await openai.responses.create({
+      model,
+      input: [{
+        role: "user",
+        content: [
+          {
+            type: "input_image",
+            image_url: `data:${image.mimeType};base64,${image.buffer.toString("base64")}`,
+          },
+          { type: "input_text", text: instruction },
+        ],
+      }],
+      max_output_tokens: options.maxTokens ?? 3000,
+    } as any);
+  } catch (err: any) {
+    const errorMessage = err?.message ?? "OpenAI image extraction failed";
+    await logUsage({
+      tenantId,
+      provider: "openai",
+      model: model ?? "unknown",
+      feature,
+      inputTokens: estimatedInputTokens,
+      outputTokens: 0,
+      costEstimateUsd: estimateCost(model ?? "unknown", estimatedInputTokens, 0),
+      usedByok: key.usedByok,
+      success: false,
+      errorMessage,
+    });
+    throw err;
+  }
+
+  const inputTokens = Number(response?.usage?.input_tokens ?? estimatedInputTokens);
+  const outputTokens = Number(response?.usage?.output_tokens ?? 0);
+  const costUsd = estimateCost(model ?? "unknown", inputTokens, outputTokens);
+  await logUsage({
+    tenantId,
+    provider: "openai",
+    model: model ?? "unknown",
+    feature,
+    inputTokens,
+    outputTokens,
+    costEstimateUsd: costUsd,
+    usedByok: key.usedByok,
+    success: true,
+  });
+  if (!key.usedByok) await incrementDailySpend(tenantId, costUsd);
+
+  return {
+    content: String(response?.output_text ?? ""),
+    inputTokens,
+    outputTokens,
+    costUsd,
+    usedByok: key.usedByok,
+  };
+}
+
 // ── Unified Anthropic call ────────────────────────────────────────────────────
 
 export async function callAnthropic(

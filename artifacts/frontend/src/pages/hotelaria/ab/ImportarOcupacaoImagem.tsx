@@ -1,0 +1,227 @@
+import { useMemo, useRef, useState } from "react";
+import { Link } from "wouter";
+import { Image as ImageIcon, Loader2, Save } from "lucide-react";
+import { useAuth } from "@/contexts/AuthContext";
+import { type AbAuth } from "@/lib/ab/client";
+import { abFetch, mensagemApi } from "@/lib/ab/http";
+import { AbPage, botaoClass, botaoPrimarioClass, Campo, Card, inputClass, TabelaVazia } from "@/components/ab/AbPage";
+
+/**
+ * Importação da ocupação por imagem.
+ *
+ * A IA lê a foto/print; a tabela vem para revisão e SÓ é gravada após
+ * confirmação. Zero impresso é zero; célula ausente fica nula. Previsão já
+ * existente não é sobrescrita sem a opção explícita.
+ */
+
+type Linha = {
+  data: string;
+  adultos: number | null;
+  criancas: number | null;
+  uh: number | null;
+  chegadas: number | null;
+  saidas: number | null;
+  funcionarios: number | null;
+  eventos: number | null;
+  visitantes: number | null;
+  total: number | null;
+  observacao: string | null;
+};
+
+type Previa = {
+  linhas: Linha[];
+  avisos: string[];
+  pendencias: string[];
+  confianca: number | null;
+  resumo: { linhas: number; pessoas: number; pico: number; diasComZero: number };
+};
+
+const CAMPOS: Array<{ chave: keyof Linha; rotulo: string }> = [
+  { chave: "adultos", rotulo: "Adultos" },
+  { chave: "criancas", rotulo: "Crianças" },
+  { chave: "uh", rotulo: "UH" },
+  { chave: "chegadas", rotulo: "Chegadas" },
+  { chave: "saidas", rotulo: "Saídas" },
+  { chave: "funcionarios", rotulo: "Funcionários" },
+  { chave: "eventos", rotulo: "Eventos" },
+  { chave: "visitantes", rotulo: "Visitantes" },
+];
+
+function numeroOuNulo(valor: string): number | null {
+  const limpo = valor.trim();
+  if (!limpo) return null;
+  const numero = Number(limpo);
+  return Number.isFinite(numero) && numero >= 0 ? Math.round(numero) : null;
+}
+
+export default function ImportarOcupacaoImagem() {
+  const { user, token } = useAuth();
+  const tenantId = user?.tenantId ?? "";
+  const auth = useMemo<AbAuth>(() => ({ token: token ?? "", tenantId }), [tenantId, token]);
+  const entrada = useRef<HTMLInputElement>(null);
+
+  const [arquivo, setArquivo] = useState<File | null>(null);
+  const [previa, setPrevia] = useState<Previa | null>(null);
+  const [carregando, setCarregando] = useState(false);
+  const [salvando, setSalvando] = useState(false);
+  const [sobrescrever, setSobrescrever] = useState(false);
+  const [erro, setErro] = useState<string | null>(null);
+  const [aviso, setAviso] = useState<string | null>(null);
+
+  function atualizarLinha(data: string, mudanca: Partial<Linha>) {
+    setPrevia((atual) => atual ? { ...atual, linhas: atual.linhas.map((linha) => (linha.data === data ? { ...linha, ...mudanca } : linha)) } : atual);
+  }
+
+  async function ler() {
+    if (!arquivo) return;
+    setErro(null);
+    setAviso(null);
+    setPrevia(null);
+    setCarregando(true);
+    try {
+      const base64 = await new Promise<string>((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = () => resolve(String(reader.result));
+        reader.onerror = () => reject(new Error("Não foi possível ler a imagem."));
+        reader.readAsDataURL(arquivo);
+      });
+      const resposta = await abFetch<Previa>(auth, "/ocupacao/importar-imagem/previa", {
+        method: "POST",
+        body: JSON.stringify({ imagemBase64: base64, nomeArquivo: arquivo.name }),
+      });
+      setPrevia(resposta);
+      setAviso("Imagem lida. Revise a tabela e confirme; nada foi gravado ainda.");
+    } catch (falha) {
+      setErro(mensagemApi(falha));
+    } finally {
+      setCarregando(false);
+    }
+  }
+
+  async function gravar() {
+    if (!previa) return;
+    setErro(null);
+    setAviso(null);
+    setSalvando(true);
+    try {
+      const resposta = await abFetch<{ gravadas: number; preservadas: string[]; mensagem: string }>(auth, "/ocupacao/importar-imagem", {
+        method: "POST",
+        body: JSON.stringify({
+          linhas: previa.linhas.map((linha) => ({
+            data: linha.data,
+            adultos: linha.adultos,
+            criancas: linha.criancas,
+            uh: linha.uh,
+            chegadas: linha.chegadas,
+            saidas: linha.saidas,
+            funcionarios: linha.funcionarios,
+            eventos: linha.eventos,
+            visitantes: linha.visitantes,
+          })),
+          sobrescrever,
+          origemArquivo: arquivo?.name,
+        }),
+      });
+      setAviso(resposta.mensagem);
+    } catch (falha) {
+      setErro(mensagemApi(falha));
+    } finally {
+      setSalvando(false);
+    }
+  }
+
+  return (
+    <AbPage
+      titulo="Importar ocupação por imagem"
+      descricao="Envie foto ou print do relatório de ocupação. A IA lê a tabela e você revisa antes de gravar; previsão existente não é sobrescrita sem confirmação."
+      erro={erro}
+      aviso={aviso}
+      carregando={carregando && !previa}
+      acoes={<Link href="/hotelaria/restaurante/ocupacao" className={botaoClass}>Voltar para Ocupação</Link>}
+    >
+      <Card titulo="1. Enviar imagem" descricao="PNG, JPG ou WEBP, até 10 MB. Zero impresso é zero; célula ilegível fica pendente.">
+        <div className="flex flex-wrap items-end gap-3">
+          <Campo label="Imagem do relatório">
+            <input
+              ref={entrada}
+              type="file"
+              accept="image/png,image/jpeg,image/webp"
+              className={inputClass}
+              onChange={(evento) => {
+                setArquivo(evento.target.files?.[0] ?? null);
+                setPrevia(null);
+                setErro(null);
+                setAviso(null);
+              }}
+            />
+          </Campo>
+          <button type="button" className={botaoPrimarioClass} disabled={!arquivo || carregando} onClick={() => void ler()}>
+            {carregando ? <Loader2 className="mr-1 inline h-4 w-4 animate-spin" /> : <ImageIcon className="mr-1 inline h-4 w-4" />}
+            {carregando ? "Lendo imagem…" : "Ler imagem"}
+          </button>
+          {arquivo ? <p className="pb-2 text-xs text-muted-foreground">{arquivo.name} · {(arquivo.size / 1024).toFixed(0)} KB</p> : null}
+        </div>
+      </Card>
+
+      {previa ? (
+        <Card
+          titulo="2. Revisar e confirmar"
+          descricao={`${previa.resumo.linhas} linha(s) · ${previa.resumo.pessoas} pessoas no período · pico ${previa.resumo.pico} · ${previa.resumo.diasComZero} dia(s) com zero confirmado.`}
+          acoes={
+            <div className="flex flex-wrap items-center gap-2">
+              <label className="flex items-center gap-2 text-xs">
+                <input type="checkbox" checked={sobrescrever} onChange={(evento) => setSobrescrever(evento.target.checked)} />
+                Sobrescrever dias já lançados
+              </label>
+              <button type="button" className={botaoPrimarioClass} disabled={salvando || previa.linhas.length === 0} onClick={() => void gravar()}>
+                <Save className="mr-1 inline h-4 w-4" /> {salvando ? "Gravando…" : "Confirmar e gravar"}
+              </button>
+            </div>
+          }
+        >
+          {previa.pendencias.length > 0 ? (
+            <div className="mb-3 rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900">
+              <p className="font-medium">Pendências — não preenchidas automaticamente:</p>
+              <ul className="mt-1 list-disc pl-5">{previa.pendencias.map((item) => <li key={item}>{item}</li>)}</ul>
+            </div>
+          ) : null}
+          {previa.avisos.length > 0 ? (
+            <ul className="mb-3 list-disc rounded-lg border bg-muted/30 p-3 pl-8 text-sm text-muted-foreground">
+              {previa.avisos.map((item) => <li key={item}>{item}</li>)}
+            </ul>
+          ) : null}
+
+          <div className="overflow-x-auto">
+            <table className="w-full min-w-[1100px] text-sm">
+              <thead className="text-left text-muted-foreground">
+                <tr><th className="p-2">Data</th>{CAMPOS.map((campo) => <th key={campo.chave} className="p-2">{campo.rotulo}</th>)}<th className="p-2">Total</th></tr>
+              </thead>
+              <tbody>
+                {previa.linhas.length === 0 ? <TabelaVazia colunas={10} mensagem="Nenhuma linha reconhecida. Tente uma imagem mais nítida." /> : previa.linhas.map((linha) => (
+                  <tr key={linha.data} className="border-t">
+                    <td className="p-2 font-mono">{linha.data}</td>
+                    {CAMPOS.map((campo) => (
+                      <td key={campo.chave} className="p-2">
+                        <input
+                          type="number"
+                          min={0}
+                          className={`${inputClass} w-24`}
+                          value={linha[campo.chave] === null ? "" : String(linha[campo.chave])}
+                          placeholder="—"
+                          aria-label={`${campo.rotulo} ${linha.data}`}
+                          onChange={(evento) => atualizarLinha(linha.data, { [campo.chave]: numeroOuNulo(evento.target.value) } as Partial<Linha>)}
+                        />
+                      </td>
+                    ))}
+                    <td className="p-2 tabular-nums">{linha.total ?? "—"}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+          <p className="mt-2 text-xs text-muted-foreground">Conferência: o total é o informado no documento; campos vazios ficam nulos e não apagam o que já estava lançado.</p>
+        </Card>
+      ) : null}
+    </AbPage>
+  );
+}
