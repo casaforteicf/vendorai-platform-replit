@@ -2,7 +2,9 @@
 
 Atualização: 2026-11-30. Branch: `fix/site-preview-midia-qa` (base `origin/main` `8b551c7e5`).
 Commit: `56056c7af` (PR [#3860](https://github.com/casaforteicf/vendorai-platform-replit/pull/3860)).
-Estado: **implementado e validado tecnicamente localmente** (build + testes). Sem homologação, sem produção.
+Merge: **squash na main em `f3d232cd`**.
+Estado: **mergeado na main**; deploy automático da Contabo (cron) a partir de `f3d232cd`.
+Validação técnica local (build + testes) registrada abaixo; **confirmação visual do preview (mídia + painel 2.0) ainda pendente de verificação humana**.
 
 ## 1. Sintoma
 

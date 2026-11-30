@@ -1,7 +1,9 @@
 # MKT-TEXTO-REPETIDO — geração de marketing devolvia texto repetido
 
 Atualização: 2026-11-30. Branch: `fix/mkt-texto-repetido` (base `origin/main` `1aaa7e543`).
-Estado: **implementado e validado tecnicamente localmente** (build + testes). Sem homologação, sem produção.
+Merge: **squash na main em `c78856b08`** (PR [#3864](https://github.com/casaforteicf/vendorai-platform-replit/pull/3864), autorizado pelo solicitante em 2026-11-30).
+Estado: **mergeado na main**; deploy automático da Contabo (cron) a partir de `c78856b08`.
+Validação técnica local (build + 33 testes) registrada abaixo; **homologação funcional na tela de Anúncios ainda pendente de confirmação humana**.
 
 ## 1. Sintoma
 
