@@ -167,7 +167,11 @@ router.get("/tenants/:tenantId/ab/ocupacao-diaria", async (req, res) => {
 router.put("/tenants/:tenantId/ab/ocupacao-diaria", async (req, res) => {
   const tenantId = String(req.params.tenantId);
   if (!abAllowed(req, tenantId, true)) return res.status(403).json({ error: "Forbidden" });
-  const entrada = z.object({ ocupacoes: z.array(corpoOcupacaoDiaria).min(1).max(31) }).strict().safeParse(req.body);
+  const entrada = z.object({
+    ocupacoes: z.array(corpoOcupacaoDiaria).min(1).max(31),
+    /** Recalcula café/almoço/jantar do período; padrão true ao salvar ocupação. */
+    sobrescreverBriefings: z.boolean().optional().default(true),
+  }).strict().safeParse(req.body);
   if (!entrada.success) return res.status(422).json({ error: "Ocupação inválida", fields: camposInvalidos(entrada.error) });
   if (new Set(entrada.data.ocupacoes.map(item => item.data)).size !== entrada.data.ocupacoes.length) return res.status(422).json({ error: "Datas duplicadas" });
   try {
@@ -191,7 +195,7 @@ router.put("/tenants/:tenantId/ab/ocupacao-diaria", async (req, res) => {
       }
       return registros;
     });
-    const briefings = await gerarBriefingsPadrao(tenantId, ocupacoes.map((item: { data: string }) => item.data));
+    const briefings = await gerarBriefingsPadrao(tenantId, ocupacoes.map((item: { data: string }) => item.data), { sobrescrever: entrada.data.sobrescreverBriefings });
     return res.json({ ocupacoes, briefings });
   } catch (error) {
     console.error("[ab-ocupacao-diaria] save", error);
