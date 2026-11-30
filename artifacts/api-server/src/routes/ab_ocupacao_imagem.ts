@@ -142,11 +142,19 @@ router.post("/tenants/:tenantId/ab/ocupacao/importar-imagem", async (req, res) =
       return { gravadas, preservadas };
     });
 
-    const briefings = await gerarBriefingsPadrao(tenantId, parsed.data.linhas.map((linha) => linha.data));
+    let briefings = null;
+    let briefingErro: string | null = null;
+    try {
+      briefings = await gerarBriefingsPadrao(tenantId, parsed.data.linhas.map((linha) => linha.data));
+    } catch (erro) {
+      console.error("[ab-ocupacao-imagem] briefing automatico", erro);
+      briefingErro = "A ocupação foi gravada, mas o briefing automático falhou; gere em Planejamento mensal.";
+    }
 
     return res.json({
       ...resultado,
       briefings,
+      briefingErro,
       origemArquivo: parsed.data.origemArquivo ?? null,
       mensagem: resultado.preservadas.length > 0
         ? `${resultado.gravadas} dia(s) gravado(s); ${resultado.preservadas.length} preservado(s) por já existirem.`
