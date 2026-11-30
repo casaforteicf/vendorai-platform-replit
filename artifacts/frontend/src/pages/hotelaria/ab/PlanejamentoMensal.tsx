@@ -236,6 +236,27 @@ export default function PlanejamentoMensal() {
         </div>
       </Card>
 
+      <Card titulo="Onde alimentar cada dado" descricao="Atalhos para os cadastros que este planejamento usa. Sem o dado, o cálculo fica pendente de propósito.">
+        <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
+          {[
+            { href: "/hotelaria/restaurante/configuracoes", titulo: "Adesão, equivalência e metas", desc: "Parâmetros por serviço (café, almoço, jantar) e metas de sobra." },
+            { href: "/hotelaria/restaurante/receitas/importar", titulo: "Fichas por PDF", desc: "Lê a receita e cria a ficha pendente para revisão." },
+            { href: "/hotelaria/restaurante/receitas", titulo: "Fichas técnicas", desc: "Ingredientes, rendimento, modo de preparo e validação." },
+            { href: "/hotelaria/restaurante/cardapios-matriz", titulo: "Matrizes semanais", desc: "Uma matriz por serviço; duplique almoço → jantar quando forem iguais." },
+            { href: "/hotelaria/restaurante/estoque", titulo: "Estoque por posição", desc: "Saldos reais que serão descontados das compras." },
+            { href: "/hotelaria/restaurante/sobras", titulo: "Sobras e desperdícios", desc: "Registro que alimenta a revisão da demanda." },
+            { href: "/hotelaria/restaurante/revisao-demanda", titulo: "Revisão de demanda", desc: "Sobras → sugestão de ajuste por serviço." },
+            { href: "/hotelaria/restaurante/ocupacao", titulo: "Ocupação diária", desc: "Presença real; a previsão mensal fica separada." },
+            { href: "/hotelaria/restaurante/escalas", titulo: "Escalas e equipe", desc: "Equipe disponível e extras para a produção." },
+          ].map((item) => (
+            <Link key={item.href} href={item.href} className="rounded-lg border p-3 transition hover:border-primary/50">
+              <p className="text-sm font-medium">{item.titulo}</p>
+              <p className="mt-1 text-xs text-muted-foreground">{item.desc}</p>
+            </Link>
+          ))}
+        </div>
+      </Card>
+
       <div className="grid gap-4 lg:grid-cols-2">
         <Card titulo="2. Briefings do mês" descricao="Gera a previsão de cada serviço a partir da ocupação/previsão e dos parâmetros de adesão. Não sobrescreve briefing existente.">
           <button type="button" className={botaoPrimarioClass} disabled={ocupado !== null} onClick={() => void gerarBriefings()}>
