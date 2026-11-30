@@ -77,6 +77,28 @@ Os 8 registros antigos com serviço `outro` permanecem (importação genérica
 anterior); podem ser ignorados ou removidos, pois café/almoço/jantar agora
 estão corretos.
 
+## 4.2 Refeitório automático (2026-12-01)
+
+O refeitório usa a coluna **Funcionários** da ocupação:
+
+- a geração automática inclui `refeitorio` quando `funcionarios` está preenchido;
+- pessoas = funcionários × adesão (padrão 100%) + margem de segurança;
+- sem funcionários no dia, o refeitório não é gerado (não vira zero);
+- ao preencher Funcionários em **Ocupação** e salvar, café/almoço/jantar/refeitório
+  são recalculados.
+
+Teste: 100 adultos + 20 crianças + 30 funcionários → café/almoço/jantar
+**126** e refeitório **32**; só 25 funcionários → refeitório **27**.
+
+## 4.3 Navegação sem sobreposição
+
+Os menus do Restaurante eram `<details>` independentes: dois podiam ficar
+abertos ao mesmo tempo e cobrir a tela. Agora:
+
+- apenas **um** menu abre por vez;
+- fecha ao clicar fora, ao navegar e com **Esc**;
+- dropdown com `z-index` alto, rolagem e largura limitada ao mobile.
+
 ## 5. Observação sobre a importação anterior
 
 As 8 linhas importadas na tela genérica como “Briffing/ocupação” ficaram com
