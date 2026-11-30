@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { buildInteractiveVideoBlock, injectInteractiveVideo, resolveInteractiveVideoInput, whatsappHref } from "./interactive-video";
+import { buildCaptionsVtt, buildInteractiveVideoBlock, injectInteractiveVideo, resolveInteractiveVideoInput, whatsappHref } from "./interactive-video";
 
 const CONFIG = {
   name: "Kraft Esquadrias",
@@ -46,6 +46,27 @@ describe("vídeo interativo na página", () => {
     expect(block).toContain("&lt;script&gt;");
     expect(block).toContain("https://wa.me/5511999998888");
     expect(whatsappHref("123")).toBeNull();
+  });
+
+  it("renderiza capítulos clicáveis, escolhas e legendas", () => {
+    const input = resolveInteractiveVideoInput({ ...CONFIG, headline: "Esquadrias de PVC sob medida" } as any)!;
+    const block = buildInteractiveVideoBlock(input);
+    expect(block).toContain('data-vai-chapter="0"');
+    expect(block).toContain('data-vai-chapter="4"');
+    expect(block).toContain('data-vai-chapter="9"');
+    expect(block).toContain("Como funciona");
+    expect(block).toContain('class="vai-iv-cta-alt"');
+    expect(block).toContain('<track kind="captions"');
+    expect(block).toContain("data-vai-interactive-video-runtime=\"v2\"");
+  });
+
+  it("gera WebVTT com o texto do site e nada quando não há texto", () => {
+    const vtt = buildCaptionsVtt({ headline: "Esquadrias de PVC", cta: "Solicitar orçamento" })!;
+    expect(vtt.startsWith("WEBVTT")).toBe(true);
+    expect(vtt).toContain("00:00:00.500 --> 00:00:05.000");
+    expect(vtt).toContain("Esquadrias de PVC");
+    expect(vtt).toContain("00:00:09.000 --> 00:00:14.500");
+    expect(buildCaptionsVtt({})).toBeNull();
   });
 
   it("respeita CTA antecipado e rótulo customizado", () => {
