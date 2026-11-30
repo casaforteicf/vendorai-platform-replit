@@ -183,6 +183,23 @@ function metaDemographicTargeting(campanha: AdCampaign) {
 // Mesma lógica de resolução de destino do Google Ads — duplicada em vez
 // de compartilhada porque cada serviço lança seu próprio tipo de erro e
 // não vale a pena acoplar os dois só por isso.
+export function buildMetaVideoData(params: {
+  videoId: string;
+  message: string;
+  title: string;
+  description: string;
+  link: string;
+  ctaType: string;
+}) {
+  return {
+    video_id: params.videoId,
+    message: params.message,
+    title: params.title,
+    link_description: params.description,
+    call_to_action: { type: params.ctaType, value: { link: params.link } },
+  };
+}
+
 async function resolveFinalUrl(tenantId: string, campanha: AdCampaign): Promise<string> {
   if (campanha.destinoClique === "formulario_lead") {
     throw new MetaAdsPublishError(
@@ -553,13 +570,14 @@ export async function publishCampaignToMetaAds(tenantId: string, campaignId: str
       ? {
           page_id: pageId,
           instagram_user_id: instagramUserId,
-          video_data: {
-            video_id: videoId,
+          video_data: buildMetaVideoData({
+            videoId,
             message: primaryText,
             title: headline,
-            link_description: description,
-            call_to_action: { type: campanha.destinoClique === "whatsapp" ? "CONTACT_US" : "LEARN_MORE", value: { link: finalUrl! } },
-          },
+            description,
+            link: finalUrl!,
+            ctaType: campanha.destinoClique === "whatsapp" ? "CONTACT_US" : "LEARN_MORE",
+          }),
         }
       : {
           page_id: pageId,
