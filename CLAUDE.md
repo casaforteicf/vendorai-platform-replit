@@ -13,11 +13,12 @@ Monorepo pnpm. Backend em `artifacts/api-server`.
 ## Infra (out/2026)
 
 - **Backend:** Contabo VPS (`root@31.220.96.205`), Docker.
-  - `vendorai-prod-api-candidate` → produção, `127.0.0.1:5001`, rede `vendorai-prod`.
+  - `vendorai-prod-api-final` → produção, `127.0.0.1:5001`, rede `vendorai-prod`.
+    (Nome conferido em 2026-12-01 via `docker ps`; o antigo `vendorai-prod-api-candidate` não existe mais — comandos antigos falham com “No such container”.)
   - `vendorai-homolog-api` → homologação, `127.0.0.1:5000`, rede `vendorai-homolog`.
   - `vendorai-prod-browser` → motor de render/PDF (puppeteer), rede `vendorai-prod`.
   - nginx faz reverse proxy do domínio → `127.0.0.1:5001`.
-- **Banco:** Supabase (Postgres).
+- **Banco:** Postgres em container na própria VPS (`vendorai-prod-db`, imagem `pgvector/pgvector:pg17`; homolog em `vendorai-homolog-db`). Observado em 2026-12-01 — o Supabase não aparece mais como banco do runtime; conferir `DATABASE_URL` do container da API antes de consultar dados.
 - **Storage/arquivos:** **Cloudflare R2** (bucket privado). Migrado do Supabase Storage em out/2026. Os arquivos foram copiados pro R2 e **apagados do Supabase** — o código PRECISA ler do R2.
 - **Frontend:** build estático Vite servido pela **própria Contabo/nginx** em `/var/www/vendorai-app/current` (symlink → release). `app.appvendorai.com` resolve por **registro A direto → `31.220.96.205`** — **NÃO passa por Cloudflare Pages/CDN**. nginx: `root /var/www/vendorai-app/current`, SPA via `try_files`, `/api/ → :5001`. ⚠️ Existe um projeto Cloudflare Pages (`vendorai`) com o domínio **Inativo** — não serve nada; ignorar.
 - **GitHub Actions:** **BLOQUEADO** (billing da conta). Não dá pra usar runner/Actions.
@@ -102,6 +103,6 @@ com rollback à mão.
 ```
 cat /opt/vendorai/deploy-state/last-status
 ls -t /opt/vendorai/logs/deploy-*.log | head -1
-docker ps --format '{{.Names}} | {{.Image}} | {{.Status}}'
+docker ps --format '{{.Names}} | {{.Image}} | {{.Status}}'   # prod: vendorai-prod-api-final | vendorai-homolog-api | vendorai-prod-browser | vendorai-prod-db
 crontab -l | grep deploy-backend.sh      # automático ligado?
 ```
