@@ -130,6 +130,7 @@ const AbImportarReceitaPdf = lazy(() => import("@/pages/hotelaria/ab/ImportarRec
 const AbImportarOcupacaoImagem = lazy(() => import("@/pages/hotelaria/ab/ImportarOcupacaoImagem"));
 const AbPlanejamentoMensal = lazy(() => import("@/pages/hotelaria/ab/PlanejamentoMensal"));
 const AbRevisaoDemanda = lazy(() => import("@/pages/hotelaria/ab/RevisaoDemanda"));
+const AbServicosHorarios = lazy(() => import("@/pages/hotelaria/ab/ServicosHorarios"));
 const AbOrdensCompra = lazy(() => import("@/pages/hotelaria/ab/OrdensCompra"));
 const AbSobras = lazy(() => import("@/pages/hotelaria/ab/Sobras"));
 const AbFichaTecnica = lazy(() => import("@/pages/hotelaria/ab/FichaTecnica"));
@@ -772,6 +773,8 @@ function AppRoutes() {
         <Route path="/hotelaria/restaurante/ocupacao/importar-imagem">{() => <ProtectedRoute component={AbImportarOcupacaoImagem} />}</Route>
         <Route path="/hotelaria/restaurante/planejamento-mensal">{() => <ProtectedRoute component={AbPlanejamentoMensal} />}</Route>
         <Route path="/hotelaria/restaurante/revisao-demanda">{() => <ProtectedRoute component={AbRevisaoDemanda} />}</Route>
+        <Route path="/hotelaria/restaurante/servicos">{() => <ProtectedRoute component={AbServicosHorarios} />}</Route>
+        <Route path="/hotelaria/ab/servicos">{() => <ProtectedRoute component={AbServicosHorarios} />}</Route>
         <Route path="/hotelaria/restaurante/briffing">{() => <ProtectedRoute component={AbBriffing} />}</Route>
         <Route path="/hotelaria/restaurante/sobras">{() => <ProtectedRoute component={AbSobras} />}</Route>
         <Route path="/hotelaria/restaurante/compras">{() => <ProtectedRoute component={AbOrdensCompra} />}</Route>

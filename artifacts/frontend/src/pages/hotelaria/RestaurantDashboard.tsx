@@ -5,6 +5,7 @@ import { useAuth } from "@/contexts/AuthContext";
 import { type AbAuth } from "@/lib/ab/client";
 import { abFetch, formatarDataBR, formatarMoeda, formatarNumero, hojeISO, mensagemApi } from "@/lib/ab/http";
 import RestaurantModulesNav from "./RestaurantModulesNav";
+import { useServicosRefeicao, nomeRefeicao } from "@/lib/ab/servicos";
 
 type DemandaServico = {
   servico: string;
@@ -77,6 +78,7 @@ export default function RestaurantDashboard() {
   const { user, token } = useAuth();
   const tenantId = user?.tenantId ?? "";
   const auth = useMemo<AbAuth>(() => ({ token: token ?? "", tenantId }), [token, tenantId]);
+  const { servicos: refeicoes } = useServicosRefeicao(auth);
   const [dados, setDados] = useState<Dashboard | null>(null);
   const [carregando, setCarregando] = useState(false);
   const [erro, setErro] = useState<string | null>(null);
@@ -259,7 +261,7 @@ export default function RestaurantDashboard() {
           <div className="mt-3 space-y-1">
             {(dados?.demandaPorServico ?? []).map((item) => (
               <div key={item.servico} className="flex items-center justify-between gap-3 rounded-lg border px-3 py-2 text-sm">
-                <span className="font-medium">{ROTULOS_SERVICO[item.servico] ?? item.servico}</span>
+                <span className="font-medium">{nomeRefeicao(refeicoes, item.servico)}</span>
                 <span className="tabular-nums">
                   {item.atendimentosPrevistos === null ? "Não calculado" : `${formatarNumero(item.atendimentosPrevistos)} atendimentos`}
                   <span className="ml-2 text-xs text-muted-foreground">
