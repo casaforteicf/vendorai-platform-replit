@@ -152,3 +152,11 @@ base `origin/main` = `056563d58`):
   passa a existir em *Usuários → Funções*.
 - Decisão futura (fora deste lote): incluir empresas parceiras no rodízio automático e/ou compartilhar
   o negócio automaticamente no envio.
+
+## Rastreabilidade
+
+- Branch: `feat/crm-distribuir-parceiros`
+- Commit da implementação: `44f96e17a` (`feat(crm): empresas parceiras buscaveis no responsavel do novo lead`)
+- PR: [#3918](https://github.com/casaforteicf/vendorai-platform-replit/pull/3918) (aberto, aguardando revisão/merge)
+- Rebase sobre `main` `9a483fe98` (apenas `BriffingPrint.tsx` e doc de CRM mudaram desde a base); gates
+  revalidados no resultado do rebase: `node build.mjs` EXIT 0 e `pnpm run build` EXIT 0.
