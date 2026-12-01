@@ -3,7 +3,7 @@
 - **Lote:** HOTEL-ESCALAS-CORES-20261130
 - **Versão:** v1 (design de cores)
 - **Data de abertura:** 2026-11-30
-- **Última atualização:** 2026-11-30
+- **Última atualização:** 2026-12-01
 - **Responsável:** agente DeepSeek Harness (execução), Marcos Reisdorfer (aprovação)
 - **Estado:** implementado + validado tecnicamente · **não homologado · não publicado**
 
@@ -69,7 +69,7 @@ exportação/impressão (`escala-print.ts`), backend, banco, deploy.
 
 ## Branch, commits e PR
 
-- **Branch:** `feat/escala-cores-20261130` (a partir de `origin/main` `e1e3d02e6`)
+- **Branch:** `feat/escala-cores-20261130` (a partir de `origin/main` `e1e3d02e6`; atualizada com merge de `origin/main` `72de1cb2d` em 2026-12-01)
 - **Commit de código:** `509b85cc9` — `fix(escala): paleta semântica única e contraste AA no claro e no escuro`
 - **Commit de registro:** o deste arquivo
 - **PR:** [#3857](https://github.com/casaforteicf/vendorai-platform-replit/pull/3857)
@@ -94,6 +94,7 @@ exportação/impressão (`escala-print.ts`), backend, banco, deploy.
 |---|---|---|
 | Typecheck | `./node_modules/.bin/tsc -p tsconfig.json --noEmit` | sem erro em `HotelEscalas.tsx`; repo mantém erros pré-existentes em outras páginas (ex. `Ingredientes.tsx`, `supermercado/*`) |
 | Build | `./node_modules/.bin/vite build --config vite.config.ts` | **EXIT 0** — 1m39s |
+| Build pós-merge | mesmo comando no resultado do merge com `72de1cb2d` (escala tipográfica #3890) | **EXIT 0** — 1m13s; imagens de prévia regeneradas |
 | Orçamento de bundle | `node ./scripts/audit-bundle-budget.mjs` | **OK** — "Todos os limites críticos estão dentro do orçamento" |
 | UI integrity | `node ./scripts/audit-ui-integrity.mjs` | **falha pré-existente**: 192/65/8 em `origin/main` limpo (`/tmp/wt-main`) e idênticos aqui; 0 achados em `HotelEscalas.tsx` |
 | Encoding | `node scripts/check-source-encoding.mjs` | OK |
