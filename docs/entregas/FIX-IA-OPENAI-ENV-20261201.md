@@ -116,12 +116,32 @@ OK 20261201-222721 imagem=vendorai-api:main-570c8c9d4 commit=vendorai-api:main-5
 
 Nada foi feito em código de app, banco, storage ou frontend. Produção segue **imutável em código** — só o env foi recomposto.
 
+### 5.1 Prova end-to-end do caminho de IA (homologação, mesma imagem)
+
+Para não depender da boa vontade do acaso, o caminho real foi exercitado em **homologação**
+(mesma imagem `main-570c8c9d4`, mesmo código):
+
+1. `POST /api/auth/homolog-login` → token de homologação (`VENDORAI_HOMOLOGATION_SEED=1`).
+2. Lead de teste criado por SQL em `vendorai-homolog-db` (a rota `POST /api/leads` está quebrada em homolog — ver §7.2).
+3. `POST /api/tenants/homolog-krafht/leads/<id>/intelligence/analyze` → **HTTP 200** com análise completa
+   (`intentAnalysis`, `journeyStage: "pré-venda"`, `churnRisk: 0`, `nextBestAction`, `outreachPlan`).
+
+Antes disso, a primeira tentativa em homolog deu **502** com uma causa **diferente** e reveladora:
+`Unknown usage metric: ai_assist` (`commercial-usage.ts:390`) — a tabela `usage_metrics` do homolog estava
+**vazia (0 linhas)**. Ou seja: **qualquer** linha ausente em `usage_metrics` também derruba toda a IA com
+o mesmo 502 "OpenAI com instabilidade". O homolog foi sembrado com as 25 métricas existentes em produção
+(`insert ... on conflict (key) do nothing`) e o caminho passou a responder 200. Dados de teste removidos
+(lead, `customer_intelligence`, `intelligence_analysis_log`, `ai_usage_logs`).
+
 ## 6. Pendências (próximo lote, com autorização)
 
 1. **Mensagem honesta na UI**: distinguir "IA não configurada", "cota/créditos esgotados", "limite por hora" e "indisponibilidade real do provedor" — hoje tudo é 502 + "OpenAI com instabilidade" (`artifacts/frontend/src/pages/LeadDetail.tsx:1172-1177`).
 2. **Logar falha antes da chamada**: `resolveAIKey`/`checkQuota` fora do `try` de `callOpenAI` deixam a falha invisível em `ai_usage_logs` e no painel de consumo.
 3. **Fail-fast no boot**: a API deve recusar subir (ou logar `fatal`) sem `OPENAI_API_KEY`/`REPLICATE_API_TOKEN` válidos, em vez de degradar silenciosamente todos os recursos de IA.
 4. **Publicar `deploy-backend.sh` no repositório**: o script vive só na VPS; sem cópia versionada, esse patch não tem rastreabilidade de código.
+5. **Homologação com deriva de schema** (encontrado nesta sessão, **não corrigido**):
+   - `tenant_user_functions.last_assigned_at` não existe no banco de homolog → `POST /api/leads` responde **500** (`round-robin.ts:184`). Produção **tem** a coluna (verificado), então é deriva só do homolog.
+   - `usage_metrics` estava vazia em homolog → toda IA respondia 502. **Semeada** com as 25 métricas de produção nesta sessão (dado de homolog, sem impacto em produção).
 
 ## 7. Referências
 
