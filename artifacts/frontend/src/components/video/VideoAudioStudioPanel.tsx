@@ -927,12 +927,13 @@ export default function VideoAudioStudioPanel() {
                       </select>
                       <button
                         type="button"
+                        title="Base instrumental sintetizada no servidor (sem IA). Para música real use Gerar IA no editor — exige provedor de música configurado."
                         onClick={() => void generateInstrumentalTrack()}
                         disabled={trackGenerating}
                         className="inline-flex items-center gap-1.5 rounded-lg border px-2 py-2 text-[11px] font-medium hover:bg-muted disabled:opacity-50"
                       >
                         {trackGenerating ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Music2 className="h-3.5 w-3.5" />}
-                        {trackGenerating ? "Gerando…" : "Gerar trilha instrumental"}
+                        {trackGenerating ? "Gerando…" : "Gerar base instrumental"}
                       </button>
                     </div>
                     {trackError && <p className="text-[11px] text-destructive">{trackError}</p>}
