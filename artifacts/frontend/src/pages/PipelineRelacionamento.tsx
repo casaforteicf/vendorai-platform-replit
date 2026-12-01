@@ -66,7 +66,7 @@ export default function PipelineRelacionamento() {
   async function api<T>(url: string, options?: RequestInit): Promise<T> {
     const response = await fetch(url, { ...options, headers: { ...headers, ...(options?.headers ?? {}) } });
     const body = await response.json().catch(() => ({}));
-    if (!response.ok) throw new Error(body.error || `Erro ${response.status}`);
+    if (!response.ok) throw new Error(body.message || body.error || `Erro ${response.status}`);
     return body as T;
   }
 
@@ -117,22 +117,39 @@ export default function PipelineRelacionamento() {
   const resumeCommercial = useMutation({
     mutationFn: async (deal: Deal) => {
       if (!deal.leadId) throw new Error("O processo precisa estar vinculado a um cliente.");
-      const created = await api<Deal>("/api/deals", {
+      const responsavelId = deal.assignedTo ?? user?.id ?? null;
+      if (!responsavelId) {
+        throw new Error("Defina um responsável no card antes de retomar o comercial.");
+      }
+      // A retomada é um handoff atômico no servidor: abre o novo processo em
+      // "Novo", encerra o card de aquecimento no histórico e registra a próxima
+      // atividade. O PATCH genérico não move etapas para o sentinela terminal
+      // "aquecimento_retomado" — ele não é uma etapa configurável da pipeline.
+      const response = await fetch(`/api/deals/${deal.id}/resume-commercial`, {
         method: "POST",
         headers: jsonHeaders,
-        body: JSON.stringify({ tenantId, leadId: deal.leadId, titulo: `${deal.titulo} — Retomada`, etapa: "novo", assignedTo: deal.assignedTo ?? null }),
+        body: JSON.stringify({
+          responsavelId,
+          atividadeTitulo: `Retomada comercial — ${deal.titulo}`.slice(0, 200),
+          atividadeDescricao: "Novo ciclo comercial iniciado a partir da pipeline de Aquecimento.",
+          observacaoPassagem: "Retomada acionada pelo card de Aquecimento.",
+        }),
       });
-      await api(`/api/deals/${deal.id}`, {
-        method: "PATCH", headers: jsonHeaders, body: JSON.stringify({ relationshipStage: "aquecimento_retomado" }),
-      });
-      return created;
+      const body = await response.json().catch(() => ({}));
+      if (!response.ok) throw new Error(body.message || body.error || `Erro ${response.status}`);
+      return body as { deal: Deal; resumedDealId?: string; alreadyResumed?: boolean };
     },
-    onSuccess: async () => {
+    onSuccess: async (result) => {
       await queryClient.invalidateQueries({ queryKey: ["relationship-deals", tenantId] });
-      toast({ title: "Novo ciclo comercial criado", description: "O card de aquecimento foi encerrado no histórico e uma nova oportunidade entrou em Novo." });
+      toast({
+        title: result.alreadyResumed ? "Atendimento já retomado" : "Novo ciclo comercial criado",
+        description: result.alreadyResumed
+          ? "O card de aquecimento foi encerrado e o processo comercial já aberto em Novo foi preservado."
+          : "O card de aquecimento foi encerrado no histórico e uma nova oportunidade entrou em Novo.",
+      });
       navigate("/deals");
     },
-    onError: (error) => toast({ title: "Não foi possível retomar o comercial", description: String(error), variant: "destructive" }),
+    onError: (error) => toast({ title: "Não foi possível retomar o comercial", description: error instanceof Error ? error.message : String(error), variant: "destructive" }),
     onSettled: () => setResumingDealId(null),
   });
 
