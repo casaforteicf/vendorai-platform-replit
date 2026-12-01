@@ -258,10 +258,12 @@ export default function BriffingPrint() {
         </section>
       ) : null}
 
-      {carnes.length > 0 ? (
-        <section className="mt-4 rounded-lg border-2 border-amber-500/40 p-4">
+      <section className="mt-4 rounded-lg border-2 border-amber-500/40 p-4">
           <h2 className="text-lg font-bold uppercase tracking-wide">Carnes para descongelar</h2>
           <p className="mt-1 text-xs text-muted-foreground">Retire do congelador na véspera ou conforme o protocolo da cozinha.</p>
+          {carnes.length === 0 ? (
+            <p className="mt-2 text-sm text-amber-900">Nenhuma carne com ficha completa para este dia. Complete os vínculos dos pratos para gerar a lista.</p>
+          ) : (
           <table className="mt-2 w-full border-collapse text-sm">
             <thead>
               <tr className="border-b text-left text-xs uppercase text-muted-foreground">
@@ -278,8 +280,8 @@ export default function BriffingPrint() {
               ))}
             </tbody>
           </table>
+          )}
         </section>
-      ) : null}
 
       {secoesVisiveis.map((secao, indice) => (
         <section key={secao.servico} className={`mt-6 ${indice > 0 ? "print-break" : ""}`}>
