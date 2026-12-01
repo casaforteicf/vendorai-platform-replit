@@ -20,7 +20,6 @@ import { getUi20VisibleServices } from "@/lib/ui20ServiceVisibility";
 import { Button } from "@/components/ui/button";
 import logoFull from "/logo-full-light.svg";
 import { applyTenantTheme, resetTenantTheme } from "@/lib/tenantTheme";
-import { HistoryNav } from "@/components/layout/HistoryNav";
 
 const StoreSwitcher = lazy(() => import("@/components/StoreSwitcher").then((m) => ({ default: m.StoreSwitcher })));
 const NovidadesBell = lazy(() => import("@/components/NovidadesBell").then((m) => ({ default: m.NovidadesBell })));
@@ -232,7 +231,10 @@ export function SidebarLayout({ children, arqdorVisible = false }: { children: R
     knowledge_graph: ["/vkg"],
     vendor_brain:    ["/brain"],
     content_autopilot: ["/content-autopilot"],
-    // sdr, content, campaigns, churn: sem tela própria no menu hoje —
+    // Agora que /content tem entrada de menu, o módulo desligado precisa
+    // esconder o item (antes não escondia porque não havia item nenhum).
+    content:    ["/content"],
+    // sdr, campaigns, churn: sem tela própria no menu hoje —
     // desligar não esconde nada (não são páginas, são só flags de catálogo)
   };
   const disabledHrefs = new Set(
@@ -464,6 +466,11 @@ export function SidebarLayout({ children, arqdorVisible = false }: { children: R
     { name: "Cotações Praça.ai", href: "/praca/cotacoes", icon: FileCheck, sellerHidden: false, section: "crm", fn: ["vendedor", "administrador", "outro"] as UserFunction[] },
     { name: "Pedidos Praça.ai", href: "/praca/pedidos", icon: Package, sellerHidden: false, section: "crm", fn: ["vendedor", "financeiro", "entrega", "administrador", "outro"] as UserFunction[] },
     { name: "Marketplace FB", href: "/marketing/facebook-marketplace", icon: Store, sellerHidden: false, section: "crm", fn: ["vendedor", "financeiro", "administrador", "outro"] as UserFunction[] },
+    // Telas de marketing que existiam sem entrada de menu: só eram alcançadas
+    // por links cruzados (Configurações, página do Instagram, hub de conteúdo).
+    { name: "Painel de marketing", href: "/content", icon: Sparkles, sellerHidden: true, section: "crm", fn: ["administrador", "outro"] as UserFunction[] },
+    { name: "Plano de mídia", href: "/marketing/plano-de-midia", icon: Target, sellerHidden: true, section: "crm", fn: ["administrador", "outro"] as UserFunction[] },
+    { name: "Anúncios", href: "/ads", icon: Megaphone, sellerHidden: true, section: "crm", fn: ["administrador", "outro"] as UserFunction[] },
     { name: "Pacotes",       href: "/pacotes",       icon: PackagePlus,     sellerHidden: false, section: "crm", fn: ["vendedor", "financeiro", "administrador", "outro"] as UserFunction[] },
     { name: "Gestão ERP",    href: "/erp",           icon: WalletCards,     sellerHidden: false, section: "crm", fn: ["vendedor", "financeiro", "administrador", "outro"] as UserFunction[] },
     { name: "Agentes",       href: "/agents/config", icon: Bot,           sellerHidden: true,  section: "crm", fn: ["administrador"] as UserFunction[] },
@@ -538,7 +545,7 @@ export function SidebarLayout({ children, arqdorVisible = false }: { children: R
     "/conversations", "/agenda", "/propostas", "/catalogo", "/campanhas", "/campanhas-nova",
     "/agents/config", "/base-conhecimento", "/analytics", "/usuarios", "/configuracoes", "/faq",
     "/guia-implantacao", "/scout", "/scout/regras", "/scout/oportunidades", "/scout/pipeline",
-    "/praca-perguntas", "/erp", "/ads", "/marketing/plano-de-midia",
+    "/praca-perguntas", "/erp", "/ads", "/content", "/marketing/plano-de-midia",
   ];
 
   // Baldes de nicho já cobrem o que os antigos allowlists cobriam --
@@ -798,7 +805,7 @@ export function SidebarLayout({ children, arqdorVisible = false }: { children: R
     const aiKnowledgeHrefs = new Set(["/agents/config", "/vendi/operacoes", "/base-conhecimento"]);
     const reportHrefs = new Set(["/diagnostico-planejamento", "/analytics"]);
     const pracaHrefs = new Set(["/entregas-praca", "/praca-executivo", "/praca-conciliacao", "/logistica-praca"]);
-    const marketingHrefs = new Set(["/marketing/facebook-marketplace"]);
+    const marketingHrefs = new Set(["/marketing/facebook-marketplace", "/content", "/marketing/plano-de-midia", "/ads"]);
     const groupedCoreHrefs = new Set([
       ...homeHrefs,
       ...commercialHrefs,
@@ -1418,7 +1425,6 @@ export function SidebarLayout({ children, arqdorVisible = false }: { children: R
             <Menu className="h-5 w-5" />
           </Button>
           <LogoBranding size="sm" />
-          <HistoryNav compact className="ml-auto" />
         </header>
 
         {isSuperAdmin && tenantOverride && (
@@ -1460,11 +1466,6 @@ export function SidebarLayout({ children, arqdorVisible = false }: { children: R
             pra rolar"). Pra essas telas, o <main> não deve rolar por conta
             própria -- quem rola é o conteúdo interno (que já usa h-full +
             flex-1 min-h-0 certinho, só faltava a altura vir contida). */}
-        {/* Voltar/avançar globais — barra fixa acima da área de conteúdo,
-            fica fora do scroll para não sobrepor títulos de página. */}
-        <div className="hidden md:flex shrink-0 items-center gap-2 border-b border-border/60 bg-background/80 px-3 py-1 backdrop-blur-xl">
-          <HistoryNav />
-        </div>
         {(() => {
           const semRolagemPropria = location === "/conversations" || location === "/deals" || location === "/negocios";
           return (
