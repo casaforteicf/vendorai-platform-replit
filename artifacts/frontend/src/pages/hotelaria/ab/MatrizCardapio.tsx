@@ -171,6 +171,10 @@ export default function MatrizCardapioPage() {
   const [servicoDuplicar, setServicoDuplicar] = useState<string>("jantar");
   const [nomeDuplicar, setNomeDuplicar] = useState<string>("");
   const [dataGeracao, setDataGeracao] = useState("");
+  const [novoDia, setNovoDia] = useState(1);
+  const [novoPosicao, setNovoPosicao] = useState("");
+  const [novoTipo, setNovoTipo] = useState("");
+  const [novoItem, setNovoItem] = useState("");
   const [erro, setErro] = useState<string | null>(null);
   const [aviso, setAviso] = useState<string | null>(null);
   const [carregando, setCarregando] = useState(false);
@@ -302,6 +306,56 @@ export default function MatrizCardapioPage() {
         itens: detalhe.itens.map((atual) => (atual.id === item.id ? { ...atual, fichaId: fichaId || null } : atual)),
       });
       setAviso(resposta.aviso ?? (fichaId ? `Ficha vinculada a "${item.item}".` : "Vínculo removido."));
+    } catch (falha) {
+      setErro(mensagemApi(falha));
+    }
+  }
+
+  async function editarItem(item: ItemMatriz, texto: string) {
+    if (!detalhe || !item.id || !texto.trim() || texto.trim() === item.item) return;
+    setErro(null);
+    try {
+      const resposta = await abFetch<{ item: ItemMatriz }>(auth, `/cardapios/matrizes/${detalhe.id}/itens/${item.id}`, {
+        method: "PATCH",
+        body: JSON.stringify({ item: texto.trim() }),
+      });
+      setDetalhe({ ...detalhe, itens: detalhe.itens.map((atual) => (atual.id === item.id ? resposta.item : atual)) });
+      setAviso(`Item atualizado para "${resposta.item.item}".`);
+    } catch (falha) {
+      setErro(mensagemApi(falha));
+    }
+  }
+
+  async function removerItem(item: ItemMatriz) {
+    if (!detalhe || !item.id) return;
+    if (!window.confirm(`Remover "${item.item}" desta matriz?`)) return;
+    setErro(null);
+    try {
+      await abFetch(auth, `/cardapios/matrizes/${detalhe.id}/itens/${item.id}`, { method: "DELETE" });
+      setDetalhe({ ...detalhe, itens: detalhe.itens.filter((atual) => atual.id !== item.id) });
+      setAviso(`"${item.item}" removido da matriz.`);
+    } catch (falha) {
+      setErro(mensagemApi(falha));
+    }
+  }
+
+  async function adicionarItem() {
+    if (!detalhe || !novoItem.trim() || !novoTipo.trim()) return;
+    setErro(null);
+    try {
+      const resposta = await abFetch<{ item: ItemMatriz }>(auth, `/cardapios/matrizes/${detalhe.id}/itens`, {
+        method: "POST",
+        body: JSON.stringify({
+          secao,
+          diaSemana: novoDia,
+          posicao: novoPosicao.trim() || null,
+          tipo: novoTipo.trim(),
+          item: novoItem.trim(),
+        }),
+      });
+      setDetalhe({ ...detalhe, itens: [...detalhe.itens, resposta.item] });
+      setNovoItem("");
+      setAviso(`"${resposta.item.item}" adicionado à matriz.`);
     } catch (falha) {
       setErro(mensagemApi(falha));
     }
@@ -506,11 +560,29 @@ export default function MatrizCardapioPage() {
             ))}
           </div>
 
+          <div className="mb-3 grid gap-2 rounded-lg border border-dashed p-3 sm:grid-cols-[110px_90px_1fr_1fr_auto] sm:items-end">
+            <label className="text-xs font-medium">Dia
+              <select className={inputClass} value={novoDia} onChange={(e) => setNovoDia(Number(e.target.value))}>
+                {DIAS.map((dia) => <option key={dia.dia} value={dia.dia}>{dia.nome}</option>)}
+              </select>
+            </label>
+            <label className="text-xs font-medium">Posição
+              <input className={inputClass} value={novoPosicao} onChange={(e) => setNovoPosicao(e.target.value)} placeholder="1" />
+            </label>
+            <label className="text-xs font-medium">Tipo
+              <input className={inputClass} value={novoTipo} onChange={(e) => setNovoTipo(e.target.value)} placeholder="PROTEÍNA" />
+            </label>
+            <label className="text-xs font-medium">Prato
+              <input className={inputClass} value={novoItem} onChange={(e) => setNovoItem(e.target.value)} placeholder="Novo prato" />
+            </label>
+            <button type="button" className={botaoClass} disabled={processando || !novoItem.trim() || !novoTipo.trim()} onClick={() => void adicionarItem()}>Adicionar</button>
+          </div>
+
           {secao === "buffet" || secao === "refeitorio" ? (
             <div className="overflow-x-auto">
               <table className="w-full min-w-[1200px] text-sm">
                 <thead className="text-left text-muted-foreground">
-                  <tr><th className="p-2">Dia</th><th className="p-2">Pos.</th><th className="p-2">Tipo</th><th className="p-2">Prato no documento</th><th className="p-2">Ficha vinculada</th></tr>
+                  <tr><th className="p-2">Dia</th><th className="p-2">Pos.</th><th className="p-2">Tipo</th><th className="p-2">Prato no documento</th><th className="p-2">Ficha vinculada</th><th className="p-2">Ações</th></tr>
                 </thead>
                 <tbody>
                   {detalhe.itens.filter((item) => item.secao === secao).map((item) => (
@@ -518,7 +590,9 @@ export default function MatrizCardapioPage() {
                       <td className="p-2">{DIAS.find((dia) => dia.dia === item.diaSemana)?.nome ?? "—"}</td>
                       <td className="p-2 font-mono">{item.posicao ?? "—"}</td>
                       <td className="p-2 text-muted-foreground">{item.tipo}</td>
-                      <td className="p-2">{item.item}</td>
+                      <td className="p-2">
+                        <input className={inputClass} defaultValue={item.item} onBlur={(evento) => void editarItem(item, evento.target.value)} />
+                      </td>
                       <td className="p-2">
                         <select className={inputClass} value={item.fichaId ?? ""} onChange={(evento) => void vincular(item, evento.target.value)}>
                           <option value="">— Sem ficha —</option>
@@ -526,6 +600,9 @@ export default function MatrizCardapioPage() {
                             <option key={ficha.id} value={ficha.id}>{ficha.nome}{ficha.status !== "validada" ? ` (${ficha.status})` : ""}</option>
                           ))}
                         </select>
+                      </td>
+                      <td className="p-2">
+                        <button type="button" className="rounded-md border px-2 py-1 text-xs text-destructive" onClick={() => void removerItem(item)}>Remover</button>
                       </td>
                     </tr>
                   ))}
