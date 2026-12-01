@@ -1,7 +1,7 @@
 # CRM-LEAD-RESPONSAVEL-ACESSO — responsável no cadastro e acesso ao lead do negócio (2026-12-01)
 
 - **Lote:** CRM-LEAD-RESPONSAVEL-ACESSO
-- **Versão:** v1
+- **Versão:** v1 (publicada)
 - **Solicitante:** Marcos Reisdorfer — "ela não tem a opção de definir o responsável pelo lead no cadastro e
   também quando o lead vem de outro usuário fica com a tela parecendo que tá sem as informações"
 
@@ -47,11 +47,22 @@
   **"Este lead é de outro responsável"** + o que fazer (pedir transferência), em vez de
   "Lead não encontrado".
 
-## Validação
+## Publicação e validação em produção
 
-- `node ./build.mjs` (API, gate real): **EXIT 0**.
-- `pnpm --dir artifacts/frontend run build`: **EXIT 0**.
-- Verificação em produção após o deploy (tokens de teste só com GET): ver §Publicação.
+- PRs: [#3904](https://github.com/casaforteicf/vendorai-platform-replit/pull/3904) (responsável no cadastro,
+  acesso por negócio, rota enxuta) e
+  [#3907](https://github.com/casaforteicf/vendorai-platform-replit/pull/3907) (correção do `GET /leads/:id`,
+  que fazia a checagem inline e não usava `canAccessLead`).
+- Commits na `main`: `6b3801856` e `e1cd6860a`. Deploy: API + frontend na release `8ecd97f73`
+  (01/12/2026 ~11:30 -03).
+- API (gate real `node build.mjs`): **EXIT 0**; frontend `vite build`: **EXIT 0**.
+- Testes **em produção**, sessão da própria Edinara (somente GET):
+  - `GET /api/tenants/<krafht>/assignable-users` → **200** (equipe listada);
+  - `GET /api/leads/02070e02…` (lead do Roberto, negócio dela) → **200** com os dados do cliente
+    (antes: `403 Access denied to this lead`);
+  - campo **Responsável** aparece no "Novo lead" com **Edinara** pré-selecionada
+    (`edi-campo-responsavel.png`);
+  - Central de Trabalho abre o negócio com os dados do lead (`edi-lead-do-negocio.png`).
 
 ## Pendências
 
