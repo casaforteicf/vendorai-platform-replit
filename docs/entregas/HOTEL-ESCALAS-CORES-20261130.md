@@ -4,8 +4,8 @@
 - **Versão:** v1 (design de cores)
 - **Data de abertura:** 2026-11-30
 - **Última atualização:** 2026-12-01
-- **Responsável:** agente DeepSeek Harness (execução), Marcos Reisdorfer (aprovação)
-- **Estado:** implementado + validado tecnicamente · **não homologado · não publicado**
+- **Responsável:** agente DeepSeek Harness (execução), Marcos Reisdorfer (autorização)
+- **Estado:** **publicado em produção** (merge `8291bf212` + deploy de frontend verificado)
 
 ## Origem
 
@@ -72,7 +72,7 @@ exportação/impressão (`escala-print.ts`), backend, banco, deploy.
 - **Branch:** `feat/escala-cores-20261130` (a partir de `origin/main` `e1e3d02e6`; atualizada com merge de `origin/main` `72de1cb2d` em 2026-12-01)
 - **Commit de código:** `509b85cc9` — `fix(escala): paleta semântica única e contraste AA no claro e no escuro`
 - **Commit de registro:** o deste arquivo
-- **PR:** [#3857](https://github.com/casaforteicf/vendorai-platform-replit/pull/3857)
+- **PR:** [#3857](https://github.com/casaforteicf/vendorai-platform-replit/pull/3857) — **mergeado** (squash)
 - **Arquivos alterados:**
   - `artifacts/frontend/src/pages/hotelaria/HotelEscalas.tsx`
   - `artifacts/frontend/src/pages/hotelaria/escala-theme.css` (novo)
@@ -107,11 +107,20 @@ exportação/impressão (`escala-print.ts`), backend, banco, deploy.
 
 ## Homologação / aprovação / publicação
 
-- **Homologado:** não
-- **Aprovado:** não
-- **Merge:** não (aguardando revisão do dono; nada foi enviado para `main`)
-- **Deploy:** não (o cron de frontend só publica `main`; nenhum deploy forçado)
-- **Rollback:** não aplicável (nada publicado); no merge, basta reverter os 2 arquivos
+- **Aprovado:** sim — autorização do dono em 2026-12-01 ("mergear agora e acompanhar o deploy")
+- **Merge:** squash `8291bf212d055bb3c8e9d55ea6197b4b12ccfacc` na `main` (PR #3857, 2026-12-01 10:34Z)
+- **Publicado:** sim — auto-deploy de frontend (cron Contabo) concluído e verificado em
+  2026-12-01 ~07:40 (UTC-3)
+- **Homologado (verificação técnica em produção):**
+  - `index-local-BUVi3I_q.js` → `AppLegacy-local-DJINcwS6.js` → `HotelEscalas-local-BRhog3H7.js`
+  - bundle da página com **58.545 bytes**, contém `escala-page` (2 ocorrências) e **zero**
+    `bg-[#0b0b0b]`/`bg-[#111]` (a paleta antiga sumiu do ar)
+  - CSS da página `HotelEscalas-local-DC86_k5D.css`, **10.426 bytes**, HTTP **200**
+  - `audit-bundle-budget` OK no build publicado
+- **Rollback:** `ln -sfn /var/www/vendorai-app/releases/<sha-anterior> /var/www/vendorai-app/current`
+  ou reverter o commit `8291bf212`
+- **Pendente de conferência humana:** validação visual do dono nos dois temas
+  (`Ctrl+Shift+R` em `app.appvendorai.com/hotelaria/escalas`)
 
 ## Bloqueios
 
@@ -122,8 +131,8 @@ na tabela acima).
 
 ## Próximo passo
 
-1. Revisão do PR #3857.
-2. Merge autorizado → auto-deploy de frontend → `Ctrl+Shift+R` e conferir em
-   `app.appvendorai.com/hotelaria/escalas` nos dois temas.
-3. Se aprovado, reutilizar `escala-theme.css` como base para Arqdor/outras telas
-   com paleta própria (evitar nova divergência).
+1. Conferência visual do dono em `app.appvendorai.com/hotelaria/escalas` (claro e escuro).
+2. Se aprovado visualmente, reutilizar `escala-theme.css` como base para Arqdor e
+   demais telas com paleta própria (evitar nova divergência de tokens).
+3. Decidir sobre o baseline do `audit-ui-integrity` (dívida de outras páginas,
+   registrada como bloqueio alheio a este lote).
