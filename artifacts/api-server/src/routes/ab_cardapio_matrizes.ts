@@ -60,7 +60,22 @@ const corpoEdicao = z.object({
 }).strict();
 
 const corpoVinculo = z.object({
-  fichaId: z.string().uuid().nullable(),
+  fichaId: z.string().uuid().nullable().optional(),
+  item: z.string().trim().min(1).max(500).optional(),
+  tipo: z.string().trim().min(1).max(120).optional(),
+  posicao: z.string().trim().max(20).nullable().optional(),
+  diaSemana: z.number().int().min(1).max(7).nullable().optional(),
+}).strict().refine((valor) => Object.values(valor).some((v) => v !== undefined), {
+  message: "Informe ao menos um campo para alterar",
+});
+
+const corpoItemNovo = z.object({
+  secao: z.enum(["buffet", "churrasco", "saladas", "refeitorio"]),
+  posicao: z.string().trim().max(20).nullable().optional(),
+  tipo: z.string().trim().min(1).max(120),
+  diaSemana: z.number().int().min(1).max(7).nullable().optional(),
+  item: z.string().trim().min(1).max(500),
+  fichaId: z.string().uuid().nullable().optional(),
 }).strict();
 
 const corpoGeracao = z.object({
@@ -340,13 +355,21 @@ router.patch("/tenants/:tenantId/ab/cardapios/matrizes/:id/itens/:itemId", async
         ficha = encontrada;
       }
 
-      await tx
+      const alteracoes: Record<string, unknown> = { updatedAt: new Date() };
+      if (parsed.data.fichaId !== undefined) alteracoes.fichaId = parsed.data.fichaId;
+      if (parsed.data.item !== undefined) alteracoes.item = parsed.data.item;
+      if (parsed.data.tipo !== undefined) alteracoes.tipo = parsed.data.tipo;
+      if (parsed.data.posicao !== undefined) alteracoes.posicao = parsed.data.posicao;
+      if (parsed.data.diaSemana !== undefined) alteracoes.diaSemana = parsed.data.diaSemana;
+
+      const [atualizado] = await tx
         .update(abCardapioMatrizItensTable)
-        .set({ fichaId: parsed.data.fichaId, updatedAt: new Date() })
-        .where(and(eq(abCardapioMatrizItensTable.tenantId, tenantId), eq(abCardapioMatrizItensTable.id, item.id)));
+        .set(alteracoes)
+        .where(and(eq(abCardapioMatrizItensTable.tenantId, tenantId), eq(abCardapioMatrizItensTable.id, item.id)))
+        .returning();
 
       return {
-        item: { ...item, fichaId: parsed.data.fichaId },
+        item: atualizado,
         ficha,
         aviso: ficha && ficha.status !== "validada"
           ? `A ficha "${ficha.nome}" está com status "${ficha.status}" e não libera compra até ser validada.`
@@ -362,6 +385,67 @@ router.patch("/tenants/:tenantId/ab/cardapios/matrizes/:id/itens/:itemId", async
   } catch (erro) {
     console.error("[ab-matriz] vincular", erro);
     return res.status(500).json({ error: "Não foi possível vincular a ficha" });
+  }
+});
+
+// POST /tenants/:tenantId/ab/cardapios/matrizes/:id/itens
+router.post("/tenants/:tenantId/ab/cardapios/matrizes/:id/itens", async (req, res) => {
+  const tenantId = String(req.params.tenantId);
+  if (!abAllowed(req, tenantId, true)) return res.status(403).json({ error: "Forbidden" });
+  if (!z.string().uuid().safeParse(req.params.id).success) return res.status(422).json({ error: "Matriz inválida" });
+  const parsed = corpoItemNovo.safeParse(req.body);
+  if (!parsed.success) return res.status(422).json({ error: "Item inválido", fields: camposInvalidos(parsed.error) });
+  try {
+    const item = await withTenantTx(tenantId, async (tx) => {
+      const [matriz] = await tx.select({ id: abCardapioMatrizesTable.id }).from(abCardapioMatrizesTable)
+        .where(and(eq(abCardapioMatrizesTable.tenantId, tenantId), eq(abCardapioMatrizesTable.id, String(req.params.id))));
+      if (!matriz) return null;
+      const [max] = await tx.select({ ordem: sql<number>`coalesce(max(${abCardapioMatrizItensTable.ordem}), -1)` })
+        .from(abCardapioMatrizItensTable)
+        .where(and(eq(abCardapioMatrizItensTable.tenantId, tenantId), eq(abCardapioMatrizItensTable.matrizId, matriz.id)));
+      const [criado] = await tx.insert(abCardapioMatrizItensTable).values({
+        tenantId,
+        matrizId: matriz.id,
+        secao: parsed.data.secao,
+        posicao: parsed.data.posicao ?? null,
+        tipo: parsed.data.tipo,
+        diaSemana: parsed.data.diaSemana ?? null,
+        item: parsed.data.item,
+        fichaId: parsed.data.fichaId ?? null,
+        ordem: Number(max?.ordem ?? -1) + 1,
+      }).returning();
+      return criado;
+    });
+    if (!item) return res.status(404).json({ error: "Matriz não encontrada" });
+    return res.status(201).json({ item });
+  } catch (erro) {
+    console.error("[ab-matriz] adicionar item", erro);
+    return res.status(500).json({ error: "Não foi possível adicionar o item" });
+  }
+});
+
+// DELETE /tenants/:tenantId/ab/cardapios/matrizes/:id/itens/:itemId
+router.delete("/tenants/:tenantId/ab/cardapios/matrizes/:id/itens/:itemId", async (req, res) => {
+  const tenantId = String(req.params.tenantId);
+  if (!abAllowed(req, tenantId, true)) return res.status(403).json({ error: "Forbidden" });
+  if (!z.string().uuid().safeParse(req.params.id).success || !z.string().uuid().safeParse(req.params.itemId).success) {
+    return res.status(422).json({ error: "Matriz ou item inválido" });
+  }
+  try {
+    const apagado = await withTenantTx(tenantId, async (tx) => {
+      const [item] = await tx.delete(abCardapioMatrizItensTable)
+        .where(and(
+          eq(abCardapioMatrizItensTable.tenantId, tenantId),
+          eq(abCardapioMatrizItensTable.id, String(req.params.itemId)),
+          eq(abCardapioMatrizItensTable.matrizId, String(req.params.id)),
+        )).returning({ id: abCardapioMatrizItensTable.id });
+      return item?.id ?? null;
+    });
+    if (!apagado) return res.status(404).json({ error: "Item não encontrado" });
+    return res.status(204).send();
+  } catch (erro) {
+    console.error("[ab-matriz] remover item", erro);
+    return res.status(500).json({ error: "Não foi possível remover o item" });
   }
 });
 
