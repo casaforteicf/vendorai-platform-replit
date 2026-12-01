@@ -518,15 +518,23 @@ export default function VideoAudioStudioPanel() {
   };
 
   const pollFinalJob = async (jobId: string): Promise<string> => {
-    for (let attempt = 0; attempt < 180; attempt += 1) {
+    const startedAt = performance.now();
+    // O backend mata a conversão em 4 min (SIGKILL). Aqui esperamos um pouco
+    // mais e mostramos o tempo decorrido, para o usuário nunca ficar no escuro.
+    for (let attempt = 0; attempt < 120; attempt += 1) {
       await new Promise((resolve) => window.setTimeout(resolve, 2500));
+      const elapsedSeconds = Math.round((performance.now() - startedAt) / 1000);
       const response = await fetch(`/api/tenants/${tenantId}/content-studio/video/job/${jobId}`, { headers: authHeaders() });
       const data = await response.json().catch(() => ({})) as JobPayload;
       if (data.status === "done" && data.videoUrl) return mediaUrl(data.videoUrl);
       if (data.status === "error") throw new Error(data.error ?? "Falha ao converter o vídeo final");
-      setProgressText("Convertendo para MP4 e salvando na Biblioteca…");
+      setProgressText(
+        elapsedSeconds < 45
+          ? `Convertendo para MP4 e salvando na Biblioteca… (${elapsedSeconds}s)`
+          : `Conversão em andamento (${elapsedSeconds}s). Se passar de 4 min, o servidor interrompe e mostra o motivo.`,
+      );
     }
-    throw new Error("A finalização excedeu o tempo esperado");
+    throw new Error("A finalização excedeu o tempo esperado. Tente novamente com um trecho menor.");
   };
 
   const findResultAssetId = async (videoUrl: string): Promise<string> => {

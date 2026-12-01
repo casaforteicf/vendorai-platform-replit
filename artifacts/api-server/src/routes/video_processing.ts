@@ -58,6 +58,30 @@ function authCheck(req: Parameters<Parameters<typeof router.post>[1]>[0], res: P
 
 // ── Helpers ───────────────────────────────────────────────────────────────────
 
+const FFMPEG_TIMEOUT_MS = 4 * 60 * 1000;
+
+/**
+ * Roda o ffmpeg com limite de tempo. Sem isso, um vídeo problemático deixava o
+ * job em "running" para sempre e a tela ficava presa em "Finalizando…".
+ */
+async function runFfmpeg(args: string[], opts: { maxBuffer?: number } = {}) {
+  try {
+    return await execFileAsync("ffmpeg", args, {
+      maxBuffer: opts.maxBuffer ?? 16 * 1024 * 1024,
+      timeout: FFMPEG_TIMEOUT_MS,
+      killSignal: "SIGKILL",
+    });
+  } catch (error) {
+    const killed = Boolean((error as { killed?: boolean; signal?: string }).killed)
+      || (error as { signal?: string }).signal === "SIGKILL";
+    if (killed) {
+      throw new Error("A conversão do vídeo excedeu 4 minutos e foi interrompida. Tente um trecho menor ou um vídeo com áudio.");
+    }
+    const stderr = String((error as { stderr?: string }).stderr ?? "").trim();
+    throw new Error(stderr ? `Falha ao converter o vídeo: ${stderr.slice(-300)}` : (error instanceof Error ? error.message : "Falha ao converter o vídeo"));
+  }
+}
+
 async function saveToBucket(buf: Buffer, contentType: string, name: string): Promise<string> {
   if (!PRIVATE_DIR) throw new Error("PRIVATE_OBJECT_DIR não configurado");
   const id  = randomUUID();
@@ -355,7 +379,7 @@ router.post(
 
         ffmpegArgs.push("-c:v", "libx264", "-c:a", "aac", "-preset", "fast", outPath);
 
-        await execFileAsync("ffmpeg", ffmpegArgs);
+        await runFfmpeg(ffmpegArgs);
 
         const buf = await readFile(outPath);
         const objPath = await saveToBucket(buf, "video/mp4", `edited-${jobId}.mp4`);
@@ -468,7 +492,7 @@ router.post(
           }
 
           ffmpegArgs.push(outPath);
-          await execFileAsync("ffmpeg", ffmpegArgs);
+          await runFfmpeg(ffmpegArgs);
 
           const buf     = await readFile(outPath);
           const objPath = await saveToBucket(buf, "video/mp4", `clip-${jobId}-${i}.mp4`);
@@ -699,7 +723,7 @@ router.post(
       try {
         await writeFile(inPath, req.file!.buffer);
         await updateMediaJob(jobId, tenantId, { status: "running", progress: 1, total: 3 });
-        await execFileAsync("ffmpeg", ["-y", "-i", inPath, "-vn", "-ac", "1", "-ar", "16000", audioPath]);
+        await runFfmpeg(["-y", "-i", inPath, "-vn", "-ac", "1", "-ar", "16000", audioPath], { maxBuffer: 4 * 1024 * 1024 });
         const audioBuffer = await readFile(audioPath);
         await updateMediaJob(jobId, tenantId, { status: "running", progress: 2, total: 3 });
 
@@ -777,7 +801,7 @@ router.post(
       try {
         await writeFile(inPath, req.file!.buffer);
 
-        await execFileAsync("ffmpeg", ["-y", "-i", inPath, "-vn", "-ac", "1", "-ar", "16000", audioPath]);
+        await runFfmpeg(["-y", "-i", inPath, "-vn", "-ac", "1", "-ar", "16000", audioPath], { maxBuffer: 4 * 1024 * 1024 });
         const audioBuffer = await readFile(audioPath);
 
         const { words } = await transcribeAudioWithWordTimestamps(tenantId, "audio_transcription", audioBuffer, {
