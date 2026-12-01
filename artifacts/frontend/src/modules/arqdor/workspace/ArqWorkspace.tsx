@@ -23,6 +23,7 @@ import { runAIE }                from '../engines/aie/aie-engine'
 import { PHX, T }                from '../shared/arqdor-theme'
 import type { ProjectContext }   from '../engines/aie/aie-types'
 import { ArqdorThemeProvider } from '../theme/ArqdorThemeProvider'
+import { HistoryNav } from "@/components/layout/HistoryNav";
 import { ArqdorThemeToggle } from '../theme/ArqdorThemeToggle'
 
 const IntegrationModule = lazy(() => import('./modules/IntegrationModule').then((m) => ({ default: m.IntegrationModule })))
@@ -977,6 +978,8 @@ function WorkspaceInner() {
 
           {/* ── RIGHT CONTROLS ── */}
           <div style={{ display:'flex', gap:8, alignItems:'center', padding:'0 14px', borderLeft:`1px solid ${PHX.border}`, height:'100%', flexShrink:0 }}>
+            {/* Voltar / avançar — mesma navegação global do shell do app */}
+            <HistoryNav compact />
             {/* Status */}
             <StatusBadge arqState={arqState} />
 
