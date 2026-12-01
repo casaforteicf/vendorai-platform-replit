@@ -61,7 +61,7 @@ type PlannedAction = {
  * conversão…) casa com o pilar do plano pelo rótulo antes dos dois-pontos e,
  * quando não casa, rotaciona para não repetir o mesmo gancho em sequência.
  */
-function mensagemDoSlot(pilares: string[], pilarDaPeca: string, index: number): string | null {
+export function mensagemDoSlot(pilares: string[], pilarDaPeca: string, index: number): string | null {
   const lista = pilares.map((p) => String(p ?? "").trim()).filter(Boolean);
   if (lista.length === 0) return null;
   const alvo = normalizeKey(pilarDaPeca);
