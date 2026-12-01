@@ -324,7 +324,7 @@ router.post(
         );
 
         await updateMediaJob(jobId, tenantId, { status: "running", progress: 40 });
-        await execFileAsync("ffmpeg", args, { maxBuffer: 8 * 1024 * 1024 });
+        await execFileAsync("ffmpeg", args, { maxBuffer: 8 * 1024 * 1024, timeout: 4 * 60 * 1000, killSignal: "SIGKILL" });
         await updateMediaJob(jobId, tenantId, { status: "running", progress: 68 });
 
         const brollResult = await applyBrandBroll({
