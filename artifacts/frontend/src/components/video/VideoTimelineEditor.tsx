@@ -2826,15 +2826,23 @@ export default function VideoTimelineEditor() {
 
   const pollJob = async (jobId: string): Promise<string> => {
     setJobStatus("processing");
-    setJobMessage("Convertendo para MP4 e registrando na Biblioteca Audiovisual…");
-    for (let attempt = 0; attempt < 180; attempt += 1) {
+    const startedAt = performance.now();
+    // O backend encerra a conversão em 4 min (SIGKILL). Esperamos um pouco mais
+    // e mostramos o tempo decorrido — antes a tela girava até 12 min sem motivo.
+    for (let attempt = 0; attempt < 75; attempt += 1) {
       await new Promise((resolve) => window.setTimeout(resolve, 4000));
+      const elapsedSeconds = Math.round((performance.now() - startedAt) / 1000);
       const response = await fetch(`/api/tenants/${tenantId}/content-studio/video/job/${jobId}`, { headers: tokenHeaders() });
       const data = await response.json();
       if (data.status === "done") return String(data.videoUrl ?? "");
       if (data.status === "error") throw new Error(data.error ?? "Erro no processamento do vídeo");
+      setJobMessage(
+        elapsedSeconds < 60
+          ? `Convertendo para MP4 e registrando na Biblioteca Audiovisual… (${elapsedSeconds}s)`
+          : `Conversão em andamento (${elapsedSeconds}s). O servidor interrompe em 4 min e mostra o motivo.`,
+      );
     }
-    throw new Error("O processamento excedeu o tempo esperado.");
+    throw new Error("O processamento excedeu o tempo esperado. Tente um projeto menor ou verifique o áudio dos clipes.");
   };
 
   const pollTranscriptJob = async (jobId: string): Promise<TranscriptPayload> => {

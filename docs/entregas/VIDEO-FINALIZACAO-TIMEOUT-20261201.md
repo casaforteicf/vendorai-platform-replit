@@ -44,3 +44,12 @@ motivo em vez de girar para sempre.
 - **“Falha ao converter o vídeo: …”** → trecho do erro do ffmpeg (codec/áudio);
 - **“Não foi possível salvar a versão final”** → falha no upload para a API;
 - **“Falha ao converter o vídeo final”** → erro registrado pelo job no servidor.
+
+## 6. Mesma proteção na exportação da timeline (Exportar MP4)
+
+O `pollJob` do editor de timeline esperava até **12 minutos** (180 × 4 s) sem
+mostrar tempo; agora:
+
+- mostra **segundos decorridos**;
+- teto alinhado ao timeout de 4 min do servidor (erro claro em vez de espera cega);
+- mensagem de erro sugere projeto menor / áudio dos clipes.
