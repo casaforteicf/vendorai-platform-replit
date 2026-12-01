@@ -1,7 +1,7 @@
 # CRM-LEAD-ANEXOS-PERMISSOES — fim dos avisos de acesso na aba de arquivos (2026-12-01)
 
 - **Lote:** CRM-LEAD-ANEXOS-PERMISSOES
-- **Versão:** v1
+- **Versão:** v1 (publicada)
 - **Solicitante:** Marcos Reisdorfer (print do toast "Alguns dados não puderam ser carregados —
   Atividades: Access denied to this lead • Execução: MODULE_ACCESS_DENIED")
 
@@ -36,6 +36,16 @@ já documentada no próprio arquivo ("quem tem acesso ao lead enxerga todo o his
   - `GET /tenants/<krafht>/activities?leadId=02070e02…` → esperado **200**;
   - `GET /tenants/<krafht>/work-cards?leadId=…` continua **403** (correto: sem módulo Entregas), mas o
     frontend não chama mais essa rota para ela.
+
+## Publicação e verificação em produção
+
+- PR: [#3914](https://github.com/casaforteicf/vendorai-platform-replit/pull/3914) — commit `07ac8c4c7`.
+- Deploy: API `07ac8c4c7` (17:32) e frontend `056563d5` (17:52).
+- Testes com a sessão da Edinara (somente GET):
+  - `GET /tenants/<krafht>/activities?leadId=02070e02…` → **200** (antes 403);
+  - `GET /tenants/<krafht>/work-cards?…` → **403** continua correto (sem módulo Entregas) e o frontend
+    **não faz mais essa chamada** para ela;
+  - navegação real na Central de Trabalho do lead: nenhum toast de erro de carregamento.
 
 ## Pendências
 
