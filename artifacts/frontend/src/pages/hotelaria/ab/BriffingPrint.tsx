@@ -187,9 +187,14 @@ export default function BriffingPrint() {
         <Link href="/hotelaria/restaurante/ocupacao" className="inline-flex items-center gap-2 rounded-md border px-3 py-2 text-sm hover:bg-muted/40">
           <ArrowLeft className="h-4 w-4" /> Voltar à ocupação
         </Link>
-        <button type="button" onClick={() => window.print()} className="inline-flex items-center gap-2 rounded-md bg-muted px-3 py-2 text-sm font-semibold text-white">
-          <Printer className="h-4 w-4" /> Imprimir / Salvar PDF
-        </button>
+        <div className="flex gap-2">
+          <Link href={`/hotelaria/restaurante/briffing/cozimento?data=${data}`} className="inline-flex items-center gap-2 rounded-md border px-3 py-2 text-sm hover:bg-muted/40">
+            Briefing de cozimento
+          </Link>
+          <button type="button" onClick={() => window.print()} className="inline-flex items-center gap-2 rounded-md bg-muted px-3 py-2 text-sm font-semibold text-white">
+            <Printer className="h-4 w-4" /> Imprimir / Salvar PDF
+          </button>
+        </div>
       </div>
 
       <header className="border-b pb-3">
