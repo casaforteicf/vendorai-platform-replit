@@ -64,6 +64,26 @@ const FFMPEG_TIMEOUT_MS = 4 * 60 * 1000;
  * Roda o ffmpeg com limite de tempo. Sem isso, um vídeo problemático deixava o
  * job em "running" para sempre e a tela ficava presa em "Finalizando…".
  */
+
+/** O arquivo tem trilha de áudio? Evita filtro de áudio em vídeo mudo. */
+async function hasAudioStream(filePath: string): Promise<boolean> {
+  try {
+    const { stdout } = await execFileAsync("ffprobe", [
+      "-v", "error",
+      "-select_streams", "a",
+      "-show_entries", "stream=codec_type",
+      "-of", "csv=p=0",
+      filePath,
+    ]);
+    return stdout.trim().length > 0;
+  } catch {
+    return false;
+  }
+}
+
+/** Cadeia de áudio padrão de entrega: 48 kHz estéreo + limiter contra clipping. */
+const DELIVERY_AUDIO_CHAIN = "aresample=48000,aformat=sample_fmts=fltp:channel_layouts=stereo,alimiter=limit=0.95";
+
 async function runFfmpeg(args: string[], opts: { maxBuffer?: number } = {}) {
   try {
     return await execFileAsync("ffmpeg", args, {
@@ -366,21 +386,35 @@ router.post(
           aFilters.push(`atempo=${validSpeed.toFixed(4)}`);
         }
 
-        if (aFilters.length > 0 || vFilters.length > 0) {
-          if (vFilters.length > 0 && aFilters.length > 0) {
+        const sourceHasAudio = await hasAudioStream(inPath);
+        // Entrega sempre em 48 kHz estéreo com limiter: som mais uniforme e
+        // sem estouro, independente do áudio que veio do navegador.
+        const audioChain = sourceHasAudio ? [...aFilters, DELIVERY_AUDIO_CHAIN] : [];
+        if (audioChain.length > 0 || vFilters.length > 0) {
+          if (vFilters.length > 0 && audioChain.length > 0) {
             ffmpegArgs.push(
               "-filter_complex",
-              `[0:v]${vFilters.join(",")}[v];[0:a]${aFilters.join(",")}[a]`,
+              `[0:v]${vFilters.join(",")}[v];[0:a]${audioChain.join(",")}[a]`,
               "-map", "[v]", "-map", "[a]"
             );
-          } else if (aFilters.length > 0) {
-            ffmpegArgs.push("-af", aFilters.join(","));
+          } else if (audioChain.length > 0) {
+            ffmpegArgs.push("-af", audioChain.join(","));
           } else if (vFilters.length > 0) {
             ffmpegArgs.push("-vf", vFilters.join(","));
           }
         }
 
-        ffmpegArgs.push("-c:v", "libx264", "-c:a", "aac", "-preset", "fast", outPath);
+        ffmpegArgs.push(
+          "-c:v", "libx264",
+          "-pix_fmt", "yuv420p",
+          "-profile:v", "high",
+          "-c:a", "aac",
+          "-b:a", "192k",
+          "-ar", "48000",
+          "-movflags", "+faststart",
+          "-preset", "fast",
+          outPath,
+        );
 
         await runFfmpeg(ffmpegArgs);
 

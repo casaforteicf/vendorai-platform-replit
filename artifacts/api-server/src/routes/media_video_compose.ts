@@ -318,6 +318,7 @@ router.post(
           "-c:v", "copy",
           "-c:a", "aac",
           "-b:a", "192k",
+          "-ar", "48000",
           "-shortest",
           "-movflags", "+faststart",
           outputPath,
