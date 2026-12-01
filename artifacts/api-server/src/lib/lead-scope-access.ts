@@ -47,6 +47,31 @@ export function leadOwnedByUserCondition(userId: string, leadIdColumn: any) {
   );
 }
 
+/**
+ * O usuário é responsável por algum negócio deste lead? Usado para liberar a
+ * leitura do cadastro a quem atende o negócio mesmo quando o lead está com
+ * outro responsável (caso real Krafht: negócio da Edinara, lead do Roberto).
+ */
+export async function userOwnsDealForLead(
+  userId: string | undefined,
+  tenantId: string,
+  leadId: string,
+): Promise<boolean> {
+  if (!userId) return false;
+  const [deal] = await db
+    .select({ id: dealsTable.id })
+    .from(dealsTable)
+    .where(
+      and(
+        eq(dealsTable.leadId, leadId),
+        eq(dealsTable.tenantId, tenantId),
+        eq(dealsTable.assignedTo, userId),
+      ),
+    )
+    .limit(1);
+  return Boolean(deal);
+}
+
 export async function canAccessLead(
   req: Request,
   tenantId: string,
