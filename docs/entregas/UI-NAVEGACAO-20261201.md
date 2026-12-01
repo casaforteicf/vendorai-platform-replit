@@ -1,7 +1,7 @@
 # UI-NAVEGAÇÃO — voltar/avançar em todas as telas (2026-12-01)
 
 - **Lote:** UI-NAVEGACAO
-- **Versão:** v1
+- **Versão:** v1 (publicada)
 - **Solicitante:** Marcos Reisdorfer — "pode colocar uma seta de retorno em todas as telas! para voltar a tela anterior e a tela posterior"
 
 ## O que foi entregue
@@ -49,6 +49,16 @@ clique em Avançar:                   path=/deals  back=ON   forward=off
 
 - Puramente frontend; nenhuma rota, permissão ou dado alterado.
 - A barra desktop ocupa ~34px no topo do conteúdo (sai do espaço de leitura, não sobrepõe nada).
+
+## Publicação
+
+- PR: [#3895](https://github.com/casaforteicf/vendorai-platform-replit/pull/3895) (merge squash) —
+  commit na `main`: `110ff93b0f09d8d1c8f473ce195e68c580e96f93`.
+- Deploy automático do frontend: release `154cedadd9e3b4717350261723b505ca0eb7094a`
+  em `/var/www/vendorai-app/current` (01/12/2026 ~09:20 -03).
+- Teste funcional **em produção** (`https://app.appvendorai.com`, sessão logada):
+  `/leads` → clique "Negócios" (`/deals`, voltar ON) → Voltar (`/leads`, avançar ON) → Avançar (`/deals`).
+- Evidências: `prod-desktop-1366.png` e `prod-mobile-390.png`.
 
 ## Pendências
 
