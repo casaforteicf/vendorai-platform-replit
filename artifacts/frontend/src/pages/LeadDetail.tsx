@@ -116,6 +116,7 @@ import {
   Tag,
   Wrench,
   ExternalLink,
+  ShieldAlert,
 } from "lucide-react";
 
 function getBase()  { return (import.meta.env.BASE_URL ?? "/").replace(/\/$/, ""); }
@@ -459,7 +460,7 @@ export default function LeadDetail() {
   // Guards against double-firing auto-analysis (StrictMode + fast re-renders)
   const autoAnalyzeAttemptedRef = useRef(false);
 
-  const { data: lead, isLoading: leadLoading } = useGetLead(id, {
+  const { data: lead, isLoading: leadLoading, error: leadError } = useGetLead(id, {
     query: {
       enabled: !!id,
       queryKey: getGetLeadQueryKey(id),
@@ -1947,10 +1948,28 @@ export default function LeadDetail() {
   }
 
   if (!lead) {
+    // 403 = o lead existe, mas é de outro responsável (escopo de acesso).
+    // Antes a tela dizia só "Lead não encontrado", o que parecia dado perdido.
+    const accessDenied = (leadError as { status?: number } | null)?.status === 403;
     return (
-      <div className="flex flex-col items-center justify-center py-24 gap-4">
-        <p className="text-muted-foreground">Lead não encontrado.</p>
-        <VendorBackButton to="/leads" label="Voltar para Leads" />
+      <div className="mx-auto flex max-w-xl flex-col items-center justify-center gap-4 py-24 text-center">
+        <div className="flex h-12 w-12 items-center justify-center rounded-full bg-muted">
+          <ShieldAlert className="h-6 w-6 text-muted-foreground" />
+        </div>
+        <div className="space-y-1">
+          <p className="text-lg font-semibold">
+            {accessDenied ? "Este lead é de outro responsável" : "Lead não encontrado"}
+          </p>
+          <p className="text-sm text-muted-foreground">
+            {accessDenied
+              ? "Seu acesso mostra apenas os leads sob sua responsabilidade. Peça a transferência do lead na Central de Trabalho ou a um administrador da empresa."
+              : "O contato pode ter sido removido ou o link está incorreto."}
+          </p>
+        </div>
+        <div className="flex flex-wrap items-center justify-center gap-2">
+          <VendorBackButton to="/leads" label="Voltar para Leads" />
+          <Button variant="outline" onClick={() => setLocation("/trabalho")}>Central de Trabalho</Button>
+        </div>
       </div>
     );
   }

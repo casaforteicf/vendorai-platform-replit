@@ -4,6 +4,7 @@ import {
   db,
   leadsTable,
   usersTable,
+  dealsTable,
   activitiesTable,
   agentTasksTable,
 } from "@workspace/db";
@@ -73,7 +74,25 @@ export async function canAccessLead(
     )
     .limit(1);
 
-  return Boolean(lead);
+  if (lead) return true;
+
+  // Quem é responsável pelo NEGÓCIO do lead também precisa ver o cliente.
+  // Caso real (Krafht): o negócio está com a usuária, mas o cadastro do lead
+  // está com outro usuário — a tela abria "Lead não encontrado" e o card do
+  // kanban aparecia como "Cliente não informado".
+  const [deal] = await db
+    .select({ id: dealsTable.id })
+    .from(dealsTable)
+    .where(
+      and(
+        eq(dealsTable.leadId, leadId),
+        eq(dealsTable.tenantId, tenantId),
+        eq(dealsTable.assignedTo, userId),
+      ),
+    )
+    .limit(1);
+
+  return Boolean(deal);
 }
 
 export async function canAccessActivity(

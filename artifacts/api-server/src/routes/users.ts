@@ -538,6 +538,38 @@ router.delete(
   },
 );
 
+/**
+ * Lista enxuta dos usuários ativos do tenant, para o seletor de "Responsável"
+ * do cadastro de lead. A rota administrativa acima devolve o cadastro inteiro
+ * (e-mail, telefone, permissões) e é restrita a administradores — o que impedia
+ * quem não é admin de escolher o responsável ao cadastrar um lead. Aqui vão
+ * apenas os campos necessários para o seletor.
+ */
+router.get("/tenants/:tenantId/assignable-users", async (req, res) => {
+  const tenantId = String(req.params["tenantId"]);
+
+  if (req.user?.platformRole !== "super_admin" && req.user?.tenantId !== tenantId) {
+    res.status(403).json({ error: "Access denied to this tenant" });
+    return;
+  }
+
+  const users = await db
+    .select({
+      id: usersTable.id,
+      name: usersTable.name,
+      email: usersTable.email,
+      active: usersTable.active,
+      platformRole: usersTable.platformRole,
+      userFunction: usersTable.userFunction,
+      leadAssignmentEnabled: usersTable.leadAssignmentEnabled,
+    })
+    .from(usersTable)
+    .where(and(eq(usersTable.tenantId, tenantId), eq(usersTable.active, true)))
+    .orderBy(asc(usersTable.name));
+
+  res.json(users);
+});
+
 router.get("/tenants/:tenantId/users", requireRole("super_admin", "tenant_admin"), async (req, res) => {
   const tenantId = String(req.params["tenantId"]);
 
