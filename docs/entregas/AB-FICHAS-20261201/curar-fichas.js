@@ -120,9 +120,18 @@
 
     if (totalApagar === 0) return console.log("Nada para apagar.");
 
+    // Trava de segurança: ficha com insumo nunca é apagada, mesmo com nome de instrução.
+    const comInsumo = (f) => (Array.isArray(f.insumos) ? f.insumos.length : 0) > 0;
+    const naoPrato = apagar.filter((a) => !comInsumo(a.ficha));
+    const protegidas = apagar.filter((a) => comInsumo(a.ficha));
+    if (protegidas.length) {
+      console.warn(`${protegidas.length} ficha(s) com nome suspeito têm insumo e foram PRESERVADAS:`,
+        protegidas.map((p) => p.ficha.nome));
+    }
+
     const ids = [];
-    if (apagar.length && confirm(`Apagar ${apagar.length} fichas que NÃO são prato (instruções, rótulos, cabeçalhos)?`)) {
-      ids.push(...apagar.map((a) => a.ficha.id));
+    if (naoPrato.length && confirm(`Apagar ${naoPrato.length} fichas que NÃO são prato (instruções, rótulos, cabeçalhos)?`)) {
+      ids.push(...naoPrato.map((a) => a.ficha.id));
     }
     const extras = consolidar.flatMap((c) => c.duplicadas);
     if (extras.length && confirm(`Apagar ${extras.length} duplicatas exatas, mantendo a melhor de cada grupo (${consolidar.length} grupos)?`)) {
@@ -137,4 +146,6 @@
       else falhas.push(`${id}: ${r.status}`);
     }
     console.log(`%cApagadas ${ok}/${ids.length}${falhas.length ? " · falhas: " + falhas.join(", ") : ""}`, "font-weight:600;font-size:13px");
+    const depois = await fetch(base, { headers, cache: "no-store" }).then((r) => r.json());
+    console.log(`Restaram ${depois.fichas.length} fichas. Parecidos para revisar continuam no plano-fichas.json.`);
   })().catch((e) => console.error("Falha na curadoria:", e));
