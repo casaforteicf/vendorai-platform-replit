@@ -20,6 +20,7 @@ import { getUi20VisibleServices } from "@/lib/ui20ServiceVisibility";
 import { Button } from "@/components/ui/button";
 import logoFull from "/logo-full-light.svg";
 import { applyTenantTheme, resetTenantTheme } from "@/lib/tenantTheme";
+import { HistoryNav } from "@/components/layout/HistoryNav";
 
 const StoreSwitcher = lazy(() => import("@/components/StoreSwitcher").then((m) => ({ default: m.StoreSwitcher })));
 const NovidadesBell = lazy(() => import("@/components/NovidadesBell").then((m) => ({ default: m.NovidadesBell })));
@@ -1417,6 +1418,7 @@ export function SidebarLayout({ children, arqdorVisible = false }: { children: R
             <Menu className="h-5 w-5" />
           </Button>
           <LogoBranding size="sm" />
+          <HistoryNav compact className="ml-auto" />
         </header>
 
         {isSuperAdmin && tenantOverride && (
@@ -1458,6 +1460,11 @@ export function SidebarLayout({ children, arqdorVisible = false }: { children: R
             pra rolar"). Pra essas telas, o <main> não deve rolar por conta
             própria -- quem rola é o conteúdo interno (que já usa h-full +
             flex-1 min-h-0 certinho, só faltava a altura vir contida). */}
+        {/* Voltar/avançar globais — barra fixa acima da área de conteúdo,
+            fica fora do scroll para não sobrepor títulos de página. */}
+        <div className="hidden md:flex shrink-0 items-center gap-2 border-b border-border/60 bg-background/80 px-3 py-1 backdrop-blur-xl">
+          <HistoryNav />
+        </div>
         {(() => {
           const semRolagemPropria = location === "/conversations" || location === "/deals" || location === "/negocios";
           return (

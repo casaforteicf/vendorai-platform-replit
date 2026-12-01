@@ -28,6 +28,7 @@ import { cn } from "@/lib/utils";
 import { NovidadesBell } from "@/components/NovidadesBell";
 import { SupportChatWidget } from "@/components/support/SupportChatWidget";
 import logoFull from "/logo-full-light.svg";
+import { HistoryNav } from "@/components/layout/HistoryNav";
 
 type AdminNavItem = {
   name: string;
@@ -313,7 +314,11 @@ export function SuperAdminSidebarLayout({ children }: { children: React.ReactNod
               <Menu className="h-5 w-5" />
             </Button>
             <img src={logoFull} alt="Vendor.ai" className="h-7 w-auto" />
+            <HistoryNav compact className="ml-auto" />
           </header>
+          <div className="hidden md:flex shrink-0 items-center gap-2 border-b border-border/60 bg-background/80 px-3 py-1 backdrop-blur-xl">
+            <HistoryNav />
+          </div>
           <main className="vendor-scrollbar min-h-0 flex-1 overflow-y-auto touch-pan-y overscroll-y-contain">
             <div className="vendor-page-canvas">{children}</div>
           </main>
