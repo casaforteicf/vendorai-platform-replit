@@ -113,6 +113,7 @@ const RestaurantIngredientes = lazy(() => import("@/pages/hotelaria/ab/Ingredien
 const RestaurantImportar = lazy(() => import("@/pages/hotelaria/ab/Importar"));
 const RestaurantOcupacao = lazy(() => import("@/pages/hotelaria/ab/Ocupacao"));
 const BriffingPrint = lazy(() => import("@/pages/hotelaria/ab/BriffingPrint"));
+const BriefingCozimento = lazy(() => import("@/pages/hotelaria/ab/BriefingCozimento"));
 const HotelReceitas = lazy(() => import("@/pages/hotelaria/HotelReceitas"));
 const HotelTarifas = lazy(() => import("@/pages/hotelaria/HotelTarifas"));
 const HotelRecepcao = lazy(() => import("@/pages/hotelaria/HotelRecepcao"));
@@ -766,6 +767,7 @@ function AppRoutes() {
         <Route path="/hotelaria/restaurante/importar">{() => <ProtectedRoute component={RestaurantImportar} />}</Route>
         <Route path="/hotelaria/restaurante/ocupacao">{() => <ProtectedRoute component={RestaurantOcupacao} />}</Route>
         <Route path="/hotelaria/restaurante/briffing/imprimir">{() => <ProtectedRoute component={BriffingPrint} />}</Route>
+        <Route path="/hotelaria/restaurante/briffing/cozimento">{() => <ProtectedRoute component={BriefingCozimento} />}</Route>
         <Route path="/hotelaria/restaurante/cardapios">{() => <ProtectedRoute component={AbCardapios} />}</Route>
         <Route path="/hotelaria/restaurante/cardapios-modelos">{() => <ProtectedRoute component={AbCardapiosModelos} />}</Route>
         <Route path="/hotelaria/restaurante/cardapios-matriz">{() => <ProtectedRoute component={AbMatrizCardapio} />}</Route>
