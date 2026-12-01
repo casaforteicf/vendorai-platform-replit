@@ -68,3 +68,16 @@ build de API e frontend. **Sem clique em produção** — o que exige runtime es
 | **P2** | Música real: ligar worker ACE-Step para “gerar trilha” | **infra/config + custo** |
 | **P3** | Legenda queimada nativa no ffmpeg (em vez de canvas) | código, maior esforço |
 | **P3** | Pré-visualização fiel ao MP4 exportado | código, maior esforço |
+
+
+## 6. Atualização — P1 e P2 de áudio entregues (2026-12-01)
+
+| Item | Estado |
+|---|---|
+| Motivo visível em botão bloqueado (`editor-hints`) | ✅ entregue |
+| Transições e movimento com **ease-in-out** (e amplitude 12%) | ✅ entregue |
+| Erro claro de locução sem chave OpenAI (422 + “Conecte em Configurações”) | ✅ entregue |
+| **Áudio de entrega**: sempre 48 kHz estéreo + `alimiter` (sem estouro), `+faststart`, `yuv420p`/H.264 high, áudio 192 kbps | ✅ entregue |
+| Timeout de ffmpeg (4 min) + tempo decorrido na tela | ✅ entregue antes |
+| Música real (worker ACE-Step) no lugar da trilha sintetizada | ⏳ depende de configuração/custo |
+| Legenda queimada nativa no ffmpeg; preview fiel ao MP4 | ⏳ P3 (maior) |
