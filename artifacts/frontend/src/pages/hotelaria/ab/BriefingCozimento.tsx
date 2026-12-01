@@ -73,15 +73,23 @@ export default function BriefingCozimento() {
       const pessoas = previsao?.ocupacao ?? 0;
       const configurado = refeicoes.find((item) => item.chave === menu.servico);
       const itens = menu.itens.flatMap((item) => {
-        const ficha = fichaPorId.get(item.fichaId);
-        if (!ficha) return [];
         const porcoes = Math.round(pessoas * (Number(item.porcoesPorPax) || 1));
+        const ficha = fichaPorId.get(item.fichaId);
+        if (!ficha) return [{
+          id: item.id,
+          nome: item.fichaNome,
+          porcoes,
+          pessoas,
+          etapas: [],
+          pendente: true,
+        }];
         return [{
           id: item.id,
           nome: ficha.nome,
           porcoes,
           pessoas,
           etapas: etapasDoModo(ficha.modoPreparo),
+          pendente: false,
         }];
       });
       return [{
@@ -148,7 +156,7 @@ export default function BriefingCozimento() {
         <section key={grupo.servico} className="mt-6 print-break">
           <div className="flex flex-wrap items-end justify-between gap-2 border-b pb-2">
             <h2 className="text-lg font-bold uppercase tracking-wide">{grupo.label}</h2>
-            <p className="text-sm text-muted-foreground">{grupo.pessoas} hóspede(s) · {grupo.menuNome}</p>
+            <p className="text-sm text-muted-foreground">{grupo.pessoas} hóspede(s) · {grupo.menuNome} · {grupo.itens.filter((item) => item.pendente).length} prato(s) sem ficha</p>
           </div>
           {grupo.itens.map((item) => (
             <div key={item.id} className="mt-3 rounded border p-3">
@@ -156,7 +164,11 @@ export default function BriefingCozimento() {
                 <h3 className="font-semibold">{item.nome}</h3>
                 <p className="text-sm font-medium">{item.porcoes} porção(ões)</p>
               </div>
-              {item.etapas.length === 0 ? (
+              {item.pendente ? (
+                <p className="mt-2 rounded border border-amber-300 bg-amber-50 p-2 text-sm text-amber-900">
+                  Prato sem ficha/receita vinculada. Não é possível gerar as etapas de cozimento até cadastrar a receita.
+                </p>
+              ) : item.etapas.length === 0 ? (
                 <p className="mt-2 text-sm text-muted-foreground">Ficha sem modo de preparo cadastrado.</p>
               ) : (
                 <table className="mt-2 w-full border-collapse text-sm">
