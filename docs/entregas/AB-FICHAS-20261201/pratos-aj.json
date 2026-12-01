@@ -1,0 +1,667 @@
+[
+ {
+  "nome": "ABACAXI ASSADO",
+  "categoria": "ACOMPANHAMENTO",
+  "alvo_porcao_g": 130
+ },
+ {
+  "nome": "ABACAXI ASSADO COM AÇÚCAR E CANELA",
+  "categoria": "ACOMPANHAMENTO",
+  "alvo_porcao_g": 130
+ },
+ {
+  "nome": "ABACAXI CARAMELADO",
+  "categoria": "ACOMPANHAMENTO",
+  "alvo_porcao_g": 130
+ },
+ {
+  "nome": "ABÓBORA REFOGADA",
+  "categoria": "ACOMPANHAMENTO",
+  "alvo_porcao_g": 130
+ },
+ {
+  "nome": "ABÓBRINHA",
+  "categoria": "SALADA",
+  "alvo_porcao_g": 90
+ },
+ {
+  "nome": "ALCATRA",
+  "categoria": "PROTEINA",
+  "alvo_porcao_g": 160
+ },
+ {
+  "nome": "ALFACE",
+  "categoria": "SALADA",
+  "alvo_porcao_g": 90
+ },
+ {
+  "nome": "ARROZ",
+  "categoria": "ACOMPANHAMENTO",
+  "alvo_porcao_g": 130
+ },
+ {
+  "nome": "ARROZ BRANCO",
+  "categoria": "ACOMPANHAMENTO",
+  "alvo_porcao_g": 130
+ },
+ {
+  "nome": "ARROZ PRIMAVERA",
+  "categoria": "ACOMPANHAMENTO",
+  "alvo_porcao_g": 130
+ },
+ {
+  "nome": "BANANA A MILANESA",
+  "categoria": "GUARNICAO",
+  "alvo_porcao_g": 110
+ },
+ {
+  "nome": "BANANA DOCE CARAMELADA",
+  "categoria": "GUARNICAO",
+  "alvo_porcao_g": 110
+ },
+ {
+  "nome": "BANANA MILANESA",
+  "categoria": "GUARNICAO",
+  "alvo_porcao_g": 110
+ },
+ {
+  "nome": "BATATA BABY SAL GROSSO E ALECRIM",
+  "categoria": "ACOMPANHAMENTO",
+  "alvo_porcao_g": 130
+ },
+ {
+  "nome": "BATATA DOCE ASSADA",
+  "categoria": "ACOMPANHAMENTO",
+  "alvo_porcao_g": 130
+ },
+ {
+  "nome": "BATATA DOCE CARAMELADA",
+  "categoria": "ACOMPANHAMENTO",
+  "alvo_porcao_g": 130
+ },
+ {
+  "nome": "BATATA DOCE CHIPS",
+  "categoria": "GUARNICAO",
+  "alvo_porcao_g": 110
+ },
+ {
+  "nome": "BATATA FRITA",
+  "categoria": "GUARNICAO",
+  "alvo_porcao_g": 110
+ },
+ {
+  "nome": "BATATA RECHEADA COM CHILLI",
+  "categoria": "ACOMPANHAMENTO",
+  "alvo_porcao_g": 130
+ },
+ {
+  "nome": "BETERRABA",
+  "categoria": "SALADA",
+  "alvo_porcao_g": 90
+ },
+ {
+  "nome": "BIFE NA CHAPA",
+  "categoria": "PROTEINA",
+  "alvo_porcao_g": 160
+ },
+ {
+  "nome": "BOBÓ CAMARÃO",
+  "categoria": "PROTEINA",
+  "alvo_porcao_g": 160
+ },
+ {
+  "nome": "BOLINHO DONA SOELI",
+  "categoria": "SALGADO",
+  "alvo_porcao_g": 130
+ },
+ {
+  "nome": "CAMARÃO NA MORANGA",
+  "categoria": "PROTEINA",
+  "alvo_porcao_g": 160
+ },
+ {
+  "nome": "CANELONE DE ABOBRINHA E BERINJELA COM RICOTA E ESPINAFRE AO PESTO",
+  "categoria": "MASSA",
+  "alvo_porcao_g": 220
+ },
+ {
+  "nome": "CANELONES DE ABOBRINHA OU BERINJELA COM QUEIJO",
+  "categoria": "MASSA",
+  "alvo_porcao_g": 220
+ },
+ {
+  "nome": "CARNE ASSADA AO MOLHO DE VINHO (CHURRASCO)",
+  "categoria": "PROTEINA",
+  "alvo_porcao_g": 160
+ },
+ {
+  "nome": "CARRETEIRO",
+  "categoria": "ACOMPANHAMENTO",
+  "alvo_porcao_g": 130
+ },
+ {
+  "nome": "CEBOLA COM CHIMICHURRI SHOYU NA CHAPA",
+  "categoria": "GUARNICAO",
+  "alvo_porcao_g": 110
+ },
+ {
+  "nome": "CEBOLA NA CHAPA",
+  "categoria": "GUARNICAO",
+  "alvo_porcao_g": 110
+ },
+ {
+  "nome": "CENOURA",
+  "categoria": "SALADA",
+  "alvo_porcao_g": 90
+ },
+ {
+  "nome": "CENOURA RALADA",
+  "categoria": "SALADA",
+  "alvo_porcao_g": 90
+ },
+ {
+  "nome": "CENOURA RALDA",
+  "categoria": "SALADA",
+  "alvo_porcao_g": 90
+ },
+ {
+  "nome": "CHUCHU",
+  "categoria": "SALADA",
+  "alvo_porcao_g": 90
+ },
+ {
+  "nome": "CHURRASCO",
+  "categoria": "PROTEINA",
+  "alvo_porcao_g": 160
+ },
+ {
+  "nome": "COPA LOMBO SUÍNO ASSADO COM ABACAXI",
+  "categoria": "PROTEINA",
+  "alvo_porcao_g": 160
+ },
+ {
+  "nome": "COPA LOMBO XADREZ",
+  "categoria": "PROTEINA",
+  "alvo_porcao_g": 160
+ },
+ {
+  "nome": "CORAÇÃO DE FRANGO",
+  "categoria": "PROTEINA",
+  "alvo_porcao_g": 160
+ },
+ {
+  "nome": "CORTES DE FRANGO CAIPIRA AO MOLHO DE TOMATE COM POLENTA",
+  "categoria": "PROTEINA",
+  "alvo_porcao_g": 160
+ },
+ {
+  "nome": "COSTELINHA SUINA",
+  "categoria": "PROTEINA",
+  "alvo_porcao_g": 160
+ },
+ {
+  "nome": "COUVE REFOGADA",
+  "categoria": "ACOMPANHAMENTO",
+  "alvo_porcao_g": 130
+ },
+ {
+  "nome": "COUVE-FLOR A DORE",
+  "categoria": "GUARNICAO",
+  "alvo_porcao_g": 110
+ },
+ {
+  "nome": "CUPIM AO MOLHO MADEIRA",
+  "categoria": "PROTEINA",
+  "alvo_porcao_g": 160
+ },
+ {
+  "nome": "CUPIM AO VINHO TINTO",
+  "categoria": "PROTEINA",
+  "alvo_porcao_g": 160
+ },
+ {
+  "nome": "ESCONDIDINHO DE BATATA COSTELA DESFIADO E REQUEIJÃO",
+  "categoria": "PROTEINA",
+  "alvo_porcao_g": 160
+ },
+ {
+  "nome": "ESCONDIDINHO DE CARNE MOIDA COM LEGUMES",
+  "categoria": "PROTEINA",
+  "alvo_porcao_g": 160
+ },
+ {
+  "nome": "FAJITAS ISCAS DE CARNE COM PIMENTÕES COLORIDOS E DOURITOS",
+  "categoria": "PROTEINA",
+  "alvo_porcao_g": 160
+ },
+ {
+  "nome": "FAROFA",
+  "categoria": "ACOMPANHAMENTO",
+  "alvo_porcao_g": 130
+ },
+ {
+  "nome": "FAROFA ABACAXI COM BACON",
+  "categoria": "ACOMPANHAMENTO",
+  "alvo_porcao_g": 130
+ },
+ {
+  "nome": "FAROFA BACON",
+  "categoria": "ACOMPANHAMENTO",
+  "alvo_porcao_g": 130
+ },
+ {
+  "nome": "FAROFA BACON E OVO",
+  "categoria": "ACOMPANHAMENTO",
+  "alvo_porcao_g": 130
+ },
+ {
+  "nome": "FAROFA COM BANANA E BACON",
+  "categoria": "ACOMPANHAMENTO",
+  "alvo_porcao_g": 130
+ },
+ {
+  "nome": "FAROFA DE BANANA",
+  "categoria": "ACOMPANHAMENTO",
+  "alvo_porcao_g": 130
+ },
+ {
+  "nome": "FAROFA DE BANANA COM OVOS CAFÉ",
+  "categoria": "ACOMPANHAMENTO",
+  "alvo_porcao_g": 130
+ },
+ {
+  "nome": "FEIJOADA COMPLETA",
+  "categoria": "PROTEINA",
+  "alvo_porcao_g": 160
+ },
+ {
+  "nome": "FEIJÃO",
+  "categoria": "ACOMPANHAMENTO",
+  "alvo_porcao_g": 130
+ },
+ {
+  "nome": "FEIJÃO CARIOCA",
+  "categoria": "ACOMPANHAMENTO",
+  "alvo_porcao_g": 130
+ },
+ {
+  "nome": "FEIJÃO PRETO",
+  "categoria": "ACOMPANHAMENTO",
+  "alvo_porcao_g": 130
+ },
+ {
+  "nome": "FEIJÃO VERMELHO",
+  "categoria": "ACOMPANHAMENTO",
+  "alvo_porcao_g": 130
+ },
+ {
+  "nome": "FETTUCCINE AO MOLHO CAPRESE",
+  "categoria": "MASSA",
+  "alvo_porcao_g": 220
+ },
+ {
+  "nome": "FILE DE SALMÃO AO MOLHO DE MARACUJÁ",
+  "categoria": "PROTEINA",
+  "alvo_porcao_g": 160
+ },
+ {
+  "nome": "FILE DE TILAPIA FRITO AO MOLHO DE MANGA COM PIMENTA ROSA",
+  "categoria": "PROTEINA",
+  "alvo_porcao_g": 160
+ },
+ {
+  "nome": "FILE DE TILAPIA PARMEGIANA",
+  "categoria": "PROTEINA",
+  "alvo_porcao_g": 160
+ },
+ {
+  "nome": "FILÉ DE TILAPIA FRITO",
+  "categoria": "PROTEINA",
+  "alvo_porcao_g": 160
+ },
+ {
+  "nome": "FORTAIA",
+  "categoria": "SALGADO",
+  "alvo_porcao_g": 130
+ },
+ {
+  "nome": "FRALDINHA",
+  "categoria": "PROTEINA",
+  "alvo_porcao_g": 160
+ },
+ {
+  "nome": "FRANGO FRITO COXINHA NA FARINHA DE MILHO (FRIED CHICKEN)",
+  "categoria": "PROTEINA",
+  "alvo_porcao_g": 160
+ },
+ {
+  "nome": "HAMBURGUER PIZZA QUEIJO COALHO, TOMATE E ORÉGANO",
+  "categoria": "PROTEINA",
+  "alvo_porcao_g": 160
+ },
+ {
+  "nome": "LARANJA EM GOMOS",
+  "categoria": "SALADA",
+  "alvo_porcao_g": 90
+ },
+ {
+  "nome": "LASANHA 4 QUEIJOS",
+  "categoria": "MASSA",
+  "alvo_porcao_g": 220
+ },
+ {
+  "nome": "LASANHA BOLONHESA",
+  "categoria": "MASSA",
+  "alvo_porcao_g": 220
+ },
+ {
+  "nome": "LASANHA DE ESPINAFRE COM QUEIJOS",
+  "categoria": "MASSA",
+  "alvo_porcao_g": 220
+ },
+ {
+  "nome": "LASANHA DE FRANGO",
+  "categoria": "MASSA",
+  "alvo_porcao_g": 220
+ },
+ {
+  "nome": "LASANHA PRESUNTO E QUEIJO",
+  "categoria": "MASSA",
+  "alvo_porcao_g": 220
+ },
+ {
+  "nome": "LASANHA, MOLHO BRANCO BRÓCOLIS",
+  "categoria": "MASSA",
+  "alvo_porcao_g": 220
+ },
+ {
+  "nome": "LINGUICINHA",
+  "categoria": "PROTEINA",
+  "alvo_porcao_g": 160
+ },
+ {
+  "nome": "LOMBO SUÍNO",
+  "categoria": "PROTEINA",
+  "alvo_porcao_g": 160
+ },
+ {
+  "nome": "MACARRÃO",
+  "categoria": "MASSA",
+  "alvo_porcao_g": 220
+ },
+ {
+  "nome": "MAIONESE",
+  "categoria": "SALADA",
+  "alvo_porcao_g": 90
+ },
+ {
+  "nome": "MAMINHA",
+  "categoria": "PROTEINA",
+  "alvo_porcao_g": 160
+ },
+ {
+  "nome": "MANDIOCA COZIDA COM BACON",
+  "categoria": "ACOMPANHAMENTO",
+  "alvo_porcao_g": 130
+ },
+ {
+  "nome": "MANDIOCA FRITA",
+  "categoria": "GUARNICAO",
+  "alvo_porcao_g": 110
+ },
+ {
+  "nome": "MASSA COM MOLHO DE TOMATE",
+  "categoria": "MASSA",
+  "alvo_porcao_g": 220
+ },
+ {
+  "nome": "MASSA PARAFUSO COM MOLHO DE TOMATE",
+  "categoria": "MASSA",
+  "alvo_porcao_g": 220
+ },
+ {
+  "nome": "MILHO VERDE ASSADO COM PÁPRICA PICANTE E MANTEIGA",
+  "categoria": "ACOMPANHAMENTO",
+  "alvo_porcao_g": 130
+ },
+ {
+  "nome": "MIX DE FOLHAS",
+  "categoria": "SALADA",
+  "alvo_porcao_g": 90
+ },
+ {
+  "nome": "MONDONGO",
+  "categoria": "PROTEINA",
+  "alvo_porcao_g": 160
+ },
+ {
+  "nome": "MOQUECA DE PEIXE",
+  "categoria": "PROTEINA",
+  "alvo_porcao_g": 160
+ },
+ {
+  "nome": "MORANGA CARAMELADA",
+  "categoria": "ACOMPANHAMENTO",
+  "alvo_porcao_g": 130
+ },
+ {
+  "nome": "OMELETE COM CEBOLA, TOMATE E CHEIRO VERDE",
+  "categoria": "ACOMPANHAMENTO",
+  "alvo_porcao_g": 130
+ },
+ {
+  "nome": "OVO COZINHO",
+  "categoria": "ACOMPANHAMENTO",
+  "alvo_porcao_g": 130
+ },
+ {
+  "nome": "PALITOS DE SUINO",
+  "categoria": "PROTEINA",
+  "alvo_porcao_g": 160
+ },
+ {
+  "nome": "PARMEGIANA GADO",
+  "categoria": "PROTEINA",
+  "alvo_porcao_g": 160
+ },
+ {
+  "nome": "PEITO GADO ASSADO AO MOLHO DE CARNE",
+  "categoria": "PROTEINA",
+  "alvo_porcao_g": 160
+ },
+ {
+  "nome": "PEIXE ARUANA PALITO",
+  "categoria": "PROTEINA",
+  "alvo_porcao_g": 160
+ },
+ {
+  "nome": "PENNE AO MOLHO PESTO",
+  "categoria": "MASSA",
+  "alvo_porcao_g": 220
+ },
+ {
+  "nome": "PENNE CAPRESE",
+  "categoria": "MASSA",
+  "alvo_porcao_g": 220
+ },
+ {
+  "nome": "PENNE MOLHO 4 QUEIJOS",
+  "categoria": "MASSA",
+  "alvo_porcao_g": 220
+ },
+ {
+  "nome": "PEPINO",
+  "categoria": "SALADA",
+  "alvo_porcao_g": 90
+ },
+ {
+  "nome": "PEPINO E CEBOLA",
+  "categoria": "SALADA",
+  "alvo_porcao_g": 90
+ },
+ {
+  "nome": "PERU ASSADO",
+  "categoria": "PROTEINA",
+  "alvo_porcao_g": 160
+ },
+ {
+  "nome": "PICANHA",
+  "categoria": "PROTEINA",
+  "alvo_porcao_g": 160
+ },
+ {
+  "nome": "POLENTA FRITA",
+  "categoria": "GUARNICAO",
+  "alvo_porcao_g": 110
+ },
+ {
+  "nome": "PORCO INTEIRO/DESOSSADO/PIZZA",
+  "categoria": "PROTEINA",
+  "alvo_porcao_g": 160
+ },
+ {
+  "nome": "PORCO PARAGUAI",
+  "categoria": "PROTEINA",
+  "alvo_porcao_g": 160
+ },
+ {
+  "nome": "PURE",
+  "categoria": "ACOMPANHAMENTO",
+  "alvo_porcao_g": 130
+ },
+ {
+  "nome": "PÃO DE ALHO",
+  "categoria": "GUARNICAO",
+  "alvo_porcao_g": 110
+ },
+ {
+  "nome": "QUEIJO COALHO A ORLY",
+  "categoria": "GUARNICAO",
+  "alvo_porcao_g": 110
+ },
+ {
+  "nome": "QUEIJO COALHO COM MEL",
+  "categoria": "GUARNICAO",
+  "alvo_porcao_g": 110
+ },
+ {
+  "nome": "QUEIJO NA CHAPA",
+  "categoria": "GUARNICAO",
+  "alvo_porcao_g": 110
+ },
+ {
+  "nome": "RATATOUILE",
+  "categoria": "ACOMPANHAMENTO",
+  "alvo_porcao_g": 130
+ },
+ {
+  "nome": "REPOLHO",
+  "categoria": "SALADA",
+  "alvo_porcao_g": 90
+ },
+ {
+  "nome": "RIGATONI TOMATE SECO COM RÚCULA",
+  "categoria": "MASSA",
+  "alvo_porcao_g": 220
+ },
+ {
+  "nome": "RISOTO BRIE E FIGO",
+  "categoria": "RISOTO",
+  "alvo_porcao_g": 230
+ },
+ {
+  "nome": "RISOTO CAMARÃO NA MANTEIGA",
+  "categoria": "RISOTO",
+  "alvo_porcao_g": 230
+ },
+ {
+  "nome": "RISOTO PERU",
+  "categoria": "RISOTO",
+  "alvo_porcao_g": 230
+ },
+ {
+  "nome": "RONDELI DE QUEIJOS COM MOLHO DE SALMÃO",
+  "categoria": "MASSA",
+  "alvo_porcao_g": 220
+ },
+ {
+  "nome": "RONDELI QUEIJO COM TOMATE E ORÉGANO/ MOLHO BRANCO",
+  "categoria": "MASSA",
+  "alvo_porcao_g": 220
+ },
+ {
+  "nome": "SOBRECOXA",
+  "categoria": "PROTEINA",
+  "alvo_porcao_g": 160
+ },
+ {
+  "nome": "SOBRECOXA COM MEL E SHOUYO",
+  "categoria": "PROTEINA",
+  "alvo_porcao_g": 160
+ },
+ {
+  "nome": "SOBRECOXA ENROLADA NO BACON E CENOURA",
+  "categoria": "PROTEINA",
+  "alvo_porcao_g": 160
+ },
+ {
+  "nome": "SPAGHETTE CAPRESE",
+  "categoria": "MASSA",
+  "alvo_porcao_g": 220
+ },
+ {
+  "nome": "SPAGHETTI AO LIMONE",
+  "categoria": "MASSA",
+  "alvo_porcao_g": 220
+ },
+ {
+  "nome": "SPAGHETTI AO MOLHO QUEIJO PARMESÃO",
+  "categoria": "MASSA",
+  "alvo_porcao_g": 220
+ },
+ {
+  "nome": "SPAGHETTI MOLHO BOLONHESA",
+  "categoria": "MASSA",
+  "alvo_porcao_g": 220
+ },
+ {
+  "nome": "STROGONOFF DE FRANGO",
+  "categoria": "PROTEINA",
+  "alvo_porcao_g": 160
+ },
+ {
+  "nome": "TALHARIM A CARBONARA",
+  "categoria": "MASSA",
+  "alvo_porcao_g": 220
+ },
+ {
+  "nome": "TOMATE",
+  "categoria": "SALADA",
+  "alvo_porcao_g": 90
+ },
+ {
+  "nome": "TORTA DE MANDIOCA COM BACON",
+  "categoria": "SALGADO",
+  "alvo_porcao_g": 130
+ },
+ {
+  "nome": "TORTA DE PALMITO",
+  "categoria": "SALGADO",
+  "alvo_porcao_g": 130
+ },
+ {
+  "nome": "TORTEI AO MOLHO DE NOZES COM NOZ NOSCADA OU SALVIA COM MANTEIGA",
+  "categoria": "MASSA",
+  "alvo_porcao_g": 220
+ },
+ {
+  "nome": "TULIPA",
+  "categoria": "PROTEINA",
+  "alvo_porcao_g": 160
+ },
+ {
+  "nome": "VAZIO",
+  "categoria": "PROTEINA",
+  "alvo_porcao_g": 160
+ }
+]

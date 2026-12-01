@@ -1,0 +1,6051 @@
+{
+ "ABACAXI ASSADO": {
+  "nome": "ABACAXI ASSADO",
+  "rendimento": 20,
+  "modoPreparo": "Corte o abacaxi em fatias grossas e retire o miolo. Disponha em assadeira, polvilhe o açúcar e a canela e leve ao forno a 200 °C por 25 minutos. Retire quando as fatias estiverem douradas nas bordas e macias ao centro e sirva morno.",
+  "insumos": [
+   {
+    "nome": "Abacaxi",
+    "unidade": "g",
+    "quantidadePorPorcao": 130,
+    "fatorCorrecao": 1
+   },
+   {
+    "nome": "Açúcar",
+    "unidade": "g",
+    "quantidadePorPorcao": 8,
+    "fatorCorrecao": 1
+   },
+   {
+    "nome": "Canela em pó",
+    "unidade": "g",
+    "quantidadePorPorcao": 1,
+    "fatorCorrecao": 1
+   }
+  ]
+ },
+ "ABACAXI ASSADO COM AÇÚCAR E CANELA": {
+  "nome": "ABACAXI ASSADO COM AÇÚCAR E CANELA",
+  "rendimento": 18,
+  "modoPreparo": "Descasque o abacaxi, corte em rodelas grossas e retire o miolo. Pincele com manteiga, polvilhe o açúcar e a canela e deixe descansar por 10 minutos. Asse a 190 °C por 30 minutos, virando na metade do tempo, até caramelizar e ficar macio.",
+  "insumos": [
+   {
+    "nome": "Abacaxi",
+    "unidade": "g",
+    "quantidadePorPorcao": 125,
+    "fatorCorrecao": 1
+   },
+   {
+    "nome": "Açúcar",
+    "unidade": "g",
+    "quantidadePorPorcao": 10,
+    "fatorCorrecao": 1
+   },
+   {
+    "nome": "Canela em pau",
+    "unidade": "g",
+    "quantidadePorPorcao": 2,
+    "fatorCorrecao": 1
+   },
+   {
+    "nome": "Manteiga",
+    "unidade": "g",
+    "quantidadePorPorcao": 5,
+    "fatorCorrecao": 1
+   }
+  ]
+ },
+ "ABACAXI CARAMELADO": {
+  "nome": "ABACAXI CARAMELADO",
+  "rendimento": 15,
+  "modoPreparo": "Corte o abacaxi em cubos e reserve. Derreta o açúcar em frigideira larga até formar caramelo claro e junte a manteiga. Acrescente o abacaxi e cozinhe por 8 minutos em fogo médio, mexendo até envolver bem e brilhar, e finalize com o cravo.",
+  "insumos": [
+   {
+    "nome": "Abacaxi",
+    "unidade": "g",
+    "quantidadePorPorcao": 120,
+    "fatorCorrecao": 1
+   },
+   {
+    "nome": "Açúcar",
+    "unidade": "g",
+    "quantidadePorPorcao": 12,
+    "fatorCorrecao": 1
+   },
+   {
+    "nome": "Manteiga",
+    "unidade": "g",
+    "quantidadePorPorcao": 6,
+    "fatorCorrecao": 1
+   },
+   {
+    "nome": "Cravo-da-índia",
+    "unidade": "g",
+    "quantidadePorPorcao": 1,
+    "fatorCorrecao": 1
+   }
+  ]
+ },
+ "ABÓBORA REFOGADA": {
+  "nome": "ABÓBORA REFOGADA",
+  "rendimento": 22,
+  "modoPreparo": "Corte a abóbora em cubos de 3 cm e reserve. Refogue a cebola e o alho no azeite até dourar e junte a abóbora. Tampe e cozinhe por 12 minutos em fogo baixo, mexendo de vez em quando, até ficar macia e ainda firme, e ajuste o sal antes de servir.",
+  "insumos": [
+   {
+    "nome": "Abóbora",
+    "unidade": "g",
+    "quantidadePorPorcao": 125,
+    "fatorCorrecao": 1
+   },
+   {
+    "nome": "Cebola",
+    "unidade": "g",
+    "quantidadePorPorcao": 10,
+    "fatorCorrecao": 1
+   },
+   {
+    "nome": "Alho",
+    "unidade": "g",
+    "quantidadePorPorcao": 3,
+    "fatorCorrecao": 1
+   },
+   {
+    "nome": "Azeite",
+    "unidade": "ml",
+    "quantidadePorPorcao": 5,
+    "fatorCorrecao": 1
+   },
+   {
+    "nome": "Sal",
+    "unidade": "g",
+    "quantidadePorPorcao": 1,
+    "fatorCorrecao": 1
+   }
+  ]
+ },
+ "ABÓBRINHA": {
+  "nome": "ABÓBRINHA",
+  "rendimento": 25,
+  "modoPreparo": "Corte a abobrinha em meia-lua fina e tempere com sal. Refogue o alho no azeite em fogo alto e junte a abobrinha. Salteie por 5 minutos até murchar levemente e manter a cor firme e finalize com o orégano.",
+  "insumos": [
+   {
+    "nome": "Abobrinha",
+    "unidade": "g",
+    "quantidadePorPorcao": 95,
+    "fatorCorrecao": 1
+   },
+   {
+    "nome": "Azeite",
+    "unidade": "ml",
+    "quantidadePorPorcao": 5,
+    "fatorCorrecao": 1
+   },
+   {
+    "nome": "Alho",
+    "unidade": "g",
+    "quantidadePorPorcao": 2,
+    "fatorCorrecao": 1
+   },
+   {
+    "nome": "Orégano",
+    "unidade": "g",
+    "quantidadePorPorcao": 1,
+    "fatorCorrecao": 1
+   },
+   {
+    "nome": "Sal",
+    "unidade": "g",
+    "quantidadePorPorcao": 1,
+    "fatorCorrecao": 1
+   }
+  ]
+ },
+ "ALCATRA": {
+  "nome": "ALCATRA",
+  "rendimento": 30,
+  "modoPreparo": "Tempere a alcatra com alho, sal e pimenta e deixe descansar por 20 minutos. Grelhe em chapa bem quente por 4 minutos de cada lado para o ponto ao ponto. Retire, descanse por 5 minutos e fatie contra as fibras.",
+  "insumos": [
+   {
+    "nome": "Alcatra",
+    "unidade": "g",
+    "quantidadePorPorcao": 160,
+    "fatorCorrecao": 1
+   },
+   {
+    "nome": "Alho",
+    "unidade": "g",
+    "quantidadePorPorcao": 3,
+    "fatorCorrecao": 1
+   },
+   {
+    "nome": "Sal",
+    "unidade": "g",
+    "quantidadePorPorcao": 2,
+    "fatorCorrecao": 1
+   },
+   {
+    "nome": "Pimenta-do-reino",
+    "unidade": "g",
+    "quantidadePorPorcao": 1,
+    "fatorCorrecao": 1
+   }
+  ]
+ },
+ "ALFACE": {
+  "nome": "ALFACE",
+  "rendimento": 24,
+  "modoPreparo": "Lave a alface, seque bem e rasgue em pedaços médios. Tempere com azeite, vinagre e sal somente na hora de servir. Misture delicadamente para não murchar as folhas e leve à mesa.",
+  "insumos": [
+   {
+    "nome": "Alface",
+    "unidade": "g",
+    "quantidadePorPorcao": 85,
+    "fatorCorrecao": 1
+   },
+   {
+    "nome": "Azeite",
+    "unidade": "ml",
+    "quantidadePorPorcao": 5,
+    "fatorCorrecao": 1
+   },
+   {
+    "nome": "Vinagre",
+    "unidade": "ml",
+    "quantidadePorPorcao": 4,
+    "fatorCorrecao": 1
+   },
+   {
+    "nome": "Sal",
+    "unidade": "g",
+    "quantidadePorPorcao": 1,
+    "fatorCorrecao": 1
+   }
+  ]
+ },
+ "ARROZ": {
+  "nome": "ARROZ",
+  "rendimento": 40,
+  "modoPreparo": "Refogue a cebola e o alho no óleo até dourar. Junte o arroz lavado e misture por 2 minutos. Cubra com água quente, cozinhe por 15 minutos em fogo baixo com a panela semi tampada e desligue quando o líquido secar e os grãos estiverem soltos.",
+  "insumos": [
+   {
+    "nome": "Arroz agulhinha",
+    "unidade": "g",
+    "quantidadePorPorcao": 60,
+    "fatorCorrecao": 1
+   },
+   {
+    "nome": "Cebola",
+    "unidade": "g",
+    "quantidadePorPorcao": 8,
+    "fatorCorrecao": 1
+   },
+   {
+    "nome": "Alho",
+    "unidade": "g",
+    "quantidadePorPorcao": 3,
+    "fatorCorrecao": 1
+   },
+   {
+    "nome": "Óleo de soja",
+    "unidade": "ml",
+    "quantidadePorPorcao": 5,
+    "fatorCorrecao": 1
+   },
+   {
+    "nome": "Sal",
+    "unidade": "g",
+    "quantidadePorPorcao": 1,
+    "fatorCorrecao": 1
+   },
+   {
+    "nome": "Salsinha",
+    "unidade": "g",
+    "quantidadePorPorcao": 2,
+    "fatorCorrecao": 1
+   }
+  ]
+ },
+ "ARROZ BRANCO": {
+  "nome": "ARROZ BRANCO",
+  "rendimento": 40,
+  "modoPreparo": "Lave o arroz e escorra bem. Refogue o alho e a cebola no óleo, junte o arroz e mexa por 2 minutos. Cubra com água quente, tempere com sal e cozinhe por 15 minutos em fogo baixo até os grãos ficarem soltos e secos.",
+  "insumos": [
+   {
+    "nome": "Arroz agulhinha",
+    "unidade": "g",
+    "quantidadePorPorcao": 60,
+    "fatorCorrecao": 1
+   },
+   {
+    "nome": "Alho",
+    "unidade": "g",
+    "quantidadePorPorcao": 3,
+    "fatorCorrecao": 1
+   },
+   {
+    "nome": "Cebola",
+    "unidade": "g",
+    "quantidadePorPorcao": 5,
+    "fatorCorrecao": 1
+   },
+   {
+    "nome": "Óleo de soja",
+    "unidade": "ml",
+    "quantidadePorPorcao": 5,
+    "fatorCorrecao": 1
+   },
+   {
+    "nome": "Sal",
+    "unidade": "g",
+    "quantidadePorPorcao": 2,
+    "fatorCorrecao": 1
+   }
+  ]
+ },
+ "ARROZ PRIMAVERA": {
+  "nome": "ARROZ PRIMAVERA",
+  "rendimento": 30,
+  "modoPreparo": "Refogue a cebola e o alho no óleo e junte a cenoura e o milho. Acrescente o arroz e misture por 2 minutos. Cubra com água quente e cozinhe por 15 minutos em fogo baixo, juntando a ervilha nos últimos 3 minutos, até os grãos estarem soltos.",
+  "insumos": [
+   {
+    "nome": "Arroz agulhinha",
+    "unidade": "g",
+    "quantidadePorPorcao": 60,
+    "fatorCorrecao": 1
+   },
+   {
+    "nome": "Cenoura",
+    "unidade": "g",
+    "quantidadePorPorcao": 15,
+    "fatorCorrecao": 1
+   },
+   {
+    "nome": "Ervilha",
+    "unidade": "g",
+    "quantidadePorPorcao": 12,
+    "fatorCorrecao": 1
+   },
+   {
+    "nome": "Milho verde",
+    "unidade": "g",
+    "quantidadePorPorcao": 12,
+    "fatorCorrecao": 1
+   },
+   {
+    "nome": "Cebola",
+    "unidade": "g",
+    "quantidadePorPorcao": 8,
+    "fatorCorrecao": 1
+   },
+   {
+    "nome": "Alho",
+    "unidade": "g",
+    "quantidadePorPorcao": 3,
+    "fatorCorrecao": 1
+   },
+   {
+    "nome": "Óleo de soja",
+    "unidade": "ml",
+    "quantidadePorPorcao": 5,
+    "fatorCorrecao": 1
+   },
+   {
+    "nome": "Sal",
+    "unidade": "g",
+    "quantidadePorPorcao": 1,
+    "fatorCorrecao": 1
+   }
+  ]
+ },
+ "BANANA A MILANESA": {
+  "nome": "BANANA A MILANESA",
+  "rendimento": 20,
+  "modoPreparo": "Descasque as bananas e passe na farinha de trigo e depois na farinha de rosca. Frite em óleo a 180 °C por 2 minutos de cada lado até dourar. Escorra em papel absorvente e polvilhe açúcar e canela ainda quente.",
+  "insumos": [
+   {
+    "nome": "Banana prata",
+    "unidade": "g",
+    "quantidadePorPorcao": 85,
+    "fatorCorrecao": 1
+   },
+   {
+    "nome": "Farinha de trigo",
+    "unidade": "g",
+    "quantidadePorPorcao": 8,
+    "fatorCorrecao": 1
+   },
+   {
+    "nome": "Farinha de rosca",
+    "unidade": "g",
+    "quantidadePorPorcao": 10,
+    "fatorCorrecao": 1
+   },
+   {
+    "nome": "Açúcar",
+    "unidade": "g",
+    "quantidadePorPorcao": 5,
+    "fatorCorrecao": 1
+   },
+   {
+    "nome": "Canela em pó",
+    "unidade": "g",
+    "quantidadePorPorcao": 1,
+    "fatorCorrecao": 1
+   },
+   {
+    "nome": "Óleo de soja",
+    "unidade": "ml",
+    "quantidadePorPorcao": 5,
+    "fatorCorrecao": 1
+   }
+  ]
+ },
+ "BANANA DOCE CARAMELADA": {
+  "nome": "BANANA DOCE CARAMELADA",
+  "rendimento": 18,
+  "modoPreparo": "Corte as bananas ao meio no sentido do comprimento. Derreta o açúcar com a manteiga até formar caramelo claro e junte as bananas. Cozinhe por 5 minutos em fogo baixo, banhando com o caramelo, até ficarem brilhantes e macias, e finalize com a canela.",
+  "insumos": [
+   {
+    "nome": "Banana prata",
+    "unidade": "g",
+    "quantidadePorPorcao": 95,
+    "fatorCorrecao": 1
+   },
+   {
+    "nome": "Açúcar",
+    "unidade": "g",
+    "quantidadePorPorcao": 12,
+    "fatorCorrecao": 1
+   },
+   {
+    "nome": "Manteiga",
+    "unidade": "g",
+    "quantidadePorPorcao": 6,
+    "fatorCorrecao": 1
+   },
+   {
+    "nome": "Canela em pó",
+    "unidade": "g",
+    "quantidadePorPorcao": 1,
+    "fatorCorrecao": 1
+   }
+  ]
+ },
+ "BANANA MILANESA": {
+  "nome": "BANANA MILANESA",
+  "rendimento": 20,
+  "modoPreparo": "Corte as bananas em rodelas grossas e passe na farinha de trigo e na farinha de rosca. Frite em óleo a 180 °C por 2 minutos até dourar dos dois lados. Escorra e sirva em seguida, polvilhada com açúcar e canela.",
+  "insumos": [
+   {
+    "nome": "Banana nanica",
+    "unidade": "g",
+    "quantidadePorPorcao": 90,
+    "fatorCorrecao": 1
+   },
+   {
+    "nome": "Farinha de rosca",
+    "unidade": "g",
+    "quantidadePorPorcao": 12,
+    "fatorCorrecao": 1
+   },
+   {
+    "nome": "Farinha de trigo",
+    "unidade": "g",
+    "quantidadePorPorcao": 5,
+    "fatorCorrecao": 1
+   },
+   {
+    "nome": "Açúcar",
+    "unidade": "g",
+    "quantidadePorPorcao": 4,
+    "fatorCorrecao": 1
+   },
+   {
+    "nome": "Canela em pó",
+    "unidade": "g",
+    "quantidadePorPorcao": 1,
+    "fatorCorrecao": 1
+   },
+   {
+    "nome": "Óleo de soja",
+    "unidade": "ml",
+    "quantidadePorPorcao": 4,
+    "fatorCorrecao": 1
+   }
+  ]
+ },
+ "BATATA BABY SAL GROSSO E ALECRIM": {
+  "nome": "BATATA BABY SAL GROSSO E ALECRIM",
+  "rendimento": 25,
+  "modoPreparo": "Lave as batatas e cozinhe em água fervente por 8 minutos, até ficarem al dente. Escorra, seque e misture com azeite, alho e alecrim. Asse a 200 °C por 25 minutos até dourar e finalize com o sal grosso.",
+  "insumos": [
+   {
+    "nome": "Batata baby",
+    "unidade": "g",
+    "quantidadePorPorcao": 120,
+    "fatorCorrecao": 1
+   },
+   {
+    "nome": "Azeite",
+    "unidade": "ml",
+    "quantidadePorPorcao": 8,
+    "fatorCorrecao": 1
+   },
+   {
+    "nome": "Alecrim",
+    "unidade": "g",
+    "quantidadePorPorcao": 1,
+    "fatorCorrecao": 1
+   },
+   {
+    "nome": "Alho",
+    "unidade": "g",
+    "quantidadePorPorcao": 2,
+    "fatorCorrecao": 1
+   },
+   {
+    "nome": "Sal grosso",
+    "unidade": "g",
+    "quantidadePorPorcao": 3,
+    "fatorCorrecao": 1
+   }
+  ]
+ },
+ "BATATA DOCE ASSADA": {
+  "nome": "BATATA DOCE ASSADA",
+  "rendimento": 28,
+  "modoPreparo": "Corte a batata doce em cubos regulares e tempere com azeite, sal e páprica. Espalhe em assadeira sem sobrepor e asse a 200 °C por 30 minutos. Vire na metade do tempo e retire quando estiver dourada e macia, finalizando com o alecrim.",
+  "insumos": [
+   {
+    "nome": "Batata doce",
+    "unidade": "g",
+    "quantidadePorPorcao": 125,
+    "fatorCorrecao": 1
+   },
+   {
+    "nome": "Azeite",
+    "unidade": "ml",
+    "quantidadePorPorcao": 6,
+    "fatorCorrecao": 1
+   },
+   {
+    "nome": "Sal",
+    "unidade": "g",
+    "quantidadePorPorcao": 2,
+    "fatorCorrecao": 1
+   },
+   {
+    "nome": "Páprica",
+    "unidade": "g",
+    "quantidadePorPorcao": 1,
+    "fatorCorrecao": 1
+   },
+   {
+    "nome": "Alecrim",
+    "unidade": "g",
+    "quantidadePorPorcao": 1,
+    "fatorCorrecao": 1
+   }
+  ]
+ },
+ "BATATA DOCE CARAMELADA": {
+  "nome": "BATATA DOCE CARAMELADA",
+  "rendimento": 24,
+  "modoPreparo": "Corte a batata doce em rodelas grossas e cozinhe em água fervente por 8 minutos, até amaciar sem desmanchar. Escorra bem e distribua em assadeira com manteiga, açúcar e canela. Asse a 200 °C por 25 minutos, virando na metade do tempo, até caramelizar e ficar brilhante.",
+  "insumos": [
+   {
+    "nome": "Batata doce",
+    "unidade": "g",
+    "quantidadePorPorcao": 110,
+    "fatorCorrecao": 1
+   },
+   {
+    "nome": "Açúcar",
+    "unidade": "g",
+    "quantidadePorPorcao": 8,
+    "fatorCorrecao": 1
+   },
+   {
+    "nome": "Manteiga",
+    "unidade": "g",
+    "quantidadePorPorcao": 5,
+    "fatorCorrecao": 1
+   },
+   {
+    "nome": "Canela em pó",
+    "unidade": "g",
+    "quantidadePorPorcao": 1,
+    "fatorCorrecao": 1
+   }
+  ]
+ },
+ "BATATA DOCE CHIPS": {
+  "nome": "BATATA DOCE CHIPS",
+  "rendimento": 30,
+  "modoPreparo": "Fatie a batata doce bem fina e deixe de molho em água gelada por 15 minutos para soltar o amido. Seque completamente e asse a 180 °C por 20 minutos, virando na metade, até dourar e ficar crocante. Polvilhe sal e páprica ainda quentes e sirva imediatamente.",
+  "insumos": [
+   {
+    "nome": "Batata doce",
+    "unidade": "g",
+    "quantidadePorPorcao": 100,
+    "fatorCorrecao": 1
+   },
+   {
+    "nome": "Sal",
+    "unidade": "g",
+    "quantidadePorPorcao": 1,
+    "fatorCorrecao": 1
+   },
+   {
+    "nome": "Páprica doce",
+    "unidade": "g",
+    "quantidadePorPorcao": 1,
+    "fatorCorrecao": 1
+   }
+  ]
+ },
+ "BATATA FRITA": {
+  "nome": "BATATA FRITA",
+  "rendimento": 35,
+  "modoPreparo": "Corte a batata em palitos e deixe de molho em água gelada por 20 minutos para retirar o excesso de amido. Seque bem e frite em óleo a 160 °C por 5 minutos, escorra e eleve a temperatura para 190 °C para dourar por mais 3 minutos. Tempere com sal, alho e páprica e sirva crocante.",
+  "insumos": [
+   {
+    "nome": "Batata",
+    "unidade": "g",
+    "quantidadePorPorcao": 118,
+    "fatorCorrecao": 1
+   },
+   {
+    "nome": "Sal",
+    "unidade": "g",
+    "quantidadePorPorcao": 2,
+    "fatorCorrecao": 1
+   },
+   {
+    "nome": "Alho",
+    "unidade": "g",
+    "quantidadePorPorcao": 2,
+    "fatorCorrecao": 1
+   },
+   {
+    "nome": "Páprica doce",
+    "unidade": "g",
+    "quantidadePorPorcao": 1,
+    "fatorCorrecao": 1
+   }
+  ]
+ },
+ "BATATA RECHEADA COM CHILLI": {
+  "nome": "BATATA RECHEADA COM CHILLI",
+  "rendimento": 20,
+  "modoPreparo": "Asse as batatas inteiras a 200 °C por 40 minutos, até amaciarem por dentro. Refogue a carne moída com cebola e tomate por 10 minutos, tempere com chilli em pó e deixe apurar até o molho engrossar. Abra as batatas ao meio, recheie com o chilli, cubra com cheddar e gratine por 5 minutos, finalizando com cebolinha.",
+  "insumos": [
+   {
+    "nome": "Batata",
+    "unidade": "g",
+    "quantidadePorPorcao": 100,
+    "fatorCorrecao": 1
+   },
+   {
+    "nome": "Carne moída",
+    "unidade": "g",
+    "quantidadePorPorcao": 30,
+    "fatorCorrecao": 1
+   },
+   {
+    "nome": "Queijo cheddar",
+    "unidade": "g",
+    "quantidadePorPorcao": 15,
+    "fatorCorrecao": 1
+   },
+   {
+    "nome": "Cebola",
+    "unidade": "g",
+    "quantidadePorPorcao": 5,
+    "fatorCorrecao": 1
+   },
+   {
+    "nome": "Tomate",
+    "unidade": "g",
+    "quantidadePorPorcao": 5,
+    "fatorCorrecao": 1
+   },
+   {
+    "nome": "Chilli em pó",
+    "unidade": "g",
+    "quantidadePorPorcao": 2,
+    "fatorCorrecao": 1
+   },
+   {
+    "nome": "Cebolinha",
+    "unidade": "g",
+    "quantidadePorPorcao": 2,
+    "fatorCorrecao": 1
+   }
+  ]
+ },
+ "BETERRABA": {
+  "nome": "BETERRABA",
+  "rendimento": 22,
+  "modoPreparo": "Cozinhe a beterraba inteira em água fervente por 30 minutos, até ficar macia ao espeto. Descasque ainda morna e corte em cubos regulares. Tempere com azeite, vinagre e sal, misture com cebolinha e deixe descansar 15 minutos antes de servir.",
+  "insumos": [
+   {
+    "nome": "Beterraba",
+    "unidade": "g",
+    "quantidadePorPorcao": 85,
+    "fatorCorrecao": 1
+   },
+   {
+    "nome": "Azeite",
+    "unidade": "ml",
+    "quantidadePorPorcao": 5,
+    "fatorCorrecao": 1
+   },
+   {
+    "nome": "Vinagre",
+    "unidade": "ml",
+    "quantidadePorPorcao": 5,
+    "fatorCorrecao": 1
+   },
+   {
+    "nome": "Cebolinha",
+    "unidade": "g",
+    "quantidadePorPorcao": 2,
+    "fatorCorrecao": 1
+   },
+   {
+    "nome": "Sal",
+    "unidade": "g",
+    "quantidadePorPorcao": 1,
+    "fatorCorrecao": 1
+   }
+  ]
+ },
+ "BIFE NA CHAPA": {
+  "nome": "BIFE NA CHAPA",
+  "rendimento": 28,
+  "modoPreparo": "Tempere os bifes com sal, alho e pimenta-do-reino e deixe descansar por 10 minutos fora da geladeira. Aqueça bem a chapa e grelhe por 3 minutos de cada lado, para ponto ao ponto com centro rosado. Deixe descansar 2 minutos antes de servir, para os sucos se acomodarem.",
+  "insumos": [
+   {
+    "nome": "Bife de contra-filé",
+    "unidade": "g",
+    "quantidadePorPorcao": 150,
+    "fatorCorrecao": 1
+   },
+   {
+    "nome": "Alho",
+    "unidade": "g",
+    "quantidadePorPorcao": 2,
+    "fatorCorrecao": 1
+   },
+   {
+    "nome": "Sal",
+    "unidade": "g",
+    "quantidadePorPorcao": 2,
+    "fatorCorrecao": 1
+   },
+   {
+    "nome": "Pimenta-do-reino",
+    "unidade": "g",
+    "quantidadePorPorcao": 1,
+    "fatorCorrecao": 1
+   }
+  ]
+ },
+ "BOBÓ CAMARÃO": {
+  "nome": "BOBÓ CAMARÃO",
+  "rendimento": 18,
+  "modoPreparo": "Cozinhe a mandioca em água fervente por 25 minutos, até desmanchar, e bata com o leite de coco até obter um purê liso. Refogue cebola e tomate no azeite de dendê por 5 minutos, junte o camarão e cozinhe por 4 minutos, apenas até ficar rosado. Misture o purê ao refogado, ajuste o sal e finalize com cheiro-verde antes de servir.",
+  "insumos": [
+   {
+    "nome": "Camarão",
+    "unidade": "g",
+    "quantidadePorPorcao": 85,
+    "fatorCorrecao": 1
+   },
+   {
+    "nome": "Mandioca",
+    "unidade": "g",
+    "quantidadePorPorcao": 55,
+    "fatorCorrecao": 1
+   },
+   {
+    "nome": "Leite de coco",
+    "unidade": "ml",
+    "quantidadePorPorcao": 25,
+    "fatorCorrecao": 1
+   },
+   {
+    "nome": "Tomate",
+    "unidade": "g",
+    "quantidadePorPorcao": 10,
+    "fatorCorrecao": 1
+   },
+   {
+    "nome": "Cebola",
+    "unidade": "g",
+    "quantidadePorPorcao": 5,
+    "fatorCorrecao": 1
+   },
+   {
+    "nome": "Azeite de dendê",
+    "unidade": "ml",
+    "quantidadePorPorcao": 3,
+    "fatorCorrecao": 1
+   },
+   {
+    "nome": "Cheiro-verde",
+    "unidade": "g",
+    "quantidadePorPorcao": 2,
+    "fatorCorrecao": 1
+   }
+  ]
+ },
+ "BOLINHO DONA SOELI": {
+  "nome": "BOLINHO DONA SOELI",
+  "rendimento": 25,
+  "modoPreparo": "Cozinhe a mandioca até amaciar, amasse ainda quente e misture farinha de trigo, ovo e parmesão até a massa desgrudar das mãos. Refogue a carne seca desfiada com cebola e salsinha e recheie porções de massa modeladas em bolinho. Frite em óleo a 180 °C por 4 minutos, até dourar por igual, e escorra em papel absorvente.",
+  "insumos": [
+   {
+    "nome": "Mandioca",
+    "unidade": "g",
+    "quantidadePorPorcao": 75,
+    "fatorCorrecao": 1
+   },
+   {
+    "nome": "Carne seca desfiada",
+    "unidade": "g",
+    "quantidadePorPorcao": 30,
+    "fatorCorrecao": 1
+   },
+   {
+    "nome": "Ovo",
+    "unidade": "g",
+    "quantidadePorPorcao": 25,
+    "fatorCorrecao": 1
+   },
+   {
+    "nome": "Farinha de trigo",
+    "unidade": "g",
+    "quantidadePorPorcao": 15,
+    "fatorCorrecao": 1
+   },
+   {
+    "nome": "Queijo parmesão",
+    "unidade": "g",
+    "quantidadePorPorcao": 5,
+    "fatorCorrecao": 1
+   },
+   {
+    "nome": "Cebola",
+    "unidade": "g",
+    "quantidadePorPorcao": 5,
+    "fatorCorrecao": 1
+   },
+   {
+    "nome": "Salsinha",
+    "unidade": "g",
+    "quantidadePorPorcao": 2,
+    "fatorCorrecao": 1
+   }
+  ]
+ },
+ "CAMARÃO NA MORANGA": {
+  "nome": "CAMARÃO NA MORANGA",
+  "rendimento": 16,
+  "modoPreparo": "Corte a tampa da moranga, retire as sementes e asse a 180 °C por 30 minutos, até a polpa amaciar. Refogue a cebola no azeite, junte o camarão e cozinhe por 4 minutos, apenas até ficar rosado. Misture a polpa da moranga com leite de coco e creme de leite, devolva ao refogado, finalize com cheiro-verde e sirva dentro da casca.",
+  "insumos": [
+   {
+    "nome": "Camarão",
+    "unidade": "g",
+    "quantidadePorPorcao": 90,
+    "fatorCorrecao": 1
+   },
+   {
+    "nome": "Moranga",
+    "unidade": "g",
+    "quantidadePorPorcao": 55,
+    "fatorCorrecao": 1
+   },
+   {
+    "nome": "Leite de coco",
+    "unidade": "ml",
+    "quantidadePorPorcao": 20,
+    "fatorCorrecao": 1
+   },
+   {
+    "nome": "Creme de leite",
+    "unidade": "g",
+    "quantidadePorPorcao": 15,
+    "fatorCorrecao": 1
+   },
+   {
+    "nome": "Cebola",
+    "unidade": "g",
+    "quantidadePorPorcao": 5,
+    "fatorCorrecao": 1
+   },
+   {
+    "nome": "Azeite",
+    "unidade": "ml",
+    "quantidadePorPorcao": 5,
+    "fatorCorrecao": 1
+   },
+   {
+    "nome": "Cheiro-verde",
+    "unidade": "g",
+    "quantidadePorPorcao": 2,
+    "fatorCorrecao": 1
+   }
+  ]
+ },
+ "CANELONE DE ABOBRINHA E BERINJELA COM RICOTA E ESPINAFRE AO PESTO": {
+  "nome": "CANELONE DE ABOBRINHA E BERINJELA COM RICOTA E ESPINAFRE AO PESTO",
+  "rendimento": 20,
+  "modoPreparo": "Fatie a abobrinha e a berinjela em lâminas finas no comprimento e grelhe por 2 minutos de cada lado, até amaciarem sem desmanchar. Refogue o espinafre, misture com a ricota e tempere com sal e pesto de manjericão. Enrole o recheio nas lâminas, disponha em assadeira com molho de tomate, cubra com parmesão e asse a 180 °C por 25 minutos, até gratinar.",
+  "insumos": [
+   {
+    "nome": "Abobrinha",
+    "unidade": "g",
+    "quantidadePorPorcao": 60,
+    "fatorCorrecao": 1
+   },
+   {
+    "nome": "Berinjela",
+    "unidade": "g",
+    "quantidadePorPorcao": 50,
+    "fatorCorrecao": 1
+   },
+   {
+    "nome": "Ricota",
+    "unidade": "g",
+    "quantidadePorPorcao": 60,
+    "fatorCorrecao": 1
+   },
+   {
+    "nome": "Espinafre",
+    "unidade": "g",
+    "quantidadePorPorcao": 20,
+    "fatorCorrecao": 1
+   },
+   {
+    "nome": "Molho de tomate",
+    "unidade": "g",
+    "quantidadePorPorcao": 30,
+    "fatorCorrecao": 1
+   },
+   {
+    "nome": "Pesto de manjericão",
+    "unidade": "g",
+    "quantidadePorPorcao": 10,
+    "fatorCorrecao": 1
+   },
+   {
+    "nome": "Queijo parmesão",
+    "unidade": "g",
+    "quantidadePorPorcao": 10,
+    "fatorCorrecao": 1
+   },
+   {
+    "nome": "Sal",
+    "unidade": "g",
+    "quantidadePorPorcao": 1,
+    "fatorCorrecao": 1
+   }
+  ]
+ },
+ "CANELONES DE ABOBRINHA OU BERINJELA COM QUEIJO": {
+  "nome": "CANELONES DE ABOBRINHA OU BERINJELA COM QUEIJO",
+  "rendimento": 22,
+  "modoPreparo": "Fatie a abobrinha e a berinjela em lâminas no sentido do comprimento e grelhe por 2 minutos de cada lado, apenas para amaciar. Misture a ricota com metade da muçarela ralada, distribua sobre as lâminas e enrole em canelones. Cubra com molho de tomate, a muçarela restante e o parmesão e asse a 180 °C por 25 minutos, até borbulhar e dourar.",
+  "insumos": [
+   {
+    "nome": "Abobrinha",
+    "unidade": "g",
+    "quantidadePorPorcao": 70,
+    "fatorCorrecao": 1
+   },
+   {
+    "nome": "Berinjela",
+    "unidade": "g",
+    "quantidadePorPorcao": 40,
+    "fatorCorrecao": 1
+   },
+   {
+    "nome": "Queijo muçarela",
+    "unidade": "g",
+    "quantidadePorPorcao": 50,
+    "fatorCorrecao": 1
+   },
+   {
+    "nome": "Ricota",
+    "unidade": "g",
+    "quantidadePorPorcao": 40,
+    "fatorCorrecao": 1
+   },
+   {
+    "nome": "Molho de tomate",
+    "unidade": "g",
+    "quantidadePorPorcao": 40,
+    "fatorCorrecao": 1
+   },
+   {
+    "nome": "Queijo parmesão",
+    "unidade": "g",
+    "quantidadePorPorcao": 10,
+    "fatorCorrecao": 1
+   },
+   {
+    "nome": "Sal",
+    "unidade": "g",
+    "quantidadePorPorcao": 1,
+    "fatorCorrecao": 1
+   }
+  ]
+ },
+ "CARNE ASSADA AO MOLHO DE VINHO (CHURRASCO)": {
+  "nome": "CARNE ASSADA AO MOLHO DE VINHO (CHURRASCO)",
+  "rendimento": 26,
+  "modoPreparo": "Tempere a carne com sal, alho e pimenta e sele em fogo alto por 4 minutos de cada lado, para formar crosta. Junte cebola e cenoura, regue com o vinho tinto e asse coberta a 180 °C por 40 minutos, regando a cada 15 minutos. Deixe descansar 10 minutos, fatie contra a fibra e sirva com o molho coado da assadeira.",
+  "insumos": [
+   {
+    "nome": "Carne bovina para assar",
+    "unidade": "g",
+    "quantidadePorPorcao": 150,
+    "fatorCorrecao": 1
+   },
+   {
+    "nome": "Vinho tinto",
+    "unidade": "ml",
+    "quantidadePorPorcao": 15,
+    "fatorCorrecao": 1
+   },
+   {
+    "nome": "Cebola",
+    "unidade": "g",
+    "quantidadePorPorcao": 10,
+    "fatorCorrecao": 1
+   },
+   {
+    "nome": "Cenoura",
+    "unidade": "g",
+    "quantidadePorPorcao": 8,
+    "fatorCorrecao": 1
+   },
+   {
+    "nome": "Alho",
+    "unidade": "g",
+    "quantidadePorPorcao": 3,
+    "fatorCorrecao": 1
+   },
+   {
+    "nome": "Sal",
+    "unidade": "g",
+    "quantidadePorPorcao": 2,
+    "fatorCorrecao": 1
+   },
+   {
+    "nome": "Pimenta-do-reino",
+    "unidade": "g",
+    "quantidadePorPorcao": 1,
+    "fatorCorrecao": 1
+   }
+  ]
+ },
+ "CARRETEIRO": {
+  "nome": "CARRETEIRO",
+  "rendimento": 24,
+  "modoPreparo": "Dessalgue a carne seca, desfie e refogue com cebola e tomate por 8 minutos, até dourar. Junte o arroz cozido e misture em fogo baixo por 5 minutos, para apurar os sabores e soltar os grãos. Finalize com cheiro-verde e sirva quente.",
+  "insumos": [
+   {
+    "nome": "Arroz cozido",
+    "unidade": "g",
+    "quantidadePorPorcao": 100,
+    "fatorCorrecao": 1
+   },
+   {
+    "nome": "Carne seca desfiada",
+    "unidade": "g",
+    "quantidadePorPorcao": 40,
+    "fatorCorrecao": 1
+   },
+   {
+    "nome": "Cebola",
+    "unidade": "g",
+    "quantidadePorPorcao": 8,
+    "fatorCorrecao": 1
+   },
+   {
+    "nome": "Tomate",
+    "unidade": "g",
+    "quantidadePorPorcao": 10,
+    "fatorCorrecao": 1
+   },
+   {
+    "nome": "Cheiro-verde",
+    "unidade": "g",
+    "quantidadePorPorcao": 2,
+    "fatorCorrecao": 1
+   }
+  ]
+ },
+ "CEBOLA COM CHIMICHURRI SHOYU NA CHAPA": {
+  "nome": "CEBOLA COM CHIMICHURRI SHOYU NA CHAPA",
+  "rendimento": 30,
+  "modoPreparo": "Corte a cebola em anéis grossos e leve à chapa bem quente com azeite por 4 minutos, até dourar nas bordas. Regue com o shoyu, junte o chimichurri e misture por 2 minutos, mantendo a cebola al dente. Sirva imediatamente, com o molho reduzido na própria chapa.",
+  "insumos": [
+   {
+    "nome": "Cebola",
+    "unidade": "g",
+    "quantidadePorPorcao": 100,
+    "fatorCorrecao": 1
+   },
+   {
+    "nome": "Shoyu",
+    "unidade": "ml",
+    "quantidadePorPorcao": 10,
+    "fatorCorrecao": 1
+   },
+   {
+    "nome": "Chimichurri",
+    "unidade": "g",
+    "quantidadePorPorcao": 5,
+    "fatorCorrecao": 1
+   },
+   {
+    "nome": "Azeite",
+    "unidade": "ml",
+    "quantidadePorPorcao": 5,
+    "fatorCorrecao": 1
+   },
+   {
+    "nome": "Sal",
+    "unidade": "g",
+    "quantidadePorPorcao": 1,
+    "fatorCorrecao": 1
+   }
+  ]
+ },
+ "CEBOLA NA CHAPA": {
+  "nome": "CEBOLA NA CHAPA",
+  "rendimento": 32,
+  "modoPreparo": "Corte a cebola em rodelas grossas e tempere com sal e pimenta-do-reino. Aqueça a chapa com o azeite e grelhe a cebola por 3 minutos de cada lado, até dourar e amaciar. Sirva quente, com os anéis firmes e as bordas caramelizadas.",
+  "insumos": [
+   {
+    "nome": "Cebola",
+    "unidade": "g",
+    "quantidadePorPorcao": 105,
+    "fatorCorrecao": 1
+   },
+   {
+    "nome": "Azeite",
+    "unidade": "ml",
+    "quantidadePorPorcao": 5,
+    "fatorCorrecao": 1
+   },
+   {
+    "nome": "Sal",
+    "unidade": "g",
+    "quantidadePorPorcao": 2,
+    "fatorCorrecao": 1
+   },
+   {
+    "nome": "Pimenta-do-reino",
+    "unidade": "g",
+    "quantidadePorPorcao": 1,
+    "fatorCorrecao": 1
+   }
+  ]
+ },
+ "CENOURA": {
+  "nome": "CENOURA",
+  "rendimento": 30,
+  "modoPreparo": "Descasque as cenouras e corte em rodelas finas de meio centímetro. Tempere com sal, vinagre e azeite e misture com o cheiro-verde picado. Deixe descansar por dez minutos na geladeira antes de levar ao buffet.",
+  "insumos": [
+   {
+    "nome": "Cenoura",
+    "unidade": "g",
+    "quantidadePorPorcao": 85,
+    "fatorCorrecao": 1
+   },
+   {
+    "nome": "Azeite de oliva",
+    "unidade": "ml",
+    "quantidadePorPorcao": 5,
+    "fatorCorrecao": 1
+   },
+   {
+    "nome": "Vinagre de vinho",
+    "unidade": "ml",
+    "quantidadePorPorcao": 5,
+    "fatorCorrecao": 1
+   },
+   {
+    "nome": "Cheiro-verde",
+    "unidade": "g",
+    "quantidadePorPorcao": 3,
+    "fatorCorrecao": 1
+   },
+   {
+    "nome": "Sal",
+    "unidade": "g",
+    "quantidadePorPorcao": 2,
+    "fatorCorrecao": 1
+   }
+  ]
+ },
+ "CENOURA RALADA": {
+  "nome": "CENOURA RALADA",
+  "rendimento": 25,
+  "modoPreparo": "Rale as cenouras no ralo fino e transfira para uma travessa. Tempere com sal, suco de limão e azeite. Misture delicadamente, finalize com a salsinha picada e mantenha refrigerado até o serviço.",
+  "insumos": [
+   {
+    "nome": "Cenoura",
+    "unidade": "g",
+    "quantidadePorPorcao": 88,
+    "fatorCorrecao": 1
+   },
+   {
+    "nome": "Azeite de oliva",
+    "unidade": "ml",
+    "quantidadePorPorcao": 5,
+    "fatorCorrecao": 1
+   },
+   {
+    "nome": "Suco de limão",
+    "unidade": "ml",
+    "quantidadePorPorcao": 4,
+    "fatorCorrecao": 1
+   },
+   {
+    "nome": "Salsinha",
+    "unidade": "g",
+    "quantidadePorPorcao": 3,
+    "fatorCorrecao": 1
+   },
+   {
+    "nome": "Sal",
+    "unidade": "g",
+    "quantidadePorPorcao": 2,
+    "fatorCorrecao": 1
+   }
+  ]
+ },
+ "CENOURA RALDA": {
+  "nome": "CENOURA RALDA",
+  "rendimento": 20,
+  "modoPreparo": "Rale a cenoura no ralo grosso e junte a uva-passa. Tempere com sal e azeite e misture bem. Finalize com a hortelã picada e deixe gelar por quinze minutos antes de servir.",
+  "insumos": [
+   {
+    "nome": "Cenoura",
+    "unidade": "g",
+    "quantidadePorPorcao": 82,
+    "fatorCorrecao": 1
+   },
+   {
+    "nome": "Uva-passa",
+    "unidade": "g",
+    "quantidadePorPorcao": 10,
+    "fatorCorrecao": 1
+   },
+   {
+    "nome": "Hortelã",
+    "unidade": "g",
+    "quantidadePorPorcao": 4,
+    "fatorCorrecao": 1
+   },
+   {
+    "nome": "Azeite de oliva",
+    "unidade": "ml",
+    "quantidadePorPorcao": 5,
+    "fatorCorrecao": 1
+   },
+   {
+    "nome": "Sal",
+    "unidade": "g",
+    "quantidadePorPorcao": 2,
+    "fatorCorrecao": 1
+   }
+  ]
+ },
+ "CHUCHU": {
+  "nome": "CHUCHU",
+  "rendimento": 20,
+  "modoPreparo": "Cozinhe o chuchu em cubos por oito minutos, até ficar macio mas ainda firme, e escorra. Doure o alho no azeite e junte o chuchu. Salteie por três minutos, acerte o sal e finalize com a salsinha.",
+  "insumos": [
+   {
+    "nome": "Chuchu",
+    "unidade": "g",
+    "quantidadePorPorcao": 82,
+    "fatorCorrecao": 1
+   },
+   {
+    "nome": "Alho",
+    "unidade": "g",
+    "quantidadePorPorcao": 5,
+    "fatorCorrecao": 1
+   },
+   {
+    "nome": "Azeite de oliva",
+    "unidade": "ml",
+    "quantidadePorPorcao": 6,
+    "fatorCorrecao": 1
+   },
+   {
+    "nome": "Salsinha",
+    "unidade": "g",
+    "quantidadePorPorcao": 3,
+    "fatorCorrecao": 1
+   },
+   {
+    "nome": "Sal",
+    "unidade": "g",
+    "quantidadePorPorcao": 2,
+    "fatorCorrecao": 1
+   }
+  ]
+ },
+ "CHURRASCO": {
+  "nome": "CHURRASCO",
+  "rendimento": 40,
+  "modoPreparo": "Tempere as postas de carne com alho amassado, sal grosso e pimenta-do-reino e deixe descansar por trinta minutos. Leve à grelha bem quente e asse por quatro minutos de cada lado, para ponto ao ponto. Retire, deixe descansar por cinco minutos e fatie contra as fibras.",
+  "insumos": [
+   {
+    "nome": "Carne bovina",
+    "unidade": "g",
+    "quantidadePorPorcao": 150,
+    "fatorCorrecao": 1
+   },
+   {
+    "nome": "Sal grosso",
+    "unidade": "g",
+    "quantidadePorPorcao": 3,
+    "fatorCorrecao": 1
+   },
+   {
+    "nome": "Alho",
+    "unidade": "g",
+    "quantidadePorPorcao": 5,
+    "fatorCorrecao": 1
+   },
+   {
+    "nome": "Pimenta-do-reino",
+    "unidade": "g",
+    "quantidadePorPorcao": 2,
+    "fatorCorrecao": 1
+   }
+  ]
+ },
+ "COPA LOMBO SUÍNO ASSADO COM ABACAXI": {
+  "nome": "COPA LOMBO SUÍNO ASSADO COM ABACAXI",
+  "rendimento": 30,
+  "modoPreparo": "Tempere a copa lombo com alho, sal e azeite e deixe marinar por duas horas. Asse em forno a 180 graus por quarenta minutos, regando com o próprio caldo. Acrescente as fatias de abacaxi nos últimos quinze minutos e asse até dourarem. Deixe descansar por dez minutos e fatie.",
+  "insumos": [
+   {
+    "nome": "Copa lombo suíno",
+    "unidade": "g",
+    "quantidadePorPorcao": 130,
+    "fatorCorrecao": 1
+   },
+   {
+    "nome": "Abacaxi",
+    "unidade": "g",
+    "quantidadePorPorcao": 30,
+    "fatorCorrecao": 1
+   },
+   {
+    "nome": "Alho",
+    "unidade": "g",
+    "quantidadePorPorcao": 4,
+    "fatorCorrecao": 1
+   },
+   {
+    "nome": "Sal",
+    "unidade": "g",
+    "quantidadePorPorcao": 3,
+    "fatorCorrecao": 1
+   },
+   {
+    "nome": "Azeite de oliva",
+    "unidade": "ml",
+    "quantidadePorPorcao": 5,
+    "fatorCorrecao": 1
+   }
+  ]
+ },
+ "COPA LOMBO XADREZ": {
+  "nome": "COPA LOMBO XADREZ",
+  "rendimento": 35,
+  "modoPreparo": "Corte a copa lombo em cubos e tempere com alho e sal. Sele os cubos em chapa bem quente por cinco minutos, até dourarem. Junte a cebola e o pimentão em tiras e salteie por três minutos. Finalize com o shoyu e mantenha o ponto suculento.",
+  "insumos": [
+   {
+    "nome": "Copa lombo suíno",
+    "unidade": "g",
+    "quantidadePorPorcao": 145,
+    "fatorCorrecao": 1
+   },
+   {
+    "nome": "Pimentão",
+    "unidade": "g",
+    "quantidadePorPorcao": 15,
+    "fatorCorrecao": 1
+   },
+   {
+    "nome": "Cebola",
+    "unidade": "g",
+    "quantidadePorPorcao": 15,
+    "fatorCorrecao": 1
+   },
+   {
+    "nome": "Alho",
+    "unidade": "g",
+    "quantidadePorPorcao": 3,
+    "fatorCorrecao": 1
+   },
+   {
+    "nome": "Shoyu",
+    "unidade": "ml",
+    "quantidadePorPorcao": 5,
+    "fatorCorrecao": 1
+   },
+   {
+    "nome": "Sal",
+    "unidade": "g",
+    "quantidadePorPorcao": 3,
+    "fatorCorrecao": 1
+   }
+  ]
+ },
+ "CORAÇÃO DE FRANGO": {
+  "nome": "CORAÇÃO DE FRANGO",
+  "rendimento": 30,
+  "modoPreparo": "Limpe os corações de frango, descartando a gordura e os vasos. Tempere com alho, sal e pimenta-do-reino. Salteie no azeite em fogo alto por oito minutos, mexendo até dourarem por fora e ficarem macios. Sirva imediatamente.",
+  "insumos": [
+   {
+    "nome": "Coração de frango",
+    "unidade": "g",
+    "quantidadePorPorcao": 150,
+    "fatorCorrecao": 1
+   },
+   {
+    "nome": "Alho",
+    "unidade": "g",
+    "quantidadePorPorcao": 5,
+    "fatorCorrecao": 1
+   },
+   {
+    "nome": "Azeite de oliva",
+    "unidade": "ml",
+    "quantidadePorPorcao": 8,
+    "fatorCorrecao": 1
+   },
+   {
+    "nome": "Sal",
+    "unidade": "g",
+    "quantidadePorPorcao": 3,
+    "fatorCorrecao": 1
+   },
+   {
+    "nome": "Pimenta-do-reino",
+    "unidade": "g",
+    "quantidadePorPorcao": 2,
+    "fatorCorrecao": 1
+   }
+  ]
+ },
+ "CORTES DE FRANGO CAIPIRA AO MOLHO DE TOMATE COM POLENTA": {
+  "nome": "CORTES DE FRANGO CAIPIRA AO MOLHO DE TOMATE COM POLENTA",
+  "rendimento": 25,
+  "modoPreparo": "Tempere os cortes de frango caipira com alho e sal e doure em panela quente. Junte o tomate picado e a cebola e cozinhe por vinte e cinco minutos, até o molho encorpar e a carne soltar do osso. Corte a polenta em fatias finas e grelhe até dourar dos dois lados. Sirva o frango com o molho sobre as fatias de polenta.",
+  "insumos": [
+   {
+    "nome": "Frango caipira",
+    "unidade": "g",
+    "quantidadePorPorcao": 108,
+    "fatorCorrecao": 1
+   },
+   {
+    "nome": "Polenta",
+    "unidade": "g",
+    "quantidadePorPorcao": 42,
+    "fatorCorrecao": 1
+   },
+   {
+    "nome": "Tomate",
+    "unidade": "g",
+    "quantidadePorPorcao": 30,
+    "fatorCorrecao": 1
+   },
+   {
+    "nome": "Cebola",
+    "unidade": "g",
+    "quantidadePorPorcao": 10,
+    "fatorCorrecao": 1
+   },
+   {
+    "nome": "Alho",
+    "unidade": "g",
+    "quantidadePorPorcao": 4,
+    "fatorCorrecao": 1
+   },
+   {
+    "nome": "Sal",
+    "unidade": "g",
+    "quantidadePorPorcao": 3,
+    "fatorCorrecao": 1
+   }
+  ]
+ },
+ "COSTELINHA SUINA": {
+  "nome": "COSTELINHA SUINA",
+  "rendimento": 30,
+  "modoPreparo": "Tempere a costelinha com alho amassado, sal e suco de limão e deixe descansar por vinte minutos. Asse em forno a 190 graus por cinquenta minutos, pincelando com azeite. Aumente a temperatura nos últimos dez minutos, até dourar bem. Corte entre os ossos e sirva.",
+  "insumos": [
+   {
+    "nome": "Costelinha suína",
+    "unidade": "g",
+    "quantidadePorPorcao": 150,
+    "fatorCorrecao": 1
+   },
+   {
+    "nome": "Alho",
+    "unidade": "g",
+    "quantidadePorPorcao": 5,
+    "fatorCorrecao": 1
+   },
+   {
+    "nome": "Suco de limão",
+    "unidade": "ml",
+    "quantidadePorPorcao": 5,
+    "fatorCorrecao": 1
+   },
+   {
+    "nome": "Azeite de oliva",
+    "unidade": "ml",
+    "quantidadePorPorcao": 5,
+    "fatorCorrecao": 1
+   },
+   {
+    "nome": "Sal",
+    "unidade": "g",
+    "quantidadePorPorcao": 3,
+    "fatorCorrecao": 1
+   }
+  ]
+ },
+ "COUVE REFOGADA": {
+  "nome": "COUVE REFOGADA",
+  "rendimento": 25,
+  "modoPreparo": "Lave a couve, retire o caule e fatie bem fina. Doure o alho e a cebola no azeite em fogo alto. Junte a couve e salteie por três minutos, até murchar e manter o verde vivo. Acerte o sal e sirva na hora.",
+  "insumos": [
+   {
+    "nome": "Couve-manteiga",
+    "unidade": "g",
+    "quantidadePorPorcao": 110,
+    "fatorCorrecao": 1
+   },
+   {
+    "nome": "Alho",
+    "unidade": "g",
+    "quantidadePorPorcao": 6,
+    "fatorCorrecao": 1
+   },
+   {
+    "nome": "Cebola",
+    "unidade": "g",
+    "quantidadePorPorcao": 10,
+    "fatorCorrecao": 1
+   },
+   {
+    "nome": "Azeite de oliva",
+    "unidade": "ml",
+    "quantidadePorPorcao": 8,
+    "fatorCorrecao": 1
+   },
+   {
+    "nome": "Sal",
+    "unidade": "g",
+    "quantidadePorPorcao": 3,
+    "fatorCorrecao": 1
+   }
+  ]
+ },
+ "COUVE-FLOR A DORE": {
+  "nome": "COUVE-FLOR A DORE",
+  "rendimento": 20,
+  "modoPreparo": "Separe a couve-flor em buquês e cozinhe por cinco minutos, até ficar al dente, e escorra. Bata o ovo com o leite e o sal e passe os buquês na farinha de trigo. Empane no ovo batido e frite em óleo bem quente até dourar. Escorra em papel absorvente e sirva quente.",
+  "insumos": [
+   {
+    "nome": "Couve-flor",
+    "unidade": "g",
+    "quantidadePorPorcao": 70,
+    "fatorCorrecao": 1
+   },
+   {
+    "nome": "Ovo",
+    "unidade": "un",
+    "quantidadePorPorcao": 1,
+    "fatorCorrecao": 1
+   },
+   {
+    "nome": "Farinha de trigo",
+    "unidade": "g",
+    "quantidadePorPorcao": 10,
+    "fatorCorrecao": 1
+   },
+   {
+    "nome": "Leite",
+    "unidade": "ml",
+    "quantidadePorPorcao": 8,
+    "fatorCorrecao": 1
+   },
+   {
+    "nome": "Sal",
+    "unidade": "g",
+    "quantidadePorPorcao": 2,
+    "fatorCorrecao": 1
+   }
+  ]
+ },
+ "CUPIM AO MOLHO MADEIRA": {
+  "nome": "CUPIM AO MOLHO MADEIRA",
+  "rendimento": 30,
+  "modoPreparo": "Tempere o cupim com sal e cozinhe em panela de pressão por cinquenta minutos, até ficar macio. Fatie e reserve o caldo do cozimento. Doure a cebola na manteiga, junte o vinho madeira e o caldo e reduza por oito minutos. Volte as fatias ao molho e cozinhe por mais cinco minutos.",
+  "insumos": [
+   {
+    "nome": "Cupim",
+    "unidade": "g",
+    "quantidadePorPorcao": 140,
+    "fatorCorrecao": 1
+   },
+   {
+    "nome": "Cebola",
+    "unidade": "g",
+    "quantidadePorPorcao": 10,
+    "fatorCorrecao": 1
+   },
+   {
+    "nome": "Manteiga",
+    "unidade": "g",
+    "quantidadePorPorcao": 5,
+    "fatorCorrecao": 1
+   },
+   {
+    "nome": "Vinho madeira",
+    "unidade": "ml",
+    "quantidadePorPorcao": 10,
+    "fatorCorrecao": 1
+   },
+   {
+    "nome": "Sal",
+    "unidade": "g",
+    "quantidadePorPorcao": 3,
+    "fatorCorrecao": 1
+   }
+  ]
+ },
+ "CUPIM AO VINHO TINTO": {
+  "nome": "CUPIM AO VINHO TINTO",
+  "rendimento": 20,
+  "modoPreparo": "Tempere o cupim com alho e sal e sele com azeite em panela quente, até dourar por todos os lados. Junte a cebola e o vinho tinto e cozinhe em fogo baixo por uma hora e trinta minutos, até a carne desmanchar. Retire a carne e reduza o molho até encorpar. Fatie e sirva regado com o molho.",
+  "insumos": [
+   {
+    "nome": "Cupim",
+    "unidade": "g",
+    "quantidadePorPorcao": 140,
+    "fatorCorrecao": 1
+   },
+   {
+    "nome": "Vinho tinto",
+    "unidade": "ml",
+    "quantidadePorPorcao": 15,
+    "fatorCorrecao": 1
+   },
+   {
+    "nome": "Cebola",
+    "unidade": "g",
+    "quantidadePorPorcao": 10,
+    "fatorCorrecao": 1
+   },
+   {
+    "nome": "Alho",
+    "unidade": "g",
+    "quantidadePorPorcao": 5,
+    "fatorCorrecao": 1
+   },
+   {
+    "nome": "Azeite de oliva",
+    "unidade": "ml",
+    "quantidadePorPorcao": 5,
+    "fatorCorrecao": 1
+   },
+   {
+    "nome": "Sal",
+    "unidade": "g",
+    "quantidadePorPorcao": 3,
+    "fatorCorrecao": 1
+   }
+  ]
+ },
+ "ESCONDIDINHO DE BATATA COSTELA DESFIADO E REQUEIJÃO": {
+  "nome": "ESCONDIDINHO DE BATATA COSTELA DESFIADO E REQUEIJÃO",
+  "rendimento": 15,
+  "modoPreparo": "Cozinhe as batatas até ficarem bem macias e amasse com o leite e a manteiga, até formar um purê liso. Desfie a costela já cozida e acerte o sal. Monte em camadas de purê e costela e cubra com o requeijão. Leve ao forno a 200 graus por vinte minutos, até gratinar.",
+  "insumos": [
+   {
+    "nome": "Batata",
+    "unidade": "g",
+    "quantidadePorPorcao": 80,
+    "fatorCorrecao": 1
+   },
+   {
+    "nome": "Costela bovina desfiada",
+    "unidade": "g",
+    "quantidadePorPorcao": 60,
+    "fatorCorrecao": 1
+   },
+   {
+    "nome": "Requeijão",
+    "unidade": "g",
+    "quantidadePorPorcao": 20,
+    "fatorCorrecao": 1
+   },
+   {
+    "nome": "Leite",
+    "unidade": "ml",
+    "quantidadePorPorcao": 10,
+    "fatorCorrecao": 1
+   },
+   {
+    "nome": "Manteiga",
+    "unidade": "g",
+    "quantidadePorPorcao": 5,
+    "fatorCorrecao": 1
+   },
+   {
+    "nome": "Sal",
+    "unidade": "g",
+    "quantidadePorPorcao": 2,
+    "fatorCorrecao": 1
+   }
+  ]
+ },
+ "ESCONDIDINHO DE CARNE MOIDA COM LEGUMES": {
+  "nome": "ESCONDIDINHO DE CARNE MOIDA COM LEGUMES",
+  "rendimento": 24,
+  "modoPreparo": "Refogue a cebola e o alho no azeite até murcharem e junte a carne moída, cozinhando por 8 minutos até soltar e dourar. Acrescente a cenoura e a ervilha e cozinhe por 5 minutos, até ficarem macias, e tempere com sal. Cozinhe a batata até desmanchar, amasse com o leite quente e ajuste o sal até obter um purê liso. Monte a carne no fundo da assadeira, cubra com o purê e leve ao forno a 200 °C por 15 minutos, até dourar a superfície.",
+  "insumos": [
+   {
+    "nome": "Carne moída",
+    "unidade": "g",
+    "quantidadePorPorcao": 80,
+    "fatorCorrecao": 1
+   },
+   {
+    "nome": "Batata",
+    "unidade": "g",
+    "quantidadePorPorcao": 50,
+    "fatorCorrecao": 1
+   },
+   {
+    "nome": "Cenoura",
+    "unidade": "g",
+    "quantidadePorPorcao": 15,
+    "fatorCorrecao": 1
+   },
+   {
+    "nome": "Ervilha",
+    "unidade": "g",
+    "quantidadePorPorcao": 10,
+    "fatorCorrecao": 1
+   },
+   {
+    "nome": "Leite",
+    "unidade": "ml",
+    "quantidadePorPorcao": 10,
+    "fatorCorrecao": 1
+   },
+   {
+    "nome": "Cebola",
+    "unidade": "g",
+    "quantidadePorPorcao": 6,
+    "fatorCorrecao": 1
+   },
+   {
+    "nome": "Azeite",
+    "unidade": "ml",
+    "quantidadePorPorcao": 5,
+    "fatorCorrecao": 1
+   },
+   {
+    "nome": "Alho",
+    "unidade": "g",
+    "quantidadePorPorcao": 2,
+    "fatorCorrecao": 1
+   },
+   {
+    "nome": "Sal",
+    "unidade": "g",
+    "quantidadePorPorcao": 1,
+    "fatorCorrecao": 1
+   }
+  ]
+ },
+ "FAJITAS ISCAS DE CARNE COM PIMENTÕES COLORIDOS E DOURITOS": {
+  "nome": "FAJITAS ISCAS DE CARNE COM PIMENTÕES COLORIDOS E DOURITOS",
+  "rendimento": 20,
+  "modoPreparo": "Corte a carne em iscas finas e tempere com sal, cominho e alho, deixando descansar por 10 minutos. Aqueça bem a frigideira com o azeite e sele as iscas por 3 minutos em fogo alto, até dourarem nas bordas. Junte a cebola e os pimentões fatiados e salteie por 4 minutos, mantendo-os firmes e brilhantes. Sirva assim que a carne estiver dourada e os legumes ainda crocantes.",
+  "insumos": [
+   {
+    "nome": "Carne bovina",
+    "unidade": "g",
+    "quantidadePorPorcao": 100,
+    "fatorCorrecao": 1
+   },
+   {
+    "nome": "Pimentão vermelho",
+    "unidade": "g",
+    "quantidadePorPorcao": 20,
+    "fatorCorrecao": 1
+   },
+   {
+    "nome": "Pimentão amarelo",
+    "unidade": "g",
+    "quantidadePorPorcao": 20,
+    "fatorCorrecao": 1
+   },
+   {
+    "nome": "Cebola",
+    "unidade": "g",
+    "quantidadePorPorcao": 15,
+    "fatorCorrecao": 1
+   },
+   {
+    "nome": "Azeite",
+    "unidade": "ml",
+    "quantidadePorPorcao": 5,
+    "fatorCorrecao": 1
+   },
+   {
+    "nome": "Alho",
+    "unidade": "g",
+    "quantidadePorPorcao": 2,
+    "fatorCorrecao": 1
+   },
+   {
+    "nome": "Cominho",
+    "unidade": "g",
+    "quantidadePorPorcao": 1,
+    "fatorCorrecao": 1
+   },
+   {
+    "nome": "Sal",
+    "unidade": "g",
+    "quantidadePorPorcao": 1,
+    "fatorCorrecao": 1
+   }
+  ]
+ },
+ "FAROFA": {
+  "nome": "FAROFA",
+  "rendimento": 30,
+  "modoPreparo": "Doure a cebola e o alho na manteiga em fogo médio por 4 minutos, sem deixar queimar. Junte a farinha de mandioca aos poucos, mexendo sem parar por 5 minutos, até tostar levemente e soltar da panela. Tempere com sal e finalize com o cheiro-verde. Sirva ainda quente, com a farofa úmida e soltinha.",
+  "insumos": [
+   {
+    "nome": "Farinha de mandioca",
+    "unidade": "g",
+    "quantidadePorPorcao": 50,
+    "fatorCorrecao": 1
+   },
+   {
+    "nome": "Manteiga",
+    "unidade": "g",
+    "quantidadePorPorcao": 12,
+    "fatorCorrecao": 1
+   },
+   {
+    "nome": "Cebola",
+    "unidade": "g",
+    "quantidadePorPorcao": 10,
+    "fatorCorrecao": 1
+   },
+   {
+    "nome": "Alho",
+    "unidade": "g",
+    "quantidadePorPorcao": 3,
+    "fatorCorrecao": 1
+   },
+   {
+    "nome": "Cheiro-verde",
+    "unidade": "g",
+    "quantidadePorPorcao": 2,
+    "fatorCorrecao": 1
+   },
+   {
+    "nome": "Sal",
+    "unidade": "g",
+    "quantidadePorPorcao": 1,
+    "fatorCorrecao": 1
+   }
+  ]
+ },
+ "FAROFA ABACAXI COM BACON": {
+  "nome": "FAROFA ABACAXI COM BACON",
+  "rendimento": 22,
+  "modoPreparo": "Doure o bacon em cubos por 5 minutos até soltar a gordura e ficar crocante. Junte a cebola e o abacaxi picado e cozinhe por 4 minutos, até o abacaxi amaciar e caramelizar. Acrescente a manteiga e a farinha de mandioca, mexendo por 5 minutos até tostar e engrossar. Acerte o sal e finalize com cheiro-verde, servindo com a farofa úmida.",
+  "insumos": [
+   {
+    "nome": "Farinha de mandioca",
+    "unidade": "g",
+    "quantidadePorPorcao": 50,
+    "fatorCorrecao": 1
+   },
+   {
+    "nome": "Abacaxi",
+    "unidade": "g",
+    "quantidadePorPorcao": 30,
+    "fatorCorrecao": 1
+   },
+   {
+    "nome": "Bacon",
+    "unidade": "g",
+    "quantidadePorPorcao": 25,
+    "fatorCorrecao": 1
+   },
+   {
+    "nome": "Cebola",
+    "unidade": "g",
+    "quantidadePorPorcao": 10,
+    "fatorCorrecao": 1
+   },
+   {
+    "nome": "Manteiga",
+    "unidade": "g",
+    "quantidadePorPorcao": 5,
+    "fatorCorrecao": 1
+   },
+   {
+    "nome": "Cheiro-verde",
+    "unidade": "g",
+    "quantidadePorPorcao": 2,
+    "fatorCorrecao": 1
+   },
+   {
+    "nome": "Sal",
+    "unidade": "g",
+    "quantidadePorPorcao": 1,
+    "fatorCorrecao": 1
+   }
+  ]
+ },
+ "FAROFA BACON": {
+  "nome": "FAROFA BACON",
+  "rendimento": 28,
+  "modoPreparo": "Frite o bacon picado em fogo médio por 5 minutos, até dourar e liberar a gordura. Junte a cebola e o alho e refogue por 3 minutos, até murcharem. Acrescente a manteiga e a farinha de mandioca e mexa por 5 minutos, até a farofa ficar dourada e solta. Corrija o sal e sirva quente, com textura crocante por fora e úmida por dentro.",
+  "insumos": [
+   {
+    "nome": "Farinha de mandioca",
+    "unidade": "g",
+    "quantidadePorPorcao": 50,
+    "fatorCorrecao": 1
+   },
+   {
+    "nome": "Bacon",
+    "unidade": "g",
+    "quantidadePorPorcao": 30,
+    "fatorCorrecao": 1
+   },
+   {
+    "nome": "Cebola",
+    "unidade": "g",
+    "quantidadePorPorcao": 10,
+    "fatorCorrecao": 1
+   },
+   {
+    "nome": "Alho",
+    "unidade": "g",
+    "quantidadePorPorcao": 3,
+    "fatorCorrecao": 1
+   },
+   {
+    "nome": "Manteiga",
+    "unidade": "g",
+    "quantidadePorPorcao": 8,
+    "fatorCorrecao": 1
+   },
+   {
+    "nome": "Sal",
+    "unidade": "g",
+    "quantidadePorPorcao": 1,
+    "fatorCorrecao": 1
+   }
+  ]
+ },
+ "FAROFA BACON E OVO": {
+  "nome": "FAROFA BACON E OVO",
+  "rendimento": 25,
+  "modoPreparo": "Frite o bacon em cubos até dourar e reserve parte da gordura na panela. Junte a cebola e refogue por 2 minutos, acrescente o ovo batido e mexa até ficar cozido e soltinho. Adicione a manteiga e a farinha de mandioca e mexa por 4 minutos, até tostar e incorporar o ovo. Acerte o sal e finalize com cheiro-verde antes de servir.",
+  "insumos": [
+   {
+    "nome": "Farinha de mandioca",
+    "unidade": "g",
+    "quantidadePorPorcao": 50,
+    "fatorCorrecao": 1
+   },
+   {
+    "nome": "Bacon",
+    "unidade": "g",
+    "quantidadePorPorcao": 25,
+    "fatorCorrecao": 1
+   },
+   {
+    "nome": "Ovo",
+    "unidade": "g",
+    "quantidadePorPorcao": 25,
+    "fatorCorrecao": 1
+   },
+   {
+    "nome": "Cebola",
+    "unidade": "g",
+    "quantidadePorPorcao": 8,
+    "fatorCorrecao": 1
+   },
+   {
+    "nome": "Manteiga",
+    "unidade": "g",
+    "quantidadePorPorcao": 6,
+    "fatorCorrecao": 1
+   },
+   {
+    "nome": "Cheiro-verde",
+    "unidade": "g",
+    "quantidadePorPorcao": 2,
+    "fatorCorrecao": 1
+   },
+   {
+    "nome": "Sal",
+    "unidade": "g",
+    "quantidadePorPorcao": 1,
+    "fatorCorrecao": 1
+   }
+  ]
+ },
+ "FAROFA COM BANANA E BACON": {
+  "nome": "FAROFA COM BANANA E BACON",
+  "rendimento": 20,
+  "modoPreparo": "Doure o bacon picado por 5 minutos, até ficar crocante, e junte a cebola para murchar por 2 minutos. Acrescente a banana em rodelas e cozinhe por 3 minutos, até amaciar sem desmanchar. Junte a manteiga e a farinha de mandioca e mexa por 4 minutos, até a farofa tostar e envolver a banana. Acerte o sal e sirva morna, com o contraste do bacon crocante.",
+  "insumos": [
+   {
+    "nome": "Farinha de mandioca",
+    "unidade": "g",
+    "quantidadePorPorcao": 55,
+    "fatorCorrecao": 1
+   },
+   {
+    "nome": "Banana",
+    "unidade": "g",
+    "quantidadePorPorcao": 40,
+    "fatorCorrecao": 1
+   },
+   {
+    "nome": "Bacon",
+    "unidade": "g",
+    "quantidadePorPorcao": 25,
+    "fatorCorrecao": 1
+   },
+   {
+    "nome": "Cebola",
+    "unidade": "g",
+    "quantidadePorPorcao": 8,
+    "fatorCorrecao": 1
+   },
+   {
+    "nome": "Manteiga",
+    "unidade": "g",
+    "quantidadePorPorcao": 6,
+    "fatorCorrecao": 1
+   },
+   {
+    "nome": "Sal",
+    "unidade": "g",
+    "quantidadePorPorcao": 1,
+    "fatorCorrecao": 1
+   }
+  ]
+ },
+ "FAROFA DE BANANA": {
+  "nome": "FAROFA DE BANANA",
+  "rendimento": 26,
+  "modoPreparo": "Derreta a manteiga em fogo médio e junte a banana em rodelas para caramelizar por 3 minutos com o açúcar. Acrescente a farinha de mandioca aos poucos e mexa por 4 minutos, até tostar e soltar da panela. Polvilhe a canela e acerte o sal, misturando bem. Sirva morna, com a banana macia e a farofa úmida e dourada.",
+  "insumos": [
+   {
+    "nome": "Farinha de mandioca",
+    "unidade": "g",
+    "quantidadePorPorcao": 50,
+    "fatorCorrecao": 1
+   },
+   {
+    "nome": "Banana",
+    "unidade": "g",
+    "quantidadePorPorcao": 45,
+    "fatorCorrecao": 1
+   },
+   {
+    "nome": "Manteiga",
+    "unidade": "g",
+    "quantidadePorPorcao": 10,
+    "fatorCorrecao": 1
+   },
+   {
+    "nome": "Açúcar",
+    "unidade": "g",
+    "quantidadePorPorcao": 5,
+    "fatorCorrecao": 1
+   },
+   {
+    "nome": "Canela em pó",
+    "unidade": "g",
+    "quantidadePorPorcao": 1,
+    "fatorCorrecao": 1
+   },
+   {
+    "nome": "Sal",
+    "unidade": "g",
+    "quantidadePorPorcao": 1,
+    "fatorCorrecao": 1
+   }
+  ]
+ },
+ "FAROFA DE BANANA COM OVOS CAFÉ": {
+  "nome": "FAROFA DE BANANA COM OVOS CAFÉ",
+  "rendimento": 18,
+  "modoPreparo": "Derreta a manteiga e caramelize a banana em rodelas com o açúcar por 3 minutos, até dourar levemente. Junte o ovo batido e mexa por 2 minutos, até cozinhar e soltar em pedaços. Acrescente a farinha de mandioca e mexa por 4 minutos, até tostar e incorporar tudo. Finalize com canela e uma pitada de sal e sirva morna, no café da manhã.",
+  "insumos": [
+   {
+    "nome": "Farinha de mandioca",
+    "unidade": "g",
+    "quantidadePorPorcao": 50,
+    "fatorCorrecao": 1
+   },
+   {
+    "nome": "Banana",
+    "unidade": "g",
+    "quantidadePorPorcao": 35,
+    "fatorCorrecao": 1
+   },
+   {
+    "nome": "Ovo",
+    "unidade": "un",
+    "quantidadePorPorcao": 1,
+    "fatorCorrecao": 1
+   },
+   {
+    "nome": "Manteiga",
+    "unidade": "g",
+    "quantidadePorPorcao": 8,
+    "fatorCorrecao": 1
+   },
+   {
+    "nome": "Açúcar",
+    "unidade": "g",
+    "quantidadePorPorcao": 4,
+    "fatorCorrecao": 1
+   },
+   {
+    "nome": "Canela em pó",
+    "unidade": "g",
+    "quantidadePorPorcao": 1,
+    "fatorCorrecao": 1
+   },
+   {
+    "nome": "Sal",
+    "unidade": "g",
+    "quantidadePorPorcao": 1,
+    "fatorCorrecao": 1
+   }
+  ]
+ },
+ "FEIJOADA COMPLETA": {
+  "nome": "FEIJOADA COMPLETA",
+  "rendimento": 30,
+  "modoPreparo": "Deixe o feijão preto de molho por 12 horas e cozinhe com o louro por 40 minutos, até começar a amaciar. Junte a carne seca dessalgada em cubos, a linguiça, o paio e o bacon e cozinhe por 50 minutos em fogo baixo, até as carnes ficarem macias. Refogue a cebola e o alho e incorpore ao caldo para engrossar e dar cor. Acerte o sal e sirva quando o caldo estiver encorpado e o feijão macio.",
+  "insumos": [
+   {
+    "nome": "Feijão preto",
+    "unidade": "g",
+    "quantidadePorPorcao": 45,
+    "fatorCorrecao": 1
+   },
+   {
+    "nome": "Carne seca",
+    "unidade": "g",
+    "quantidadePorPorcao": 30,
+    "fatorCorrecao": 1
+   },
+   {
+    "nome": "Linguiça calabresa",
+    "unidade": "g",
+    "quantidadePorPorcao": 25,
+    "fatorCorrecao": 1
+   },
+   {
+    "nome": "Paio",
+    "unidade": "g",
+    "quantidadePorPorcao": 15,
+    "fatorCorrecao": 1
+   },
+   {
+    "nome": "Bacon",
+    "unidade": "g",
+    "quantidadePorPorcao": 10,
+    "fatorCorrecao": 1
+   },
+   {
+    "nome": "Cebola",
+    "unidade": "g",
+    "quantidadePorPorcao": 6,
+    "fatorCorrecao": 1
+   },
+   {
+    "nome": "Alho",
+    "unidade": "g",
+    "quantidadePorPorcao": 3,
+    "fatorCorrecao": 1
+   },
+   {
+    "nome": "Folha de louro",
+    "unidade": "g",
+    "quantidadePorPorcao": 1,
+    "fatorCorrecao": 1
+   },
+   {
+    "nome": "Sal",
+    "unidade": "g",
+    "quantidadePorPorcao": 2,
+    "fatorCorrecao": 1
+   }
+  ]
+ },
+ "FEIJÃO": {
+  "nome": "FEIJÃO",
+  "rendimento": 35,
+  "modoPreparo": "Deixe o feijão de molho por 8 horas e cozinhe com o louro por 40 minutos, até os grãos amaciarem e o caldo engrossar. Refogue o bacon, a cebola e o alho até dourar e junte ao feijão. Cozinhe por mais 15 minutos em fogo baixo para apurar o sabor e acerte o sal. Finalize com cheiro-verde e sirva com o caldo cremoso e os grãos inteiros.",
+  "insumos": [
+   {
+    "nome": "Feijão carioca",
+    "unidade": "g",
+    "quantidadePorPorcao": 45,
+    "fatorCorrecao": 1
+   },
+   {
+    "nome": "Bacon",
+    "unidade": "g",
+    "quantidadePorPorcao": 12,
+    "fatorCorrecao": 1
+   },
+   {
+    "nome": "Cebola",
+    "unidade": "g",
+    "quantidadePorPorcao": 8,
+    "fatorCorrecao": 1
+   },
+   {
+    "nome": "Alho",
+    "unidade": "g",
+    "quantidadePorPorcao": 4,
+    "fatorCorrecao": 1
+   },
+   {
+    "nome": "Folha de louro",
+    "unidade": "g",
+    "quantidadePorPorcao": 1,
+    "fatorCorrecao": 1
+   },
+   {
+    "nome": "Cheiro-verde",
+    "unidade": "g",
+    "quantidadePorPorcao": 2,
+    "fatorCorrecao": 1
+   },
+   {
+    "nome": "Sal",
+    "unidade": "g",
+    "quantidadePorPorcao": 2,
+    "fatorCorrecao": 1
+   }
+  ]
+ },
+ "FEIJÃO CARIOCA": {
+  "nome": "FEIJÃO CARIOCA",
+  "rendimento": 40,
+  "modoPreparo": "Cozinhe o feijão carioca de molho com o louro por 35 minutos, até os grãos ficarem macios e o caldo levemente espesso. Doure o bacon e refogue a cebola e o alho na gordura que se formou. Junte o refogado ao feijão e cozinhe por mais 10 minutos em fogo baixo, mexendo para o caldo engrossar. Acerte o sal e finalize com salsinha antes de servir.",
+  "insumos": [
+   {
+    "nome": "Feijão carioca",
+    "unidade": "g",
+    "quantidadePorPorcao": 45,
+    "fatorCorrecao": 1
+   },
+   {
+    "nome": "Bacon",
+    "unidade": "g",
+    "quantidadePorPorcao": 12,
+    "fatorCorrecao": 1
+   },
+   {
+    "nome": "Cebola",
+    "unidade": "g",
+    "quantidadePorPorcao": 8,
+    "fatorCorrecao": 1
+   },
+   {
+    "nome": "Alho",
+    "unidade": "g",
+    "quantidadePorPorcao": 4,
+    "fatorCorrecao": 1
+   },
+   {
+    "nome": "Folha de louro",
+    "unidade": "g",
+    "quantidadePorPorcao": 1,
+    "fatorCorrecao": 1
+   },
+   {
+    "nome": "Salsinha",
+    "unidade": "g",
+    "quantidadePorPorcao": 2,
+    "fatorCorrecao": 1
+   },
+   {
+    "nome": "Sal",
+    "unidade": "g",
+    "quantidadePorPorcao": 2,
+    "fatorCorrecao": 1
+   }
+  ]
+ },
+ "FEIJÃO PRETO": {
+  "nome": "FEIJÃO PRETO",
+  "rendimento": 32,
+  "modoPreparo": "Deixe o feijão preto de molho por 10 horas e cozinhe com o louro por 45 minutos em fogo médio, até os grãos amaciarem e o caldo escurecer. Refogue o bacon até dourar e junte a cebola e o alho para murchar por 3 minutos. Incorpore o refogado ao feijão e cozinhe por 15 minutos em fogo baixo, até o caldo ficar encorpado. Acerte o sal e sirva com os grãos macios e o caldo brilhante.",
+  "insumos": [
+   {
+    "nome": "Feijão preto",
+    "unidade": "g",
+    "quantidadePorPorcao": 45,
+    "fatorCorrecao": 1
+   },
+   {
+    "nome": "Bacon",
+    "unidade": "g",
+    "quantidadePorPorcao": 12,
+    "fatorCorrecao": 1
+   },
+   {
+    "nome": "Cebola",
+    "unidade": "g",
+    "quantidadePorPorcao": 8,
+    "fatorCorrecao": 1
+   },
+   {
+    "nome": "Alho",
+    "unidade": "g",
+    "quantidadePorPorcao": 4,
+    "fatorCorrecao": 1
+   },
+   {
+    "nome": "Folha de louro",
+    "unidade": "g",
+    "quantidadePorPorcao": 1,
+    "fatorCorrecao": 1
+   },
+   {
+    "nome": "Sal",
+    "unidade": "g",
+    "quantidadePorPorcao": 2,
+    "fatorCorrecao": 1
+   },
+   {
+    "nome": "Cheiro-verde",
+    "unidade": "g",
+    "quantidadePorPorcao": 2,
+    "fatorCorrecao": 1
+   }
+  ]
+ },
+ "FEIJÃO VERMELHO": {
+  "nome": "FEIJÃO VERMELHO",
+  "rendimento": 20,
+  "modoPreparo": "Deixe o feijão vermelho de molho por 8 horas e cozinhe com o louro por 35 minutos, até os grãos amaciarem sem desmanchar. Doure a linguiça em cubos e refogue a cebola e o alho na gordura liberada. Junte ao feijão e cozinhe por mais 12 minutos em fogo baixo, até o caldo engrossar e apurar o sabor. Acerte o sal e finalize com coentro fresco picado antes de servir.",
+  "insumos": [
+   {
+    "nome": "Feijão vermelho",
+    "unidade": "g",
+    "quantidadePorPorcao": 45,
+    "fatorCorrecao": 1
+   },
+   {
+    "nome": "Linguiça calabresa",
+    "unidade": "g",
+    "quantidadePorPorcao": 12,
+    "fatorCorrecao": 1
+   },
+   {
+    "nome": "Cebola",
+    "unidade": "g",
+    "quantidadePorPorcao": 8,
+    "fatorCorrecao": 1
+   },
+   {
+    "nome": "Alho",
+    "unidade": "g",
+    "quantidadePorPorcao": 4,
+    "fatorCorrecao": 1
+   },
+   {
+    "nome": "Folha de louro",
+    "unidade": "g",
+    "quantidadePorPorcao": 1,
+    "fatorCorrecao": 1
+   },
+   {
+    "nome": "Coentro",
+    "unidade": "g",
+    "quantidadePorPorcao": 2,
+    "fatorCorrecao": 1
+   },
+   {
+    "nome": "Sal",
+    "unidade": "g",
+    "quantidadePorPorcao": 2,
+    "fatorCorrecao": 1
+   }
+  ]
+ },
+ "FETTUCCINE AO MOLHO CAPRESE": {
+  "nome": "FETTUCCINE AO MOLHO CAPRESE",
+  "rendimento": 15,
+  "modoPreparo": "Cozinhe o fettuccine em água fervente e salgada por 8 minutos, até ficar al dente, e escorra reservando um pouco da água do cozimento. Refogue o alho no azeite por 1 minuto em fogo baixo, sem dourar, e junte o tomate em cubos para cozinhar por 5 minutos, até soltar o suco. Desligue o fogo e misture a mussarela de búfala até começar a derreter. Envolva a massa no molho, ajuste o sal e a pimenta e finalize com manjericão fresco.",
+  "insumos": [
+   {
+    "nome": "Fettuccine",
+    "unidade": "g",
+    "quantidadePorPorcao": 90,
+    "fatorCorrecao": 1
+   },
+   {
+    "nome": "Tomate",
+    "unidade": "g",
+    "quantidadePorPorcao": 50,
+    "fatorCorrecao": 1
+   },
+   {
+    "nome": "Mussarela de búfala",
+    "unidade": "g",
+    "quantidadePorPorcao": 30,
+    "fatorCorrecao": 1
+   },
+   {
+    "nome": "Azeite",
+    "unidade": "ml",
+    "quantidadePorPorcao": 10,
+    "fatorCorrecao": 1
+   },
+   {
+    "nome": "Manjericão",
+    "unidade": "g",
+    "quantidadePorPorcao": 3,
+    "fatorCorrecao": 1
+   },
+   {
+    "nome": "Alho",
+    "unidade": "g",
+    "quantidadePorPorcao": 2,
+    "fatorCorrecao": 1
+   },
+   {
+    "nome": "Sal",
+    "unidade": "g",
+    "quantidadePorPorcao": 1,
+    "fatorCorrecao": 1
+   },
+   {
+    "nome": "Pimenta-do-reino",
+    "unidade": "g",
+    "quantidadePorPorcao": 1,
+    "fatorCorrecao": 1
+   }
+  ]
+ },
+ "FILE DE SALMÃO AO MOLHO DE MARACUJÁ": {
+  "nome": "FILE DE SALMÃO AO MOLHO DE MARACUJÁ",
+  "rendimento": 18,
+  "modoPreparo": "Tempere o filé de salmão com sal e pimenta-do-reino. Grelhe no azeite por 3 minutos de cada lado, até dourar por fora e ficar rosado no centro. Bata a polpa de maracujá com o creme de leite e coe para obter o molho. Aqueça o molho por 2 minutos e regue o salmão na hora de servir.",
+  "insumos": [
+   {
+    "nome": "Filé de salmão",
+    "unidade": "g",
+    "quantidadePorPorcao": 150,
+    "fatorCorrecao": 1
+   },
+   {
+    "nome": "Polpa de maracujá",
+    "unidade": "g",
+    "quantidadePorPorcao": 20,
+    "fatorCorrecao": 1
+   },
+   {
+    "nome": "Creme de leite",
+    "unidade": "ml",
+    "quantidadePorPorcao": 10,
+    "fatorCorrecao": 1
+   },
+   {
+    "nome": "Cebola",
+    "unidade": "g",
+    "quantidadePorPorcao": 5,
+    "fatorCorrecao": 1
+   },
+   {
+    "nome": "Azeite",
+    "unidade": "ml",
+    "quantidadePorPorcao": 5,
+    "fatorCorrecao": 1
+   },
+   {
+    "nome": "Sal",
+    "unidade": "g",
+    "quantidadePorPorcao": 1,
+    "fatorCorrecao": 1
+   },
+   {
+    "nome": "Pimenta-do-reino",
+    "unidade": "g",
+    "quantidadePorPorcao": 1,
+    "fatorCorrecao": 1
+   }
+  ]
+ },
+ "FILE DE TILAPIA FRITO AO MOLHO DE MANGA COM PIMENTA ROSA": {
+  "nome": "FILE DE TILAPIA FRITO AO MOLHO DE MANGA COM PIMENTA ROSA",
+  "rendimento": 16,
+  "modoPreparo": "Empane o filé de tilápia na farinha de trigo temperada com sal. Frite em óleo quente por 4 minutos de cada lado, até dourar e soltar do fundo. Cozinhe a manga com a cebola por 5 minutos, até desmanchar, e finalize com a pimenta rosa. Sirva o filé coberto pelo molho morno.",
+  "insumos": [
+   {
+    "nome": "Filé de tilápia",
+    "unidade": "g",
+    "quantidadePorPorcao": 140,
+    "fatorCorrecao": 1
+   },
+   {
+    "nome": "Manga",
+    "unidade": "g",
+    "quantidadePorPorcao": 25,
+    "fatorCorrecao": 1
+   },
+   {
+    "nome": "Farinha de trigo",
+    "unidade": "g",
+    "quantidadePorPorcao": 10,
+    "fatorCorrecao": 1
+   },
+   {
+    "nome": "Óleo de soja",
+    "unidade": "ml",
+    "quantidadePorPorcao": 10,
+    "fatorCorrecao": 1
+   },
+   {
+    "nome": "Cebola",
+    "unidade": "g",
+    "quantidadePorPorcao": 5,
+    "fatorCorrecao": 1
+   },
+   {
+    "nome": "Pimenta rosa",
+    "unidade": "g",
+    "quantidadePorPorcao": 1,
+    "fatorCorrecao": 1
+   },
+   {
+    "nome": "Sal",
+    "unidade": "g",
+    "quantidadePorPorcao": 1,
+    "fatorCorrecao": 1
+   }
+  ]
+ },
+ "FILE DE TILAPIA PARMEGIANA": {
+  "nome": "FILE DE TILAPIA PARMEGIANA",
+  "rendimento": 20,
+  "modoPreparo": "Tempere o filé de tilápia com sal e pimenta-do-reino. Passe no ovo batido e empane na farinha de rosca, pressionando para aderir. Frite por 3 minutos de cada lado, até dourar, e escorra. Cubra com o molho de tomate e a mussarela e leve ao forno a 200 °C por 10 minutos, até gratinar.",
+  "insumos": [
+   {
+    "nome": "Filé de tilápia",
+    "unidade": "g",
+    "quantidadePorPorcao": 115,
+    "fatorCorrecao": 1
+   },
+   {
+    "nome": "Ovo",
+    "unidade": "un",
+    "quantidadePorPorcao": 1,
+    "fatorCorrecao": 1
+   },
+   {
+    "nome": "Farinha de rosca",
+    "unidade": "g",
+    "quantidadePorPorcao": 6,
+    "fatorCorrecao": 1
+   },
+   {
+    "nome": "Molho de tomate",
+    "unidade": "g",
+    "quantidadePorPorcao": 20,
+    "fatorCorrecao": 1
+   },
+   {
+    "nome": "Queijo mussarela",
+    "unidade": "g",
+    "quantidadePorPorcao": 15,
+    "fatorCorrecao": 1
+   },
+   {
+    "nome": "Sal",
+    "unidade": "g",
+    "quantidadePorPorcao": 1,
+    "fatorCorrecao": 1
+   }
+  ]
+ },
+ "FILÉ DE TILAPIA FRITO": {
+  "nome": "FILÉ DE TILAPIA FRITO",
+  "rendimento": 24,
+  "modoPreparo": "Tempere o filé de tilápia com limão, alho e sal e deixe descansar por 15 minutos. Passe na farinha de trigo e sacuda o excesso. Frite em óleo quente por 4 minutos de cada lado, até dourar e ficar firme. Escorra em papel absorvente e sirva quente.",
+  "insumos": [
+   {
+    "nome": "Filé de tilápia",
+    "unidade": "g",
+    "quantidadePorPorcao": 150,
+    "fatorCorrecao": 1
+   },
+   {
+    "nome": "Farinha de trigo",
+    "unidade": "g",
+    "quantidadePorPorcao": 15,
+    "fatorCorrecao": 1
+   },
+   {
+    "nome": "Óleo de soja",
+    "unidade": "ml",
+    "quantidadePorPorcao": 12,
+    "fatorCorrecao": 1
+   },
+   {
+    "nome": "Limão",
+    "unidade": "g",
+    "quantidadePorPorcao": 5,
+    "fatorCorrecao": 1
+   },
+   {
+    "nome": "Alho",
+    "unidade": "g",
+    "quantidadePorPorcao": 2,
+    "fatorCorrecao": 1
+   },
+   {
+    "nome": "Sal",
+    "unidade": "g",
+    "quantidadePorPorcao": 1,
+    "fatorCorrecao": 1
+   },
+   {
+    "nome": "Pimenta-do-reino",
+    "unidade": "g",
+    "quantidadePorPorcao": 1,
+    "fatorCorrecao": 1
+   }
+  ]
+ },
+ "FORTAIA": {
+  "nome": "FORTAIA",
+  "rendimento": 15,
+  "modoPreparo": "Bata os ovos com o leite, o sal e a farinha de trigo até ficar homogêneo. Junte a cebola, o tomate e o queijo e misture sem bater. Despeje em frigideira untada com manteiga e cozinhe em fogo baixo por 8 minutos, até firmar nas bordas. Vire e doure por mais 4 minutos, até firmar o centro.",
+  "insumos": [
+   {
+    "nome": "Ovo",
+    "unidade": "un",
+    "quantidadePorPorcao": 1,
+    "fatorCorrecao": 1
+   },
+   {
+    "nome": "Queijo mussarela",
+    "unidade": "g",
+    "quantidadePorPorcao": 25,
+    "fatorCorrecao": 1
+   },
+   {
+    "nome": "Tomate",
+    "unidade": "g",
+    "quantidadePorPorcao": 20,
+    "fatorCorrecao": 1
+   },
+   {
+    "nome": "Leite",
+    "unidade": "ml",
+    "quantidadePorPorcao": 15,
+    "fatorCorrecao": 1
+   },
+   {
+    "nome": "Cebola",
+    "unidade": "g",
+    "quantidadePorPorcao": 10,
+    "fatorCorrecao": 1
+   },
+   {
+    "nome": "Farinha de trigo",
+    "unidade": "g",
+    "quantidadePorPorcao": 8,
+    "fatorCorrecao": 1
+   },
+   {
+    "nome": "Manteiga",
+    "unidade": "g",
+    "quantidadePorPorcao": 5,
+    "fatorCorrecao": 1
+   },
+   {
+    "nome": "Sal",
+    "unidade": "g",
+    "quantidadePorPorcao": 1,
+    "fatorCorrecao": 1
+   }
+  ]
+ },
+ "FRALDINHA": {
+  "nome": "FRALDINHA",
+  "rendimento": 22,
+  "modoPreparo": "Tempere a fraldinha com sal, pimenta-do-reino e alho e deixe descansar por 30 minutos. Sele em azeite em fogo alto por 3 minutos de cada lado, até formar crosta. Transfira para o forno a 180 °C por 15 minutos, até o ponto ao ponto. Descanse 5 minutos e fatie contra as fibras, regando com a cebola e o cheiro-verde salteados.",
+  "insumos": [
+   {
+    "nome": "Fraldinha",
+    "unidade": "g",
+    "quantidadePorPorcao": 150,
+    "fatorCorrecao": 1
+   },
+   {
+    "nome": "Cebola",
+    "unidade": "g",
+    "quantidadePorPorcao": 10,
+    "fatorCorrecao": 1
+   },
+   {
+    "nome": "Alho",
+    "unidade": "g",
+    "quantidadePorPorcao": 3,
+    "fatorCorrecao": 1
+   },
+   {
+    "nome": "Cheiro-verde",
+    "unidade": "g",
+    "quantidadePorPorcao": 3,
+    "fatorCorrecao": 1
+   },
+   {
+    "nome": "Azeite",
+    "unidade": "ml",
+    "quantidadePorPorcao": 5,
+    "fatorCorrecao": 1
+   },
+   {
+    "nome": "Sal",
+    "unidade": "g",
+    "quantidadePorPorcao": 1,
+    "fatorCorrecao": 1
+   },
+   {
+    "nome": "Pimenta-do-reino",
+    "unidade": "g",
+    "quantidadePorPorcao": 1,
+    "fatorCorrecao": 1
+   }
+  ]
+ },
+ "FRANGO FRITO COXINHA NA FARINHA DE MILHO (FRIED CHICKEN)": {
+  "nome": "FRANGO FRITO COXINHA NA FARINHA DE MILHO (FRIED CHICKEN)",
+  "rendimento": 28,
+  "modoPreparo": "Tempere as coxas de frango com alho, limão, páprica e sal e deixe na geladeira por 2 horas. Passe no leite e empane na farinha de milho, pressionando para aderir. Frite em óleo quente por 15 minutos, virando na metade, até dourar e a carne soltar do osso. Escorra em grade e sirva ainda quente.",
+  "insumos": [
+   {
+    "nome": "Coxa de frango",
+    "unidade": "g",
+    "quantidadePorPorcao": 150,
+    "fatorCorrecao": 1
+   },
+   {
+    "nome": "Farinha de milho",
+    "unidade": "g",
+    "quantidadePorPorcao": 15,
+    "fatorCorrecao": 1
+   },
+   {
+    "nome": "Óleo de soja",
+    "unidade": "ml",
+    "quantidadePorPorcao": 12,
+    "fatorCorrecao": 1
+   },
+   {
+    "nome": "Leite",
+    "unidade": "ml",
+    "quantidadePorPorcao": 10,
+    "fatorCorrecao": 1
+   },
+   {
+    "nome": "Limão",
+    "unidade": "g",
+    "quantidadePorPorcao": 5,
+    "fatorCorrecao": 1
+   },
+   {
+    "nome": "Alho",
+    "unidade": "g",
+    "quantidadePorPorcao": 3,
+    "fatorCorrecao": 1
+   },
+   {
+    "nome": "Páprica",
+    "unidade": "g",
+    "quantidadePorPorcao": 1,
+    "fatorCorrecao": 1
+   },
+   {
+    "nome": "Sal",
+    "unidade": "g",
+    "quantidadePorPorcao": 1,
+    "fatorCorrecao": 1
+   }
+  ]
+ },
+ "HAMBURGUER PIZZA QUEIJO COALHO, TOMATE E ORÉGANO": {
+  "nome": "HAMBURGUER PIZZA QUEIJO COALHO, TOMATE E ORÉGANO",
+  "rendimento": 25,
+  "modoPreparo": "Misture a carne moída com a cebola, o orégano e o sal e modele um disco do tamanho do pão. Grelhe em fogo alto por 3 minutos de cada lado, até selar bem. Aqueça o molho de tomate com o queijo coalho em cubos por 2 minutos, até derreter levemente. Monte o pão com a carne, o tomate em rodelas e o molho de queijo e leve ao forno a 200 °C por 3 minutos.",
+  "insumos": [
+   {
+    "nome": "Carne moída",
+    "unidade": "g",
+    "quantidadePorPorcao": 95,
+    "fatorCorrecao": 1
+   },
+   {
+    "nome": "Pão de hambúrguer",
+    "unidade": "un",
+    "quantidadePorPorcao": 1,
+    "fatorCorrecao": 1
+   },
+   {
+    "nome": "Queijo coalho",
+    "unidade": "g",
+    "quantidadePorPorcao": 20,
+    "fatorCorrecao": 1
+   },
+   {
+    "nome": "Molho de tomate",
+    "unidade": "g",
+    "quantidadePorPorcao": 15,
+    "fatorCorrecao": 1
+   },
+   {
+    "nome": "Tomate",
+    "unidade": "g",
+    "quantidadePorPorcao": 10,
+    "fatorCorrecao": 1
+   },
+   {
+    "nome": "Cebola",
+    "unidade": "g",
+    "quantidadePorPorcao": 3,
+    "fatorCorrecao": 1
+   },
+   {
+    "nome": "Orégano",
+    "unidade": "g",
+    "quantidadePorPorcao": 1,
+    "fatorCorrecao": 1
+   },
+   {
+    "nome": "Sal",
+    "unidade": "g",
+    "quantidadePorPorcao": 1,
+    "fatorCorrecao": 1
+   }
+  ]
+ },
+ "LARANJA EM GOMOS": {
+  "nome": "LARANJA EM GOMOS",
+  "rendimento": 12,
+  "modoPreparo": "Descasque as laranjas e retire a pele branca e as sementes. Corte em gomos e arrume na travessa. Polvilhe o açúcar e a hortelã picada. Deixe gelar por 20 minutos antes de servir.",
+  "insumos": [
+   {
+    "nome": "Laranja",
+    "unidade": "g",
+    "quantidadePorPorcao": 105,
+    "fatorCorrecao": 1
+   },
+   {
+    "nome": "Hortelã",
+    "unidade": "g",
+    "quantidadePorPorcao": 2,
+    "fatorCorrecao": 1
+   },
+   {
+    "nome": "Açúcar",
+    "unidade": "g",
+    "quantidadePorPorcao": 3,
+    "fatorCorrecao": 1
+   }
+  ]
+ },
+ "LASANHA 4 QUEIJOS": {
+  "nome": "LASANHA 4 QUEIJOS",
+  "rendimento": 20,
+  "modoPreparo": "Misture o leite morno à farinha e cozinhe por 5 minutos com a manteiga, até engrossar, e tempere com sal e noz-moscada. Cozinhe a massa até ficar al dente e escorra. Alterne camadas de massa, molho branco, mussarela, prato e requeijão, terminando com parmesão. Asse a 200 °C por 25 minutos, até dourar e borbulhar.",
+  "insumos": [
+   {
+    "nome": "Massa de lasanha",
+    "unidade": "g",
+    "quantidadePorPorcao": 75,
+    "fatorCorrecao": 1
+   },
+   {
+    "nome": "Queijo mussarela",
+    "unidade": "g",
+    "quantidadePorPorcao": 40,
+    "fatorCorrecao": 1
+   },
+   {
+    "nome": "Queijo prato",
+    "unidade": "g",
+    "quantidadePorPorcao": 25,
+    "fatorCorrecao": 1
+   },
+   {
+    "nome": "Requeijão",
+    "unidade": "g",
+    "quantidadePorPorcao": 20,
+    "fatorCorrecao": 1
+   },
+   {
+    "nome": "Queijo parmesão",
+    "unidade": "g",
+    "quantidadePorPorcao": 15,
+    "fatorCorrecao": 1
+   },
+   {
+    "nome": "Leite",
+    "unidade": "ml",
+    "quantidadePorPorcao": 30,
+    "fatorCorrecao": 1
+   },
+   {
+    "nome": "Manteiga",
+    "unidade": "g",
+    "quantidadePorPorcao": 8,
+    "fatorCorrecao": 1
+   },
+   {
+    "nome": "Farinha de trigo",
+    "unidade": "g",
+    "quantidadePorPorcao": 8,
+    "fatorCorrecao": 1
+   },
+   {
+    "nome": "Sal",
+    "unidade": "g",
+    "quantidadePorPorcao": 1,
+    "fatorCorrecao": 1
+   }
+  ]
+ },
+ "LASANHA BOLONHESA": {
+  "nome": "LASANHA BOLONHESA",
+  "rendimento": 24,
+  "modoPreparo": "Refogue a cebola e o alho no azeite e junte a carne moída, cozinhando por 10 minutos até soltar e dourar. Acrescente o molho de tomate e cozinhe por 15 minutos em fogo baixo, até apurar, e ajuste o sal. Cozinhe a massa até ficar al dente e escorra. Monte camadas de massa, ragu e mussarela e asse a 200 °C por 25 minutos, até gratinar.",
+  "insumos": [
+   {
+    "nome": "Massa de lasanha",
+    "unidade": "g",
+    "quantidadePorPorcao": 75,
+    "fatorCorrecao": 1
+   },
+   {
+    "nome": "Carne moída",
+    "unidade": "g",
+    "quantidadePorPorcao": 70,
+    "fatorCorrecao": 1
+   },
+   {
+    "nome": "Molho de tomate",
+    "unidade": "g",
+    "quantidadePorPorcao": 40,
+    "fatorCorrecao": 1
+   },
+   {
+    "nome": "Queijo mussarela",
+    "unidade": "g",
+    "quantidadePorPorcao": 25,
+    "fatorCorrecao": 1
+   },
+   {
+    "nome": "Cebola",
+    "unidade": "g",
+    "quantidadePorPorcao": 8,
+    "fatorCorrecao": 1
+   },
+   {
+    "nome": "Azeite",
+    "unidade": "ml",
+    "quantidadePorPorcao": 5,
+    "fatorCorrecao": 1
+   },
+   {
+    "nome": "Alho",
+    "unidade": "g",
+    "quantidadePorPorcao": 3,
+    "fatorCorrecao": 1
+   },
+   {
+    "nome": "Sal",
+    "unidade": "g",
+    "quantidadePorPorcao": 1,
+    "fatorCorrecao": 1
+   }
+  ]
+ },
+ "LASANHA DE ESPINAFRE COM QUEIJOS": {
+  "nome": "LASANHA DE ESPINAFRE COM QUEIJOS",
+  "rendimento": 18,
+  "modoPreparo": "Cozinhe o espinafre por 4 minutos, até murchar, esprema bem e pique. Faça o molho branco com o leite, a farinha e a manteiga por 5 minutos, até engrossar, e tempere com sal. Monte camadas de massa, espinafre, molho, mussarela e requeijão, finalizando com parmesão. Asse a 200 °C por 25 minutos, até dourar.",
+  "insumos": [
+   {
+    "nome": "Massa de lasanha",
+    "unidade": "g",
+    "quantidadePorPorcao": 75,
+    "fatorCorrecao": 1
+   },
+   {
+    "nome": "Espinafre",
+    "unidade": "g",
+    "quantidadePorPorcao": 40,
+    "fatorCorrecao": 1
+   },
+   {
+    "nome": "Queijo mussarela",
+    "unidade": "g",
+    "quantidadePorPorcao": 35,
+    "fatorCorrecao": 1
+   },
+   {
+    "nome": "Requeijão",
+    "unidade": "g",
+    "quantidadePorPorcao": 25,
+    "fatorCorrecao": 1
+   },
+   {
+    "nome": "Queijo parmesão",
+    "unidade": "g",
+    "quantidadePorPorcao": 10,
+    "fatorCorrecao": 1
+   },
+   {
+    "nome": "Leite",
+    "unidade": "ml",
+    "quantidadePorPorcao": 25,
+    "fatorCorrecao": 1
+   },
+   {
+    "nome": "Farinha de trigo",
+    "unidade": "g",
+    "quantidadePorPorcao": 8,
+    "fatorCorrecao": 1
+   },
+   {
+    "nome": "Manteiga",
+    "unidade": "g",
+    "quantidadePorPorcao": 8,
+    "fatorCorrecao": 1
+   },
+   {
+    "nome": "Sal",
+    "unidade": "g",
+    "quantidadePorPorcao": 1,
+    "fatorCorrecao": 1
+   }
+  ]
+ },
+ "LASANHA DE FRANGO": {
+  "nome": "LASANHA DE FRANGO",
+  "rendimento": 22,
+  "modoPreparo": "Cozinhe o frango com a cebola por 20 minutos, até ficar macio, desfie e tempere com sal. Faça o molho branco com o leite e a farinha por 5 minutos, até engrossar. Monte camadas de massa, frango, molho de tomate, molho branco e mussarela. Asse a 200 °C por 25 minutos, até dourar a superfície.",
+  "insumos": [
+   {
+    "nome": "Massa de lasanha",
+    "unidade": "g",
+    "quantidadePorPorcao": 75,
+    "fatorCorrecao": 1
+   },
+   {
+    "nome": "Frango desfiado",
+    "unidade": "g",
+    "quantidadePorPorcao": 70,
+    "fatorCorrecao": 1
+   },
+   {
+    "nome": "Molho de tomate",
+    "unidade": "g",
+    "quantidadePorPorcao": 30,
+    "fatorCorrecao": 1
+   },
+   {
+    "nome": "Queijo mussarela",
+    "unidade": "g",
+    "quantidadePorPorcao": 30,
+    "fatorCorrecao": 1
+   },
+   {
+    "nome": "Leite",
+    "unidade": "ml",
+    "quantidadePorPorcao": 25,
+    "fatorCorrecao": 1
+   },
+   {
+    "nome": "Farinha de trigo",
+    "unidade": "g",
+    "quantidadePorPorcao": 8,
+    "fatorCorrecao": 1
+   },
+   {
+    "nome": "Cebola",
+    "unidade": "g",
+    "quantidadePorPorcao": 6,
+    "fatorCorrecao": 1
+   },
+   {
+    "nome": "Sal",
+    "unidade": "g",
+    "quantidadePorPorcao": 1,
+    "fatorCorrecao": 1
+   }
+  ]
+ },
+ "LASANHA PRESUNTO E QUEIJO": {
+  "nome": "LASANHA PRESUNTO E QUEIJO",
+  "rendimento": 20,
+  "modoPreparo": "Faça o molho branco com o leite, a farinha e a manteiga por 5 minutos, até engrossar, e tempere com sal. Monte camadas de massa, molho branco, presunto e mussarela, repetindo até acabarem os ingredientes. Asse a 200 °C por 25 minutos, até borbulhar e dourar. Deixe descansar 10 minutos antes de cortar.",
+  "insumos": [
+   {
+    "nome": "Massa de lasanha",
+    "unidade": "g",
+    "quantidadePorPorcao": 75,
+    "fatorCorrecao": 1
+   },
+   {
+    "nome": "Presunto",
+    "unidade": "g",
+    "quantidadePorPorcao": 45,
+    "fatorCorrecao": 1
+   },
+   {
+    "nome": "Queijo mussarela",
+    "unidade": "g",
+    "quantidadePorPorcao": 45,
+    "fatorCorrecao": 1
+   },
+   {
+    "nome": "Leite",
+    "unidade": "ml",
+    "quantidadePorPorcao": 30,
+    "fatorCorrecao": 1
+   },
+   {
+    "nome": "Manteiga",
+    "unidade": "g",
+    "quantidadePorPorcao": 8,
+    "fatorCorrecao": 1
+   },
+   {
+    "nome": "Farinha de trigo",
+    "unidade": "g",
+    "quantidadePorPorcao": 8,
+    "fatorCorrecao": 1
+   },
+   {
+    "nome": "Sal",
+    "unidade": "g",
+    "quantidadePorPorcao": 1,
+    "fatorCorrecao": 1
+   }
+  ]
+ },
+ "LASANHA, MOLHO BRANCO BRÓCOLIS": {
+  "nome": "LASANHA, MOLHO BRANCO BRÓCOLIS",
+  "rendimento": 16,
+  "modoPreparo": "Cozinhe o brócolis em floretes por 4 minutos, até ficar al dente, e escorra. Faça o molho branco com o leite, a farinha e a manteiga por 5 minutos, até engrossar, e tempere com sal e noz-moscada. Monte camadas de massa, brócolis, molho branco, mussarela e parmesão. Asse a 200 °C por 25 minutos, até dourar.",
+  "insumos": [
+   {
+    "nome": "Massa de lasanha",
+    "unidade": "g",
+    "quantidadePorPorcao": 75,
+    "fatorCorrecao": 1
+   },
+   {
+    "nome": "Brócolis",
+    "unidade": "g",
+    "quantidadePorPorcao": 60,
+    "fatorCorrecao": 1
+   },
+   {
+    "nome": "Leite",
+    "unidade": "ml",
+    "quantidadePorPorcao": 40,
+    "fatorCorrecao": 1
+   },
+   {
+    "nome": "Queijo mussarela",
+    "unidade": "g",
+    "quantidadePorPorcao": 25,
+    "fatorCorrecao": 1
+   },
+   {
+    "nome": "Queijo parmesão",
+    "unidade": "g",
+    "quantidadePorPorcao": 10,
+    "fatorCorrecao": 1
+   },
+   {
+    "nome": "Manteiga",
+    "unidade": "g",
+    "quantidadePorPorcao": 8,
+    "fatorCorrecao": 1
+   },
+   {
+    "nome": "Farinha de trigo",
+    "unidade": "g",
+    "quantidadePorPorcao": 8,
+    "fatorCorrecao": 1
+   },
+   {
+    "nome": "Sal",
+    "unidade": "g",
+    "quantidadePorPorcao": 1,
+    "fatorCorrecao": 1
+   },
+   {
+    "nome": "Noz-moscada",
+    "unidade": "g",
+    "quantidadePorPorcao": 1,
+    "fatorCorrecao": 1
+   }
+  ]
+ },
+ "LINGUICINHA": {
+  "nome": "LINGUICINHA",
+  "rendimento": 24,
+  "modoPreparo": "Fatie a linguiça em rodelas grossas e reserve. Aqueça a frigideira com o azeite e doure a linguiça por 6 minutos, mexendo até corar por igual. Junte a cebola e o pimentão e salteie por 4 minutos, até amaciarem. Finalize com o alho e o sal e sirva assim que a linguiça estiver firme e suculenta.",
+  "insumos": [
+   {
+    "nome": "Linguiça",
+    "unidade": "g",
+    "quantidadePorPorcao": 140,
+    "fatorCorrecao": 1
+   },
+   {
+    "nome": "Cebola",
+    "unidade": "g",
+    "quantidadePorPorcao": 15,
+    "fatorCorrecao": 1
+   },
+   {
+    "nome": "Pimentão",
+    "unidade": "g",
+    "quantidadePorPorcao": 10,
+    "fatorCorrecao": 1
+   },
+   {
+    "nome": "Azeite",
+    "unidade": "ml",
+    "quantidadePorPorcao": 5,
+    "fatorCorrecao": 1
+   },
+   {
+    "nome": "Alho",
+    "unidade": "g",
+    "quantidadePorPorcao": 2,
+    "fatorCorrecao": 1
+   },
+   {
+    "nome": "Sal",
+    "unidade": "g",
+    "quantidadePorPorcao": 1,
+    "fatorCorrecao": 1
+   }
+  ]
+ },
+ "LOMBO SUÍNO": {
+  "nome": "LOMBO SUÍNO",
+  "rendimento": 20,
+  "modoPreparo": "Tempere o lombo com o alho amassado, o limão, o sal e a pimenta-do-reino e deixe descansar por 20 minutos. Sele a peça com o azeite em assadeira quente por 4 minutos de cada lado, até dourar. Leve ao forno a 180 °C por 25 minutos, regando com o próprio caldo, até o centro ficar suculento. Deixe descansar por 5 minutos antes de fatiar e servir.",
+  "insumos": [
+   {
+    "nome": "Lombo suíno",
+    "unidade": "g",
+    "quantidadePorPorcao": 150,
+    "fatorCorrecao": 1
+   },
+   {
+    "nome": "Limão",
+    "unidade": "ml",
+    "quantidadePorPorcao": 8,
+    "fatorCorrecao": 1
+   },
+   {
+    "nome": "Alho",
+    "unidade": "g",
+    "quantidadePorPorcao": 3,
+    "fatorCorrecao": 1
+   },
+   {
+    "nome": "Azeite",
+    "unidade": "ml",
+    "quantidadePorPorcao": 5,
+    "fatorCorrecao": 1
+   },
+   {
+    "nome": "Sal",
+    "unidade": "g",
+    "quantidadePorPorcao": 1,
+    "fatorCorrecao": 1
+   },
+   {
+    "nome": "Pimenta-do-reino",
+    "unidade": "g",
+    "quantidadePorPorcao": 1,
+    "fatorCorrecao": 1
+   }
+  ]
+ },
+ "MACARRÃO": {
+  "nome": "MACARRÃO",
+  "rendimento": 24,
+  "modoPreparo": "Cozinhe o macarrão até ficar al dente e escorra. Doure o alho e a cebola no azeite e junte o molho de tomate, cozinhando por 8 minutos até encorpar. Misture a massa ao molho e ajuste o sal. Finalize com o queijo ralado e sirva imediatamente, com a massa quente e o molho brilhante.",
+  "insumos": [
+   {
+    "nome": "Macarrão",
+    "unidade": "g",
+    "quantidadePorPorcao": 90,
+    "fatorCorrecao": 1
+   },
+   {
+    "nome": "Molho de tomate",
+    "unidade": "g",
+    "quantidadePorPorcao": 20,
+    "fatorCorrecao": 1
+   },
+   {
+    "nome": "Cebola",
+    "unidade": "g",
+    "quantidadePorPorcao": 10,
+    "fatorCorrecao": 1
+   },
+   {
+    "nome": "Alho",
+    "unidade": "g",
+    "quantidadePorPorcao": 4,
+    "fatorCorrecao": 1
+   },
+   {
+    "nome": "Azeite",
+    "unidade": "ml",
+    "quantidadePorPorcao": 9,
+    "fatorCorrecao": 1
+   },
+   {
+    "nome": "Queijo ralado",
+    "unidade": "g",
+    "quantidadePorPorcao": 8,
+    "fatorCorrecao": 1
+   },
+   {
+    "nome": "Sal",
+    "unidade": "g",
+    "quantidadePorPorcao": 2,
+    "fatorCorrecao": 1
+   }
+  ]
+ },
+ "MAIONESE": {
+  "nome": "MAIONESE",
+  "rendimento": 15,
+  "modoPreparo": "Cozinhe a batata e a cenoura em cubos até ficarem macias, mas ainda firmes, e escorra bem. Cozinhe o ovo por 10 minutos, descasque e pique. Misture a batata, a cenoura, a ervilha, o ovo e a cebola com a maionese e tempere com o sal. Finalize com o cheiro verde e leve à geladeira por 30 minutos antes de servir bem gelada.",
+  "insumos": [
+   {
+    "nome": "Batata",
+    "unidade": "g",
+    "quantidadePorPorcao": 40,
+    "fatorCorrecao": 1
+   },
+   {
+    "nome": "Cenoura",
+    "unidade": "g",
+    "quantidadePorPorcao": 12,
+    "fatorCorrecao": 1
+   },
+   {
+    "nome": "Ervilha",
+    "unidade": "g",
+    "quantidadePorPorcao": 8,
+    "fatorCorrecao": 1
+   },
+   {
+    "nome": "Ovo",
+    "unidade": "g",
+    "quantidadePorPorcao": 20,
+    "fatorCorrecao": 1
+   },
+   {
+    "nome": "Maionese",
+    "unidade": "g",
+    "quantidadePorPorcao": 15,
+    "fatorCorrecao": 1
+   },
+   {
+    "nome": "Cebola",
+    "unidade": "g",
+    "quantidadePorPorcao": 5,
+    "fatorCorrecao": 1
+   },
+   {
+    "nome": "Cheiro-verde",
+    "unidade": "g",
+    "quantidadePorPorcao": 2,
+    "fatorCorrecao": 1
+   },
+   {
+    "nome": "Sal",
+    "unidade": "g",
+    "quantidadePorPorcao": 1,
+    "fatorCorrecao": 1
+   }
+  ]
+ },
+ "MAMINHA": {
+  "nome": "MAMINHA",
+  "rendimento": 20,
+  "modoPreparo": "Tempere a maminha com o alho, o sal e a pimenta-do-reino e deixe tomar gosto por 20 minutos. Sele a peça no azeite em fogo alto por 4 minutos de cada lado, até formar crosta dourada. Junte a cebola e leve ao forno a 180 °C por 30 minutos, até o centro ficar suculento. Deixe descansar por 5 minutos, fatie contra a fibra e sirva.",
+  "insumos": [
+   {
+    "nome": "Maminha",
+    "unidade": "g",
+    "quantidadePorPorcao": 150,
+    "fatorCorrecao": 1
+   },
+   {
+    "nome": "Cebola",
+    "unidade": "g",
+    "quantidadePorPorcao": 10,
+    "fatorCorrecao": 1
+   },
+   {
+    "nome": "Alho",
+    "unidade": "g",
+    "quantidadePorPorcao": 3,
+    "fatorCorrecao": 1
+   },
+   {
+    "nome": "Azeite",
+    "unidade": "ml",
+    "quantidadePorPorcao": 5,
+    "fatorCorrecao": 1
+   },
+   {
+    "nome": "Sal",
+    "unidade": "g",
+    "quantidadePorPorcao": 1,
+    "fatorCorrecao": 1
+   },
+   {
+    "nome": "Pimenta-do-reino",
+    "unidade": "g",
+    "quantidadePorPorcao": 1,
+    "fatorCorrecao": 1
+   }
+  ]
+ },
+ "MANDIOCA COZIDA COM BACON": {
+  "nome": "MANDIOCA COZIDA COM BACON",
+  "rendimento": 22,
+  "modoPreparo": "Cozinhe a mandioca em pedaços até ficar macia e escorra. Frite o bacon até soltar a gordura e dourar, junte a cebola e o alho e refogue por 3 minutos. Acrescente a mandioca e o azeite e salteie por 5 minutos, até envolver bem o sabor. Ajuste o sal e finalize com o cheiro verde.",
+  "insumos": [
+   {
+    "nome": "Mandioca",
+    "unidade": "g",
+    "quantidadePorPorcao": 100,
+    "fatorCorrecao": 1
+   },
+   {
+    "nome": "Bacon",
+    "unidade": "g",
+    "quantidadePorPorcao": 25,
+    "fatorCorrecao": 1
+   },
+   {
+    "nome": "Cebola",
+    "unidade": "g",
+    "quantidadePorPorcao": 8,
+    "fatorCorrecao": 1
+   },
+   {
+    "nome": "Alho",
+    "unidade": "g",
+    "quantidadePorPorcao": 3,
+    "fatorCorrecao": 1
+   },
+   {
+    "nome": "Azeite",
+    "unidade": "ml",
+    "quantidadePorPorcao": 5,
+    "fatorCorrecao": 1
+   },
+   {
+    "nome": "Cheiro-verde",
+    "unidade": "g",
+    "quantidadePorPorcao": 2,
+    "fatorCorrecao": 1
+   },
+   {
+    "nome": "Sal",
+    "unidade": "g",
+    "quantidadePorPorcao": 1,
+    "fatorCorrecao": 1
+   }
+  ]
+ },
+ "MANDIOCA FRITA": {
+  "nome": "MANDIOCA FRITA",
+  "rendimento": 18,
+  "modoPreparo": "Cozinhe a mandioca em pedaços até ficar macia e escorra muito bem. Seque os pedaços e frite no óleo quente a 180 °C por 5 minutos, até dourar por fora e ficar macia por dentro. Escorra sobre papel e tempere com o sal e o alho. Sirva imediatamente, ainda crocante.",
+  "insumos": [
+   {
+    "nome": "Mandioca",
+    "unidade": "g",
+    "quantidadePorPorcao": 100,
+    "fatorCorrecao": 1
+   },
+   {
+    "nome": "Óleo vegetal",
+    "unidade": "ml",
+    "quantidadePorPorcao": 10,
+    "fatorCorrecao": 1
+   },
+   {
+    "nome": "Alho",
+    "unidade": "g",
+    "quantidadePorPorcao": 3,
+    "fatorCorrecao": 1
+   },
+   {
+    "nome": "Sal",
+    "unidade": "g",
+    "quantidadePorPorcao": 2,
+    "fatorCorrecao": 1
+   }
+  ]
+ },
+ "MASSA COM MOLHO DE TOMATE": {
+  "nome": "MASSA COM MOLHO DE TOMATE",
+  "rendimento": 24,
+  "modoPreparo": "Refogue a cebola e o alho no azeite até murcharem e junte o tomate picado, cozinhando por 15 minutos até o molho encorpar. Tempere com o sal e o manjericão e mantenha aquecido. Cozinhe a massa até ficar al dente e escorra. Envolva a massa no molho e sirva quente.",
+  "insumos": [
+   {
+    "nome": "Massa",
+    "unidade": "g",
+    "quantidadePorPorcao": 90,
+    "fatorCorrecao": 1
+   },
+   {
+    "nome": "Tomate",
+    "unidade": "g",
+    "quantidadePorPorcao": 30,
+    "fatorCorrecao": 1
+   },
+   {
+    "nome": "Cebola",
+    "unidade": "g",
+    "quantidadePorPorcao": 10,
+    "fatorCorrecao": 1
+   },
+   {
+    "nome": "Alho",
+    "unidade": "g",
+    "quantidadePorPorcao": 3,
+    "fatorCorrecao": 1
+   },
+   {
+    "nome": "Azeite",
+    "unidade": "ml",
+    "quantidadePorPorcao": 8,
+    "fatorCorrecao": 1
+   },
+   {
+    "nome": "Manjericão",
+    "unidade": "g",
+    "quantidadePorPorcao": 2,
+    "fatorCorrecao": 1
+   },
+   {
+    "nome": "Sal",
+    "unidade": "g",
+    "quantidadePorPorcao": 2,
+    "fatorCorrecao": 1
+   }
+  ]
+ },
+ "MASSA PARAFUSO COM MOLHO DE TOMATE": {
+  "nome": "MASSA PARAFUSO COM MOLHO DE TOMATE",
+  "rendimento": 24,
+  "modoPreparo": "Cozinhe o parafuso até ficar al dente e escorra. Doure a cebola e o alho no azeite e acrescente o tomate picado, cozinhando por 12 minutos até engrossar. Tempere com o sal e misture a massa ao molho. Finalize com o queijo ralado e sirva com o molho envolvendo bem as conchas.",
+  "insumos": [
+   {
+    "nome": "Massa parafuso",
+    "unidade": "g",
+    "quantidadePorPorcao": 90,
+    "fatorCorrecao": 1
+   },
+   {
+    "nome": "Tomate",
+    "unidade": "g",
+    "quantidadePorPorcao": 30,
+    "fatorCorrecao": 1
+   },
+   {
+    "nome": "Cebola",
+    "unidade": "g",
+    "quantidadePorPorcao": 10,
+    "fatorCorrecao": 1
+   },
+   {
+    "nome": "Alho",
+    "unidade": "g",
+    "quantidadePorPorcao": 3,
+    "fatorCorrecao": 1
+   },
+   {
+    "nome": "Azeite",
+    "unidade": "ml",
+    "quantidadePorPorcao": 8,
+    "fatorCorrecao": 1
+   },
+   {
+    "nome": "Queijo ralado",
+    "unidade": "g",
+    "quantidadePorPorcao": 6,
+    "fatorCorrecao": 1
+   },
+   {
+    "nome": "Sal",
+    "unidade": "g",
+    "quantidadePorPorcao": 2,
+    "fatorCorrecao": 1
+   }
+  ]
+ },
+ "MILHO VERDE ASSADO COM PÁPRICA PICANTE E MANTEIGA": {
+  "nome": "MILHO VERDE ASSADO COM PÁPRICA PICANTE E MANTEIGA",
+  "rendimento": 20,
+  "modoPreparo": "Misture a manteiga com a páprica picante, o sal e a pimenta-do-reino. Pincele as espigas com essa mistura e leve ao forno a 200 °C por 20 minutos, virando na metade do tempo. Asse até os grãos ficarem dourados e macios. Sirva as espigas quentes e brilhantes de manteiga.",
+  "insumos": [
+   {
+    "nome": "Milho verde",
+    "unidade": "g",
+    "quantidadePorPorcao": 120,
+    "fatorCorrecao": 1
+   },
+   {
+    "nome": "Manteiga",
+    "unidade": "g",
+    "quantidadePorPorcao": 10,
+    "fatorCorrecao": 1
+   },
+   {
+    "nome": "Páprica picante",
+    "unidade": "g",
+    "quantidadePorPorcao": 2,
+    "fatorCorrecao": 1
+   },
+   {
+    "nome": "Pimenta-do-reino",
+    "unidade": "g",
+    "quantidadePorPorcao": 1,
+    "fatorCorrecao": 1
+   },
+   {
+    "nome": "Sal",
+    "unidade": "g",
+    "quantidadePorPorcao": 1,
+    "fatorCorrecao": 1
+   }
+  ]
+ },
+ "MIX DE FOLHAS": {
+  "nome": "MIX DE FOLHAS",
+  "rendimento": 20,
+  "modoPreparo": "Lave bem as folhas e seque-as para o molho não diluir. Rasgue a alface e misture com a rúcula, o agrião e a cenoura ralada. Bata o azeite com o vinagre e o sal até emulsionar. Regue a salada na hora de servir e envolva delicadamente para manter as folhas crocantes.",
+  "insumos": [
+   {
+    "nome": "Alface",
+    "unidade": "g",
+    "quantidadePorPorcao": 45,
+    "fatorCorrecao": 1
+   },
+   {
+    "nome": "Rúcula",
+    "unidade": "g",
+    "quantidadePorPorcao": 20,
+    "fatorCorrecao": 1
+   },
+   {
+    "nome": "Agrião",
+    "unidade": "g",
+    "quantidadePorPorcao": 15,
+    "fatorCorrecao": 1
+   },
+   {
+    "nome": "Cenoura",
+    "unidade": "g",
+    "quantidadePorPorcao": 10,
+    "fatorCorrecao": 1
+   },
+   {
+    "nome": "Azeite",
+    "unidade": "ml",
+    "quantidadePorPorcao": 5,
+    "fatorCorrecao": 1
+   },
+   {
+    "nome": "Vinagre",
+    "unidade": "ml",
+    "quantidadePorPorcao": 3,
+    "fatorCorrecao": 1
+   },
+   {
+    "nome": "Sal",
+    "unidade": "g",
+    "quantidadePorPorcao": 1,
+    "fatorCorrecao": 1
+   }
+  ]
+ },
+ "MONDONGO": {
+  "nome": "MONDONGO",
+  "rendimento": 20,
+  "modoPreparo": "Cozinhe o mondongo em pedaços por 40 minutos, trocando o caldo, até ficar macio. Frite o toucinho até dourar e junte a cebola, o alho e o pimentão, refogando por 5 minutos. Acrescente o mondongo, o tomate e a batata e cozinhe por 25 minutos, até a batata ficar macia e o caldo encorpar. Ajuste o sal e finalize com o cheiro verde.",
+  "insumos": [
+   {
+    "nome": "Mondongo",
+    "unidade": "g",
+    "quantidadePorPorcao": 115,
+    "fatorCorrecao": 1
+   },
+   {
+    "nome": "Toucinho",
+    "unidade": "g",
+    "quantidadePorPorcao": 12,
+    "fatorCorrecao": 1
+   },
+   {
+    "nome": "Batata",
+    "unidade": "g",
+    "quantidadePorPorcao": 20,
+    "fatorCorrecao": 1
+   },
+   {
+    "nome": "Tomate",
+    "unidade": "g",
+    "quantidadePorPorcao": 12,
+    "fatorCorrecao": 1
+   },
+   {
+    "nome": "Cebola",
+    "unidade": "g",
+    "quantidadePorPorcao": 10,
+    "fatorCorrecao": 1
+   },
+   {
+    "nome": "Pimentão",
+    "unidade": "g",
+    "quantidadePorPorcao": 8,
+    "fatorCorrecao": 1
+   },
+   {
+    "nome": "Alho",
+    "unidade": "g",
+    "quantidadePorPorcao": 3,
+    "fatorCorrecao": 1
+   },
+   {
+    "nome": "Cheiro-verde",
+    "unidade": "g",
+    "quantidadePorPorcao": 2,
+    "fatorCorrecao": 1
+   },
+   {
+    "nome": "Sal",
+    "unidade": "g",
+    "quantidadePorPorcao": 2,
+    "fatorCorrecao": 1
+   }
+  ]
+ },
+ "MOQUECA DE PEIXE": {
+  "nome": "MOQUECA DE PEIXE",
+  "rendimento": 20,
+  "modoPreparo": "Tempere o peixe com o alho, o sal e o coentro e deixe descansar por 15 minutos. Monte a panela em camadas com a cebola, o tomate e o pimentão e acomode o peixe por cima. Regue com o leite de coco e o azeite de dendê e cozinhe em fogo baixo por 20 minutos, sem mexer. Sirva quando o peixe estiver firme e o caldo levemente encorpado.",
+  "insumos": [
+   {
+    "nome": "Peixe",
+    "unidade": "g",
+    "quantidadePorPorcao": 120,
+    "fatorCorrecao": 1
+   },
+   {
+    "nome": "Tomate",
+    "unidade": "g",
+    "quantidadePorPorcao": 15,
+    "fatorCorrecao": 1
+   },
+   {
+    "nome": "Cebola",
+    "unidade": "g",
+    "quantidadePorPorcao": 10,
+    "fatorCorrecao": 1
+   },
+   {
+    "nome": "Pimentão",
+    "unidade": "g",
+    "quantidadePorPorcao": 10,
+    "fatorCorrecao": 1
+   },
+   {
+    "nome": "Leite de coco",
+    "unidade": "ml",
+    "quantidadePorPorcao": 25,
+    "fatorCorrecao": 1
+   },
+   {
+    "nome": "Azeite de dendê",
+    "unidade": "ml",
+    "quantidadePorPorcao": 8,
+    "fatorCorrecao": 1
+   },
+   {
+    "nome": "Coentro",
+    "unidade": "g",
+    "quantidadePorPorcao": 3,
+    "fatorCorrecao": 1
+   },
+   {
+    "nome": "Alho",
+    "unidade": "g",
+    "quantidadePorPorcao": 2,
+    "fatorCorrecao": 1
+   },
+   {
+    "nome": "Sal",
+    "unidade": "g",
+    "quantidadePorPorcao": 2,
+    "fatorCorrecao": 1
+   }
+  ]
+ },
+ "MORANGA CARAMELADA": {
+  "nome": "MORANGA CARAMELADA",
+  "rendimento": 18,
+  "modoPreparo": "Corte a moranga em fatias grossas e retire as sementes. Derreta o açúcar com a manteiga em fogo baixo até formar caramelo dourado. Junte a moranga e cozinhe por 15 minutos, virando com cuidado, até ficar macia e coberta de caramelo. Polvilhe a canela e o sal e sirva morna.",
+  "insumos": [
+   {
+    "nome": "Moranga",
+    "unidade": "g",
+    "quantidadePorPorcao": 120,
+    "fatorCorrecao": 1
+   },
+   {
+    "nome": "Açúcar",
+    "unidade": "g",
+    "quantidadePorPorcao": 15,
+    "fatorCorrecao": 1
+   },
+   {
+    "nome": "Manteiga",
+    "unidade": "g",
+    "quantidadePorPorcao": 8,
+    "fatorCorrecao": 1
+   },
+   {
+    "nome": "Canela",
+    "unidade": "g",
+    "quantidadePorPorcao": 1,
+    "fatorCorrecao": 1
+   },
+   {
+    "nome": "Sal",
+    "unidade": "g",
+    "quantidadePorPorcao": 1,
+    "fatorCorrecao": 1
+   }
+  ]
+ },
+ "OMELETE COM CEBOLA, TOMATE E CHEIRO VERDE": {
+  "nome": "OMELETE COM CEBOLA, TOMATE E CHEIRO VERDE",
+  "rendimento": 16,
+  "modoPreparo": "Bata os ovos com o sal até ficarem homogêneos. Refogue a cebola e o tomate na manteiga por 3 minutos, até amaciarem. Junte os ovos com o cheiro verde e cozinhe em fogo baixo por 4 minutos, até a base firmar. Dobre a omelete ao meio e sirva assim que o centro estiver cremoso.",
+  "insumos": [
+   {
+    "nome": "Ovo",
+    "unidade": "un",
+    "quantidadePorPorcao": 2,
+    "fatorCorrecao": 1
+   },
+   {
+    "nome": "Cebola",
+    "unidade": "g",
+    "quantidadePorPorcao": 10,
+    "fatorCorrecao": 1
+   },
+   {
+    "nome": "Tomate",
+    "unidade": "g",
+    "quantidadePorPorcao": 15,
+    "fatorCorrecao": 1
+   },
+   {
+    "nome": "Cheiro-verde",
+    "unidade": "g",
+    "quantidadePorPorcao": 3,
+    "fatorCorrecao": 1
+   },
+   {
+    "nome": "Manteiga",
+    "unidade": "g",
+    "quantidadePorPorcao": 8,
+    "fatorCorrecao": 1
+   },
+   {
+    "nome": "Sal",
+    "unidade": "g",
+    "quantidadePorPorcao": 1,
+    "fatorCorrecao": 1
+   }
+  ]
+ },
+ "OVO COZINHO": {
+  "nome": "OVO COZINHO",
+  "rendimento": 20,
+  "modoPreparo": "Cozinhe os ovos por 8 minutos contados a partir da fervura, para clara firme e gema cremosa. Resfrie, descasque ainda mornos e corte ao meio no sentido do comprimento. Disponha na travessa, tempere com sal e pimenta-do-reino e finalize com cheiro verde e azeite.",
+  "insumos": [
+   {
+    "nome": "Ovo",
+    "unidade": "un",
+    "quantidadePorPorcao": 2,
+    "fatorCorrecao": 1
+   },
+   {
+    "nome": "Sal",
+    "unidade": "g",
+    "quantidadePorPorcao": 1,
+    "fatorCorrecao": 1
+   },
+   {
+    "nome": "Pimenta-do-reino",
+    "unidade": "g",
+    "quantidadePorPorcao": 1,
+    "fatorCorrecao": 1
+   },
+   {
+    "nome": "Cheiro-verde",
+    "unidade": "g",
+    "quantidadePorPorcao": 2,
+    "fatorCorrecao": 1
+   },
+   {
+    "nome": "Azeite",
+    "unidade": "ml",
+    "quantidadePorPorcao": 5,
+    "fatorCorrecao": 1
+   }
+  ]
+ },
+ "PALITOS DE SUINO": {
+  "nome": "PALITOS DE SUINO",
+  "rendimento": 16,
+  "modoPreparo": "Corte o lombo suíno em palitos de 2 cm de espessura e tempere com alho, suco de limão, sal e pimenta-do-reino. Deixe descansar por 20 minutos e escorra o líquido formado. Doure no azeite bem quente por 4 minutos de cada lado, até formar crosta e cozinhar por dentro. Sirva em seguida, ainda quente.",
+  "insumos": [
+   {
+    "nome": "Lombo suíno",
+    "unidade": "g",
+    "quantidadePorPorcao": 150,
+    "fatorCorrecao": 1
+   },
+   {
+    "nome": "Alho",
+    "unidade": "g",
+    "quantidadePorPorcao": 3,
+    "fatorCorrecao": 1
+   },
+   {
+    "nome": "Suco de limão",
+    "unidade": "ml",
+    "quantidadePorPorcao": 5,
+    "fatorCorrecao": 1
+   },
+   {
+    "nome": "Pimenta-do-reino",
+    "unidade": "g",
+    "quantidadePorPorcao": 1,
+    "fatorCorrecao": 1
+   },
+   {
+    "nome": "Sal",
+    "unidade": "g",
+    "quantidadePorPorcao": 1,
+    "fatorCorrecao": 1
+   },
+   {
+    "nome": "Azeite",
+    "unidade": "ml",
+    "quantidadePorPorcao": 10,
+    "fatorCorrecao": 1
+   }
+  ]
+ },
+ "PARMEGIANA GADO": {
+  "nome": "PARMEGIANA GADO",
+  "rendimento": 18,
+  "modoPreparo": "Tempere as fatias de contrafilé com sal e empane na farinha de rosca. Doure no azeite por 3 minutos de cada lado e transfira para a assadeira. Cubra com o molho de tomate e a mussarela e leve ao forno a 200 graus por 10 minutos, até gratinar. Finalize com parmesão e manjericão e sirva quente.",
+  "insumos": [
+   {
+    "nome": "Contrafilé",
+    "unidade": "g",
+    "quantidadePorPorcao": 120,
+    "fatorCorrecao": 1
+   },
+   {
+    "nome": "Molho de tomate",
+    "unidade": "g",
+    "quantidadePorPorcao": 25,
+    "fatorCorrecao": 1
+   },
+   {
+    "nome": "Queijo mussarela",
+    "unidade": "g",
+    "quantidadePorPorcao": 20,
+    "fatorCorrecao": 1
+   },
+   {
+    "nome": "Farinha de rosca",
+    "unidade": "g",
+    "quantidadePorPorcao": 8,
+    "fatorCorrecao": 1
+   },
+   {
+    "nome": "Azeite",
+    "unidade": "ml",
+    "quantidadePorPorcao": 8,
+    "fatorCorrecao": 1
+   },
+   {
+    "nome": "Queijo parmesão",
+    "unidade": "g",
+    "quantidadePorPorcao": 8,
+    "fatorCorrecao": 1
+   },
+   {
+    "nome": "Manjericão",
+    "unidade": "g",
+    "quantidadePorPorcao": 2,
+    "fatorCorrecao": 1
+   },
+   {
+    "nome": "Sal",
+    "unidade": "g",
+    "quantidadePorPorcao": 1,
+    "fatorCorrecao": 1
+   }
+  ]
+ },
+ "PEITO GADO ASSADO AO MOLHO DE CARNE": {
+  "nome": "PEITO GADO ASSADO AO MOLHO DE CARNE",
+  "rendimento": 14,
+  "modoPreparo": "Tempere o peito de boi com alho, cebola, sal e pimenta-do-reino e deixe descansar por 30 minutos. Sele no azeite em panela quente até dourar todos os lados. Regue com o molho de carne, tampe e asse a 180 graus por 2 horas e 30 minutos, até ficar macio e desfiável. Descanse, fatie e sirva com o molho da assadeira e cheiro verde.",
+  "insumos": [
+   {
+    "nome": "Peito de boi",
+    "unidade": "g",
+    "quantidadePorPorcao": 140,
+    "fatorCorrecao": 1
+   },
+   {
+    "nome": "Molho de carne",
+    "unidade": "g",
+    "quantidadePorPorcao": 30,
+    "fatorCorrecao": 1
+   },
+   {
+    "nome": "Alho",
+    "unidade": "g",
+    "quantidadePorPorcao": 3,
+    "fatorCorrecao": 1
+   },
+   {
+    "nome": "Cebola",
+    "unidade": "g",
+    "quantidadePorPorcao": 10,
+    "fatorCorrecao": 1
+   },
+   {
+    "nome": "Sal",
+    "unidade": "g",
+    "quantidadePorPorcao": 1,
+    "fatorCorrecao": 1
+   },
+   {
+    "nome": "Pimenta-do-reino",
+    "unidade": "g",
+    "quantidadePorPorcao": 1,
+    "fatorCorrecao": 1
+   },
+   {
+    "nome": "Azeite",
+    "unidade": "ml",
+    "quantidadePorPorcao": 8,
+    "fatorCorrecao": 1
+   },
+   {
+    "nome": "Cheiro-verde",
+    "unidade": "g",
+    "quantidadePorPorcao": 2,
+    "fatorCorrecao": 1
+   }
+  ]
+ },
+ "PEIXE ARUANA PALITO": {
+  "nome": "PEIXE ARUANA PALITO",
+  "rendimento": 22,
+  "modoPreparo": "Corte os filés de aruanã em palitos de 2 cm e tempere com suco de limão, sal e pimenta-do-reino. Passe na farinha de trigo e depois na farinha de rosca, pressionando bem para aderir. Frite no azeite a 180 graus por 3 minutos, até dourar e ficar crocante por fora e suculento por dentro. Escorra em papel absorvente e sirva imediatamente.",
+  "insumos": [
+   {
+    "nome": "Filé de aruanã",
+    "unidade": "g",
+    "quantidadePorPorcao": 140,
+    "fatorCorrecao": 1
+   },
+   {
+    "nome": "Farinha de rosca",
+    "unidade": "g",
+    "quantidadePorPorcao": 12,
+    "fatorCorrecao": 1
+   },
+   {
+    "nome": "Farinha de trigo",
+    "unidade": "g",
+    "quantidadePorPorcao": 10,
+    "fatorCorrecao": 1
+   },
+   {
+    "nome": "Suco de limão",
+    "unidade": "ml",
+    "quantidadePorPorcao": 5,
+    "fatorCorrecao": 1
+   },
+   {
+    "nome": "Pimenta-do-reino",
+    "unidade": "g",
+    "quantidadePorPorcao": 1,
+    "fatorCorrecao": 1
+   },
+   {
+    "nome": "Sal",
+    "unidade": "g",
+    "quantidadePorPorcao": 1,
+    "fatorCorrecao": 1
+   },
+   {
+    "nome": "Azeite",
+    "unidade": "ml",
+    "quantidadePorPorcao": 10,
+    "fatorCorrecao": 1
+   }
+  ]
+ },
+ "PENNE AO MOLHO PESTO": {
+  "nome": "PENNE AO MOLHO PESTO",
+  "rendimento": 24,
+  "modoPreparo": "Cozinhe o penne em água fervente com sal por 8 minutos, até ficar al dente. Bata o manjericão com o parmesão, o alho, a castanha-de-caju e o azeite até formar uma pasta homogênea. Escorra a massa e misture o pesto ainda quente, fora do fogo. Sirva na hora, com um fio de azeite por cima.",
+  "insumos": [
+   {
+    "nome": "Penne",
+    "unidade": "g",
+    "quantidadePorPorcao": 90,
+    "fatorCorrecao": 1
+   },
+   {
+    "nome": "Manjericão",
+    "unidade": "g",
+    "quantidadePorPorcao": 15,
+    "fatorCorrecao": 1
+   },
+   {
+    "nome": "Queijo parmesão",
+    "unidade": "g",
+    "quantidadePorPorcao": 15,
+    "fatorCorrecao": 1
+   },
+   {
+    "nome": "Azeite",
+    "unidade": "ml",
+    "quantidadePorPorcao": 15,
+    "fatorCorrecao": 1
+   },
+   {
+    "nome": "Alho",
+    "unidade": "g",
+    "quantidadePorPorcao": 3,
+    "fatorCorrecao": 1
+   },
+   {
+    "nome": "Castanha-de-caju",
+    "unidade": "g",
+    "quantidadePorPorcao": 8,
+    "fatorCorrecao": 1
+   },
+   {
+    "nome": "Sal",
+    "unidade": "g",
+    "quantidadePorPorcao": 2,
+    "fatorCorrecao": 1
+   }
+  ]
+ },
+ "PENNE CAPRESE": {
+  "nome": "PENNE CAPRESE",
+  "rendimento": 20,
+  "modoPreparo": "Cozinhe o penne em água fervente com sal por 9 minutos, até ficar al dente. Refogue o tomate em cubos no azeite por 5 minutos, até começar a soltar o caldo. Junte a massa escorrida, misture e desligue o fogo. Finalize com a mussarela de búfala em cubos e o manjericão e sirva morno.",
+  "insumos": [
+   {
+    "nome": "Penne",
+    "unidade": "g",
+    "quantidadePorPorcao": 90,
+    "fatorCorrecao": 1
+   },
+   {
+    "nome": "Tomate",
+    "unidade": "g",
+    "quantidadePorPorcao": 50,
+    "fatorCorrecao": 1
+   },
+   {
+    "nome": "Mussarela de búfala",
+    "unidade": "g",
+    "quantidadePorPorcao": 30,
+    "fatorCorrecao": 1
+   },
+   {
+    "nome": "Azeite",
+    "unidade": "ml",
+    "quantidadePorPorcao": 10,
+    "fatorCorrecao": 1
+   },
+   {
+    "nome": "Manjericão",
+    "unidade": "g",
+    "quantidadePorPorcao": 5,
+    "fatorCorrecao": 1
+   },
+   {
+    "nome": "Sal",
+    "unidade": "g",
+    "quantidadePorPorcao": 2,
+    "fatorCorrecao": 1
+   }
+  ]
+ },
+ "PENNE MOLHO 4 QUEIJOS": {
+  "nome": "PENNE MOLHO 4 QUEIJOS",
+  "rendimento": 26,
+  "modoPreparo": "Cozinhe o penne em água fervente com sal por 8 minutos, até ficar al dente. Derreta a mussarela, o gorgonzola, o parmesão e o provolone com o creme de leite em fogo baixo, mexendo até obter um molho liso. Tempere com noz-moscada e ajuste o sal. Misture a massa escorrida ao molho e sirva imediatamente, bem cremoso.",
+  "insumos": [
+   {
+    "nome": "Penne",
+    "unidade": "g",
+    "quantidadePorPorcao": 90,
+    "fatorCorrecao": 1
+   },
+   {
+    "nome": "Creme de leite",
+    "unidade": "ml",
+    "quantidadePorPorcao": 30,
+    "fatorCorrecao": 1
+   },
+   {
+    "nome": "Queijo mussarela",
+    "unidade": "g",
+    "quantidadePorPorcao": 20,
+    "fatorCorrecao": 1
+   },
+   {
+    "nome": "Queijo gorgonzola",
+    "unidade": "g",
+    "quantidadePorPorcao": 15,
+    "fatorCorrecao": 1
+   },
+   {
+    "nome": "Queijo parmesão",
+    "unidade": "g",
+    "quantidadePorPorcao": 10,
+    "fatorCorrecao": 1
+   },
+   {
+    "nome": "Queijo provolone",
+    "unidade": "g",
+    "quantidadePorPorcao": 10,
+    "fatorCorrecao": 1
+   },
+   {
+    "nome": "Sal",
+    "unidade": "g",
+    "quantidadePorPorcao": 1,
+    "fatorCorrecao": 1
+   },
+   {
+    "nome": "Noz-moscada",
+    "unidade": "g",
+    "quantidadePorPorcao": 1,
+    "fatorCorrecao": 1
+   }
+  ]
+ },
+ "PEPINO": {
+  "nome": "PEPINO",
+  "rendimento": 18,
+  "modoPreparo": "Fatie o pepino em rodelas finas e deixe escorrer por 10 minutos. Misture com a cebola em fatias, o vinagre, o azeite e o sal. Deixe descansar na geladeira por 15 minutos. Finalize com cheiro verde e sirva bem gelado.",
+  "insumos": [
+   {
+    "nome": "Pepino",
+    "unidade": "g",
+    "quantidadePorPorcao": 80,
+    "fatorCorrecao": 1
+   },
+   {
+    "nome": "Cebola",
+    "unidade": "g",
+    "quantidadePorPorcao": 5,
+    "fatorCorrecao": 1
+   },
+   {
+    "nome": "Vinagre",
+    "unidade": "ml",
+    "quantidadePorPorcao": 5,
+    "fatorCorrecao": 1
+   },
+   {
+    "nome": "Azeite",
+    "unidade": "ml",
+    "quantidadePorPorcao": 5,
+    "fatorCorrecao": 1
+   },
+   {
+    "nome": "Sal",
+    "unidade": "g",
+    "quantidadePorPorcao": 1,
+    "fatorCorrecao": 1
+   },
+   {
+    "nome": "Cheiro-verde",
+    "unidade": "g",
+    "quantidadePorPorcao": 2,
+    "fatorCorrecao": 1
+   }
+  ]
+ },
+ "PEPINO E CEBOLA": {
+  "nome": "PEPINO E CEBOLA",
+  "rendimento": 20,
+  "modoPreparo": "Fatie o pepino e a cebola em rodelas finas e deixe de molho no vinagre por 10 minutos. Escorra bem e tempere com azeite, sal e orégano. Misture com cuidado para não quebrar as rodelas. Sirva gelado, com a cebola ainda firme.",
+  "insumos": [
+   {
+    "nome": "Pepino",
+    "unidade": "g",
+    "quantidadePorPorcao": 70,
+    "fatorCorrecao": 1
+   },
+   {
+    "nome": "Cebola",
+    "unidade": "g",
+    "quantidadePorPorcao": 20,
+    "fatorCorrecao": 1
+   },
+   {
+    "nome": "Vinagre",
+    "unidade": "ml",
+    "quantidadePorPorcao": 5,
+    "fatorCorrecao": 1
+   },
+   {
+    "nome": "Azeite",
+    "unidade": "ml",
+    "quantidadePorPorcao": 5,
+    "fatorCorrecao": 1
+   },
+   {
+    "nome": "Sal",
+    "unidade": "g",
+    "quantidadePorPorcao": 1,
+    "fatorCorrecao": 1
+   },
+   {
+    "nome": "Orégano",
+    "unidade": "g",
+    "quantidadePorPorcao": 1,
+    "fatorCorrecao": 1
+   }
+  ]
+ },
+ "PERU ASSADO": {
+  "nome": "PERU ASSADO",
+  "rendimento": 15,
+  "modoPreparo": "Tempere o peito de peru com alho, suco de limão, cebola, sal e pimenta-do-reino e deixe descansar por 30 minutos. Pincele com a manteiga derretida e cubra com papel-alumínio. Asse a 180 graus por 1 hora e 30 minutos, retirando o papel nos últimos 20 minutos para dourar. Descanse por 10 minutos, fatie e regue com o caldo da assadeira.",
+  "insumos": [
+   {
+    "nome": "Peito de peru",
+    "unidade": "g",
+    "quantidadePorPorcao": 150,
+    "fatorCorrecao": 1
+   },
+   {
+    "nome": "Alho",
+    "unidade": "g",
+    "quantidadePorPorcao": 3,
+    "fatorCorrecao": 1
+   },
+   {
+    "nome": "Suco de limão",
+    "unidade": "ml",
+    "quantidadePorPorcao": 5,
+    "fatorCorrecao": 1
+   },
+   {
+    "nome": "Cebola",
+    "unidade": "g",
+    "quantidadePorPorcao": 10,
+    "fatorCorrecao": 1
+   },
+   {
+    "nome": "Manteiga",
+    "unidade": "g",
+    "quantidadePorPorcao": 8,
+    "fatorCorrecao": 1
+   },
+   {
+    "nome": "Sal",
+    "unidade": "g",
+    "quantidadePorPorcao": 1,
+    "fatorCorrecao": 1
+   },
+   {
+    "nome": "Pimenta-do-reino",
+    "unidade": "g",
+    "quantidadePorPorcao": 1,
+    "fatorCorrecao": 1
+   }
+  ]
+ },
+ "PICANHA": {
+  "nome": "PICANHA",
+  "rendimento": 12,
+  "modoPreparo": "Tempere a picanha inteira com sal grosso e alho amassado e deixe descansar por 20 minutos. Asse na grelha ou no forno a 200 graus por 30 minutos, virando na metade do tempo. Retire quando o centro estiver ao ponto, com suco rosado, e descanse por 10 minutos. Fatie contra a fibra e finalize com azeite e pimenta-do-reino.",
+  "insumos": [
+   {
+    "nome": "Picanha",
+    "unidade": "g",
+    "quantidadePorPorcao": 150,
+    "fatorCorrecao": 1
+   },
+   {
+    "nome": "Sal grosso",
+    "unidade": "g",
+    "quantidadePorPorcao": 2,
+    "fatorCorrecao": 1
+   },
+   {
+    "nome": "Alho",
+    "unidade": "g",
+    "quantidadePorPorcao": 3,
+    "fatorCorrecao": 1
+   },
+   {
+    "nome": "Azeite",
+    "unidade": "ml",
+    "quantidadePorPorcao": 8,
+    "fatorCorrecao": 1
+   },
+   {
+    "nome": "Pimenta-do-reino",
+    "unidade": "g",
+    "quantidadePorPorcao": 1,
+    "fatorCorrecao": 1
+   }
+  ]
+ },
+ "POLENTA FRITA": {
+  "nome": "POLENTA FRITA",
+  "rendimento": 16,
+  "modoPreparo": "Ferva o leite com a manteiga e o sal e adicione o fubá em chuva, mexendo sem parar. Cozinhe por 15 minutos em fogo baixo, até desgrudar do fundo, e misture o parmesão. Espalhe em assadeira untada com azeite e deixe esfriar por 30 minutos. Corte em retângulos e doure no azeite por 3 minutos de cada lado.",
+  "insumos": [
+   {
+    "nome": "Fubá",
+    "unidade": "g",
+    "quantidadePorPorcao": 45,
+    "fatorCorrecao": 1
+   },
+   {
+    "nome": "Leite",
+    "unidade": "ml",
+    "quantidadePorPorcao": 60,
+    "fatorCorrecao": 1
+   },
+   {
+    "nome": "Queijo parmesão",
+    "unidade": "g",
+    "quantidadePorPorcao": 10,
+    "fatorCorrecao": 1
+   },
+   {
+    "nome": "Manteiga",
+    "unidade": "g",
+    "quantidadePorPorcao": 5,
+    "fatorCorrecao": 1
+   },
+   {
+    "nome": "Azeite",
+    "unidade": "ml",
+    "quantidadePorPorcao": 8,
+    "fatorCorrecao": 1
+   },
+   {
+    "nome": "Sal",
+    "unidade": "g",
+    "quantidadePorPorcao": 1,
+    "fatorCorrecao": 1
+   }
+  ]
+ },
+ "PORCO INTEIRO/DESOSSADO/PIZZA": {
+  "nome": "PORCO INTEIRO/DESOSSADO/PIZZA",
+  "rendimento": 14,
+  "modoPreparo": "Tempere o pernil suíno desossado, aberto em manta, com alho, cebola, suco de limão, sal, pimenta-do-reino e páprica e deixe descansar por 2 horas. Pincele com azeite e asse a 180 graus por 2 horas e 30 minutos, até a carne ficar macia. Eleve para 220 graus por 15 minutos para dourar e crocante a superfície. Descanse, corte em pedaços e sirva.",
+  "insumos": [
+   {
+    "nome": "Pernil suíno desossado",
+    "unidade": "g",
+    "quantidadePorPorcao": 150,
+    "fatorCorrecao": 1
+   },
+   {
+    "nome": "Alho",
+    "unidade": "g",
+    "quantidadePorPorcao": 5,
+    "fatorCorrecao": 1
+   },
+   {
+    "nome": "Cebola",
+    "unidade": "g",
+    "quantidadePorPorcao": 10,
+    "fatorCorrecao": 1
+   },
+   {
+    "nome": "Suco de limão",
+    "unidade": "ml",
+    "quantidadePorPorcao": 5,
+    "fatorCorrecao": 1
+   },
+   {
+    "nome": "Páprica",
+    "unidade": "g",
+    "quantidadePorPorcao": 1,
+    "fatorCorrecao": 1
+   },
+   {
+    "nome": "Azeite",
+    "unidade": "ml",
+    "quantidadePorPorcao": 8,
+    "fatorCorrecao": 1
+   },
+   {
+    "nome": "Sal",
+    "unidade": "g",
+    "quantidadePorPorcao": 2,
+    "fatorCorrecao": 1
+   },
+   {
+    "nome": "Pimenta-do-reino",
+    "unidade": "g",
+    "quantidadePorPorcao": 1,
+    "fatorCorrecao": 1
+   }
+  ]
+ },
+ "PORCO PARAGUAI": {
+  "nome": "PORCO PARAGUAI",
+  "rendimento": 12,
+  "modoPreparo": "Tempere a paleta suína com sal grosso, alho amassado, suco de limão, cebola e pimenta-do-reino e deixe descansar por 3 horas. Espete a carne e leve ao fogo alto por 30 minutos para selar, girando sempre. Continue assando em fogo médio por 2 horas, até a carne ficar macia e o couro crocante. Descanse por 10 minutos, corte em fatias e finalize com cheiro verde.",
+  "insumos": [
+   {
+    "nome": "Paleta suína",
+    "unidade": "g",
+    "quantidadePorPorcao": 150,
+    "fatorCorrecao": 1
+   },
+   {
+    "nome": "Sal grosso",
+    "unidade": "g",
+    "quantidadePorPorcao": 2,
+    "fatorCorrecao": 1
+   },
+   {
+    "nome": "Alho",
+    "unidade": "g",
+    "quantidadePorPorcao": 5,
+    "fatorCorrecao": 1
+   },
+   {
+    "nome": "Suco de limão",
+    "unidade": "ml",
+    "quantidadePorPorcao": 5,
+    "fatorCorrecao": 1
+   },
+   {
+    "nome": "Cebola",
+    "unidade": "g",
+    "quantidadePorPorcao": 10,
+    "fatorCorrecao": 1
+   },
+   {
+    "nome": "Cheiro-verde",
+    "unidade": "g",
+    "quantidadePorPorcao": 2,
+    "fatorCorrecao": 1
+   },
+   {
+    "nome": "Pimenta-do-reino",
+    "unidade": "g",
+    "quantidadePorPorcao": 1,
+    "fatorCorrecao": 1
+   }
+  ]
+ },
+ "PURE": {
+  "nome": "PURE",
+  "rendimento": 20,
+  "modoPreparo": "Cozinhe a batata descascada por 20 minutos, até ficar bem macia e desmanchar ao espetar o garfo. Escorra, passe pelo espremedor ainda quente e volte para a panela em fogo baixo. Junte o leite morno, a manteiga e a noz-moscada e mexa por 3 minutos até formar um purê liso e cremoso. Ajuste o sal e sirva imediatamente, com textura leve e sem grumos.",
+  "insumos": [
+   {
+    "nome": "Batata",
+    "unidade": "g",
+    "quantidadePorPorcao": 120,
+    "fatorCorrecao": 1
+   },
+   {
+    "nome": "Leite",
+    "unidade": "ml",
+    "quantidadePorPorcao": 20,
+    "fatorCorrecao": 1
+   },
+   {
+    "nome": "Manteiga",
+    "unidade": "g",
+    "quantidadePorPorcao": 10,
+    "fatorCorrecao": 1
+   },
+   {
+    "nome": "Noz-moscada",
+    "unidade": "g",
+    "quantidadePorPorcao": 1,
+    "fatorCorrecao": 1
+   },
+   {
+    "nome": "Sal",
+    "unidade": "g",
+    "quantidadePorPorcao": 1.5,
+    "fatorCorrecao": 1
+   }
+  ]
+ },
+ "PÃO DE ALHO": {
+  "nome": "PÃO DE ALHO",
+  "rendimento": 30,
+  "modoPreparo": "Amoleça a manteiga em temperatura ambiente e misture o alho amassado, a salsa picada e o sal. Corte o pão em fatias grossas sem separar a base e recheie cada corte com a manteiga temperada. Distribua a mussarela e o parmesão por cima e leve ao forno a 200 °C por 10 minutos, até o queijo derreter e as bordas dourarem. Sirva quente, com o miolo macio e a casca crocante.",
+  "insumos": [
+   {
+    "nome": "Pão",
+    "unidade": "un",
+    "quantidadePorPorcao": 1,
+    "fatorCorrecao": 1
+   },
+   {
+    "nome": "Manteiga",
+    "unidade": "g",
+    "quantidadePorPorcao": 12,
+    "fatorCorrecao": 1
+   },
+   {
+    "nome": "Alho",
+    "unidade": "g",
+    "quantidadePorPorcao": 4,
+    "fatorCorrecao": 1
+   },
+   {
+    "nome": "Salsa",
+    "unidade": "g",
+    "quantidadePorPorcao": 2,
+    "fatorCorrecao": 1
+   },
+   {
+    "nome": "Mussarela",
+    "unidade": "g",
+    "quantidadePorPorcao": 10,
+    "fatorCorrecao": 1
+   },
+   {
+    "nome": "Queijo parmesão",
+    "unidade": "g",
+    "quantidadePorPorcao": 8,
+    "fatorCorrecao": 1
+   },
+   {
+    "nome": "Sal",
+    "unidade": "g",
+    "quantidadePorPorcao": 1,
+    "fatorCorrecao": 1
+   }
+  ]
+ },
+ "QUEIJO COALHO A ORLY": {
+  "nome": "QUEIJO COALHO A ORLY",
+  "rendimento": 18,
+  "modoPreparo": "Corte o queijo coalho em palitos grossos e seque bem com papel-toalha. Passe cada palito pela farinha de trigo, pelo ovo batido com o sal e, por último, pela farinha de rosca, pressionando para aderir. Disponha em assadeira untada com o azeite e asse a 200 °C por 12 minutos, virando na metade do tempo, até dourar por igual. Sirva em seguida, com a casquinha crocante e o queijo ainda macio.",
+  "insumos": [
+   {
+    "nome": "Queijo coalho",
+    "unidade": "g",
+    "quantidadePorPorcao": 100,
+    "fatorCorrecao": 1
+   },
+   {
+    "nome": "Farinha de trigo",
+    "unidade": "g",
+    "quantidadePorPorcao": 10,
+    "fatorCorrecao": 1
+   },
+   {
+    "nome": "Ovo",
+    "unidade": "g",
+    "quantidadePorPorcao": 15,
+    "fatorCorrecao": 1
+   },
+   {
+    "nome": "Farinha de rosca",
+    "unidade": "g",
+    "quantidadePorPorcao": 10,
+    "fatorCorrecao": 1
+   },
+   {
+    "nome": "Azeite",
+    "unidade": "ml",
+    "quantidadePorPorcao": 3,
+    "fatorCorrecao": 1
+   },
+   {
+    "nome": "Sal",
+    "unidade": "g",
+    "quantidadePorPorcao": 1,
+    "fatorCorrecao": 1
+   }
+  ]
+ },
+ "QUEIJO COALHO COM MEL": {
+  "nome": "QUEIJO COALHO COM MEL",
+  "rendimento": 22,
+  "modoPreparo": "Corte o queijo coalho em fatias de dois dedos de espessura e seque a superfície. Grelhe em chapa bem quente por 3 minutos de cada lado, até marcar e amolecer sem derreter. Retire, regue com o mel e o azeite e salpique o tomilho e a pimenta-do-reino. Sirva imediatamente, com o centro quente e a superfície dourada.",
+  "insumos": [
+   {
+    "nome": "Queijo coalho",
+    "unidade": "g",
+    "quantidadePorPorcao": 100,
+    "fatorCorrecao": 1
+   },
+   {
+    "nome": "Mel",
+    "unidade": "g",
+    "quantidadePorPorcao": 12,
+    "fatorCorrecao": 1
+   },
+   {
+    "nome": "Azeite",
+    "unidade": "ml",
+    "quantidadePorPorcao": 3,
+    "fatorCorrecao": 1
+   },
+   {
+    "nome": "Tomilho",
+    "unidade": "g",
+    "quantidadePorPorcao": 1,
+    "fatorCorrecao": 1
+   },
+   {
+    "nome": "Pimenta-do-reino",
+    "unidade": "g",
+    "quantidadePorPorcao": 1,
+    "fatorCorrecao": 1
+   }
+  ]
+ },
+ "QUEIJO NA CHAPA": {
+  "nome": "QUEIJO NA CHAPA",
+  "rendimento": 20,
+  "modoPreparo": "Corte o queijo minas em fatias grossas e deixe fora da geladeira por 10 minutos. Aqueça a chapa em fogo alto e grelhe as fatias por 3 minutos de cada lado, até derreterem nas bordas e formarem crosta dourada. Polvilhe o orégano, o sal e a pimenta-do-reino e regue com o azeite. Sirva na hora, com o queijo esticando e a superfície tostada.",
+  "insumos": [
+   {
+    "nome": "Queijo minas",
+    "unidade": "g",
+    "quantidadePorPorcao": 105,
+    "fatorCorrecao": 1
+   },
+   {
+    "nome": "Azeite",
+    "unidade": "ml",
+    "quantidadePorPorcao": 3,
+    "fatorCorrecao": 1
+   },
+   {
+    "nome": "Orégano",
+    "unidade": "g",
+    "quantidadePorPorcao": 2,
+    "fatorCorrecao": 1
+   },
+   {
+    "nome": "Pimenta-do-reino",
+    "unidade": "g",
+    "quantidadePorPorcao": 1,
+    "fatorCorrecao": 1
+   },
+   {
+    "nome": "Sal",
+    "unidade": "g",
+    "quantidadePorPorcao": 1,
+    "fatorCorrecao": 1
+   }
+  ]
+ },
+ "RATATOUILE": {
+  "nome": "RATATOUILE",
+  "rendimento": 24,
+  "modoPreparo": "Corte a berinjela, a abobrinha, o pimentão e o tomate em cubos de dois centímetros. Doure a berinjela no azeite por 5 minutos e reserve, depois refogue a cebola e o alho por 3 minutos na mesma panela. Junte os demais legumes e cozinhe em fogo médio por 15 minutos, mexendo com cuidado até ficarem macios e o caldo encorpar. Finalize com o manjericão e o sal e sirva quente, com os legumes inteiros e brilhantes.",
+  "insumos": [
+   {
+    "nome": "Berinjela",
+    "unidade": "g",
+    "quantidadePorPorcao": 40,
+    "fatorCorrecao": 1
+   },
+   {
+    "nome": "Abobrinha",
+    "unidade": "g",
+    "quantidadePorPorcao": 40,
+    "fatorCorrecao": 1
+   },
+   {
+    "nome": "Tomate",
+    "unidade": "g",
+    "quantidadePorPorcao": 30,
+    "fatorCorrecao": 1
+   },
+   {
+    "nome": "Cebola",
+    "unidade": "g",
+    "quantidadePorPorcao": 15,
+    "fatorCorrecao": 1
+   },
+   {
+    "nome": "Pimentão",
+    "unidade": "g",
+    "quantidadePorPorcao": 15,
+    "fatorCorrecao": 1
+   },
+   {
+    "nome": "Alho",
+    "unidade": "g",
+    "quantidadePorPorcao": 3,
+    "fatorCorrecao": 1
+   },
+   {
+    "nome": "Azeite",
+    "unidade": "ml",
+    "quantidadePorPorcao": 8,
+    "fatorCorrecao": 1
+   },
+   {
+    "nome": "Manjericão",
+    "unidade": "g",
+    "quantidadePorPorcao": 2,
+    "fatorCorrecao": 1
+   },
+   {
+    "nome": "Sal",
+    "unidade": "g",
+    "quantidadePorPorcao": 1,
+    "fatorCorrecao": 1
+   }
+  ]
+ },
+ "REPOLHO": {
+  "nome": "REPOLHO",
+  "rendimento": 25,
+  "modoPreparo": "Fatie o repolho bem fino, descarte o miolo e reserve em recipiente frio para manter a crocância. Rale a cenoura no ralo grosso e misture ao repolho com o sal e o açúcar, massageando por 2 minutos até murchar levemente. Tempere com a maionese e o vinagre e misture até ficar cremoso e homogêneo. Deixe descansar por 15 minutos na geladeira e sirva frio, com os fios ainda firmes.",
+  "insumos": [
+   {
+    "nome": "Repolho",
+    "unidade": "g",
+    "quantidadePorPorcao": 85,
+    "fatorCorrecao": 1
+   },
+   {
+    "nome": "Cenoura",
+    "unidade": "g",
+    "quantidadePorPorcao": 8,
+    "fatorCorrecao": 1
+   },
+   {
+    "nome": "Maionese",
+    "unidade": "g",
+    "quantidadePorPorcao": 10,
+    "fatorCorrecao": 1
+   },
+   {
+    "nome": "Vinagre",
+    "unidade": "ml",
+    "quantidadePorPorcao": 4,
+    "fatorCorrecao": 1
+   },
+   {
+    "nome": "Açúcar",
+    "unidade": "g",
+    "quantidadePorPorcao": 1,
+    "fatorCorrecao": 1
+   },
+   {
+    "nome": "Sal",
+    "unidade": "g",
+    "quantidadePorPorcao": 1,
+    "fatorCorrecao": 1
+   }
+  ]
+ },
+ "RIGATONI TOMATE SECO COM RÚCULA": {
+  "nome": "RIGATONI TOMATE SECO COM RÚCULA",
+  "rendimento": 20,
+  "modoPreparo": "Cozinhe o rigatoni por 9 minutos, até ficar al dente, e escorra. Doure o alho no azeite, junte o tomate seco picado e o creme de leite e cozinhe por 4 minutos em fogo baixo até encorpar. Misture a massa ao molho, acrescente a rúcula e o parmesão e mexa por 1 minuto, até a rúcula murchar. Ajuste o sal e sirva logo, com a massa al dente e o molho envolvendo bem.",
+  "insumos": [
+   {
+    "nome": "Rigatoni",
+    "unidade": "g",
+    "quantidadePorPorcao": 90,
+    "fatorCorrecao": 1
+   },
+   {
+    "nome": "Tomate seco",
+    "unidade": "g",
+    "quantidadePorPorcao": 20,
+    "fatorCorrecao": 1
+   },
+   {
+    "nome": "Rúcula",
+    "unidade": "g",
+    "quantidadePorPorcao": 15,
+    "fatorCorrecao": 1
+   },
+   {
+    "nome": "Creme de leite",
+    "unidade": "g",
+    "quantidadePorPorcao": 20,
+    "fatorCorrecao": 1
+   },
+   {
+    "nome": "Queijo parmesão",
+    "unidade": "g",
+    "quantidadePorPorcao": 10,
+    "fatorCorrecao": 1
+   },
+   {
+    "nome": "Azeite",
+    "unidade": "ml",
+    "quantidadePorPorcao": 8,
+    "fatorCorrecao": 1
+   },
+   {
+    "nome": "Alho",
+    "unidade": "g",
+    "quantidadePorPorcao": 3,
+    "fatorCorrecao": 1
+   },
+   {
+    "nome": "Sal",
+    "unidade": "g",
+    "quantidadePorPorcao": 1,
+    "fatorCorrecao": 1
+   }
+  ]
+ },
+ "RISOTO BRIE E FIGO": {
+  "nome": "RISOTO BRIE E FIGO",
+  "rendimento": 16,
+  "modoPreparo": "Refogue a cebola na manteiga por 3 minutos, até ficar translúcida, e junte o arroz arbóreo, tostando por 2 minutos. Acrescente o vinho branco e mexa até evaporar, depois adicione o caldo de legumes quente aos poucos, mexendo sempre por 18 minutos, até o arroz ficar cremoso e al dente. Desligue o fogo e misture o brie em cubos, o figo picado e o parmesão, tampe por 2 minutos. Ajuste o sal e sirva na hora, com o risoto úmido e os grãos soltos.",
+  "insumos": [
+   {
+    "nome": "Arroz arbóreo",
+    "unidade": "g",
+    "quantidadePorPorcao": 75,
+    "fatorCorrecao": 1
+   },
+   {
+    "nome": "Brie",
+    "unidade": "g",
+    "quantidadePorPorcao": 40,
+    "fatorCorrecao": 1
+   },
+   {
+    "nome": "Figo",
+    "unidade": "g",
+    "quantidadePorPorcao": 25,
+    "fatorCorrecao": 1
+   },
+   {
+    "nome": "Caldo de legumes",
+    "unidade": "ml",
+    "quantidadePorPorcao": 100,
+    "fatorCorrecao": 1
+   },
+   {
+    "nome": "Manteiga",
+    "unidade": "g",
+    "quantidadePorPorcao": 10,
+    "fatorCorrecao": 1
+   },
+   {
+    "nome": "Vinho branco",
+    "unidade": "ml",
+    "quantidadePorPorcao": 15,
+    "fatorCorrecao": 1
+   },
+   {
+    "nome": "Cebola",
+    "unidade": "g",
+    "quantidadePorPorcao": 10,
+    "fatorCorrecao": 1
+   },
+   {
+    "nome": "Queijo parmesão",
+    "unidade": "g",
+    "quantidadePorPorcao": 8,
+    "fatorCorrecao": 1
+   },
+   {
+    "nome": "Sal",
+    "unidade": "g",
+    "quantidadePorPorcao": 1,
+    "fatorCorrecao": 1
+   }
+  ]
+ },
+ "RISOTO CAMARÃO NA MANTEIGA": {
+  "nome": "RISOTO CAMARÃO NA MANTEIGA",
+  "rendimento": 14,
+  "modoPreparo": "Refogue a cebola e o alho em metade da manteiga por 3 minutos e junte o arroz arbóreo, tostando por 2 minutos. Regue com o vinho branco, deixe evaporar e acrescente o caldo de legumes quente aos poucos, mexendo por 16 minutos até o arroz ficar cremoso e al dente. Salteie o camarão na manteiga restante por 4 minutos, até ficar rosado e firme, e tempere com o limão e o sal. Misture o camarão ao risoto e sirva imediatamente, com o arroz úmido e o camarão brilhante.",
+  "insumos": [
+   {
+    "nome": "Camarão",
+    "unidade": "g",
+    "quantidadePorPorcao": 90,
+    "fatorCorrecao": 1
+   },
+   {
+    "nome": "Arroz arbóreo",
+    "unidade": "g",
+    "quantidadePorPorcao": 75,
+    "fatorCorrecao": 1
+   },
+   {
+    "nome": "Caldo de legumes",
+    "unidade": "ml",
+    "quantidadePorPorcao": 85,
+    "fatorCorrecao": 1
+   },
+   {
+    "nome": "Manteiga",
+    "unidade": "g",
+    "quantidadePorPorcao": 12,
+    "fatorCorrecao": 1
+   },
+   {
+    "nome": "Vinho branco",
+    "unidade": "ml",
+    "quantidadePorPorcao": 10,
+    "fatorCorrecao": 1
+   },
+   {
+    "nome": "Cebola",
+    "unidade": "g",
+    "quantidadePorPorcao": 8,
+    "fatorCorrecao": 1
+   },
+   {
+    "nome": "Alho",
+    "unidade": "g",
+    "quantidadePorPorcao": 3,
+    "fatorCorrecao": 1
+   },
+   {
+    "nome": "Limão",
+    "unidade": "ml",
+    "quantidadePorPorcao": 5,
+    "fatorCorrecao": 1
+   },
+   {
+    "nome": "Sal",
+    "unidade": "g",
+    "quantidadePorPorcao": 1,
+    "fatorCorrecao": 1
+   }
+  ]
+ },
+ "RISOTO PERU": {
+  "nome": "RISOTO PERU",
+  "rendimento": 20,
+  "modoPreparo": "Refogue a cebola na manteiga por 3 minutos e junte o arroz arbóreo, tostando por 2 minutos. Acrescente o vinho branco, deixe evaporar e adicione o caldo de legumes quente aos poucos, mexendo por 16 minutos até o arroz ficar al dente e cremoso. Junte o peru desfiado e o parmesão e mexa por 2 minutos, até aquecer e ligar o risoto. Ajuste o sal e sirva na hora, com a carne distribuída por igual.",
+  "insumos": [
+   {
+    "nome": "Arroz arbóreo",
+    "unidade": "g",
+    "quantidadePorPorcao": 80,
+    "fatorCorrecao": 1
+   },
+   {
+    "nome": "Peru",
+    "unidade": "g",
+    "quantidadePorPorcao": 80,
+    "fatorCorrecao": 1
+   },
+   {
+    "nome": "Caldo de legumes",
+    "unidade": "ml",
+    "quantidadePorPorcao": 95,
+    "fatorCorrecao": 1
+   },
+   {
+    "nome": "Cebola",
+    "unidade": "g",
+    "quantidadePorPorcao": 10,
+    "fatorCorrecao": 1
+   },
+   {
+    "nome": "Manteiga",
+    "unidade": "g",
+    "quantidadePorPorcao": 10,
+    "fatorCorrecao": 1
+   },
+   {
+    "nome": "Vinho branco",
+    "unidade": "ml",
+    "quantidadePorPorcao": 10,
+    "fatorCorrecao": 1
+   },
+   {
+    "nome": "Queijo parmesão",
+    "unidade": "g",
+    "quantidadePorPorcao": 8,
+    "fatorCorrecao": 1
+   },
+   {
+    "nome": "Sal",
+    "unidade": "g",
+    "quantidadePorPorcao": 1,
+    "fatorCorrecao": 1
+   }
+  ]
+ },
+ "RONDELI DE QUEIJOS COM MOLHO DE SALMÃO": {
+  "nome": "RONDELI DE QUEIJOS COM MOLHO DE SALMÃO",
+  "rendimento": 16,
+  "modoPreparo": "Cozinhe o rondeli por 8 minutos, até ficar al dente, e escorra com cuidado para não romper a massa. Refogue a cebola e o alho na manteiga por 2 minutos, junte o salmão picado e cozinhe por 4 minutos, até soltar e ficar opaco. Acrescente o creme de leite e o parmesão e cozinhe por 3 minutos em fogo baixo, até o molho ficar sedoso. Envolva a massa no molho, ajuste o sal e sirva quente, com o molho rosado e o rondeli firme.",
+  "insumos": [
+   {
+    "nome": "Rondeli",
+    "unidade": "g",
+    "quantidadePorPorcao": 170,
+    "fatorCorrecao": 1
+   },
+   {
+    "nome": "Salmão",
+    "unidade": "g",
+    "quantidadePorPorcao": 40,
+    "fatorCorrecao": 1
+   },
+   {
+    "nome": "Creme de leite",
+    "unidade": "g",
+    "quantidadePorPorcao": 15,
+    "fatorCorrecao": 1
+   },
+   {
+    "nome": "Manteiga",
+    "unidade": "g",
+    "quantidadePorPorcao": 8,
+    "fatorCorrecao": 1
+   },
+   {
+    "nome": "Cebola",
+    "unidade": "g",
+    "quantidadePorPorcao": 5,
+    "fatorCorrecao": 1
+   },
+   {
+    "nome": "Alho",
+    "unidade": "g",
+    "quantidadePorPorcao": 2,
+    "fatorCorrecao": 1
+   },
+   {
+    "nome": "Queijo parmesão",
+    "unidade": "g",
+    "quantidadePorPorcao": 8,
+    "fatorCorrecao": 1
+   },
+   {
+    "nome": "Sal",
+    "unidade": "g",
+    "quantidadePorPorcao": 1,
+    "fatorCorrecao": 1
+   }
+  ]
+ },
+ "RONDELI QUEIJO COM TOMATE E ORÉGANO/ MOLHO BRANCO": {
+  "nome": "RONDELI QUEIJO COM TOMATE E ORÉGANO/ MOLHO BRANCO",
+  "rendimento": 18,
+  "modoPreparo": "Cozinhe o rondeli por 8 minutos, até ficar al dente, e escorra. Derreta a manteiga, junte a farinha e mexa por 1 minuto, depois acrescente o leite aos poucos e cozinhe por 4 minutos até engrossar. Junte o tomate picado, o orégano e o parmesão e cozinhe por 3 minutos, até o molho ficar cremoso e aromático. Misture o rondeli ao molho, ajuste o sal e sirva imediatamente, com o queijo derretendo.",
+  "insumos": [
+   {
+    "nome": "Rondeli",
+    "unidade": "g",
+    "quantidadePorPorcao": 175,
+    "fatorCorrecao": 1
+   },
+   {
+    "nome": "Tomate",
+    "unidade": "g",
+    "quantidadePorPorcao": 25,
+    "fatorCorrecao": 1
+   },
+   {
+    "nome": "Leite",
+    "unidade": "ml",
+    "quantidadePorPorcao": 25,
+    "fatorCorrecao": 1
+   },
+   {
+    "nome": "Manteiga",
+    "unidade": "g",
+    "quantidadePorPorcao": 8,
+    "fatorCorrecao": 1
+   },
+   {
+    "nome": "Farinha de trigo",
+    "unidade": "g",
+    "quantidadePorPorcao": 5,
+    "fatorCorrecao": 1
+   },
+   {
+    "nome": "Queijo parmesão",
+    "unidade": "g",
+    "quantidadePorPorcao": 8,
+    "fatorCorrecao": 1
+   },
+   {
+    "nome": "Orégano",
+    "unidade": "g",
+    "quantidadePorPorcao": 2,
+    "fatorCorrecao": 1
+   },
+   {
+    "nome": "Sal",
+    "unidade": "g",
+    "quantidadePorPorcao": 1,
+    "fatorCorrecao": 1
+   }
+  ]
+ },
+ "SOBRECOXA": {
+  "nome": "SOBRECOXA",
+  "rendimento": 30,
+  "modoPreparo": "Tempere a sobrecoxa com o alho amassado, o limão, o sal, o colorau e a pimenta-do-reino e deixe descansar por 20 minutos. Arrume em assadeira regada com o azeite e leve ao forno a 200 °C por 35 minutos, regando com o próprio caldo na metade do tempo. Asse até a pele dourar e o suco sair claro ao furar a carne junto ao osso. Deixe descansar por 5 minutos e sirva quente, com a carne suculenta.",
+  "insumos": [
+   {
+    "nome": "Sobrecoxa de frango",
+    "unidade": "g",
+    "quantidadePorPorcao": 155,
+    "fatorCorrecao": 1
+   },
+   {
+    "nome": "Limão",
+    "unidade": "ml",
+    "quantidadePorPorcao": 8,
+    "fatorCorrecao": 1
+   },
+   {
+    "nome": "Alho",
+    "unidade": "g",
+    "quantidadePorPorcao": 3,
+    "fatorCorrecao": 1
+   },
+   {
+    "nome": "Azeite",
+    "unidade": "ml",
+    "quantidadePorPorcao": 5,
+    "fatorCorrecao": 1
+   },
+   {
+    "nome": "Colorau",
+    "unidade": "g",
+    "quantidadePorPorcao": 2,
+    "fatorCorrecao": 1
+   },
+   {
+    "nome": "Pimenta-do-reino",
+    "unidade": "g",
+    "quantidadePorPorcao": 1,
+    "fatorCorrecao": 1
+   },
+   {
+    "nome": "Sal",
+    "unidade": "g",
+    "quantidadePorPorcao": 1,
+    "fatorCorrecao": 1
+   }
+  ]
+ },
+ "SOBRECOXA COM MEL E SHOUYO": {
+  "nome": "SOBRECOXA COM MEL E SHOUYO",
+  "rendimento": 28,
+  "modoPreparo": "Misture o mel, o shoyu, o alho e o gengibre ralado e tempere a sobrecoxa com essa mistura e o sal, deixando marinar por 20 minutos. Disponha em assadeira com o azeite e leve ao forno a 200 °C por 35 minutos, pincelando a marinada a cada 10 minutos. Asse até a pele ficar dourada e caramelizada e a carne cozida até o osso. Deixe descansar por 5 minutos e sirva com o molho da assadeira por cima.",
+  "insumos": [
+   {
+    "nome": "Sobrecoxa de frango",
+    "unidade": "g",
+    "quantidadePorPorcao": 140,
+    "fatorCorrecao": 1
+   },
+   {
+    "nome": "Mel",
+    "unidade": "g",
+    "quantidadePorPorcao": 15,
+    "fatorCorrecao": 1
+   },
+   {
+    "nome": "Shoyu",
+    "unidade": "ml",
+    "quantidadePorPorcao": 12,
+    "fatorCorrecao": 1
+   },
+   {
+    "nome": "Alho",
+    "unidade": "g",
+    "quantidadePorPorcao": 3,
+    "fatorCorrecao": 1
+   },
+   {
+    "nome": "Gengibre",
+    "unidade": "g",
+    "quantidadePorPorcao": 2,
+    "fatorCorrecao": 1
+   },
+   {
+    "nome": "Azeite",
+    "unidade": "ml",
+    "quantidadePorPorcao": 5,
+    "fatorCorrecao": 1
+   },
+   {
+    "nome": "Sal",
+    "unidade": "g",
+    "quantidadePorPorcao": 1,
+    "fatorCorrecao": 1
+   }
+  ]
+ },
+ "SOBRECOXA ENROLADA NO BACON E CENOURA": {
+  "nome": "SOBRECOXA ENROLADA NO BACON E CENOURA",
+  "rendimento": 20,
+  "modoPreparo": "Tempere as sobrecoxas desossadas com alho, sal e pimenta e deixe descansar por 20 minutos. Enrole cada sobrecoxa com bastões de cenoura e fatias de bacon, prendendo com palito. Asse em forno a 200 °C por 30 minutos, até o bacon dourar e a cenoura ficar macia. Retire os palitos, regue com azeite e finalize com cheiro verde.",
+  "insumos": [
+   {
+    "nome": "Sobrecoxa de frango desossada",
+    "unidade": "g",
+    "quantidadePorPorcao": 120,
+    "fatorCorrecao": 1
+   },
+   {
+    "nome": "Bacon",
+    "unidade": "g",
+    "quantidadePorPorcao": 15,
+    "fatorCorrecao": 1
+   },
+   {
+    "nome": "Cenoura",
+    "unidade": "g",
+    "quantidadePorPorcao": 20,
+    "fatorCorrecao": 1
+   },
+   {
+    "nome": "Alho",
+    "unidade": "g",
+    "quantidadePorPorcao": 2,
+    "fatorCorrecao": 1
+   },
+   {
+    "nome": "Azeite",
+    "unidade": "ml",
+    "quantidadePorPorcao": 3,
+    "fatorCorrecao": 1
+   },
+   {
+    "nome": "Cheiro-verde",
+    "unidade": "g",
+    "quantidadePorPorcao": 2,
+    "fatorCorrecao": 1
+   },
+   {
+    "nome": "Sal",
+    "unidade": "g",
+    "quantidadePorPorcao": 1,
+    "fatorCorrecao": 1
+   },
+   {
+    "nome": "Pimenta-do-reino",
+    "unidade": "g",
+    "quantidadePorPorcao": 1,
+    "fatorCorrecao": 1
+   }
+  ]
+ },
+ "SPAGHETTE CAPRESE": {
+  "nome": "SPAGHETTE CAPRESE",
+  "rendimento": 18,
+  "modoPreparo": "Cozinhe o espaguete em água fervente com sal por 9 minutos, até ficar al dente. Refogue o alho no azeite em fogo baixo sem dourar e junte o tomate picado, cozinhando por 5 minutos. Misture a massa escorrida ao molho, desligue o fogo e incorpore a mussarela em cubos. Finalize com manjericão rasgado e sirva imediatamente.",
+  "insumos": [
+   {
+    "nome": "Espaguete",
+    "unidade": "g",
+    "quantidadePorPorcao": 85,
+    "fatorCorrecao": 1
+   },
+   {
+    "nome": "Tomate",
+    "unidade": "g",
+    "quantidadePorPorcao": 70,
+    "fatorCorrecao": 1
+   },
+   {
+    "nome": "Mussarela de búfala",
+    "unidade": "g",
+    "quantidadePorPorcao": 25,
+    "fatorCorrecao": 1
+   },
+   {
+    "nome": "Manjericão",
+    "unidade": "g",
+    "quantidadePorPorcao": 3,
+    "fatorCorrecao": 1
+   },
+   {
+    "nome": "Azeite",
+    "unidade": "ml",
+    "quantidadePorPorcao": 8,
+    "fatorCorrecao": 1
+   },
+   {
+    "nome": "Alho",
+    "unidade": "g",
+    "quantidadePorPorcao": 2,
+    "fatorCorrecao": 1
+   },
+   {
+    "nome": "Sal",
+    "unidade": "g",
+    "quantidadePorPorcao": 2,
+    "fatorCorrecao": 1
+   }
+  ]
+ },
+ "SPAGHETTI AO LIMONE": {
+  "nome": "SPAGHETTI AO LIMONE",
+  "rendimento": 16,
+  "modoPreparo": "Cozinhe o espaguete em água fervente com sal por 9 minutos, até ficar al dente. Derreta a manteiga com o azeite e junte as raspas de limão siciliano, aquecendo por 2 minutos em fogo baixo. Junte o creme de leite e o parmesão ralado, mexendo até formar um molho liso. Escorra a massa, misture ao molho fora do fogo e finalize com pimenta-do-reino.",
+  "insumos": [
+   {
+    "nome": "Espaguete",
+    "unidade": "g",
+    "quantidadePorPorcao": 85,
+    "fatorCorrecao": 1
+   },
+   {
+    "nome": "Creme de leite",
+    "unidade": "ml",
+    "quantidadePorPorcao": 40,
+    "fatorCorrecao": 1
+   },
+   {
+    "nome": "Queijo parmesão",
+    "unidade": "g",
+    "quantidadePorPorcao": 25,
+    "fatorCorrecao": 1
+   },
+   {
+    "nome": "Limão siciliano",
+    "unidade": "g",
+    "quantidadePorPorcao": 6,
+    "fatorCorrecao": 1
+   },
+   {
+    "nome": "Manteiga",
+    "unidade": "g",
+    "quantidadePorPorcao": 10,
+    "fatorCorrecao": 1
+   },
+   {
+    "nome": "Azeite",
+    "unidade": "ml",
+    "quantidadePorPorcao": 5,
+    "fatorCorrecao": 1
+   },
+   {
+    "nome": "Sal",
+    "unidade": "g",
+    "quantidadePorPorcao": 2,
+    "fatorCorrecao": 1
+   },
+   {
+    "nome": "Pimenta-do-reino",
+    "unidade": "g",
+    "quantidadePorPorcao": 1,
+    "fatorCorrecao": 1
+   }
+  ]
+ },
+ "SPAGHETTI AO MOLHO QUEIJO PARMESÃO": {
+  "nome": "SPAGHETTI AO MOLHO QUEIJO PARMESÃO",
+  "rendimento": 20,
+  "modoPreparo": "Cozinhe o espaguete em água fervente com sal por 9 minutos, até ficar al dente. Doure o alho na manteiga, acrescente o leite e o creme de leite e aqueça sem ferver. Adicione o parmesão em fogo baixo e mexa até o molho engrossar e ficar homogêneo. Escorra a massa, envolva no molho quente e sirva com o queijo ainda cremoso.",
+  "insumos": [
+   {
+    "nome": "Espaguete",
+    "unidade": "g",
+    "quantidadePorPorcao": 85,
+    "fatorCorrecao": 1
+   },
+   {
+    "nome": "Queijo parmesão",
+    "unidade": "g",
+    "quantidadePorPorcao": 40,
+    "fatorCorrecao": 1
+   },
+   {
+    "nome": "Creme de leite",
+    "unidade": "ml",
+    "quantidadePorPorcao": 50,
+    "fatorCorrecao": 1
+   },
+   {
+    "nome": "Leite",
+    "unidade": "ml",
+    "quantidadePorPorcao": 30,
+    "fatorCorrecao": 1
+   },
+   {
+    "nome": "Manteiga",
+    "unidade": "g",
+    "quantidadePorPorcao": 8,
+    "fatorCorrecao": 1
+   },
+   {
+    "nome": "Alho",
+    "unidade": "g",
+    "quantidadePorPorcao": 2,
+    "fatorCorrecao": 1
+   },
+   {
+    "nome": "Sal",
+    "unidade": "g",
+    "quantidadePorPorcao": 1,
+    "fatorCorrecao": 1
+   }
+  ]
+ },
+ "SPAGHETTI MOLHO BOLONHESA": {
+  "nome": "SPAGHETTI MOLHO BOLONHESA",
+  "rendimento": 24,
+  "modoPreparo": "Refogue a cebola e o alho no azeite até ficarem translúcidos. Junte a carne moída e deixe selar por 8 minutos, mexendo para soltar os grumos. Acrescente o molho de tomate e cozinhe em fogo baixo por 25 minutos, até o molho encorpar. Cozinhe o espaguete por 9 minutos, escorra e sirva coberto com o molho e manjericão.",
+  "insumos": [
+   {
+    "nome": "Espaguete",
+    "unidade": "g",
+    "quantidadePorPorcao": 85,
+    "fatorCorrecao": 1
+   },
+   {
+    "nome": "Carne moída",
+    "unidade": "g",
+    "quantidadePorPorcao": 60,
+    "fatorCorrecao": 1
+   },
+   {
+    "nome": "Molho de tomate",
+    "unidade": "ml",
+    "quantidadePorPorcao": 50,
+    "fatorCorrecao": 1
+   },
+   {
+    "nome": "Cebola",
+    "unidade": "g",
+    "quantidadePorPorcao": 10,
+    "fatorCorrecao": 1
+   },
+   {
+    "nome": "Alho",
+    "unidade": "g",
+    "quantidadePorPorcao": 3,
+    "fatorCorrecao": 1
+   },
+   {
+    "nome": "Azeite",
+    "unidade": "ml",
+    "quantidadePorPorcao": 5,
+    "fatorCorrecao": 1
+   },
+   {
+    "nome": "Manjericão",
+    "unidade": "g",
+    "quantidadePorPorcao": 2,
+    "fatorCorrecao": 1
+   },
+   {
+    "nome": "Sal",
+    "unidade": "g",
+    "quantidadePorPorcao": 2,
+    "fatorCorrecao": 1
+   }
+  ]
+ },
+ "STROGONOFF DE FRANGO": {
+  "nome": "STROGONOFF DE FRANGO",
+  "rendimento": 20,
+  "modoPreparo": "Corte o peito de frango em cubos e sele em fogo alto com a manteiga por 6 minutos, até dourar. Junte a cebola e o champignon fatiado e refogue por 4 minutos. Acrescente o molho de tomate e a mostarda e cozinhe por 5 minutos. Desligue o fogo, incorpore o creme de leite e ajuste o sal sem deixar ferver.",
+  "insumos": [
+   {
+    "nome": "Peito de frango",
+    "unidade": "g",
+    "quantidadePorPorcao": 110,
+    "fatorCorrecao": 1
+   },
+   {
+    "nome": "Creme de leite",
+    "unidade": "ml",
+    "quantidadePorPorcao": 30,
+    "fatorCorrecao": 1
+   },
+   {
+    "nome": "Molho de tomate",
+    "unidade": "ml",
+    "quantidadePorPorcao": 12,
+    "fatorCorrecao": 1
+   },
+   {
+    "nome": "Cebola",
+    "unidade": "g",
+    "quantidadePorPorcao": 10,
+    "fatorCorrecao": 1
+   },
+   {
+    "nome": "Champignon",
+    "unidade": "g",
+    "quantidadePorPorcao": 8,
+    "fatorCorrecao": 1
+   },
+   {
+    "nome": "Manteiga",
+    "unidade": "g",
+    "quantidadePorPorcao": 5,
+    "fatorCorrecao": 1
+   },
+   {
+    "nome": "Mostarda",
+    "unidade": "g",
+    "quantidadePorPorcao": 2,
+    "fatorCorrecao": 1
+   },
+   {
+    "nome": "Sal",
+    "unidade": "g",
+    "quantidadePorPorcao": 1,
+    "fatorCorrecao": 1
+   }
+  ]
+ },
+ "TALHARIM A CARBONARA": {
+  "nome": "TALHARIM A CARBONARA",
+  "rendimento": 18,
+  "modoPreparo": "Cozinhe o talharim em água fervente com sal por 8 minutos, até ficar al dente. Doure o bacon em cubos na própria gordura até ficar crocante e reserve. Bata as gemas com o parmesão e o creme de leite até formar um creme liso. Escorra a massa, misture ao bacon fora do fogo, envolva o creme de gemas e finalize com pimenta-do-reino.",
+  "insumos": [
+   {
+    "nome": "Talharim",
+    "unidade": "g",
+    "quantidadePorPorcao": 85,
+    "fatorCorrecao": 1
+   },
+   {
+    "nome": "Bacon",
+    "unidade": "g",
+    "quantidadePorPorcao": 25,
+    "fatorCorrecao": 1
+   },
+   {
+    "nome": "Gema de ovo",
+    "unidade": "un",
+    "quantidadePorPorcao": 1,
+    "fatorCorrecao": 1
+   },
+   {
+    "nome": "Queijo parmesão",
+    "unidade": "g",
+    "quantidadePorPorcao": 25,
+    "fatorCorrecao": 1
+   },
+   {
+    "nome": "Creme de leite",
+    "unidade": "ml",
+    "quantidadePorPorcao": 20,
+    "fatorCorrecao": 1
+   },
+   {
+    "nome": "Pimenta-do-reino",
+    "unidade": "g",
+    "quantidadePorPorcao": 1,
+    "fatorCorrecao": 1
+   },
+   {
+    "nome": "Sal",
+    "unidade": "g",
+    "quantidadePorPorcao": 1,
+    "fatorCorrecao": 1
+   }
+  ]
+ },
+ "TOMATE": {
+  "nome": "TOMATE",
+  "rendimento": 25,
+  "modoPreparo": "Corte os tomates em rodelas de meio centímetro e descarte as sementes em excesso. Distribua em camadas na travessa intercalando com a cebola fatiada fina. Tempere com sal, orégano, vinagre e azeite, cobrindo toda a superfície. Deixe descansar por 15 minutos na geladeira antes de levar ao buffet.",
+  "insumos": [
+   {
+    "nome": "Tomate",
+    "unidade": "g",
+    "quantidadePorPorcao": 80,
+    "fatorCorrecao": 1
+   },
+   {
+    "nome": "Cebola",
+    "unidade": "g",
+    "quantidadePorPorcao": 10,
+    "fatorCorrecao": 1
+   },
+   {
+    "nome": "Azeite",
+    "unidade": "ml",
+    "quantidadePorPorcao": 5,
+    "fatorCorrecao": 1
+   },
+   {
+    "nome": "Vinagre",
+    "unidade": "ml",
+    "quantidadePorPorcao": 3,
+    "fatorCorrecao": 1
+   },
+   {
+    "nome": "Orégano",
+    "unidade": "g",
+    "quantidadePorPorcao": 1,
+    "fatorCorrecao": 1
+   },
+   {
+    "nome": "Sal",
+    "unidade": "g",
+    "quantidadePorPorcao": 1,
+    "fatorCorrecao": 1
+   }
+  ]
+ },
+ "TORTA DE MANDIOCA COM BACON": {
+  "nome": "TORTA DE MANDIOCA COM BACON",
+  "rendimento": 15,
+  "modoPreparo": "Cozinhe a mandioca até ficar bem macia e amasse ainda quente com o leite. Doure o bacon com a cebola e misture metade à massa de mandioca. Bata a massa com o ovo e o parmesão até ficar homogênea e espalhe na assadeira. Cubra com o restante do bacon e asse a 180 °C por 35 minutos, até dourar a superfície.",
+  "insumos": [
+   {
+    "nome": "Mandioca",
+    "unidade": "g",
+    "quantidadePorPorcao": 50,
+    "fatorCorrecao": 1
+   },
+   {
+    "nome": "Bacon",
+    "unidade": "g",
+    "quantidadePorPorcao": 20,
+    "fatorCorrecao": 1
+   },
+   {
+    "nome": "Leite",
+    "unidade": "ml",
+    "quantidadePorPorcao": 20,
+    "fatorCorrecao": 1
+   },
+   {
+    "nome": "Ovo",
+    "unidade": "un",
+    "quantidadePorPorcao": 1,
+    "fatorCorrecao": 1
+   },
+   {
+    "nome": "Queijo parmesão",
+    "unidade": "g",
+    "quantidadePorPorcao": 15,
+    "fatorCorrecao": 1
+   },
+   {
+    "nome": "Cebola",
+    "unidade": "g",
+    "quantidadePorPorcao": 8,
+    "fatorCorrecao": 1
+   },
+   {
+    "nome": "Sal",
+    "unidade": "g",
+    "quantidadePorPorcao": 1,
+    "fatorCorrecao": 1
+   }
+  ]
+ },
+ "TORTA DE PALMITO": {
+  "nome": "TORTA DE PALMITO",
+  "rendimento": 15,
+  "modoPreparo": "Refogue a cebola no azeite e junte o palmito picado, cozinhando por 5 minutos. Bata o leite com o ovo e a farinha de trigo até formar uma massa lisa e sem grumos. Misture o palmito refogado e o parmesão à massa e tempere com sal. Asse em assadeira untada a 180 °C por 40 minutos, até firmar e dourar as bordas.",
+  "insumos": [
+   {
+    "nome": "Palmito",
+    "unidade": "g",
+    "quantidadePorPorcao": 45,
+    "fatorCorrecao": 1
+   },
+   {
+    "nome": "Farinha de trigo",
+    "unidade": "g",
+    "quantidadePorPorcao": 20,
+    "fatorCorrecao": 1
+   },
+   {
+    "nome": "Leite",
+    "unidade": "ml",
+    "quantidadePorPorcao": 25,
+    "fatorCorrecao": 1
+   },
+   {
+    "nome": "Ovo",
+    "unidade": "un",
+    "quantidadePorPorcao": 1,
+    "fatorCorrecao": 1
+   },
+   {
+    "nome": "Queijo parmesão",
+    "unidade": "g",
+    "quantidadePorPorcao": 10,
+    "fatorCorrecao": 1
+   },
+   {
+    "nome": "Cebola",
+    "unidade": "g",
+    "quantidadePorPorcao": 8,
+    "fatorCorrecao": 1
+   },
+   {
+    "nome": "Sal",
+    "unidade": "g",
+    "quantidadePorPorcao": 1,
+    "fatorCorrecao": 1
+   }
+  ]
+ },
+ "TORTEI AO MOLHO DE NOZES COM NOZ NOSCADA OU SALVIA COM MANTEIGA": {
+  "nome": "TORTEI AO MOLHO DE NOZES COM NOZ NOSCADA OU SALVIA COM MANTEIGA",
+  "rendimento": 14,
+  "modoPreparo": "Cozinhe o espinafre, esprema bem e misture com a ricota e o sal para o recheio. Abra a massa de farinha, recheie e feche cada tortei, pressionando as bordas. Torne o molho triturando as nozes com o creme de leite e aqueça com metade da manteiga. Cozinhe os tortei por 4 minutos em água fervente, escorra e finalize com a manteiga restante e a sálvia.",
+  "insumos": [
+   {
+    "nome": "Farinha de trigo",
+    "unidade": "g",
+    "quantidadePorPorcao": 70,
+    "fatorCorrecao": 1
+   },
+   {
+    "nome": "Ricota",
+    "unidade": "g",
+    "quantidadePorPorcao": 50,
+    "fatorCorrecao": 1
+   },
+   {
+    "nome": "Espinafre",
+    "unidade": "g",
+    "quantidadePorPorcao": 30,
+    "fatorCorrecao": 1
+   },
+   {
+    "nome": "Noz",
+    "unidade": "g",
+    "quantidadePorPorcao": 15,
+    "fatorCorrecao": 1
+   },
+   {
+    "nome": "Manteiga",
+    "unidade": "g",
+    "quantidadePorPorcao": 10,
+    "fatorCorrecao": 1
+   },
+   {
+    "nome": "Creme de leite",
+    "unidade": "ml",
+    "quantidadePorPorcao": 20,
+    "fatorCorrecao": 1
+   },
+   {
+    "nome": "Sálvia",
+    "unidade": "g",
+    "quantidadePorPorcao": 2,
+    "fatorCorrecao": 1
+   },
+   {
+    "nome": "Sal",
+    "unidade": "g",
+    "quantidadePorPorcao": 1,
+    "fatorCorrecao": 1
+   }
+  ]
+ },
+ "TULIPA": {
+  "nome": "TULIPA",
+  "rendimento": 30,
+  "modoPreparo": "Afaste a carne da coxa de frango para baixo até formar a tulipa e tempere com alho, suco de limão, páprica e sal. Deixe marinar por 30 minutos na geladeira. Disponha em assadeira regada com azeite e asse a 200 °C por 35 minutos, virando na metade do tempo. Finalize com pimenta-do-reino e leve ao buffet ainda quente e dourado.",
+  "insumos": [
+   {
+    "nome": "Coxa de frango",
+    "unidade": "g",
+    "quantidadePorPorcao": 140,
+    "fatorCorrecao": 1
+   },
+   {
+    "nome": "Alho",
+    "unidade": "g",
+    "quantidadePorPorcao": 3,
+    "fatorCorrecao": 1
+   },
+   {
+    "nome": "Limão",
+    "unidade": "ml",
+    "quantidadePorPorcao": 10,
+    "fatorCorrecao": 1
+   },
+   {
+    "nome": "Páprica defumada",
+    "unidade": "g",
+    "quantidadePorPorcao": 2,
+    "fatorCorrecao": 1
+   },
+   {
+    "nome": "Azeite",
+    "unidade": "ml",
+    "quantidadePorPorcao": 5,
+    "fatorCorrecao": 1
+   },
+   {
+    "nome": "Sal",
+    "unidade": "g",
+    "quantidadePorPorcao": 2,
+    "fatorCorrecao": 1
+   },
+   {
+    "nome": "Pimenta-do-reino",
+    "unidade": "g",
+    "quantidadePorPorcao": 1,
+    "fatorCorrecao": 1
+   }
+  ]
+ },
+ "VAZIO": {
+  "nome": "VAZIO",
+  "rendimento": 24,
+  "modoPreparo": "Tempere as postas de vazio com alho amassado, sal grosso e pimenta-do-reino e deixe descansar por 30 minutos. Aqueça a grelha em fogo alto até ficar bem quente. Grelhe as postas por 6 minutos de cada lado para ponto ao ponto, sem furar a carne. Retire, pincele com azeite e deixe descansar por 5 minutos antes de fatiar contra a fibra.",
+  "insumos": [
+   {
+    "nome": "Vazio",
+    "unidade": "g",
+    "quantidadePorPorcao": 150,
+    "fatorCorrecao": 1
+   },
+   {
+    "nome": "Alho",
+    "unidade": "g",
+    "quantidadePorPorcao": 3,
+    "fatorCorrecao": 1
+   },
+   {
+    "nome": "Sal grosso",
+    "unidade": "g",
+    "quantidadePorPorcao": 2,
+    "fatorCorrecao": 1
+   },
+   {
+    "nome": "Pimenta-do-reino",
+    "unidade": "g",
+    "quantidadePorPorcao": 1,
+    "fatorCorrecao": 1
+   },
+   {
+    "nome": "Azeite",
+    "unidade": "ml",
+    "quantidadePorPorcao": 5,
+    "fatorCorrecao": 1
+   }
+  ]
+ }
+}
