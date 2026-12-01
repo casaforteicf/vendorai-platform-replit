@@ -897,6 +897,193 @@ router.post("/deals/:dealId/handoff-company", async (req, res) => {
   });
 });
 
+// ─── Distribuição de leads para empresas parceiras ──────────────────────────
+// A parceria comercial (vínculo entre tenants) e a função externa usada pelo
+// motor de distribuição são registros distintos. O GET lista as parcerias
+// ativas desta empresa como candidatas a receber o lead; o POST garante a
+// função externa correspondente (idempotente) quando o lead é realmente
+// enviado para a empresa parceira.
+
+const PARTNER_LEAD_PERMISSION = "leads";
+
+type PartnerLeadAssignmentRow = {
+  id: string;
+  partnerTenantId: string;
+  partnerName: string | null;
+  partnerTenantCode: string | null;
+  relationshipType: string;
+  distributionMode: string;
+  functionId: string | null;
+  leadAssignmentEnabled: boolean | null;
+};
+
+router.get("/tenants/:tenantId/lead-assignment/partners", requireSameTenanOrSuperAdmin(), async (req, res) => {
+  // tenant-audit: reviewed protected by requireSameTenanOrSuperAdmin before tenant data access
+  const tenantId = String(req.params.tenantId);
+  if (!isSuperAdmin(req) && currentTenantId(req) !== tenantId) return res.status(403).json({ error: "FORBIDDEN" });
+
+  const rows = await db
+    .select({
+      id: tenantCommercialPartnershipsTable.id,
+      partnerTenantId: tenantCommercialPartnershipsTable.partnerTenantId,
+      relationshipType: tenantCommercialPartnershipsTable.relationshipType,
+      distributionMode: tenantCommercialPartnershipsTable.distributionMode,
+      partnerName: tenantsTable.name,
+      partnerTenantCode: tenantsTable.tenantCode,
+      partnerStatus: tenantsTable.status,
+    })
+    .from(tenantCommercialPartnershipsTable)
+    .innerJoin(tenantsTable, eq(tenantsTable.id, tenantCommercialPartnershipsTable.partnerTenantId))
+    .where(and(
+      eq(tenantCommercialPartnershipsTable.ownerTenantId, tenantId),
+      eq(tenantCommercialPartnershipsTable.status, "active"),
+    ));
+
+  const functions = await db
+    .select({
+      id: tenantUserFunctionsTable.id,
+      linkedTenantId: tenantUserFunctionsTable.linkedTenantId,
+      permissions: tenantUserFunctionsTable.permissions,
+      leadAssignmentEnabled: tenantUserFunctionsTable.leadAssignmentEnabled,
+    })
+    .from(tenantUserFunctionsTable)
+    .where(and(
+      eq(tenantUserFunctionsTable.tenantId, tenantId),
+      eq(tenantUserFunctionsTable.kind, "external_company"),
+    ));
+
+  const partners: PartnerLeadAssignmentRow[] = rows
+    .filter((row) => row.partnerStatus === "active")
+    .map((row) => {
+      const eligible = functions.find((fn) =>
+        fn.linkedTenantId === row.partnerTenantId &&
+        Array.isArray(fn.permissions) &&
+        fn.permissions.includes(PARTNER_LEAD_PERMISSION) &&
+        fn.leadAssignmentEnabled !== false,
+      );
+      return {
+        id: row.id,
+        partnerTenantId: row.partnerTenantId,
+        partnerName: row.partnerName,
+        partnerTenantCode: row.partnerTenantCode,
+        relationshipType: row.relationshipType,
+        distributionMode: row.distributionMode,
+        functionId: eligible?.id ?? null,
+        leadAssignmentEnabled: eligible?.leadAssignmentEnabled ?? null,
+      };
+    });
+
+  return res.json(partners);
+});
+
+router.post("/tenants/:tenantId/lead-assignment/partners/:partnershipId", requireSameTenanOrSuperAdmin(), async (req, res) => {
+  // tenant-audit: reviewed protected by canManageOwnerTenant (admin do tenant)
+  const tenantId = String(req.params.tenantId);
+  if (!canManageOwnerTenant(req, tenantId)) return res.status(403).json({ error: "FORBIDDEN" });
+
+  const [partnership] = await db
+    .select()
+    .from(tenantCommercialPartnershipsTable)
+    .where(and(
+      eq(tenantCommercialPartnershipsTable.id, String(req.params.partnershipId)),
+      eq(tenantCommercialPartnershipsTable.ownerTenantId, tenantId),
+      eq(tenantCommercialPartnershipsTable.status, "active"),
+    ))
+    .limit(1);
+  if (!partnership) {
+    return res.status(404).json({
+      error: "PARTNERSHIP_NOT_FOUND",
+      message: "Empresa parceira não encontrada ou vínculo inativo.",
+    });
+  }
+
+  const [partnerTenant] = await db
+    .select({ id: tenantsTable.id, name: tenantsTable.name, tenantCode: tenantsTable.tenantCode, status: tenantsTable.status })
+    .from(tenantsTable)
+    .where(eq(tenantsTable.id, partnership.partnerTenantId))
+    .limit(1);
+  if (!partnerTenant || partnerTenant.status !== "active") {
+    return res.status(422).json({
+      error: "PARTNER_TENANT_INACTIVE",
+      message: "A empresa parceira está inativa e não pode receber leads.",
+    });
+  }
+
+  const functions = await db
+    .select()
+    .from(tenantUserFunctionsTable)
+    .where(and(
+      eq(tenantUserFunctionsTable.tenantId, tenantId),
+      eq(tenantUserFunctionsTable.kind, "external_company"),
+      eq(tenantUserFunctionsTable.linkedTenantId, partnerTenant.id),
+    ));
+
+  const existing = functions.find((fn) => Array.isArray(fn.permissions) && fn.permissions.includes(PARTNER_LEAD_PERMISSION))
+    ?? functions[0];
+  const now = new Date();
+
+  if (existing) {
+    const permissions = Array.isArray(existing.permissions) ? existing.permissions : [];
+    const grantedLeadPermission = !permissions.includes(PARTNER_LEAD_PERMISSION);
+    // leadAssignmentEnabled = false desliga a empresa até para escolha manual.
+    // Como aqui o admin está enviando um lead explicitamente, o vínculo volta
+    // a aceitar atribuição manual (null) sem entrar no rodízio automático.
+    const reactivatedForManualAssignment = existing.leadAssignmentEnabled === false;
+
+    if (grantedLeadPermission || reactivatedForManualAssignment) {
+      const [updated] = await db
+        .update(tenantUserFunctionsTable)
+        .set({
+          permissions: grantedLeadPermission ? [...permissions, PARTNER_LEAD_PERMISSION] : permissions,
+          leadAssignmentEnabled: reactivatedForManualAssignment ? null : existing.leadAssignmentEnabled,
+          updatedAt: now,
+        })
+        .where(eq(tenantUserFunctionsTable.id, existing.id))
+        .returning();
+      return res.json({
+        functionId: updated.id,
+        created: false,
+        grantedLeadPermission,
+        reactivatedForManualAssignment,
+      });
+    }
+
+    return res.json({
+      functionId: existing.id,
+      created: false,
+      grantedLeadPermission: false,
+      reactivatedForManualAssignment: false,
+    });
+  }
+
+  const fallbackName = (partnerTenant.name || partnerTenant.tenantCode || "Empresa parceira").trim().slice(0, 60);
+  const [created] = await db
+    .insert(tenantUserFunctionsTable)
+    .values({
+      tenantId,
+      name: fallbackName,
+      permissions: [PARTNER_LEAD_PERMISSION],
+      kind: "external_company",
+      linkedTenantId: partnerTenant.id,
+      linkedTenantCode: partnerTenant.tenantCode,
+      leadAccessScope: "assigned",
+      representativeUserIds: Array.isArray(partnership.authorizedUserIds) ? partnership.authorizedUserIds : [],
+      // null = pode ser escolhida manualmente, mas não entra no rodízio.
+      leadAssignmentEnabled: null,
+      leadAssignmentCities: [],
+      leadAssignmentRegions: [],
+      leadAssignmentSegments: [],
+    })
+    .returning();
+
+  return res.status(201).json({
+    functionId: created.id,
+    created: true,
+    grantedLeadPermission: true,
+    reactivatedForManualAssignment: false,
+  });
+});
+
 router.get("/tenants/:tenantId/representation-work", requireSameTenanOrSuperAdmin(), async (req, res) => {
   // tenant-audit: reviewed protected by requireSameTenanOrSuperAdmin before tenant data access
   const tenantId = String(req.params.tenantId);
