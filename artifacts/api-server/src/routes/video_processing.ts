@@ -286,10 +286,13 @@ router.post("/tenants/:tenantId/content-studio/video/voiceover", async (req, res
   } catch (error) {
     req.log.error({ err: error, tenantId }, "content-studio: voiceover falhou");
     const message = error instanceof Error ? error.message : "Não foi possível gerar a locução com IA.";
-    const friendly = /credits|quota|429/i.test(message)
-      ? "A conta OpenAI está sem créditos ou com limite temporário. Adicione saldo e tente novamente."
-      : message;
-    res.status(502).json({ error: friendly });
+    const missingKey = /OPENAI_API_KEY|not set|invalid_api_key|401|Unauthorized/i.test(message);
+    const friendly = missingKey
+      ? "Locução por IA precisa da chave OpenAI do tenant. Conecte em Configurações → Integrações e tente novamente."
+      : /credits|quota|429/i.test(message)
+        ? "A conta OpenAI está sem créditos ou com limite temporário. Adicione saldo e tente novamente."
+        : message;
+    res.status(missingKey ? 422 : 502).json({ error: friendly });
   }
 });
 
