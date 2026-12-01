@@ -4,6 +4,8 @@ import { z } from "zod/v4";
 import { abParametrosTable } from "@workspace/db";
 import { abAllowed, camposInvalidos, withTenantTx } from "../lib/ab/escopo.js";
 
+const router: IRouter = Router();
+
 /**
  * Nomes/horários dos serviços de refeição, por tenant.
  *
