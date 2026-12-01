@@ -666,7 +666,7 @@ export default function ContentProductionQueue({ tenantId }: { tenantId: string 
   }, [visibleItems]);
 
   const batchEligible = useMemo(
-    () => visibleItems.filter((item) => item.status === "aprovado" && !item.contentGenerationId && DIRECT_GENERATOR_TYPES.has(item.tipo)),
+    () => visibleItems.filter((item) => (item.status === "aprovado" || item.status === "planejado") && !item.contentGenerationId && DIRECT_GENERATOR_TYPES.has(item.tipo)),
     [visibleItems],
   );
 
@@ -769,7 +769,9 @@ export default function ContentProductionQueue({ tenantId }: { tenantId: string 
       }
       return false;
     }
-    if (!["aprovado", "gerado"].includes(item.status)) return false;
+    // Fluxo do solicitante: gerar o material primeiro e aprovar a PEÇA depois.
+    // "planejado" passa a ser aceito; a aprovação do briefing deixa de ser pré-requisito.
+    if (!["planejado", "aprovado", "gerado"].includes(item.status)) return false;
 
     setActionBusy(item.id);
     const previousStatus = item.status;
@@ -1789,8 +1791,13 @@ export default function ContentProductionQueue({ tenantId }: { tenantId: string 
                   <div className="mt-4 flex items-center justify-between gap-2 flex-wrap">
                     <div className="flex items-center gap-2 text-[11px] text-muted-foreground">
                       <CircleDashed className="h-3.5 w-3.5" />
-                      {item.status === "planejado" ? "Ainda aguardando sua aprovação." : "Já aprovado; você ainda pode ajustar antes da geração."}
+                      {item.status === "planejado" ? "Gere o material para ver a peça — a aprovação é feita depois, olhando o resultado." : "Material gerado ou briefing aprovado; ajuste antes de publicar."}
                     </div>
+                    {!planApproved && (
+                      <p className="w-full text-[11px] font-medium text-amber-700 dark:text-amber-300">
+                        O Plano de Mídia ainda está em revisão: use <strong>Aprovar planejamento</strong> no aviso do topo da página para liberar a geração.
+                      </p>
+                    )}
                     <div className="flex items-center gap-2 flex-wrap">
                       <Button
                         type="button"
@@ -1812,16 +1819,36 @@ export default function ContentProductionQueue({ tenantId }: { tenantId: string 
                         {actionBusy === item.id ? <Loader2 className="h-3.5 w-3.5 mr-1 animate-spin" /> : <Save className="h-3.5 w-3.5 mr-1" />}
                         Salvar
                       </Button>
-                      {item.status === "planejado" && (
+                      {item.status === "planejado" && DIRECT_GENERATOR_TYPES.has(item.tipo) && (
                         <Button
                           type="button"
                           size="sm"
                           disabled={actionBusy === item.id || !planApproved}
+                          onClick={async () => {
+                            // Captura o rascunho antes de salvar: persistItemEditor fecha o editor.
+                            const draft = editorDraft;
+                            await persistItemEditor(item, false);
+                            await generateItem(draft
+                              ? { ...item, temaSugerido: draft.temaSugerido.trim(), canal: draft.canal.trim(), tipo: draft.tipo }
+                              : item);
+                          }}
+                          title={!planApproved ? "Aprove a direção do Plano de Mídia para gerar" : "Gera o material desta peça agora; a aprovação é feita depois, olhando a peça"}
+                        >
+                          {actionBusy === item.id ? <Loader2 className="h-3.5 w-3.5 mr-1 animate-spin" /> : <Sparkles className="h-3.5 w-3.5 mr-1" />}
+                          Gerar material
+                        </Button>
+                      )}
+                      {item.status === "planejado" && (
+                        <Button
+                          type="button"
+                          size="sm"
+                          variant="outline"
+                          disabled={actionBusy === item.id || !planApproved}
                           onClick={() => void persistItemEditor(item, true)}
-                          title={!planApproved ? "Aprove primeiro a direção do Plano de Mídia" : undefined}
+                          title={!planApproved ? "Aprove primeiro a direção do Plano de Mídia" : "Só marca o briefing como aprovado, sem gerar o material"}
                         >
                           {actionBusy === item.id ? <Loader2 className="h-3.5 w-3.5 mr-1 animate-spin" /> : <CheckCircle2 className="h-3.5 w-3.5 mr-1" />}
-                          Aprovar e liberar
+                          Aprovar briefing
                         </Button>
                       )}
                     </div>
