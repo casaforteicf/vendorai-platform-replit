@@ -1,3 +1,4 @@
+import { userOwnsDealForLead } from "../lib/lead-scope-access.js";
 import { Router, type IRouter } from "express";
 import { requestCanAccessLockedObject, syncProtectedObjectsForLead } from "../lib/attachment-folder-access.js";
 import { and, eq, lt, isNotNull, isNull, notExists } from "drizzle-orm";
@@ -439,7 +440,13 @@ router.get("/tenants/:tenantId/activities", async (req, res) => {
       return;
     }
 
-    canReadWholeLeadHistory = Boolean(userId) && lead.assignedTo === userId;
+    // Quem responde por um NEGÓCIO do lead também lê o histórico (mesma regra
+    // de GET /leads/:id) — senão a aba de arquivos mostrava
+    // "Atividades: Access denied to this lead" para o responsável do negócio.
+    canReadWholeLeadHistory = Boolean(userId) && (
+      lead.assignedTo === userId
+      || (userId ? await userOwnsDealForLead(userId, tenantId, leadId) : false)
+    );
     if (!canReadWholeLeadHistory) {
       res.status(403).json({ error: "Access denied to this lead" });
       return;

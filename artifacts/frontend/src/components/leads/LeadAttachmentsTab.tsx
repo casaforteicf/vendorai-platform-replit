@@ -1,3 +1,4 @@
+import { modulesForFunction } from "@/lib/moduleAccess";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useParams } from "wouter";
 import { useAuth } from "@/contexts/AuthContext";
@@ -330,6 +331,16 @@ function statusClass(status: MarketingStatus): string {
 export default function LeadAttachmentsTab() {
   const { id: leadId } = useParams<{ id: string }>();
   const { user, tenantOverride, isEffectiveAdmin } = useAuth();
+
+  // "Execução" (cards operacionais) é do módulo Entregas. Quem não tem esse
+  // módulo não deve nem chamar a API: antes o 403 virava um toast de erro
+  // ("Execução: MODULE_ACCESS_DENIED") na aba de arquivos do lead.
+  const canSeeExecution = useMemo(() => {
+    if (isEffectiveAdmin) return true;
+    const explicit = Array.isArray(user?.permissions) ? user.permissions : null;
+    const modules = explicit ?? modulesForFunction(user?.userFunction, user?.tenantVertical);
+    return modules.includes("deliveries");
+  }, [isEffectiveAdmin, user?.permissions, user?.userFunction, user?.tenantVertical]);
   const tenantId = tenantOverride?.id ?? user?.tenantId ?? "";
   const { toast } = useToast();
   const fileInputRef = useRef<HTMLInputElement>(null);
@@ -361,6 +372,7 @@ export default function LeadAttachmentsTab() {
 
   const [folderDialogOpen, setFolderDialogOpen] = useState(false);
   const [folderDraft, setFolderDraft] = useState("");
+  const [permissionNotice, setPermissionNotice] = useState<string | null>(null);
   const [deleteFolderDialogOpen, setDeleteFolderDialogOpen] = useState(false);
   const [deleteFolderTarget, setDeleteFolderTarget] = useState("");
   const [editItem, setEditItem] = useState<UnifiedAttachment | null>(null);
@@ -369,6 +381,12 @@ export default function LeadAttachmentsTab() {
 
   const attachmentState = useMemo(() => parseAttachmentState(lead), [lead]);
   const leadName = lead?.nome || lead?.empresa || "Cliente";
+
+  // Mensagem de 403 (módulo/escopo) — não é "dado quebrado", é acesso não liberado.
+  function isPermissionFailure(reason: unknown): boolean {
+    const text = String(reason ?? "");
+    return /access denied|module_access_denied|não possui acesso|nao possui acesso|\b403\b/i.test(text);
+  }
 
   async function requestJson<T>(url: string, options?: RequestInit): Promise<T> {
     const response = await fetch(url, {
@@ -382,12 +400,15 @@ export default function LeadAttachmentsTab() {
 
   async function refresh() {
     if (!tenantId || !leadId) return;
+    setPermissionNotice(null);
     setLoading(true);
     try {
       const [leadResult, activitiesResult, cardsResult, mediaResult, locksResult] = await Promise.allSettled([
         requestJson<LeadRecord>(`/api/leads/${leadId}`),
         requestJson<Activity[]>(`/api/tenants/${tenantId}/activities?leadId=${encodeURIComponent(leadId)}`),
-        requestJson<WorkCard[]>(`/api/tenants/${tenantId}/work-cards?leadId=${encodeURIComponent(leadId)}&includeClosed=1`),
+        canSeeExecution
+          ? requestJson<WorkCard[]>(`/api/tenants/${tenantId}/work-cards?leadId=${encodeURIComponent(leadId)}&includeClosed=1`)
+          : Promise.resolve<WorkCard[]>([]),
         requestJson<{ assets: MediaAsset[] }>(`/api/tenants/${tenantId}/media/assets?limit=150`),
         requestJson<{ locks: FolderLockInfo[]; canManage: boolean }>(`/api/leads/${leadId}/attachment-folder-locks`),
       ]);
@@ -454,14 +475,25 @@ export default function LeadAttachmentsTab() {
       });
       setWorkAttachments(cardAttachmentRows);
 
-      if (failures.length > 0) {
+      // 403 (módulo/escopo) não é falha de carregamento: a seção apenas não é
+      // liberada para este usuário. Só avisamos quando algo realmente quebrou.
+      const permissionOnly = failures.every(isPermissionFailure);
+      const realFailures = failures.filter((item) => !isPermissionFailure(item));
+
+      if (leadResult.status === "rejected") {
         toast({
-          title: leadResult.status === "rejected"
-            ? "Não foi possível carregar os dados principais do cliente"
-            : "Alguns dados não puderam ser carregados",
+          title: "Não foi possível carregar os dados principais do cliente",
           description: failures.join(" • "),
-          variant: leadResult.status === "rejected" ? "destructive" : "default",
+          variant: "destructive",
         });
+      } else if (realFailures.length > 0) {
+        toast({
+          title: "Alguns dados não puderam ser carregados",
+          description: realFailures.join(" • "),
+          variant: "default",
+        });
+      } else if (permissionOnly && failures.length > 0) {
+        setPermissionNotice("Algumas partes deste lead não estão liberadas para o seu acesso.");
       }
     } finally {
       setLoading(false);
@@ -1098,6 +1130,12 @@ export default function LeadAttachmentsTab() {
         </div>
       </CardHeader>
       <CardContent className="space-y-4">
+        {permissionNotice && (
+          <div className="flex items-start gap-2 rounded-md border border-border/70 bg-muted/40 px-3 py-2 text-xs text-muted-foreground">
+            <Lock className="mt-0.5 h-3.5 w-3.5 shrink-0" />
+            <span>{permissionNotice}</span>
+          </div>
+        )}
         <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
           <div className="flex flex-wrap gap-1.5">
             {([
