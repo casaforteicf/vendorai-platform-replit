@@ -1,7 +1,7 @@
 # CRM-ACESSOS-PADRAO — padrão por função aplicado no servidor e editável pelo admin (2026-12-01)
 
 - **Lote:** CRM-ACESSOS-PADRAO
-- **Versão:** v1
+- **Versão:** v1 (publicada)
 - **Solicitante:** Marcos Reisdorfer — "podemos padronizar os acessos… e pode alterar a configuração depois?
   onde o admin pode definir o acesso de cada um, sabendo que esse é o padrão mas se quiser alterar ele pode"
 
@@ -43,9 +43,28 @@ Nenhum cliente operacional perde acesso indevidamente: os únicos afetados são 
 
 - API: `node ./build.mjs` **EXIT 0**.
 - Frontend: `vite build` **EXIT 0**.
-- Conferência em produção (após deploy): usuário do padrão sem permissão explícita deve receber
-  `MODULE_ACCESS_DENIED` em módulo fora do padrão e continuar funcionando nos módulos do padrão; donos e
-  administradores seguem com acesso total.
+- **Testes automáticos** (`src/__tests__/module-access.test.ts`, vitest): **8/8 passando** —
+  vendedor (tem leads/deals, não tem ERP), financeiro (tem ERP, não tem leads/conversas), suporte
+  (conversas + base de conhecimento, sem negócios), entrega (entregas, sem leads), administrador (todos),
+  farmácia por vertical, permissão explícita vencendo o padrão e `permissions = null` seguindo a função.
+- Em produção (release `e78a58bfa`): `GET /tenants/<casa-forte>/deals` para usuária `administrador` sem
+  permissão explícita → **200** (padrão = todos os módulos); `GET /tenants/<krafht>/deals` para a Edinara
+  (permissões explícitas) → **200**. Botão **"Padrão da função"** publicado no chunk de Usuários.
+
+## Onde o admin altera depois
+
+| O que | Onde |
+|---|---|
+| Módulos **de uma pessoa** | Usuários → linha do usuário → Editar → aba **Acessos** (marcar/desmarcar) |
+| **Padrão de uma função** (vale para todos daquela função que estão em "padrão") | Usuários → **Funções** → editar a função (nativa ou personalizada) |
+| Voltar um usuário ao recomendado | Botão **"Padrão da função"** na aba Acessos |
+| Recebe lead automático / território | Usuário → aba **Distribuição** |
+
+## Publicação
+
+- PRs: [#3911](https://github.com/casaforteicf/vendorai-platform-replit/pull/3911) (padrão no servidor + UI)
+  e [#3912](https://github.com/casaforteicf/vendorai-platform-replit/pull/3912) (testes).
+- Commits: `85a9c73fc` e `e78a58bfa`. Deploy: API + frontend na release `e78a58bfa` (01/12/2026 ~14:07 -03).
 
 ## Pendências
 
