@@ -140,7 +140,7 @@ export default function BriffingPrint() {
       // Nome exibido vem da configuração do hotel ("Temática da manhã · 11:00");
       // o label do módulo só cobre hotel que nunca configurou.
       const configurado = refeicoes.find((item) => item.chave === chave);
-      const nome = configurado ? nomeRefeicao(configurado) : label;
+      const nome = configurado ? configurado.rotulo : label;
       const previsao = previsoes.find((item) => item.servico === chave) ?? null;
       const menus = cardapios.filter((menu) => menu.servico === chave);
       const pratos: Prato[] = [];
