@@ -4,6 +4,7 @@ import { z } from "zod/v4";
 import { abOcupacaoDiariaTable } from "@workspace/db";
 import { abAllowed, camposInvalidos, withTenantTx } from "../lib/ab/escopo.js";
 import { interpretarOcupacaoImagem } from "../lib/ab/ocupacao-imagem.js";
+import { gerarBriefingsPadrao } from "../services/briefing-automatico.js";
 
 const router: IRouter = Router();
 
@@ -33,6 +34,9 @@ const linhaGravavel = z.object({
   funcionarios: numero.optional(),
   eventos: numero.optional(),
   visitantes: numero.optional(),
+  dayUse: numero.optional(),
+  passantes: numero.optional(),
+  jantarExtra: numero.optional(),
   total: numero.optional(),
   observacao: z.string().trim().max(300).nullable().optional(),
 });
@@ -40,6 +44,8 @@ const linhaGravavel = z.object({
 const corpoGravacao = z.object({
   linhas: z.array(linhaGravavel).min(1).max(60),
   sobrescrever: z.boolean().optional().default(false),
+  /** Recalcula café/almoço/jantar do período; padrão true na importação. */
+  sobrescreverBriefings: z.boolean().optional().default(true),
   origemArquivo: z.string().trim().max(255).optional(),
 }).strict();
 
@@ -118,6 +124,9 @@ router.post("/tenants/:tenantId/ab/ocupacao/importar-imagem", async (req, res) =
           funcionarios: escolher(linha.funcionarios, existente?.funcionarios),
           eventos: escolher(linha.eventos, existente?.eventos),
           visitantes: escolher(linha.visitantes, existente?.visitantes),
+          dayUse: escolher(linha.dayUse, existente?.dayUse),
+          passantes: escolher(linha.passantes, existente?.passantes),
+          jantarExtra: escolher(linha.jantarExtra, existente?.jantarExtra),
           origem: "importacao" as const,
           atualizadoPor: req.user?.sub ?? null,
           updatedAt: new Date(),
@@ -135,8 +144,19 @@ router.post("/tenants/:tenantId/ab/ocupacao/importar-imagem", async (req, res) =
       return { gravadas, preservadas };
     });
 
+    let briefings = null;
+    let briefingErro: string | null = null;
+    try {
+      briefings = await gerarBriefingsPadrao(tenantId, parsed.data.linhas.map((linha) => linha.data), { sobrescrever: parsed.data.sobrescreverBriefings });
+    } catch (erro) {
+      console.error("[ab-ocupacao-imagem] briefing automatico", erro);
+      briefingErro = "A ocupação foi gravada, mas o briefing automático falhou; gere em Planejamento mensal.";
+    }
+
     return res.json({
       ...resultado,
+      briefings,
+      briefingErro,
       origemArquivo: parsed.data.origemArquivo ?? null,
       mensagem: resultado.preservadas.length > 0
         ? `${resultado.gravadas} dia(s) gravado(s); ${resultado.preservadas.length} preservado(s) por já existirem.`

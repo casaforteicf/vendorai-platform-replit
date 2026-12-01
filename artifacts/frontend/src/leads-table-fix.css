@@ -19,166 +19,70 @@
   stroke: currentColor;
 }
 
-/* Leads desktop table readability fix.
-   Keep all ten columns inside the desktop card, prevent horizontal drift,
-   and avoid the right-side headers colliding with each other. */
+/* Tabela de Leads (desktop) — legibilidade antes de compressão.
+ *
+ * 2026-11-30: a versão anterior comprimia as 10 colunas dentro do card com
+ * `table-layout: fixed`, `overflow-x: clip` e cabeçalhos de 9 a 9,5px (alguns
+ * com `font-size: 0` + ::after só para abreviar o rótulo). Numa tela de 1366
+ * o resultado era texto ilegível e colunas colidindo (telefone em cima do
+ * badge de status). Agora:
+ *   - a tabela usa a largura disponível, com largura mínima confortável;
+ *   - quando não couber, o wrapper interno da tabela (que já tem
+ *     `overflow-auto`) rola na horizontal — nada é escondido nem espremido;
+ *   - cabeçalhos voltam ao tamanho normal (rótulos completos, com quebra de
+ *     linha permitida) e as colunas numéricas ficam em `nowrap`.
+ */
 @media (min-width: 768px) {
   .vendor-scrollbar:has(table [data-testid^="row-lead-"]) {
     width: 100%;
     max-width: 100%;
-    overflow-x: clip !important;
-    overflow-y: visible;
   }
 
-  .vendor-scrollbar:has(table [data-testid^="row-lead-"]) > table {
+  .vendor-scrollbar:has(table [data-testid^="row-lead-"]) table {
     width: 100% !important;
-    min-width: 0 !important;
-    max-width: 100% !important;
+    min-width: 1180px;
+    max-width: none !important;
     margin: 0 !important;
-    table-layout: fixed;
+    table-layout: auto;
     box-sizing: border-box;
   }
 
   .vendor-scrollbar:has(table [data-testid^="row-lead-"]) th,
   .vendor-scrollbar:has(table [data-testid^="row-lead-"]) td {
-    min-width: 0 !important;
+    min-width: 0;
     max-width: none;
     box-sizing: border-box;
-    padding-left: 0.32rem;
-    padding-right: 0.32rem;
+    padding-left: 0.5rem;
+    padding-right: 0.5rem;
     vertical-align: middle;
   }
 
+  /* Cabeçalho: tamanho legível, rótulo completo e quebra só quando preciso. */
   .vendor-scrollbar:has(table [data-testid^="row-lead-"]) th {
-    overflow: hidden;
-    white-space: normal !important;
-    overflow-wrap: anywhere;
-    word-break: normal;
-    line-height: 1.08;
-    font-size: 9.5px;
+    white-space: normal;
+    overflow-wrap: break-word;
+    line-height: 1.3;
+    vertical-align: bottom;
+    padding-top: 0.55rem;
+    padding-bottom: 0.55rem;
   }
 
-  .vendor-scrollbar:has(table [data-testid^="row-lead-"]) th:nth-child(1),
-  .vendor-scrollbar:has(table [data-testid^="row-lead-"]) td:nth-child(1) {
-    padding-left: 0.72rem !important;
-  }
+  .vendor-scrollbar:has(table [data-testid^="row-lead-"]) th:nth-child(1) { min-width: 170px; }
+  .vendor-scrollbar:has(table [data-testid^="row-lead-"]) th:nth-child(2) { min-width: 130px; }
+  .vendor-scrollbar:has(table [data-testid^="row-lead-"]) th:nth-child(3) { min-width: 110px; }
+  .vendor-scrollbar:has(table [data-testid^="row-lead-"]) th:nth-child(4) { min-width: 128px; }
+  .vendor-scrollbar:has(table [data-testid^="row-lead-"]) th:nth-child(5) { min-width: 104px; }
+  .vendor-scrollbar:has(table [data-testid^="row-lead-"]) th:nth-child(6) { min-width: 168px; }
+  .vendor-scrollbar:has(table [data-testid^="row-lead-"]) th:nth-child(7) { min-width: 132px; }
+  .vendor-scrollbar:has(table [data-testid^="row-lead-"]) th:nth-child(8) { min-width: 108px; text-align: right; }
+  .vendor-scrollbar:has(table [data-testid^="row-lead-"]) th:nth-child(9) { min-width: 92px; text-align: center; }
+  .vendor-scrollbar:has(table [data-testid^="row-lead-"]) th:nth-child(10) { min-width: 88px; text-align: right; }
 
-  .vendor-scrollbar:has(table [data-testid^="row-lead-"]) th:nth-child(5) {
-    font-size: 0;
-  }
-
-  .vendor-scrollbar:has(table [data-testid^="row-lead-"]) th:nth-child(5)::after {
-    content: "STATUS";
-    display: inline-block;
-    font-size: 9.5px;
-    font-weight: 600;
-    line-height: 1.08;
-    letter-spacing: 0.04em;
-  }
-
-  .vendor-scrollbar:has(table [data-testid^="row-lead-"]) th:nth-child(6) {
-    font-size: 0;
-  }
-
-  .vendor-scrollbar:has(table [data-testid^="row-lead-"]) th:nth-child(6)::after {
-    content: "NEGÓCIOS / PROCESSOS\A ATIVOS";
-    display: inline-block;
-    white-space: pre-line;
-    font-size: 9.5px;
-    font-weight: 600;
-    line-height: 1.08;
-    letter-spacing: 0.04em;
-  }
-
-  .vendor-scrollbar:has(table [data-testid^="row-lead-"]) th:nth-child(8) {
-    font-size: 0;
-    text-align: right;
-    white-space: normal !important;
-  }
-
-  .vendor-scrollbar:has(table [data-testid^="row-lead-"]) th:nth-child(8)::after {
-    content: "MAIOR\A ORÇAMENTO";
-    display: inline-block;
-    white-space: pre-line;
-    font-size: 9px;
-    font-weight: 600;
-    line-height: 1.02;
-    letter-spacing: 0.025em;
-    text-align: right;
-  }
-
-  .vendor-scrollbar:has(table [data-testid^="row-lead-"]) th:nth-child(9) {
-    text-align: center;
-    white-space: normal !important;
-  }
-
-  .vendor-scrollbar:has(table [data-testid^="row-lead-"]) th:nth-child(9) button {
-    width: 100%;
-    min-width: 0;
-    justify-content: center;
-    gap: 0.15rem;
-    white-space: normal !important;
-    line-height: 1.02;
-    font-size: 9px;
-  }
-
-  .vendor-scrollbar:has(table [data-testid^="row-lead-"]) th:nth-child(10) {
-    white-space: nowrap !important;
-    text-align: right;
-    font-size: 9px;
-    padding-left: 0.1rem !important;
-    padding-right: 0.38rem !important;
-  }
-
-  .vendor-scrollbar:has(table [data-testid^="row-lead-"]) th:nth-child(1),
-  .vendor-scrollbar:has(table [data-testid^="row-lead-"]) td:nth-child(1) { width: 13.5%; }
-  .vendor-scrollbar:has(table [data-testid^="row-lead-"]) th:nth-child(2),
-  .vendor-scrollbar:has(table [data-testid^="row-lead-"]) td:nth-child(2) { width: 12.5%; }
-  .vendor-scrollbar:has(table [data-testid^="row-lead-"]) th:nth-child(3),
-  .vendor-scrollbar:has(table [data-testid^="row-lead-"]) td:nth-child(3) { width: 10%; }
-  .vendor-scrollbar:has(table [data-testid^="row-lead-"]) th:nth-child(4),
-  .vendor-scrollbar:has(table [data-testid^="row-lead-"]) td:nth-child(4) { width: 10.5%; }
-  .vendor-scrollbar:has(table [data-testid^="row-lead-"]) th:nth-child(5),
-  .vendor-scrollbar:has(table [data-testid^="row-lead-"]) td:nth-child(5) { width: 7%; }
-  .vendor-scrollbar:has(table [data-testid^="row-lead-"]) th:nth-child(6),
-  .vendor-scrollbar:has(table [data-testid^="row-lead-"]) td:nth-child(6) { width: 18%; }
-  .vendor-scrollbar:has(table [data-testid^="row-lead-"]) th:nth-child(7),
-  .vendor-scrollbar:has(table [data-testid^="row-lead-"]) td:nth-child(7) { width: 11.5%; }
-  .vendor-scrollbar:has(table [data-testid^="row-lead-"]) th:nth-child(8),
-  .vendor-scrollbar:has(table [data-testid^="row-lead-"]) td:nth-child(8) { width: 7%; }
-  .vendor-scrollbar:has(table [data-testid^="row-lead-"]) th:nth-child(9),
-  .vendor-scrollbar:has(table [data-testid^="row-lead-"]) td:nth-child(9) { width: 5%; }
-  .vendor-scrollbar:has(table [data-testid^="row-lead-"]) th:nth-child(10),
-  .vendor-scrollbar:has(table [data-testid^="row-lead-"]) td:nth-child(10) { width: 5%; }
-
-  .vendor-scrollbar:has(table [data-testid^="row-lead-"]) th:nth-child(6),
-  .vendor-scrollbar:has(table [data-testid^="row-lead-"]) td:nth-child(6) {
-    padding-right: 0.18rem;
-  }
-
-  .vendor-scrollbar:has(table [data-testid^="row-lead-"]) th:nth-child(7),
-  .vendor-scrollbar:has(table [data-testid^="row-lead-"]) td:nth-child(7) {
-    padding-left: 0.18rem;
-  }
-
+  /* Células: nomes/empresas podem quebrar; números e ações nunca quebram. */
   .vendor-scrollbar:has(table [data-testid^="row-lead-"]) td:nth-child(1),
-  .vendor-scrollbar:has(table [data-testid^="row-lead-"]) td:nth-child(2),
-  .vendor-scrollbar:has(table [data-testid^="row-lead-"]) td:nth-child(3),
-  .vendor-scrollbar:has(table [data-testid^="row-lead-"]) td:nth-child(7) {
-    overflow: hidden;
-    text-overflow: clip;
-    white-space: normal;
+  .vendor-scrollbar:has(table [data-testid^="row-lead-"]) td:nth-child(2) {
     overflow-wrap: anywhere;
-    word-break: normal;
-    line-height: 1.28;
-  }
-
-  .vendor-scrollbar:has(table [data-testid^="row-lead-"]) td:nth-child(1) > span,
-  .vendor-scrollbar:has(table [data-testid^="row-lead-"]) td:nth-child(7) > span {
-    min-width: 0;
-    max-width: 100%;
-    white-space: normal;
-    flex-wrap: wrap;
+    line-height: 1.35;
   }
 
   .vendor-scrollbar:has(table [data-testid^="row-lead-"]) td:nth-child(4),
@@ -189,74 +93,19 @@
     white-space: nowrap;
   }
 
+  .vendor-scrollbar:has(table [data-testid^="row-lead-"]) td:nth-child(8) { text-align: right; }
+  .vendor-scrollbar:has(table [data-testid^="row-lead-"]) td:nth-child(9) { text-align: center; }
+  .vendor-scrollbar:has(table [data-testid^="row-lead-"]) td:nth-child(10) { text-align: right; }
+
+  /* Selos/pílulas dentro da coluna de negócios não podem estourar a coluna. */
   .vendor-scrollbar:has(table [data-testid^="row-lead-"]) td:nth-child(6) > *,
-  .vendor-scrollbar:has(table [data-testid^="row-lead-"]) td:nth-child(6) button,
-  .vendor-scrollbar:has(table [data-testid^="row-lead-"]) td:nth-child(6) [class*="max-w-"] {
-    min-width: 0;
-    max-width: 100% !important;
-  }
-
-  .vendor-scrollbar:has(table [data-testid^="row-lead-"]) td:nth-child(6) button {
-    width: 100%;
-  }
-
-  .vendor-scrollbar:has(table [data-testid^="row-lead-"]) td:nth-child(6) .truncate,
-  .vendor-scrollbar:has(table [data-testid^="row-lead-"]) td:nth-child(6) [class*="truncate"] {
-    overflow: visible !important;
-    text-overflow: clip !important;
-    white-space: normal !important;
-    max-width: none !important;
-  }
-
   .vendor-scrollbar:has(table [data-testid^="row-lead-"]) td:nth-child(6) [class*="inline-flex"],
   .vendor-scrollbar:has(table [data-testid^="row-lead-"]) td:nth-child(6) [class*="rounded-full"] {
-    white-space: normal !important;
-    flex-wrap: wrap;
-    justify-content: flex-start;
-    line-height: 1.15;
-    text-align: left;
-  }
-
-  .vendor-scrollbar:has(table [data-testid^="row-lead-"]) td:nth-child(8) {
-    text-align: right;
-  }
-
-  .vendor-scrollbar:has(table [data-testid^="row-lead-"]) td:nth-child(9) {
-    text-align: center;
-    overflow: hidden;
-  }
-
-  .vendor-scrollbar:has(table [data-testid^="row-lead-"]) td:nth-child(9) button {
-    width: 100%;
     min-width: 0;
     max-width: 100%;
-    justify-content: center;
-    padding-left: 0.05rem;
-    padding-right: 0.05rem;
-  }
-
-  .vendor-scrollbar:has(table [data-testid^="row-lead-"]) td:nth-child(10) {
-    overflow: hidden;
-    padding-left: 0 !important;
-    padding-right: 0.15rem !important;
-    text-align: right;
-  }
-
-  .vendor-scrollbar:has(table [data-testid^="row-lead-"]) td:nth-child(10) > span {
-    width: 100%;
-    min-width: 0;
-    justify-content: flex-end;
-    gap: 0;
-    flex-wrap: nowrap;
-  }
-
-  .vendor-scrollbar:has(table [data-testid^="row-lead-"]) td:nth-child(10) button {
-    flex: 0 0 auto;
-    padding-left: 0.18rem;
-    padding-right: 0.18rem;
-  }
-
-  .vendor-scrollbar:has(table [data-testid^="row-lead-"]) td:nth-child(10) svg {
-    flex: 0 0 auto;
+    white-space: normal;
+    flex-wrap: wrap;
+    line-height: 1.3;
+    text-align: left;
   }
 }

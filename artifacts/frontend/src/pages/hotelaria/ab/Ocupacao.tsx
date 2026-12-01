@@ -50,7 +50,7 @@ const SERVICOS_DIA: Array<{ chave: Exclude<CardapioServico, "outro">; label: str
   { chave: "refeitorio", label: "Refeitório" },
 ];
 
-const ROTULOS_DIARIOS: Record<CampoOcupacaoDiaria, string> = { adultos: "Adultos", criancas: "Crianças", uh: "UH ocupadas", chegadas: "Chegadas (pessoas)", saidas: "Saídas (pessoas)", funcionarios: "Funcionários", eventos: "Participantes de eventos", visitantes: "Visitantes" };
+const ROTULOS_DIARIOS: Record<CampoOcupacaoDiaria, string> = { adultos: "Adultos", criancas: "Crianças", uh: "UH ocupadas", chegadas: "Chegadas (pessoas)", saidas: "Saídas (pessoas)", funcionarios: "Funcionários", eventos: "Participantes de eventos", visitantes: "Visitantes", dayUse: "Day use (almoço)", passantes: "Passantes", jantarExtra: "Jantar extra" };
 type LinhaDiaria = { data: string } & Record<CampoOcupacaoDiaria, string>;
 function linhasDiarias(inicio: string, registros: OcupacaoDiariaInput[]): LinhaDiaria[] {
   return gerarLinhas(inicio).map(({ data }) => {
@@ -305,7 +305,7 @@ export default function Ocupacao() {
 
       <section className="space-y-3 rounded-xl border p-4">
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <div><h2 className="font-semibold">Ocupação geral do hotel</h2><p className="text-sm text-muted-foreground">Informe pessoas presentes e movimentação separadamente. Campo vazio = desconhecido; zero = confirmado.</p></div>
+          <div><h2 className="font-semibold">Ocupação geral do hotel</h2><p className="text-sm text-muted-foreground">Informe pessoas presentes e movimentação separadamente. Campo vazio = desconhecido; zero = confirmado. Para o refeitório, preencha Funcionários: o briefing é gerado automaticamente.</p></div>
           <button type="button" disabled={escopoDiario !== escopo || salvandoDiario || !token} onClick={() => void salvarDiarias()} className="rounded-md bg-primary px-3 py-2 text-sm text-primary-foreground disabled:opacity-50">{salvandoDiario ? "Salvando..." : "Salvar ocupação diária"}</button>
         </div>
         {erroDiario && <p role="alert" className="text-sm text-destructive">{erroDiario}</p>}

@@ -1,6 +1,7 @@
 import { anthropic } from "@workspace/integrations-anthropic-ai";
 import type { MediaPlanCampaign, MediaPlanCampaignChannel, MediaPlanConteudo } from "@workspace/db";
 import { logger } from "../lib/logger.js";
+import { sanitizeCampaignText } from "../lib/text-sanity.js";
 import { buildOwnPerformancePromptBlock } from "./content-performance.js";
 import {
   MEDIA_FUNCTION_VERSION,
@@ -38,6 +39,15 @@ function campaignCount(periodoDias: number): number {
 
 function normalizeText(value: unknown, fallback: string): string {
   return typeof value === "string" && value.trim() ? value.trim() : fallback;
+}
+
+/**
+ * Campo textual vindo da IA: repara repetição degenerada e limita o tamanho.
+ * Sem isso, um loop do modelo virava um único campo com dezenas de repetições
+ * e atravessava plano de mídia -> contexto do anúncio -> card de segmentação.
+ */
+function campaignField(value: unknown, fallback: string, maxLength: number): string {
+  return sanitizeCampaignText(value, maxLength) || fallback;
 }
 
 function normalizeNumber(value: unknown, fallback: number, min = 0, max = Number.MAX_SAFE_INTEGER): number {
@@ -87,12 +97,12 @@ function normalizeChannel(
 
   return alignMediaChannelFunction({
     canal,
-    funcao: normalizeText(item.funcao, "Apoiar o objetivo da campanha"),
-    etapaFunil: normalizeText(item.etapaFunil, "consideração"),
+    funcao: campaignField(item.funcao, "Apoiar o objetivo da campanha", 240),
+    etapaFunil: campaignField(item.etapaFunil, "consideração", 80),
     formatos,
-    frequencia: normalizeText(item.frequencia, "conforme desempenho e capacidade de produção"),
+    frequencia: campaignField(item.frequencia, "conforme desempenho e capacidade de produção", 180),
     quantidadeMateriais: normalizeNumber(item.quantidadeMateriais, Math.max(1, formatos.length), 0, 120),
-    kpiPrincipal: normalizeText(item.kpiPrincipal, "conversões"),
+    kpiPrincipal: campaignField(item.kpiPrincipal, "conversões", 160),
     percentualOrcamento:
       item.percentualOrcamento == null ? undefined : normalizeNumber(item.percentualOrcamento, 0, 0, 100),
   }, context);
@@ -102,8 +112,8 @@ function normalizeCampaign(raw: unknown, index: number, periodoDias: number): Me
   if (!raw || typeof raw !== "object" || Array.isArray(raw)) return null;
   const item = raw as Record<string, unknown>;
   const count = campaignCount(periodoDias);
-  const objective = normalizeText(item.objetivo, "Gerar oportunidades");
-  const phase = normalizeText(item.fase, "aquisição");
+  const objective = campaignField(item.objetivo, "Gerar oportunidades", 220);
+  const phase = campaignField(item.fase, "aquisição", 80);
   const canais = Array.isArray(item.canais)
     ? dedupeChannels(
         item.canais
@@ -115,24 +125,25 @@ function normalizeCampaign(raw: unknown, index: number, periodoDias: number): Me
   const duracaoDefault = Math.max(minDuration, Math.round(periodoDias / Math.max(1, count / 2)));
   return {
     id: `camp-${index + 1}`,
-    nome: normalizeText(item.nome, `Campanha ${index + 1}`),
+    nome: campaignField(item.nome, `Campanha ${index + 1}`, 120),
     objetivo: objective,
-    produtoServico: normalizeText(item.produtoServico, "Oferta principal"),
-    publico: normalizeText(item.publico, "Público prioritário do negócio"),
-    regiao: typeof item.regiao === "string" ? item.regiao.trim() || undefined : undefined,
-    oferta: normalizeText(item.oferta, "Próximo passo comercial claro"),
-    mensagemCentral: normalizeText(item.mensagemCentral, "Conectar uma dor real do público à solução oferecida"),
+    produtoServico: campaignField(item.produtoServico, "Oferta principal", 160),
+    publico: campaignField(item.publico, "Público prioritário do negócio", 200),
+    regiao: sanitizeCampaignText(item.regiao, 120) || undefined,
+    oferta: campaignField(item.oferta, "Próximo passo comercial claro", 200),
+    mensagemCentral: campaignField(item.mensagemCentral, "Conectar uma dor real do público à solução oferecida", 500),
     fase: phase,
     inicioOffsetDias: normalizeNumber(item.inicioOffsetDias, Math.min(periodoDias - 1, index * Math.max(1, Math.floor(periodoDias / count))), 0, Math.max(0, periodoDias - 1)),
     duracaoDias: normalizeNumber(item.duracaoDias, duracaoDefault, minDuration, Math.max(minDuration, periodoDias)),
     intensidadeGeografica: normalizeIntensity(item.intensidadeGeografica),
-    regraComunicacaoGeografica: normalizeText(
+    regraComunicacaoGeografica: campaignField(
       item.regraComunicacaoGeografica,
       "A localização orienta a segmentação, mas só deve aparecer explicitamente em parte das peças. Priorize dor, benefício, prova e produto para manter a comunicação natural.",
+      600,
     ),
     canais,
-    kpiPrincipal: normalizeText(item.kpiPrincipal, "CPL / oportunidades"),
-    metaPrincipal: normalizeText(item.metaPrincipal, "Melhorar aquisição e conversão no período"),
+    kpiPrincipal: campaignField(item.kpiPrincipal, "CPL / oportunidades", 160),
+    metaPrincipal: campaignField(item.metaPrincipal, "Melhorar aquisição e conversão no período", 240),
     materiaisPlanejados: normalizeNumber(
       item.materiaisPlanejados,
       canais.reduce((acc, canal) => acc + canal.quantidadeMateriais, 0),

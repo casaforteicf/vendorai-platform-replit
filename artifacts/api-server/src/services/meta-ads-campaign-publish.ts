@@ -35,6 +35,8 @@ import {
   type AdCampaign,
 } from "@workspace/db";
 import { logger } from "../lib/logger.js";
+import { ObjectStorageService } from "../lib/objectStorage.js";
+import { resolveCreativeVariantLabel, withVariantUtm } from "./ad-creative-variants.js";
 import { resolveWhatsappAdCtaCopy, resolveWhatsappAdCtaUrl } from "./whatsapp-ad-cta.js";
 import {
   getMetaAdsConnectionByTenantId,
@@ -181,6 +183,23 @@ function metaDemographicTargeting(campanha: AdCampaign) {
 // Mesma lógica de resolução de destino do Google Ads — duplicada em vez
 // de compartilhada porque cada serviço lança seu próprio tipo de erro e
 // não vale a pena acoplar os dois só por isso.
+export function buildMetaVideoData(params: {
+  videoId: string;
+  message: string;
+  title: string;
+  description: string;
+  link: string;
+  ctaType: string;
+}) {
+  return {
+    video_id: params.videoId,
+    message: params.message,
+    title: params.title,
+    link_description: params.description,
+    call_to_action: { type: params.ctaType, value: { link: params.link } },
+  };
+}
+
 async function resolveFinalUrl(tenantId: string, campanha: AdCampaign): Promise<string> {
   if (campanha.destinoClique === "formulario_lead") {
     throw new MetaAdsPublishError(
@@ -423,7 +442,13 @@ export async function publishCampaignToMetaAds(tenantId: string, campaignId: str
   const whatsappCta = campanha.destinoClique === "whatsapp" ? await resolveWhatsappAdCtaCopy(tenantId) : null;
   const description = [creative.descriptions[0] ?? "", whatsappCta].filter(Boolean).join(" · ");
 
-  const finalUrl = origemInstagram ? null : await resolveFinalUrl(tenantId, campanha);
+  const finalUrl = origemInstagram
+    ? null
+    : withVariantUtm(
+        await resolveFinalUrl(tenantId, campanha),
+        // Marcador da versão para atribuir lead/venda ao criativo publicado.
+        await resolveCreativeVariantLabel(campanha.id, creative.id).catch(() => null),
+      );
   const { accessToken, adAccountId } = await getValidAccessToken(tenantId);
   const adAccountPath = normalizeMetaAdAccountId(adAccountId);
   const selectedInstagramConnectionId =
@@ -520,18 +545,52 @@ export async function publishCampaignToMetaAds(tenantId: string, campaignId: str
       source_instagram_media_id: boostableInstagramMediaId!,
     });
   } else {
-    const objectStorySpec = {
-      page_id: pageId,
-      instagram_user_id: instagramUserId,
-      link_data: {
-        message: primaryText,
-        link: finalUrl!,
-        name: headline,
-        description,
-        picture: creative.imagens[0],
-        call_to_action: { type: campanha.destinoClique === "whatsapp" ? "CONTACT_US" : "LEARN_MORE", value: { link: finalUrl! } },
-      },
-    };
+    // Vídeo tem prioridade sobre imagem: a Meta não usa link_data quando o
+    // criativo tem vídeo. O arquivo é enviado por URL assinada (file_url) e o
+    // criativo usa video_data.
+    let videoId: string | null = null;
+    const videoUrl = Array.isArray(creative.videos) ? creative.videos.find((url) => typeof url === "string" && url.trim()) : null;
+    if (videoUrl) {
+      const storage = new ObjectStorageService();
+      const objectPath = videoUrl.startsWith("/api/storage/")
+        ? videoUrl.slice("/api/storage".length)
+        : videoUrl;
+      const signedUrl = objectPath.startsWith("/objects/")
+        ? await storage.getObjectEntitySignedUrl(objectPath, 3600)
+        : videoUrl;
+      const uploaded = await metaApi<{ id: string }>(`${adAccountPath}/advideos`, accessToken, "POST", {
+        file_url: signedUrl,
+        name: `${campaignName} — vídeo`,
+      });
+      if (!uploaded?.id) throw new MetaAdsPublishError("A Meta não retornou o id do vídeo enviado.");
+      videoId = uploaded.id;
+    }
+
+    const objectStorySpec = videoId
+      ? {
+          page_id: pageId,
+          instagram_user_id: instagramUserId,
+          video_data: buildMetaVideoData({
+            videoId,
+            message: primaryText,
+            title: headline,
+            description,
+            link: finalUrl!,
+            ctaType: campanha.destinoClique === "whatsapp" ? "CONTACT_US" : "LEARN_MORE",
+          }),
+        }
+      : {
+          page_id: pageId,
+          instagram_user_id: instagramUserId,
+          link_data: {
+            message: primaryText,
+            link: finalUrl!,
+            name: headline,
+            description,
+            picture: creative.imagens[0],
+            call_to_action: { type: campanha.destinoClique === "whatsapp" ? "CONTACT_US" : "LEARN_MORE", value: { link: finalUrl! } },
+          },
+        };
     creativeRes = await metaApi<{ id: string }>(`act_${adAccountId}/adcreatives`, accessToken, "POST", {
       name: `${campaignName} — criativo`,
       object_story_spec: JSON.stringify(objectStorySpec),

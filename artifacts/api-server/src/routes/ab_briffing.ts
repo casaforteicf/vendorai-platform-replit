@@ -3,6 +3,7 @@ import { and, desc, eq, gte, lte } from "drizzle-orm";
 import { z } from "zod/v4";
 import { abBriffingPrevisoesTable, abOcupacaoDiariaTable } from "@workspace/db";
 import { abAllowed, camposInvalidos, withTenantTx } from "../lib/ab/escopo.js";
+import { gerarBriefingsPadrao } from "../services/briefing-automatico.js";
 
 const router: IRouter = Router();
 
@@ -140,6 +141,9 @@ const corpoOcupacaoDiaria = z.object({
   funcionarios: quantidadeDiaria,
   eventos: quantidadeDiaria,
   visitantes: quantidadeDiaria,
+  dayUse: quantidadeDiaria,
+  passantes: quantidadeDiaria,
+  jantarExtra: quantidadeDiaria,
 }).strict();
 
 router.get("/tenants/:tenantId/ab/ocupacao-diaria", async (req, res) => {
@@ -163,7 +167,11 @@ router.get("/tenants/:tenantId/ab/ocupacao-diaria", async (req, res) => {
 router.put("/tenants/:tenantId/ab/ocupacao-diaria", async (req, res) => {
   const tenantId = String(req.params.tenantId);
   if (!abAllowed(req, tenantId, true)) return res.status(403).json({ error: "Forbidden" });
-  const entrada = z.object({ ocupacoes: z.array(corpoOcupacaoDiaria).min(1).max(31) }).strict().safeParse(req.body);
+  const entrada = z.object({
+    ocupacoes: z.array(corpoOcupacaoDiaria).min(1).max(31),
+    /** Recalcula café/almoço/jantar do período; padrão true ao salvar ocupação. */
+    sobrescreverBriefings: z.boolean().optional().default(true),
+  }).strict().safeParse(req.body);
   if (!entrada.success) return res.status(422).json({ error: "Ocupação inválida", fields: camposInvalidos(entrada.error) });
   if (new Set(entrada.data.ocupacoes.map(item => item.data)).size !== entrada.data.ocupacoes.length) return res.status(422).json({ error: "Datas duplicadas" });
   try {
@@ -187,7 +195,8 @@ router.put("/tenants/:tenantId/ab/ocupacao-diaria", async (req, res) => {
       }
       return registros;
     });
-    return res.json({ ocupacoes });
+    const briefings = await gerarBriefingsPadrao(tenantId, ocupacoes.map((item: { data: string }) => item.data), { sobrescrever: entrada.data.sobrescreverBriefings });
+    return res.json({ ocupacoes, briefings });
   } catch (error) {
     console.error("[ab-ocupacao-diaria] save", error);
     return res.status(500).json({ error: "Não foi possível salvar a ocupação diária" });

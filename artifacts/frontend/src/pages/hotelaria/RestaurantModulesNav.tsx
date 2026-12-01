@@ -1,3 +1,4 @@
+import { useEffect, useRef, useState } from "react";
 import { Link, useLocation } from "wouter";
 
 /**
@@ -100,11 +101,31 @@ function ativo(item: Item, local: string): boolean {
 
 export default function RestaurantModulesNav() {
   const [location] = useLocation();
+  const [aberto, setAberto] = useState<string | null>(null);
+  const navRef = useRef<HTMLDivElement>(null);
   const grupoAtual = GRUPOS.find((grupo) => grupo.itens.some((item) => ativo(item, location)));
   const paginaAtual = TODOS.find((item) => ativo(item, location));
 
+  // Fecha ao navegar, ao clicar fora e com Esc. Sem isso, dois <details>
+  // podiam ficar abertos ao mesmo tempo e sobrepor o conteúdo.
+  useEffect(() => setAberto(null), [location]);
+  useEffect(() => {
+    const aoClicar = (evento: PointerEvent) => {
+      if (!navRef.current?.contains(evento.target as Node)) setAberto(null);
+    };
+    const aoTeclar = (evento: KeyboardEvent) => {
+      if (evento.key === "Escape") setAberto(null);
+    };
+    document.addEventListener("pointerdown", aoClicar);
+    document.addEventListener("keydown", aoTeclar);
+    return () => {
+      document.removeEventListener("pointerdown", aoClicar);
+      document.removeEventListener("keydown", aoTeclar);
+    };
+  }, []);
+
   return (
-    <div className="mb-4 w-full min-w-0 space-y-2">
+    <div ref={navRef} className="mb-4 w-full min-w-0 space-y-2">
       <nav aria-label="Navegação do restaurante" className="flex w-full flex-wrap items-center gap-2 rounded-xl border bg-card p-2">
         <Link href="/hotelaria" className="rounded-lg px-3 py-2 text-sm hover:bg-muted">← Hotelaria</Link>
         <Link
@@ -116,34 +137,46 @@ export default function RestaurantModulesNav() {
         </Link>
         {GRUPOS.map((grupo) => {
           const temAtivo = grupo.itens.some((item) => ativo(item, location));
+          const estaAberto = aberto === grupo.nome;
           return (
-            <details key={grupo.nome} className="group relative">
-              <summary
-                className={`cursor-pointer list-none rounded-lg px-3 py-2 text-sm font-medium ${temAtivo ? "bg-primary/10 text-primary" : "hover:bg-muted"}`}
+            <div key={grupo.nome} className="relative">
+              <button
+                type="button"
+                aria-expanded={estaAberto}
+                aria-haspopup="menu"
                 aria-label={`Menu ${grupo.nome}`}
+                onClick={() => setAberto((atual) => (atual === grupo.nome ? null : grupo.nome))}
+                className={`rounded-lg px-3 py-2 text-sm font-medium ${temAtivo ? "bg-primary/10 text-primary" : "hover:bg-muted"}`}
               >
                 {grupo.nome}
-              </summary>
-              <div className="absolute left-0 z-40 mt-1 grid w-72 gap-1 rounded-lg border bg-popover p-2 text-popover-foreground shadow-xl">
-                {grupo.itens.map((item) => (
-                  <Link
-                    key={item.href}
-                    href={item.href}
-                    aria-current={ativo(item, location) ? "page" : undefined}
-                    onClick={(event) => event.currentTarget.closest("details")?.removeAttribute("open")}
-                    className={`rounded-md px-3 py-2 text-sm ${ativo(item, location) ? "bg-primary text-primary-foreground" : "hover:bg-muted"}`}
-                  >
-                    <span className="block font-medium">{item.nome}</span>
-                    <span className={`block text-xs ${ativo(item, location) ? "text-primary-foreground/80" : "text-muted-foreground"}`}>{item.descricao}</span>
-                  </Link>
-                ))}
-              </div>
-            </details>
+              </button>
+              {estaAberto ? (
+                <div
+                  role="menu"
+                  aria-label={grupo.nome}
+                  className="absolute left-0 z-[100] mt-1 grid max-h-[70vh] w-72 max-w-[calc(100vw-2rem)] gap-1 overflow-y-auto rounded-lg border bg-popover p-2 text-popover-foreground shadow-2xl"
+                >
+                  {grupo.itens.map((item) => (
+                    <Link
+                      key={item.href}
+                      href={item.href}
+                      role="menuitem"
+                      aria-current={ativo(item, location) ? "page" : undefined}
+                      onClick={() => setAberto(null)}
+                      className={`rounded-md px-3 py-2 text-sm ${ativo(item, location) ? "bg-primary text-primary-foreground" : "hover:bg-muted"}`}
+                    >
+                      <span className="block font-medium">{item.nome}</span>
+                      <span className={`block text-xs ${ativo(item, location) ? "text-primary-foreground/80" : "text-muted-foreground"}`}>{item.descricao}</span>
+                    </Link>
+                  ))}
+                </div>
+              ) : null}
+            </div>
           );
         })}
       </nav>
-      <nav aria-label="Você está em" className="flex flex-wrap items-center gap-1 px-1 text-xs text-muted-foreground">
-        <Link href="/hotelaria" className="hover:underline">Hotelaria</Link>
+      <nav aria-label="Você está em" className="flex flex-wrap items-center gap-1 px-1 py-1 text-xs text-muted-foreground">
+        <Link href="/hotelaria" className="inline-flex min-h-6 items-center hover:underline">Hotelaria</Link>
         <span aria-hidden>/</span>
         <span>{grupoAtual?.nome ?? "Restaurante"}</span>
         {paginaAtual && (

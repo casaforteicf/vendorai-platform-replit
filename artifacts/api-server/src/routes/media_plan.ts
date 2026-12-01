@@ -5,6 +5,7 @@ import { db, adCampaignsTable, adPerformanceSnapshotsTable, contentCalendarItems
 import { generateMediaPlan, MediaPlanError } from "../services/media-plan.js";
 import { alignMediaFunctionsInContent, enrichMediaPlanForPeriod } from "../services/media-plan-period.js";
 import { MEDIA_FUNCTION_VERSION } from "../services/media-channel-functions.js";
+import { ensureCampaignBrandCovers, generateCampaignCover } from "../services/media-plan-campaign-cover.js";
 
 const router: IRouter = Router();
 
@@ -507,6 +508,15 @@ router.patch("/tenants/:tenantId/media-plan/:planId", async (req, res) => {
       res.status(422).json({ error: "O planejamento precisa estar completo em campanhas e canais antes da aprovação." });
       return;
     }
+    // Campanha aprovada não nasce sem identidade visual: a capa da marca é
+    // gerada aqui (cor + logo do tenant, sem custo de IA). A capa por IA segue
+    // como upgrade de um clique.
+    if (nextConteudo.campanhas?.length) {
+      nextConteudo.campanhas = await ensureCampaignBrandCovers({
+        tenantId,
+        campaigns: nextConteudo.campanhas,
+      });
+    }
     nextConteudo.statusPlanejamento = "aprovado";
     nextConteudo.aprovadoEm = new Date().toISOString();
     nextConteudo.versaoPlanejamento = Math.max(1, nextConteudo.versaoPlanejamento ?? 1);
@@ -536,6 +546,74 @@ router.patch("/tenants/:tenantId/media-plan/:planId", async (req, res) => {
   }
 
   res.json(updated);
+});
+
+const campaignCoverBodySchema = z.object({
+  instrucao: z.string().trim().max(400).optional(),
+}).optional();
+
+/**
+ * Gera a capa da campanha com IA a partir do briefing real (produto, público,
+ * oferta, mensagem). Antes a campanha aprovada abria com a capa vazia e exigia
+ * upload manual. A imagem é registrada na Biblioteca de Mídias do tenant.
+ */
+router.post("/tenants/:tenantId/media-plan/:planId/campaigns/:campaignId/cover", async (req, res) => {
+  const tenantId = String(req.params.tenantId);
+  const planId = String(req.params.planId);
+  const campaignId = String(req.params.campaignId);
+  if (!canAccess(req, tenantId)) {
+    res.status(403).json({ error: "Access denied to this tenant" });
+    return;
+  }
+  const parsed = campaignCoverBodySchema.safeParse(req.body ?? {});
+  if (!parsed.success) {
+    res.status(422).json({ error: parsed.error.message });
+    return;
+  }
+  const [existing] = await db
+    .select()
+    .from(mediaPlansTable)
+    .where(eq(mediaPlansTable.id, planId))
+    .limit(1);
+  if (!existing || existing.tenantId !== tenantId) {
+    res.status(404).json({ error: "Plano de mídia não encontrado" });
+    return;
+  }
+  const conteudo = existing.conteudo as MediaPlanConteudo;
+  const campanhas = conteudo.campanhas ?? [];
+  const campaign = campanhas.find((item) => item.id === campaignId);
+  if (!campaign) {
+    res.status(404).json({ error: "Campanha não encontrada neste planejamento" });
+    return;
+  }
+
+  try {
+    const cover = await generateCampaignCover({
+      tenantId,
+      planId,
+      campaign,
+      extraDirection: parsed.data?.instrucao ?? null,
+    });
+    const nextCampanhas = campanhas.map((item) => item.id === campaignId ? { ...item, coverUrl: cover.coverUrl } : item);
+    let nextConteudo: MediaPlanConteudo = { ...conteudo, campanhas: nextCampanhas };
+    if (nextConteudo.statusPlanejamento === "aprovado") {
+      nextConteudo = {
+        ...nextConteudo,
+        statusPlanejamento: "em_revisao",
+        aprovadoEm: null,
+        versaoPlanejamento: (conteudo.versaoPlanejamento ?? 1) + 1,
+      };
+    }
+    const [updated] = await db
+      .update(mediaPlansTable)
+      .set({ conteudo: nextConteudo })
+      .where(eq(mediaPlansTable.id, existing.id))
+      .returning();
+    res.json(updated);
+  } catch (error) {
+    req.log.error({ err: error, tenantId, planId, campaignId }, "media-plan: falha ao gerar capa da campanha por IA");
+    res.status(502).json({ error: error instanceof Error ? error.message : "Não foi possível gerar a capa agora." });
+  }
 });
 
 router.get("/tenants/:tenantId/media-plan/historico", async (req, res) => {

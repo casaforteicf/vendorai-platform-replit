@@ -1,0 +1,167 @@
+/* VendorAI — escala tipográfica fluida e piso de legibilidade (2026-11-30)
+ * -----------------------------------------------------------------------
+ * Problema medido em produção (1920x1080 / 1366x768 / 768x1024 / 390x844):
+ *   - 32% de todo o texto renderizado estava em 10px e 12% em 11px;
+ *   - no celular, ~59% do texto ficava entre 10px e 11px (ilegível);
+ *   - o corpo (main.vendor-scrollbar) era fixo em 14px em qualquer tela,
+ *     o que fazia telas grandes parecerem "pequenas" e telas de notebook
+ *     parecerem apertadas — a densidade mudava sem a tipografia acompanhar.
+ *
+ * Estratégia (sem tocar em 2.800+ call sites `text-[10px]` espalhados):
+ *   1. tokens fluidos (clamp) que acompanham a largura da viewport;
+ *   2. piso de legibilidade para as classes utilitárias minúsculas,
+ *      remapeando `text-[9px] / text-[10px] / text-[11px] / text-xs /
+ *      text-sm` para os tokens acima — vale para TODAS as telas de uma vez;
+ *   3. tabelas, títulos e controles alinhados à mesma escala.
+ *
+ * Regras:
+ *   - nenhum texto abaixo de ~11.5px (mobile) / 12px (desktop);
+ *   - corpo 14.5px (mobile) → 15.5px (telas ≥1920);
+ *   - este arquivo é importado por último (main.tsx), então ganha das
+ *     demais folhas para as mesmas seleções, sem precisar de `!important`.
+ *   - não mexe em cor, sombra, espaçamento ou layout: só tamanho/entrelinha.
+ */
+
+:root {
+  /* Escala fluida — 390px → 1920px (ajustada +1px em 30/11/2026 a pedido
+   * do usuário: "precisa do tamanho das fontes um pouco maior"). */
+  --vendor-type-caption: clamp(13px, 12.6px + 0.1vw, 13.6px);
+  --vendor-type-label: clamp(13px, 12.7px + 0.1vw, 14px);
+  --vendor-type-compact: clamp(13.5px, 13.2px + 0.12vw, 14.5px);
+  --vendor-type-body: clamp(15.5px, 15.1px + 0.14vw, 16.5px);
+  --vendor-type-title: clamp(1.625rem, 1.45rem + 0.5vw, 2rem);
+  --vendor-type-title-sm: clamp(1.35rem, 1.25rem + 0.35vw, 1.6rem);
+
+  /* Tokens usados por ui-standard.css (sobrescritos de propósito) */
+  --vendor-font-caption: var(--vendor-type-caption);
+  --vendor-font-body: var(--vendor-type-body);
+  --vendor-font-h1: var(--vendor-type-title);
+  --vendor-font-h2: var(--vendor-type-title-sm);
+  --vendor-font-h3: clamp(1.15rem, 1.05rem + 0.3vw, 1.35rem);
+  --vendor-font-h4: clamp(1.03rem, 0.98rem + 0.22vw, 1.15rem);
+}
+
+html {
+  /* evita o "text inflation" do iOS, que desalinha a escala no mobile */
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+}
+
+/* Corpo: era fixo em 14px em todo lugar. */
+main.vendor-scrollbar {
+  font-size: var(--vendor-type-body);
+  line-height: 1.55;
+}
+
+/* Piso de legibilidade das utilitárias minúsculas.
+ * Unlayered (fora de @layer) para vencer as utilities do Tailwind sem
+ * `!important`, mantendo entrelinha proporcional. */
+.text-\[9px\],
+.text-\[10px\] {
+  font-size: var(--vendor-type-caption);
+  line-height: 1.4;
+}
+
+.text-\[11px\] {
+  font-size: var(--vendor-type-label);
+  line-height: 1.42;
+}
+
+/* 12px (text-xs) é a base de metade dos cards/labels; sobe um degrau. */
+.text-xs {
+  font-size: var(--vendor-type-compact);
+  line-height: 1.4;
+}
+
+/* 14px (text-sm) é o corpo padrão de formulários e listas. */
+.text-sm {
+  font-size: var(--vendor-type-body);
+  line-height: 1.5;
+}
+
+/* Componentes com CSS próprio que ainda declaram tamanho em rem/px
+ * abaixo do piso (medidos em produção: 9,7–11,5px). Mantidos aqui para
+ * não espalhar `!important` pelas telas. */
+.settings-summary-row,
+.settings-summary-row span,
+.settings-summary-row strong,
+.vendor-page-canvas .settings-home-card__action,
+.vendor-page-canvas .settings-home-card__description,
+.vendor-page-canvas .settings-recommendation-row,
+.vendor-page-canvas .settings-review-panel ul {
+  font-size: var(--vendor-type-label);
+  line-height: 1.45;
+}
+
+.settings-home-card__title,
+.settings-side-card__title {
+  font-size: var(--vendor-type-compact);
+}
+
+/* `<small>` sem classe própria herda 0.8em do navegador (≈11,2px) — era o
+ * caso das telas de Comissões e de listas com subtítulo. */
+small {
+  font-size: var(--vendor-type-label);
+  line-height: 1.45;
+}
+
+/* Checkbox/radio nativos (13px em alguns módulos) com área mínima de toque. */
+input[type="checkbox"],
+input[type="radio"] {
+  min-width: 16px;
+  min-height: 16px;
+}
+
+/* Botão só de ícone (sem rótulo) com área mínima mesmo no desktop:
+ * medido 12×12px em ações inline de detalhe de lead. */
+.vendor-page-canvas :where(button, a[role="button"]):not(:has(> span)) {
+  min-width: 24px;
+  min-height: 24px;
+}
+
+/* Tabelas densas: cabeçalho sobe de 12px para o rótulo fluido, célula
+ * acompanha o corpo. Tabular nums preserva alinhamento de valores. */
+.vendor-page-canvas :where(thead th) {
+  font-size: var(--vendor-type-label);
+  letter-spacing: 0.012em;
+}
+
+.vendor-page-canvas :where(tbody td) {
+  font-size: var(--vendor-type-body);
+}
+
+/* Títulos de página: 24px fixos → fluido (24px mobile até ~30px wide). */
+.vendor-page-title,
+.vendor-page-canvas :where(h1) {
+  font-size: var(--vendor-type-title);
+}
+
+/* Controles: o texto interno acompanha o corpo, sem estourar a altura fixa
+ * dos botões/inputs (que continua a mesma). */
+.vendor-page-canvas :where(button, a[role="button"], [role="tab"], [role="combobox"], input, select, textarea) {
+  font-size: max(0.8125rem, var(--vendor-type-compact));
+}
+
+/* Alvos de toque: botões só de ícone (sem rótulo) ganham área mínima
+ * confortável. Medido antes: 13–17px de largura em ações de linha/card —
+ * abaixo de qualquer mínimo aceitável (WCAG 2.5.5 / Apple 44pt / MD 48dp). */
+@media (max-width: 1024px), (pointer: coarse) {
+  .vendor-page-canvas :where(button, a[role="button"]):not(:has(> span)) {
+    min-width: 40px;
+    min-height: 40px;
+  }
+}
+
+/* Em telas muito largas (>= 1800px) o conteúdo deixa de sobrar em 1440px:
+ * ganha 120px a mais de largura útil, sem esticar linhas de texto. */
+@media (min-width: 1800px) {
+  :root {
+    --vendor-content-max: 1560px;
+  }
+}
+
+/* Impressão/leitura longa: limita a medida da linha em textos corridos. */
+.vendor-page-description,
+.prose p {
+  max-width: 68ch;
+}

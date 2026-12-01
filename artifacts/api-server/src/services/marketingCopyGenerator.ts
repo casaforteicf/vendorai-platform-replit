@@ -1,4 +1,5 @@
 import { callOpenAI } from "../lib/ai-gateway.js";
+import { collapseRepeatedSegments } from "../lib/text-sanity.js";
 
 /**
  * Geração de copy (headline, apoio e CTA) com IA para uma peça do Plano de Mídia.
@@ -46,10 +47,16 @@ sem repetir o enunciado do briefing. Responda SOMENTE JSON válido no formato:
 - supportingText: 1 a 2 frases (até 140 caracteres), sem repetir a headline.
 - cta: 3 a 6 palavras, verbo de ação.`;
 
+function copyField(value: unknown, maxLength: number): string {
+  return typeof value === "string"
+    ? collapseRepeatedSegments(value).slice(0, maxLength).trim()
+    : "";
+}
+
 export function normalizeMarketingCopy(parsed: { headline?: unknown; supportingText?: unknown; cta?: unknown }): MarketingCopy | null {
-  const headline = typeof parsed.headline === "string" ? parsed.headline.trim().slice(0, 80) : "";
-  const supportingText = typeof parsed.supportingText === "string" ? parsed.supportingText.trim().slice(0, 140) : "";
-  const cta = typeof parsed.cta === "string" ? parsed.cta.trim().slice(0, 60) : "";
+  const headline = copyField(parsed.headline, 80);
+  const supportingText = copyField(parsed.supportingText, 140);
+  const cta = copyField(parsed.cta, 60);
   if (!headline || !cta) return null;
   return { headline, supportingText, cta };
 }

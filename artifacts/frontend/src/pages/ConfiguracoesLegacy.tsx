@@ -158,6 +158,11 @@ import { format } from "date-fns";
 import { ptBR } from "date-fns/locale";
 import { cn } from "@/lib/utils";
 import { dashboardSnapshotQueryKey, fetchDashboardSnapshot } from "@/lib/dashboardSnapshot";
+import {
+  resolveTeamMemberFunctionLabel,
+  type TeamMemberLike,
+  type TeamUserFunction,
+} from "@/lib/team-function-label";
 
 const SocialIntegrationsPanel = lazy(() => import("@/components/SocialIntegrationsPanel").then((m) => ({ default: m.SocialIntegrationsPanel })));
 const DistribuicaoConfigCard = lazy(() => import("@/components/DistribuicaoConfigCard").then((m) => ({ default: m.DistribuicaoConfigCard })));
@@ -608,6 +613,20 @@ export default function Configuracoes({ embedded = false, forcedTab }: { embedde
 
   const teamQuery = useListTenantUsers(tenantId, {
     query: { queryKey: getListTenantUsersQueryKey(tenantId), enabled: !!tenantId && isTenantAdmin },
+  });
+
+  // Funções (nativas com nome customizado + personalizadas) do tenant. É a
+  // mesma fonte da tela "Equipe" e evita rotular todo mundo como "Vendedor".
+  const tenantFunctionsQuery = useQuery({
+    queryKey: ["tenant-user-functions", tenantId] as const,
+    enabled: !!tenantId && isTenantAdmin,
+    queryFn: async (): Promise<TeamUserFunction[]> => {
+      const res = await fetch(`/api/tenants/${tenantId}/user-functions`, {
+        headers: { Authorization: `Bearer ${getToken() ?? ""}` },
+      });
+      if (!res.ok) throw new Error(`Erro ${res.status}`);
+      return (await res.json()) as TeamUserFunction[];
+    },
   });
 
   const removeUser = useDeleteUser({
@@ -5470,7 +5489,7 @@ Body:
                               ? "bg-blue-500/15/10 text-blue-700 dark:text-blue-300 dark:text-blue-300 dark:text-blue-300 dark:bg-blue-500/15/15/30 dark:text-blue-400 dark:text-blue-300 dark:text-blue-300 dark:text-blue-300"
                               : "bg-muted/40 text-muted-foreground dark:bg-muted dark:text-muted-foreground"
                           )}>
-                            {member.platformRole === "tenant_admin" ? "Admin" : "Vendedor"}
+                            {resolveTeamMemberFunctionLabel(member as TeamMemberLike, tenantFunctionsQuery.data ?? [])}
                           </span>
                           {member.platformRole !== "tenant_admin" && (
                             <>
