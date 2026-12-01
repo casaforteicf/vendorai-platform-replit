@@ -42,6 +42,7 @@ import {
 import { useAuth } from "@/contexts/AuthContext";
 import { useToast } from "@/hooks/use-toast";
 import { aiAnalyzeDisabledReason, captionsDisabledReason, exportDisabledReason } from "@/lib/editor-hints";
+import { buildCaptionSrt } from "@/lib/captions-srt";
 import { cn } from "@/lib/utils";
 import AiMusicGenerator from "@/components/video/AiMusicGenerator";
 import { useMediaVideoHandoff } from "@/hooks/useMediaVideoHandoff";
@@ -1257,6 +1258,8 @@ export default function VideoTimelineEditor() {
   const [speed, setSpeed] = useState("1.0");
   const [jobStatus, setJobStatus] = useState<JobStatus>("idle");
   const [jobMessage, setJobMessage] = useState("");
+  // Legenda queimada no servidor (libass): melhor tipografia que o canvas do browser.
+  const [serverCaptions, setServerCaptions] = useState(false);
   const [resultUrl, setResultUrl] = useState("");
   const [autoCaptionStyle, setAutoCaptionStyle] = useState<CaptionStylePreset>("impact");
   const [aiGoal, setAiGoal] = useState("commercial");
@@ -2862,8 +2865,9 @@ export default function VideoTimelineEditor() {
     throw new Error("A transcrição excedeu o tempo esperado.");
   };
 
-  const finalizeWebm = async (blob: Blob): Promise<string> => {
+  const finalizeWebm = async (blob: Blob, options: { captionsSrt?: string } = {}): Promise<string> => {
     const form = new FormData();
+    if (options.captionsSrt) form.append("captionsSrt", options.captionsSrt);
     form.append("video", new File([blob], `${projectTitle || "vendorai-video"}.webm`, { type: blob.type || "video/webm" }));
     form.append("removeSilence", "false");
     form.append("normalize", String(normalizeAudio));
@@ -2903,7 +2907,11 @@ export default function VideoTimelineEditor() {
         videoElement.crossOrigin = "anonymous";
         videoElement.playsInline = true;
       }
-      const renderLayers = layersRef.current.map((layer) => ({ ...layer }));
+      // Com legenda no servidor, o canvas NÃO desenha legenda: o ffmpeg queima o SRT.
+      const captionSrt = serverCaptions ? buildCaptionSrt(layersRef.current) : "";
+      const renderLayers = layersRef.current
+        .filter((layer) => !(serverCaptions && layer.contentKind === "caption"))
+        .map((layer) => ({ ...layer }));
       const renderSfxCues = sfxCuesRef.current.map((cue) => ({ ...cue })).filter((cue) => cue.start < totalDuration && cue.duration > 0);
       const imageEntries = await Promise.all(
         renderLayers.filter((layer) => layer.type === "image" && layer.url).map(async (layer) => [layer.id, await loadImage(layer.url!)] as const),
@@ -3171,7 +3179,7 @@ export default function VideoTimelineEditor() {
       canvasStream.getTracks().forEach((track) => track.stop());
       const webm = new Blob(chunks, { type: recorder.mimeType || "video/webm" });
       if (!webm.size) throw new Error("A renderização terminou sem gerar arquivo.");
-      const finalUrl = await finalizeWebm(webm);
+      const finalUrl = await finalizeWebm(webm, { captionsSrt: captionSrt });
       if (!finalUrl) throw new Error("O vídeo foi processado, mas o arquivo final não foi retornado.");
       setResultUrl(finalUrl);
       setJobStatus("done");
@@ -3570,6 +3578,12 @@ export default function VideoTimelineEditor() {
           <select value={ratio} onChange={(event) => setRatio(event.target.value as Ratio)} className="h-9 rounded-lg border bg-background px-2 text-xs"><option value="9:16">9:16</option><option value="4:5">4:5</option><option value="1:1">1:1</option><option value="16:9">16:9</option></select>
           <select value={quality} onChange={(event) => setQuality(event.target.value as Quality)} className="h-9 rounded-lg border bg-background px-2 text-xs"><option value="720p">720p</option><option value="1080p">1080p</option></select>
           <button onClick={() => void saveProject(false)} disabled={saving} className="inline-flex h-9 items-center gap-2 rounded-lg border px-3 text-xs font-medium hover:bg-muted disabled:opacity-50">{saving ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Save className="h-3.5 w-3.5" />}<span className="hidden sm:inline">Salvar</span></button>
+          {layers.some((layer) => layer.contentKind === "caption" && layer.text.trim()) && (
+            <label className="inline-flex items-center gap-1.5 rounded-lg border bg-background px-2 py-1.5 text-[10px] text-muted-foreground" title="Queima a legenda no servidor (ffmpeg): tipografia e posição não dependem do navegador">
+              <input type="checkbox" checked={serverCaptions} onChange={(event) => setServerCaptions(event.target.checked)} className="accent-primary" />
+              Legenda no servidor
+            </label>
+          )}
           <button onClick={() => void renderTimeline()} disabled={!clips.length || jobStatus === "rendering" || jobStatus === "processing"} title={exportDisabledReason({ hasClips: clips.length > 0, processing: jobStatus === "rendering" || jobStatus === "processing" }) ?? "Gera o MP4 final e registra na Biblioteca"} className="inline-flex h-9 items-center gap-2 rounded-lg bg-primary px-4 text-xs font-semibold text-primary-foreground shadow-sm hover:opacity-90 disabled:opacity-40"><WandSparkles className="h-4 w-4" /><span className="hidden sm:inline">Exportar MP4</span><span className="sm:hidden">Exportar</span></button>
         </div>
       </header>
