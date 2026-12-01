@@ -54,6 +54,7 @@ import { geocodeAddressWithTimeout } from "../lib/geocoding.js";
 import { recordResponsavelChange } from "../lib/leadResponsavelHistorico.js";
 import { captureLeadFeatureSnapshot } from "../lib/mlFeatureStore.js";
 import { getActiveCatalogPreview, compactCatalogNames } from "../lib/catalog-readiness.js";
+import { userOwnsDealForLead } from "../lib/lead-scope-access.js";
 import { reserveUniqueVehicle } from "../services/vehicle-reservation.js";
 import { reserveUniqueItem } from "../services/item-reservation.js";
 import { recordAdCampaignEvent } from "../services/adCampaignIntelligence.js";
@@ -1415,7 +1416,10 @@ router.get("/leads/:id", async (req, res) => {
     // todas as funções humanas (não apenas a função "vendedor"). A regra é
     // compartilhada com `buildUserFunctionFilter`; manter duas definições de
     // administrador fazia o lead aparecer na lista e o detalhe responder 403.
-    if (!seesWholeTenantWallet(req.user) && lead.assignedTo !== req.user?.sub) {
+    // Quem responde por um NEGÓCIO do lead também lê o cadastro — senão o card
+    // aparece no kanban e o detalhe abre "Lead não encontrado".
+    const ownsDealForLead = await userOwnsDealForLead(req.user?.sub, lead.tenantId, lead.id);
+    if (!seesWholeTenantWallet(req.user) && lead.assignedTo !== req.user?.sub && !ownsDealForLead) {
       res.status(403).json({ error: "Access denied to this lead" });
       return;
     }
