@@ -73,6 +73,28 @@ Ficam para o **lote 2**: as demais fichas das 313, que dependem da lista complet
   O preview mostra isso antes de gravar; se aparecer ficha criada que já existia, me diga
   que eu ajusto o nome exato e reemito.
 
+## Curadoria da lista (o que não é prato e o que é duplicata)
+
+A lista das 313 fichas veio do cardápio bruto e trouxe **instruções de armazenamento**
+("ARMAZENAR EM POTINHOS PARA O QUIOSQUE", "ARMAZENAR PARA O BUFFET DO REFEITÓRIO DO DIA
+SEGUINTE"), **rótulos de seção** ("SALADAS", "REFEITÓRIO", "QUIOSQUE") e **duplicatas**
+que só diferem em caixa/acento/grafia ("ALFACE" × "Alface", "ABOBRINHA" × "ABÓBRINHA").
+
+`curar-fichas.js` classifica em três baldes e **não apaga nada sem confirmação**:
+
+| Balde | Critério | Ação |
+|---|---|---|
+| **Não é prato** | começa com verbo de instrução (ARMAZENAR, GUARDAR, SEPARAR, COLOCAR, LIXO, GRATINAR, SERVIR…), contém destino/armazenamento (PARA O QUIOSQUE, DIA SEGUINTE, EM SACOS…), é rótulo de seção, termina em ":" ou é quebra de conta (`BIFE NA CHAPA + 100/BUFFET-100`) | apaga após confirmação |
+| **Duplicata exata** | mesmo nome ignorando caixa, acento e pontuação (ABOBRINHA = ABÓBRINHA) | mantém a de caixa alta e o nome correto, apaga as demais |
+| **Parecido** | um nome contido no outro por palavras (ARROZ ⊂ ARROZ BRANCO; TOMATE ⊂ MOLHO DE TOMATE) | **só relata** — é decisão humana (podem ser pratos diferentes) |
+
+Uso: na tela de Fichas técnicas, `F12` → Console → colar o conteúdo de `curar-fichas.js`.
+Ele lista os três baldes, baixa `plano-fichas.json` (com backup de todos os nomes e ids) e
+só então pergunta, em dois diálogos separados, se apaga os "não pratos" e as duplicatas.
+
+Teste das regras com nomes reais do cardápio: 13 "não pratos" detectados, 3 grupos de
+duplicata exata e 4 parecidos para revisão — sem tocar no banco.
+
 ## Pendências
 
 1. **Lista das 313 fichas** (as demais ~180) para gerar o lote 2 — basta o CSV exportado da
