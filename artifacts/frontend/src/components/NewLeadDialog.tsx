@@ -1,4 +1,4 @@
-import { useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import * as z from "zod";
@@ -42,6 +42,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { useToast } from "@/hooks/use-toast";
+import { useAuth } from "@/contexts/AuthContext";
 import { LEAD_SOURCE_OPTIONS } from "@/lib/leadRegistration";
 
 const newLeadSchema = z.object({
@@ -314,6 +315,8 @@ export function NewLeadDialog({
   const [couponLoading, setCouponLoading] = useState(false);
   const queryClient = useQueryClient();
   const { toast } = useToast();
+  const { user: currentUser } = useAuth();
+  const currentUserId = currentUser?.id;
   const createLead = useCreateLead();
   const createDeal = useCreateDeal();
 
@@ -360,12 +363,32 @@ export function NewLeadDialog({
     },
   });
 
+  // Quem não é admin também precisa escolher o responsável. A rota
+  // administrativa de usuários devolve o cadastro completo e é restrita a
+  // administradores, então usamos a rota enxuta (id, nome, elegibilidade).
+  const assignableUsersQuery = useQuery<AssignmentUser[]>({
+    queryKey: ["tenant-assignable-users", tenantId],
+    enabled: !!tenantId && open && !isAdmin,
+    queryFn: async () => {
+      const response = await fetch(`/api/tenants/${tenantId}/assignable-users`, {
+        headers: token ? { Authorization: `Bearer ${token}` } : {},
+      });
+      if (!response.ok) throw new Error("Não foi possível carregar a equipe.");
+      return response.json() as Promise<AssignmentUser[]>;
+    },
+    staleTime: 60_000,
+    refetchOnWindowFocus: false,
+  });
+
   // A atribuição manual lista TODOS os usuários ativos do tenant. O check
   // "Pode receber leads" (aba Distribuição) não esconde ninguém daqui: ele só
   // define quem entra na distribuição automática. A lista é separada em
   // "recebem automático" x "só manual" para o admin não concluir que alguém
   // "não aparece" por não estar no rodízio.
-  const tenantUsers = (usersQuery.data ?? []) as unknown as AssignmentUser[];
+  const teamQuery = isAdmin ? usersQuery : assignableUsersQuery;
+  const tenantUsers = ((isAdmin ? usersQuery.data : assignableUsersQuery.data) ?? []) as unknown as AssignmentUser[];
+  const teamLoading = teamQuery.isLoading;
+  const teamError = teamQuery.isError;
 
   const activeUsers = useMemo(
     () => tenantUsers.filter((user) => user.active !== false),
@@ -386,6 +409,16 @@ export function NewLeadDialog({
     () => tenantUsers.filter((user) => user.active === false),
     [tenantUsers],
   );
+
+  // Quem não é admin vê o campo Responsável com ele mesmo pré-selecionado —
+  // "Distribuir automaticamente" para vendedor acaba caindo nele mesmo no
+  // backend, então mostrar o próprio nome evita a impressão de campo vazio.
+  useEffect(() => {
+    if (!open || isAdmin || !currentUserId) return;
+    if (form.getValues("assignedTo") === "__auto__") {
+      form.setValue("assignedTo", currentUserId, { shouldDirty: false });
+    }
+  }, [open, isAdmin, currentUserId, form]);
 
   const { data: crmPeople = { items: [] } } = useQuery<{ items: CrmPersonOption[] }>({
     queryKey: ["crm-people", tenantId, "new-lead-partners", open],
@@ -913,6 +946,7 @@ export function NewLeadDialog({
     setServerDuplicate(null);
     let createdLeadId: string | undefined;
     let createdDealId: string | undefined;
+    let createdAssignedTo: string | null = null;
     try {
       const couponCode = normalizeCoupon(values.cupomCodigo);
       let coupon = couponValidation;
@@ -984,6 +1018,7 @@ export function NewLeadDialog({
       const leadId = (newLead as { id?: string }).id;
       if (!leadId) throw new Error("O contato foi criado sem identificador válido.");
       createdLeadId = leadId;
+      createdAssignedTo = (newLead as { assignedTo?: string | null }).assignedTo ?? null;
 
       // O contato já existe neste ponto. Atualiza a lista imediatamente para
       // evitar a tela ficar em "0 contatos" caso uma etapa secundária falhe.
@@ -1041,7 +1076,19 @@ export function NewLeadDialog({
 
       registrationRequestIdRef.current = null;
       closeAndReset();
-      if (dealId) onNavigate(`/trabalho/${leadId}?dealId=${encodeURIComponent(dealId)}`);
+      const assignedElsewhere = !isAdmin && !!createdAssignedTo && createdAssignedTo !== currentUserId;
+      if (assignedElsewhere) {
+        // O lead agora é de outro usuário; abrir o detalhe daria "Lead não
+        // encontrado" (escopo de acesso). Volta para a lista com o aviso.
+        const assignee = tenantUsers.find((user) => user.id === createdAssignedTo);
+        toast({
+          title: "Lead criado e atribuído",
+          description: `${assignee?.name || assignee?.email || "Outro usuário"} é o novo responsável por este lead.`,
+        });
+        onNavigate("/leads");
+      } else if (dealId) {
+        onNavigate(`/trabalho/${leadId}?dealId=${encodeURIComponent(dealId)}`);
+      }
     } catch (error: any) {
       if (createdLeadId) {
         toast({
@@ -1053,6 +1100,10 @@ export function NewLeadDialog({
         queryClient.invalidateQueries({ queryKey: getListDealsQueryKey(tenantId) });
         registrationRequestIdRef.current = null;
         closeAndReset();
+        if (!isAdmin && createdAssignedTo && createdAssignedTo !== currentUserId) {
+          onNavigate("/leads");
+          return;
+        }
         onNavigate(`/trabalho/${createdLeadId}${createdDealId ? `?dealId=${encodeURIComponent(createdDealId)}` : ""}`);
         return;
       }
@@ -1520,8 +1571,7 @@ export function NewLeadDialog({
                 )}
               />
 
-              {isAdmin && (
-                <FormField
+              <FormField
                   control={form.control}
                   name="assignedTo"
                   render={({ field }) => (
@@ -1530,11 +1580,11 @@ export function NewLeadDialog({
                       <Select
                         value={field.value}
                         onValueChange={field.onChange}
-                        disabled={usersQuery.isLoading || usersQuery.isError}
+                        disabled={teamLoading || teamError}
                       >
                         <FormControl>
                           <SelectTrigger>
-                            <SelectValue placeholder={usersQuery.isLoading ? "Carregando equipe..." : "Selecione o responsável"} />
+                            <SelectValue placeholder={teamLoading ? "Carregando equipe..." : "Selecione o responsável"} />
                           </SelectTrigger>
                         </FormControl>
                         <SelectContent className="w-[var(--radix-select-trigger-width)] min-w-[var(--radix-select-trigger-width)]">
@@ -1583,18 +1633,18 @@ export function NewLeadDialog({
                               ))}
                             </SelectGroup>
                           )}
-                          {!usersQuery.isLoading && !usersQuery.isError && activeUsers.length === 0 && representativeFunctions.length === 0 && (
+                          {!teamLoading && !teamError && activeUsers.length === 0 && representativeFunctions.length === 0 && (
                             <SelectItem value="__none_available__" disabled>Nenhum usuário ativo disponível</SelectItem>
                           )}
                         </SelectContent>
                       </Select>
-                      {usersQuery.isError && (
+                      {teamError && (
                         <p className="text-xs text-red-600 dark:text-red-300">
                           Não foi possível carregar a equipe agora.{" "}
                           <button
                             type="button"
                             className="font-semibold underline underline-offset-2"
-                            onClick={() => void usersQuery.refetch()}
+                            onClick={() => void teamQuery.refetch()}
                           >
                             Tentar novamente
                           </button>
@@ -1607,7 +1657,6 @@ export function NewLeadDialog({
                     </FormItem>
                   )}
                 />
-              )}
             </section>
             )}
 

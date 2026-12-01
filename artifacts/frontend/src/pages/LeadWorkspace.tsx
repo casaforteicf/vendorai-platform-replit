@@ -258,7 +258,7 @@ export default function LeadWorkspace() {
   const requestedStage = search.get("targetStage");
   const request = { headers: { Authorization: "Bearer " + token } };
   const enabled = Boolean(tenantId && token && id);
-  const { data: lead, isLoading: leadLoading } = useGetLead(id, { query: { enabled: Boolean(id), queryKey: getGetLeadQueryKey(id), staleTime: 20_000, refetchOnWindowFocus: false } });
+  const { data: lead, isLoading: leadLoading, error: leadError } = useGetLead(id, { query: { enabled: Boolean(id), queryKey: getGetLeadQueryKey(id), staleTime: 20_000, refetchOnWindowFocus: false } });
   const { data: deals = [], isLoading: dealsLoading } = useListDeals(tenantId, { leadId: id }, { request, query: { enabled, queryKey: getListDealsQueryKey(tenantId, { leadId: id }), staleTime: 20_000, refetchOnWindowFocus: false } });
   const { data: activities = [] } = useListActivities(tenantId, { leadId: id }, { request, query: { enabled, queryKey: getListActivitiesQueryKey(tenantId, { leadId: id }), staleTime: 15_000, refetchOnWindowFocus: false } });
   const { data: users = [] } = useListTenantUsers(tenantId, { request, query: { enabled, queryKey: getListTenantUsersQueryKey(tenantId), staleTime: 60_000, refetchOnWindowFocus: false } });
@@ -909,7 +909,27 @@ export default function LeadWorkspace() {
   }
 
   if (leadLoading || dealsLoading) return <div className="flex min-h-[50vh] items-center justify-center"><Loader2 className="h-7 w-7 animate-spin" aria-label="Carregando" /></div>;
-  if (!lead) return <Card><CardContent className="p-8 text-center">Lead não encontrado.</CardContent></Card>;
+  if (!lead) {
+    const accessDenied = (leadError as { status?: number } | null)?.status === 403;
+    return (
+      <Card>
+        <CardContent className="flex flex-col items-center gap-3 p-8 text-center">
+          <p className="text-base font-semibold">
+            {accessDenied ? "Este lead é de outro responsável" : "Lead não encontrado"}
+          </p>
+          <p className="max-w-md text-sm text-muted-foreground">
+            {accessDenied
+              ? "Seu acesso mostra apenas os leads sob sua responsabilidade. Peça a transferência do lead ou fale com um administrador da empresa."
+              : "O contato pode ter sido removido ou o link está incorreto."}
+          </p>
+          <div className="flex flex-wrap items-center justify-center gap-2">
+            <Button variant="outline" onClick={() => navigate("/trabalho")}>Voltar à Central de Trabalho</Button>
+            <Button variant="ghost" onClick={() => navigate("/leads")}>Ver Leads</Button>
+          </div>
+        </CardContent>
+      </Card>
+    );
+  }
 
   return <div className="space-y-4">
     <Card className="border-border/70 shadow-sm">

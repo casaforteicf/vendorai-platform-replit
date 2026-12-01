@@ -49,7 +49,7 @@ import { findLeadByDedup, storePhone } from "../lib/dedup.js";
 import { buildUserFunctionFilter, requireAdminOrUserFunction, type UserFunction } from "../middlewares/auth.js";
 import { seesWholeTenantWallet } from "../lib/crm-visibility.js";
 import { callOpenAI } from "../lib/ai-gateway.js";
-import { pickNextLeadResponsibility } from "../lib/round-robin.js";
+import { canReceiveLeads, pickNextLeadResponsibility } from "../lib/round-robin.js";
 import { geocodeAddressWithTimeout } from "../lib/geocoding.js";
 import { recordResponsavelChange } from "../lib/leadResponsavelHistorico.js";
 import { captureLeadFeatureSnapshot } from "../lib/mlFeatureStore.js";
@@ -346,9 +346,11 @@ router.post("/leads", async (req, res) => {
   }
 
   // Resolve assignedTo:
-  // 1. If creator is a seller → assign to themselves
-  // 2. If admin/no explicit assignedTo → round-robin to next active vendedor
-  // 3. If admin set assignedTo explicitly → use that value
+  // 1. Explicito no formulário → usa o escolhido (vale para qualquer usuário
+  //    que cadastra lead; antes só o admin conseguia escolher e o vendedor era
+  //    forçado a ficar com o lead, o que impedia recepção/apoio de atribuir).
+  // 2. Vendedor sem escolha explícita → o lead fica com ele mesmo.
+  // 3. Sem escolha → distribuição automática (segmento/território/rodízio).
   const isAdminCreator = req.user?.platformRole === "super_admin" || req.user?.platformRole === "tenant_admin";
   const isSellerCreator = !isAdminCreator && (req.user?.platformRole === "tenant_seller" || (req.user?.userFunction as string) === "vendedor" || (req.user?.userFunction as string) === "representante_comercial");
   let resolvedAssignedTo: string | null;
@@ -356,10 +358,10 @@ router.post("/leads", async (req, res) => {
   let geocoded: { lat: number; lng: number } | null = null;
   if (resolvedRepresentativeFunctionId) {
     resolvedAssignedTo = null;
-  } else if (isSellerCreator) {
-    resolvedAssignedTo = req.user?.sub ?? null;
   } else if (data.assignedTo) {
     resolvedAssignedTo = data.assignedTo;
+  } else if (isSellerCreator) {
+    resolvedAssignedTo = req.user?.sub ?? null;
   } else {
     // A distribuição automática usa um único pool lógico: usuários internos
     // e empresas/equipes externas comerciais configuradas disputam o lead
@@ -385,11 +387,25 @@ router.post("/leads", async (req, res) => {
 
   // CRM-05: impedir atribuição a ID arbitrário, inclusive de outro tenant.
   if (resolvedAssignedTo) {
-    const [assignee] = await db.select({ id: usersTable.id }).from(usersTable)
+    const [assignee] = await db.select({
+      id: usersTable.id,
+      platformRole: usersTable.platformRole,
+      userFunction: usersTable.userFunction,
+      leadAssignmentEnabled: usersTable.leadAssignmentEnabled,
+    }).from(usersTable)
       .where(and(eq(usersTable.id, resolvedAssignedTo), eq(usersTable.tenantId, data.tenantId), eq(usersTable.active, true)))
       .limit(1);
     if (!assignee) {
       res.status(422).json({ error: "Responsável não pertence à equipe deste tenant." });
+      return;
+    }
+
+    // Quem não é admin só pode direcionar o lead para alguém habilitado a
+    // receber lead (evita jogar cadastro em financeiro/entrega/suporte).
+    if (!isAdminCreator && assignee.id !== req.user?.sub && !canReceiveLeads(assignee)) {
+      res.status(422).json({
+        error: "Escolha um responsável habilitado a receber leads (aba Distribuição do usuário).",
+      });
       return;
     }
   }
