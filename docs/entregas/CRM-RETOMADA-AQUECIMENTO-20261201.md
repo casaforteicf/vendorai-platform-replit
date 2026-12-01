@@ -5,6 +5,8 @@
 - **Solicitante:** Marcos Reisdorfer — print de `pipeline-relacionamento/aquecimento` com o toast
   "Não foi possível retomar o comercial" e o console com `PATCH /api/deals/36bb1bd9-…: 422 (Unprocessable Entity)`.
 - **Status:** implementado e validado tecnicamente (builds); **não** homologado, **não** publicado.
+- **Branch/commit:** `fix/pipeline-aquecimento-retomada` — `f21c85ff0`.
+- **PR:** [#3927](https://github.com/casaforteicf/vendorai-platform-replit/pull/3927).
 
 ## Sintoma
 
@@ -75,9 +77,10 @@ Não houve execução em runtime nesta sessão (sem acesso SSH à Contabo nem cr
 
 ## Homologação / publicação
 
-- Homologação: **pendente** (sem acesso SSH à Contabo nesta sessão — chave indisponível).
-- Publicação: **pendente** — PR aberto, sem merge. O merge na `main` dispara o auto-deploy
-  (backend + frontend) do processo aprovado.
+- Homologação: **pendente** (sem acesso SSH à Contabo nesta sessão — chave indisponível para
+  `root@31.220.96.205`).
+- Publicação: **pendente** — PR #3927 aberto, **sem merge**. O merge na `main` dispara o
+  auto-deploy (backend + frontend) do processo aprovado.
 
 ## Pendências e próximo passo
 
