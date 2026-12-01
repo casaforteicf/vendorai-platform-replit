@@ -21,6 +21,7 @@ import {
   type ResultadoBriffing,
 } from "@/lib/ab/briffing";
 import { formatarDataBR, hojeISO } from "@/lib/ab/datas";
+import { nomeRefeicao, useServicosRefeicao } from "@/lib/ab/servicos";
 
 const SERVICOS: Array<{ chave: CardapioServico; label: string }> = [
   { chave: "cafe_manha", label: "Café da manhã" },
@@ -29,7 +30,7 @@ const SERVICOS: Array<{ chave: CardapioServico; label: string }> = [
   { chave: "lanche_tarde", label: "Lanche da tarde" },
   { chave: "jantar", label: "Jantar" },
   { chave: "evento", label: "Eventos" },
-  { chave: "refeitorio", label: "Refeitório" },
+  { chave: "refeitorio", label: "Refeitório diurno" }, { chave: "refeitorio_noite", label: "Refeitório noturno" },
   { chave: "outro", label: "Outro" },
 ];
 
@@ -55,6 +56,34 @@ function fichaParaPrato(ficha: FichaTecnica, porcoesPorPax: number): Prato {
   };
 }
 
+const CARNE = /(carne|bife|frango|peixe|salm[aã]o|sardinha|camar[aã]o|lula|polvo|costela|cupim|lagarto|panceta|lingui[cç]a|bacon|pernil|lombo|alcatra|maminha|fil[eé]|til[aá]pia|merluza|dourado|coxa|sobrecoxa|peito)/i;
+const NAO_CARNE = /(caldo|manteiga|creme|azeite|[oó]leo|farinha|molho)/i;
+
+function ehCarne(nome: string): boolean {
+  return CARNE.test(nome) && !NAO_CARNE.test(nome);
+}
+
+type ResumoInsumo = { chave: string; nome: string; unidade: string; quantidade: number; carne: boolean };
+
+function agregarInsumos(secoes: Secao[]): ResumoInsumo[] {
+  const mapa = new Map<string, ResumoInsumo>();
+  for (const secao of secoes) {
+    for (const insumo of secao.resultado?.consolidado ?? []) {
+      const chave = `${insumo.insumoId}|${insumo.unidade}`;
+      const atual = mapa.get(chave);
+      if (atual) atual.quantidade += insumo.quantidadeBase;
+      else mapa.set(chave, {
+        chave,
+        nome: insumo.insumoNome,
+        unidade: insumo.unidade,
+        quantidade: insumo.quantidadeBase,
+        carne: ehCarne(insumo.insumoNome),
+      });
+    }
+  }
+  return [...mapa.values()].sort((a, b) => Number(b.carne) - Number(a.carne) || a.nome.localeCompare(b.nome));
+}
+
 type Secao = {
   servico: CardapioServico;
   label: string;
@@ -71,6 +100,8 @@ export default function BriffingPrint() {
   const auth = useMemo<AbAuth>(() => ({ token: token ?? "", tenantId }), [token, tenantId]);
   const search = useSearch();
   const data = new URLSearchParams(search).get("data") || hojeISO();
+  const { servicos: refeicoes } = useServicosRefeicao(auth);
+  const [selecionados, setSelecionados] = useState<string[] | null>(null);
 
   const [previsoes, setPrevisoes] = useState<BriffingPrevisao[]>([]);
   const [cardapios, setCardapios] = useState<Cardapio[]>([]);
@@ -106,6 +137,10 @@ export default function BriffingPrint() {
   const secoes = useMemo<Secao[]>(() => {
     const porFicha = new Map(fichas.map((ficha) => [ficha.id, ficha]));
     return SERVICOS.map(({ chave, label }) => {
+      // Nome exibido vem da configuração do hotel ("Temática da manhã · 11:00");
+      // o label do módulo só cobre hotel que nunca configurou.
+      const configurado = refeicoes.find((item) => item.chave === chave);
+      const nome = configurado ? nomeRefeicao(configurado) : label;
       const previsao = previsoes.find((item) => item.servico === chave) ?? null;
       const menus = cardapios.filter((menu) => menu.servico === chave);
       const pratos: Prato[] = [];
@@ -116,7 +151,7 @@ export default function BriffingPrint() {
         }
       }
       if (!previsao && menus.length === 0) {
-        return { servico: chave, label, previsao, menus, pratos, resultado: null, erro: null };
+        return { servico: chave, label: nome, previsao, menus, pratos, resultado: null, erro: null };
       }
       let resultado: ResultadoBriffing | null = null;
       let erro: string | null = null;
@@ -127,11 +162,22 @@ export default function BriffingPrint() {
           erro = falha instanceof Error ? falha.message : "Não foi possível calcular o briffing.";
         }
       }
-      return { servico: chave, label, previsao, menus, pratos, resultado, erro };
+      return { servico: chave, label: nome, previsao, menus, pratos, resultado, erro };
     }).filter((secao) => secao.previsao || secao.menus.length > 0);
-  }, [cardapios, data, fichas, previsoes]);
+  }, [cardapios, data, fichas, previsoes, refeicoes]);
 
-  const totalHospedes = secoes.reduce((soma, secao) => soma + (secao.previsao?.ocupacao ?? 0), 0);
+  const ativos = selecionados ?? secoes.map((secao) => secao.servico);
+  const secoesVisiveis = secoes.filter((secao) => ativos.includes(secao.servico));
+  const resumo = useMemo(() => agregarInsumos(secoesVisiveis), [secoesVisiveis]);
+  const carnes = resumo.filter((insumo) => insumo.carne);
+  const totalHospedes = secoesVisiveis.reduce((soma, secao) => soma + (secao.previsao?.ocupacao ?? 0), 0);
+
+  function alternarServico(chave: string) {
+    setSelecionados((atual) => {
+      const base = atual ?? secoes.map((secao) => secao.servico);
+      return base.includes(chave) ? base.filter((item) => item !== chave) : [...base, chave];
+    });
+  }
 
   return (
     <main className="mx-auto max-w-5xl bg-card p-6 text-foreground print:max-w-none print:p-0">
@@ -150,9 +196,31 @@ export default function BriffingPrint() {
         <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">Briffing de produção</p>
         <h1 className="mt-1 text-2xl font-bold">{formatarDataBR(data)}</h1>
         <p className="mt-1 text-sm text-muted-foreground">
-          {totalHospedes} hóspede(s) previsto(s) · {secoes.length} serviço(s) · cardápio e demandas por turno
+          {totalHospedes} hóspede(s) previsto(s) · {secoesVisiveis.length} serviço(s) · cardápio e demandas por turno
         </p>
       </header>
+
+      {!carregando && secoes.length > 0 ? (
+        <section className="no-print mt-4 rounded-lg border p-3">
+          <p className="text-sm font-semibold">Serviços nesta impressão</p>
+          <div className="mt-2 flex flex-wrap gap-3">
+            {secoes.map((secao) => (
+              <label key={secao.servico} className="flex items-center gap-2 text-sm">
+                <input
+                  type="checkbox"
+                  checked={ativos.includes(secao.servico)}
+                  onChange={() => alternarServico(secao.servico)}
+                />
+                {secao.label}
+              </label>
+            ))}
+          </div>
+          <div className="mt-2 flex gap-2">
+            <button type="button" className="rounded-md border px-2 py-1 text-xs" onClick={() => setSelecionados(secoes.map((secao) => secao.servico))}>Todos</button>
+            <button type="button" className="rounded-md border px-2 py-1 text-xs" onClick={() => setSelecionados([])}>Nenhum</button>
+          </div>
+        </section>
+      ) : null}
 
       {carregando && <p className="mt-6 text-sm text-muted-foreground">Carregando...</p>}
       {erro && <p className="mt-6 rounded border border-red-500/30 bg-red-500/10 p-3 text-sm text-red-800 dark:text-red-300">{erro}</p>}
@@ -162,7 +230,53 @@ export default function BriffingPrint() {
         </p>
       )}
 
-      {secoes.map((secao, indice) => (
+      {resumo.length > 0 ? (
+        <section className="mt-6 rounded-lg border p-4">
+          <h2 className="text-lg font-bold uppercase tracking-wide">Resumo de separação</h2>
+          <p className="mt-1 text-xs text-muted-foreground">Total dos serviços selecionados. Separe antes do início da produção.</p>
+          <table className="mt-2 w-full border-collapse text-sm">
+            <thead>
+              <tr className="border-b text-left text-xs uppercase text-muted-foreground">
+                <th className="py-1">Ingrediente</th>
+                <th className="py-1 text-right">Separar</th>
+              </tr>
+            </thead>
+            <tbody>
+              {resumo.map((insumo) => (
+                <tr key={insumo.chave} className="border-b border-border">
+                  <td className="py-1">{insumo.nome}</td>
+                  <td className="py-1 text-right font-medium">{formatarQuantidade(insumo.quantidade, insumo.unidade)}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </section>
+      ) : null}
+
+      {carnes.length > 0 ? (
+        <section className="mt-4 rounded-lg border-2 border-amber-500/40 p-4">
+          <h2 className="text-lg font-bold uppercase tracking-wide">Carnes para descongelar</h2>
+          <p className="mt-1 text-xs text-muted-foreground">Retire do congelador na véspera ou conforme o protocolo da cozinha.</p>
+          <table className="mt-2 w-full border-collapse text-sm">
+            <thead>
+              <tr className="border-b text-left text-xs uppercase text-muted-foreground">
+                <th className="py-1">Proteína</th>
+                <th className="py-1 text-right">Quantidade</th>
+              </tr>
+            </thead>
+            <tbody>
+              {carnes.map((insumo) => (
+                <tr key={insumo.chave} className="border-b border-border">
+                  <td className="py-1">{insumo.nome}</td>
+                  <td className="py-1 text-right font-medium">{formatarQuantidade(insumo.quantidade, insumo.unidade)}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </section>
+      ) : null}
+
+      {secoesVisiveis.map((secao, indice) => (
         <section key={secao.servico} className={`mt-6 ${indice > 0 ? "print-break" : ""}`}>
           <div className="flex flex-wrap items-end justify-between gap-2 border-b pb-2">
             <h2 className="text-lg font-bold uppercase tracking-wide">{secao.label}</h2>
