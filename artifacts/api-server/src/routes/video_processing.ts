@@ -386,6 +386,27 @@ router.post(
           aFilters.push(`atempo=${validSpeed.toFixed(4)}`);
         }
 
+        const captionsSrt = String((req.body as Record<string, string>)?.captionsSrt ?? "").trim();
+        if (captionsSrt) {
+          // SRT vindo do editor: queima com libass (tipografia/posição do servidor,
+          // não do navegador). O caminho é tmp gerado aqui, sem interpolação externa.
+          if (captionsSrt.length > 400_000) throw new Error("Legenda muito grande para queimar no vídeo.");
+          const captionsPath = join(tmpDir, `vp-subs-${jobId}.srt`);
+          await writeFile(captionsPath, captionsSrt, "utf8");
+          const style = [
+            "FontName=DejaVu Sans",
+            "FontSize=20",
+            "PrimaryColour=&H00FFFFFF",
+            "OutlineColour=&H00000000",
+            "BorderStyle=1",
+            "Outline=1.4",
+            "Shadow=0",
+            "Alignment=2",
+            "MarginV=64",
+          ].join(",");
+          vFilters.push(`subtitles=${captionsPath}:force_style='${style}'`);
+        }
+
         const sourceHasAudio = await hasAudioStream(inPath);
         // Entrega sempre em 48 kHz estéreo com limiter: som mais uniforme e
         // sem estouro, independente do áudio que veio do navegador.
@@ -444,6 +465,9 @@ router.post(
       } finally {
         await unlink(inPath).catch(() => {});
         await unlink(outPath).catch(() => {});
+        if (jobId) {
+          await unlink(join(tmpDir, `vp-subs-${jobId}.srt`)).catch(() => {});
+        }
       }
     })();
   }
