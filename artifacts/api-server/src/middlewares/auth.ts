@@ -1,3 +1,4 @@
+import { resolveModulePermissions } from "../lib/module-access.js";
 import { type Request, type RequestHandler } from "express";
 import { verifyToken, type JwtPayload } from "../lib/jwt.js";
 import {
@@ -498,13 +499,19 @@ export const enforceModulePermission: RequestHandler = async (req, res, next) =>
       permissions: usersTable.permissions,
       userFunction: usersTable.userFunction,
       customFunctionId: usersTable.customFunctionId,
+      tenantVertical: tenantsTable.vertical,
     })
     .from(usersTable)
+    .leftJoin(tenantsTable, eq(tenantsTable.id, usersTable.tenantId))
     .where(eq(usersTable.id, current.sub));
 
-  // NULL means the tenant has not customized this user yet; preserve the
-  // existing role/function policy for backwards compatibility.
-  if (requiredModule && row?.permissions != null && !row.permissions.includes(requiredModule)) {
+  // `permissions = null` = usuário ainda não configurado: aplica o PADRÃO DA
+  // FUNÇÃO (mesmo mapa do frontend). Antes o null liberava tudo no servidor.
+  // O admin pode trocar módulo a módulo na tela de usuários — quando ele salva,
+  // a lista vira explícita e passa a valer no lugar do padrão.
+  const effectivePermissions = resolveModulePermissions(row, row?.tenantVertical);
+
+  if (requiredModule && !effectivePermissions.includes(requiredModule)) {
     res.status(403).json({
       error: "MODULE_ACCESS_DENIED",
       message: "Seu usuário não possui acesso a este módulo.",
