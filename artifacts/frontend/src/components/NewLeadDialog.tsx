@@ -983,36 +983,42 @@ export function NewLeadDialog({
       const registrationRequestId = registrationRequestIdRef.current ??
         (registrationRequestIdRef.current = crypto.randomUUID());
       // The same key is reused when an interrupted HTTP request is retried.
-      const newLead = await createLead.mutateAsync({
-        data: {
-          tenantId,
-          nome: submissionValues.nome.trim(),
-          telefone: submissionValues.telefone || null,
-          email: submissionValues.email || null,
-          empresa: submissionValues.cadastroTipo === "empresa" || submissionValues.cadastroTipo === "negocio" ? (submissionValues.empresa || null) : null,
-          objetivo: submissionValues.objetivo || null,
-          source: coupon ? "indicacao" : submissionValues.source,
-          indicadoPor: coupon?.partnerId,
-          assignedTo: submissionValues.assignedTo === "__auto__" || selectedRepresentativeFunctionId ? undefined : submissionValues.assignedTo,
-          representativeFunctionId: selectedRepresentativeFunctionId ?? undefined,
-          instagramHandle: submissionValues.instagramHandle || null,
-          profissao: submissionValues.profissao || null,
-          endereco: submissionValues.endereco || null,
-          documento: submissionValues.documento || null,
-          tipoPessoa: "fisica",
-          mercadoSegmento: submissionValues.mercadoSegmento || null,
-          metadata: {
-            registrationRequestId,
-            ...(coupon ? {
-              cupomCodigo: coupon.code,
-              descontoCupomPercentual: coupon.discountPercent,
-              cupomAplicacao: coupon.application,
-              parceiroIndicador: coupon.partnerName,
-              tipoParceiro: coupon.partnerType,
-              atribuicao: "cupom_parceiro",
-            } : {}),
-          },
+      // A etapa inicial escolhida no formulário (Aquecimento/Novo/Qualificado)
+      // vai na própria criação: o POST /api/leads abre o negócio automático já
+      // nessa etapa. Um PATCH posterior a partir de Aquecimento é bloqueado.
+      const leadCreatePayload = {
+        tenantId,
+        nome: submissionValues.nome.trim(),
+        telefone: submissionValues.telefone || null,
+        email: submissionValues.email || null,
+        empresa: submissionValues.cadastroTipo === "empresa" || submissionValues.cadastroTipo === "negocio" ? (submissionValues.empresa || null) : null,
+        objetivo: submissionValues.objetivo || null,
+        source: coupon ? "indicacao" : submissionValues.source,
+        indicadoPor: coupon?.partnerId,
+        assignedTo: submissionValues.assignedTo === "__auto__" || selectedRepresentativeFunctionId ? undefined : submissionValues.assignedTo,
+        representativeFunctionId: selectedRepresentativeFunctionId ?? undefined,
+        instagramHandle: submissionValues.instagramHandle || null,
+        profissao: submissionValues.profissao || null,
+        endereco: submissionValues.endereco || null,
+        documento: submissionValues.documento || null,
+        tipoPessoa: "fisica",
+        mercadoSegmento: submissionValues.mercadoSegmento || null,
+        metadata: {
+          registrationRequestId,
+          ...(coupon ? {
+            cupomCodigo: coupon.code,
+            descontoCupomPercentual: coupon.discountPercent,
+            cupomAplicacao: coupon.application,
+            parceiroIndicador: coupon.partnerName,
+            tipoParceiro: coupon.partnerType,
+            atribuicao: "cupom_parceiro",
+          } : {}),
         },
+      };
+      const newLead = await createLead.mutateAsync({
+        // `dealStage` não faz parte do contrato gerado do cliente HTTP, mas é
+        // lido pelo POST /api/leads para escolher a etapa do negócio inicial.
+        data: { ...leadCreatePayload, dealStage: submissionValues.dealStage } as typeof leadCreatePayload & { dealStage: string },
       });
 
       const leadId = (newLead as { id?: string }).id;
