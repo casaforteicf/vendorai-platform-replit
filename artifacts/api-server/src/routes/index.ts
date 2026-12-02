@@ -212,6 +212,7 @@ import contextLibraryRouter from "./context_library";
 import videoProcessingRouter from "./video_processing";
 import mediaLibraryRouter from "./media_library";
 import mediaEngineRouter from "./media_engine";
+import marketingCapabilitiesRouter from "./marketing_capabilities";
 import mediaLipSyncRouter from "./media_lipsync";
 import beautyRouter from "./beauty";
 import servicosRouter, { servicosPublicRouter } from "./servicos";
@@ -600,6 +601,7 @@ router.use(contextLibraryRouter);
 router.use(videoProcessingRouter);
 router.use(mediaLibraryRouter);
 router.use(mediaEngineRouter);
+router.use(marketingCapabilitiesRouter);
 router.use(mediaLipSyncRouter);
 
 // Partner Hub (revendedor dashboard — legacy)

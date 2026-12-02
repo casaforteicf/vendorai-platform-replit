@@ -199,15 +199,36 @@ function contentPillarFromPilar(pilar: string) {
   return parts.length > 1 ? parts.slice(1).join(" · ") : pilar;
 }
 
+/**
+ * Status read-only por executor, vindo de /marketing/capabilities.
+ * A disponibilidade NÃO é inferida pelo tipo da peça (auditoria MKT-001):
+ * depende de conexão/provedor real do tenant.
+ */
+type MarketingCapability = { available: boolean; status: string; reason: string | null };
+type MarketingCapabilities = Record<string, MarketingCapability>;
+
 /** Para onde cada tipo de peça é produzido (botão "Produzir" do item planejado). */
-function producerLabelFor(type: string): { label: string; available: boolean } {
-  if (["meta_ad", "search_ad", "display_ad", "performance_max"].includes(type)) return { label: "Produzir em Anúncios", available: true };
-  if (["landing_page", "site"].includes(type)) return { label: "Produzir a página", available: true };
-  if (type === "blog") return { label: "Produzir no Autopilot", available: true };
-  if (["whatsapp", "email"].includes(type)) return { label: "Produzir no conteúdo orgânico", available: true };
-  if (VIDEO_TYPES.has(type)) return { label: "Produzir vídeo", available: true };
-  if (type === "sms") return { label: "SMS ainda sem executor", available: false };
-  return { label: "Abrir produtor", available: false };
+function producerLabelFor(
+  type: string,
+  capabilities: MarketingCapabilities | null,
+): { label: string; available: boolean; reason: string | null } {
+  const pick = (label: string, key: string, fallbackReason: string) => {
+    const capability = capabilities?.[key];
+    // Sem leitura de capability, mantém o comportamento anterior em vez de
+    // travar a produção por falha de rede momentânea.
+    if (!capability) return { label, available: true, reason: null as string | null };
+    return { label, available: capability.available, reason: capability.available ? null : (capability.reason ?? fallbackReason) };
+  };
+  if (["meta_ad", "search_ad", "display_ad", "performance_max"].includes(type)) {
+    return pick("Produzir em Anúncios", "ads", "Nenhuma conta de anúncio conectada.");
+  }
+  if (["landing_page", "site"].includes(type)) return pick("Produzir a página", "landingPage", "Gerador de página indisponível.");
+  if (type === "blog") return pick("Produzir no Autopilot", "text", "Credencial de IA não configurada.");
+  if (type === "whatsapp") return pick("Produzir no conteúdo orgânico", "whatsapp", "WhatsApp não conectado.");
+  if (type === "email") return pick("Produzir no conteúdo orgânico", "email", "Canal de e-mail não configurado.");
+  if (VIDEO_TYPES.has(type)) return pick("Produzir vídeo", "video", "Nenhum provedor de vídeo configurado.");
+  if (type === "sms") return { label: "SMS ainda sem executor", available: false, reason: "SMS não tem executor nativo." };
+  return { label: "Abrir produtor", available: false, reason: "Este tipo ainda não tem produtor nativo." };
 }
 
 function calendarTypeToGenerator(type: string): "feed" | "stories" | "linkedin" | null {
@@ -607,6 +628,7 @@ export default function ContentProductionQueue({ tenantId }: { tenantId: string 
   const [savingPublicationMode, setSavingPublicationMode] = useState(false);
   const [generatingBatch, setGeneratingBatch] = useState(false);
   const [frameBusy, setFrameBusy] = useState<string | null>(null);
+  const [capabilities, setCapabilities] = useState<MarketingCapabilities | null>(null);
 
   const planRef = useRef<MediaPlan | null>(null);
   const calendarRef = useRef<CalendarItem[]>([]);
@@ -623,7 +645,7 @@ export default function ContentProductionQueue({ tenantId }: { tenantId: string 
     if (!tenantId) return;
     try {
       const headers = authHeaders();
-      const [planResponse, calendarResponse, contentResponse, imageResponse, videoResponse, projectsResponse, publicationsResponse] = await Promise.all([
+      const [planResponse, calendarResponse, contentResponse, imageResponse, videoResponse, projectsResponse, publicationsResponse, capabilitiesResponse] = await Promise.all([
         fetch(`/api/tenants/${tenantId}/media-plan`, { headers }),
         fetch(`/api/tenants/${tenantId}/content-calendar`, { headers }),
         fetch(`/api/tenants/${tenantId}/content`, { headers }),
@@ -631,6 +653,7 @@ export default function ContentProductionQueue({ tenantId }: { tenantId: string 
         fetch(`/api/tenants/${tenantId}/media/assets?type=video&limit=150`, { headers }),
         fetch(`/api/tenants/${tenantId}/media/projects?limit=100`, { headers }),
         fetch(`/api/tenants/${tenantId}/social-publications`, { headers }),
+        fetch(`/api/tenants/${tenantId}/marketing/capabilities`, { headers, cache: "no-store" }),
       ]);
 
       const nextPlan = planResponse.ok ? await planResponse.json() as MediaPlan | null : null;
@@ -654,6 +677,10 @@ export default function ContentProductionQueue({ tenantId }: { tenantId: string 
       setAssets(nextAssets);
       setProjects(nextProjects);
       setPublicacoes(publicationPayload.publications ?? []);
+      if (capabilitiesResponse.ok) {
+        const payload = await capabilitiesResponse.json() as { capabilities?: MarketingCapabilities };
+        setCapabilities(payload.capabilities ?? null);
+      }
       planRef.current = nextPlan;
       calendarRef.current = nextCalendar;
       assetsRef.current = nextAssets;
@@ -2115,7 +2142,7 @@ export default function ContentProductionQueue({ tenantId }: { tenantId: string 
                         </Button>
                       )}
                       {item.status === "planejado" && !DIRECT_GENERATOR_TYPES.has(item.tipo) && (() => {
-                        const producer = producerLabelFor(item.tipo);
+                        const producer = producerLabelFor(item.tipo, capabilities);
                         return (
                           <Button
                             type="button"
@@ -2123,7 +2150,7 @@ export default function ContentProductionQueue({ tenantId }: { tenantId: string 
                             disabled={!producer.available}
                             title={producer.available
                               ? `Abre o produtor deste tipo de peça (${producer.label.replace("Produzir ", "")})`
-                              : "Este tipo ainda não tem produtor nativo; o briefing fica preservado no plano"}
+                              : producer.reason ?? "Este tipo ainda não tem produtor nativo; o briefing fica preservado no plano"}
                             onClick={() => openExecutor(item)}
                           >
                             <ExternalLink className="h-3.5 w-3.5 mr-1" />
