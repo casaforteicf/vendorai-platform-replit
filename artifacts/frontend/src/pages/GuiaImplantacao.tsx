@@ -261,7 +261,7 @@ export default function GuiaImplantacao() {
           </div>
           <div>
             <div className="mb-2 flex justify-between text-sm"><span>{content.readiness}</span><strong>{snapshot.readiness.hardScore}%</strong></div>
-            <div className="h-3 overflow-hidden rounded-full bg-muted"><div className="h-full rounded-full bg-emerald-500/15/15 transition-all" style={{ width: `${snapshot.readiness.hardScore}%` }} /></div>
+            <div className="h-3 overflow-hidden rounded-full bg-muted"><div className="h-full rounded-full bg-emerald-500/15 transition-all" style={{ width: `${snapshot.readiness.hardScore}%` }} /></div>
             <p className="mt-2 text-xs text-muted-foreground">{snapshot.readiness.blockers.length} bloqueio(s) crítico(s)</p>
           </div>
         </div>
@@ -304,9 +304,9 @@ export default function GuiaImplantacao() {
       <div className="grid gap-6 xl:grid-cols-[1.6fr_1fr]">
         <section className="space-y-4">
           {snapshot.plan.map((step, index) => (
-            <article key={step.id} className={`rounded-2xl border bg-card p-5 ${step.done ? "border-emerald-500/30/30 bg-emerald-500/15/10/30" : step.hardBlocker ? "border-amber-500/30/30" : ""}`}>
+            <article key={step.id} className={`rounded-2xl border bg-card p-5 ${step.done ? "border-emerald-500/30 bg-emerald-500/15" : step.hardBlocker ? "border-amber-500/30" : ""}`}>
               <div className="flex gap-4">
-                <div className="mt-0.5 shrink-0">{step.done ? <CheckCircle2 className="h-6 w-6 text-emerald-600 dark:text-emerald-300 dark:text-emerald-300 dark:text-emerald-300" /> : <Circle className="h-6 w-6 text-muted-foreground/40" />}</div>
+                <div className="mt-0.5 shrink-0">{step.done ? <CheckCircle2 className="h-6 w-6 text-emerald-600 dark:text-emerald-300  " /> : <Circle className="h-6 w-6 text-muted-foreground/40" />}</div>
                 <div className="min-w-0 flex-1">
                   <div className="flex flex-wrap items-center gap-2">
                     <span className="text-xs font-bold text-muted-foreground">ETAPA {index + 1}</span>
@@ -335,7 +335,7 @@ export default function GuiaImplantacao() {
         </section>
 
         <div className="space-y-5">
-          <section className={`rounded-2xl border p-5 ${snapshot.readiness.ready ? "border-emerald-500/30/30 bg-emerald-500/15/10/30" : "border-amber-500/30/30 bg-amber-500/15/10/20"}`}>
+          <section className={`rounded-2xl border p-5 ${snapshot.readiness.ready ? "border-emerald-500/30 bg-emerald-500/15" : "border-amber-500/30 bg-amber-500/15"}`}>
             <div className="flex items-center gap-2"><ShieldCheck className="h-5 w-5" /><h2 className="font-semibold">{content.blockers}</h2></div>
             {snapshot.readiness.blockers.length ? (
               <div className="mt-4 space-y-2">
@@ -401,8 +401,8 @@ export default function GuiaImplantacao() {
           <p className="mt-2 text-xs text-muted-foreground">Go-live: {formatDate(snapshot.goLiveAt, locale)}</p>
           <div className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
             {snapshot.followups.map((item) => (
-              <div key={item.day} className={`rounded-xl border p-4 ${item.status === "due" ? "border-amber-500/30/30 bg-amber-500/15/10/40" : item.status === "completed" ? "border-emerald-500/30/30 bg-emerald-500/15/10/30" : ""}`}>
-                <div className="flex items-center justify-between gap-2"><strong>{item.label}</strong>{item.status === "completed" && <CheckCircle2 className="h-4 w-4 text-emerald-600 dark:text-emerald-300 dark:text-emerald-300 dark:text-emerald-300" />}</div>
+              <div key={item.day} className={`rounded-xl border p-4 ${item.status === "due" ? "border-amber-500/30 bg-amber-500/15" : item.status === "completed" ? "border-emerald-500/30 bg-emerald-500/15" : ""}`}>
+                <div className="flex items-center justify-between gap-2"><strong>{item.label}</strong>{item.status === "completed" && <CheckCircle2 className="h-4 w-4 text-emerald-600 dark:text-emerald-300  " />}</div>
                 <p className="mt-2 text-xs text-muted-foreground">{formatDate(item.dueAt, locale)}</p>
                 {item.status !== "completed" && <Button className="mt-3 h-auto w-full whitespace-normal py-2 text-xs" size="sm" variant="outline" disabled={busy !== null} onClick={() => void mutate(`followup-${item.day}`, `/api/onboarding/implementation/followups/${item.day}/complete`)}>{content.completeFollowup}</Button>}
               </div>

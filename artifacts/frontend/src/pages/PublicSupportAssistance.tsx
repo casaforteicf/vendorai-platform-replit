@@ -233,7 +233,7 @@ export default function PublicSupportAssistance() {
               return (
                 <div key={stage.key} className={`rounded-lg border p-3 ${current ? "bg-muted/40" : ""}`}>
                   <div className="flex items-center gap-2">
-                    {done ? <CheckCircle2 className="h-4 w-4 text-emerald-600 dark:text-emerald-300 dark:text-emerald-300 dark:text-emerald-300" /> : <Circle className={`h-4 w-4 ${current ? "fill-current" : "text-muted-foreground"}`} />}
+                    {done ? <CheckCircle2 className="h-4 w-4 text-emerald-600 dark:text-emerald-300  " /> : <Circle className={`h-4 w-4 ${current ? "fill-current" : "text-muted-foreground"}`} />}
                     <span className="text-xs font-medium">{stage.label}</span>
                   </div>
                 </div>

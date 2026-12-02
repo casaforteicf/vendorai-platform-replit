@@ -25,9 +25,9 @@ function fmt(val: number) {
 
 function StatusBadge({ status }: { status: string }) {
   const variants: Record<string, string> = {
-    active: "bg-emerald-500/15/10 text-emerald-700 dark:text-emerald-300 dark:text-emerald-300 dark:text-emerald-300 dark:bg-emerald-500/15/15/30 dark:text-emerald-400 dark:text-emerald-300 dark:text-emerald-300 dark:text-emerald-300",
-    suspended: "bg-amber-500/15/10 text-amber-700 dark:text-amber-300 dark:text-amber-300 dark:text-amber-300 dark:bg-amber-500/15/15/30 dark:text-amber-400 dark:text-amber-300 dark:text-amber-300 dark:text-amber-300",
-    cancelled: "bg-red-500/15/10 text-red-700 dark:text-red-300 dark:text-red-300 dark:text-red-300 dark:bg-red-500/15/15/30 dark:text-red-400 dark:text-red-300 dark:text-red-300 dark:text-red-300",
+    active: "bg-emerald-500/15 text-emerald-700 dark:text-emerald-300   dark:bg-emerald-500/15 dark:text-emerald-300   ",
+    suspended: "bg-amber-500/15 text-amber-700 dark:text-amber-300   dark:bg-amber-500/15 dark:text-amber-300   ",
+    cancelled: "bg-red-500/15 text-red-700 dark:text-red-300   dark:bg-red-500/15 dark:text-red-300   ",
   };
   const labels: Record<string, string> = {
     active: "Ativo",
@@ -52,7 +52,7 @@ function UsageBar({ used, limit, label }: { used: number; limit?: number | null;
       {pct !== null && (
         <div className="h-1.5 w-full rounded-full bg-muted overflow-hidden">
           <div
-            className={cn("h-full rounded-full transition-all", pct >= 90 ? "bg-red-500/15/15" : pct >= 70 ? "bg-amber-500/15/15" : "bg-emerald-500/15/15")}
+            className={cn("h-full rounded-full transition-all", pct >= 90 ? "bg-red-500/15" : pct >= 70 ? "bg-amber-500/15" : "bg-emerald-500/15")}
             style={{ width: `${pct}%` }}
           />
         </div>
@@ -109,7 +109,7 @@ function TenantDetail({ tenantId, onBack }: { tenantId: string; onBack: () => vo
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div className="rounded-xl border bg-card p-5 space-y-4">
               <div className="flex items-center gap-2 text-sm font-semibold">
-                <Zap className="h-4 w-4 text-amber-500 dark:text-amber-300 dark:text-amber-300 dark:text-amber-300" />
+                <Zap className="h-4 w-4 text-amber-500 dark:text-amber-300  " />
                 Tokens — Mês Atual
               </div>
               <UsageBar
@@ -121,7 +121,7 @@ function TenantDetail({ tenantId, onBack }: { tenantId: string; onBack: () => vo
 
             <div className="rounded-xl border bg-card p-5 space-y-4">
               <div className="flex items-center gap-2 text-sm font-semibold">
-                <MessageSquare className="h-4 w-4 text-blue-500 dark:text-blue-300 dark:text-blue-300 dark:text-blue-300" />
+                <MessageSquare className="h-4 w-4 text-blue-500 dark:text-blue-300  " />
                 Mensagens — Hoje
               </div>
               <UsageBar
@@ -157,10 +157,10 @@ function TenantDetail({ tenantId, onBack }: { tenantId: string; onBack: () => vo
                 <span className={cn(
                   "text-xs font-semibold px-2 py-0.5 rounded-full",
                   setupStatus.percentComplete === 100
-                    ? "bg-emerald-500/15/10 text-emerald-700 dark:text-emerald-300 dark:text-emerald-300 dark:text-emerald-300"
+                    ? "bg-emerald-500/15 text-emerald-700 dark:text-emerald-300  "
                     : setupStatus.percentComplete >= 50
-                    ? "bg-amber-500/15/10 text-amber-700 dark:text-amber-300 dark:text-amber-300 dark:text-amber-300"
-                    : "bg-red-500/15/10 text-red-700 dark:text-red-300 dark:text-red-300 dark:text-red-300"
+                    ? "bg-amber-500/15 text-amber-700 dark:text-amber-300  "
+                    : "bg-red-500/15 text-red-700 dark:text-red-300  "
                 )}>
                   {setupStatus.percentComplete}%
                 </span>
@@ -170,9 +170,9 @@ function TenantDetail({ tenantId, onBack }: { tenantId: string; onBack: () => vo
                 <div
                   className={cn(
                     "h-full rounded-full transition-all",
-                    setupStatus.percentComplete === 100 ? "bg-emerald-500/15/15"
-                    : setupStatus.percentComplete >= 50 ? "bg-amber-500/15/15"
-                    : "bg-red-500/15/15"
+                    setupStatus.percentComplete === 100 ? "bg-emerald-500/15"
+                    : setupStatus.percentComplete >= 50 ? "bg-amber-500/15"
+                    : "bg-red-500/15"
                   )}
                   style={{ width: `${setupStatus.percentComplete}%` }}
                 />
@@ -184,7 +184,7 @@ function TenantDetail({ tenantId, onBack }: { tenantId: string; onBack: () => vo
                   return (
                     <div key={check.key} className="flex items-center gap-2">
                       {done
-                        ? <CheckCircle2 className="h-3.5 w-3.5 text-emerald-500 dark:text-emerald-300 dark:text-emerald-300 dark:text-emerald-300 shrink-0" />
+                        ? <CheckCircle2 className="h-3.5 w-3.5 text-emerald-500 dark:text-emerald-300   shrink-0" />
                         : <Circle className="h-3.5 w-3.5 text-muted-foreground/40 shrink-0" />
                       }
                       <span className={cn("text-xs", done ? "text-muted-foreground line-through" : "text-foreground")}>
@@ -318,19 +318,19 @@ export default function PartnerDashboard() {
                     label="Tenants ativos"
                     value={String(dashboard.summary.activeTenants)}
                     sub={`${dashboard.tenants.length} total`}
-                    color="text-blue-500 dark:text-blue-300 dark:text-blue-300 dark:text-blue-300"
+                    color="text-blue-500 dark:text-blue-300  "
                   />
                   <SummaryCard
                     icon={DollarSign}
                     label="Comissão do mês"
                     value={fmt(dashboard.summary.commissionThisMonth)}
-                    color="text-emerald-500 dark:text-emerald-300 dark:text-emerald-300 dark:text-emerald-300"
+                    color="text-emerald-500 dark:text-emerald-300  "
                   />
                   <SummaryCard
                     icon={TrendingUp}
                     label="Acumulado anual"
                     value={fmt(dashboard.summary.commissionThisYear)}
-                    color="text-amber-500 dark:text-amber-300 dark:text-amber-300 dark:text-amber-300"
+                    color="text-amber-500 dark:text-amber-300  "
                   />
                   <SummaryCard
                     icon={Calendar}
@@ -415,8 +415,8 @@ export default function PartnerDashboard() {
                                   <span className={cn(
                                     "inline-flex items-center rounded-full px-2 py-0.5 text-xs font-medium",
                                     c.status === "pago"
-                                      ? "bg-emerald-500/15/10 text-emerald-700 dark:text-emerald-300 dark:text-emerald-300 dark:text-emerald-300"
-                                      : "bg-amber-500/15/10 text-amber-700 dark:text-amber-300 dark:text-amber-300 dark:text-amber-300"
+                                      ? "bg-emerald-500/15 text-emerald-700 dark:text-emerald-300  "
+                                      : "bg-amber-500/15 text-amber-700 dark:text-amber-300  "
                                   )}>
                                     {c.status === "pago" ? "Pago" : "Pendente"}
                                   </span>

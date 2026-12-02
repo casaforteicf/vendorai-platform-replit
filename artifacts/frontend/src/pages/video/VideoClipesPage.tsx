@@ -136,7 +136,7 @@ export default function VideoClipesPage() {
           </div>
         )}
         {jobStatus === "error" && (
-          <div className="flex items-start gap-2.5 px-3 py-2.5 rounded-xl bg-red-500/15/10 border border-red-500/30/20">
+          <div className="flex items-start gap-2.5 px-3 py-2.5 rounded-xl bg-red-500/15 border border-red-500/30">
             <AlertCircle className="h-4 w-4 text-red-400 dark:text-red-300 shrink-0 mt-0.5" />
             <div className="space-y-1">
               <p className="text-sm text-red-300 dark:text-red-300">{errorMsg}</p>

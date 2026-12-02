@@ -1556,7 +1556,7 @@ export function NewLeadDialog({
                       </Button>
                     </div>
                     {couponValidation && couponValidation.code === normalizeCoupon(watchedCoupon) && (
-                      <div className="flex items-start gap-2 rounded-md bg-emerald-500/15/10 px-3 py-2 text-xs text-emerald-800 dark:text-emerald-300 dark:text-emerald-300 dark:text-emerald-300">
+                      <div className="flex items-start gap-2 rounded-md bg-emerald-500/15 px-3 py-2 text-xs text-emerald-800 dark:text-emerald-300  ">
                         <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0" />
                         <span>
                           Cupom válido{couponValidation.partnerName ? ` · ${couponValidation.partnerName}` : ""}.
@@ -1565,7 +1565,7 @@ export function NewLeadDialog({
                       </div>
                     )}
                     {couponError && (
-                      <div className="flex items-start gap-2 rounded-md bg-red-500/15/10 px-3 py-2 text-xs text-red-700 dark:text-red-300 dark:text-red-300 dark:text-red-300">
+                      <div className="flex items-start gap-2 rounded-md bg-red-500/15 px-3 py-2 text-xs text-red-700 dark:text-red-300  ">
                         <XCircle className="mt-0.5 h-4 w-4 shrink-0" />
                         <span>{couponError}</span>
                       </div>
@@ -2012,12 +2012,12 @@ export function NewLeadDialog({
             </section>
 
             {duplicate && (
-              <div className="space-y-3 rounded-lg border border-amber-500/30/30 bg-amber-500/15/10 p-4">
+              <div className="space-y-3 rounded-lg border border-amber-500/30 bg-amber-500/15 p-4">
                 <div className="flex gap-2">
-                  <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-amber-600 dark:text-amber-300 dark:text-amber-300 dark:text-amber-300" />
+                  <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-amber-600 dark:text-amber-300  " />
                   <div>
-                    <p className="text-sm font-semibold text-amber-900 dark:text-amber-200 dark:text-amber-200 dark:text-amber-300">Contato já cadastrado</p>
-                    <p className="text-xs text-amber-800 dark:text-amber-300 dark:text-amber-300 dark:text-amber-300">
+                    <p className="text-sm font-semibold text-amber-900 dark:text-amber-300  ">Contato já cadastrado</p>
+                    <p className="text-xs text-amber-800 dark:text-amber-300  ">
                       Encontramos {duplicate.lead.nome}{duplicate.lead.empresa ? ` · ${duplicate.lead.empresa}` : ""} pelo mesmo {duplicate.matchBy}.
                     </p>
                   </div>

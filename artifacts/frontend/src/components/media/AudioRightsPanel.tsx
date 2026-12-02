@@ -222,11 +222,11 @@ export default function AudioRightsPanel({
       )}
 
       <div className="mt-4 grid grid-cols-2 gap-2 text-xs">
-        <div className={`rounded-lg border p-2.5 ${usage.organicAllowed ? "border-emerald-500/30/30 bg-emerald-500/15/5" : "border-amber-500/30/30 bg-amber-500/15/5"}`}>
+        <div className={`rounded-lg border p-2.5 ${usage.organicAllowed ? "border-emerald-500/30 bg-emerald-500/15" : "border-amber-500/30 bg-amber-500/15"}`}>
           <div className="flex items-center gap-1.5 font-medium">{usage.organicAllowed ? <CheckCircle2 className="h-3.5 w-3.5 text-emerald-600 dark:text-emerald-300" /> : <CircleAlert className="h-3.5 w-3.5 text-amber-600 dark:text-amber-300" />} Orgânico</div>
           <p className="mt-1 text-muted-foreground">{usage.organicAllowed ? "Permitido" : "Não liberado"}</p>
         </div>
-        <div className={`rounded-lg border p-2.5 ${usage.paidAdsAllowed ? "border-emerald-500/30/30 bg-emerald-500/15/5" : "border-amber-500/30/30 bg-amber-500/15/5"}`}>
+        <div className={`rounded-lg border p-2.5 ${usage.paidAdsAllowed ? "border-emerald-500/30 bg-emerald-500/15" : "border-amber-500/30 bg-amber-500/15"}`}>
           <div className="flex items-center gap-1.5 font-medium">{usage.paidAdsAllowed ? <CheckCircle2 className="h-3.5 w-3.5 text-emerald-600 dark:text-emerald-300" /> : <CircleAlert className="h-3.5 w-3.5 text-amber-600 dark:text-amber-300" />} Mídia paga</div>
           <p className="mt-1 text-muted-foreground">{usage.paidAdsAllowed ? "Permitido" : "Não liberado"}</p>
         </div>

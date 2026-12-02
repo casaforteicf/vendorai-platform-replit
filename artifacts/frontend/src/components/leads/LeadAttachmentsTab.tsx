@@ -1251,7 +1251,7 @@ export default function LeadAttachmentsTab() {
           )}
         </div>
 
-        <div className="rounded-lg border border-blue-500/30 bg-blue-500/10/70 p-3 text-xs text-blue-800 dark:text-blue-300">
+        <div className="rounded-lg border border-blue-500/30 bg-blue-500/10 p-3 text-xs text-blue-800 dark:text-blue-300">
           <p className="font-medium">Regra de segurança para marketing</p>
           <p className="mt-1 text-blue-700 dark:text-blue-300">Fotos de problemas, manutenção, evidências técnicas e registros internos permanecem em Anexos. A Central de Mídias e os geradores de marketing recebem somente arquivos explicitamente aprovados.</p>
         </div>

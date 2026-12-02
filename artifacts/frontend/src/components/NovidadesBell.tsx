@@ -23,8 +23,8 @@ interface ChangelogEntry {
 
 const TIPO_CONFIG: Record<string, { label: string; className: string; icon: React.ReactNode }> = {
   novidade: { label: "Novidade", className: "bg-violet-50 text-violet-700 border-violet-200", icon: <Sparkles className="h-3 w-3" /> },
-  melhoria: { label: "Melhoria", className: "bg-blue-500/15/10 text-blue-700 dark:text-blue-300 dark:text-blue-300 dark:text-blue-300 border-blue-500/30/30", icon: <Wrench className="h-3 w-3" /> },
-  correcao: { label: "Correção", className: "bg-emerald-500/15/10 text-emerald-700 dark:text-emerald-300 dark:text-emerald-300 dark:text-emerald-300 border-emerald-500/30/30", icon: <Bug className="h-3 w-3" /> },
+  melhoria: { label: "Melhoria", className: "bg-blue-500/15 text-blue-700 dark:text-blue-300   border-blue-500/30", icon: <Wrench className="h-3 w-3" /> },
+  correcao: { label: "Correção", className: "bg-emerald-500/15 text-emerald-700 dark:text-emerald-300   border-emerald-500/30", icon: <Bug className="h-3 w-3" /> },
 };
 
 export function NovidadesBell({ variant = "sidebar" }: { variant?: "sidebar" | "icon" } = {}) {
@@ -104,7 +104,7 @@ export function NovidadesBell({ variant = "sidebar" }: { variant?: "sidebar" | "
           </SheetHeader>
           <div className="mt-4 space-y-4">
             {marcarLido.isError ? (
-              <div role="alert" className="rounded-lg border border-amber-500/30/30 bg-amber-500/15/10 px-3 py-2 text-xs text-amber-800 dark:text-amber-300 dark:text-amber-300 dark:text-amber-300">
+              <div role="alert" className="rounded-lg border border-amber-500/30 bg-amber-500/15 px-3 py-2 text-xs text-amber-800 dark:text-amber-300  ">
                 Não foi possível marcar as novidades como lidas. O contador será mantido até o servidor confirmar.
               </div>
             ) : null}

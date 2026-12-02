@@ -373,10 +373,10 @@ function zoneLabel(zone: VisualZone) {
 }
 
 function riskClass(risk: number) {
-  if (risk <= 28) return "text-emerald-600 dark:text-emerald-300 dark:text-emerald-300 dark:text-emerald-300";
+  if (risk <= 28) return "text-emerald-600 dark:text-emerald-300  ";
   if (risk <= 48) return "text-sky-600 dark:text-sky-300";
-  if (risk <= 65) return "text-amber-600 dark:text-amber-300 dark:text-amber-300 dark:text-amber-300";
-  return "text-red-600 dark:text-red-300 dark:text-red-300 dark:text-red-300";
+  if (risk <= 65) return "text-amber-600 dark:text-amber-300  ";
+  return "text-red-600 dark:text-red-300  ";
 }
 
 export default function VisualCompositionIntelligencePanel() {
@@ -568,7 +568,7 @@ export default function VisualCompositionIntelligencePanel() {
                     <div className="grid grid-cols-2 gap-2 text-[10px]"><div className="rounded-lg border border-border p-2"><span className="text-muted-foreground">Assunto / atividade</span><strong className="mt-0.5 block text-foreground">{zoneLabel(analysis.subjectSide)}</strong></div><div className="rounded-lg border border-border p-2"><span className="text-muted-foreground">Melhor respiro</span><strong className="mt-0.5 block text-foreground">{zoneLabel(analysis.whitespaceSide)}</strong></div></div>
                     <div className="rounded-xl border border-cyan-500/20 bg-cyan-500/[0.06] p-2.5"><div className="flex items-center gap-1.5 text-cyan-700 dark:text-cyan-300"><Sparkles className="h-3.5 w-3.5" /><span className="text-[10px] font-semibold">Recomendação</span></div><p className="mt-1 text-xs font-semibold text-foreground">{recommendedLayout?.name ?? analysis.recommendedLayoutId}</p><p className="mt-0.5 text-[10px] text-muted-foreground">Atual: {currentLayout?.name ?? scene.layoutId} · melhora estimada {analysis.improvement} pontos de risco.</p></div>
                     <div className="flex flex-wrap gap-1.5"><span className="rounded-full border border-border px-2 py-0.5 text-[9px] text-muted-foreground">{sourceLabel(analysis.source)}</span><span className="rounded-full border border-border px-2 py-0.5 text-[9px] text-muted-foreground">{analysis.subjects.length} detecção(ões)</span><span className="rounded-full border border-border px-2 py-0.5 text-[9px] text-muted-foreground">luz {Math.round(analysis.averageLuminance * 100)}%</span></div>
-                    {analysis.warning && <p className="rounded-lg border border-amber-500/30/20 bg-amber-500/15/[0.05] p-2 text-[10px] leading-relaxed text-amber-700 dark:text-amber-300 dark:text-amber-300 dark:text-amber-300">{analysis.warning}</p>}
+                    {analysis.warning && <p className="rounded-lg border border-amber-500/30 bg-amber-500/[0.05] p-2 text-[10px] leading-relaxed text-amber-700 dark:text-amber-300  ">{analysis.warning}</p>}
                   </div>
                 ) : <p className="mt-3 text-[10px] leading-relaxed text-muted-foreground">Analise para medir densidade visual e colisão entre o assunto da mídia e os blocos de design.</p>}
               </article>
@@ -576,7 +576,7 @@ export default function VisualCompositionIntelligencePanel() {
           })}
         </div>
 
-        <div className="mt-4 flex items-start gap-2 rounded-2xl border border-emerald-500/30/20 bg-emerald-500/15/[0.05] p-3 text-[11px] leading-relaxed text-muted-foreground"><ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-emerald-500 dark:text-emerald-300" /><span>O motor não afirma reconhecer semanticamente pessoas ou produtos quando essa informação não existe. Sem detecções estruturadas, ele usa densidade/contraste dos pixels para preservar as áreas mais importantes e encontrar espaço livre.</span></div>
+        <div className="mt-4 flex items-start gap-2 rounded-2xl border border-emerald-500/30 bg-emerald-500/[0.05] p-3 text-[11px] leading-relaxed text-muted-foreground"><ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-emerald-500 dark:text-emerald-300" /><span>O motor não afirma reconhecer semanticamente pessoas ou produtos quando essa informação não existe. Sem detecções estruturadas, ele usa densidade/contraste dos pixels para preservar as áreas mais importantes e encontrar espaço livre.</span></div>
       </div>
     </section>
   );

@@ -39,7 +39,7 @@ export function VendorAIAcquisitionPlaybook() {
   if (!visible || !host) return null;
 
   return createPortal(
-    <section className="mt-3 rounded-2xl border border-blue-500/30 bg-blue-500/15/10/40 p-4">
+    <section className="mt-3 rounded-2xl border border-blue-500/30 bg-blue-500/15 p-4">
       <div className="flex items-start gap-3">
         <Sparkles className="mt-0.5 h-5 w-5 text-blue-600 dark:text-blue-300" />
         <div>

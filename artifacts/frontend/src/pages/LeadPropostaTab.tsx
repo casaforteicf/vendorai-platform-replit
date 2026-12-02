@@ -672,9 +672,9 @@ export default function LeadPropostaTab({ leadId, tenantId, lead, onCreateBudget
   }
 
   const ORCAMENTO_LABELS = [
-    { value: "em_analise", label: "Em Análise", color: "bg-blue-500/15/10 text-blue-700 dark:text-blue-300 dark:text-blue-300 dark:text-blue-300 border-blue-500/30/30",   targetStatus: "enviada" },
+    { value: "em_analise", label: "Em Análise", color: "bg-blue-500/15 text-blue-700 dark:text-blue-300   border-blue-500/30",   targetStatus: "enviada" },
     { value: "aprovado",   label: "Aprovado",   color: "bg-green-50 text-green-700 border-green-200", targetStatus: "aceita" },
-    { value: "descartado", label: "Descartado", color: "bg-red-500/15/10 text-red-600 dark:text-red-300 dark:text-red-300 dark:text-red-300 border-red-500/30/30",       targetStatus: "rejeitada" },
+    { value: "descartado", label: "Descartado", color: "bg-red-500/15 text-red-600 dark:text-red-300   border-red-500/30",       targetStatus: "rejeitada" },
     { value: "finalizado", label: "Finalizado", color: "bg-muted/40 text-muted-foreground border-border",   targetStatus: "expirada" },
   ] as const;
   type OrcLabel = (typeof ORCAMENTO_LABELS)[number]["value"];
@@ -2895,7 +2895,7 @@ export default function LeadPropostaTab({ leadId, tenantId, lead, onCreateBudget
                           </SelectContent>
                         </Select>
                       ) : (
-                        <span className="flex items-center gap-1.5 text-xs text-emerald-600 dark:text-emerald-300 dark:text-emerald-300 dark:text-emerald-300">
+                        <span className="flex items-center gap-1.5 text-xs text-emerald-600 dark:text-emerald-300  ">
                           <FileText className="h-3 w-3" /> {proposalTemplateName || "Referência padrão ativa"}
                         </span>
                       )}
@@ -2919,10 +2919,10 @@ export default function LeadPropostaTab({ leadId, tenantId, lead, onCreateBudget
                   <Badge
                     variant="outline"
                     className={proposalPreflightBlockers.length > 0
-                      ? "border-red-500/30/30 bg-red-500/15/10 text-red-700 dark:text-red-300 dark:text-red-300 dark:text-red-300"
+                      ? "border-red-500/30 bg-red-500/15 text-red-700 dark:text-red-300  "
                       : proposalComposerReadyCount === proposalComposerChecks.length
-                        ? "border-emerald-500/30/30 bg-emerald-500/15/10 text-emerald-700 dark:text-emerald-300 dark:text-emerald-300 dark:text-emerald-300"
-                        : "border-amber-500/30/30 bg-amber-500/15/10 text-amber-700 dark:text-amber-300 dark:text-amber-300 dark:text-amber-300"}
+                        ? "border-emerald-500/30 bg-emerald-500/15 text-emerald-700 dark:text-emerald-300  "
+                        : "border-amber-500/30 bg-amber-500/15 text-amber-700 dark:text-amber-300  "}
                   >
                     {proposalComposerReadyCount}/{proposalComposerChecks.length}
                     {proposalPreflightBlockers.length > 0 ? ` · ${proposalPreflightBlockers.length} bloqueio(s)` : ""}
@@ -2943,8 +2943,8 @@ export default function LeadPropostaTab({ leadId, tenantId, lead, onCreateBudget
                     key={item.key}
                     variant="outline"
                     className={item.ok
-                      ? "border-emerald-500/30/30 bg-emerald-500/15/10 text-[10px] text-emerald-700 dark:text-emerald-300 dark:text-emerald-300 dark:text-emerald-300"
-                      : "border-amber-500/30/30 bg-amber-500/15/10 text-[10px] text-amber-700 dark:text-amber-300 dark:text-amber-300 dark:text-amber-300"}
+                      ? "border-emerald-500/30 bg-emerald-500/15 text-[10px] text-emerald-700 dark:text-emerald-300  "
+                      : "border-amber-500/30 bg-amber-500/15 text-[10px] text-amber-700 dark:text-amber-300  "}
                     title={item.detail}
                   >
                     {item.ok ? "✓ " : "• "}{item.label}
@@ -2956,14 +2956,14 @@ export default function LeadPropostaTab({ leadId, tenantId, lead, onCreateBudget
 
           {proposalPreflightPending.length > 0 && (
             <div className={`mb-4 rounded-xl border p-3 ${proposalPreflightBlockers.length > 0
-              ? "border-red-500/30/30 bg-red-500/15/10/70"
-              : "border-amber-500/30/30 bg-amber-500/15/10/70"}`}>
+              ? "border-red-500/30 bg-red-500/15"
+              : "border-amber-500/30 bg-amber-500/15"}`}>
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <div>
-                  <p className={`text-sm font-semibold ${proposalPreflightBlockers.length > 0 ? "text-red-900 dark:text-red-200 dark:text-red-200 dark:text-red-300" : "text-amber-900 dark:text-amber-200 dark:text-amber-200 dark:text-amber-300"}`}>
+                  <p className={`text-sm font-semibold ${proposalPreflightBlockers.length > 0 ? "text-red-900 dark:text-red-300  " : "text-amber-900 dark:text-amber-300  "}`}>
                     {proposalPreflightBlockers.length > 0 ? "Pendências que impedem a geração" : "Avisos do orçamento e da proposta"}
                   </p>
-                  <p className={`mt-0.5 text-[11px] ${proposalPreflightBlockers.length > 0 ? "text-red-700 dark:text-red-300 dark:text-red-300 dark:text-red-300" : "text-amber-700 dark:text-amber-300 dark:text-amber-300 dark:text-amber-300"}`}>
+                  <p className={`mt-0.5 text-[11px] ${proposalPreflightBlockers.length > 0 ? "text-red-700 dark:text-red-300  " : "text-amber-700 dark:text-amber-300  "}`}>
                     {proposalPreflightBlockers.length > 0
                       ? "Corrija os itens abaixo antes de gerar a proposta."
                       : "Estes itens não bloqueiam a geração, mas vale revisar."}
@@ -2971,12 +2971,12 @@ export default function LeadPropostaTab({ leadId, tenantId, lead, onCreateBudget
                 </div>
                 <div className="flex gap-1.5">
                   {proposalPreflightBlockers.length > 0 && (
-                    <Badge variant="outline" className="border-red-500/30/30 bg-card text-[10px] text-red-700 dark:text-red-300 dark:text-red-300 dark:text-red-300">
+                    <Badge variant="outline" className="border-red-500/30 bg-card text-[10px] text-red-700 dark:text-red-300  ">
                       {proposalPreflightBlockers.length} bloqueio(s)
                     </Badge>
                   )}
                   {proposalPreflightWarnings.length > 0 && (
-                    <Badge variant="outline" className="border-amber-500/30/30 bg-card text-[10px] text-amber-700 dark:text-amber-300 dark:text-amber-300 dark:text-amber-300">
+                    <Badge variant="outline" className="border-amber-500/30 bg-card text-[10px] text-amber-700 dark:text-amber-300  ">
                       {proposalPreflightWarnings.length} aviso(s)
                     </Badge>
                   )}
@@ -2988,7 +2988,7 @@ export default function LeadPropostaTab({ leadId, tenantId, lead, onCreateBudget
                     key={`preflight-main-${item.code}-${item.field ?? "none"}`}
                     className="flex items-start gap-2 rounded-lg border bg-card px-2.5 py-2"
                   >
-                    <XCircle className={`mt-0.5 h-3.5 w-3.5 shrink-0 ${item.severity === "blocker" ? "text-red-500 dark:text-red-300 dark:text-red-300 dark:text-red-300" : "text-amber-500 dark:text-amber-300 dark:text-amber-300 dark:text-amber-300"}`} />
+                    <XCircle className={`mt-0.5 h-3.5 w-3.5 shrink-0 ${item.severity === "blocker" ? "text-red-500 dark:text-red-300  " : "text-amber-500 dark:text-amber-300  "}`} />
                     <div className="min-w-0 flex-1">
                       <p className="text-[11px] font-medium text-foreground">{item.message}</p>
                       <p className="mt-0.5 text-[10px] text-muted-foreground">
@@ -3040,7 +3040,7 @@ export default function LeadPropostaTab({ leadId, tenantId, lead, onCreateBudget
 
             {proposalVisualCenterOpen && (
               <div className="space-y-3 border-t p-3">
-                <div className="rounded-lg border border-emerald-500/30/30 bg-emerald-500/15/10 px-3 py-2 text-[11px] text-emerald-900 dark:text-emerald-200 dark:text-emerald-200 dark:text-emerald-300">
+                <div className="rounded-lg border border-emerald-500/30 bg-emerald-500/15 px-3 py-2 text-[11px] text-emerald-900 dark:text-emerald-300  ">
                   <strong>Galeria da proposta:</strong> envie várias imagens de uma vez, reordene, remova e escolha qualquer uma como capa.
                 </div>
                 <input
@@ -3195,7 +3195,7 @@ export default function LeadPropostaTab({ leadId, tenantId, lead, onCreateBudget
                 <span>Galeria da proposta</span>
                 <Badge
                 variant="outline"
-                className={proposalHasMinimumImages ? "border-emerald-500/30/30 bg-emerald-500/15/10 text-emerald-700 dark:text-emerald-300 dark:text-emerald-300 dark:text-emerald-300" : ""}
+                className={proposalHasMinimumImages ? "border-emerald-500/30 bg-emerald-500/15 text-emerald-700 dark:text-emerald-300  " : ""}
                 >
                 {effectiveProposalImages.length} imagem(ns)
                 </Badge>
@@ -3223,7 +3223,7 @@ export default function LeadPropostaTab({ leadId, tenantId, lead, onCreateBudget
                 <p className="text-xs text-muted-foreground font-medium">
                 Imagens da galeria:
                 </p>
-                <span className={`text-[10px] font-medium ${effectiveProposalImages.length >= proposalPrimaryPageCount ? "text-emerald-600 dark:text-emerald-300 dark:text-emerald-300 dark:text-emerald-300" : "text-amber-600 dark:text-amber-300 dark:text-amber-300 dark:text-amber-300"}`}>
+                <span className={`text-[10px] font-medium ${effectiveProposalImages.length >= proposalPrimaryPageCount ? "text-emerald-600 dark:text-emerald-300  " : "text-amber-600 dark:text-amber-300  "}`}>
                 {effectiveProposalImages.length} imagem(ns) disponíveis
                 </span>
                 </div>
@@ -3420,7 +3420,7 @@ export default function LeadPropostaTab({ leadId, tenantId, lead, onCreateBudget
                   Orçamento ou revisão usada nesta proposta *
                 </label>
                 {selectedOrcamentoId !== "__none__" && (
-                  <span className="text-[11px] text-emerald-600 dark:text-emerald-300 dark:text-emerald-300 dark:text-emerald-300">
+                  <span className="text-[11px] text-emerald-600 dark:text-emerald-300  ">
                     Selecionado · a proposta usará exatamente esta versão
                   </span>
                 )}
@@ -3926,8 +3926,8 @@ export default function LeadPropostaTab({ leadId, tenantId, lead, onCreateBudget
                 <Badge
                   variant="outline"
                   className={!proposalGenerationBlocked
-                    ? "border-emerald-500/30/30 bg-emerald-500/15/10 text-emerald-700 dark:text-emerald-300 dark:text-emerald-300 dark:text-emerald-300"
-                    : "border-red-500/30/30 bg-red-500/15/10 text-red-700 dark:text-red-300 dark:text-red-300 dark:text-red-300"}
+                    ? "border-emerald-500/30 bg-emerald-500/15 text-emerald-700 dark:text-emerald-300  "
+                    : "border-red-500/30 bg-red-500/15 text-red-700 dark:text-red-300  "}
                 >
                   {!proposalGenerationBlocked
                     ? "sem bloqueios"
@@ -4018,7 +4018,7 @@ export default function LeadPropostaTab({ leadId, tenantId, lead, onCreateBudget
                       <Button
                         size="sm"
                         variant="outline"
-                        className="h-8 flex-1 gap-1.5 text-xs text-blue-600 dark:text-blue-300 dark:text-blue-300 dark:text-blue-300 sm:flex-none"
+                        className="h-8 flex-1 gap-1.5 text-xs text-blue-600 dark:text-blue-300   sm:flex-none"
                         onClick={() => copyPublicLink(p.id)}
                       >
                         <Link2 className="h-3.5 w-3.5" />
@@ -4055,7 +4055,7 @@ export default function LeadPropostaTab({ leadId, tenantId, lead, onCreateBudget
                                 Marcar aceite via WhatsApp
                               </DropdownMenuItem>
                               <DropdownMenuItem onClick={() => handleAcceptProposal(p.id, "manual")}>
-                                <CheckSquare className="mr-2 h-4 w-4 text-blue-600 dark:text-blue-300 dark:text-blue-300 dark:text-blue-300" />
+                                <CheckSquare className="mr-2 h-4 w-4 text-blue-600 dark:text-blue-300  " />
                                 Marcar aceite manual
                               </DropdownMenuItem>
                             </>
@@ -4994,7 +4994,7 @@ export default function LeadPropostaTab({ leadId, tenantId, lead, onCreateBudget
 
                   {proposalImageBankOpen && (<div className="mt-3">
 
-                  <div className="rounded-lg border border-blue-500/30/30 bg-blue-500/15/10 p-2.5 text-[10px] text-blue-900 dark:text-blue-200 dark:text-blue-200 dark:text-blue-300">
+                  <div className="rounded-lg border border-blue-500/30 bg-blue-500/15 p-2.5 text-[10px] text-blue-900 dark:text-blue-300  ">
                     <strong>Destino da capa:</strong> Página 1 · Capa. A imagem também fica disponível na Biblioteca de Mídias.
                   </div>
 
@@ -5063,7 +5063,7 @@ export default function LeadPropostaTab({ leadId, tenantId, lead, onCreateBudget
                               Vai para: Etapas do orçamento + Imagem por etapa
                             </span>
                           </span>
-                          <span className={hasImage ? "text-emerald-600 dark:text-emerald-300 dark:text-emerald-300 dark:text-emerald-300" : "text-amber-600 dark:text-amber-300 dark:text-amber-300 dark:text-amber-300"}>
+                          <span className={hasImage ? "text-emerald-600 dark:text-emerald-300  " : "text-amber-600 dark:text-amber-300  "}>
                             {hasImage ? "pronta" : "gerar"}
                           </span>
                         </button>
@@ -5279,7 +5279,7 @@ export default function LeadPropostaTab({ leadId, tenantId, lead, onCreateBudget
                 </div>
               </div>
 
-              <div className="rounded-lg border border-amber-500/30/30 bg-amber-500/15/10 p-3 text-[11px] text-amber-900 dark:text-amber-200 dark:text-amber-200 dark:text-amber-300">
+              <div className="rounded-lg border border-amber-500/30 bg-amber-500/15 p-3 text-[11px] text-amber-900 dark:text-amber-300  ">
                 A geração só acontece depois de clicar em <strong>Gerar imagem</strong>. Esta ação consome 1 geração de IA e substitui a imagem atual quando houver.
               </div>
             </div>
@@ -5472,10 +5472,10 @@ export default function LeadPropostaTab({ leadId, tenantId, lead, onCreateBudget
                   <Badge
                     variant="outline"
                     className={!proposalGenerationBlocked && proposalComposerWarnings.length === 0 && proposalPreflightWarnings.length === 0
-                      ? "border-emerald-500/30/30 bg-emerald-500/15/10 text-emerald-700 dark:text-emerald-300 dark:text-emerald-300 dark:text-emerald-300"
+                      ? "border-emerald-500/30 bg-emerald-500/15 text-emerald-700 dark:text-emerald-300  "
                       : proposalGenerationBlocked
-                        ? "border-red-500/30/30 bg-red-500/15/10 text-red-700 dark:text-red-300 dark:text-red-300 dark:text-red-300"
-                        : "border-amber-500/30/30 bg-amber-500/15/10 text-amber-700 dark:text-amber-300 dark:text-amber-300 dark:text-amber-300"}
+                        ? "border-red-500/30 bg-red-500/15 text-red-700 dark:text-red-300  "
+                        : "border-amber-500/30 bg-amber-500/15 text-amber-700 dark:text-amber-300  "}
                   >
                     {proposalGenerationBlocked
                       ? `${proposalComposerBlockingIssues.length + proposalPreflightBlockers.length} bloqueio(s)`
@@ -5487,8 +5487,8 @@ export default function LeadPropostaTab({ leadId, tenantId, lead, onCreateBudget
                   {proposalComposerChecks.map((item) => (
                     <div key={item.key} className="flex items-start gap-2 rounded-lg border bg-background px-2.5 py-2">
                       {item.ok
-                        ? <CheckSquare className="mt-0.5 h-3.5 w-3.5 shrink-0 text-emerald-600 dark:text-emerald-300 dark:text-emerald-300 dark:text-emerald-300" />
-                        : <XCircle className={`mt-0.5 h-3.5 w-3.5 shrink-0 ${proposalComposerBlockingIssues.some((blocking) => blocking.key === item.key) ? "text-red-500 dark:text-red-300 dark:text-red-300 dark:text-red-300" : "text-amber-500 dark:text-amber-300 dark:text-amber-300 dark:text-amber-300"}`} />}
+                        ? <CheckSquare className="mt-0.5 h-3.5 w-3.5 shrink-0 text-emerald-600 dark:text-emerald-300  " />
+                        : <XCircle className={`mt-0.5 h-3.5 w-3.5 shrink-0 ${proposalComposerBlockingIssues.some((blocking) => blocking.key === item.key) ? "text-red-500 dark:text-red-300  " : "text-amber-500 dark:text-amber-300  "}`} />}
                       <div className="min-w-0">
                         <p className="text-[11px] font-medium">{item.label}</p>
                         <p className="line-clamp-2 text-[10px] text-muted-foreground">{item.detail}</p>
@@ -5502,10 +5502,10 @@ export default function LeadPropostaTab({ leadId, tenantId, lead, onCreateBudget
                     <p className="text-[11px] font-semibold">Dados e fontes</p>
                     <Badge variant="outline" className={
                       proposalPreflightBlockers.length > 0
-                        ? "border-red-500/30/30 bg-red-500/15/10 text-[10px] text-red-700 dark:text-red-300 dark:text-red-300 dark:text-red-300"
+                        ? "border-red-500/30 bg-red-500/15 text-[10px] text-red-700 dark:text-red-300  "
                         : proposalPreflightWarnings.length > 0
-                          ? "border-amber-500/30/30 bg-amber-500/15/10 text-[10px] text-amber-700 dark:text-amber-300 dark:text-amber-300 dark:text-amber-300"
-                          : "border-emerald-500/30/30 bg-emerald-500/15/10 text-[10px] text-emerald-700 dark:text-emerald-300 dark:text-emerald-300 dark:text-emerald-300"
+                          ? "border-amber-500/30 bg-amber-500/15 text-[10px] text-amber-700 dark:text-amber-300  "
+                          : "border-emerald-500/30 bg-emerald-500/15 text-[10px] text-emerald-700 dark:text-emerald-300  "
                     }>
                       {proposalPreflightLoading
                         ? "validando…"
@@ -5522,8 +5522,8 @@ export default function LeadPropostaTab({ leadId, tenantId, lead, onCreateBudget
                         <div
                           key={`${item.code}-${item.field ?? "none"}`}
                           className={`flex items-start justify-between gap-2 rounded-md border px-2 py-1.5 text-[10px] ${item.severity === "blocker"
-                            ? "border-red-500/30/30 bg-red-500/15/10 text-red-700 dark:text-red-300 dark:text-red-300 dark:text-red-300"
-                            : "border-amber-500/30/30 bg-amber-500/15/10 text-amber-800 dark:text-amber-300 dark:text-amber-300 dark:text-amber-300"}`}
+                            ? "border-red-500/30 bg-red-500/15 text-red-700 dark:text-red-300  "
+                            : "border-amber-500/30 bg-amber-500/15 text-amber-800 dark:text-amber-300  "}`}
                         >
                           <span className="min-w-0">
                             <span className="font-semibold">
@@ -5547,7 +5547,7 @@ export default function LeadPropostaTab({ leadId, tenantId, lead, onCreateBudget
                       ))}
                     </div>
                   ) : !proposalPreflightLoading ? (
-                    <p className="mt-2 text-[10px] text-emerald-700 dark:text-emerald-300 dark:text-emerald-300 dark:text-emerald-300">
+                    <p className="mt-2 text-[10px] text-emerald-700 dark:text-emerald-300  ">
                       Cliente, orçamento e fontes essenciais validados.
                     </p>
                   ) : null}
@@ -5589,13 +5589,13 @@ export default function LeadPropostaTab({ leadId, tenantId, lead, onCreateBudget
                 )}
 
                 {proposalComposerBlockingIssues.length > 0 ? (
-                  <p className="mt-3 rounded-lg border border-red-500/30/30 bg-red-500/15/10 px-2.5 py-2 text-[10px] text-red-700 dark:text-red-300 dark:text-red-300 dark:text-red-300">
+                  <p className="mt-3 rounded-lg border border-red-500/30 bg-red-500/15 px-2.5 py-2 text-[10px] text-red-700 dark:text-red-300  ">
                     {proposalComposerBlockingIssues.some((item) => item.key === "budget")
                       ? "A geração está bloqueada até selecionar um orçamento/revisão."
                       : "A proposta interativa exige imagem específica em todas as etapas. Complete as imagens antes de gerar."}
                   </p>
                 ) : proposalComposerWarnings.length > 0 ? (
-                  <p className="mt-3 rounded-lg border border-amber-500/30/30 bg-amber-500/15/10 px-2.5 py-2 text-[10px] text-amber-700 dark:text-amber-300 dark:text-amber-300 dark:text-amber-300">
+                  <p className="mt-3 rounded-lg border border-amber-500/30 bg-amber-500/15 px-2.5 py-2 text-[10px] text-amber-700 dark:text-amber-300  ">
                     Há itens opcionais pendentes. Eles podem ser corrigidos agora ou a proposta pode seguir usando os fallbacks disponíveis.
                   </p>
                 ) : null}
@@ -5753,11 +5753,11 @@ ${chip}`
                 </div>
 
                 {(proposalSources.snapshot.pending?.length ?? 0) > 0 && (
-                  <div className="rounded-lg border border-amber-500/30/30 bg-amber-500/15/10 p-3">
-                    <p className="text-xs font-semibold text-amber-900 dark:text-amber-200 dark:text-amber-200 dark:text-amber-300">Pendências existentes na emissão</p>
+                  <div className="rounded-lg border border-amber-500/30 bg-amber-500/15 p-3">
+                    <p className="text-xs font-semibold text-amber-900 dark:text-amber-300  ">Pendências existentes na emissão</p>
                     <div className="mt-2 space-y-1">
                       {proposalSources.snapshot.pending.map((item: any, index: number) => (
-                        <p key={`${item.code}-${index}`} className="text-[10px] text-amber-800 dark:text-amber-300 dark:text-amber-300 dark:text-amber-300">
+                        <p key={`${item.code}-${index}`} className="text-[10px] text-amber-800 dark:text-amber-300  ">
                           • {item.message}
                         </p>
                       ))}

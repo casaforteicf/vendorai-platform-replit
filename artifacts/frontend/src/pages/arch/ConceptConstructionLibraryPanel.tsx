@@ -225,7 +225,7 @@ export default function ConceptConstructionLibraryPanel(props: Props) {
                 familyId: family.id,
                 familyLabel: family.label,
               })}
-              className="rounded-xl border bg-card px-3 py-3 text-left disabled:cursor-not-allowed disabled:opacity-40 hover:border-orange-500/30 hover:bg-orange-500/10/40"
+              className="rounded-xl border bg-card px-3 py-3 text-left disabled:cursor-not-allowed disabled:opacity-40 hover:border-orange-500/30 hover:bg-orange-500/10"
             >
               <div className="flex items-center justify-between gap-2">
                 <div className="text-xs font-semibold">{family.label}</div>

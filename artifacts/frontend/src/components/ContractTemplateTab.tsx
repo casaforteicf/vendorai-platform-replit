@@ -255,7 +255,7 @@ export function ContractTemplateTab({ tenantId }: Props) {
         </div>
 
         {hasUnsavedChanges && (
-          <div className="flex items-center gap-2 rounded-md bg-amber-500/15/10 border border-amber-500/30/30 text-amber-800 dark:text-amber-300 dark:text-amber-300 dark:text-amber-300 px-3 py-2 text-xs">
+          <div className="flex items-center gap-2 rounded-md bg-amber-500/15 border border-amber-500/30 text-amber-800 dark:text-amber-300   px-3 py-2 text-xs">
             <Info className="h-3.5 w-3.5 shrink-0" />
             Alterações não salvas. Clique em "Salvar" para confirmar.
           </div>

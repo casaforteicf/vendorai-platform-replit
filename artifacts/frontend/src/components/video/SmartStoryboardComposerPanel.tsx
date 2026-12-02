@@ -168,7 +168,7 @@ export default function SmartStoryboardComposerPanel() {
             <div className="mt-2 flex flex-wrap gap-2 text-[10px]">
               <span className="rounded-full bg-muted px-2 py-1 text-muted-foreground">Design {stored.plan.overallScore}/100</span>
               <span className="rounded-full bg-muted px-2 py-1 text-muted-foreground">{sceneCount} cenas</span>
-              <span className={cn("rounded-full px-2 py-1", coveredScenes === sceneCount && sceneCount > 0 ? "bg-emerald-500/15/10 text-emerald-700 dark:text-emerald-300 dark:text-emerald-300 dark:text-emerald-300" : "bg-amber-500/15/10 text-amber-700 dark:text-amber-300 dark:text-amber-300 dark:text-amber-300")}>{coveredScenes}/{sceneCount} mídias prontas</span>
+              <span className={cn("rounded-full px-2 py-1", coveredScenes === sceneCount && sceneCount > 0 ? "bg-emerald-500/15 text-emerald-700 dark:text-emerald-300  " : "bg-amber-500/15 text-amber-700 dark:text-amber-300  ")}>{coveredScenes}/{sceneCount} mídias prontas</span>
             </div>
           </div>
         </div>

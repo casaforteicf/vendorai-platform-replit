@@ -431,7 +431,7 @@ export function BrandKitSettings() {
     return (
       <section className="rounded-2xl border bg-card p-6 shadow-sm">
         <div className="flex items-start gap-3">
-          <AlertTriangle className="mt-0.5 h-5 w-5 text-amber-600 dark:text-amber-300 dark:text-amber-300 dark:text-amber-300" />
+          <AlertTriangle className="mt-0.5 h-5 w-5 text-amber-600 dark:text-amber-300  " />
           <div className="min-w-0 flex-1">
             <h2 className="font-semibold">Empresa ativa não identificada</h2>
             <p className="mt-1 text-sm text-muted-foreground">
@@ -449,10 +449,10 @@ export function BrandKitSettings() {
   return (
     <div className="space-y-4">
       {(isContextLoading || contextLoadFailed) && (
-        <section className="rounded-xl border border-amber-500/30/30 bg-amber-500/15/10/60 px-4 py-3 text-sm dark:border-amber-500/30/30/40 dark:bg-amber-500/15/15/20">
+        <section className="rounded-xl border border-amber-500/30 bg-amber-500/15 px-4 py-3 text-sm dark:border-amber-500/30 dark:bg-amber-500/15">
           <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
             <div className="flex items-start gap-2">
-              <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-amber-600 dark:text-amber-300 dark:text-amber-300 dark:text-amber-300" />
+              <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-amber-600 dark:text-amber-300  " />
               <div>
                 <div className="font-medium">
                   {contextLoadFailed ? "Alguns dados da empresa não carregaram." : "Carregando dados da empresa…"}

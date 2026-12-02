@@ -54,7 +54,7 @@ const ICON_MAP: Partial<Record<LauncherModule, typeof Users>> = {
 type Tone = { label: string; tile: string; card: string; bar: string };
 // Classes completas (estáticas) para o Tailwind gerar o CSS de cada tom neon.
 const TONES = {
-  blue: { label: "text-blue-300 dark:text-blue-300 dark:text-blue-300 dark:text-blue-300", tile: "from-blue-500/20 to-blue-500/20 shadow-[0_0_24px_-4px_rgba(59,130,246,.45)]", card: "from-blue-500/20/[.13] border-blue-500/30/30/25 hover:border-blue-500/30/30/70 hover:shadow-[0_0_36px_-10px_rgba(59,130,246,.4)]", bar: "from-blue-500/20/40 to-blue-500/20" },
+  blue: { label: "text-blue-300 dark:text-blue-300  ", tile: "from-blue-500/20 to-blue-500/20 shadow-[0_0_24px_-4px_rgba(59,130,246,.45)]", card: "from-blue-500/[.13] border-blue-500/30 hover:border-blue-500/30 hover:shadow-[0_0_36px_-10px_rgba(59,130,246,.4)]", bar: "from-blue-500/20 to-blue-500/20" },
 }
 
 const MODULE_TONE: Partial<Record<LauncherModule, Tone>> = {

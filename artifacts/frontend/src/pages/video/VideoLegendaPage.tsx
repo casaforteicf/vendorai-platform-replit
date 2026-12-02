@@ -71,7 +71,7 @@ export default function VideoLegendaPage() {
       {/* Status / result */}
       <div className="mt-auto space-y-2">
         {isProcessing && (
-          <div className="flex items-center gap-2.5 px-3 py-2.5 rounded-xl bg-emerald-500/15/10 border border-emerald-500/30/20 text-sm text-emerald-300 dark:text-emerald-300">
+          <div className="flex items-center gap-2.5 px-3 py-2.5 rounded-xl bg-emerald-500/15 border border-emerald-500/30 text-sm text-emerald-300 dark:text-emerald-300">
             <Loader2 className="h-4 w-4 animate-spin shrink-0" />
             {jobStatus === "starting" ? "Enviando vídeo…" : "Transcrevendo e legendando…"}
           </div>
@@ -84,7 +84,7 @@ export default function VideoLegendaPage() {
             <video src={resultUrl} controls className="w-full rounded-xl border border-white/10 max-h-40" />
             <div className="flex gap-2">
               <a href={resultUrl} download target="_blank" rel="noopener noreferrer"
-                className="px-3 py-1.5 rounded-lg text-xs font-semibold border border-white/15 text-muted-foreground hover:border-emerald-500/30/50 transition-colors">
+                className="px-3 py-1.5 rounded-lg text-xs font-semibold border border-white/15 text-muted-foreground hover:border-emerald-500/30 transition-colors">
                 Baixar vídeo
               </a>
               <button onClick={() => { setJobStatus("idle"); setResultUrl(""); }}
@@ -95,7 +95,7 @@ export default function VideoLegendaPage() {
           </div>
         )}
         {jobStatus === "error" && (
-          <div className="flex items-start gap-2.5 px-3 py-2.5 rounded-xl bg-red-500/15/10 border border-red-500/30/20">
+          <div className="flex items-start gap-2.5 px-3 py-2.5 rounded-xl bg-red-500/15 border border-red-500/30">
             <AlertCircle className="h-4 w-4 text-red-400 dark:text-red-300 shrink-0 mt-0.5" />
             <div className="space-y-1">
               <p className="text-sm text-red-300 dark:text-red-300">{errorMsg}</p>
@@ -122,7 +122,7 @@ export default function VideoLegendaPage() {
         </div>
       ) : (
         <button onClick={() => videoRef.current?.click()}
-          className="flex flex-col items-center justify-center flex-1 rounded-xl border-2 border-dashed border-white/10 hover:border-emerald-500/30/40 hover:bg-emerald-500/15/5 transition-all gap-2 text-muted-foreground py-10">
+          className="flex flex-col items-center justify-center flex-1 rounded-xl border-2 border-dashed border-white/10 hover:border-emerald-500/30 hover:bg-emerald-500/15 transition-all gap-2 text-muted-foreground py-10">
           <Upload className="h-6 w-6" />
           <span className="text-sm font-medium">Clique para enviar vídeo</span>
           <span className="text-xs text-muted-foreground">MP4, MOV, AVI · até 500 MB</span>

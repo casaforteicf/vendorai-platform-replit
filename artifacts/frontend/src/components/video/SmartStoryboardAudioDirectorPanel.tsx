@@ -642,8 +642,8 @@ export default function SmartStoryboardAudioDirectorPanel() {
       )}
 
       {(result || manifest?.audioMaster) && (
-        <div className="mx-4 mb-4 flex flex-col gap-3 rounded-2xl border border-emerald-500/30/25 bg-emerald-500/15/[0.06] p-4 sm:mx-5 sm:mb-5 lg:flex-row lg:items-center lg:justify-between">
-          <div><div className="flex items-center gap-2 text-sm font-semibold text-emerald-700 dark:text-emerald-300 dark:text-emerald-300 dark:text-emerald-300"><CheckCircle2 className="h-4 w-4" />Master audiovisual final pronto</div><p className="mt-1 text-xs text-muted-foreground">Versão final normalizada em -14 LUFS e salva na Biblioteca. As pranchetas e o Master visual permanecem editáveis.</p></div>
+        <div className="mx-4 mb-4 flex flex-col gap-3 rounded-2xl border border-emerald-500/30 bg-emerald-500/[0.06] p-4 sm:mx-5 sm:mb-5 lg:flex-row lg:items-center lg:justify-between">
+          <div><div className="flex items-center gap-2 text-sm font-semibold text-emerald-700 dark:text-emerald-300  "><CheckCircle2 className="h-4 w-4" />Master audiovisual final pronto</div><p className="mt-1 text-xs text-muted-foreground">Versão final normalizada em -14 LUFS e salva na Biblioteca. As pranchetas e o Master visual permanecem editáveis.</p></div>
           <div className="flex flex-wrap gap-2">
             {result?.assetId ? (
               <button type="button" onClick={() => navigate(`/content-studio/video/edicao?mediaAssetId=${encodeURIComponent(result.assetId)}`)} className="inline-flex h-9 items-center gap-2 rounded-xl border border-border px-3 text-xs font-medium hover:bg-muted"><Volume2 className="h-3.5 w-3.5" />Abrir versão final</button>
@@ -655,7 +655,7 @@ export default function SmartStoryboardAudioDirectorPanel() {
         </div>
       )}
 
-      <div className={cn("border-t border-border px-4 py-3 text-[11px] text-muted-foreground sm:px-5", voiceReady ? "bg-emerald-500/15/[0.03]" : "bg-amber-500/15/[0.03]")}>{voiceReady ? "Voz IA disponível: o Audio Director usa o perfil ativo e uma voz pronta do tenant, respeitando consentimentos." : "Se Voz IA estiver indisponível, o Audio Director ainda finaliza trilha, SFX/jingle, áudio original, ducking disponível e loudness; a locução pode ser adicionada manualmente no estúdio abaixo."}</div>
+      <div className={cn("border-t border-border px-4 py-3 text-[11px] text-muted-foreground sm:px-5", voiceReady ? "bg-emerald-500/[0.03]" : "bg-amber-500/[0.03]")}>{voiceReady ? "Voz IA disponível: o Audio Director usa o perfil ativo e uma voz pronta do tenant, respeitando consentimentos." : "Se Voz IA estiver indisponível, o Audio Director ainda finaliza trilha, SFX/jingle, áudio original, ducking disponível e loudness; a locução pode ser adicionada manualmente no estúdio abaixo."}</div>
     </section>
   );
 }

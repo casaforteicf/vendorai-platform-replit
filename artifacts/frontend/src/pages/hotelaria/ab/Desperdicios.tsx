@@ -73,7 +73,7 @@ export default function Desperdicios() {
           <div className="flex h-40 items-end gap-1">
             {serie.map((item) => (
               <div key={item.data} className="flex min-w-0 flex-1 flex-col items-center gap-1">
-                <div className="w-full rounded-t bg-amber-500/15/70" style={{ height: `${Math.max(2, (item.kg / maximo) * 100)}%` }} title={`${formatarDataBR(item.data)}: ${item.kg} kg`} />
+                <div className="w-full rounded-t bg-amber-500/15" style={{ height: `${Math.max(2, (item.kg / maximo) * 100)}%` }} title={`${formatarDataBR(item.data)}: ${item.kg} kg`} />
                 <span className="text-[10px] text-muted-foreground">{item.data.slice(8, 10)}</span>
               </div>
             ))}

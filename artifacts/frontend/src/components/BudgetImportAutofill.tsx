@@ -187,9 +187,9 @@ function setStatus(host: HTMLElement | null, message: string, tone: "loading" | 
   }
 
   status.className = tone === "success"
-    ? "mt-2 rounded-md border border-emerald-500/30/30 bg-emerald-500/15/10 px-3 py-2 text-xs text-emerald-800 dark:text-emerald-300 dark:text-emerald-300 dark:text-emerald-300"
+    ? "mt-2 rounded-md border border-emerald-500/30 bg-emerald-500/15 px-3 py-2 text-xs text-emerald-800 dark:text-emerald-300  "
     : tone === "warning"
-      ? "mt-2 rounded-md border border-amber-500/30/30 bg-amber-500/15/10 px-3 py-2 text-xs text-amber-800 dark:text-amber-300 dark:text-amber-300 dark:text-amber-300"
+      ? "mt-2 rounded-md border border-amber-500/30 bg-amber-500/15 px-3 py-2 text-xs text-amber-800 dark:text-amber-300  "
       : "mt-2 rounded-md border border-violet-200 bg-violet-50 px-3 py-2 text-xs text-violet-800";
   status.textContent = message;
 }

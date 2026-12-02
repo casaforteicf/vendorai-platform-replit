@@ -6450,7 +6450,7 @@ export default function ConceptPlanner({ guestMode = false, guestBrand }: {
                   <button
                     type="button"
                     title="Terreno"
-                    className="grid h-11 w-11 shrink-0 place-items-center rounded-xl bg-orange-500/15/10 text-orange-600 dark:text-orange-300"
+                    className="grid h-11 w-11 shrink-0 place-items-center rounded-xl bg-orange-500/15 text-orange-600 dark:text-orange-300"
                   >
                     <Trees className="h-5 w-5" />
                   </button>
@@ -6671,7 +6671,7 @@ export default function ConceptPlanner({ guestMode = false, guestBrand }: {
                     <h3 className="font-semibold text-foreground">Propriedades</h3>
                     <p className="text-xs text-muted-foreground">Terreno selecionado</p>
                   </div>
-                  <div className="grid h-9 w-9 place-items-center rounded-lg bg-orange-500/15/10 text-orange-600 dark:text-orange-300">
+                  <div className="grid h-9 w-9 place-items-center rounded-lg bg-orange-500/15 text-orange-600 dark:text-orange-300">
                     <Trees className="h-4 w-4" />
                   </div>
                 </div>
@@ -6767,7 +6767,7 @@ export default function ConceptPlanner({ guestMode = false, guestBrand }: {
                     type="button"
                     onClick={() => setModelCategory(value)}
                     className={modelCategory === value
-                      ? "flex w-full items-center justify-between rounded-xl bg-orange-500/15/10 px-3 py-2.5 text-left text-sm font-semibold text-orange-700 dark:text-orange-300"
+                      ? "flex w-full items-center justify-between rounded-xl bg-orange-500/15 px-3 py-2.5 text-left text-sm font-semibold text-orange-700 dark:text-orange-300"
                       : "flex w-full items-center justify-between rounded-xl px-3 py-2.5 text-left text-sm font-medium text-muted-foreground hover:bg-muted"}
                   >
                     <span>{label}</span>
@@ -6793,7 +6793,7 @@ export default function ConceptPlanner({ guestMode = false, guestBrand }: {
                 <button
                   type="button"
                   onClick={() => { startBlankPlan(); closeLibraryOnMobile(); }}
-                  className="mt-2 flex w-full items-center gap-3 rounded-xl border bg-background px-3 py-3 text-left hover:border-orange-500/30 hover:bg-orange-500/10/40"
+                  className="mt-2 flex w-full items-center gap-3 rounded-xl border bg-background px-3 py-3 text-left hover:border-orange-500/30 hover:bg-orange-500/10"
                 >
                   <span className="grid h-9 w-9 place-items-center rounded-lg bg-muted/40">
                     <Plus className="h-4 w-4" />
@@ -6979,7 +6979,7 @@ export default function ConceptPlanner({ guestMode = false, guestBrand }: {
               </div>
               <div className="mt-5 grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
                 {visibleRooms.map((room) => (
-                  <button key={room.id} type="button" onClick={() => setSelectedId(room.id)} className={selectedId === room.id ? "rounded-2xl border border-orange-500/30 bg-orange-500/15/5 p-4 text-left" : "rounded-2xl border p-4 text-left hover:bg-muted/50"}>
+                  <button key={room.id} type="button" onClick={() => setSelectedId(room.id)} className={selectedId === room.id ? "rounded-2xl border border-orange-500/30 bg-orange-500/15 p-4 text-left" : "rounded-2xl border p-4 text-left hover:bg-muted/50"}>
                     <div className="font-semibold">{room.label}</div>
                     <div className="mt-1 text-xs text-muted-foreground">{room.width.toFixed(1)} × {room.depth.toFixed(1)} m · {(room.width * room.depth).toFixed(1)} m²</div>
                   </button>
@@ -7073,7 +7073,7 @@ export default function ConceptPlanner({ guestMode = false, guestBrand }: {
                   type="button"
                   onClick={() => toggleLayoutPreference(key)}
                   className={layoutPreferences[key]
-                    ? "flex items-start gap-3 rounded-2xl border border-orange-500/30 bg-orange-500/15/5 p-4 text-left"
+                    ? "flex items-start gap-3 rounded-2xl border border-orange-500/30 bg-orange-500/15 p-4 text-left"
                     : "flex items-start gap-3 rounded-2xl border p-4 text-left hover:bg-muted/30"}
                 >
                   <span className={layoutPreferences[key]
@@ -7231,7 +7231,7 @@ export default function ConceptPlanner({ guestMode = false, guestBrand }: {
                   onClick={() => setShowDimensions((value) => !value)}
                   title="Cotas"
                   className={showDimensions
-                    ? "hidden h-10 w-10 place-items-center rounded-xl bg-orange-500/15/15 text-orange-300 dark:text-orange-300 sm:grid"
+                    ? "hidden h-10 w-10 place-items-center rounded-xl bg-orange-500/15 text-orange-300 dark:text-orange-300 sm:grid"
                     : "hidden h-10 w-10 place-items-center rounded-xl text-muted-foreground hover:bg-muted/40 sm:grid"}
                 >
                   <Ruler className="h-4 w-4" />
@@ -7411,7 +7411,7 @@ export default function ConceptPlanner({ guestMode = false, guestBrand }: {
                       <p className="mt-1 text-sm leading-6 text-muted-foreground">Isso define a jornada correta antes de pedir terreno, planta ou referências.</p>
                       <div className="mt-6 grid gap-3 sm:grid-cols-2">
                         <button type="button" onClick={() => { setProjectScope("house"); setStartWithTerrain(null); setTerrainDefined(false); setIntakeStage("terrain_choice"); setStartWizardStage("terrain"); setStartChooserDismissed(false); }}
-                          className="group min-h-36 rounded-2xl border-2 border-orange-500/30 bg-orange-500/10 p-5 text-left transition hover:border-orange-500/30 hover:bg-orange-500/10/70">
+                          className="group min-h-36 rounded-2xl border-2 border-orange-500/30 bg-orange-500/10 p-5 text-left transition hover:border-orange-500/30 hover:bg-orange-500/10">
                           <div className="flex items-start gap-4">
                             <span className="grid h-11 w-11 shrink-0 place-items-center rounded-xl bg-orange-500/15 text-white"><Home className="h-5 w-5" /></span>
                             <span><span className="block text-base font-bold text-foreground">Casa completa</span>
@@ -7452,7 +7452,7 @@ export default function ConceptPlanner({ guestMode = false, guestBrand }: {
                           setIntakeStage("terrain_editor");
                           setStartChooserDismissed(true);
                           setEditorView("plan"); setEditorLibraryTab("site"); setLibraryOpen(true);
-                        }} className="min-h-32 rounded-2xl border-2 border-orange-500/30 bg-orange-500/10 p-5 text-left hover:bg-orange-500/10/70">
+                        }} className="min-h-32 rounded-2xl border-2 border-orange-500/30 bg-orange-500/10 p-5 text-left hover:bg-orange-500/10">
                           <MapPin className="mb-3 h-6 w-6 text-orange-600 dark:text-orange-300" />
                           <span className="block text-base font-bold text-foreground">Sim, começar pelo terreno</span>
                           <span className="mt-1 block text-xs leading-5 text-muted-foreground">Informar largura, profundidade, frente e implantação antes da planta.</span>
@@ -7534,7 +7534,7 @@ export default function ConceptPlanner({ guestMode = false, guestBrand }: {
                         <button type="button" onClick={() => {
                           setStartSourceChosen(true); setIntakeStage("complete"); setStartChooserDismissed(true); setEditorExperienceMode("guided");
                           setEditorView("plan"); setEditorLibraryTab("brief"); setLibraryOpen(true);
-                        }} className="group min-h-32 rounded-2xl border-2 border-orange-500/30 bg-orange-500/10 p-5 text-left transition hover:border-orange-500/30 hover:bg-orange-500/10/70">
+                        }} className="group min-h-32 rounded-2xl border-2 border-orange-500/30 bg-orange-500/10 p-5 text-left transition hover:border-orange-500/30 hover:bg-orange-500/10">
                           <div className="flex items-start gap-4"><span className="grid h-11 w-11 shrink-0 place-items-center rounded-xl bg-orange-500/15 text-white"><Sparkles className="h-5 w-5" /></span>
                             <span><span className="block text-base font-bold text-foreground">Desenvolver com IA</span>
                             <span className="mt-1 block text-xs leading-5 text-muted-foreground">{projectScope === "room" ? "Descreva uso, medidas, estilo, móveis e necessidades. A IA monta a primeira proposta do ambiente." : "Informe ambientes, metragens, estilo e prioridades. A IA arquiteta desenvolve a planta inicial para revisão."}</span>
@@ -8677,7 +8677,7 @@ export default function ConceptPlanner({ guestMode = false, guestBrand }: {
                                 </div>
                               )}
                               {kind === "table" && (
-                                <div className="h-10 w-14 rounded-xl border-2 border-amber-500/30/70 bg-amber-500/10 shadow-sm" />
+                                <div className="h-10 w-14 rounded-xl border-2 border-amber-500/30 bg-amber-500/10 shadow-sm" />
                               )}
                               {kind === "chair" && (
                                 <div className="relative h-11 w-10">
@@ -8688,10 +8688,10 @@ export default function ConceptPlanner({ guestMode = false, guestBrand }: {
                               )}
                               {kind === "plant" && (
                                 <div className="relative h-14 w-12">
-                                  <div className="absolute bottom-0 left-1/2 h-5 w-8 -translate-x-1/2 rounded-b-lg border-2 border-amber-500/30/60 bg-amber-500/10" />
+                                  <div className="absolute bottom-0 left-1/2 h-5 w-8 -translate-x-1/2 rounded-b-lg border-2 border-amber-500/30 bg-amber-500/10" />
                                   <div className="absolute left-1/2 top-0 h-10 w-10 -translate-x-1/2 rounded-full bg-emerald-500/15 shadow-inner">
-                                    <div className="absolute left-1 top-3 h-5 w-5 rounded-full bg-emerald-500/15/80" />
-                                    <div className="absolute right-1 top-1 h-6 w-6 rounded-full bg-emerald-500/15/70" />
+                                    <div className="absolute left-1 top-3 h-5 w-5 rounded-full bg-emerald-500/15" />
+                                    <div className="absolute right-1 top-1 h-6 w-6 rounded-full bg-emerald-500/15" />
                                   </div>
                                 </div>
                               )}
@@ -8708,8 +8708,8 @@ export default function ConceptPlanner({ guestMode = false, guestBrand }: {
                                 </div>
                               )}
                               {kind === "cabinet" && (
-                                <div className="relative h-14 w-12 rounded border-2 border-amber-500/30/70 bg-amber-500/10">
-                                  <div className="absolute bottom-1 left-1 top-1 w-[44%] border-r border-amber-500/30/50" />
+                                <div className="relative h-14 w-12 rounded border-2 border-amber-500/30 bg-amber-500/10">
+                                  <div className="absolute bottom-1 left-1 top-1 w-[44%] border-r border-amber-500/30" />
                                   <div className="absolute bottom-1 right-1 top-1 w-[44%]" />
                                 </div>
                               )}
@@ -9033,7 +9033,7 @@ export default function ConceptPlanner({ guestMode = false, guestBrand }: {
                                 setEditorView("plan");
                               }}
                               className={selectedClosedSpaceId === space.id
-                                ? "w-full rounded-xl border border-orange-500/30 bg-orange-500/15/5 px-3 py-2.5 text-left"
+                                ? "w-full rounded-xl border border-orange-500/30 bg-orange-500/15 px-3 py-2.5 text-left"
                                 : "w-full rounded-xl border bg-background px-3 py-2.5 text-left hover:bg-muted/40"}
                             >
                               <div className="truncate text-xs font-semibold">{spaceAssignments.get(space.id)?.label || "Espaço sem nome"}</div>
@@ -9046,7 +9046,7 @@ export default function ConceptPlanner({ guestMode = false, guestBrand }: {
                               type="button"
                               onClick={() => { setSelectedId(room.id); setEditorView("plan"); }}
                               className={selectedId === room.id
-                                ? "w-full rounded-xl border border-orange-500/30 bg-orange-500/15/5 px-3 py-2.5 text-left"
+                                ? "w-full rounded-xl border border-orange-500/30 bg-orange-500/15 px-3 py-2.5 text-left"
                                 : "w-full rounded-xl border bg-background px-3 py-2.5 text-left hover:bg-muted/40"}
                             >
                               <div className="flex items-center justify-between gap-2">
@@ -9236,7 +9236,7 @@ export default function ConceptPlanner({ guestMode = false, guestBrand }: {
                         </div>
                       )}
                       {geometryImportState === "review" && geometryImportPreview && (
-                        <div className="absolute left-1/2 top-16 z-[66] w-[min(680px,calc(100%-24px))] -translate-x-1/2 rounded-2xl border border-amber-500/30 bg-amber-500/10/95 px-4 py-3 shadow-xl backdrop-blur">
+                        <div className="absolute left-1/2 top-16 z-[66] w-[min(680px,calc(100%-24px))] -translate-x-1/2 rounded-2xl border border-amber-500/30 bg-amber-500/10 px-4 py-3 shadow-xl backdrop-blur">
                           <div className="flex flex-wrap items-start justify-between gap-3">
                             <div className="min-w-0">
                               <div className="text-sm font-bold text-amber-950 dark:text-amber-200">
@@ -9747,7 +9747,7 @@ export default function ConceptPlanner({ guestMode = false, guestBrand }: {
                         ) : conceptRender?.status === "processing" ? (
                           <div className="grid min-h-[420px] place-items-center rounded-2xl border border-orange-500/30 bg-gradient-to-br from-white to-orange-500/20 text-center shadow-sm">
                             <div className="max-w-md px-6">
-                              <div className="mx-auto h-12 w-12 animate-pulse rounded-2xl bg-orange-500/15/15 p-3 text-orange-600 dark:text-orange-300">
+                              <div className="mx-auto h-12 w-12 animate-pulse rounded-2xl bg-orange-500/15 p-3 text-orange-600 dark:text-orange-300">
                                 <Sparkles className="h-6 w-6" />
                               </div>
                               <div className="mt-4 text-lg font-semibold">{renderQueued ? "Render na fila" : "Gerando render arquitetônico"}</div>
@@ -10385,7 +10385,7 @@ export default function ConceptPlanner({ guestMode = false, guestBrand }: {
                         key={value}
                         type="button"
                         onClick={() => setFacadePreferences((prev) => ({ ...prev, style: value }))}
-                        className={facadePreferences.style === value ? "rounded-xl border border-orange-500/30 bg-orange-500/15/5 p-3 text-left text-xs font-semibold" : "rounded-xl border p-3 text-left text-xs font-semibold"}
+                        className={facadePreferences.style === value ? "rounded-xl border border-orange-500/30 bg-orange-500/15 p-3 text-left text-xs font-semibold" : "rounded-xl border p-3 text-left text-xs font-semibold"}
                       >
                         {label}
                       </button>
@@ -10405,7 +10405,7 @@ export default function ConceptPlanner({ guestMode = false, guestBrand }: {
                         key={value}
                         type="button"
                         onClick={() => setFacadePreferences((prev) => ({ ...prev, roof: value }))}
-                        className={facadePreferences.roof === value ? "rounded-xl border border-orange-500/30 bg-orange-500/15/5 px-3 py-2 text-xs font-semibold" : "rounded-xl border px-3 py-2 text-xs font-semibold"}
+                        className={facadePreferences.roof === value ? "rounded-xl border border-orange-500/30 bg-orange-500/15 px-3 py-2 text-xs font-semibold" : "rounded-xl border px-3 py-2 text-xs font-semibold"}
                       >
                         {label}
                       </button>
@@ -10449,7 +10449,7 @@ export default function ConceptPlanner({ guestMode = false, guestBrand }: {
                         key={value}
                         type="button"
                         onClick={() => setFacadePreferences((prev) => ({ ...prev, facadeTone: value }))}
-                        className={facadePreferences.facadeTone === value ? "rounded-xl border border-orange-500/30 bg-orange-500/15/5 px-3 py-2 text-xs font-semibold capitalize" : "rounded-xl border px-3 py-2 text-xs font-semibold capitalize"}
+                        className={facadePreferences.facadeTone === value ? "rounded-xl border border-orange-500/30 bg-orange-500/15 px-3 py-2 text-xs font-semibold capitalize" : "rounded-xl border px-3 py-2 text-xs font-semibold capitalize"}
                       >
                         {value === "medio" ? "Médio" : value}
                       </button>
@@ -10465,7 +10465,7 @@ export default function ConceptPlanner({ guestMode = false, guestBrand }: {
                         key={value}
                         type="button"
                         onClick={() => setFacadePreferences((prev) => ({ ...prev, frameTone: value }))}
-                        className={facadePreferences.frameTone === value ? "rounded-xl border border-orange-500/30 bg-orange-500/15/5 px-3 py-2 text-xs font-semibold capitalize" : "rounded-xl border px-3 py-2 text-xs font-semibold capitalize"}
+                        className={facadePreferences.frameTone === value ? "rounded-xl border border-orange-500/30 bg-orange-500/15 px-3 py-2 text-xs font-semibold capitalize" : "rounded-xl border px-3 py-2 text-xs font-semibold capitalize"}
                       >
                         {value}
                       </button>
@@ -10481,7 +10481,7 @@ export default function ConceptPlanner({ guestMode = false, guestBrand }: {
                         key={value}
                         type="button"
                         onClick={() => setFacadePreferences((prev) => ({ ...prev, landscaping: value }))}
-                        className={facadePreferences.landscaping === value ? "rounded-xl border border-orange-500/30 bg-orange-500/15/5 px-3 py-2 text-xs font-semibold capitalize" : "rounded-xl border px-3 py-2 text-xs font-semibold capitalize"}
+                        className={facadePreferences.landscaping === value ? "rounded-xl border border-orange-500/30 bg-orange-500/15 px-3 py-2 text-xs font-semibold capitalize" : "rounded-xl border px-3 py-2 text-xs font-semibold capitalize"}
                       >
                         {value === "medio" ? "Médio" : value}
                       </button>
@@ -10497,7 +10497,7 @@ export default function ConceptPlanner({ guestMode = false, guestBrand }: {
                   <h3 className="font-semibold">Elevação frontal conceitual</h3>
                   <p className="text-sm text-muted-foreground">Garagem, entrada, pavimentos, cobertura e aberturas são compostos como fachada frontal.</p>
                 </div>
-                <div className="rounded-full bg-orange-500/15/10 px-3 py-1 text-xs font-semibold capitalize text-orange-700 dark:text-orange-300">
+                <div className="rounded-full bg-orange-500/15 px-3 py-1 text-xs font-semibold capitalize text-orange-700 dark:text-orange-300">
                   {String(facadePreferences.style ?? "").replaceAll("_", " ")}
                 </div>
               </div>
@@ -10793,7 +10793,7 @@ export default function ConceptPlanner({ guestMode = false, guestBrand }: {
                   </Suspense>
                 )}
                 {referenceIsPlanImage && (
-                  <div className="mt-3 rounded-xl border border-blue-500/30 bg-blue-500/10/60 p-3 text-xs">
+                  <div className="mt-3 rounded-xl border border-blue-500/30 bg-blue-500/10 p-3 text-xs">
                     <div className="flex flex-wrap items-center justify-between gap-2">
                       <div>
                         <div className="font-semibold text-blue-950 dark:text-blue-200">Importação da planta</div>
@@ -11688,7 +11688,7 @@ export default function ConceptPlanner({ guestMode = false, guestBrand }: {
                   const isCurrent = item.id === (conceptIdRef.current ?? conceptId);
                   const label = item.customerName ?? (item.title && item.title !== "Meu projeto" && item.title !== "Meu pré-projeto" ? item.title : "Sem cliente definido");
                   return (
-                    <li key={item.id} className={isCurrent ? "relative overflow-hidden rounded-2xl border border-orange-500/30 bg-orange-500/10/60" : "relative overflow-hidden rounded-2xl border bg-card"}>
+                    <li key={item.id} className={isCurrent ? "relative overflow-hidden rounded-2xl border border-orange-500/30 bg-orange-500/10" : "relative overflow-hidden rounded-2xl border bg-card"}>
                       <button
                         type="button"
                         onClick={() => { if (isCurrent) setProjectListOpen(false); else void goToConcept({ id: item.id }); }}

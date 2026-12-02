@@ -96,7 +96,7 @@ export default function PortalClientDecisions({ token, decisions, onResolved }: 
 
               {(impact || Number(decision.schedule_impact_days ?? 0) !== 0) ? (
                 <div className="mt-3 flex flex-wrap gap-2 text-xs">
-                  {impact ? <span className="rounded-full bg-amber-500/15/10 px-2.5 py-1 text-amber-800 dark:text-amber-300 dark:text-amber-300 dark:text-amber-300">Impacto financeiro: {impact}</span> : null}
+                  {impact ? <span className="rounded-full bg-amber-500/15 px-2.5 py-1 text-amber-800 dark:text-amber-300  ">Impacto financeiro: {impact}</span> : null}
                   {Number(decision.schedule_impact_days ?? 0) !== 0 ? <span className="rounded-full bg-muted/40 px-2.5 py-1 text-foreground">Impacto no prazo: {decision.schedule_impact_days} dia(s)</span> : null}
                 </div>
               ) : null}
@@ -126,7 +126,7 @@ export default function PortalClientDecisions({ token, decisions, onResolved }: 
                 <button type="button" disabled={busy} onClick={() => void respond(decision, "reject")} className="inline-flex items-center justify-center gap-2 rounded-xl border border-rose-200 px-4 py-2 text-sm font-semibold text-rose-700 disabled:opacity-50">
                   {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <XCircle className="h-4 w-4" />} Rejeitar
                 </button>
-                <button type="button" disabled={busy} onClick={() => void respond(decision, "approve")} className="inline-flex items-center justify-center gap-2 rounded-xl bg-emerald-500/15/15 px-4 py-2 text-sm font-semibold text-white disabled:opacity-50">
+                <button type="button" disabled={busy} onClick={() => void respond(decision, "approve")} className="inline-flex items-center justify-center gap-2 rounded-xl bg-emerald-500/15 px-4 py-2 text-sm font-semibold text-white disabled:opacity-50">
                   {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <CheckCircle2 className="h-4 w-4" />} Aprovar
                 </button>
               </div>

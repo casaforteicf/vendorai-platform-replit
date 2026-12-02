@@ -631,7 +631,7 @@ export default function PlanoMidia() {
                 <CardTitle className="text-base flex items-center gap-2"><FileText className="h-4 w-4 text-primary" />2. Proposta da IA</CardTitle>
                 <p className="mt-1 text-xs text-muted-foreground">{showingPrevious ? "Você está vendo o planejamento anterior." : "Proposta criada a partir das informações preenchidas acima."}</p>
               </div>
-              <Badge className={approved ? "bg-emerald-500/15/15" : ""}>{approved ? "Planejamento aprovado" : "Aguardando aprovação"}</Badge>
+              <Badge className={approved ? "bg-emerald-500/15" : ""}>{approved ? "Planejamento aprovado" : "Aguardando aprovação"}</Badge>
             </div>
           </CardHeader>
           <CardContent className="space-y-4">
@@ -692,7 +692,7 @@ export default function PlanoMidia() {
                     <Button onClick={approvePlanning} disabled={approving || campaigns.length === 0}>
                       {approving ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <CheckCircle2 className="mr-2 h-4 w-4" />}Aprovar planejamento
                     </Button>
-                  ) : <Badge className="bg-emerald-500/15/15"><CheckCircle2 className="mr-1 h-3.5 w-3.5" />Direção aprovada</Badge>}
+                  ) : <Badge className="bg-emerald-500/15"><CheckCircle2 className="mr-1 h-3.5 w-3.5" />Direção aprovada</Badge>}
                   <Button variant="outline" onClick={generateProposal} disabled={generating}><RefreshCw className="mr-2 h-4 w-4" />Gerar novamente com os campos atuais</Button>
                 </div>
               </div>

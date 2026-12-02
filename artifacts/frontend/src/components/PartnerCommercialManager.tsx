@@ -277,7 +277,7 @@ export function PartnerCommercialManager() {
       </div>
 
       {analyticsQuery.isError && (
-        <div className="rounded-lg border border-amber-500/30/30 bg-amber-500/15/10 px-3 py-2 text-xs text-amber-900 dark:text-amber-200 dark:text-amber-200 dark:text-amber-300">
+        <div className="rounded-lg border border-amber-500/30 bg-amber-500/15 px-3 py-2 text-xs text-amber-900 dark:text-amber-300  ">
           O painel de performance ainda está aguardando a estrutura de métricas do banco. As regras comerciais continuam disponíveis normalmente.
         </div>
       )}

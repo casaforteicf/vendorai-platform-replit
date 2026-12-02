@@ -338,10 +338,10 @@ export function LaunchCommandCenter() {
             </div>
           </div>
 
-          <div className="rounded-lg border p-4 bg-amber-500/15/10/50 dark:bg-amber-500/15/10">
+          <div className="rounded-lg border p-4 bg-amber-500/15 dark:bg-amber-500/15">
             <div className="flex items-center gap-2 mb-2">
               <AlertTriangle className="h-4 w-4 text-amber-600 dark:text-amber-300" />
-              <span className="text-xs font-semibold uppercase tracking-wide text-amber-700 dark:text-amber-300 dark:text-amber-300 dark:text-amber-300 dark:text-amber-400 dark:text-amber-300">Diagnóstico da IA</span>
+              <span className="text-xs font-semibold uppercase tracking-wide text-amber-700 dark:text-amber-300    ">Diagnóstico da IA</span>
             </div>
             <h3 className="font-semibold">{diagnosis.title}</h3>
             <p className="mt-2 text-xs text-muted-foreground"><strong>Evidência:</strong> {diagnosis.evidence}</p>

@@ -135,14 +135,14 @@ export function ConfigurationRollbackPanel() {
 
       {expanded && (
         <div className="mt-4 space-y-3 border-t pt-4">
-          <div className="flex items-start gap-2 rounded-md border border-amber-500/30/30/30 bg-amber-500/15/15/5 p-3 text-xs">
-            <ShieldAlert className="mt-0.5 h-4 w-4 shrink-0 text-amber-600 dark:text-amber-300 dark:text-amber-300 dark:text-amber-300" />
+          <div className="flex items-start gap-2 rounded-md border border-amber-500/30 bg-amber-500/15 p-3 text-xs">
+            <ShieldAlert className="mt-0.5 h-4 w-4 shrink-0 text-amber-600 dark:text-amber-300  " />
             <p>
               A restauração altera dados atuais. Antes de confirmar, confira a data e o responsável. Para concluir é obrigatório digitar <strong>RESTAURAR</strong>.
             </p>
           </div>
 
-          {message && <p className="rounded-md border border-emerald-500/30/30/30 bg-emerald-500/15/15/5 p-3 text-xs text-emerald-700 dark:text-emerald-300 dark:text-emerald-300 dark:text-emerald-300 dark:text-emerald-300 dark:text-emerald-300 dark:text-emerald-300 dark:text-emerald-300">{message}</p>}
+          {message && <p className="rounded-md border border-emerald-500/30 bg-emerald-500/15 p-3 text-xs text-emerald-700 dark:text-emerald-300      ">{message}</p>}
           {error && <p className="rounded-md border border-destructive/30 bg-destructive/5 p-3 text-xs text-destructive">{error}</p>}
 
           {!loading && restorable.length === 0 && (

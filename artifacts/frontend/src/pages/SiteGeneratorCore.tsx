@@ -786,8 +786,8 @@ async function handleTopicImagesUpload(topicId: string, files: File[]) {
 
       {/* ── Campos ausentes do perfil ── */}
       {(missingName || missingSetor || missingDesc) && (
-        <div className="rounded-lg border border-amber-500/30/30 bg-amber-500/15/10/40 dark:border-amber-500/30/30/40 dark:bg-amber-500/15/15/20 px-4 py-3 flex flex-col gap-3">
-          <p className="text-xs text-amber-800 dark:text-amber-300 dark:text-amber-300 dark:text-amber-300 dark:text-amber-400 dark:text-amber-300 dark:text-amber-300 dark:text-amber-300">
+        <div className="rounded-lg border border-amber-500/30 bg-amber-500/15 dark:border-amber-500/30 dark:bg-amber-500/15 px-4 py-3 flex flex-col gap-3">
+          <p className="text-xs text-amber-800 dark:text-amber-300      ">
             ⚠ Dados não encontrados no perfil. Preencha aqui ou{" "}
             <a href={`${import.meta.env.BASE_URL}configuracoes?tab=perfil`} target="_blank" rel="noreferrer" className="underline underline-offset-2">complete seu perfil</a>.
           </p>
@@ -2699,7 +2699,7 @@ function MediaDialog({ html, onSave, tenantId }: { html: string; onSave: (html: 
                     <div className="flex-1 min-w-0">
                       <p className="text-xs text-muted-foreground truncate">{`Foto ${i + 1}`}</p>
                       {item.src !== item.originalSrc && (
-                        <span className="text-[10px] text-blue-500 dark:text-blue-300 dark:text-blue-300 dark:text-blue-300 font-medium">● alterada</span>
+                        <span className="text-[10px] text-blue-500 dark:text-blue-300   font-medium">● alterada</span>
                       )}
                     </div>
                     {/* controls */}
@@ -2848,7 +2848,7 @@ function PersonalizePanel({
     <div className={`rounded-xl border p-4 flex flex-col gap-3 ${
       isPublished
         ? "border-green-200 bg-green-50/50 dark:border-green-900/40 dark:bg-green-950/20"
-        : "border-amber-500/30/30 bg-amber-500/15/10/50 dark:border-amber-500/30/30/40 dark:bg-amber-500/15/15/20"
+        : "border-amber-500/30 bg-amber-500/15 dark:border-amber-500/30 dark:bg-amber-500/15"
     }`}>
       <div className="flex items-center justify-between flex-wrap gap-2">
         <div className="flex items-center gap-2 min-w-0">
@@ -2865,9 +2865,9 @@ function PersonalizePanel({
           ) : (
             <>
               <span className="relative flex h-2 w-2 shrink-0">
-                <span className="relative inline-flex rounded-full h-2 w-2 bg-amber-500/15/15" />
+                <span className="relative inline-flex rounded-full h-2 w-2 bg-amber-500/15" />
               </span>
-              <span className="text-sm font-medium text-amber-900 dark:text-amber-200 dark:text-amber-200 dark:text-amber-300 dark:text-amber-300 dark:text-amber-300 dark:text-amber-300 dark:text-amber-300">
+              <span className="text-sm font-medium text-amber-900 dark:text-amber-300      ">
                 Rascunho — publique para deixar o site visível
               </span>
             </>
@@ -2904,8 +2904,8 @@ function PersonalizePanel({
                 variant="outline"
                 className={
                   seoScore >= 80 ? "text-green-700 border-green-300" :
-                  seoScore >= 50 ? "text-amber-700 dark:text-amber-300 dark:text-amber-300 dark:text-amber-300 border-amber-500/30/30" :
-                  "text-red-700 dark:text-red-300 dark:text-red-300 dark:text-red-300 border-red-500/30/30"
+                  seoScore >= 50 ? "text-amber-700 dark:text-amber-300   border-amber-500/30" :
+                  "text-red-700 dark:text-red-300   border-red-500/30"
                 }
               >
                 SEO {seoScore}/100
@@ -2930,7 +2930,7 @@ function PersonalizePanel({
                   {seoChecklist[key] ? (
                     <Check className="h-3.5 w-3.5 text-green-600 shrink-0" />
                   ) : (
-                    <X className="h-3.5 w-3.5 text-red-500 dark:text-red-300 dark:text-red-300 dark:text-red-300 shrink-0" />
+                    <X className="h-3.5 w-3.5 text-red-500 dark:text-red-300   shrink-0" />
                   )}
                   <span className={seoChecklist[key] ? "text-foreground" : "text-muted-foreground"}>{label}</span>
                 </div>
@@ -3193,7 +3193,7 @@ useEffect(() => {
                   onClick={(e) => { e.stopPropagation(); void handleDeleteSite(s); }}
                   disabled={deletingSiteId === s.id}
                   title="Excluir"
-                  className={`shrink-0 ${isActive ? "text-primary-foreground/80 hover:text-red-200 dark:text-red-300 dark:text-red-300 dark:text-red-300" : "text-muted-foreground hover:text-destructive"}`}
+                  className={`shrink-0 ${isActive ? "text-primary-foreground/80 hover:text-red-200 dark:text-red-300  " : "text-muted-foreground hover:text-destructive"}`}
                 >
                   {deletingSiteId === s.id ? <Loader2 className="h-3 w-3 animate-spin" /> : <Trash2 className="h-3 w-3" />}
                 </button>

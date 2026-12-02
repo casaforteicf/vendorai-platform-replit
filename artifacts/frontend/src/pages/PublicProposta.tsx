@@ -129,7 +129,7 @@ export default function PublicProposta() {
           <div className="w-full max-w-lg rounded-3xl bg-card p-6 shadow-2xl">
             <div className="flex items-start justify-between gap-4">
               <div>
-                <p className="text-xs font-semibold uppercase tracking-[0.18em] text-emerald-600 dark:text-emerald-300 dark:text-emerald-300 dark:text-emerald-300">Aceite digital</p>
+                <p className="text-xs font-semibold uppercase tracking-[0.18em] text-emerald-600 dark:text-emerald-300  ">Aceite digital</p>
                 <h2 className="mt-1 text-2xl font-bold text-foreground">Confirmar proposta</h2>
                 <p className="mt-2 text-sm leading-6 text-muted-foreground">
                   Confirme seus dados. Eles serão atualizados no cadastro do cliente e usados para iniciar o fluxo de contratação.
@@ -154,7 +154,7 @@ export default function PublicProposta() {
               Ao confirmar, o aceite fica registrado eletronicamente e a proposta aprovada passa para o fluxo de contratação. Não é necessária assinatura física nesta página.
             </div>
             <Button
-              className="mt-5 w-full bg-emerald-500/15/15 text-white hover:bg-emerald-500/15/15"
+              className="mt-5 w-full bg-emerald-500/15 text-white hover:bg-emerald-500/15"
               size="lg"
               disabled={acceptMutation.isPending || !acceptName.trim() || !acceptEmail.trim() || !acceptPhone.trim() || !acceptDocument.trim()}
               onClick={() => acceptMutation.mutate({
@@ -171,7 +171,7 @@ export default function PublicProposta() {
               )}
             </Button>
             {acceptMutation.error && (
-              <p className="mt-3 text-center text-sm text-red-600 dark:text-red-300 dark:text-red-300 dark:text-red-300">
+              <p className="mt-3 text-center text-sm text-red-600 dark:text-red-300  ">
                 {acceptMutation.error instanceof Error ? acceptMutation.error.message : "Erro ao aceitar proposta"}
               </p>
             )}
@@ -255,7 +255,7 @@ export default function PublicProposta() {
               </div>
 
               {portalUserName ? (
-                <div className="mt-6 rounded-2xl bg-emerald-500/15/10 p-4 text-sm text-emerald-800 dark:text-emerald-300 dark:text-emerald-300 dark:text-emerald-300">
+                <div className="mt-6 rounded-2xl bg-emerald-500/15 p-4 text-sm text-emerald-800 dark:text-emerald-300  ">
                   Olá, <strong>{portalUserName}</strong>. Esta proposta já está vinculada ao seu Portal do Cliente.
                 </div>
               ) : (
@@ -308,7 +308,7 @@ export default function PublicProposta() {
       <div className="min-h-screen bg-gradient-to-br from-violet-50 to-blue-500/20 flex items-center justify-center p-6">
         <Card className="max-w-md w-full shadow-lg">
           <CardContent className="pt-8 pb-8 text-center">
-            <AlertTriangle className="h-12 w-12 text-red-400 dark:text-red-300 dark:text-red-300 dark:text-red-300 mx-auto mb-4" />
+            <AlertTriangle className="h-12 w-12 text-red-400 dark:text-red-300   mx-auto mb-4" />
             <h2 className="text-xl font-semibold text-foreground mb-2">Proposta não encontrada</h2>
             <p className="text-sm text-muted-foreground">
               {error instanceof Error ? error.message : "Este link é inválido ou a proposta não existe."}
@@ -329,11 +329,11 @@ export default function PublicProposta() {
         {acceptanceUi()}
         <div className="sticky top-0 z-[105] flex min-h-16 items-center justify-between gap-3 border-b border-border bg-card/95 px-4 py-2 backdrop-blur">
           <div className="text-sm text-muted-foreground">
-            {generatedAccepted ? <span className="font-semibold text-emerald-700 dark:text-emerald-300 dark:text-emerald-300 dark:text-emerald-300">Proposta aceita digitalmente</span> : "Revise a proposta e confirme quando estiver de acordo."}
+            {generatedAccepted ? <span className="font-semibold text-emerald-700 dark:text-emerald-300  ">Proposta aceita digitalmente</span> : "Revise a proposta e confirme quando estiver de acordo."}
           </div>
           <div className="flex items-center gap-2">
             {canGeneratedAccept && (
-              <Button className="bg-emerald-500/15/15 text-white hover:bg-emerald-500/15/15" onClick={openDigitalAcceptance}>
+              <Button className="bg-emerald-500/15 text-white hover:bg-emerald-500/15" onClick={openDigitalAcceptance}>
                 <CheckCircle className="mr-2 h-4 w-4" />Aceitar proposta
               </Button>
             )}
@@ -491,7 +491,7 @@ export default function PublicProposta() {
             )}
 
             {acceptMutation.error && (
-              <p className="text-sm text-red-600 dark:text-red-300 dark:text-red-300 dark:text-red-300 text-center">
+              <p className="text-sm text-red-600 dark:text-red-300   text-center">
                 {acceptMutation.error instanceof Error
                   ? acceptMutation.error.message
                   : "Erro ao aceitar proposta"}

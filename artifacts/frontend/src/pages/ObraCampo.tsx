@@ -132,10 +132,10 @@ function statusLabel(status: string) {
 }
 
 function statusClass(status: string) {
-  if (status === "concluida" || status === "aprovado") return "bg-emerald-500/15/10 text-emerald-700 dark:text-emerald-300 dark:text-emerald-300 dark:text-emerald-300";
-  if (status === "em_andamento" || status === "revisao") return "bg-blue-500/15/10 text-blue-700 dark:text-blue-300 dark:text-blue-300 dark:text-blue-300";
+  if (status === "concluida" || status === "aprovado") return "bg-emerald-500/15 text-emerald-700 dark:text-emerald-300  ";
+  if (status === "em_andamento" || status === "revisao") return "bg-blue-500/15 text-blue-700 dark:text-blue-300  ";
   if (status === "rascunho") return "bg-muted/40 text-muted-foreground";
-  return "bg-amber-500/15/10 text-amber-700 dark:text-amber-300 dark:text-amber-300 dark:text-amber-300";
+  return "bg-amber-500/15 text-amber-700 dark:text-amber-300  ";
 }
 
 async function request<T>(path: string, token?: string | null, init?: RequestInit): Promise<T> {
@@ -417,14 +417,14 @@ export default function ObraCampo() {
       <div className="min-h-screen bg-muted/40 px-4 py-8">
         <div className="mx-auto max-w-md">
           <div className="mb-6 flex items-center gap-3">
-            <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-blue-500/15/15 text-white shadow-sm"><HardHat className="h-6 w-6" /></div>
-            <div><p className="text-xs font-semibold uppercase tracking-[0.18em] text-blue-600 dark:text-blue-300 dark:text-blue-300 dark:text-blue-300">VendorAI Obras</p><h1 className="text-xl font-semibold text-foreground">Acesso de campo</h1></div>
+            <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-blue-500/15 text-white shadow-sm"><HardHat className="h-6 w-6" /></div>
+            <div><p className="text-xs font-semibold uppercase tracking-[0.18em] text-blue-600 dark:text-blue-300  ">VendorAI Obras</p><h1 className="text-xl font-semibold text-foreground">Acesso de campo</h1></div>
           </div>
 
           <Card className="shadow-sm">
             <CardHeader>
               <CardTitle className="flex items-center gap-2 text-lg">
-                {activationMode ? <LockKeyhole className="h-5 w-5 text-blue-500 dark:text-blue-300 dark:text-blue-300 dark:text-blue-300" /> : <LogIn className="h-5 w-5 text-blue-500 dark:text-blue-300 dark:text-blue-300 dark:text-blue-300" />}
+                {activationMode ? <LockKeyhole className="h-5 w-5 text-blue-500 dark:text-blue-300  " /> : <LogIn className="h-5 w-5 text-blue-500 dark:text-blue-300  " />}
                 {activationMode ? "Ativar seu acesso" : "Entrar na obra"}
               </CardTitle>
               <p className="text-sm text-muted-foreground">
@@ -434,7 +434,7 @@ export default function ObraCampo() {
               </p>
             </CardHeader>
             <CardContent>
-              {error ? <div className="mb-4 rounded-lg border border-red-500/30/30 bg-red-500/15/10 p-3 text-sm text-red-700 dark:text-red-300 dark:text-red-300 dark:text-red-300">{error}</div> : null}
+              {error ? <div className="mb-4 rounded-lg border border-red-500/30 bg-red-500/15 p-3 text-sm text-red-700 dark:text-red-300  ">{error}</div> : null}
               {activationMode ? (
                 <form onSubmit={activate} className="space-y-4">
                   <div><Label>Nova senha</Label><Input type="password" required minLength={8} value={activateForm.password} onChange={(e) => setActivateForm((f) => ({ ...f, password: e.target.value }))} placeholder="Mínimo 8 caracteres" /></div>
@@ -448,7 +448,7 @@ export default function ObraCampo() {
                   <Button type="submit" className="w-full" disabled={saving}>{saving ? "Entrando..." : "Entrar na obra"}</Button>
                 </form>
               )}
-              <div className="mt-5 flex items-start gap-2 rounded-lg bg-emerald-500/15/10 p-3 text-xs text-emerald-800 dark:text-emerald-300 dark:text-emerald-300 dark:text-emerald-300">
+              <div className="mt-5 flex items-start gap-2 rounded-lg bg-emerald-500/15 p-3 text-xs text-emerald-800 dark:text-emerald-300  ">
                 <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0" />
                 Este login não dá acesso ao CRM completo. Ele funciona somente para a obra e permissões definidas pelo gestor.
               </div>
@@ -460,14 +460,14 @@ export default function ObraCampo() {
   }
 
   if (loading && !session) {
-    return <div className="min-h-screen bg-muted/40 flex items-center justify-center"><div className="h-9 w-9 animate-spin rounded-full border-4 border-blue-500/30/30 border-t-transparent" /></div>;
+    return <div className="min-h-screen bg-muted/40 flex items-center justify-center"><div className="h-9 w-9 animate-spin rounded-full border-4 border-blue-500/30 border-t-transparent" /></div>;
   }
 
   if (!session || !worksite) {
     return (
       <div className="min-h-screen bg-muted/40 px-4 py-10">
         <div className="mx-auto max-w-md rounded-xl border bg-card p-6 text-center">
-          <AlertTriangle className="mx-auto h-8 w-8 text-amber-500 dark:text-amber-300 dark:text-amber-300 dark:text-amber-300" />
+          <AlertTriangle className="mx-auto h-8 w-8 text-amber-500 dark:text-amber-300  " />
           <h1 className="mt-3 font-semibold">Acesso indisponível</h1>
           <p className="mt-2 text-sm text-muted-foreground">{error || "Entre novamente para acessar esta obra."}</p>
           <Button className="mt-5" onClick={logout}>Voltar ao login</Button>
@@ -489,7 +489,7 @@ export default function ObraCampo() {
         <div className="mx-auto max-w-5xl px-4 py-4">
           <div className="flex items-start justify-between gap-3">
             <div className="min-w-0">
-              <div className="flex items-center gap-2"><HardHat className="h-5 w-5 shrink-0 text-blue-500 dark:text-blue-300 dark:text-blue-300 dark:text-blue-300" /><p className="truncate font-semibold text-foreground">{session.obra.nome}</p></div>
+              <div className="flex items-center gap-2"><HardHat className="h-5 w-5 shrink-0 text-blue-500 dark:text-blue-300  " /><p className="truncate font-semibold text-foreground">{session.obra.nome}</p></div>
               <p className="mt-1 truncate text-xs text-muted-foreground">{session.obra.endereco || "Obra em execução"}</p>
             </div>
             <Button size="sm" variant="outline" onClick={() => void refresh()} disabled={loading}><RefreshCw className={`h-4 w-4 ${loading ? "animate-spin" : ""}`} /></Button>
@@ -502,7 +502,7 @@ export default function ObraCampo() {
       </header>
 
       <main className="mx-auto max-w-5xl space-y-4 px-4 py-4">
-        {error ? <div className="rounded-lg border border-red-500/30/30 bg-red-500/15/10 p-3 text-sm text-red-700 dark:text-red-300 dark:text-red-300 dark:text-red-300">{error}</div> : null}
+        {error ? <div className="rounded-lg border border-red-500/30 bg-red-500/15 p-3 text-sm text-red-700 dark:text-red-300  ">{error}</div> : null}
 
         {tab === "hoje" ? (
           <>
@@ -517,18 +517,18 @@ export default function ObraCampo() {
             </div>
 
             <Card>
-              <CardHeader className="pb-2"><CardTitle className="text-base flex items-center gap-2"><Target className="h-4 w-4 text-blue-500 dark:text-blue-300 dark:text-blue-300 dark:text-blue-300" />Minhas metas / atividades</CardTitle></CardHeader>
+              <CardHeader className="pb-2"><CardTitle className="text-base flex items-center gap-2"><Target className="h-4 w-4 text-blue-500 dark:text-blue-300  " />Minhas metas / atividades</CardTitle></CardHeader>
               <CardContent className="space-y-3">
                 {activeGoals.length === 0 ? <p className="py-5 text-center text-sm text-muted-foreground">Nenhuma meta atribuída no momento.</p> : activeGoals.map((goal) => (
                   <div key={goal.id} className="rounded-xl border p-3">
-                    <div className="flex items-start justify-between gap-3"><div><p className="text-sm font-medium">{goal.nome}</p><p className="mt-1 text-xs text-muted-foreground">{goal.etapa_nome || "Obra"} · {goal.periodo}</p></div><span className="rounded-full bg-blue-500/15/10 px-2 py-1 text-xs font-medium text-blue-700 dark:text-blue-300 dark:text-blue-300 dark:text-blue-300">Meta {number(goal.valor_meta, 2)} {goal.unidade || ""}</span></div>
+                    <div className="flex items-start justify-between gap-3"><div><p className="text-sm font-medium">{goal.nome}</p><p className="mt-1 text-xs text-muted-foreground">{goal.etapa_nome || "Obra"} · {goal.periodo}</p></div><span className="rounded-full bg-blue-500/15 px-2 py-1 text-xs font-medium text-blue-700 dark:text-blue-300  ">Meta {number(goal.valor_meta, 2)} {goal.unidade || ""}</span></div>
                   </div>
                 ))}
               </CardContent>
             </Card>
 
             <Card>
-              <CardHeader className="pb-2"><CardTitle className="text-base flex items-center gap-2"><CalendarDays className="h-4 w-4 text-blue-500 dark:text-blue-300 dark:text-blue-300 dark:text-blue-300" />Etapas liberadas</CardTitle></CardHeader>
+              <CardHeader className="pb-2"><CardTitle className="text-base flex items-center gap-2"><CalendarDays className="h-4 w-4 text-blue-500 dark:text-blue-300  " />Etapas liberadas</CardTitle></CardHeader>
               <CardContent className="space-y-3">
                 {todayStages.length === 0 ? <p className="py-5 text-center text-sm text-muted-foreground">Nenhuma etapa pendente atribuída.</p> : todayStages.map((stage) => {
                   const pct = Number(stage.percentual_executado ?? 0);
@@ -623,10 +623,10 @@ export default function ObraCampo() {
                 <p className="mb-2 text-xs font-semibold uppercase tracking-wide text-muted-foreground">Permissões nesta obra</p>
                 <div className="flex flex-wrap gap-2">{permissions.map((permission) => <span key={permission} className="rounded-full bg-muted/40 px-2.5 py-1 text-xs text-foreground">{permission}</span>)}</div>
               </div>
-              <div className="flex items-start gap-2 rounded-xl bg-emerald-500/15/10 p-3 text-xs text-emerald-800 dark:text-emerald-300 dark:text-emerald-300 dark:text-emerald-300"><ShieldCheck className="mt-0.5 h-4 w-4 shrink-0" />Seu acesso é isolado por obra. Outras obras, CRM, financeiro geral e configurações do tenant permanecem bloqueados.</div>
+              <div className="flex items-start gap-2 rounded-xl bg-emerald-500/15 p-3 text-xs text-emerald-800 dark:text-emerald-300  "><ShieldCheck className="mt-0.5 h-4 w-4 shrink-0" />Seu acesso é isolado por obra. Outras obras, CRM, financeiro geral e configurações do tenant permanecem bloqueados.</div>
               <form onSubmit={changePassword} className="space-y-3 rounded-xl border p-4">
                 <div><p className="text-sm font-medium">Alterar senha</p><p className="text-xs text-muted-foreground">Use no mínimo 8 caracteres.</p></div>
-                {profileMessage ? <div className="rounded-lg bg-emerald-500/15/10 p-2 text-xs text-emerald-700 dark:text-emerald-300 dark:text-emerald-300 dark:text-emerald-300">{profileMessage}</div> : null}
+                {profileMessage ? <div className="rounded-lg bg-emerald-500/15 p-2 text-xs text-emerald-700 dark:text-emerald-300  ">{profileMessage}</div> : null}
                 <div className="grid gap-3 sm:grid-cols-2">
                   <div><Label>Nova senha</Label><Input type="password" required minLength={8} value={passwordForm.password} onChange={(e) => setPasswordForm((f) => ({ ...f, password: e.target.value }))} /></div>
                   <div><Label>Confirmar senha</Label><Input type="password" required minLength={8} value={passwordForm.confirm} onChange={(e) => setPasswordForm((f) => ({ ...f, confirm: e.target.value }))} /></div>
@@ -641,7 +641,7 @@ export default function ObraCampo() {
 
       <nav className="fixed inset-x-0 bottom-0 z-40 border-t bg-card/95 backdrop-blur">
         <div className="mx-auto grid max-w-5xl px-2" style={{ gridTemplateColumns: `repeat(${tabs.length}, minmax(0, 1fr))` }}>
-          {tabs.map((item) => <button key={item.id} onClick={() => setTab(item.id)} className={`flex flex-col items-center gap-1 px-2 py-3 text-[11px] font-medium ${tab === item.id ? "text-blue-600 dark:text-blue-300 dark:text-blue-300 dark:text-blue-300" : "text-muted-foreground"}`}><item.icon className="h-5 w-5" />{item.label}</button>)}
+          {tabs.map((item) => <button key={item.id} onClick={() => setTab(item.id)} className={`flex flex-col items-center gap-1 px-2 py-3 text-[11px] font-medium ${tab === item.id ? "text-blue-600 dark:text-blue-300  " : "text-muted-foreground"}`}><item.icon className="h-5 w-5" />{item.label}</button>)}
         </div>
       </nav>
     </div>

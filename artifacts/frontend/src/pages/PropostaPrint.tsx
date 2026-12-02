@@ -495,7 +495,7 @@ export default function PropostaPrint() {
           <Button
             size="sm"
             variant="outline"
-            className="gap-1.5 text-emerald-700 dark:text-emerald-300 dark:text-emerald-300 dark:text-emerald-300 border-emerald-500/30/30 hover:bg-emerald-500/15/10"
+            className="gap-1.5 text-emerald-700 dark:text-emerald-300   border-emerald-500/30 hover:bg-emerald-500/15"
             onClick={handleMarcarVendido}
             disabled={markingVendido}
           >
@@ -509,7 +509,7 @@ export default function PropostaPrint() {
         )}
 
         {jaVendido && (
-          <span className="text-xs font-medium text-emerald-700 dark:text-emerald-300 dark:text-emerald-300 dark:text-emerald-300 bg-emerald-500/15/10 border border-emerald-500/30/30 rounded-md px-2.5 py-1.5 flex items-center gap-1">
+          <span className="text-xs font-medium text-emerald-700 dark:text-emerald-300   bg-emerald-500/15 border border-emerald-500/30 rounded-md px-2.5 py-1.5 flex items-center gap-1">
             <CheckCircle2 className="h-3.5 w-3.5" />
             Vendido
           </span>
@@ -603,9 +603,9 @@ export default function PropostaPrint() {
               )}
               <span className={`inline-block mt-2 text-xs font-medium px-2 py-0.5 rounded-full ${
                 proposta.status === "aceita" ? "bg-green-100 text-green-700" :
-                proposta.status === "enviada" ? "bg-blue-500/15/10 text-blue-700 dark:text-blue-300 dark:text-blue-300 dark:text-blue-300" :
+                proposta.status === "enviada" ? "bg-blue-500/15 text-blue-700 dark:text-blue-300  " :
                 proposta.status === "pendente" ? "bg-violet-100 text-violet-700" :
-                proposta.status === "rejeitada" ? "bg-red-500/15/10 text-red-700 dark:text-red-300 dark:text-red-300 dark:text-red-300" :
+                proposta.status === "rejeitada" ? "bg-red-500/15 text-red-700 dark:text-red-300  " :
                 "bg-muted/40 text-muted-foreground"
               }`}>
                 {STATUS_LABELS[proposta.status] ?? proposta.status}
@@ -654,11 +654,11 @@ export default function PropostaPrint() {
               </div>
 
               {itensAtivosExecucao.length === 0 ? (
-                <div className="rounded-lg border border-emerald-500/30/30 bg-emerald-500/15/10 p-4 flex items-center gap-3">
-                  <CheckCircle2 className="h-5 w-5 text-emerald-600 dark:text-emerald-300 dark:text-emerald-300 dark:text-emerald-300 shrink-0" />
+                <div className="rounded-lg border border-emerald-500/30 bg-emerald-500/15 p-4 flex items-center gap-3">
+                  <CheckCircle2 className="h-5 w-5 text-emerald-600 dark:text-emerald-300   shrink-0" />
                   <div>
-                    <p className="text-sm font-semibold text-emerald-800 dark:text-emerald-300 dark:text-emerald-300 dark:text-emerald-300">Todas as etapas foram executadas.</p>
-                    <p className="text-xs text-emerald-700 dark:text-emerald-300 dark:text-emerald-300 dark:text-emerald-300 mt-0.5">Os itens concluídos permanecem preservados no histórico e no PDF do orçamento.</p>
+                    <p className="text-sm font-semibold text-emerald-800 dark:text-emerald-300  ">Todas as etapas foram executadas.</p>
+                    <p className="text-xs text-emerald-700 dark:text-emerald-300   mt-0.5">Os itens concluídos permanecem preservados no histórico e no PDF do orçamento.</p>
                   </div>
                 </div>
               ) : (
@@ -699,13 +699,13 @@ export default function PropostaPrint() {
                             </span>
                           ) : isRunning ? (
                             <>
-                              <span className="text-xs font-medium text-amber-700 dark:text-amber-300 dark:text-amber-300 dark:text-amber-300 bg-amber-500/15/10 border border-amber-500/30/30 rounded-md px-2 py-1">
+                              <span className="text-xs font-medium text-amber-700 dark:text-amber-300   bg-amber-500/15 border border-amber-500/30 rounded-md px-2 py-1">
                                 Em execução
                               </span>
                               <Button
                                 type="button"
                                 size="sm"
-                                className="gap-1.5 bg-emerald-500/15/15 hover:bg-emerald-500/15/15"
+                                className="gap-1.5 bg-emerald-500/15 hover:bg-emerald-500/15"
                                 disabled={isUpdating}
                                 onClick={() => updateExecutionStatus(item.originalIndex, "concluida")}
                               >
@@ -1006,7 +1006,7 @@ export default function PropostaPrint() {
                         type="button"
                         size="icon"
                         variant="ghost"
-                        className="h-8 w-8 text-red-400 dark:text-red-300 dark:text-red-300 dark:text-red-300 hover:text-red-600 dark:text-red-300 dark:text-red-300 dark:text-red-300 hover:bg-red-500/15/10"
+                        className="h-8 w-8 text-red-400 dark:text-red-300   hover:text-red-600 dark:text-red-300   hover:bg-red-500/15"
                         onClick={() => removeItem(i)}
                       >
                         <X className="h-3.5 w-3.5" />
@@ -1119,9 +1119,9 @@ export default function PropostaPrint() {
                           window.open(buildGoogleCalendarUrl(eTitulo, ePrazoEntrega, desc), "_blank");
                         }}
                       >
-                        <CalendarIcon className="h-3.5 w-3.5 text-blue-600 dark:text-blue-300 dark:text-blue-300 dark:text-blue-300" />
-                        <span className="hidden sm:inline text-blue-600 dark:text-blue-300 dark:text-blue-300 dark:text-blue-300">Google Agenda</span>
-                        <ExternalLink className="h-3 w-3 text-blue-500 dark:text-blue-300 dark:text-blue-300 dark:text-blue-300" />
+                        <CalendarIcon className="h-3.5 w-3.5 text-blue-600 dark:text-blue-300  " />
+                        <span className="hidden sm:inline text-blue-600 dark:text-blue-300  ">Google Agenda</span>
+                        <ExternalLink className="h-3 w-3 text-blue-500 dark:text-blue-300  " />
                       </Button>
                     )}
                   </div>

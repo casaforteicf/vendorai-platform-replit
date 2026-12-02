@@ -264,7 +264,7 @@ export default function MultilingualVoicePanel({ tenantId, identityId, identityN
       <div className="flex flex-wrap gap-2">
         {voices.length === 0 ? <span className="text-[11px] text-muted-foreground">Nenhum perfil de voz cadastrado.</span> : voices.filter((voice) => voice.status !== "archived").map((voice) => {
           const locale = metadataLocale(voice) ?? "locale não informado";
-          return <span key={voice.id} className={cn("inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-[11px]", voice.status === "ready" ? "border-emerald-500/30/25 bg-emerald-500/15/10 text-emerald-200 dark:text-emerald-300" : "border-white/10 text-muted-foreground")}>{voice.status === "ready" && <CheckCircle2 className="h-3 w-3" />}{locale}</span>;
+          return <span key={voice.id} className={cn("inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-[11px]", voice.status === "ready" ? "border-emerald-500/30 bg-emerald-500/15 text-emerald-200 dark:text-emerald-300" : "border-white/10 text-muted-foreground")}>{voice.status === "ready" && <CheckCircle2 className="h-3 w-3" />}{locale}</span>;
         })}
       </div>
 
@@ -288,8 +288,8 @@ export default function MultilingualVoicePanel({ tenantId, identityId, identityN
           <input ref={fileInput} type="file" accept="audio/*" className="hidden" onChange={(event) => void chooseFile(event.target.files?.[0] ?? null)} />
           <p className="text-[11px] text-muted-foreground">{file ? `${file.name} · ${formatDuration(duration)}` : "Nenhum áudio selecionado"}</p>
 
-          {!voiceUseAuthorized && <div className="rounded-lg border border-amber-500/30/20 bg-amber-500/15/5 px-3 py-2 text-[11px] text-amber-200 dark:text-amber-300">A autorização “Uso de voz” precisa estar ativa para cadastrar outra referência.</div>}
-          {duration !== null && (duration < 30 || duration > 150) && <div className="rounded-lg border border-amber-500/30/20 bg-amber-500/15/5 px-3 py-2 text-[11px] text-amber-200 dark:text-amber-300">Duração fora da faixa ideal. Recomendado: 45–90 segundos.</div>}
+          {!voiceUseAuthorized && <div className="rounded-lg border border-amber-500/30 bg-amber-500/15 px-3 py-2 text-[11px] text-amber-200 dark:text-amber-300">A autorização “Uso de voz” precisa estar ativa para cadastrar outra referência.</div>}
+          {duration !== null && (duration < 30 || duration > 150) && <div className="rounded-lg border border-amber-500/30 bg-amber-500/15 px-3 py-2 text-[11px] text-amber-200 dark:text-amber-300">Duração fora da faixa ideal. Recomendado: 45–90 segundos.</div>}
 
           <div className="flex justify-end gap-2">
             <button type="button" onClick={() => { reset(); setOpen(false); }} className="rounded-lg border border-white/10 px-3 py-2 text-xs text-muted-foreground">Cancelar</button>

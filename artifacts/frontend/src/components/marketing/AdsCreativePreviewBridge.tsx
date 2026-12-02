@@ -166,7 +166,7 @@ export function AdsCreativePreviewBridge() {
           </p>
         </div>
         {creative?.status === "aprovado" && (
-          <span className="inline-flex items-center gap-1 rounded-full border border-emerald-500/30 bg-emerald-500/15/10 px-2.5 py-1 text-xs font-medium text-emerald-800 dark:text-emerald-300 dark:text-emerald-200 dark:text-emerald-300">
+          <span className="inline-flex items-center gap-1 rounded-full border border-emerald-500/30 bg-emerald-500/15 px-2.5 py-1 text-xs font-medium text-emerald-800 dark:text-emerald-300  ">
             <CheckCircle2 className="h-3.5 w-3.5" /> Anúncio aprovado
           </span>
         )}
@@ -182,7 +182,7 @@ export function AdsCreativePreviewBridge() {
             <Search className="h-3.5 w-3.5" />
             <span className="font-medium">Patrocinado · Google Search</span>
           </div>
-          <p className="mt-2 text-lg font-medium leading-snug text-blue-700 dark:text-blue-300 dark:text-blue-300 dark:text-blue-300">
+          <p className="mt-2 text-lg font-medium leading-snug text-blue-700 dark:text-blue-300  ">
             {headline || "Título do anúncio ainda não disponível"}
           </p>
           {descriptions.length > 0 ? (
@@ -190,7 +190,7 @@ export function AdsCreativePreviewBridge() {
               {descriptions.map((description, index) => <p key={index}>{description}</p>)}
             </div>
           ) : (
-            <p className="mt-1 text-sm text-amber-700 dark:text-amber-300 dark:text-amber-300 dark:text-amber-300">Descrição ausente — gere uma nova versão antes de publicar.</p>
+            <p className="mt-1 text-sm text-amber-700 dark:text-amber-300  ">Descrição ausente — gere uma nova versão antes de publicar.</p>
           )}
           <div className="mt-3 flex flex-wrap gap-2 text-[11px] text-muted-foreground">
             <span className="rounded-full border px-2 py-1">{creative.headlines.length} título(s)</span>
@@ -203,7 +203,7 @@ export function AdsCreativePreviewBridge() {
           {image ? (
             <img src={image} alt="Prévia do anúncio" className="max-h-72 w-full rounded-lg border object-cover" />
           ) : (
-            <div className="flex min-h-40 items-center justify-center rounded-lg border border-red-500/30/30 bg-red-500/15/10 p-4 text-center text-sm text-red-700 dark:text-red-300 dark:text-red-300 dark:text-red-300">
+            <div className="flex min-h-40 items-center justify-center rounded-lg border border-red-500/30 bg-red-500/15 p-4 text-center text-sm text-red-700 dark:text-red-300  ">
               <span><ImageOff className="mx-auto mb-2 h-5 w-5" />Imagem ausente. Um anúncio de imagem não deve ser aprovado sem a peça visual.</span>
             </div>
           )}

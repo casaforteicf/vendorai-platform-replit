@@ -415,7 +415,7 @@ export default function VendiOperations() {
                 )}
 
                 {pendingApproval?.toolId && (
-                  <div className="mt-4 rounded-xl border border-amber-500/30/30 bg-amber-500/15/5 p-4">
+                  <div className="mt-4 rounded-xl border border-amber-500/30 bg-amber-500/15 p-4">
                     <div className="flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
                       <div>
                         <div className="flex items-center gap-2 font-medium">
