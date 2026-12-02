@@ -1,6 +1,6 @@
 # Plano — Confiabilidade da Pipeline CRM (2026-12-02)
 
-Lote: **CRM-PIPELINE-CONFIABILIDADE** · Status: **em implementação** — Fases 0, 1 e 2 concluídas (ver seção Execução)
+Lote: **CRM-PIPELINE-CONFIABILIDADE** · Status: **em implementação** — Fases 0 a 4 concluídas (Fases 3 e 4 com pendências de execução na VPS)
 
 ## 1. O sintoma que se repete
 
@@ -228,6 +228,48 @@ banco/credenciais). A matriz e o contrato cobrem a regra e o contrato; o I/O seg
 testes existentes que usam mock (`deals-isolation` — 5 falhas pré-existentes na main, registradas).
 
 **Validação:** `build.mjs` **EXIT 0** · `vitest` **39/39** (matriz, contrato, catálogo, deals).
+
+
+### Fase 3 — concluída (parcialmente verificável, 2026-12-02)
+
+**Dedupe de dependências (causa dos 659 erros de `tsc`)** — `pnpm.overrides.pg = 8.23.1` no
+`package.json` + `pnpm-lock.yaml` regenerado. Antes conviviam `pg@8.20.0` e `pg@8.23.1`, o que
+duplicava `drizzle-orm` e tornava os tipos incompatíveis. O lockfile agora resolve **uma única
+variante**. A validação final do `tsc` ocorre no próximo `pnpm install` do deploy — esta sessão não
+reinstalou dependências para não interferir em outros agentes que compartilham o `node_modules`.
+
+**Gate versionado** — `infra/deploy/gate.sh` (build da API, vitest de contrato/matriz, guardas do
+frontend, build do frontend, smoke opcional) + `infra/deploy/README.md` com os pontos exatos de
+encaixe nos scripts da VPS (`deploy-backend.sh` / `deploy-frontend-auto.sh`).
+
+**Smoke não destrutivo** — `scripts/smoke-crm.mjs`: healthz, login de teste, catálogo de etapas e
+**existência do contrato novo** (`POST /api/deals/:id/move` respondendo `DEAL_NOT_FOUND` para id
+inexistente). Não cria nem altera dados.
+
+**Pendente:** plugar o gate nos scripts da VPS e rodar o smoke com credenciais de homologação (sem
+SSH nesta sessão).
+
+
+### Fase 4 — concluída (v1, 2026-12-02)
+
+**Reconciliação somente leitura** — `scripts/reconcile-pipeline.mjs` (usa o catálogo único):
+- cards em Aquecimento sem movimentação há 30+ dias por tenant;
+- leads com mais de um processo "— Retomada" aberto (duplicatas do fluxo antigo);
+- negócios com lead inexistente;
+- etapas de relacionamento fora do catálogo (sentinelas incluídas).
+
+Saída texto ou `--json`. **Não altera dados** — qualquer limpeza continua manual/assistida.
+
+**Observabilidade recomendada**: agregar os 4xx por `code` nos logs pino já existentes
+(`INVALID_TENANT_STAGE`, `CARD_BACKWARD_FORBIDDEN`, `USE_RESUME_COMMERCIAL_ENDPOINT`, `STAGE_IS_SENTINEL`).
+Pico desses códigos = **regressão de contrato**, não erro do usuário; é o sinal para abrir caso na
+matriz antes de o cliente reclamar.
+
+**Regra de PR** (registrada em `infra/deploy/README.md`): toda mudança que toca etapa de negócio
+entra com caso na matriz de transição ou no contrato de erros, e sem transição decidida no cliente
+(o `audit-deal-contract` bloqueia).
+
+**Pendência:** rodar a reconciliação contra o banco de produção/homologação (sem credenciais nesta sessão).
 
 
 ## 5. Decisão pendente
