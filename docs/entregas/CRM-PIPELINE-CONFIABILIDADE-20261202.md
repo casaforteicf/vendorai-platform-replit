@@ -1,6 +1,6 @@
 # Plano — Confiabilidade da Pipeline CRM (2026-12-02)
 
-Lote: **CRM-PIPELINE-CONFIABILIDADE** · Status: **em implementação** — Fase 0 concluída (ver seção Execução)
+Lote: **CRM-PIPELINE-CONFIABILIDADE** · Status: **em implementação** — Fases 0 e 1 concluídas (ver seção Execução)
 
 ## 1. O sintoma que se repete
 
@@ -175,6 +175,7 @@ Não há painel por código de erro, nem smoke test depois do deploy. Os `502 Ba
 Pendente da Fase 0: merge/publicação (o PR dispara o auto-deploy).
 
 
+<<<<<<< HEAD
 ### Fase 1 — concluída (v1, 2026-12-02)
 
 **Fonte única** — `artifacts/api-server/src/lib/pipeline-stages.json`
@@ -206,9 +207,11 @@ Pendente da Fase 0: merge/publicação (o PR dispara o auto-deploy).
 (stage-responsible, transfer-reassignment, transfer-justification, catálogo).
 
 
+=======
+>>>>>>> origin/main
 ## 5. Decisão pendente
 
-- Confirmar a ordem (Fase 0 → 4) e autorizar o início pela **Fase 0** (1 PR pequeno + lint + catálogo).
+- Ordem autorizada em 02/12/2026 (lote único, Fases 0 → 4). Fases 2, 3 e 4 em andamento.
 
 ## Data de atualização
 
