@@ -373,6 +373,28 @@ async function callReplicateImageModel(slug: string, prompt: string, aspectRatio
   return saida;
 }
 
+/**
+ * Modelo que escreve copy (gancho, legenda, CTA).
+ *
+ * Antes era `gpt-4o-mini` cravado em 8 pontos — o texto saía genérico mesmo com
+ * imagem premium. Agora o default é `gpt-4o` e o dono pode subir para o tier
+ * criativo com VENDORAI_COPY_MODEL (ex.: gpt-6-astra) sem deploy.
+ */
+export function modeloDeCopy(): string {
+  return process.env["VENDORAI_COPY_MODEL"]?.trim() || "gpt-4o";
+}
+
+/**
+ * O título da pauta chega como "Educação: como medir o vão". O rótulo do pilar
+ * é interno; se ele entra no prompt de copy, o modelo escreve aula em vez de
+ * anúncio. Aqui o rótulo sai e só o ângulo vai para a geração.
+ */
+const ROTULOS_PILAR = /^\s*(descoberta|educação|educacao|consideração|consideracao|relacionamento|qualificação|qualificacao|prova|otimização|otimizacao|intenção|intencao|conversão|conversao|remarketing|oferta|dor)\s*:\s*/i;
+
+export function temaSemRotulo(theme: string): string {
+  return theme.replace(ROTULOS_PILAR, "").trim() || theme;
+}
+
 export async function generateImagesForContent(
   profile: TenantProfile,
   tenantId: string,
@@ -483,7 +505,7 @@ export async function describeImage(imageUrl: string, tenantId: string): Promise
     tenantId,
     "media_interpretation",
     [{ role: "user", content: imgContent } as any],
-    { model: "gpt-4o-mini", maxTokens: 500 },
+    { model: modeloDeCopy(), maxTokens: 500 },
   );
   return result.content || "Imagem sem descrição disponível";
 }
@@ -563,9 +585,9 @@ export async function generateFeedContent(
   if (productName) {
     subjectLines.push(`Produto/serviço: ${productName}`);
     if (productExtra) subjectLines.push(productExtra);
-    subjectLines.push(`Tema/ângulo da publicação: ${theme}`);
+    subjectLines.push(`Tema/ângulo da publicação: ${temaSemRotulo(theme)}`);
   } else {
-    subjectLines.push(`Tema da publicação: ${theme}`);
+    subjectLines.push(`Tema da publicação: ${temaSemRotulo(theme)}`);
   }
   const subject = subjectLines.join("\n");
 
@@ -587,7 +609,7 @@ Retorne SOMENTE JSON válido no formato:
     tenantId,
     "content_generator",
     [{ role: "user", content: prompt }],
-    { model: "gpt-4o-mini", responseFormat: { type: "json_object" }, temperature: 0.85 },
+    { model: modeloDeCopy(), responseFormat: { type: "json_object" }, temperature: 0.85 },
   );
 
   const tokensUsed = textResult.inputTokens + textResult.outputTokens;
@@ -629,9 +651,9 @@ export async function generateStoriesContent(
   if (productName) {
     subjectLines.push(`Produto/serviço: ${productName}`);
     if (productExtra) subjectLines.push(productExtra);
-    subjectLines.push(`Tema: ${theme}`);
+    subjectLines.push(`Tema: ${temaSemRotulo(theme)}`);
   } else {
-    subjectLines.push(`Tema: ${theme}`);
+    subjectLines.push(`Tema: ${temaSemRotulo(theme)}`);
   }
   const subject = subjectLines.join("\n");
 
@@ -653,7 +675,7 @@ Retorne SOMENTE JSON válido no formato:
     tenantId,
     "content_generator",
     [{ role: "user", content: prompt }],
-    { model: "gpt-4o-mini", responseFormat: { type: "json_object" }, temperature: 0.85 },
+    { model: modeloDeCopy(), responseFormat: { type: "json_object" }, temperature: 0.85 },
   );
 
   const tokensUsed = textResult.inputTokens + textResult.outputTokens;
@@ -692,9 +714,9 @@ export async function generateReelsScript(
   if (productName) {
     subjectLines.push(`Produto/serviço: ${productName}`);
     if (productExtra) subjectLines.push(productExtra);
-    subjectLines.push(`Tema: ${theme}`);
+    subjectLines.push(`Tema: ${temaSemRotulo(theme)}`);
   } else {
-    subjectLines.push(`Tema: ${theme}`);
+    subjectLines.push(`Tema: ${temaSemRotulo(theme)}`);
   }
   const subject = subjectLines.join("\n");
 
@@ -718,7 +740,7 @@ Retorne SOMENTE JSON válido no formato:
     tenantId,
     "content_generator",
     [{ role: "user", content: prompt }],
-    { model: "gpt-4o-mini", responseFormat: { type: "json_object" }, temperature: 0.85 },
+    { model: modeloDeCopy(), responseFormat: { type: "json_object" }, temperature: 0.85 },
   );
 
   const tokensUsed = textResult.inputTokens + textResult.outputTokens;
@@ -753,9 +775,9 @@ export async function generateLinkedInContent(
   if (productName) {
     subjectLines.push(`Produto/serviço: ${productName}`);
     if (productExtra) subjectLines.push(productExtra);
-    subjectLines.push(`Tema/ângulo da publicação: ${theme}`);
+    subjectLines.push(`Tema/ângulo da publicação: ${temaSemRotulo(theme)}`);
   } else {
-    subjectLines.push(`Tema da publicação: ${theme}`);
+    subjectLines.push(`Tema da publicação: ${temaSemRotulo(theme)}`);
   }
   const subject = subjectLines.join("\n");
 
@@ -779,7 +801,7 @@ Retorne SOMENTE JSON válido no formato:
     tenantId,
     "content_generator",
     [{ role: "user", content: prompt }],
-    { model: "gpt-4o-mini", responseFormat: { type: "json_object" }, temperature: 0.8 },
+    { model: modeloDeCopy(), responseFormat: { type: "json_object" }, temperature: 0.8 },
   );
 
   const tokensUsed = textResult.inputTokens + textResult.outputTokens;
@@ -814,9 +836,9 @@ export async function generateYouTubeScript(
   if (productName) {
     subjectLines.push(`Produto/serviço: ${productName}`);
     if (productExtra) subjectLines.push(productExtra);
-    subjectLines.push(`Tema: ${theme}`);
+    subjectLines.push(`Tema: ${temaSemRotulo(theme)}`);
   } else {
-    subjectLines.push(`Tema: ${theme}`);
+    subjectLines.push(`Tema: ${temaSemRotulo(theme)}`);
   }
   const subject = subjectLines.join("\n");
 
@@ -840,7 +862,7 @@ Retorne SOMENTE JSON válido no formato:
     tenantId,
     "content_generator",
     [{ role: "user", content: prompt }],
-    { model: "gpt-4o-mini", responseFormat: { type: "json_object" }, temperature: 0.8 },
+    { model: modeloDeCopy(), responseFormat: { type: "json_object" }, temperature: 0.8 },
   );
 
   const tokensUsed = textResult.inputTokens + textResult.outputTokens;
@@ -914,7 +936,7 @@ Regras:
     tenantId,
     "content_generator",
     [{ role: "user", content: prompt }],
-    { model: "gpt-4o-mini", responseFormat: { type: "json_object" }, temperature: 0.85 },
+    { model: modeloDeCopy(), responseFormat: { type: "json_object" }, temperature: 0.85 },
   );
 
   const tokensUsed = textResult.inputTokens + textResult.outputTokens;
@@ -946,7 +968,7 @@ export async function improveVariationText(
 
   if (type === "feed") {
     const v = variation as FeedVariation;
-    prompt = `Você é um copywriter especialista em Instagram. Abaixo está uma legenda de Feed existente${theme ? ` sobre "${theme}"` : ""}.
+    prompt = `Você é um copywriter especialista em Instagram. Abaixo está uma legenda de Feed existente${theme ? ` sobre "${temaSemRotulo(theme)}"` : ""}.
 
 Reescreva-a tornando-a mais forte e persuasiva:
 - Melhore o hook das primeiras 2 linhas para parar o scroll
@@ -965,7 +987,7 @@ Retorne SOMENTE JSON válido no formato:
 
   } else if (type === "stories") {
     const v = variation as StoriesVariation;
-    prompt = `Você é um copywriter especialista em Instagram Stories. Abaixo está um texto de Stories existente${theme ? ` sobre "${theme}"` : ""}.
+    prompt = `Você é um copywriter especialista em Instagram Stories. Abaixo está um texto de Stories existente${theme ? ` sobre "${temaSemRotulo(theme)}"` : ""}.
 
 Reescreva tornando-o mais direto, impactante e urgente:
 - Cada tela deve ter no máximo 2-3 linhas curtas
@@ -984,7 +1006,7 @@ Retorne SOMENTE JSON válido no formato:
 
   } else if (type === "linkedin") {
     const v = variation as LinkedInVariation;
-    prompt = `Você é um copywriter especialista em LinkedIn. Abaixo está um post existente${theme ? ` sobre "${theme}"` : ""}.
+    prompt = `Você é um copywriter especialista em LinkedIn. Abaixo está um post existente${theme ? ` sobre "${temaSemRotulo(theme)}"` : ""}.
 
 Reescreva tornando-o mais forte e persuasivo, mantendo o tom profissional/consultivo (nunca informal como Instagram):
 - Melhore o hook (primeira linha) pra parar o scroll de quem toma decisão B2B
@@ -1006,7 +1028,7 @@ Retorne SOMENTE JSON válido no formato:
   } else if (type === "youtube") {
     const v = variation as YouTubeVariation;
     const roteiroStr = v.roteiro.map((b) => `[${b.bloco}] ${b.conteudo}`).join("\n\n");
-    prompt = `Você é um roteirista especialista em YouTube. Abaixo está um roteiro existente${theme ? ` sobre "${theme}"` : ""}.
+    prompt = `Você é um roteirista especialista em YouTube. Abaixo está um roteiro existente${theme ? ` sobre "${temaSemRotulo(theme)}"` : ""}.
 
 Reescreva tornando o gancho mais forte e o roteiro mais claro de seguir na gravação:
 - Fortaleça os primeiros 15 segundos (motivo pra continuar assistindo)
@@ -1027,7 +1049,7 @@ Retorne SOMENTE JSON válido no formato:
       `Cena ${i + 1}: [Visual: ${s.visual}] [Fala: ${s.fala}] [Duração: ${s.duracao}]`
     ).join("\n");
 
-    prompt = `Você é um roteirista especialista em Reels do Instagram${theme ? ` sobre "${theme}"` : ""}.
+    prompt = `Você é um roteirista especialista em Reels do Instagram${theme ? ` sobre "${temaSemRotulo(theme)}"` : ""}.
 
 Reescreva este roteiro tornando-o mais dinâmico e viral:
 - Torne os primeiros 3 segundos ainda mais impactantes (hook visual e verbal)
@@ -1049,7 +1071,7 @@ Retorne SOMENTE JSON válido no formato:
     tenantId,
     "content_generator",
     [{ role: "user", content: prompt }],
-    { model: "gpt-4o-mini", responseFormat: { type: "json_object" }, temperature: 0.85 },
+    { model: modeloDeCopy(), responseFormat: { type: "json_object" }, temperature: 0.85 },
   );
 
   const tokensUsed = result.inputTokens + result.outputTokens;
