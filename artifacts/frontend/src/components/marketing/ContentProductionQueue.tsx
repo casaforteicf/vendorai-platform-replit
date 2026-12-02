@@ -115,6 +115,13 @@ interface CalendarItem {
   contentIdPublicado?: string | null;
 }
 
+interface PublicacaoResumo {
+  id: string;
+  status: string;
+  metrics?: Record<string, number> | null;
+  metadata?: Record<string, unknown> | null;
+}
+
 interface CalendarItemDraft {
   temaSugerido: string;
   dataAgendada: string;
@@ -549,6 +556,7 @@ export default function ContentProductionQueue({ tenantId }: { tenantId: string 
   const [editorDraft, setEditorDraft] = useState<CalendarItemDraft | null>(null);
   const [contentFilter, setContentFilter] = useState<"all" | "ready" | "review" | "approved" | "published">("all");
   const [visaoFila, setVisaoFila] = useState<"lista" | "calendario">("lista");
+  const [publicacoes, setPublicacoes] = useState<PublicacaoResumo[]>([]);
   const [selectedContentIds, setSelectedContentIds] = useState<string[]>([]);
   const [batchApproving, setBatchApproving] = useState(false);
   const [approvingPlan, setApprovingPlan] = useState(false);
@@ -572,13 +580,14 @@ export default function ContentProductionQueue({ tenantId }: { tenantId: string 
     if (!tenantId) return;
     try {
       const headers = authHeaders();
-      const [planResponse, calendarResponse, contentResponse, imageResponse, videoResponse, projectsResponse] = await Promise.all([
+      const [planResponse, calendarResponse, contentResponse, imageResponse, videoResponse, projectsResponse, publicationsResponse] = await Promise.all([
         fetch(`/api/tenants/${tenantId}/media-plan`, { headers }),
         fetch(`/api/tenants/${tenantId}/content-calendar`, { headers }),
         fetch(`/api/tenants/${tenantId}/content`, { headers }),
         fetch(`/api/tenants/${tenantId}/media/assets?type=image&limit=150`, { headers }),
         fetch(`/api/tenants/${tenantId}/media/assets?type=video&limit=150`, { headers }),
         fetch(`/api/tenants/${tenantId}/media/projects?limit=100`, { headers }),
+        fetch(`/api/tenants/${tenantId}/social-publications`, { headers }),
       ]);
 
       const nextPlan = planResponse.ok ? await planResponse.json() as MediaPlan | null : null;
@@ -587,6 +596,7 @@ export default function ContentProductionQueue({ tenantId }: { tenantId: string 
       const imagePayload = imageResponse.ok ? await imageResponse.json() as { assets?: MediaAsset[] } : {};
       const videoPayload = videoResponse.ok ? await videoResponse.json() as { assets?: MediaAsset[] } : {};
       const projectPayload = projectsResponse.ok ? await projectsResponse.json() as { projects?: MediaProject[] } : {};
+      const publicationPayload = publicationsResponse.ok ? await publicationsResponse.json() as { publications?: PublicacaoResumo[] } : {};
       const nextAssets = [...(imagePayload.assets ?? []), ...(videoPayload.assets ?? [])];
       const nextCalendar = nextPlan
         ? rawCalendar.filter((item) => item.mediaPlanId === nextPlan.id)
@@ -600,6 +610,7 @@ export default function ContentProductionQueue({ tenantId }: { tenantId: string 
       setHistory(nextHistory);
       setAssets(nextAssets);
       setProjects(nextProjects);
+      setPublicacoes(publicationPayload.publications ?? []);
       planRef.current = nextPlan;
       calendarRef.current = nextCalendar;
       assetsRef.current = nextAssets;
@@ -817,6 +828,29 @@ export default function ContentProductionQueue({ tenantId }: { tenantId: string 
       return true;
     });
   }, [contentFilter, visibleItems]);
+
+  // Desempenho por peça: liga a publicação ao item do calendário (metadata.calendarItemId)
+  // ou pelo contentIdPublicado gravado no próprio item.
+  const metricasPorItem = useMemo(() => {
+    const mapa = new Map<string, Record<string, number>>();
+    for (const publicacao of publicacoes) {
+      const metricas = publicacao.metrics;
+      if (!metricas || Object.keys(metricas).length === 0) continue;
+      const chave = typeof publicacao.metadata?.calendarItemId === "string"
+        ? publicacao.metadata.calendarItemId
+        : null;
+      if (chave && !mapa.has(chave)) mapa.set(chave, metricas);
+    }
+    for (const item of calendar) {
+      const id = item.contentIdPublicado;
+      if (!id) continue;
+      const publicacao = publicacoes.find((p) => p.id === id);
+      if (publicacao?.metrics && Object.keys(publicacao.metrics).length > 0 && !mapa.has(item.id)) {
+        mapa.set(item.id, publicacao.metrics);
+      }
+    }
+    return mapa;
+  }, [publicacoes, calendar]);
 
   const approvableSelectedItems = useMemo(
     () => visibleItems.filter((item) => selectedContentIds.includes(item.id) && item.status === "gerado" && Boolean(item.contentGenerationId)),
@@ -1804,6 +1838,11 @@ export default function ContentProductionQueue({ tenantId }: { tenantId: string 
                   </div>
                   <p className="mt-1.5 text-sm font-medium">{item.temaSugerido}</p>
                   <p className="mt-0.5 text-[11px] text-muted-foreground">{campaignNameFromPilar(item.pilar)} · {new Date(`${item.dataAgendada}T12:00:00`).toLocaleDateString("pt-BR")}</p>
+                  {metricasPorItem.get(item.id) && (
+                    <p className="mt-0.5 text-[11px] font-medium text-emerald-700 dark:text-emerald-300">
+                      Desempenho: {metricasPorItem.get(item.id)!.likes ?? 0} curtida(s) · {metricasPorItem.get(item.id)!.comments ?? 0} comentário(s) · {metricasPorItem.get(item.id)!.linkClicks ?? 0} clique(s)
+                    </p>
+                  )}
                 </div>
                 <div className="flex items-center gap-1.5 flex-wrap">
                   {item.contentGenerationId && isDirect && (
