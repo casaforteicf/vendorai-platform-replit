@@ -293,11 +293,49 @@ entra com caso na matriz de transição ou no contrato de erros, e sem transiç�
 (auth global responde 401 até para rota inexistente); o `scripts/smoke-crm.mjs` faz essa checagem
 quando houver credenciais.
 
-**Pendências reais (VPS, sem SSH nesta sessão):**
-1. plugar `infra/deploy/gate.sh` nos scripts de deploy;
-2. rodar `scripts/smoke-crm.mjs` e `scripts/reconcile-pipeline.mjs` com credenciais;
-3. conferir no próximo `pnpm install` do deploy que o `tsc` ficou limpo com a variante única de `pg`;
-4. registrar `cat /opt/vendorai/deploy-state/last-status` e `last-frontend-status`.
+**Pendências reais:**
+1. ~~plugar o gate~~ — **feito** (hook no `deploy-backend.sh`, testado);
+2. ~~smoke~~ — **feito** em homologação (4/4);
+3. ~~`tsc` com variante única de `pg`~~ — **feito** (EXIT 0 / 0 erros);
+4. ~~registrar `last-status`~~ — **feito** (ver seção Contabo);
+5. limpar as **4 "Bruno — Retomada"** em `Novo` (manter 1, excluir 3) — operação assistida;
+6. avaliar o backlog de **207** cards parados em Aquecimento (produto/operacional, por tenant).
+
+
+## Validação na Contabo (02/12/2026, execução real)
+
+Ambiente: o agente roda **dentro da VPS** (`vmi3624448`), acesso root local — sem necessidade de SSH remoto.
+
+**Deploy em execução:** backend e homologação na imagem `vendorai-api:main-3b653370d`
+(`last-status`: `OK 20261202-230801 … commit=3b653370d`), frontend na release
+`3b653370d…`, `GET /api/auth/healthz` → 200.
+
+**Código do lote na imagem de produção:** `grep` no bundle
+`/app/artifacts/api-server/dist/index.mjs` → `deals/:id/move` = 1, `STAGE_IS_SENTINEL` = 2,
+`USE_RESUME_COMMERCIAL_ENDPOINT` = 2, `pipeline-stages.json` = 1. **Fases 0–2 estão no ar.**
+
+**`tsc` (a prova que faltava):** checkout isolado em `/tmp/crm-tsc`, `pnpm install --frozen-lockfile`
+resolveu **uma única** variante (`drizzle-orm@0.45.2_@types+pg@8.20.0_pg@8.23.1`) e
+`tsc -p tsconfig.launch-ci.json --noEmit` → **EXIT 0, 0 erros** (antes: 659). Dedupe confirmado.
+
+**Gate plugado no deploy:** backup `deploy-backend.sh.bak-20261202-crm-gate`; hook roda
+`GATE_MODE=api bash deploy-src/infra/deploy/gate.sh` antes do `docker build` e aborta com
+"gate CRM FALHOU" (produção intacta). Teste real do gate na VPS: build **EXIT 0**,
+**35/35** testes de contrato/matriz, guardas ✓.
+
+**Smoke em homologação** (`SMOKE_BASE_URL=http://127.0.0.1:5000`): **4/4** — healthz, login,
+catálogo de etapas (7 em parceiros) e contrato `POST /deals/:id/move` presente. Usuário temporário
+de QA criado e **removido** ao final.
+
+**Reconciliação (somente leitura, banco `vendorai_migration_prepare`):**
+
+| Achado | Número |
+| --- | --- |
+| Negócios em Aquecimento parados 30+ dias | **207** (top: `251bd295`=100, `1d4ea673`=90, `ad0ca98d`=16) |
+| Leads com mais de uma "— Retomada" aberta | **1** (tenant `ad0ca98d`, lead `fb89b361…`: **4× "Bruno — Retomada"**) |
+| Negócios com lead inexistente | 0 |
+| `relationship_stage` nulo em Aquecimento/Parceiros | 194 (legado, cai no default da aba) |
+| Total de negócios / em Aquecimento | 539 / 229 |
 
 
 ## Data de atualização
