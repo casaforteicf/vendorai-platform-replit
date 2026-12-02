@@ -61,6 +61,7 @@ import { finalizeVehicleReservation } from "../services/vehicle-reservation.js";
 import { finalizeItemReservation } from "../services/item-reservation.js";
 import { z } from "zod";
 import { COMMERCIAL_STAGE_ORDER, SAAS_STAGE_ORDER, TERMINAL_DEAL_STAGES, TERMINAL_WORK_STAGES, isBackwardMove, isSentinelStage } from "../lib/pipeline-progress.js";
+import { decideDealMove, MOVABLE_PIPELINES, type MovablePipeline } from "../lib/deal-move.js";
 import { recordIntelligenceEvent, recordStageAnswers } from "../services/customer-intelligence-history.js";
 import { suggestDynamicStageQuestions } from "../services/stage-question-intelligence.js";
 import { evaluatePipelineAI } from "../services/pipeline-ai-orchestrator.js";
@@ -415,9 +416,6 @@ router.post("/deals", async (req, res) => {
   });
   res.status(201).json(deal);
 });
-
-const MOVABLE_PIPELINES = ["comercial", "aquecimento", "parceiros", "execucao", "suporte"] as const;
-type MovablePipeline = (typeof MOVABLE_PIPELINES)[number];
 
 const transferDealPipelineSchema = z.object({
   targetPipeline: z.enum(MOVABLE_PIPELINES),
@@ -2905,10 +2903,6 @@ const moveDealSchema = z.object({
   handoff: z.unknown().optional(),
 });
 
-function isCommercialDealStage(stage: string): boolean {
-  return stage === "perdido" || (COMMERCIAL_STAGE_ORDER as readonly string[]).includes(stage);
-}
-
 router.post("/deals/:id/move", async (req, res) => {
   const parsed = moveDealSchema.safeParse(req.body ?? {});
   if (!parsed.success) {
@@ -2929,40 +2923,17 @@ router.post("/deals/:id/move", async (req, res) => {
 
   const target = parsed.data;
   const current = currentDealPipeline(deal);
-  const leavingRelationship = current.pipeline === "aquecimento" || current.pipeline === "parceiros";
+  const decision = decideDealMove({ pipeline: current.pipeline, stage: current.stage }, target);
 
-  let action: "move" | "resume" | "transfer";
-  let transferPipeline = target.targetPipeline;
-  let transferStage = target.targetStage;
-  if (target.relationshipStage) {
-    // Etapa interna de Aquecimento/Parceiros (ex.: arrastar dentro da coluna).
-    action = "move";
-  } else if (target.targetPipeline && target.targetPipeline !== current.pipeline) {
-    // Retomada é o caminho do Aquecimento para o Comercial (novo processo).
-    // Parceiro que vira comercial passa pela transferência normal.
-    action = target.targetPipeline === "comercial" && current.pipeline === "aquecimento" ? "resume" : "transfer";
-  } else if (leavingRelationship && target.targetStage && isCommercialDealStage(target.targetStage)) {
-    if (current.pipeline === "aquecimento") {
-      action = "resume";
-    } else {
-      action = "transfer";
-      transferPipeline = "comercial";
-      transferStage = target.targetStage;
-    }
-  } else if (target.targetStage) {
-    action = "move";
-  } else {
-    res.status(422).json({
-      error: "Informe targetStage, targetPipeline ou relationshipStage.",
-      code: "MOVE_TARGET_REQUIRED",
-    });
+  if (decision.action === "invalid") {
+    res.status(422).json({ error: decision.message, code: decision.code });
     return;
   }
 
-  res.setHeader("X-Deal-Action", action);
+  res.setHeader("X-Deal-Action", decision.action);
   req.params.id = dealId;
 
-  if (action === "resume") {
+  if (decision.action === "resume") {
     const handoffTitulo = target.atividadeTitulo ?? `Retomada comercial — ${deal.titulo}`.slice(0, 200);
     req.body = {
       responsavelId: target.responsavelId ?? deal.assignedTo ?? req.user?.sub,
@@ -2974,10 +2945,10 @@ router.post("/deals/:id/move", async (req, res) => {
     return resumeCommercialHandler(req, res);
   }
 
-  if (action === "transfer") {
+  if (decision.action === "transfer") {
     req.body = {
-      targetPipeline: transferPipeline,
-      targetStage: transferStage,
+      targetPipeline: decision.targetPipeline,
+      targetStage: decision.targetStage,
       responsavelId: target.responsavelId,
       justificativa: target.justificativa,
     };

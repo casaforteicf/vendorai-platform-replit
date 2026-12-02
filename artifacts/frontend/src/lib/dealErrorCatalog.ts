@@ -70,6 +70,50 @@ const CATALOG: Record<string, DealErrorToast> = {
     title: "Negócio não encontrado",
     description: "O negócio pode ter sido excluído ou pertence a outra empresa. Atualize a lista.",
   },
+  STAGE_IS_SENTINEL: {
+    title: "Etapa interna",
+    description: "Esse estado pertence ao histórico/transferência e não pode ser usado como etapa. Use a ação correspondente.",
+  },
+  RETURN_TO_QUALIFIED_ONLY_FROM_BUDGET: {
+    title: "Devolução só a partir de Orçamento",
+    description: "A devolução por falta de informação só pode ser feita quando o negócio está na etapa Orçamento.",
+  },
+  CLOSURE_ALREADY_STARTED: {
+    title: "Fechamento já iniciado",
+    description: "Este fechamento já está em andamento. Finalize ou cancele antes de repetir a ação.",
+  },
+  INVALID_DEAL_PAYLOAD: {
+    title: "Dados inválidos",
+    description: "Revise os dados do negócio e tente novamente.",
+  },
+  DEAL_LEAD_REQUIRED: {
+    title: "Contato obrigatório",
+    description: "Selecione ou crie um contato antes de iniciar o negócio.",
+  },
+  DEAL_LEAD_INVALID: {
+    title: "Contato inválido",
+    description: "O contato informado não existe nesta empresa.",
+  },
+  DEAL_LEAD_DELETED: {
+    title: "Contato excluído",
+    description: "Não é possível criar negócio para um contato excluído.",
+  },
+  NON_LEAD_PIPELINE_EXEMPT: {
+    title: "Contato fora da pipeline",
+    description: "Contato classificado como Não Lead não entra na pipeline comercial.",
+  },
+  DEAL_HAS_LINKED_OBLIGATIONS: {
+    title: "Negócio com pendências",
+    description: "Existem obrigações vinculadas a este negócio. Resolva antes de continuar.",
+  },
+  PLANO_OBRIGATORIO: {
+    title: "Plano obrigatório",
+    description: "Selecione o plano antes de continuar.",
+  },
+  PLANO_INVALIDO: {
+    title: "Plano inválido",
+    description: "O plano selecionado não é válido para esta empresa.",
+  },
   TENANT_FORBIDDEN: {
     title: "Sem acesso a esta empresa",
     description: "Sua sessão não tem acesso ao negócio. Troque de empresa ou peça acesso ao administrador.",
