@@ -54,15 +54,21 @@ function env(name: string): string {
   return (process.env[name] ?? "").trim();
 }
 
-/** Credencial de IA: BYOK do tenant ou chave global da plataforma. */
-async function resolveLlmCredential(tenantId: string): Promise<{ available: boolean; byok: boolean; platform: boolean }> {
+/**
+ * Credencial de IA: BYOK do tenant ou chave global da plataforma.
+ * `found: false` quando o tenant não existe — nunca responder "tudo zero"
+ * para um tenant inválido (o super admin não deve ver zeros falsos).
+ */
+async function resolveLlmCredential(
+  tenantId: string,
+): Promise<{ found: boolean; available: boolean; byok: boolean; platform: boolean }> {
   const { rows } = await pool.query<{ openai_key_status: string | null }>(
     `SELECT openai_key_status FROM tenants WHERE id = $1 LIMIT 1`,
     [tenantId],
   );
   const byok = rows[0]?.openai_key_status === "ativo";
   const platform = Boolean(env("OPENAI_API_KEY"));
-  return { available: byok || platform, byok, platform };
+  return { found: rows.length > 0, available: byok || platform, byok, platform };
 }
 
 function videoProvider(): { available: boolean; provider: string | null } {
@@ -110,6 +116,11 @@ router.get(
       channels.some((row) => row.canal === canal && row.status === "ativo");
     const emailChannels = channels.filter((row) => row.canal === "email" || row.canal === "e-mail");
     const emailActive = emailChannels.some((row) => row.status === "ativo");
+
+    if (!llm.found) {
+      res.status(404).json({ error: "Tenant not found" });
+      return;
+    }
 
     const video = videoProvider();
     const adsConnected = metaAdsCount + googleAdsCount;
