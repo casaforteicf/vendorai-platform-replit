@@ -355,7 +355,7 @@ export default function RestaurantDashboard() {
       ) : null}
 
       {dados && dados.indicadoresIndisponiveis.length > 0 && (
-        <section className="rounded-xl border border-amber-500/30/40 bg-amber-500/10/40 p-5 text-sm">
+        <section className="rounded-xl border border-amber-500/30 bg-amber-500/10 p-5 text-sm">
           <h2 className="font-semibold">Indicadores que ainda dependem de configuração</h2>
           <ul className="mt-2 list-disc space-y-1 pl-5 text-muted-foreground">
             {dados.indicadoresIndisponiveis.map((item) => <li key={item}>{item}</li>)}

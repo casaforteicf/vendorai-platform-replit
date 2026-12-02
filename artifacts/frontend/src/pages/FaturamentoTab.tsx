@@ -83,22 +83,22 @@ function fmtCurrency(val: string | number | null | undefined) {
 // ── Config maps ─────────────────────────────────────────────────────────────────
 const PLANO_CONFIG: Record<string, { label: string; className: string; icon: React.ReactNode }> = {
   starter:    { label: "Starter",    className: "bg-muted/40 text-muted-foreground border-border",          icon: <FileText className="h-4 w-4" /> },
-  growth:     { label: "Growth",     className: "bg-blue-500/15/10 text-blue-700 dark:text-blue-300 dark:text-blue-300 dark:text-blue-300 border-blue-500/30/30",           icon: <Sparkles className="h-4 w-4" /> },
-  pme_plus:   { label: "PME+",       className: "bg-emerald-500/15/10 text-emerald-700 dark:text-emerald-300 dark:text-emerald-300 dark:text-emerald-300 border-emerald-500/30/30",  icon: <Sparkles className="h-4 w-4" /> },
+  growth:     { label: "Growth",     className: "bg-blue-500/15 text-blue-700 dark:text-blue-300   border-blue-500/30",           icon: <Sparkles className="h-4 w-4" /> },
+  pme_plus:   { label: "PME+",       className: "bg-emerald-500/15 text-emerald-700 dark:text-emerald-300   border-emerald-500/30",  icon: <Sparkles className="h-4 w-4" /> },
   enterprise: { label: "Enterprise", className: "bg-violet-100 text-violet-700 border-violet-200",    icon: <Sparkles className="h-4 w-4" /> },
 };
 
 const SUB_STATUS_CONFIG: Record<string, { label: string; className: string; dot: string }> = {
   trial:        { label: "Trial",        className: "bg-purple-100 text-purple-700 border-purple-200", dot: "bg-purple-500" },
-  ativa:        { label: "Ativa",        className: "bg-emerald-500/15/10 text-emerald-700 dark:text-emerald-300 dark:text-emerald-300 dark:text-emerald-300 border-emerald-500/30/30", dot: "bg-emerald-500/15/15" },
-  inadimplente: { label: "Inadimplente", className: "bg-red-500/15/10 text-red-700 dark:text-red-300 dark:text-red-300 dark:text-red-300 border-red-500/30/30",   dot: "bg-red-500/15/15" },
+  ativa:        { label: "Ativa",        className: "bg-emerald-500/15 text-emerald-700 dark:text-emerald-300   border-emerald-500/30", dot: "bg-emerald-500/15" },
+  inadimplente: { label: "Inadimplente", className: "bg-red-500/15 text-red-700 dark:text-red-300   border-red-500/30",   dot: "bg-red-500/15" },
   cancelada:    { label: "Cancelada",    className: "bg-muted/40 text-muted-foreground border-border",          dot: "bg-muted" },
 };
 
 const INV_STATUS_CONFIG: Record<string, { label: string; className: string; icon: React.ReactNode }> = {
-  pendente:  { label: "Pendente",  className: "bg-amber-500/15/10 text-amber-700 dark:text-amber-300 dark:text-amber-300 dark:text-amber-300 border-amber-500/30/30",     icon: <Clock className="h-3.5 w-3.5" /> },
-  paga:      { label: "Paga",      className: "bg-emerald-500/15/10 text-emerald-700 dark:text-emerald-300 dark:text-emerald-300 dark:text-emerald-300 border-emerald-500/30/30", icon: <CheckCircle2 className="h-3.5 w-3.5" /> },
-  atrasada:  { label: "Atrasada",  className: "bg-red-500/15/10 text-red-600 dark:text-red-300 dark:text-red-300 dark:text-red-300 border-red-500/30/30",            icon: <AlertCircle className="h-3.5 w-3.5" /> },
+  pendente:  { label: "Pendente",  className: "bg-amber-500/15 text-amber-700 dark:text-amber-300   border-amber-500/30",     icon: <Clock className="h-3.5 w-3.5" /> },
+  paga:      { label: "Paga",      className: "bg-emerald-500/15 text-emerald-700 dark:text-emerald-300   border-emerald-500/30", icon: <CheckCircle2 className="h-3.5 w-3.5" /> },
+  atrasada:  { label: "Atrasada",  className: "bg-red-500/15 text-red-600 dark:text-red-300   border-red-500/30",            icon: <AlertCircle className="h-3.5 w-3.5" /> },
   cancelada: { label: "Cancelada", className: "bg-muted/40 text-muted-foreground border-border",          icon: <XCircle className="h-3.5 w-3.5" /> },
 };
 
@@ -185,7 +185,7 @@ function SubscriptionCard({
             <div className="flex flex-wrap items-center justify-between gap-3">
               <div>
                 <p className="flex items-center gap-2 text-sm font-semibold">
-                  <Coins className="h-4 w-4 text-amber-600 dark:text-amber-300 dark:text-amber-300 dark:text-amber-300" />
+                  <Coins className="h-4 w-4 text-amber-600 dark:text-amber-300  " />
                   Vendor Credits do seu plano
                 </p>
                 <p className="mt-1 text-xs text-muted-foreground">
@@ -435,7 +435,7 @@ export function FaturamentoTab() {
     <div className="space-y-6">
       {/* Alert for overdue */}
       {hasPendingAlert && (
-        <div className="flex items-center gap-3 rounded-lg border border-red-500/30/30 bg-red-500/15/10 px-4 py-3 text-red-700 dark:text-red-300 dark:text-red-300 dark:text-red-300">
+        <div className="flex items-center gap-3 rounded-lg border border-red-500/30 bg-red-500/15 px-4 py-3 text-red-700 dark:text-red-300  ">
           <AlertCircle className="h-4 w-4 flex-shrink-0" />
           <p className="text-sm font-medium">
             Você tem {counts.atrasada} fatura{counts.atrasada > 1 ? "s" : ""} em atraso.
@@ -487,7 +487,7 @@ export function FaturamentoTab() {
                       <span className="ml-1 text-xs font-medium text-muted-foreground">/mês</span>
                     </p>
                   </div>
-                  <p className="mt-3 text-xs font-medium text-emerald-700 dark:text-emerald-300 dark:text-emerald-300 dark:text-emerald-300">
+                  <p className="mt-3 text-xs font-medium text-emerald-700 dark:text-emerald-300  ">
                     {plan.unlimitedUsers ? "Usuários ilimitados" : "Usuários conforme contrato"}
                   </p>
                   {plan.transactionFeeApplies && (

@@ -879,7 +879,7 @@ function ExecucaoDialog({
               {checklist.map((item: any, index: number) => {
                 const text = drafts[item.id] ?? item.observacao ?? "";
                 return (
-                  <div key={item.id} className={`rounded-lg border p-4 ${item.concluido ? "bg-emerald-500/10/40" : ""}`}>
+                  <div key={item.id} className={`rounded-lg border p-4 ${item.concluido ? "bg-emerald-500/10" : ""}`}>
                     <div className="flex items-start gap-3">
                       <div className={`mt-0.5 flex h-7 w-7 items-center justify-center rounded-full border text-xs font-semibold ${item.concluido ? "bg-emerald-500/15 text-white border-emerald-500/30" : "bg-background"}`}>
                         {item.concluido ? <CheckCircle2 className="h-4 w-4" /> : index + 1}

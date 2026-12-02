@@ -893,7 +893,7 @@ export default function ConceptClientBriefPanel({
         />
       </section>
 
-      <section className="rounded-2xl border border-orange-500/30 bg-orange-500/10/40 p-4 shadow-sm">
+      <section className="rounded-2xl border border-orange-500/30 bg-orange-500/10 p-4 shadow-sm">
         <div className="flex items-start gap-3">
           <span className="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-orange-500/15 text-white">
             <Ruler className="h-4 w-4" />

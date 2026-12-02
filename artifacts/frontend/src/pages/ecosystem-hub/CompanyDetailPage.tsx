@@ -70,7 +70,7 @@ export function CompanyDetailPage() {
             <div className="min-w-0 flex-1">
               <div className="flex flex-wrap items-center gap-2">
                 <h1 className="text-2xl font-semibold">{name}</h1>
-                {company.verified && <span className="rounded-full bg-emerald-500/15/10 px-2 py-1 text-xs font-medium text-emerald-600 dark:text-emerald-300">Verificada</span>}
+                {company.verified && <span className="rounded-full bg-emerald-500/15 px-2 py-1 text-xs font-medium text-emerald-600 dark:text-emerald-300">Verificada</span>}
                 <span className="rounded-full border px-2 py-1 text-xs text-muted-foreground">{company.tier}</span>
               </div>
               {company.description && <p className="mt-3 max-w-3xl text-sm leading-6 text-muted-foreground">{company.description}</p>}

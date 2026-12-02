@@ -804,11 +804,11 @@ function CommercialDeliveryPanel({
   };
 
   return (
-    <div className="space-y-4 rounded-xl border border-orange-500/30/30 bg-orange-500/15/10/35 p-4">
+    <div className="space-y-4 rounded-xl border border-orange-500/30 bg-orange-500/15 p-4">
       <div className="flex items-start justify-between gap-3">
         <div>
           <div className="flex items-center gap-2">
-            <WalletCards className="h-4 w-4 text-orange-600 dark:text-orange-300 dark:text-orange-300 dark:text-orange-300" />
+            <WalletCards className="h-4 w-4 text-orange-600 dark:text-orange-300  " />
             <h3 className="text-sm font-semibold">Preço, comercialização e entrega</h3>
           </div>
           <p className="mt-1 text-xs leading-5 text-muted-foreground">
@@ -876,11 +876,11 @@ function CommercialDeliveryPanel({
       <div className="grid gap-3 rounded-lg border bg-background p-3 md:grid-cols-3">
         <div>
           <p className="text-xs text-muted-foreground">Preço oficial ao cliente</p>
-          <p className="mt-1 text-lg font-semibold text-emerald-700 dark:text-emerald-300 dark:text-emerald-300 dark:text-emerald-300">{currency(calculatedPrice)}</p>
+          <p className="mt-1 text-lg font-semibold text-emerald-700 dark:text-emerald-300  ">{currency(calculatedPrice)}</p>
         </div>
         <div>
           <p className="text-xs text-muted-foreground">Líquido estimado</p>
-          <p className={`mt-1 text-lg font-semibold ${estimatedNet >= 0 ? "text-emerald-700 dark:text-emerald-300 dark:text-emerald-300 dark:text-emerald-300" : "text-destructive"}`}>
+          <p className={`mt-1 text-lg font-semibold ${estimatedNet >= 0 ? "text-emerald-700 dark:text-emerald-300  " : "text-destructive"}`}>
             {currency(estimatedNet)}
           </p>
         </div>
@@ -918,7 +918,7 @@ function CommercialDeliveryPanel({
         <div className="flex items-center justify-between gap-3">
           <div>
             <div className="flex items-center gap-2">
-              <Truck className="h-4 w-4 text-orange-600 dark:text-orange-300 dark:text-orange-300 dark:text-orange-300" />
+              <Truck className="h-4 w-4 text-orange-600 dark:text-orange-300  " />
               <p className="text-sm font-medium">Entrega e cobertura</p>
             </div>
             <p className="mt-1 text-xs text-muted-foreground">Cadastre onde entrega, quanto custa e quais regiões não são atendidas.</p>
@@ -1063,7 +1063,7 @@ function CommercialDeliveryPanel({
         <div className="flex items-center justify-between gap-3">
           <div>
             <div className="flex items-center gap-2">
-              <Route className="h-4 w-4 text-orange-600 dark:text-orange-300 dark:text-orange-300 dark:text-orange-300" />
+              <Route className="h-4 w-4 text-orange-600 dark:text-orange-300  " />
               <p className="text-sm font-medium">Rotas e dias de entrega</p>
             </div>
             <p className="mt-1 text-xs text-muted-foreground">Defina dias, corte de pedidos, responsável e custo operacional de cada rota.</p>
@@ -1137,7 +1137,7 @@ function CommercialDeliveryPanel({
                   {WEEK_DAYS.map((day) => {
                     const checked = (routeItem.daysOfWeek ?? []).includes(day.value);
                     return (
-                      <label key={day.value} className={`flex cursor-pointer items-center gap-1.5 rounded-md border px-2.5 py-1.5 text-xs ${checked ? "border-orange-500/30/30 bg-orange-500/15/10" : "bg-background"}`}>
+                      <label key={day.value} className={`flex cursor-pointer items-center gap-1.5 rounded-md border px-2.5 py-1.5 text-xs ${checked ? "border-orange-500/30 bg-orange-500/15" : "bg-background"}`}>
                         <input
                           type="checkbox"
                           checked={checked}
@@ -1194,7 +1194,7 @@ function CommercialDeliveryPanel({
         <div className="flex items-center justify-between gap-3">
           <div>
             <div className="flex items-center gap-2">
-              <CalendarDays className="h-4 w-4 text-orange-600 dark:text-orange-300 dark:text-orange-300 dark:text-orange-300" />
+              <CalendarDays className="h-4 w-4 text-orange-600 dark:text-orange-300  " />
               <p className="text-sm font-medium">Exceções e feriados</p>
             </div>
             <p className="mt-1 text-xs text-muted-foreground">Bloqueie uma data, crie entrega extraordinária ou registre uma alteração pontual.</p>

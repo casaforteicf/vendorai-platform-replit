@@ -56,7 +56,7 @@ function restoreDisabledControls(root: HTMLElement) {
 function lockPanel(panel: HTMLElement, section: string, reason: string) {
   const notice = document.createElement("div");
   notice.dataset.configSectionLock = "true";
-  notice.className = "mb-3 rounded-lg border border-amber-500/30/30/30 bg-amber-500/15/15/10 p-3 text-xs text-amber-800 dark:text-amber-300 dark:text-amber-300 dark:text-amber-300 dark:text-amber-200 dark:text-amber-300 dark:text-amber-300 dark:text-amber-300";
+  notice.className = "mb-3 rounded-lg border border-amber-500/30 bg-amber-500/15 p-3 text-xs text-amber-800 dark:text-amber-300      ";
   notice.innerHTML = `<strong>Alteração bloqueada nesta seção.</strong><div class="mt-1">${reason}</div>`;
   panel.prepend(notice);
 

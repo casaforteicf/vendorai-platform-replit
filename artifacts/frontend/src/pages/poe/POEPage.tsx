@@ -62,7 +62,7 @@ function RecommendationList({ opportunityId }: { opportunityId: string }) {
                 <h4 className="font-medium">{rec.productName || rec.companyName || "Recomendação"}</h4>
                 {rec.companyName && rec.productName && <span className="text-xs text-muted-foreground">{rec.companyName}</span>}
                 {rec.selected && (
-                  <span className="inline-flex items-center gap-1 rounded-full bg-emerald-500/15/10 px-2 py-1 text-xs font-medium text-emerald-600 dark:text-emerald-300">
+                  <span className="inline-flex items-center gap-1 rounded-full bg-emerald-500/15 px-2 py-1 text-xs font-medium text-emerald-600 dark:text-emerald-300">
                     <CheckCircle2 className="h-3.5 w-3.5" /> Selecionada
                   </span>
                 )}

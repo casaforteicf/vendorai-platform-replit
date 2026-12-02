@@ -111,7 +111,7 @@ const STEPS = [
 
 function FieldError({ msg }: { msg?: string }) {
   if (!msg) return null;
-  return <p className="text-xs text-red-500 dark:text-red-300 dark:text-red-300 dark:text-red-300 mt-1">{msg}</p>;
+  return <p className="text-xs text-red-500 dark:text-red-300   mt-1">{msg}</p>;
 }
 
 function CheckGroup({
@@ -287,7 +287,7 @@ export default function Questionario() {
     return (
       <div className="min-h-screen flex items-center justify-center bg-muted/40 px-4">
         <div className="bg-card rounded-2xl shadow-sm border p-10 max-w-md w-full text-center space-y-4">
-          <CheckCircle2 className="h-14 w-14 text-emerald-500 dark:text-emerald-300 dark:text-emerald-300 dark:text-emerald-300 mx-auto" />
+          <CheckCircle2 className="h-14 w-14 text-emerald-500 dark:text-emerald-300   mx-auto" />
           <h2 className="text-xl font-semibold">Perfeito, obrigado!</h2>
           <p className="text-muted-foreground text-sm leading-relaxed">
             Recebemos todas as informações do seu negócio.<br />
@@ -328,12 +328,12 @@ export default function Questionario() {
               <h2 className="text-base font-semibold text-foreground">Informações de contato</h2>
               <div className="space-y-4">
                 <div className="space-y-1.5">
-                  <Label>Nome completo <span className="text-red-500 dark:text-red-300 dark:text-red-300 dark:text-red-300">*</span></Label>
+                  <Label>Nome completo <span className="text-red-500 dark:text-red-300  ">*</span></Label>
                   <Input value={form.nome} onChange={(e) => set("nome", e.target.value)} placeholder="Seu nome completo" />
                   <FieldError msg={errors.nome} />
                 </div>
                 <div className="space-y-1.5">
-                  <Label>E-mail <span className="text-red-500 dark:text-red-300 dark:text-red-300 dark:text-red-300">*</span></Label>
+                  <Label>E-mail <span className="text-red-500 dark:text-red-300  ">*</span></Label>
                   <Input type="email" value={form.email} onChange={(e) => set("email", e.target.value)} placeholder="seu@email.com" />
                   <FieldError msg={errors.email} />
                 </div>
@@ -356,12 +356,12 @@ export default function Questionario() {
               <h2 className="text-base font-semibold text-foreground">Sobre seu negócio</h2>
               <div className="space-y-4">
                 <div className="space-y-1.5">
-                  <Label>Nome da empresa <span className="text-red-500 dark:text-red-300 dark:text-red-300 dark:text-red-300">*</span></Label>
+                  <Label>Nome da empresa <span className="text-red-500 dark:text-red-300  ">*</span></Label>
                   <Input value={form.empresa} onChange={(e) => set("empresa", e.target.value)} placeholder="Nome da empresa ou marca" />
                   <FieldError msg={errors.empresa} />
                 </div>
                 <div className="space-y-1.5">
-                  <Label>Segmento de atuação <span className="text-red-500 dark:text-red-300 dark:text-red-300 dark:text-red-300">*</span></Label>
+                  <Label>Segmento de atuação <span className="text-red-500 dark:text-red-300  ">*</span></Label>
                   <select
                     value={form.segmento}
                     onChange={(e) => set("segmento", e.target.value)}
@@ -557,7 +557,7 @@ export default function Questionario() {
                   />
                 </div>
                 <div className="space-y-2">
-                  <Label>Urgência <span className="text-red-500 dark:text-red-300 dark:text-red-300 dark:text-red-300">*</span></Label>
+                  <Label>Urgência <span className="text-red-500 dark:text-red-300  ">*</span></Label>
                   <RadioGroup
                     options={URGENCIA_OPTIONS}
                     selected={form.urgencia}
@@ -583,7 +583,7 @@ export default function Questionario() {
         </div>
 
         {submitError && (
-          <p className="text-sm text-red-500 dark:text-red-300 dark:text-red-300 dark:text-red-300 text-center">{submitError}</p>
+          <p className="text-sm text-red-500 dark:text-red-300   text-center">{submitError}</p>
         )}
 
         <div className="flex gap-3">

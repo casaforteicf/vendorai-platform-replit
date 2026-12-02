@@ -95,15 +95,15 @@ const STATUS_CONFIG: Record<
   { label: string; className: string }
 > = {
   rascunho:  { label: "Rascunho",  className: "bg-muted/40 text-muted-foreground border-border" },
-  agendada:  { label: "Agendada",  className: "bg-blue-500/15/10 text-blue-700 dark:text-blue-300 dark:text-blue-300 dark:text-blue-300 border-blue-500/30/30" },
-  enviando:  { label: "Enviando",  className: "bg-amber-500/15/10 text-amber-700 dark:text-amber-300 dark:text-amber-300 dark:text-amber-300 border-amber-500/30/30" },
-  concluida: { label: "Concluída", className: "bg-emerald-500/15/10 text-emerald-700 dark:text-emerald-300 dark:text-emerald-300 dark:text-emerald-300 border-emerald-500/30/30" },
+  agendada:  { label: "Agendada",  className: "bg-blue-500/15 text-blue-700 dark:text-blue-300   border-blue-500/30" },
+  enviando:  { label: "Enviando",  className: "bg-amber-500/15 text-amber-700 dark:text-amber-300   border-amber-500/30" },
+  concluida: { label: "Concluída", className: "bg-emerald-500/15 text-emerald-700 dark:text-emerald-300   border-emerald-500/30" },
   pausada:   { label: "Pausada",   className: "bg-muted/40 text-foreground border-border" },
 };
 
 const TIPO_CONFIG: Record<string, { label: string; className: string }> = {
   whatsapp:  { label: "WhatsApp",  className: "bg-green-100 text-green-700 border-green-200" },
-  email:     { label: "E-mail",    className: "bg-blue-500/15/10 text-blue-700 dark:text-blue-300 dark:text-blue-300 dark:text-blue-300 border-blue-500/30/30" },
+  email:     { label: "E-mail",    className: "bg-blue-500/15 text-blue-700 dark:text-blue-300   border-blue-500/30" },
   instagram: { label: "Instagram", className: "bg-purple-100 text-purple-700 border-purple-200" },
 };
 
@@ -857,10 +857,10 @@ function CampaignModal({
                                   <span
                                     className={
                                       s.churnRisk > 70
-                                        ? "text-red-600 dark:text-red-300 dark:text-red-300 dark:text-red-300 font-medium"
+                                        ? "text-red-600 dark:text-red-300   font-medium"
                                         : s.churnRisk >= 30
-                                        ? "text-amber-600 dark:text-amber-300 dark:text-amber-300 dark:text-amber-300 font-medium"
-                                        : "text-emerald-600 dark:text-emerald-300 dark:text-emerald-300 dark:text-emerald-300"
+                                        ? "text-amber-600 dark:text-amber-300   font-medium"
+                                        : "text-emerald-600 dark:text-emerald-300  "
                                     }
                                   >
                                     {s.churnRisk}%
@@ -935,15 +935,15 @@ function CampaignModal({
               <MarketingContextSelector tenantId={tenantId} value={marketingContext} onChange={setMarketingContext} />
 
               {revenueScoutContext && editingCampaign && (
-                <Card className="border-emerald-500/30/30 bg-emerald-500/15/10/50">
+                <Card className="border-emerald-500/30 bg-emerald-500/15">
                   <CardContent className="pt-4 pb-4 space-y-3">
                     <div className="flex flex-wrap items-start justify-between gap-2">
                       <div>
                         <div className="flex items-center gap-2">
-                          <Badge className="bg-emerald-500/15/10 text-emerald-700 dark:text-emerald-300 dark:text-emerald-300 dark:text-emerald-300 border-emerald-500/30/30">Revenue Scout</Badge>
+                          <Badge className="bg-emerald-500/15 text-emerald-700 dark:text-emerald-300   border-emerald-500/30">Revenue Scout</Badge>
                           <span className="text-xs text-muted-foreground">{revenueScoutContext.leadIds?.length ?? 0} prospect(s)</span>
                           {typeof revenueScoutContext.averageScore === "number" && (
-                            <span className="text-xs font-medium text-emerald-700 dark:text-emerald-300 dark:text-emerald-300 dark:text-emerald-300">Score médio {revenueScoutContext.averageScore}</span>
+                            <span className="text-xs font-medium text-emerald-700 dark:text-emerald-300  ">Score médio {revenueScoutContext.averageScore}</span>
                           )}
                         </div>
                         {revenueScoutContext.opportunity && (
@@ -1148,7 +1148,7 @@ function CampaignModal({
                         )}
 
                         {deliveryRecommendationReason && (
-                          <p className="text-[11px] text-emerald-700 dark:text-emerald-300 dark:text-emerald-300 dark:text-emerald-300">
+                          <p className="text-[11px] text-emerald-700 dark:text-emerald-300  ">
                             JARVIS: {deliveryRecommendationReason}
                           </p>
                         )}
@@ -1247,7 +1247,7 @@ function CampaignModal({
                   <Sparkles className="h-3.5 w-3.5 text-purple-500" />
                   {aiImageEnabled ? "Remover seção de imagem" : "Adicionar imagem com IA"}
                   {aiImageUrl && !aiImageEnabled && (
-                    <span className="text-emerald-600 dark:text-emerald-300 dark:text-emerald-300 dark:text-emerald-300 ml-1">(imagem vinculada)</span>
+                    <span className="text-emerald-600 dark:text-emerald-300   ml-1">(imagem vinculada)</span>
                   )}
                 </button>
 
@@ -1349,15 +1349,15 @@ function CampaignModal({
                                   title="Usar esta foto"
                                   disabled={img.uploading || img.enhancing || !img.objectPath}
                                   onClick={() => useRefImageDirectly(img.id)}
-                                  className="h-5 w-5 rounded hover:bg-emerald-500/15/10 flex items-center justify-center disabled:opacity-40"
+                                  className="h-5 w-5 rounded hover:bg-emerald-500/15 flex items-center justify-center disabled:opacity-40"
                                 >
-                                  <CheckCircle2 className="h-3 w-3 text-emerald-600 dark:text-emerald-300 dark:text-emerald-300 dark:text-emerald-300" />
+                                  <CheckCircle2 className="h-3 w-3 text-emerald-600 dark:text-emerald-300  " />
                                 </button>
                                 <button
                                   type="button"
                                   title="Remover"
                                   onClick={() => setRefImages((prev) => prev.filter((i) => i.id !== img.id))}
-                                  className="h-5 w-5 rounded hover:bg-red-500/15/10 flex items-center justify-center"
+                                  className="h-5 w-5 rounded hover:bg-red-500/15 flex items-center justify-center"
                                 >
                                   <X className="h-3 w-3 text-destructive" />
                                 </button>
@@ -1416,7 +1416,7 @@ function CampaignModal({
                           >
                             Remover
                           </button>
-                          <span className="ml-auto flex items-center gap-1 text-xs text-emerald-600 dark:text-emerald-300 dark:text-emerald-300 dark:text-emerald-300 font-medium">
+                          <span className="ml-auto flex items-center gap-1 text-xs text-emerald-600 dark:text-emerald-300   font-medium">
                             <CheckCircle2 className="h-3 w-3" />
                             Imagem vinculada
                           </span>
@@ -1436,9 +1436,9 @@ function CampaignModal({
 
                 const CHURN_PRESETS = [
                   { label: "Todos os leads",  value: undefined,   className: "bg-muted text-foreground border-border" },
-                  { label: "Risco ≥ 40%",     value: 40,          className: "bg-amber-500/15/10 text-amber-700 dark:text-amber-300 dark:text-amber-300 dark:text-amber-300 border-amber-500/30/30" },
-                  { label: "Risco ≥ 60%",     value: 60,          className: "bg-red-500/15/10 text-red-700 dark:text-red-300 dark:text-red-300 dark:text-red-300 border-red-500/30/30" },
-                  { label: "Crítico ≥ 80%",   value: 80,          className: "bg-red-500/15/10 text-red-700 dark:text-red-300 dark:text-red-300 dark:text-red-300 border-red-500/30/30" },
+                  { label: "Risco ≥ 40%",     value: 40,          className: "bg-amber-500/15 text-amber-700 dark:text-amber-300   border-amber-500/30" },
+                  { label: "Risco ≥ 60%",     value: 60,          className: "bg-red-500/15 text-red-700 dark:text-red-300   border-red-500/30" },
+                  { label: "Crítico ≥ 80%",   value: 80,          className: "bg-red-500/15 text-red-700 dark:text-red-300   border-red-500/30" },
                 ] as const;
 
                 const STAGES = [
@@ -1895,7 +1895,7 @@ export default function Campanhas() {
                       <Badge variant="outline" className={`text-xs ${tipoCfg.className}`}>{tipoCfg.label}</Badge>
                       <Badge variant="outline" className={`text-xs ${statusCfg.className}`}>{statusCfg.label}</Badge>
                       {getRevenueScoutContext(c) && (
-                        <Badge className="bg-emerald-500/15/10 text-emerald-700 dark:text-emerald-300 dark:text-emerald-300 dark:text-emerald-300 border-emerald-500/30/30 text-xs">Revenue Scout</Badge>
+                        <Badge className="bg-emerald-500/15 text-emerald-700 dark:text-emerald-300   border-emerald-500/30 text-xs">Revenue Scout</Badge>
                       )}
                     </div>
                     <div className="flex items-center gap-4 text-xs text-muted-foreground">
@@ -1936,7 +1936,7 @@ export default function Campanhas() {
                         <div className="flex items-center gap-2 min-w-0">
                           <span className="truncate">{c.nome}</span>
                           {getRevenueScoutContext(c) && (
-                            <Badge className="bg-emerald-500/15/10 text-emerald-700 dark:text-emerald-300 dark:text-emerald-300 dark:text-emerald-300 border-emerald-500/30/30 text-[10px] shrink-0">Scout</Badge>
+                            <Badge className="bg-emerald-500/15 text-emerald-700 dark:text-emerald-300   border-emerald-500/30 text-[10px] shrink-0">Scout</Badge>
                           )}
                         </div>
                       </TableCell>

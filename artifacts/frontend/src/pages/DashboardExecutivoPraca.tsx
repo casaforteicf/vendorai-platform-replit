@@ -38,7 +38,7 @@ export default function DashboardExecutivoPraca(){
    <div><div className="flex items-center gap-2"><BarChart3 className="h-6 w-6 text-primary"/><h1 className="text-2xl font-bold">Painel Executivo Praça.ai</h1></div><p className="text-sm text-muted-foreground mt-1">Vendas, pagamentos, splits, logística, devoluções e riscos sob gestão do Vendor.ai.</p></div>
    <div className="flex flex-wrap items-end gap-2"><div><small className="text-muted-foreground">De</small><Input type="date" value={from} onChange={e=>setFrom(e.target.value)}/></div><div><small className="text-muted-foreground">Até</small><Input type="date" value={to} onChange={e=>setTo(e.target.value)}/></div><Button variant="outline" asChild><Link href="/logistica-praca">Abrir operação <ArrowRight className="h-4 w-4 ml-2"/></Link></Button></div>
   </div>
-  {query.isLoading?<div className="py-24 flex justify-center"><Loader2 className="h-8 w-8 animate-spin"/></div>:query.isError?<Card><CardContent className="py-10 text-center text-red-600 dark:text-red-300 dark:text-red-300 dark:text-red-300">{(query.error as Error).message}</CardContent></Card>:data&&<>
+  {query.isLoading?<div className="py-24 flex justify-center"><Loader2 className="h-8 w-8 animate-spin"/></div>:query.isError?<Card><CardContent className="py-10 text-center text-red-600 dark:text-red-300  ">{(query.error as Error).message}</CardContent></Card>:data&&<>
    <div className="grid sm:grid-cols-2 xl:grid-cols-4 gap-3">
     {[
      ["Vendas brutas",money(data.orders.gmv_centavos),data.orders.pedidos+" pedidos",ShoppingCart],

@@ -30,10 +30,10 @@ const STATUS_LABELS: Record<string,string> = {
 };
 const STATUS_COLORS: Record<string,string> = {
   rascunho:"bg-muted/40 text-foreground",
-  enviado:"bg-blue-500/15/10 text-blue-700 dark:text-blue-300 dark:text-blue-300 dark:text-blue-300",
-  confirmado:"bg-amber-500/15/10 text-amber-700 dark:text-amber-300 dark:text-amber-300 dark:text-amber-300",
+  enviado:"bg-blue-500/15 text-blue-700 dark:text-blue-300  ",
+  confirmado:"bg-amber-500/15 text-amber-700 dark:text-amber-300  ",
   entregue:"bg-green-100 text-green-700",
-  cancelado:"bg-red-500/15/10 text-red-600 dark:text-red-300 dark:text-red-300 dark:text-red-300",
+  cancelado:"bg-red-500/15 text-red-600 dark:text-red-300  ",
 };
 
 function PedidoForm({

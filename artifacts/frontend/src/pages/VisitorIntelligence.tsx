@@ -406,10 +406,10 @@ function eventLabel(type: string) {
   return ({ page_view: "Página visualizada", screen_view: "Tela visualizada", cta_click: "Clique", form_start: "Iniciou formulário", form_submit: "Enviou formulário", conversion: "Conversão", engagement: "Tempo ativo", session_start: "Início" } as Record<string, string>)[type] || type;
 }
 function stageClass(stage: string) {
-  if (stage === "prioridade") return "border-red-500/30/30/30 bg-red-500/15/15/10 text-red-700 dark:text-red-300 dark:text-red-300 dark:text-red-300 dark:text-red-300 dark:text-red-300 dark:text-red-300 dark:text-red-300";
-  if (stage === "oportunidade") return "border-blue-500/30/30/30 bg-blue-500/15/15/10 text-blue-700 dark:text-blue-300 dark:text-blue-300 dark:text-blue-300 dark:text-blue-300 dark:text-blue-300 dark:text-blue-300 dark:text-blue-300";
-  if (stage === "nutricao") return "border-amber-500/30/30/30 bg-amber-500/15/15/10 text-amber-700 dark:text-amber-300 dark:text-amber-300 dark:text-amber-300 dark:text-amber-300 dark:text-amber-300 dark:text-amber-300 dark:text-amber-300";
-  if (stage === "remarketing") return "border-blue-500/30/30/30 bg-blue-500/15/15/10 text-blue-700 dark:text-blue-300 dark:text-blue-300 dark:text-blue-300 dark:text-blue-300 dark:text-blue-300 dark:text-blue-300 dark:text-blue-300";
+  if (stage === "prioridade") return "border-red-500/30 bg-red-500/15 text-red-700 dark:text-red-300      ";
+  if (stage === "oportunidade") return "border-blue-500/30 bg-blue-500/15 text-blue-700 dark:text-blue-300      ";
+  if (stage === "nutricao") return "border-amber-500/30 bg-amber-500/15 text-amber-700 dark:text-amber-300      ";
+  if (stage === "remarketing") return "border-blue-500/30 bg-blue-500/15 text-blue-700 dark:text-blue-300      ";
   return "border-border bg-muted text-muted-foreground";
 }
 function matchesStatus(session: VisitorSession, status: SessionStatus) {
@@ -516,7 +516,7 @@ export default function VisitorIntelligence() {
           <p className="mt-1 max-w-4xl text-sm text-muted-foreground">Transforma visitas em sinais comerciais, audiências de remarketing e contexto para SDR, Follow-up e Pipeline.</p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
-          <button type="button" onClick={toggleAlerts} className={`inline-flex h-10 items-center gap-2 rounded-md border px-3 text-sm font-medium ${alertsEnabled ? "border-emerald-500/30/30/30 bg-emerald-500/15/15/10 text-emerald-700 dark:text-emerald-300 dark:text-emerald-300 dark:text-emerald-300" : "bg-background"}`}>
+          <button type="button" onClick={toggleAlerts} className={`inline-flex h-10 items-center gap-2 rounded-md border px-3 text-sm font-medium ${alertsEnabled ? "border-emerald-500/30 bg-emerald-500/15 text-emerald-700 dark:text-emerald-300  " : "bg-background"}`}>
             {alertsEnabled ? <BellRing className="h-4 w-4" /> : <BellOff className="h-4 w-4" />} Alertas: {alertsEnabled ? "ativos" : "desativados"}
           </button>
           {browserPermission !== "unsupported" && browserPermission !== "granted" ? <button type="button" onClick={enableBrowserNotifications} className="inline-flex h-10 items-center gap-2 rounded-md border px-3 text-sm font-medium hover:bg-muted"><BellRing className="h-4 w-4" />Navegador</button> : null}
@@ -577,14 +577,14 @@ export default function VisitorIntelligence() {
             </div>
 
             {persistentRegressionRoutes.length ? (
-              <div className="mt-4 rounded-lg border border-red-500/30/30/40 bg-red-500/15/15/[0.06] p-3">
-                <div className="text-xs font-semibold text-red-800 dark:text-red-300 dark:text-red-300 dark:text-red-300">Regressões persistentes</div>
+              <div className="mt-4 rounded-lg border border-red-500/30 bg-red-500/[0.06] p-3">
+                <div className="text-xs font-semibold text-red-800 dark:text-red-300  ">Regressões persistentes</div>
                 <div className="mt-0.5 text-[11px] text-muted-foreground">Piora confirmada em duas comparações consecutivas com amostra mínima.</div>
                 <div className="mt-2 space-y-2">
                   {persistentRegressionRoutes.map((route) => (
                     <div key={route.path} className="rounded-md border bg-background px-2.5 py-2 text-xs">
                       <div className="font-medium">{route.path}</div>
-                      <div className="mt-1 text-[11px] text-red-700 dark:text-red-300 dark:text-red-300 dark:text-red-300">Intervenção recomendada: {route.recommendation}</div>
+                      <div className="mt-1 text-[11px] text-red-700 dark:text-red-300  ">Intervenção recomendada: {route.recommendation}</div>
                     </div>
                   ))}
                 </div>
@@ -592,13 +592,13 @@ export default function VisitorIntelligence() {
             ) : null}
 
             {regressionRoutes.length ? (
-              <div className="mt-4 rounded-lg border border-red-500/30/30/30 bg-red-500/15/15/[0.04] p-3">
+              <div className="mt-4 rounded-lg border border-red-500/30 bg-red-500/[0.04] p-3">
                 <div className="flex items-center justify-between gap-2">
                   <div>
-                    <div className="text-xs font-semibold text-red-700 dark:text-red-300 dark:text-red-300 dark:text-red-300">Regressões detectadas</div>
+                    <div className="text-xs font-semibold text-red-700 dark:text-red-300  ">Regressões detectadas</div>
                     <div className="mt-0.5 text-[11px] text-muted-foreground">Rotas com confiança suficiente que pioraram versus o período anterior.</div>
                   </div>
-                  <span className="rounded-full border border-red-500/30/30/30 bg-background px-2 py-0.5 text-[10px] font-semibold text-red-700 dark:text-red-300 dark:text-red-300 dark:text-red-300">{regressionRoutes.length}</span>
+                  <span className="rounded-full border border-red-500/30 bg-background px-2 py-0.5 text-[10px] font-semibold text-red-700 dark:text-red-300  ">{regressionRoutes.length}</span>
                 </div>
                 <div className="mt-2 space-y-2">
                   {regressionRoutes.map((route) => (
@@ -624,7 +624,7 @@ export default function VisitorIntelligence() {
                 <span className="rounded-full border bg-background px-2 py-0.5 text-[10px] font-semibold">{actionableVitalRoutes.length} prioridades</span>
               </div>
               {slowServerOrNetwork ? (
-                <div className="mt-2 rounded-md border border-amber-500/30/30/30 bg-amber-500/15/15/10 px-2.5 py-2 text-[11px] text-amber-800 dark:text-amber-300 dark:text-amber-300 dark:text-amber-300">
+                <div className="mt-2 rounded-md border border-amber-500/30 bg-amber-500/15 px-2.5 py-2 text-[11px] text-amber-800 dark:text-amber-300  ">
                   TTFB p75 acima de 800 ms: há sinal de latência de servidor/rede além dos gargalos específicos das rotas.
                 </div>
               ) : null}
@@ -641,9 +641,9 @@ export default function VisitorIntelligence() {
                       </div>
                       <div className={`mt-0.5 text-[11px] font-medium ${
                         route.trend.direction === "up"
-                          ? "text-emerald-700 dark:text-emerald-300 dark:text-emerald-300 dark:text-emerald-300"
+                          ? "text-emerald-700 dark:text-emerald-300  "
                           : route.trend.direction === "down"
-                            ? "text-red-700 dark:text-red-300 dark:text-red-300 dark:text-red-300"
+                            ? "text-red-700 dark:text-red-300  "
                             : "text-muted-foreground"
                       }`}>
                         Tendência versus período anterior: {route.trend.label}
@@ -655,7 +655,7 @@ export default function VisitorIntelligence() {
                         </div>
                       ) : null}
                       {route.runtimeErrorCount > 0 ? (
-                        <div className="mt-0.5 truncate text-[11px] text-red-700 dark:text-red-300 dark:text-red-300 dark:text-red-300">
+                        <div className="mt-0.5 truncate text-[11px] text-red-700 dark:text-red-300  ">
                           {route.runtimeErrorCount} erros observados nesta rota{route.topRuntimeError ? ` · ${route.topRuntimeError.message}` : ""}
                         </div>
                       ) : null}
@@ -680,8 +680,8 @@ export default function VisitorIntelligence() {
             </div>
 
             {(vitalsQuery.data.runtimeErrors?.length ?? 0) > 0 ? (
-              <div className="mt-4 rounded-lg border border-red-500/30/30/20 bg-red-500/15/15/[0.03] p-3">
-                <div className="text-xs font-medium text-red-700 dark:text-red-300 dark:text-red-300 dark:text-red-300">Erros de execução mais frequentes</div>
+              <div className="mt-4 rounded-lg border border-red-500/30 bg-red-500/[0.03] p-3">
+                <div className="text-xs font-medium text-red-700 dark:text-red-300  ">Erros de execução mais frequentes</div>
                 <div className="mt-2 space-y-2">
                   {vitalsQuery.data.runtimeErrors!.slice(0, 8).map((error, index) => (
                     <div key={`${error.path}-${error.message}-${index}`} className="rounded-md border bg-background px-2.5 py-2 text-xs">
@@ -732,12 +732,12 @@ export default function VisitorIntelligence() {
                         <div className="min-w-0 truncate font-medium">{index + 1}. {route.path}</div>
                         <span className={`shrink-0 rounded-full border px-2 py-0.5 text-[10px] font-semibold ${
                           route.status === "crítica"
-                            ? "border-red-500/30/30/30 bg-red-500/15/15/10 text-red-700 dark:text-red-300 dark:text-red-300 dark:text-red-300"
+                            ? "border-red-500/30 bg-red-500/15 text-red-700 dark:text-red-300  "
                             : route.status === "atenção"
-                              ? "border-amber-500/30/30/30 bg-amber-500/15/15/10 text-amber-700 dark:text-amber-300 dark:text-amber-300 dark:text-amber-300"
+                              ? "border-amber-500/30 bg-amber-500/15 text-amber-700 dark:text-amber-300  "
                               : route.status === "amostra baixa"
                                 ? "border-border/30 bg-muted/10 text-foreground"
-                                : "border-emerald-500/30/30/30 bg-emerald-500/15/15/10 text-emerald-700 dark:text-emerald-300 dark:text-emerald-300 dark:text-emerald-300"
+                                : "border-emerald-500/30 bg-emerald-500/15 text-emerald-700 dark:text-emerald-300  "
                         }`}>{route.status}</span>
                       </div>
                       <div className="mt-1 flex flex-wrap gap-x-3 gap-y-1 text-muted-foreground">
@@ -778,7 +778,7 @@ export default function VisitorIntelligence() {
         <button type="button" onClick={() => { setSearch(""); setSurfaceFilter("commercial"); setStatus("all"); }} className="h-10 rounded-md border px-3 text-sm font-medium hover:bg-muted">Limpar</button>
       </div>
 
-      {query.data?.truncated ? <div className="rounded-lg border border-amber-500/30/30/30 bg-amber-500/15/15/10 px-4 py-3 text-xs text-amber-800 dark:text-amber-300 dark:text-amber-300 dark:text-amber-300">O período tem alto volume. A leitura comercial usa os eventos mais recentes disponíveis.</div> : null}
+      {query.data?.truncated ? <div className="rounded-lg border border-amber-500/30 bg-amber-500/15 px-4 py-3 text-xs text-amber-800 dark:text-amber-300  ">O período tem alto volume. A leitura comercial usa os eventos mais recentes disponíveis.</div> : null}
 
       <div className="grid gap-4 xl:grid-cols-[minmax(0,1.55fr)_minmax(380px,.85fr)]">
         <div className="overflow-hidden rounded-xl border bg-card">
@@ -789,7 +789,7 @@ export default function VisitorIntelligence() {
           <div className="divide-y">
             {filteredSessions.map((session) => <button key={session.sessionId} type="button" onClick={() => selectSession(session.sessionId)} className={`w-full px-4 py-3 text-left hover:bg-muted/40 ${selectedSessionId === session.sessionId ? "bg-muted/40 ring-1 ring-inset ring-primary/20" : ""}`}>
               <div className="grid gap-2 lg:grid-cols-[minmax(210px,1.15fr)_minmax(200px,1fr)_115px_minmax(150px,.8fr)] lg:items-center">
-                <div><div className="flex items-center gap-2"><span className={`h-2.5 w-2.5 rounded-full ${session.online ? "bg-emerald-500/15/15" : "bg-muted-foreground/30"}`} /><span className="truncate font-medium">{visitorLabel(session)}</span>{session.intent.score >= 60 ? <Flame className="h-4 w-4 text-blue-600 dark:text-blue-300 dark:text-blue-300 dark:text-blue-300" /> : null}</div><div className="mt-1 text-[11px] text-muted-foreground">{session.identified ? "Lead identificado" : "Visitante anônimo"} · {locationLabel(session)}</div></div>
+                <div><div className="flex items-center gap-2"><span className={`h-2.5 w-2.5 rounded-full ${session.online ? "bg-emerald-500/15" : "bg-muted-foreground/30"}`} /><span className="truncate font-medium">{visitorLabel(session)}</span>{session.intent.score >= 60 ? <Flame className="h-4 w-4 text-blue-600 dark:text-blue-300  " /> : null}</div><div className="mt-1 text-[11px] text-muted-foreground">{session.identified ? "Lead identificado" : "Visitante anônimo"} · {locationLabel(session)}</div></div>
                 <div className="flex flex-wrap gap-1">{session.signalLabels.slice(0, 4).map((signal) => <span key={signal} className="rounded-full border bg-background px-2 py-0.5 text-[10px]">{signal}</span>)}{!session.signalLabels.length ? <span className="text-xs text-muted-foreground">Sem sinal forte ainda</span> : null}</div>
                 <div><span className={`inline-flex rounded-full border px-2 py-1 text-xs font-semibold ${stageClass(session.commercialStage)}`}>{session.intent.score}/100</span><div className="mt-1 text-[10px] text-muted-foreground">{session.commercialStageLabel}</div></div>
                 <div className="text-xs"><div className="truncate font-medium">{session.currentPath || "/"}</div><div className="mt-1 text-muted-foreground">{duration(session.durationMs)} · {sourceLabel(session)}</div></div>
@@ -800,7 +800,7 @@ export default function VisitorIntelligence() {
 
         <div className="rounded-xl border bg-card p-4">
           {!selected ? <div className="flex min-h-96 flex-col items-center justify-center text-center text-sm text-muted-foreground"><Route className="mb-3 h-7 w-7" />Selecione um visitante para ver a leitura comercial, páginas, cliques, audiências e próxima ação.</div> : <div className="space-y-5">
-            <div><div className="flex flex-wrap items-center gap-2"><span className={`h-2.5 w-2.5 rounded-full ${selected.online ? "bg-emerald-500/15/15" : "bg-muted-foreground/30"}`} /><h2 className="font-semibold">{visitorLabel(selected)}</h2><span className={`rounded-full border px-2 py-0.5 text-[11px] ${stageClass(selected.commercialStage)}`}>{selected.commercialStageLabel} · {selected.intent.score}/100</span></div><p className="mt-1 text-xs text-muted-foreground">{locationLabel(selected)} · {sourceLabel(selected)}</p></div>
+            <div><div className="flex flex-wrap items-center gap-2"><span className={`h-2.5 w-2.5 rounded-full ${selected.online ? "bg-emerald-500/15" : "bg-muted-foreground/30"}`} /><h2 className="font-semibold">{visitorLabel(selected)}</h2><span className={`rounded-full border px-2 py-0.5 text-[11px] ${stageClass(selected.commercialStage)}`}>{selected.commercialStageLabel} · {selected.intent.score}/100</span></div><p className="mt-1 text-xs text-muted-foreground">{locationLabel(selected)} · {sourceLabel(selected)}</p></div>
 
             <div className="rounded-lg border border-primary/20 bg-primary/[0.03] p-3"><div className="text-xs font-medium text-primary">Leitura comercial</div><p className="mt-2 text-sm leading-6">{selected.commercialSummary}</p><div className="mt-3 rounded-md border bg-background p-2.5"><div className="text-[10px] uppercase tracking-wide text-muted-foreground">Próxima melhor ação</div><div className="mt-1 text-sm font-medium">{selected.nextBestAction}</div></div></div>
 

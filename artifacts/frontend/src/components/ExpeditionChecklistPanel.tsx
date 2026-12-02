@@ -381,7 +381,7 @@ export function ExpeditionChecklistPanel({
       )}
 
       {isAdmin && onOverride && checklist.status !== "concluido" && (
-        <div className="space-y-2 rounded-md border border-amber-500/30/30 bg-amber-500/15/10/50 p-3">
+        <div className="space-y-2 rounded-md border border-amber-500/30 bg-amber-500/15 p-3">
           <div className="flex items-start gap-2 text-xs">
             <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0" />
             <span>Liberação com ressalva é excepcional e ficará registrada com usuário, data/hora e justificativa.</span>

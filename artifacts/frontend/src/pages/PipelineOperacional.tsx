@@ -671,7 +671,7 @@ export default function PipelineOperacional() {
                           <p className="mt-0.5 text-sm font-semibold leading-tight">{card.titulo}</p>
                         </div>
                         <div className="flex shrink-0 items-center gap-1">
-                          {card.prioridade === "urgente" || card.prioridade === "alta" ? <AlertTriangle className="h-4 w-4 shrink-0 text-amber-600 dark:text-amber-300 dark:text-amber-300 dark:text-amber-300" /> : null}
+                          {card.prioridade === "urgente" || card.prioridade === "alta" ? <AlertTriangle className="h-4 w-4 shrink-0 text-amber-600 dark:text-amber-300  " /> : null}
                           <AdminDeleteLeadButton
                             leadId={card.leadId}
                             leadName={lead || card.titulo}
@@ -685,7 +685,7 @@ export default function PipelineOperacional() {
                       {responsible ? (
                         <p className="mt-1 flex items-center gap-1 text-xs text-muted-foreground"><UserRound className="h-3 w-3" /> {responsible}</p>
                       ) : (
-                        <p className="mt-1 text-xs font-medium text-amber-600 dark:text-amber-300 dark:text-amber-300 dark:text-amber-300">Sem responsável</p>
+                        <p className="mt-1 text-xs font-medium text-amber-600 dark:text-amber-300  ">Sem responsável</p>
                       )}
                       {card.tipo === "entrega" && items.length > 0 && (
                         <div className="mt-2 rounded-md bg-muted/50 p-2 text-[11px]">
@@ -830,7 +830,7 @@ export default function PipelineOperacional() {
                             <div key={requirement.key} className="flex items-start justify-between gap-3 rounded-lg border bg-background p-3">
                               <div className="min-w-0">
                                 <div className="flex items-center gap-2">
-                                  {completed ? <CheckCircle2 className="h-4 w-4 text-emerald-600 dark:text-emerald-300 dark:text-emerald-300 dark:text-emerald-300" /> : <ClipboardCheck className="h-4 w-4 text-muted-foreground" />}
+                                  {completed ? <CheckCircle2 className="h-4 w-4 text-emerald-600 dark:text-emerald-300  " /> : <ClipboardCheck className="h-4 w-4 text-muted-foreground" />}
                                   <p className="text-sm font-medium">{requirement.label}</p>
                                 </div>
                                 <p className="mt-1 text-xs text-muted-foreground">{requirement.description}</p>
@@ -954,7 +954,7 @@ export default function PipelineOperacional() {
                   <div className="space-y-4">
                     {installationQuery.isLoading && <div className="h-36 animate-pulse rounded-xl bg-muted" />}
                     {installationQuery.isError && (
-                      <div className="rounded-xl border border-amber-500/30/30 bg-amber-500/15/10 p-3 text-sm text-amber-800 dark:text-amber-300 dark:text-amber-300 dark:text-amber-300">
+                      <div className="rounded-xl border border-amber-500/30 bg-amber-500/15 p-3 text-sm text-amber-800 dark:text-amber-300  ">
                         Não foi possível carregar a estrutura detalhada da instalação. O checklist básico do card continua preservado.
                       </div>
                     )}
@@ -1133,10 +1133,10 @@ export default function PipelineOperacional() {
                           </div>
 
                           {openOccurrences.length > 0 && (
-                            <div className="space-y-2 rounded-lg border border-amber-500/30/30 bg-amber-500/15/10 p-3">
-                              <p className="text-xs font-semibold uppercase text-amber-900 dark:text-amber-200 dark:text-amber-200 dark:text-amber-300">Pendências abertas</p>
+                            <div className="space-y-2 rounded-lg border border-amber-500/30 bg-amber-500/15 p-3">
+                              <p className="text-xs font-semibold uppercase text-amber-900 dark:text-amber-300  ">Pendências abertas</p>
                               {openOccurrences.map((occurrence) => (
-                                <div key={occurrence.id} className="flex items-start justify-between gap-3 text-xs text-amber-900 dark:text-amber-200 dark:text-amber-200 dark:text-amber-300">
+                                <div key={occurrence.id} className="flex items-start justify-between gap-3 text-xs text-amber-900 dark:text-amber-300  ">
                                   <div>
                                     <strong>{occurrence.type.replaceAll("_", " ")}</strong>
                                     {occurrence.description ? ` — ${occurrence.description}` : ""}
@@ -1384,12 +1384,12 @@ function InstallationAcceptancePanel({
 
   if (currentVisit.customerAcceptanceStatus === "accepted") {
     return (
-      <div className="rounded-xl border bg-emerald-500/15/10/60 p-4">
+      <div className="rounded-xl border bg-emerald-500/15 p-4">
         <div className="flex items-start gap-3">
-          <CheckCircle2 className="mt-0.5 h-5 w-5 text-emerald-700 dark:text-emerald-300 dark:text-emerald-300 dark:text-emerald-300" />
+          <CheckCircle2 className="mt-0.5 h-5 w-5 text-emerald-700 dark:text-emerald-300  " />
           <div>
-            <h3 className="text-sm font-semibold text-emerald-950 dark:text-emerald-200 dark:text-emerald-200 dark:text-emerald-300">Entrega e aceite concluídos</h3>
-            <p className="mt-1 text-xs text-emerald-800 dark:text-emerald-300 dark:text-emerald-300 dark:text-emerald-300">
+            <h3 className="text-sm font-semibold text-emerald-950 dark:text-emerald-300  ">Entrega e aceite concluídos</h3>
+            <p className="mt-1 text-xs text-emerald-800 dark:text-emerald-300  ">
               Recebido por {currentVisit.receiverName || "representante identificado"}. O termo final está congelado e disponível nos documentos/anexos deste processo.
             </p>
           </div>
@@ -1833,7 +1833,7 @@ function SupportDialog({ open, onOpenChange, tenantId, token, leads, deals, prop
                       </span>
                     </label>
                   );
-                }) : <p className="text-xs text-amber-700 dark:text-amber-300 dark:text-amber-300 dark:text-amber-300">Nenhum item foi identificado automaticamente. O arquivo original será mantido para conferência manual.</p>}
+                }) : <p className="text-xs text-amber-700 dark:text-amber-300  ">Nenhum item foi identificado automaticamente. O arquivo original será mantido para conferência manual.</p>}
               </div>
             </div>
           )}
@@ -1971,7 +1971,7 @@ function DeliveryDialog({ open, onOpenChange, tenantId, token, deals, leads, use
           </div>
 
           {balanceQuery.isLoading && <div className="h-28 animate-pulse rounded-lg bg-muted" />}
-          {balanceQuery.isError && <div className="rounded-lg border border-amber-500/30/30 bg-amber-500/15/10 p-3 text-sm text-amber-800 dark:text-amber-300 dark:text-amber-300 dark:text-amber-300">{String(balanceQuery.error)}</div>}
+          {balanceQuery.isError && <div className="rounded-lg border border-amber-500/30 bg-amber-500/15 p-3 text-sm text-amber-800 dark:text-amber-300  ">{String(balanceQuery.error)}</div>}
           {balanceQuery.data && (
             <div className="space-y-2">
               <div className="flex items-center justify-between"><h3 className="text-sm font-semibold">Itens do pedido — {balanceQuery.data.propostaTitulo}</h3><Badge variant="outline">Saldo a programar</Badge></div>

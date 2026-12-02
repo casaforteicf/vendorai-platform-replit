@@ -130,7 +130,7 @@ export default function ServicoAcompanhamentoPublico() {
             <Card key={atividade.id}>
               <CardContent className="p-4">
                 <div className="flex gap-3">
-                  <div className={`mt-0.5 h-8 w-8 rounded-full border flex items-center justify-center shrink-0 ${atividade.concluido ? "bg-emerald-500/15/15 text-white border-emerald-500/30/30" : "bg-background"}`}>
+                  <div className={`mt-0.5 h-8 w-8 rounded-full border flex items-center justify-center shrink-0 ${atividade.concluido ? "bg-emerald-500/15 text-white border-emerald-500/30" : "bg-background"}`}>
                     {atividade.concluido ? <CheckCircle2 className="h-4 w-4" /> : <span className="text-xs font-semibold">{index + 1}</span>}
                   </div>
 

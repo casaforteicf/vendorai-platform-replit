@@ -524,7 +524,7 @@ export default function ConstructionRadarWorkspace() {
 
       {category === "publica" ? (
         <div className="space-y-3">
-          <Card className="border-blue-500/30 bg-blue-500/10/40">
+          <Card className="border-blue-500/30 bg-blue-500/10">
             <CardContent className="flex items-start gap-3 p-4 text-sm">
               <HardHat className="mt-0.5 h-4 w-4 shrink-0 text-blue-700 dark:text-blue-300" />
               <div>
@@ -764,7 +764,7 @@ export default function ConstructionRadarWorkspace() {
               </Card>
 
               {sourceWarnings.length > 0 && (
-                <Card className="border-amber-500/30 bg-amber-500/10/40"><CardContent className="p-3 text-xs text-amber-900 dark:text-amber-200">{sourceWarnings.join(" ")}</CardContent></Card>
+                <Card className="border-amber-500/30 bg-amber-500/10"><CardContent className="p-3 text-xs text-amber-900 dark:text-amber-200">{sourceWarnings.join(" ")}</CardContent></Card>
               )}
 
               <div className="grid gap-4 lg:grid-cols-2">

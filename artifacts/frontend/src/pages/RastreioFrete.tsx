@@ -92,7 +92,7 @@ export default function RastreioFrete() {
 
         <div className="rounded-xl border bg-card p-5 space-y-3">
           <div className="flex items-center gap-2">
-            <span className={`h-2.5 w-2.5 rounded-full ${data.status === "entregue" ? "bg-emerald-500/15/15" : data.status === "cancelado" ? "bg-red-500/15/15" : "bg-blue-500/15/15 animate-pulse"}`} />
+            <span className={`h-2.5 w-2.5 rounded-full ${data.status === "entregue" ? "bg-emerald-500/15" : data.status === "cancelado" ? "bg-red-500/15" : "bg-blue-500/15 animate-pulse"}`} />
             <span className="font-semibold">{STATUS_LABEL[data.status] ?? data.status}</span>
           </div>
           {emAndamento && data.etaMinutos != null && (
@@ -124,7 +124,7 @@ export default function RastreioFrete() {
 
         {data.status === "entregue" && (
           <div className="rounded-xl border bg-card p-5 space-y-3">
-            <div className="flex items-center gap-2 text-emerald-600 dark:text-emerald-300 dark:text-emerald-300 dark:text-emerald-300">
+            <div className="flex items-center gap-2 text-emerald-600 dark:text-emerald-300  ">
               <CheckCircle2 className="h-5 w-5" />
               <span className="font-semibold">Entrega concluída</span>
             </div>
@@ -136,12 +136,12 @@ export default function RastreioFrete() {
                 <div className="flex gap-1">
                   {[1, 2, 3, 4, 5].map((n) => (
                     <button key={n} type="button" onClick={() => setNota(n)} className="p-0.5">
-                      <Star className={`h-7 w-7 ${n <= nota ? "fill-amber-400 text-amber-400 dark:text-amber-300 dark:text-amber-300 dark:text-amber-300" : "text-muted-foreground/30"}`} />
+                      <Star className={`h-7 w-7 ${n <= nota ? "fill-amber-400 text-amber-400 dark:text-amber-300  " : "text-muted-foreground/30"}`} />
                     </button>
                   ))}
                 </div>
                 <Textarea placeholder="Comentário (opcional)" rows={2} value={comentario} onChange={(e) => setComentario(e.target.value)} />
-                {avaliacaoError && <p className="text-sm text-red-600 dark:text-red-300 dark:text-red-300 dark:text-red-300">{avaliacaoError}</p>}
+                {avaliacaoError && <p className="text-sm text-red-600 dark:text-red-300  ">{avaliacaoError}</p>}
                 <Button type="button" className="w-full" disabled={nota === 0 || avaliarMutation.isPending} onClick={() => avaliarMutation.mutate()}>
                   {avaliarMutation.isPending && <Loader2 className="h-4 w-4 mr-2 animate-spin" />}
                   Enviar avaliação

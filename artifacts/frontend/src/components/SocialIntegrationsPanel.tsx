@@ -208,7 +208,7 @@ export function SocialIntegrationsPanel({ providers: providersFilter, mode = "co
           <div key={item.provider} className="rounded-lg border p-4 space-y-3">
             <div className="flex items-center justify-between gap-2">
               <strong>{labels[item.provider]}</strong>
-              <span className={`text-xs ${item.connected ? "text-emerald-600 dark:text-emerald-300 dark:text-emerald-300 dark:text-emerald-300" : "text-muted-foreground"}`}>{item.connected ? "Conectado" : "Desconectado"}</span>
+              <span className={`text-xs ${item.connected ? "text-emerald-600 dark:text-emerald-300  " : "text-muted-foreground"}`}>{item.connected ? "Conectado" : "Desconectado"}</span>
             </div>
             {item.accountName && <p className="text-sm">{item.accountName}</p>}
             {item.connected && <p className="text-xs font-medium text-muted-foreground">{identityRoleLabels[item.identityRole]}</p>}
@@ -235,7 +235,7 @@ export function SocialIntegrationsPanel({ providers: providersFilter, mode = "co
                     <p className="text-xs leading-5 text-muted-foreground">{identityRoleHints[item.identityRole]}</p>
                   </div>
                 )}
-                {!item.configured && <p className="text-xs text-amber-700 dark:text-amber-300 dark:text-amber-300 dark:text-amber-300">Credenciais OAuth pendentes no servidor.</p>}
+                {!item.configured && <p className="text-xs text-amber-700 dark:text-amber-300  ">Credenciais OAuth pendentes no servidor.</p>}
                 <Button size="sm" variant={item.connected ? "outline" : "default"} disabled={busy === item.provider} onClick={() => item.connected ? disconnect(item) : connect(item)}>
                   {busy === item.provider ? "Aguarde…" : item.connected ? "Desconectar" : `Conectar ${labels[item.provider]}`}
                 </Button>

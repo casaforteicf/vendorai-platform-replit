@@ -1054,11 +1054,11 @@ export default function Composicoes() {
                           {(comp as any).ativo === false && <span className="text-xs rounded bg-muted/40 px-2 py-0.5 text-muted-foreground">Inativa</span>}
                         </div>
                         <div className="mt-1 flex flex-wrap gap-1.5">
-                          <span className="text-[11px] rounded bg-blue-500/15/10 px-2 py-0.5 text-blue-700 dark:text-blue-300 dark:text-blue-300 dark:text-blue-300">
+                          <span className="text-[11px] rounded bg-blue-500/15 px-2 py-0.5 text-blue-700 dark:text-blue-300  ">
                             {etapaLabel((comp as any).etapaKey)}
                           </span>
                           {(comp as any).comumTodosSistemas ? (
-                            <span className="text-[11px] rounded bg-emerald-500/15/10 px-2 py-0.5 text-emerald-700 dark:text-emerald-300 dark:text-emerald-300 dark:text-emerald-300">Comum a todos</span>
+                            <span className="text-[11px] rounded bg-emerald-500/15 px-2 py-0.5 text-emerald-700 dark:text-emerald-300  ">Comum a todos</span>
                           ) : (
                             ((comp as any).sistemasConstrutivos ?? []).map((system: string) => (
                               <span key={system} className="text-[11px] rounded bg-purple-50 px-2 py-0.5 text-purple-700">

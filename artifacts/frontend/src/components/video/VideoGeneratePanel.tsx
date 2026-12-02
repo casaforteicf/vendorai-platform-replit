@@ -451,7 +451,7 @@ export default function VideoGeneratePanel() {
         </div>
       )}
 
-      <div className={cn("rounded-xl border px-3.5 py-2.5 text-xs flex items-center gap-2", ready ? "border-emerald-500/30/20 bg-emerald-500/15/5 text-emerald-200 dark:text-emerald-300" : "border-amber-500/30/20 bg-amber-500/15/5 text-amber-200 dark:text-amber-300")}>
+      <div className={cn("rounded-xl border px-3.5 py-2.5 text-xs flex items-center gap-2", ready ? "border-emerald-500/30 bg-emerald-500/15 text-emerald-200 dark:text-emerald-300" : "border-amber-500/30 bg-amber-500/15 text-amber-200 dark:text-amber-300")}>
         {ready ? <CheckCircle2 className="h-4 w-4 shrink-0" /> : <Loader2 className={cn("h-4 w-4 shrink-0", loadingCapability && "animate-spin")} />}
         {ready ? "Gerador de vídeo + mídias + efeitos pronto" : loadingCapability ? "Verificando capacidade..." : "Gerador indisponível neste momento"}
       </div>
@@ -544,7 +544,7 @@ export default function VideoGeneratePanel() {
           </div>
 
           {!canGenerate && generationMode !== "ai_only" && mediaInputs.length === 0 && (
-            <p className="rounded-lg border border-amber-500/30/20 bg-amber-500/15/5 px-3 py-2 text-[10px] text-amber-200 dark:text-amber-300">Adicione pelo menos uma mídia para usar este modo.</p>
+            <p className="rounded-lg border border-amber-500/30 bg-amber-500/15 px-3 py-2 text-[10px] text-amber-200 dark:text-amber-300">Adicione pelo menos uma mídia para usar este modo.</p>
           )}
           <button onClick={() => void generate()} disabled={!canGenerate} className={cn("w-full rounded-xl py-3.5 text-sm font-bold flex items-center justify-center gap-2 transition-all", canGenerate ? "bg-gradient-to-r from-purple-600 to-cyan-500 text-white hover:opacity-90 shadow-lg shadow-purple-950/30" : "bg-card/5 text-muted-foreground cursor-not-allowed")}>
             {submitting ? <Loader2 className="h-4 w-4 animate-spin" /> : <Sparkles className="h-4 w-4" />}{submitting ? "Iniciando geração..." : generationMode === "media_only" ? "Montar vídeo com minhas mídias" : "Gerar vídeo com efeitos"}
@@ -567,7 +567,7 @@ export default function VideoGeneratePanel() {
         <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_280px]">
           <div className="rounded-2xl overflow-hidden border border-white/10 bg-black"><video src={job.output.videoUrl} controls playsInline className="w-full max-h-[620px] object-contain" /></div>
           <div className="space-y-4">
-            <div className="rounded-xl border border-emerald-500/30/20 bg-emerald-500/15/5 p-4">
+            <div className="rounded-xl border border-emerald-500/30 bg-emerald-500/15 p-4">
               <div className="flex items-center gap-2 text-emerald-200 dark:text-emerald-300"><CheckCircle2 className="h-4 w-4" /><p className="text-sm font-bold">Vídeo pronto</p></div>
               <div className="mt-3 space-y-1 text-[11px] text-muted-foreground"><p>{job.output.sceneCount ?? "—"} cenas • {job.output.duration ?? duration}s</p><p>{job.output.aspectRatio === "landscape" ? "16:9 horizontal" : "9:16 vertical"}</p><p>Modo: {MODE_LABELS[(job.output.generationMode as VideoGenerationMode) ?? generationMode] ?? job.output.generationMode ?? MODE_LABELS[generationMode]}</p>{job.output.inputAssetIds?.length ? <p>{job.output.inputAssetIds.length} mídia(s) própria(s) utilizadas</p> : null}{job.output.imageModel && <p>Modelo visual: {job.output.imageModel}</p>}</div>
             </div>

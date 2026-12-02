@@ -1013,7 +1013,7 @@ export default function AdminImprovements() {
 
                   <div className="mt-4 grid gap-3 rounded-xl bg-muted/25 p-3 text-xs">
                     {isStaleActive(item) && (
-                      <div className="rounded-lg border border-amber-500/30/50 bg-amber-500/10 p-2 text-amber-800 dark:text-amber-300">
+                      <div className="rounded-lg border border-amber-500/30 bg-amber-500/10 p-2 text-amber-800 dark:text-amber-300">
                         Sem atividade recente. A execução não é considerada ativa neste momento, mas isso não significa falha.
                       </div>
                     )}
@@ -1503,7 +1503,7 @@ export default function AdminImprovements() {
                 </div>
 
                 {isStaleActive(detail) && (
-                  <div className="rounded-xl border border-amber-500/30/50 bg-amber-500/10 p-4 text-sm text-amber-800 dark:text-amber-300">
+                  <div className="rounded-xl border border-amber-500/30 bg-amber-500/10 p-4 text-sm text-amber-800 dark:text-amber-300">
                     Esta melhoria está sem atividade recente. Ela não conta como execução ativa neste momento, mas permanece no estágio atual até haver evidência real de falha ou avanço.
                   </div>
                 )}

@@ -365,7 +365,7 @@ export default function VideoLotePage() {
               <ArrowLeft className="h-4 w-4" /> Voltar para Vídeo com IA
             </button>
             <div className="flex items-center gap-3">
-              <div className="p-3 rounded-xl bg-blue-500/15/20 text-blue-300 dark:text-blue-300"><LayoutGrid className="h-6 w-6" /></div>
+              <div className="p-3 rounded-xl bg-blue-500/15 text-blue-300 dark:text-blue-300"><LayoutGrid className="h-6 w-6" /></div>
               <div>
                 <h1 className="text-xl font-bold">Vídeo em lote</h1>
                 <p className="text-sm text-muted-foreground">Planilha → roteiro personalizado → voz autorizada → lip-sync → Biblioteca.</p>
@@ -377,7 +377,7 @@ export default function VideoLotePage() {
           </button>
         </div>
 
-        <div className="rounded-xl border border-emerald-500/30/20 bg-emerald-500/15/5 px-4 py-3 flex gap-3 text-sm">
+        <div className="rounded-xl border border-emerald-500/30 bg-emerald-500/15 px-4 py-3 flex gap-3 text-sm">
           <ShieldCheck className="h-5 w-5 text-emerald-400 dark:text-emerald-300 shrink-0 mt-0.5" />
           <div>
             <p className="font-semibold text-emerald-200 dark:text-emerald-300">Usa somente identidades autorizadas</p>
@@ -399,7 +399,7 @@ export default function VideoLotePage() {
 
             <label className="space-y-1.5 block">
               <span className="text-xs font-medium text-muted-foreground">Pessoa / Persona</span>
-              <select value={identityId} onChange={(event) => void changeIdentity(event.target.value)} className="w-full rounded-xl border border-white/10 bg-card px-3 py-2.5 text-sm outline-none focus:border-blue-500/30/50">
+              <select value={identityId} onChange={(event) => void changeIdentity(event.target.value)} className="w-full rounded-xl border border-white/10 bg-card px-3 py-2.5 text-sm outline-none focus:border-blue-500/30">
                 {!identities.length && <option value="">Nenhuma identidade cadastrada</option>}
                 {identities.map((identity) => <option key={identity.id} value={identity.id}>{identity.display_name}{identity.status !== "active" ? ` — ${identity.status}` : ""}</option>)}
               </select>
@@ -407,7 +407,7 @@ export default function VideoLotePage() {
 
             <label className="space-y-1.5 block">
               <span className="text-xs font-medium text-muted-foreground">Voz autorizada</span>
-              <select value={voiceProfileId} onChange={(event) => setVoiceProfileId(event.target.value)} className="w-full rounded-xl border border-white/10 bg-card px-3 py-2.5 text-sm outline-none focus:border-blue-500/30/50">
+              <select value={voiceProfileId} onChange={(event) => setVoiceProfileId(event.target.value)} className="w-full rounded-xl border border-white/10 bg-card px-3 py-2.5 text-sm outline-none focus:border-blue-500/30">
                 {!readyVoices.length && <option value="">Nenhuma voz pronta</option>}
                 {readyVoices.map((voice) => <option key={voice.id} value={voice.id}>{voice.name}</option>)}
               </select>
@@ -415,15 +415,15 @@ export default function VideoLotePage() {
 
             <label className="space-y-1.5 block">
               <span className="text-xs font-medium text-muted-foreground">Ajuste facial</span>
-              <input type="number" min={-20} max={20} value={bboxShift} onChange={(event) => setBboxShift(Math.max(-20, Math.min(20, Number(event.target.value) || 0)))} className="w-full rounded-xl border border-white/10 bg-black/20 px-3 py-2.5 text-sm outline-none focus:border-blue-500/30/50" />
+              <input type="number" min={-20} max={20} value={bboxShift} onChange={(event) => setBboxShift(Math.max(-20, Math.min(20, Number(event.target.value) || 0)))} className="w-full rounded-xl border border-white/10 bg-black/20 px-3 py-2.5 text-sm outline-none focus:border-blue-500/30" />
             </label>
 
             <div className="grid grid-cols-2 gap-2 text-[11px]">
-              <div className={cn("rounded-lg border px-3 py-2", batchReady ? "border-emerald-500/30/20 bg-emerald-500/15/5 text-emerald-200 dark:text-emerald-300" : "border-amber-500/30/20 bg-amber-500/15/5 text-amber-200 dark:text-amber-300")}>
+              <div className={cn("rounded-lg border px-3 py-2", batchReady ? "border-emerald-500/30 bg-emerald-500/15 text-emerald-200 dark:text-emerald-300" : "border-amber-500/30 bg-amber-500/15 text-amber-200 dark:text-amber-300")}>
                 {batchReady ? <CheckCircle2 className="h-3.5 w-3.5 inline mr-1.5" /> : <AlertTriangle className="h-3.5 w-3.5 inline mr-1.5" />}
                 Media Engine {batchReady ? "pronto" : "aguardando GPU"}
               </div>
-              <div className={cn("rounded-lg border px-3 py-2", faceReady && requiredConsentsReady && readyVoices.length ? "border-emerald-500/30/20 bg-emerald-500/15/5 text-emerald-200 dark:text-emerald-300" : "border-amber-500/30/20 bg-amber-500/15/5 text-amber-200 dark:text-amber-300")}>
+              <div className={cn("rounded-lg border px-3 py-2", faceReady && requiredConsentsReady && readyVoices.length ? "border-emerald-500/30 bg-emerald-500/15 text-emerald-200 dark:text-emerald-300" : "border-amber-500/30 bg-amber-500/15 text-amber-200 dark:text-amber-300")}>
                 <ShieldCheck className="h-3.5 w-3.5 inline mr-1.5" /> Identidade {faceReady && requiredConsentsReady && readyVoices.length ? "pronta" : "incompleta"}
               </div>
             </div>
@@ -441,9 +441,9 @@ export default function VideoLotePage() {
             </div>
 
             <input ref={fileInput} type="file" accept=".csv,.xlsx,.xls,text/csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/vnd.ms-excel" className="hidden" onChange={(event) => { const file = event.target.files?.[0]; if (file) void importSpreadsheet(file); }} />
-            <button onClick={() => fileInput.current?.click()} className="w-full rounded-xl border border-dashed border-blue-500/30/30 bg-blue-500/15/5 p-5 text-left hover:bg-blue-500/15/10 transition-colors">
+            <button onClick={() => fileInput.current?.click()} className="w-full rounded-xl border border-dashed border-blue-500/30 bg-blue-500/15 p-5 text-left hover:bg-blue-500/15 transition-colors">
               <div className="flex items-center gap-3">
-                <div className="rounded-xl bg-blue-500/15/15 p-2.5 text-blue-300 dark:text-blue-300">{rows.length ? <FileSpreadsheet className="h-5 w-5" /> : <Upload className="h-5 w-5" />}</div>
+                <div className="rounded-xl bg-blue-500/15 p-2.5 text-blue-300 dark:text-blue-300">{rows.length ? <FileSpreadsheet className="h-5 w-5" /> : <Upload className="h-5 w-5" />}</div>
                 <div className="min-w-0">
                   <p className="text-sm font-semibold text-white truncate">{fileName || "Importar planilha"}</p>
                   <p className="text-[11px] text-muted-foreground mt-0.5">{rows.length ? `${rows.length} linha(s) • ${columns.length} coluna(s)` : "Clique para escolher CSV ou Excel"}</p>
@@ -456,7 +456,7 @@ export default function VideoLotePage() {
                 <p className="text-[11px] font-medium text-muted-foreground">Colunas disponíveis — clique para inserir no roteiro:</p>
                 <div className="flex flex-wrap gap-1.5">
                   {columns.map((column) => (
-                    <button key={column} onClick={() => insertPlaceholder(column)} className="rounded-full border border-blue-500/30/20 bg-blue-500/15/10 px-2.5 py-1 text-[10px] font-medium text-blue-200 dark:text-blue-300 hover:bg-blue-500/15/20">
+                    <button key={column} onClick={() => insertPlaceholder(column)} className="rounded-full border border-blue-500/30 bg-blue-500/15 px-2.5 py-1 text-[10px] font-medium text-blue-200 dark:text-blue-300 hover:bg-blue-500/15">
                       {`{{${column}}}`}
                     </button>
                   ))}
@@ -489,20 +489,20 @@ export default function VideoLotePage() {
             <h2 className="font-bold text-white">3. Roteiro personalizado</h2>
             <p className="text-xs text-muted-foreground mt-1">Use nomes de colunas entre chaves duplas. Ex.: <span className="text-blue-300 dark:text-blue-300">Olá {`{{nome}}`}, temos uma condição para {`{{empresa}}`}.</span></p>
           </div>
-          <textarea value={template} onChange={(event) => setTemplate(event.target.value)} rows={5} maxLength={5000} className="w-full resize-y rounded-xl border border-white/10 bg-black/20 px-3 py-3 text-sm outline-none focus:border-blue-500/30/50" placeholder="Olá {{nome}}, preparei uma apresentação para {{empresa}}..." />
+          <textarea value={template} onChange={(event) => setTemplate(event.target.value)} rows={5} maxLength={5000} className="w-full resize-y rounded-xl border border-white/10 bg-black/20 px-3 py-3 text-sm outline-none focus:border-blue-500/30" placeholder="Olá {{nome}}, preparei uma apresentação para {{empresa}}..." />
           <div className="flex items-center justify-between gap-3 text-[10px] text-muted-foreground">
             <span>{usedPlaceholders.length ? `Personalizações: ${usedPlaceholders.join(", ")}` : "Sem placeholders: o mesmo texto será usado em todas as linhas."}</span>
             <span>{template.length}/5000</span>
           </div>
           {missingPlaceholders.length > 0 && (
-            <div className="rounded-lg border border-amber-500/30/20 bg-amber-500/15/5 px-3 py-2 text-[11px] text-amber-200 dark:text-amber-300 flex gap-2">
+            <div className="rounded-lg border border-amber-500/30 bg-amber-500/15 px-3 py-2 text-[11px] text-amber-200 dark:text-amber-300 flex gap-2">
               <AlertTriangle className="h-4 w-4 shrink-0" /> A planilha não possui: {missingPlaceholders.join(", ")}.
             </div>
           )}
         </section>
 
         {blockers.length > 0 && !projectId && (
-          <div className="rounded-xl border border-amber-500/30/20 bg-amber-500/15/5 px-4 py-3 text-xs text-amber-100 dark:text-amber-300">
+          <div className="rounded-xl border border-amber-500/30 bg-amber-500/15 px-4 py-3 text-xs text-amber-100 dark:text-amber-300">
             <span className="font-semibold">Para iniciar o lote, falta:</span> {blockers.join(", ")}.
           </div>
         )}
@@ -516,7 +516,7 @@ export default function VideoLotePage() {
         </div>
 
         {projectId && (
-          <section className="rounded-2xl border border-blue-500/30/25 bg-blue-500/15/5 p-5 space-y-4">
+          <section className="rounded-2xl border border-blue-500/30 bg-blue-500/15 p-5 space-y-4">
             <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
               <div>
                 <div className="flex items-center gap-2">
@@ -538,7 +538,7 @@ export default function VideoLotePage() {
               <div className="h-2 overflow-hidden rounded-full bg-black/30"><div className="h-full bg-gradient-to-r from-blue-500/20 to-cyan-400 transition-all" style={{ width: `${progress}%` }} /></div>
             </div>
 
-            {job?.error && <div className="rounded-lg border border-red-500/30/20 bg-red-500/15/5 px-3 py-2 text-xs text-red-200 dark:text-red-300">{job.error}</div>}
+            {job?.error && <div className="rounded-lg border border-red-500/30 bg-red-500/15 px-3 py-2 text-xs text-red-200 dark:text-red-300">{job.error}</div>}
 
             {results.length > 0 && (
               <div className="grid gap-2 sm:grid-cols-2">
@@ -548,9 +548,9 @@ export default function VideoLotePage() {
                       <p className="text-xs font-semibold text-white truncate">{result.name}</p>
                       <span className={cn(
                         "inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-[10px]",
-                        result.status === "done" && "border-emerald-500/30/30 bg-emerald-500/15/10 text-emerald-200 dark:text-emerald-300",
-                        result.status === "error" && "border-red-500/30/30 bg-red-500/15/10 text-red-200 dark:text-red-300",
-                        result.status === "generating" && "border-blue-500/30/30 bg-blue-500/15/10 text-blue-200 dark:text-blue-300",
+                        result.status === "done" && "border-emerald-500/30 bg-emerald-500/15 text-emerald-200 dark:text-emerald-300",
+                        result.status === "error" && "border-red-500/30 bg-red-500/15 text-red-200 dark:text-red-300",
+                        result.status === "generating" && "border-blue-500/30 bg-blue-500/15 text-blue-200 dark:text-blue-300",
                         result.status === "pending" && "border-white/10 bg-card/5 text-muted-foreground",
                       )}>
                         {result.status === "done" && <CheckCircle2 className="h-3 w-3" />}
@@ -568,7 +568,7 @@ export default function VideoLotePage() {
             )}
 
             {job?.status === "done" && (
-              <div className="rounded-lg border border-emerald-500/30/20 bg-emerald-500/15/5 px-3 py-2 text-xs text-emerald-200 dark:text-emerald-300 flex gap-2">
+              <div className="rounded-lg border border-emerald-500/30 bg-emerald-500/15 px-3 py-2 text-xs text-emerald-200 dark:text-emerald-300 flex gap-2">
                 <CheckCircle2 className="h-4 w-4 shrink-0" /> Lote concluído. Os vídeos prontos foram salvos individualmente na Biblioteca Audiovisual.
               </div>
             )}

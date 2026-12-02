@@ -208,18 +208,18 @@ function FacadeStylePreview({ style }: { style: ConceptFacadePreferences["style"
     <div className="relative h-24 overflow-hidden bg-gradient-to-b from-sky-100 via-slate-50 to-stone-100">
       <div className="absolute inset-x-0 bottom-0 h-5 bg-[#dfe5dc]" />
       <div className={`absolute bottom-4 left-[8%] right-[8%] h-14 overflow-hidden shadow-sm ${classic ? "rounded-t-[20px]" : "rounded-sm"} ${industrial ? "bg-muted" : minimal ? "bg-card" : rustic ? "bg-stone-200" : "bg-stone-100"}`}>
-        <div className={`absolute inset-y-0 w-[30%] ${style === "contemporaneo" ? "left-[34%] bg-amber-500/15/60" : tropical ? "right-0 bg-amber-500/15/65" : industrial ? "left-0 bg-muted" : classic ? "left-[35%] bg-stone-300" : rustic ? "left-0 bg-stone-400/70" : "left-0 bg-card"}`} />
+        <div className={`absolute inset-y-0 w-[30%] ${style === "contemporaneo" ? "left-[34%] bg-amber-500/15" : tropical ? "right-0 bg-amber-500/15" : industrial ? "left-0 bg-muted" : classic ? "left-[35%] bg-stone-300" : rustic ? "left-0 bg-stone-400/70" : "left-0 bg-card"}`} />
         <div className={`absolute bottom-0 h-9 w-[30%] bg-muted ${style === "contemporaneo" || industrial ? "left-[4%]" : "right-[4%]"}`} />
         <div className={`absolute bottom-3 h-6 w-[25%] border-2 border-border bg-muted/60 ${style === "contemporaneo" || industrial ? "right-[8%]" : "left-[8%]"}`} />
-        {tropical && <div className="absolute left-[42%] top-2 h-8 w-2 bg-amber-500/15/70" />}
+        {tropical && <div className="absolute left-[42%] top-2 h-8 w-2 bg-amber-500/15" />}
         {classic && <div className="absolute inset-x-[18%] top-0 h-2 rounded-full bg-stone-400" />}
         {rustic && <div className="absolute inset-y-0 left-[34%] w-[18%]" style={{ backgroundImage: "repeating-linear-gradient(135deg,#8b735f 0 3px,#b5a18e 3px 6px)" }} />}
       </div>
-      <div className={`absolute left-[7%] right-[7%] top-5 h-1.5 ${industrial ? "bg-muted" : minimal ? "bg-muted" : classic ? "bg-stone-400" : "bg-orange-500/15/80"}`} />
+      <div className={`absolute left-[7%] right-[7%] top-5 h-1.5 ${industrial ? "bg-muted" : minimal ? "bg-muted" : classic ? "bg-stone-400" : "bg-orange-500/15"}`} />
       {(tropical || rustic) && (
         <>
-          <div className="absolute bottom-2 left-[3%] h-7 w-10 rounded-full bg-emerald-500/15/60" />
-          <div className="absolute bottom-1 right-[4%] h-6 w-12 rounded-full bg-emerald-500/15/50" />
+          <div className="absolute bottom-2 left-[3%] h-7 w-10 rounded-full bg-emerald-500/15" />
+          <div className="absolute bottom-1 right-[4%] h-6 w-12 rounded-full bg-emerald-500/15" />
         </>
       )}
     </div>
@@ -256,7 +256,7 @@ function FacadePresetThumbnail({ kind }: { kind: FacadeVolumeKind }) {
     return (
       <div className="relative flex h-14 w-full items-center justify-center gap-1 rounded-lg bg-muted/40 px-5">
         {Array.from({ length: 7 }).map((_, index) => (
-          <span key={index} className="h-10 w-1.5 rounded-sm bg-amber-500/15/80" />
+          <span key={index} className="h-10 w-1.5 rounded-sm bg-amber-500/15" />
         ))}
       </div>
     );
@@ -266,10 +266,10 @@ function FacadePresetThumbnail({ kind }: { kind: FacadeVolumeKind }) {
     return (
       <div className="relative h-14 w-full rounded-lg bg-gradient-to-b from-emerald-500/20 to-stone-100">
         <div className="absolute left-4 right-4 top-3 flex gap-1">
-          {Array.from({ length: 6 }).map((_, index) => <span key={index} className="h-2 flex-1 rounded-sm bg-amber-500/15/80" />)}
+          {Array.from({ length: 6 }).map((_, index) => <span key={index} className="h-2 flex-1 rounded-sm bg-amber-500/15" />)}
         </div>
-        <div className="absolute left-5 top-4 h-8 w-1.5 bg-amber-500/15/80" />
-        <div className="absolute right-5 top-4 h-8 w-1.5 bg-amber-500/15/80" />
+        <div className="absolute left-5 top-4 h-8 w-1.5 bg-amber-500/15" />
+        <div className="absolute right-5 top-4 h-8 w-1.5 bg-amber-500/15" />
       </div>
     );
   }
@@ -278,8 +278,8 @@ function FacadePresetThumbnail({ kind }: { kind: FacadeVolumeKind }) {
     return (
       <div className="relative h-14 w-full rounded-lg bg-gradient-to-b from-emerald-500/20 to-slate-100">
         <div className="absolute bottom-2 left-4 right-4 h-4 rounded-sm bg-muted" />
-        <div className="absolute bottom-5 left-7 h-4 w-5 rounded-full bg-emerald-500/15/70" />
-        <div className="absolute bottom-5 right-7 h-5 w-6 rounded-full bg-emerald-500/15/70" />
+        <div className="absolute bottom-5 left-7 h-4 w-5 rounded-full bg-emerald-500/15" />
+        <div className="absolute bottom-5 right-7 h-5 w-6 rounded-full bg-emerald-500/15" />
       </div>
     );
   }
@@ -598,7 +598,7 @@ export default function ConceptFacadeEditor({
                   key={preset.kind}
                   type="button"
                   onClick={() => addVolume(preset.kind)}
-                  className="rounded-xl border bg-card p-3 text-left transition hover:border-orange-500/30 hover:bg-orange-500/10/40"
+                  className="rounded-xl border bg-card p-3 text-left transition hover:border-orange-500/30 hover:bg-orange-500/10"
                 >
                   <FacadePresetThumbnail kind={preset.kind} />
                   <div className="mt-2 text-xs font-semibold">{preset.label}</div>
@@ -1337,7 +1337,7 @@ export default function ConceptFacadeEditor({
               <div className="mt-0.5 text-[11px] text-muted-foreground">Elevação fiel à planta + visualização fotorealista</div>
             </div>
             {realisticPreviewLoading && (
-              <span className="rounded-full bg-orange-500/15/15 px-2.5 py-1 text-[10px] font-bold text-orange-300 dark:text-orange-300">Gerando...</span>
+              <span className="rounded-full bg-orange-500/15 px-2.5 py-1 text-[10px] font-bold text-orange-300 dark:text-orange-300">Gerando...</span>
             )}
           </div>
 
@@ -1366,7 +1366,7 @@ export default function ConceptFacadeEditor({
                     ["Janelas", facadeArchitectureStats.windows],
                     ["Portas", facadeArchitectureStats.doors],
                   ].map(([label, value]) => (
-                    <div key={label} className="rounded-xl border border-emerald-500/30/20 bg-emerald-500/15/10 px-2 py-2 text-center">
+                    <div key={label} className="rounded-xl border border-emerald-500/30 bg-emerald-500/15 px-2 py-2 text-center">
                       <div className="text-[13px] font-bold text-emerald-300 dark:text-emerald-300">{value}</div>
                       <div className="text-[8px] font-semibold uppercase tracking-[0.08em] text-emerald-200 dark:text-emerald-300/70">{label}</div>
                     </div>

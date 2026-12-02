@@ -570,7 +570,7 @@ export default function BrandVideoKitPanel() {
           <div>
             <div className="flex flex-wrap items-center gap-2">
               <h2 className="font-bold text-white">Brand Video Kit</h2>
-              <span className="text-[10px] font-semibold px-2 py-0.5 rounded-full border border-emerald-500/30/30 bg-emerald-500/15/10 text-emerald-300 dark:text-emerald-300">
+              <span className="text-[10px] font-semibold px-2 py-0.5 rounded-full border border-emerald-500/30 bg-emerald-500/15 text-emerald-300 dark:text-emerald-300">
                 {brandKit ? "Ativo" : "Pronto para configurar"}
               </span>
             </div>
@@ -653,7 +653,7 @@ export default function BrandVideoKitPanel() {
                     variant="outline"
                     disabled={brandStudioApproving}
                     onClick={() => void approveBrandProposal()}
-                    className="border-emerald-500/30/30 bg-emerald-500/15/10 text-emerald-200 dark:text-emerald-300 hover:bg-emerald-500/15/20"
+                    className="border-emerald-500/30 bg-emerald-500/15 text-emerald-200 dark:text-emerald-300 hover:bg-emerald-500/15"
                   >
                     {brandStudioApproving ? <Loader2 className="h-4 w-4 mr-2 animate-spin" /> : <Save className="h-4 w-4 mr-2" />}
                     Aprovar identidade
@@ -830,7 +830,7 @@ export default function BrandVideoKitPanel() {
                   </p>
                 </div>
                 {!previewIsCurrent && (
-                  <span className="rounded-full border border-amber-500/30/30 bg-amber-500/15/10 px-2 py-1 text-[10px] font-medium text-amber-300 dark:text-amber-300">
+                  <span className="rounded-full border border-amber-500/30 bg-amber-500/15 px-2 py-1 text-[10px] font-medium text-amber-300 dark:text-amber-300">
                     Prévia desatualizada
                   </span>
                 )}

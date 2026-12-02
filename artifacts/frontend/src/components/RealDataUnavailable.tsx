@@ -14,7 +14,7 @@ export function RealDataUnavailable({ title, description, backHref = "/" }: Prop
     <div className="min-h-[60vh] flex items-center justify-center p-6">
       <div className="w-full max-w-xl rounded-2xl border bg-card p-6 shadow-sm">
         <div className="flex items-start gap-4">
-          <div className="rounded-xl bg-amber-500/15/15/10 p-3 text-amber-600 dark:text-amber-300 dark:text-amber-300 dark:text-amber-300">
+          <div className="rounded-xl bg-amber-500/15 p-3 text-amber-600 dark:text-amber-300  ">
             <AlertTriangle className="h-6 w-6" />
           </div>
           <div className="min-w-0 flex-1">

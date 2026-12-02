@@ -112,7 +112,7 @@ function HourlyCapCell({ used, limit }: { used: number; limit: number }) {
           isAtLimit
             ? "text-destructive"
             : isNearLimit
-            ? "text-amber-600 dark:text-amber-300 dark:text-amber-300 dark:text-amber-300"
+            ? "text-amber-600 dark:text-amber-300  "
             : "text-foreground"
         }`}
       >
@@ -124,7 +124,7 @@ function HourlyCapCell({ used, limit }: { used: number; limit: number }) {
             isAtLimit
               ? "bg-destructive"
               : isNearLimit
-              ? "bg-amber-500/15/15"
+              ? "bg-amber-500/15"
               : "bg-primary"
           }`}
           style={{ width: `${Math.round(pct * 100)}%` }}
@@ -179,7 +179,7 @@ function InviteStatusBadge({ invite }: { invite: InviteItem }) {
     );
   }
   return (
-    <Badge variant="outline" className="text-xs gap-1 text-amber-600 dark:text-amber-300 dark:text-amber-300 dark:text-amber-300 border-amber-500/30/30">
+    <Badge variant="outline" className="text-xs gap-1 text-amber-600 dark:text-amber-300   border-amber-500/30">
       <Clock className="h-3 w-3" />
       Pendente
     </Badge>
