@@ -869,9 +869,11 @@ export default function LeadAttachmentsTab() {
           throw new Error(`${file.name}: tamanho máximo para ${label} é ${formatBytes(maxBytes)}`);
         }
         setUploadProgress({ name: file.name, loaded: 0, total: file.size });
+        // leadId permite ao backend negar ANTES do upload quando este lead está
+        // fora da carteira do usuário — evita arquivo órfão no storage.
         const meta = await requestJson<{ uploadURL: string; objectPath: string }>("/api/storage/uploads/request-url", {
           method: "POST",
-          body: JSON.stringify({ name: file.name, size: file.size, contentType: file.type || "application/octet-stream" }),
+          body: JSON.stringify({ name: file.name, size: file.size, contentType: file.type || "application/octet-stream", leadId }),
         });
         await uploadDirectWithProgress(meta.uploadURL, file, (loaded, total) => {
           setUploadProgress({ name: file.name, loaded, total });

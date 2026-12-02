@@ -12,6 +12,7 @@ import {
 import { verifyToken } from "../lib/jwt.js";
 import { pool } from "@workspace/db";
 import { requestCanAccessLockedObject } from "../lib/attachment-folder-access.js";
+import { resolveLeadWriteAccess } from "../lib/lead-access.js";
 
 const router: IRouter = Router();
 const objectStorageService = new ObjectStorageService();
@@ -164,6 +165,23 @@ router.post("/storage/uploads/request-url", async (req: Request, res: Response) 
   if (!parsed.success) {
     res.status(400).json({ error: "Missing or invalid required fields" });
     return;
+  }
+
+  // Pré-checagem de escrita quando o upload é para um lead (anexos).
+  // Sem isto o arquivo era enviado ao storage e só depois o PATCH do lead
+  // respondia 403 — deixando objeto órfão e um toast em inglês.
+  const leadIdRaw = (req.body as { leadId?: unknown } | null | undefined)?.leadId;
+  const leadId = typeof leadIdRaw === "string" && leadIdRaw.trim() ? leadIdRaw.trim() : null;
+  if (leadId) {
+    const access = await resolveLeadWriteAccess(req as { user?: { sub?: string | null; tenantId?: string | null; platformRole?: string | null; userFunction?: string | null } | null }, leadId);
+    if (!access.ok) {
+      req.log?.warn(
+        { userId: (req as any).user?.sub, leadId, reason: access.code },
+        "storage: upload bloqueado pela regra de escrita do lead",
+      );
+      res.status(access.status).json({ error: access.message, code: access.code });
+      return;
+    }
   }
 
   try {

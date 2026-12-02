@@ -82,6 +82,11 @@ export async function canAccessLead(
     return false;
   }
 
+  // Política de 02/12/2026 (decisão do dono): dentro da empresa o acesso ao
+  // lead é colaborativo — qualquer usuário ativo abre o lead, vê a inteligência
+  // e anexa arquivos. A fronteira entre empresas continua valendo acima.
+  if (req.user?.tenantId === tenantId) return true;
+
   if (await canViewAllScopedData(req, permission)) return true;
 
   const userId = req.user?.sub;
