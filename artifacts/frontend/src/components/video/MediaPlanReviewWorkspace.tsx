@@ -175,6 +175,9 @@ export default function MediaPlanReviewWorkspace() {
   const [channelIssues, setChannelIssues] = useState<Array<{ code: string; message: string }>>([]);
   const [brandColor, setBrandColor] = useState("");
   const [advancedOpen, setAdvancedOpen] = useState(false);
+  // Visual gerado por IA sob demanda (imagem/capa) e gatilho de recarga da mídia.
+  const [generatingVisual, setGeneratingVisual] = useState(false);
+  const [mediaNonce, setMediaNonce] = useState(0);
   const [approving, setApproving] = useState(false);
   const [buildingVideo, setBuildingVideo] = useState(false);
   const [applyingVideoText, setApplyingVideoText] = useState(false);
@@ -388,11 +391,12 @@ export default function MediaPlanReviewWorkspace() {
     void loadGeneratedMedia();
     const timer = window.setInterval(() => void loadGeneratedMedia(), 4000);
     return () => { active = false; window.clearInterval(timer); };
-  }, [execution?.tenantId, execution?.calendarItem?.id]);
+  }, [execution?.tenantId, execution?.calendarItem?.id, mediaNonce]);
 
   const currentItem = useMemo(() => calendar.find((item) => item.id === execution?.calendarItem?.id), [calendar, execution?.calendarItem?.id]);
   const media = generatedMedia ? [generatedMedia, ...(execution?.referenceMedia ?? [])] : (execution?.referenceMedia ?? []);
   const mainMedia = media[0];
+  const contentId = String(execution?.calendarItem?.contentGenerationId ?? "");
   const previewUrl = mediaUrl(mainMedia?.storageUrl);
   const itemTipo = String(currentItem?.tipo ?? execution?.calendarItem?.tipo ?? "").toLowerCase();
   const isVideoItem = ["reels", "tiktok", "youtube_short", "youtube_video"].includes(itemTipo);
@@ -418,6 +422,34 @@ export default function MediaPlanReviewWorkspace() {
       end: `0:${String(index === 0 ? 4 : index * 5 + 5).padStart(2, "0")}`,
     }));
   }, [storedDesign, score, headline, cta, execution?.campaign?.produtoServico]);
+
+  const generateAiVisual = async () => {
+    if (!execution || !contentId || generatingVisual) return;
+    setGeneratingVisual(true);
+    try {
+      const base = `/api/tenants/${execution.tenantId}/content/${contentId}/variations/0`;
+      const response = await fetch(isVideoItem ? `${base}/reel-cover/generate` : `${base}/regenerate-image`, {
+        method: "POST",
+        headers: authHeaders(true),
+        body: JSON.stringify(isVideoItem ? {} : { imageCount: 1 }),
+      });
+      const payload = await response.json().catch(() => ({})) as { error?: string };
+      if (!response.ok) throw new Error(payload.error ?? "Não foi possível gerar o visual com IA.");
+      toast({
+        title: isVideoItem ? "Capa gerada com IA" : "Imagem gerada com IA",
+        description: "A peça foi atualizada com o novo visual.",
+      });
+      setMediaNonce((value) => value + 1);
+    } catch (error) {
+      toast({
+        title: "Falha ao gerar visual com IA",
+        description: error instanceof Error ? error.message : "Tente novamente.",
+        variant: "destructive",
+      });
+    } finally {
+      setGeneratingVisual(false);
+    }
+  };
 
   const saveQuickEdits = async () => {
     if (!execution) return;
@@ -633,7 +665,21 @@ export default function MediaPlanReviewWorkspace() {
             </div>
 
             <div className="mt-4 rounded-2xl border bg-background p-3">
-              <div className="flex items-center justify-between"><p className="text-sm font-semibold">Mídia utilizada</p><span className="text-xs text-muted-foreground">{media.length} item(ns)</span></div>
+              <div className="flex items-center justify-between gap-2"><p className="text-sm font-semibold">Mídia utilizada</p>
+                <div className="flex items-center gap-2">
+                  <span className="text-xs text-muted-foreground">{media.length} item(ns)</span>
+                  <button
+                    type="button"
+                    onClick={() => void generateAiVisual()}
+                    disabled={generatingVisual || !contentId}
+                    title={contentId ? "Cria um visual novo com IA para esta peça" : "Gere a peça antes de criar o visual com IA"}
+                    className="inline-flex items-center gap-1 rounded-lg border bg-background px-2 py-1 text-[11px] font-medium hover:bg-muted disabled:opacity-50"
+                  >
+                    {generatingVisual ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Sparkles className="h-3.5 w-3.5" />}
+                    {isVideoItem ? "Gerar capa com IA" : "Gerar imagem com IA"}
+                  </button>
+                </div>
+              </div>
               <div className="mt-3 flex gap-2 overflow-x-auto">
                 {media.slice(0, 4).map((item) => <div key={item.assetId} className="h-20 w-20 shrink-0 overflow-hidden rounded-xl border bg-muted">{item.type === "video" ? <video src={mediaUrl(item.storageUrl)} muted className="h-full w-full object-cover" /> : <img src={mediaUrl(item.storageUrl)} alt="" className="h-full w-full object-cover" />}</div>)}
                 {productionState === "processing" ? (
@@ -741,9 +787,15 @@ export default function MediaPlanReviewWorkspace() {
 
           <section className="rounded-3xl border bg-card p-5 shadow-sm">
             <div className="flex items-center justify-between"><h3 className="text-lg font-semibold">Cenas do vídeo</h3><button type="button" onClick={openAdvanced} className="text-sm font-medium text-primary">Ver todas →</button></div>
-            <div className="mt-4 grid grid-cols-2 gap-2 sm:grid-cols-4">{scenes.map((scene, index) => <button type="button" key={`${scene.title}-${index}`} onClick={openAdvanced} className="text-left"><div className="relative aspect-[4/5] overflow-hidden rounded-xl border bg-muted">{previewUrl ? (mainMedia?.type === "video"
-                    ? <video src={previewUrl} muted playsInline preload="metadata" className="h-full w-full object-cover opacity-80" />
-                    : <img src={previewUrl} alt="" className="h-full w-full object-cover opacity-80" />) : <div className="h-full w-full" style={{ background: `linear-gradient(145deg, ${brandColor}, #111)` }} />}<div className="absolute inset-0 bg-black/25" /><span className="absolute bottom-2 right-2 rounded-full bg-card px-2 py-1 text-[10px] font-bold text-foreground">{scene.score}</span><span className="absolute inset-x-2 bottom-9 line-clamp-3 text-[10px] font-semibold uppercase leading-tight text-white">{scene.title}</span></div><p className="mt-1 text-xs font-medium">Cena {index + 1}</p><p className="text-[10px] text-muted-foreground">{scene.start} – {scene.end}</p></button>)}</div>
+            <div className="mt-4 grid grid-cols-2 gap-2 sm:grid-cols-4">{scenes.map((scene, index) => <button type="button" key={`${scene.title}-${index}`} onClick={openAdvanced} className="text-left"><div className="relative aspect-[4/5] overflow-hidden rounded-xl border bg-muted">{(() => {
+                  // Cada cena usa uma mídia diferente (rotação), em vez de repetir a primeira.
+                  const sceneItem = media.length > 0 ? media[index % media.length] : null;
+                  const sceneUrl = mediaUrl(sceneItem?.storageUrl);
+                  if (!sceneUrl) return <div className="h-full w-full" style={{ background: `linear-gradient(145deg, ${brandColor}, #111)` }} />;
+                  return sceneItem?.type === "video"
+                    ? <video src={sceneUrl} muted playsInline preload="metadata" className="h-full w-full object-cover opacity-80" />
+                    : <img src={sceneUrl} alt="" className="h-full w-full object-cover opacity-80" />;
+                })()}<div className="absolute inset-0 bg-black/25" /><span className="absolute bottom-2 right-2 rounded-full bg-card px-2 py-1 text-[10px] font-bold text-foreground">{scene.score}</span><span className="absolute inset-x-2 bottom-9 line-clamp-3 text-[10px] font-semibold uppercase leading-tight text-white">{scene.title}</span></div><p className="mt-1 text-xs font-medium">Cena {index + 1}</p><p className="text-[10px] text-muted-foreground">{scene.start} – {scene.end}</p></button>)}</div>
           </section>
 
           <section className="rounded-3xl border bg-card shadow-sm">
