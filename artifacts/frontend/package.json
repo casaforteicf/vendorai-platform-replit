@@ -9,11 +9,13 @@
     "serve": "vite preview --config vite.config.ts --host 0.0.0.0",
     "typecheck": "tsc -p tsconfig.json --noEmit",
     "audit:ui": "node ./scripts/audit-ui-integrity.mjs",
-    "pretest": "pnpm run audit:ui && pnpm run audit:deal-contract",
+    "pretest": "pnpm run audit:ui && pnpm run audit:deal-contract && pnpm run audit:pipeline-stages",
     "test": "vitest run --config vitest.config.ts",
     "audit:bundle": "node ./scripts/audit-bundle-budget.mjs",
     "postbuild": "pnpm run audit:bundle",
-    "audit:deal-contract": "node ./scripts/audit-deal-contract.mjs"
+    "audit:deal-contract": "node ./scripts/audit-deal-contract.mjs",
+    "generate:pipeline-stages": "node ./scripts/pipeline-stages.mjs --write",
+    "audit:pipeline-stages": "node ./scripts/pipeline-stages.mjs --check"
   },
   "devDependencies": {
     "@hookform/resolvers": "^3.10.0",

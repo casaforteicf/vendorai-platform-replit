@@ -15,6 +15,7 @@ import {
 } from "@workspace/db";
 import { z } from "zod/v4";
 import { logger } from "../lib/logger.js";
+import { pipelineStages } from "../lib/pipeline-progress.js";
 import { planejarAcompanhamento } from "../services/orquestradorAcompanhamento.js";
 
 const router: IRouter = Router();
@@ -49,62 +50,21 @@ const simpleStage = (key: string, label: string, ordem: number): SystemStage => 
   bg: "bg-slate-100",
 });
 
+// Fonte única: a lista/ordem/rótulo vem de `lib/pipeline-stages.json`.
+// O pipeline comercial mantém a semente do pacote @workspace/db (perguntas e cores).
+const systemStagesFrom = (
+  pipeline: "execucao" | "suporte" | "aquecimento" | "parceiros" | "scout",
+): SystemStage[] => pipelineStages(pipeline).map((stage, index) => simpleStage(stage.key, stage.label, index));
+
 // Mantém exatamente as keys que cada pipeline real já usa hoje. A configuração
 // de responsáveis governa o fluxo existente; não cria uma segunda pipeline.
 export const SYSTEM_STAGES_BY_PIPELINE: Record<PipelineKey, SystemStage[]> = {
   comercial: SYSTEM_PIPELINE_STAGES,
-  execucao: [
-    simpleStage("pedido_confirmado", "Pedido confirmado", 0),
-    simpleStage("liberacao_financeira", "Liberação financeira", 1),
-    simpleStage("liberacao_medidas", "Liberação de medidas", 2),
-    simpleStage("projeto", "Projeto", 3),
-    simpleStage("producao_a_iniciar", "Produção — a iniciar", 4),
-    simpleStage("producao_em_andamento", "Produção — em andamento", 5),
-    simpleStage("producao_finalizada", "Produção — finalizada", 6),
-    simpleStage("aguardando_liberacao", "Aguardando liberação", 7),
-    simpleStage("liberado", "Liberado", 8),
-    simpleStage("agenda_entrega", "Agenda de entrega", 9),
-    simpleStage("em_transporte", "Em transporte", 10),
-    simpleStage("instalacao_a_iniciar", "Instalação — a iniciar", 11),
-    simpleStage("instalacao_em_andamento", "Instalação — em andamento", 12),
-    simpleStage("instalacao_finalizada", "Instalação — finalizada", 13),
-    simpleStage("entrega_obra", "Entrega da obra", 14),
-    simpleStage("pos_venda", "Pós-venda", 15),
-    simpleStage("concluido", "Concluído", 16),
-    simpleStage("cancelado", "Cancelado", 17),
-  ],
-  suporte: [
-    simpleStage("chamado_cliente", "Chamado cliente", 0),
-    simpleStage("agendamento_assistencia", "Agendamento assistência", 1),
-    simpleStage("execucao_assistencia", "Execução da assistência", 2),
-    simpleStage("relatorio_assistencia", "Relatório da assistência", 3),
-    simpleStage("feedback_cliente", "Feedback cliente", 4),
-    simpleStage("fechamento_assistencia", "Fechamento assistência", 5),
-    simpleStage("cancelado", "Cancelado", 6),
-  ],
-  aquecimento: [
-    simpleStage("aquecimento_lead", "Leads em aquecimento", 0),
-    simpleStage("aquecimento_cliente", "Clientes em aquecimento", 1),
-    simpleStage("aquecimento_nao_lead", "Não Leads", 2),
-  ],
-  parceiros: [
-    simpleStage("parceiro_identificado", "Parceiro identificado", 0),
-    simpleStage("contato", "Contato", 1),
-    simpleStage("qualificacao", "Qualificação", 2),
-    simpleStage("proposta_parceria", "Proposta de parceria", 3),
-    simpleStage("negociacao", "Negociação", 4),
-    simpleStage("parceiro_ativo", "Parceiro ativo", 5),
-    simpleStage("inativo", "Inativo", 6),
-  ],
-  scout: [
-    simpleStage("identificada", "Identificadas", 0),
-    simpleStage("em_analise", "Em análise", 1),
-    simpleStage("encaminhada", "Encaminhadas", 2),
-    simpleStage("ia_aprovada", "IA aprovada", 3),
-    simpleStage("em_contato", "Em contato", 4),
-    simpleStage("convertida", "Convertidas", 5),
-    simpleStage("descartada", "Descartadas", 6),
-  ],
+  execucao: systemStagesFrom("execucao"),
+  suporte: systemStagesFrom("suporte"),
+  aquecimento: systemStagesFrom("aquecimento"),
+  parceiros: systemStagesFrom("parceiros"),
+  scout: systemStagesFrom("scout"),
 };
 
 const activityQuestionSchema = z.object({

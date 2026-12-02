@@ -11,6 +11,7 @@ import { UserRound, ArrowRight, CalendarDays, Search, X } from "lucide-react";
 import { PipelineNav, PIPELINE_CARD_CLASS, PIPELINE_COLUMN_CLASS, PIPELINE_COLUMN_HEADER_CLASS } from "@/components/PipelineNav";
 import { AdminDeleteLeadButton } from "@/components/AdminDeleteLeadButton";
 import { describeDealError } from "@/lib/dealErrorCatalog";
+import { PARTNER_STAGES, WARMING_STAGE_LABELS } from "@/lib/pipelineStages.generated";
 
 type Deal = {
   id: string;
@@ -35,15 +36,6 @@ type User = { id: string; name?: string | null; email?: string | null };
 type NonLeadClassification = { id: string; label: string; active?: boolean };
 type PipelineStageConfig = { id: string; key: string; label: string; ordem: number; isSystem?: boolean };
 
-const PARTNER_STAGES = [
-  ["parceiro_identificado", "Parceiro identificado"],
-  ["contato", "Contato"],
-  ["qualificacao", "Qualificação"],
-  ["proposta_parceria", "Proposta de parceria"],
-  ["negociacao", "Negociação"],
-  ["parceiro_ativo", "Parceiro ativo"],
-  ["inativo", "Inativo"],
-] as const;
 
 export default function PipelineRelacionamento() {
   const { user, token } = useAuth();
@@ -103,9 +95,9 @@ export default function PipelineRelacionamento() {
   const warmingLabels = useMemo(() => {
     const labels = new Map(configuredStages.map((stage) => [stage.key, stage.label]));
     return {
-      lead: labels.get("aquecimento_lead") ?? "Leads em aquecimento",
-      cliente: labels.get("aquecimento_cliente") ?? "Clientes em aquecimento",
-      nao_lead: labels.get("aquecimento_nao_lead") ?? "Não Leads",
+      lead: labels.get("aquecimento_lead") ?? WARMING_STAGE_LABELS.lead,
+      cliente: labels.get("aquecimento_cliente") ?? WARMING_STAGE_LABELS.cliente,
+      nao_lead: labels.get("aquecimento_nao_lead") ?? WARMING_STAGE_LABELS.nao_lead,
     };
   }, [configuredStages]);
 

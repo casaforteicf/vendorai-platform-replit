@@ -175,6 +175,37 @@ Não há painel por código de erro, nem smoke test depois do deploy. Os `502 Ba
 Pendente da Fase 0: merge/publicação (o PR dispara o auto-deploy).
 
 
+### Fase 1 — concluída (v1, 2026-12-02)
+
+**Fonte única** — `artifacts/api-server/src/lib/pipeline-stages.json`
+
+- Guarda a **ordem de avanço**, a **lista/rótulos** de cada pipeline, as **sentinelas**
+  (`aquecimento_retomado`, `nao_cliente`, `transferido_execucao`, `transferido_suporte`) e os
+  **terminais** (comercial/relacionamento/trabalho).
+- `lib/pipeline-progress.ts` deriva `COMMERCIAL/EXECUTION/SUPPORT/PARTNER/AQUECIMENTO/SCOUT_STAGE_ORDER`
+  e os `TERMINAL_*` do catálogo, e expõe `isSentinelStage`.
+- `routes/pipeline_stages.ts` passa a **semear** execução, suporte, aquecimento, parceiros e scout a
+  partir do catálogo (`systemStagesFrom`). O **comercial** continua vindo de `@workspace/db`
+  (`SYSTEM_PIPELINE_STAGES`, que carrega perguntas/cores) — divergência registrada como próximo passo.
+- `PATCH /api/deals`: guarda **genérica** de sentinela (`USE_RESUME_COMMERCIAL_ENDPOINT` para retomada,
+  `STAGE_IS_SENTINEL` para os demais), em vez de tratar só `aquecimento_retomado`.
+
+**Frontend gerado** — `artifacts/frontend/src/lib/pipelineStages.generated.ts`
+
+- Gerado por `scripts/pipeline-stages.mjs` (`--write` / `--check`) a partir do JSON do backend.
+- `--check` roda no `pretest`: mudar a fonte sem regerar **quebra o build**.
+- `PipelineRelacionamento` deixou de ter `PARTNER_STAGES` e rótulos de aquecimento literais.
+
+**Testes** — `src/__tests__/pipeline-stages-catalog.test.ts` (4)
+- ordem histórica de cada pipeline preservada;
+- nenhuma sentinela aparece como etapa configurável;
+- classificação de sentinelas/terminais;
+- arquivo gerado do frontend sincronizado com a fonte.
+
+**Validação:** `build.mjs` **EXIT 0** · `vite build` **EXIT 0** · `vitest` **16/16**
+(stage-responsible, transfer-reassignment, transfer-justification, catálogo).
+
+
 ## 5. Decisão pendente
 
 - Confirmar a ordem (Fase 0 → 4) e autorizar o início pela **Fase 0** (1 PR pequeno + lint + catálogo).
