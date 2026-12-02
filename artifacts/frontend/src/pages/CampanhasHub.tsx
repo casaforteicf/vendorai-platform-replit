@@ -161,6 +161,8 @@ function CampaignExecutionWorkspace({ mediaPlanId, campaignId }: { mediaPlanId: 
   const summary = useMemo(() => ({
     total: selectedItems.length,
     ready: selectedItems.filter((item) => item.status === "aprovado" || item.status === "planejado").length,
+    planned: selectedItems.filter((item) => item.status === "planejado").length,
+    approved: selectedItems.filter((item) => item.status === "aprovado").length,
     production: selectedItems.filter((item) => item.status === "gerado").length,
     published: selectedItems.filter((item) => item.status === "publicado").length,
   }), [selectedItems]);
@@ -225,12 +227,15 @@ function CampaignExecutionWorkspace({ mediaPlanId, campaignId }: { mediaPlanId: 
     }
   }
 
+  // Rótulo derivado do estado operacional real (auditoria MKT-018): o texto
+  // precisa concordar com os contadores. Nada iniciado NÃO é "Preparando".
   const campaignStatus = useMemo(() => {
     if (summary.total === 0) return "Rascunho";
-    if (summary.published === summary.total) return "Finalizada";
-    if (summary.published > 0 || summary.production > 0) return "Ativa";
-    if (summary.ready > 0) return "Preparando";
-    return "Rascunho";
+    if (summary.published === summary.total) return "Publicada";
+    if (summary.published > 0) return "Em publicação";
+    if (summary.production > 0) return "Em produção";
+    if (summary.approved > 0) return "Aprovada · pronta para produzir";
+    return "Planejada";
   }, [summary]);
 
   const nextStep = useMemo(() => {
