@@ -538,7 +538,7 @@ export function NewLeadDialog({
       headers: token ? { Authorization: `Bearer ${token}` } : {},
     });
     if (!response.ok) throw new Error("Não foi possível localizar o negócio inicial.");
-    const deals = await response.json() as Array<{ id: string; createdAt?: string | null }>;
+    const deals = await response.json() as Array<{ id: string; createdAt?: string | null; etapa?: string | null }>;
     return [...deals].sort((a, b) => String(b.createdAt ?? "").localeCompare(String(a.createdAt ?? "")))[0] ?? null;
   }
 
@@ -575,6 +575,24 @@ export function NewLeadDialog({
       return null;
     }
 
+    // A etapa inicial já veio na criação do lead; se o negócio automático ficou
+    // em outra etapa (ex.: lead criado por integração), a mudança passa pelo
+    // comando único do servidor — a tela não decide transição.
+    if (autoDeal.etapa && autoDeal.etapa !== values.dealStage) {
+      const moveResponse = await fetch(`/api/deals/${autoDeal.id}/move`, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          ...(token ? { Authorization: `Bearer ${token}` } : {}),
+        },
+        body: JSON.stringify({ targetStage: values.dealStage }),
+      });
+      if (!moveResponse.ok) {
+        const data = await moveResponse.json().catch(() => ({})) as { error?: string; message?: string };
+        throw new Error(data.message || data.error || "O contato foi salvo, mas a etapa do negócio não pôde ser ajustada.");
+      }
+    }
+
     const response = await fetch(`/api/deals/${autoDeal.id}`, {
       method: "PATCH",
       headers: {
@@ -583,7 +601,6 @@ export function NewLeadDialog({
       },
       body: JSON.stringify({
         titulo: defaultDealTitle(values),
-        etapa: values.dealStage,
         valor: normalizeDealValue(values.dealValue) ?? null,
       }),
     });

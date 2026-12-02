@@ -10,6 +10,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { UserRound, ArrowRight, CalendarDays, Search, X } from "lucide-react";
 import { PipelineNav, PIPELINE_CARD_CLASS, PIPELINE_COLUMN_CLASS, PIPELINE_COLUMN_HEADER_CLASS } from "@/components/PipelineNav";
 import { AdminDeleteLeadButton } from "@/components/AdminDeleteLeadButton";
+import { describeDealError } from "@/lib/dealErrorCatalog";
 
 type Deal = {
   id: string;
@@ -108,36 +109,33 @@ export default function PipelineRelacionamento() {
     };
   }, [configuredStages]);
 
-  const patchDeal = useMutation({
-    mutationFn: ({ id, data }: { id: string; data: Record<string, unknown> }) => api(`/api/deals/${id}`, { method: "PATCH", headers: jsonHeaders, body: JSON.stringify(data) }),
+  // Toda movimentação passa pelo comando único do servidor (ele decide entre
+  // mover, retomar e transferir). A tela só informa a intenção.
+  const moveDeal = useMutation({
+    mutationFn: ({ id, data }: { id: string; data: Record<string, unknown> }) => api(`/api/deals/${id}/move`, { method: "POST", headers: jsonHeaders, body: JSON.stringify(data) }),
     onSuccess: async () => { await queryClient.invalidateQueries({ queryKey: ["relationship-deals", tenantId] }); },
-    onError: (error) => toast({ title: "Não foi possível atualizar o card", description: String(error), variant: "destructive" }),
+    onError: (error) => toast({ ...describeDealError(error, "Não foi possível mover o card"), variant: "destructive" }),
   });
 
   const resumeCommercial = useMutation({
     mutationFn: async (deal: Deal) => {
       if (!deal.leadId) throw new Error("O processo precisa estar vinculado a um cliente.");
-      const responsavelId = deal.assignedTo ?? user?.id ?? null;
-      if (!responsavelId) {
-        throw new Error("Defina um responsável no card antes de retomar o comercial.");
-      }
-      // A retomada é um handoff atômico no servidor: abre o novo processo em
-      // "Novo", encerra o card de aquecimento no histórico e registra a próxima
-      // atividade. O PATCH genérico não move etapas para o sentinela terminal
-      // "aquecimento_retomado" — ele não é uma etapa configurável da pipeline.
-      const response = await fetch(`/api/deals/${deal.id}/resume-commercial`, {
-        method: "POST",
-        headers: jsonHeaders,
-        body: JSON.stringify({
-          responsavelId,
-          atividadeTitulo: `Retomada comercial — ${deal.titulo}`.slice(0, 200),
-          atividadeDescricao: "Novo ciclo comercial iniciado a partir da pipeline de Aquecimento.",
-          observacaoPassagem: "Retomada acionada pelo card de Aquecimento.",
-        }),
-      });
-      const body = await response.json().catch(() => ({}));
-      if (!response.ok) throw new Error(body.message || body.error || `Erro ${response.status}`);
-      return body as { deal: Deal; resumedDealId?: string; alreadyResumed?: boolean };
+      // O servidor decide que sair de Aquecimento para o Comercial é retomada:
+      // abre o novo processo em "Novo", encerra este card no histórico e grava
+      // a atividade de passagem, tudo em uma transação.
+      return api<{ deal: Deal; resumedDealId?: string; alreadyResumed?: boolean }>(
+        `/api/deals/${deal.id}/move`,
+        {
+          method: "POST",
+          headers: jsonHeaders,
+          body: JSON.stringify({
+            targetPipeline: "comercial",
+            responsavelId: deal.assignedTo ?? user?.id ?? undefined,
+            atividadeDescricao: "Novo ciclo comercial iniciado a partir da pipeline de Aquecimento.",
+            observacaoPassagem: "Retomada acionada pelo card de Aquecimento.",
+          }),
+        },
+      );
     },
     onSuccess: async (result) => {
       await queryClient.invalidateQueries({ queryKey: ["relationship-deals", tenantId] });
@@ -149,7 +147,7 @@ export default function PipelineRelacionamento() {
       });
       navigate("/deals");
     },
-    onError: (error) => toast({ title: "Não foi possível retomar o comercial", description: error instanceof Error ? error.message : String(error), variant: "destructive" }),
+    onError: (error) => toast({ ...describeDealError(error, "Não foi possível retomar o comercial"), variant: "destructive" }),
     onSettled: () => setResumingDealId(null),
   });
 
@@ -317,14 +315,14 @@ export default function PipelineRelacionamento() {
             onDrop={() => {
               if (
                 !draggedId ||
-                patchDeal.isPending ||
+                moveDeal.isPending ||
                 warmingTab === "nao_lead"
               )
                 return;
-              patchDeal.mutate({
+              moveDeal.mutate({
                 id: draggedId,
                 data: {
-                  etapa: "em_aquecimento",
+                  targetStage: "em_aquecimento",
                   aquecimentoTipo:
                     warmingTab === "cliente" ? "cliente" : "nao_cliente",
                   relationshipStage:
@@ -414,13 +412,10 @@ export default function PipelineRelacionamento() {
             const columnDeals = partnerDeals.filter((d) => (d.relationshipStage || "parceiro_identificado") === key);
             return (
               <section key={key} className={PIPELINE_COLUMN_CLASS} onDragOver={(e) => e.preventDefault()} onDrop={() => {
-                const dragged = partnerDeals.find((deal) => deal.id === draggedId);
-                const currentIndex = partnerStages.findIndex(([stage]) => stage === (dragged?.relationshipStage || "parceiro_identificado"));
-                const targetIndex = partnerStages.findIndex(([stage]) => stage === key);
-                if (dragged && targetIndex < currentIndex) {
-                  toast({ title: "Movimento não permitido", description: "O card de parceiro só pode avançar. Etapas anteriores ficam no histórico.", variant: "destructive" });
-                } else if (draggedId && !patchDeal.isPending) {
-                  patchDeal.mutate({ id: draggedId, data: { etapa: "parceiro", relationshipStage: key } });
+                // A ordem e o bloqueio de retorno são do servidor
+                // (CARD_BACKWARD_FORBIDDEN) — a tela não decide transição.
+                if (draggedId && !moveDeal.isPending) {
+                  moveDeal.mutate({ id: draggedId, data: { relationshipStage: key } });
                 }
                 setDraggedId(null);
               }}>

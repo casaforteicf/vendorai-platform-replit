@@ -16,6 +16,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { AdminDeleteLeadButton } from "@/components/AdminDeleteLeadButton";
 import { PipelineStageFunctionAccess } from "@/components/PipelineStageFunctionAccess";
+import { describeDealError } from "@/lib/dealErrorCatalog";
 import { ArrowRight, AlertTriangle, BrainCircuit, Building2, Clock3, HandCoins, Headset, Loader2, Pencil, Sparkles, UserRound, WalletCards } from "lucide-react";
 
 const LeadDetail = lazy(() => import("@/pages/LeadDetail"));
@@ -536,10 +537,15 @@ export default function LeadWorkspace() {
     const warmingDeal = deals.find((item) => item.etapa === "em_aquecimento");
     try {
       if (warmingDeal) {
-        const response = await fetch(`/api/deals/${warmingDeal.id}`, {
-          method: "PATCH",
+        // Sair do Aquecimento é retomada: o servidor encerra este card no
+        // histórico e abre o processo comercial em "Novo", numa transação.
+        const response = await fetch(`/api/deals/${warmingDeal.id}/move`, {
+          method: "POST",
           headers: { "Content-Type": "application/json", Authorization: "Bearer " + token },
-          body: JSON.stringify({ etapa: "novo", assignedTo: warmingDeal.assignedTo ?? lead.assignedTo ?? undefined }),
+          body: JSON.stringify({
+            targetStage: "novo",
+            responsavelId: warmingDeal.assignedTo ?? lead.assignedTo ?? undefined,
+          }),
         });
         const payload = await response.json().catch(() => ({}));
         if (!response.ok) throw new Error(payload.error ?? payload.message ?? "Falha ao iniciar atendimento");
@@ -886,7 +892,9 @@ export default function LeadWorkspace() {
         return;
       }
 
-      const response = await fetch("/api/deals/" + deal.id, { method: "PATCH", headers: { "Content-Type": "application/json", Authorization: "Bearer " + token }, body: JSON.stringify({ etapa: nextStage, handoff: { responsavelId: owner, atividadeTitulo: title.trim(), atividadeDescricao: description.trim() || undefined, dataVencimento: due ? new Date(due).toISOString() : undefined, observacaoPassagem: note.trim() || undefined } }) });
+      // Comando único: o servidor decide a transição (avanço, aprovação de
+      // fechamento etc.). A tela informa apenas a etapa de destino e o handoff.
+      const response = await fetch("/api/deals/" + deal.id + "/move", { method: "POST", headers: { "Content-Type": "application/json", Authorization: "Bearer " + token }, body: JSON.stringify({ targetStage: nextStage, handoff: { responsavelId: owner, atividadeTitulo: title.trim(), atividadeDescricao: description.trim() || undefined, dataVencimento: due ? new Date(due).toISOString() : undefined, observacaoPassagem: note.trim() || undefined } }) });
       const result = await response.json().catch(() => ({}));
       if (response.status === 202 && result.pendingApproval) {
         toast({ title: "Movimentação enviada para aprovação." });
@@ -902,7 +910,7 @@ export default function LeadWorkspace() {
       toast({ title: "Etapa avançada", description: "Próxima atividade atribuída a " + displayUser(owner) + "." });
       if (search.get("from") === "pipeline") navigate("/deals");
     } catch (e) {
-      toast({ title: "Erro ao avançar", description: e instanceof Error ? e.message : "Tente novamente.", variant: "destructive" });
+      toast({ ...describeDealError(e, "Erro ao avançar"), variant: "destructive" });
     } finally {
       setSaving(false);
     }
