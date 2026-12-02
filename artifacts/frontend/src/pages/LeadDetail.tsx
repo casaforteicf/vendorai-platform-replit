@@ -395,7 +395,7 @@ function ConversationMessages({
   );
 }
 
-export default function LeadDetail() {
+export default function LeadDetail({ hideHeader = false }: { hideHeader?: boolean } = {}) {
   const { id } = useParams<{ id: string }>();
   const { user } = useAuth();
   const tenantId = user?.tenantId ?? "";
@@ -1982,35 +1982,43 @@ export default function LeadDetail() {
 
   return (
     <div className="space-y-6">
-      {/* Header */}
-      <div className="flex items-center gap-4">
-        <Button
-          variant="ghost"
-          size="sm"
-          onClick={() => setLocation("/leads")}
-          data-testid="button-back-leads"
-          className="text-muted-foreground"
-        >
-          <ArrowLeft className="h-4 w-4 mr-1" />
-          Leads
-        </Button>
-      </div>
-
-      <div className="flex flex-col sm:flex-row sm:items-center gap-3">
-        <div className="flex-1">
-          <h1 className="text-2xl font-bold tracking-tight">
-            {lead.nome || lead.empresa || lead.email || (
-              <span className="text-muted-foreground italic font-normal">Sem nome</span>
-            )}
-          </h1>
-          {lead.empresa && (
-            <p className="text-sm text-muted-foreground mt-0.5 flex items-center gap-1">
-              <Building2 className="h-3.5 w-3.5" />
-              {lead.empresa}
-            </p>
-          )}
+      {/* Header — quando embutido na Central de Trabalho, a identidade já está
+          no cabeçalho da página; aqui fica só a barra de ações do lead. */}
+      {!hideHeader && (
+        <div className="flex items-center gap-4">
+          <Button
+            variant="ghost"
+            size="sm"
+            onClick={() => setLocation("/leads")}
+            data-testid="button-back-leads"
+            className="text-muted-foreground"
+          >
+            <ArrowLeft className="h-4 w-4 mr-1" />
+            Leads
+          </Button>
         </div>
-        <div className="flex items-center gap-2 flex-wrap">
+      )}
+
+      <div className={`flex flex-col sm:flex-row sm:items-center gap-3 ${hideHeader ? "rounded-xl border border-border/70 bg-card px-3 py-2 shadow-sm" : ""}`}>
+        {!hideHeader && (
+          <div className="flex-1">
+            <h1 className="text-2xl font-bold tracking-tight">
+              {lead.nome || lead.empresa || lead.email || (
+                <span className="text-muted-foreground italic font-normal">Sem nome</span>
+              )}
+            </h1>
+            {lead.empresa && (
+              <p className="text-sm text-muted-foreground mt-0.5 flex items-center gap-1">
+                <Building2 className="h-3.5 w-3.5" />
+                {lead.empresa}
+              </p>
+            )}
+          </div>
+        )}
+        {hideHeader && (
+          <p className="text-xs font-medium uppercase tracking-wide text-muted-foreground">Ações do lead</p>
+        )}
+        <div className={`flex items-center gap-2 flex-wrap ${hideHeader ? "sm:ml-auto" : ""}`}>
           <Button
             size="sm"
             variant="outline"
@@ -2100,13 +2108,15 @@ export default function LeadDetail() {
               Classificar como Não Lead
             </Button>
           )}
-          <Badge
-            variant="outline"
-            className={STATUS_STYLES[lead.status] ?? ""}
-            data-testid="badge-lead-status"
-          >
-            {STATUS_LABELS[lead.status] ?? lead.status}
-          </Badge>
+          {!hideHeader && (
+            <Badge
+              variant="outline"
+              className={STATUS_STYLES[lead.status] ?? ""}
+              data-testid="badge-lead-status"
+            >
+              {STATUS_LABELS[lead.status] ?? lead.status}
+            </Badge>
+          )}
         </div>
       </div>
 

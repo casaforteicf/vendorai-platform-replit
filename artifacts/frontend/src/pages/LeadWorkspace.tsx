@@ -949,6 +949,7 @@ export default function LeadWorkspace() {
               <p className="mb-1 text-xs font-medium text-muted-foreground">Central de Trabalho</p>
               <div className="flex flex-wrap items-center gap-2">
                 <h1 className="text-xl font-semibold leading-tight sm:text-2xl">{lead.nome}</h1>
+                {lead.empresa && <span className="max-w-[240px] truncate text-sm font-normal text-muted-foreground sm:max-w-[320px]">· {lead.empresa}</span>}
                 <Badge variant="secondary" className="h-5 px-2 text-[11px]">{currentStage?.label ?? deal?.etapa ?? "Sem negócio"}</Badge>
                 {nextPendingOverdue && <Badge variant="destructive" className="h-5 px-2 text-[11px]">Atividade vencida</Badge>}
               </div>
@@ -995,7 +996,7 @@ export default function LeadWorkspace() {
           </div>
           <div className="flex shrink-0 items-center gap-2">
             {deal
-              ? <Button className="shrink-0" type="button" onClick={showAdvance} data-testid="advance-attendance-button">Avançar atendimento <ArrowRight className="ml-2 h-4 w-4" /></Button>
+              ? <Button className="shrink-0" type="button" onClick={showAdvance} data-testid="advance-attendance-button">Avançar etapa <ArrowRight className="ml-2 h-4 w-4" /></Button>
               : <Button className="shrink-0" disabled={createDeal.isPending} onClick={startAttendance}>{createDeal.isPending && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}Iniciar atendimento</Button>}
             <AdminDeleteLeadButton leadId={lead.id} leadName={lead.nome} redirectTo="/leads" compact={false} />
           </div>
@@ -1137,9 +1138,14 @@ export default function LeadWorkspace() {
       <Card className="border-border/70 shadow-sm">
         <CardContent className="p-4">
           <div className="flex flex-wrap items-center justify-between gap-3">
-            <div className="flex items-center gap-2">
+            <div className="flex flex-wrap items-center gap-2">
               <HandCoins className="h-4 w-4 text-muted-foreground" />
               <p className="text-sm font-medium text-muted-foreground">Comissão da empresa representante</p>
+              <Badge variant="outline" className="h-5 px-2 text-[11px] font-normal">
+                {Number(activeParticipation.commission.percent).toLocaleString("pt-BR", { maximumFractionDigits: 2 })}%
+                {" · "}
+                {Number(activeParticipation.commission.amount || 0).toLocaleString("pt-BR", { style: "currency", currency: "BRL" })}
+              </Badge>
             </div>
             <Button type="button" variant="ghost" size="sm" onClick={() => setCommissionEditorOpen((value) => !value)}>
               {commissionEditorOpen ? "Ocultar comissão" : "Editar comissão"}
@@ -1217,7 +1223,11 @@ export default function LeadWorkspace() {
 
     {deal && visualStages.length > 0 && (
       <Card className="border-border/70 shadow-sm">
-        <CardContent className="p-2.5">
+        <CardContent className="px-2.5 pb-2.5 pt-2">
+          <div className="mb-1.5 flex flex-wrap items-center justify-between gap-1 px-1">
+            <p className="text-[11px] font-medium uppercase tracking-wide text-muted-foreground">Etapa do atendimento</p>
+            <p className="text-[11px] text-muted-foreground">Atual: <span className="font-medium text-foreground">{pipelineDisplayLabel[deal.etapa] ?? currentStage?.label ?? deal.etapa}</span></p>
+          </div>
           <div className="overflow-x-auto pb-1">
             <div className="flex min-w-max gap-2">
               {visualStages.map((stage) => {
@@ -1227,13 +1237,14 @@ export default function LeadWorkspace() {
                   <div
                     key={stage.key}
                     data-testid={`pipeline-stage-${stage.key}`}
+                    aria-current={active ? "step" : undefined}
                     className={`w-[174px] rounded-lg border px-3 py-2.5 transition-colors ${active ? "border-primary/50 bg-primary/[0.035] ring-1 ring-primary/10" : "border-border/70 bg-card"}`}
                   >
                     <div className="flex items-center gap-2">
                       <span className={`h-2 w-2 shrink-0 rounded-full ${pipelineDotClass[stage.key] ?? "bg-muted-foreground"}`} />
                       <span className={`truncate text-sm font-semibold ${active ? "text-primary" : "text-foreground"}`}>{displayLabel}</span>
                     </div>
-                    <p className="mt-1 truncate pl-4 text-[11px] text-muted-foreground">{guidance[stage.key]?.[0] ?? "Etapa comercial"}</p>
+                    <p title={guidance[stage.key]?.[0] ?? "Etapa comercial"} className="mt-1 truncate pl-4 text-[11px] text-muted-foreground">{guidance[stage.key]?.[0] ?? "Etapa comercial"}</p>
                   </div>
                 );
               })}
@@ -1319,9 +1330,9 @@ export default function LeadWorkspace() {
       />
     </Suspense>
 
-    <div className="[&>div>div:first-child]:hidden [&_[data-testid=section-journey-stage]]:hidden">
+    <div className="[&_[data-testid=section-journey-stage]]:hidden">
       <Suspense fallback={<div className="min-h-[220px]" aria-hidden="true" />}>
-        <LeadDetail />
+        <LeadDetail hideHeader />
       </Suspense>
     </div>
 
