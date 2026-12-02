@@ -326,6 +326,53 @@ function getImageSize(model: string, aspectRatio?: string): "1024x1024" | "1024x
   return "1024x1024";
 }
 
+/**
+ * Escada de custo da imagem: rascunho (barato) → padrão → premium.
+ *
+ * O default é o mais barato — quem quer a peça final pede refazer em tier maior,
+ * em vez de pagar premium em toda geração. Ordem de tentativa por tier:
+ *   rascunho -> flux-schnell -> flux-1.1-pro -> OpenAI
+ *   padrão   -> flux-1.1-pro -> OpenAI
+ *   premium  -> flux-1.1-pro-ultra -> flux-1.1-pro -> OpenAI
+ */
+export type ImageQualityTier = "rascunho" | "padrao" | "premium";
+
+const TIER_CHAIN: Record<ImageQualityTier, string[]> = {
+  rascunho: ["black-forest-labs/flux-schnell", "black-forest-labs/flux-1.1-pro"],
+  padrao: ["black-forest-labs/flux-1.1-pro"],
+  premium: ["black-forest-labs/flux-1.1-pro-ultra", "black-forest-labs/flux-1.1-pro"],
+};
+
+export function resolveImageTier(tier?: string | null): ImageQualityTier {
+  const valor = (tier ?? process.env["VENDORAI_IMAGE_TIER"] ?? "rascunho").trim().toLowerCase();
+  if (valor === "premium" || valor === "padrao" || valor === "rascunho") return valor;
+  if (valor === "padrão" || valor === "standard") return "padrao";
+  return "rascunho";
+}
+
+async function callReplicateImageModel(slug: string, prompt: string, aspectRatio: string): Promise<string> {
+  const token = process.env["REPLICATE_API_TOKEN"];
+  if (!token) throw new Error("REPLICATE_API_TOKEN not set");
+  const headers = { Authorization: `Token ${token}` };
+  const criar = await fetch(`https://api.replicate.com/v1/models/${slug}/predictions`, {
+    method: "POST",
+    headers: { ...headers, "Content-Type": "application/json", Prefer: "wait=60" },
+    body: JSON.stringify({ input: { prompt, aspect_ratio: aspectRatio, output_format: "png", output_quality: 100 } }),
+    signal: AbortSignal.timeout(120_000),
+  });
+  if (!criar.ok) throw new Error(`replicate ${slug}: ${criar.status}`);
+  let previsao = await criar.json() as { id: string; status: string; output?: string | string[]; error?: string };
+  for (let tentativa = 0; tentativa < 40 && !["succeeded", "failed", "canceled"].includes(previsao.status); tentativa += 1) {
+    await new Promise((resolver) => setTimeout(resolver, 3000));
+    const consulta = await fetch(`https://api.replicate.com/v1/predictions/${previsao.id}`, { headers, signal: AbortSignal.timeout(30_000) });
+    previsao = await consulta.json() as typeof previsao;
+  }
+  if (previsao.status !== "succeeded") throw new Error(`replicate ${slug}: ${previsao.error ?? previsao.status}`);
+  const saida = Array.isArray(previsao.output) ? previsao.output[0] : previsao.output;
+  if (typeof saida !== "string" || !saida) throw new Error(`replicate ${slug}: sem output`);
+  return saida;
+}
+
 export async function generateImagesForContent(
   profile: TenantProfile,
   tenantId: string,
@@ -338,6 +385,7 @@ export async function generateImagesForContent(
   observations?: string,
   aspectRatio?: string,
   directionInput?: ImageDirectionInput,
+  options?: { tier?: ImageQualityTier | string | null },
 ): Promise<string[]> {
   if (imageCount < 1) imageCount = 1;
   if (imageCount > 10) imageCount = 10;
@@ -390,12 +438,15 @@ export async function generateImagesForContent(
       brandNotes ? `Brand notes: ${brandNotes}.` : "",
     ].filter(Boolean).join(" ");
 
-    // Primary: Flux 1.1 Pro via Replicate
-    try {
-      const outputUrl = await callReplicateFlux11Pro({ prompt: fullPrompt, aspectRatio: fluxAspectRatio });
-      return await saveImageFromUrl(tenantId, outputUrl, "content_image_generation", { prompt: fullPrompt, theme, productName, format, aspectRatio: fluxAspectRatio, provider: "replicate", imageDirection: direction.kind, visualSubject: direction.subject });
-    } catch {
-      // Fallback: OpenAI image generation
+    // Primário: escada de custo no Replicate (barato -> premium), depois OpenAI.
+    const tier = resolveImageTier(options?.tier ?? null);
+    for (const slug of TIER_CHAIN[tier]) {
+      try {
+        const outputUrl = await callReplicateImageModel(slug, fullPrompt, fluxAspectRatio);
+        return await saveImageFromUrl(tenantId, outputUrl, "content_image_generation", { prompt: fullPrompt, theme, productName, format, aspectRatio: fluxAspectRatio, provider: "replicate", model: slug, tier, imageDirection: direction.kind, visualSubject: direction.subject });
+      } catch {
+        // tenta o próximo motor da escada
+      }
     }
 
     const openai = await getOpenAIForTenant(tenantId);
