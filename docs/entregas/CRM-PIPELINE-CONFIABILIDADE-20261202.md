@@ -1,6 +1,6 @@
 # Plano — Confiabilidade da Pipeline CRM (2026-12-02)
 
-Lote: **CRM-PIPELINE-CONFIABILIDADE** · Status: **em implementação** — Fases 0 a 4 concluídas (Fases 3 e 4 com pendências de execução na VPS)
+Lote: **CRM-PIPELINE-CONFIABILIDADE** · Status: **concluído e publicado** — Fases 0 a 4 mergeadas na `main`; Fases 3 e 4 com pendências de execução na VPS (gate/smoke/reconciliação)
 
 ## 1. O sintoma que se repete
 
@@ -275,6 +275,30 @@ entra com caso na matriz de transição ou no contrato de erros, e sem transiç�
 ## 5. Decisão pendente
 
 - Ordem autorizada em 02/12/2026 (lote único, Fases 0 → 4). Fases 2, 3 e 4 em andamento.
+
+## Publicação (merge/deploy)
+
+| Fase | PR | Commit na main |
+| --- | --- | --- |
+| 0 — comando único + guardas + catálogo | [#3937](https://github.com/casaforteicf/vendorai-platform-replit/pull/3937) | `c6575b8a7` |
+| 1 — fonte única de etapas | [#3940](https://github.com/casaforteicf/vendorai-platform-replit/pull/3940) | `87ecceb43` |
+| 2 — matriz de transição + contrato | [#3941](https://github.com/casaforteicf/vendorai-platform-replit/pull/3941) | `a4e0a6702` |
+| 3+4 — gates, dedupe, reconciliação | [#3942](https://github.com/casaforteicf/vendorai-platform-replit/pull/3942) | `dbe4993a2` |
+
+**Evidência de publicação (frontend):** release `index-local-CgTKn-SX.js`
+(`Last-Modified` 02/12/2026 19:37:57Z); o chunk `PipelineRelacionamento-local-D02wf4vU.js` chama
+`/api/deals/:id/move` e **não** contém mais `resume-commercial` — ou seja, a tela já usa o comando único.
+
+**API:** `GET /api/auth/healthz` → 200. A existência do contrato novo não é verificável sem sessão
+(auth global responde 401 até para rota inexistente); o `scripts/smoke-crm.mjs` faz essa checagem
+quando houver credenciais.
+
+**Pendências reais (VPS, sem SSH nesta sessão):**
+1. plugar `infra/deploy/gate.sh` nos scripts de deploy;
+2. rodar `scripts/smoke-crm.mjs` e `scripts/reconcile-pipeline.mjs` com credenciais;
+3. conferir no próximo `pnpm install` do deploy que o `tsc` ficou limpo com a variante única de `pg`;
+4. registrar `cat /opt/vendorai/deploy-state/last-status` e `last-frontend-status`.
+
 
 ## Data de atualização
 
