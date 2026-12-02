@@ -1,6 +1,6 @@
 # Plano — Confiabilidade da Pipeline CRM (2026-12-02)
 
-Lote: **CRM-PIPELINE-CONFIABILIDADE** · Status: **em implementação** — Fases 0, 1, 2 e 3 concluídas (Fase 3 com pendência de instalação na VPS)
+Lote: **CRM-PIPELINE-CONFIABILIDADE** · Status: **em implementação** — Fases 0 a 4 concluídas (Fases 3 e 4 com pendências de execução na VPS)
 
 ## 1. O sintoma que se repete
 
@@ -248,6 +248,28 @@ inexistente). Não cria nem altera dados.
 
 **Pendente:** plugar o gate nos scripts da VPS e rodar o smoke com credenciais de homologação (sem
 SSH nesta sessão).
+
+
+### Fase 4 — concluída (v1, 2026-12-02)
+
+**Reconciliação somente leitura** — `scripts/reconcile-pipeline.mjs` (usa o catálogo único):
+- cards em Aquecimento sem movimentação há 30+ dias por tenant;
+- leads com mais de um processo "— Retomada" aberto (duplicatas do fluxo antigo);
+- negócios com lead inexistente;
+- etapas de relacionamento fora do catálogo (sentinelas incluídas).
+
+Saída texto ou `--json`. **Não altera dados** — qualquer limpeza continua manual/assistida.
+
+**Observabilidade recomendada**: agregar os 4xx por `code` nos logs pino já existentes
+(`INVALID_TENANT_STAGE`, `CARD_BACKWARD_FORBIDDEN`, `USE_RESUME_COMMERCIAL_ENDPOINT`, `STAGE_IS_SENTINEL`).
+Pico desses códigos = **regressão de contrato**, não erro do usuário; é o sinal para abrir caso na
+matriz antes de o cliente reclamar.
+
+**Regra de PR** (registrada em `infra/deploy/README.md`): toda mudança que toca etapa de negócio
+entra com caso na matriz de transição ou no contrato de erros, e sem transição decidida no cliente
+(o `audit-deal-contract` bloqueia).
+
+**Pendência:** rodar a reconciliação contra o banco de produção/homologação (sem credenciais nesta sessão).
 
 
 ## 5. Decisão pendente
