@@ -669,6 +669,12 @@ router.post("/tenants/:tenantId/content/:contentId/variations/:idx/generate-imag
     return;
   }
 
+  // Tier opcional: "premium" é o refazer em qualidade maior (FLUX Ultra).
+  // Sem tier, vale o default da plataforma (VENDORAI_IMAGE_TIER, hoje rascunho).
+  const tierPedido = z.object({ tier: z.enum(["rascunho", "padrao", "premium"]).optional() })
+    .safeParse(req.body ?? {});
+  const tierImagem = tierPedido.success ? tierPedido.data.tier : undefined;
+
   const [gen] = await db
     .select()
     .from(contentGenerationsTable)
@@ -702,6 +708,12 @@ router.post("/tenants/:tenantId/content/:contentId/variations/:idx/generate-imag
         gen.productName ?? undefined,
         format,
         1,
+        undefined,
+        undefined,
+        undefined,
+        undefined,
+        undefined,
+        { tier: tierImagem },
       );
       imageUrl = imageUrls[0];
     }

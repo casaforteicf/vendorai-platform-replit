@@ -1256,6 +1256,34 @@ export default function ContentProductionQueue({ tenantId }: { tenantId: string 
     setEditorDraft(null);
   }
 
+  // Refazer a imagem da peça em qualidade maior (custa mais que o rascunho).
+  async function refazerEmAlta(item: CalendarItem) {
+    if (!item.contentGenerationId) return;
+    const confirmado = window.confirm(
+      "Refazer a imagem em qualidade maior (FLUX Ultra)?\n\nCusta mais que o rascunho e substitui a imagem atual desta peça.",
+    );
+    if (!confirmado) return;
+    setActionBusy(item.id);
+    try {
+      const resposta = await fetch(
+        `/api/tenants/${tenantId}/content/${item.contentGenerationId}/variations/${item.variationIdx ?? 0}/generate-image`,
+        { method: "POST", headers: { ...authHeaders(), "Content-Type": "application/json" }, body: JSON.stringify({ tier: "premium" }) },
+      );
+      const corpo = await resposta.json().catch(() => null) as { error?: string } | null;
+      if (!resposta.ok) throw new Error(corpo?.error || "Falha ao refazer a imagem.");
+      toast({ title: "Imagem refeita em alta qualidade", description: "A peça foi atualizada com o motor premium." });
+      await load();
+    } catch (erro) {
+      toast({
+        title: "Não foi possível refazer",
+        description: erro instanceof Error ? erro.message : String(erro),
+        variant: "destructive",
+      });
+    } finally {
+      setActionBusy(null);
+    }
+  }
+
   async function persistItemEditor(item: CalendarItem, approveAfterSave = false) {
     if (!editorDraft || editingItemId !== item.id) return;
     const temaSugerido = editorDraft.temaSugerido.trim();
@@ -1938,6 +1966,20 @@ export default function ContentProductionQueue({ tenantId }: { tenantId: string 
                   )}
                 </div>
                 <div className="flex items-center gap-1.5 flex-wrap">
+                  {item.contentGenerationId && !["reels", "tiktok", "youtube_short", "youtube_video"].includes(item.tipo) && (
+                    <Button
+                      type="button"
+                      size="sm"
+                      variant="outline"
+                      className="h-7 text-xs"
+                      disabled={actionBusy === item.id}
+                      onClick={() => void refazerEmAlta(item)}
+                      title="Refazer esta imagem no motor premium (FLUX Ultra)"
+                    >
+                      {actionBusy === item.id ? <Loader2 className="h-3 w-3 mr-1 animate-spin" /> : <Sparkles className="h-3 w-3 mr-1" />}
+                      Refazer em alta
+                    </Button>
+                  )}
                   {item.contentGenerationId && isDirect && (
                     <Button type="button" size="sm" variant="ghost" className="h-7 text-xs" onClick={() => setExpandedItemId(expanded ? null : item.id)}>
                       <Eye className="h-3 w-3 mr-1" />{expanded ? "Fechar" : "Revisar"}
