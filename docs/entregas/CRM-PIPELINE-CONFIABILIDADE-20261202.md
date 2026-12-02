@@ -1,6 +1,6 @@
 # Plano — Confiabilidade da Pipeline CRM (2026-12-02)
 
-Lote: **CRM-PIPELINE-CONFIABILIDADE** · Status: **em implementação** — Fases 0 e 1 concluídas (ver seção Execução)
+Lote: **CRM-PIPELINE-CONFIABILIDADE** · Status: **em implementação** — Fases 0, 1 e 2 concluídas (ver seção Execução)
 
 ## 1. O sintoma que se repete
 
@@ -209,6 +209,27 @@ Pendente da Fase 0: merge/publicação (o PR dispara o auto-deploy).
 
 =======
 >>>>>>> origin/main
+### Fase 2 — concluída (v1, 2026-12-02)
+
+- **Decisão isolada**: `lib/deal-move.ts` (`decideDealMove`) é função pura, sem banco; a rota
+  `POST /deals/:id/move` só orquestra (validação → decisão → delegação).
+- **Matriz de transição** — `src/__tests__/deal-move-matrix.test.ts` (20 casos): comercial,
+  aquecimento, parceiros, execução, suporte, sentinelas (`STAGE_IS_SENTINEL`,
+  `USE_RESUME_COMMERCIAL_ENDPOINT`), transferência sem etapa e pedido vazio. Inclui invariantes:
+  todas as pipelines móveis recusam pedido vazio e só Aquecimento gera retomada.
+- **Contrato de erros** — `src/__tests__/deal-error-contract.test.ts` (3 testes): todo código
+  `code: "X"`/`error: "X"` de `deals.ts` precisa existir no catálogo do frontend (allowlist só para
+  importação/orçamento). Código novo sem tradução **quebra o teste**. Catálogo em 26 códigos.
+- **Guardas estáticas** (Fase 0) completam o contrato do cliente: `audit-deal-contract` +
+  `pipeline-stages --check` no `pretest`.
+
+**Limitação registrada:** testes de fluxo HTTP com Postgres real não rodaram nesta sessão (sem
+banco/credenciais). A matriz e o contrato cobrem a regra e o contrato; o I/O segue coberto pelos
+testes existentes que usam mock (`deals-isolation` — 5 falhas pré-existentes na main, registradas).
+
+**Validação:** `build.mjs` **EXIT 0** · `vitest` **39/39** (matriz, contrato, catálogo, deals).
+
+
 ## 5. Decisão pendente
 
 - Ordem autorizada em 02/12/2026 (lote único, Fases 0 → 4). Fases 2, 3 e 4 em andamento.
