@@ -4,7 +4,7 @@ import { captureGeneratedMedia } from "../services/media-library.js";
 import { buildImageDirection, buildScenePrompt, type ImageDirectionInput } from "@workspace/vendor-brain/image-direction";
 import { ObjectStorageService } from "./objectStorage.js";
 import { toFile } from "openai";
-import { callReplicateFlux11Pro } from "./arch-render-pipeline.js";
+import { callReplicateFlux11Pro, callReplicateFluxKontext } from "./arch-render-pipeline.js";
 import type {
   FeedVariation,
   StoriesVariation,
@@ -253,6 +253,26 @@ export async function generateImagesWithReference(
     const variantPrompt = imageCount > 1
       ? `${editPrompt} Variation ${i + 1}: slightly different angle or perspective than other variations.`
       : editPrompt;
+
+    // Primary: FLUX Kontext (Replicate) mantém o produto/cena da referência muito
+    // melhor que o edit da OpenAI — é o caso de foto real do negócio (janela, fachada).
+    // Sem REPLICATE_API_TOKEN ou em falha, cai para o edit da OpenAI abaixo.
+    try {
+      const kontextAspect = aspectRatio === "9:16" ? "9:16" : aspectRatio === "4:5" ? "4:5" : "1:1";
+      const kontextUrl = await callReplicateFluxKontext({
+        imageDataUrl: `data:image/png;base64,${referenceBuffer.toString("base64")}`,
+        prompt: variantPrompt,
+        aspectRatio: kontextAspect,
+      });
+      return await saveImageFromUrl(tenantId, kontextUrl, "content_reference_edit", {
+        prompt: variantPrompt,
+        referenceImageUrl,
+        provider: "replicate",
+        model: "flux-kontext-pro",
+      });
+    } catch {
+      // Fallback: OpenAI image edit
+    }
 
     // Try image editing with gpt-image-1 models first
     for (const model of ["gpt-image-1", "chatgpt-image-latest"]) {
