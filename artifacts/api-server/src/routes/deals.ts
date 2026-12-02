@@ -2,7 +2,7 @@ import { Router, type IRouter } from "express";
 import { randomUUID, createHash } from "node:crypto";
 import { canAllocateQuantity, remainingQuantity, quantityUnits } from "../lib/crm-partial-execution.js";
 import { userMatchesStageResponsibleFunctions } from "../lib/stage-responsible.js";
-import { and, desc, eq, inArray, isNotNull, isNull, notExists, sql } from "drizzle-orm";
+import { and, desc, eq, inArray, isNotNull, isNull, ne, notExists, sql } from "drizzle-orm";
 import multer from "multer";
 import {
   db,
@@ -1194,6 +1194,37 @@ router.post("/deals/:id/resume-commercial", async (req, res) => {
     }
   }
 
+  // Repara retomadas parciais do fluxo antigo do cliente: o processo comercial
+  // em Novo já foi criado, mas o PATCH que encerraria este card falhou. Nesse
+  // caso reaproveita o processo existente e fecha o Aquecimento, em vez de
+  // criar mais uma oportunidade duplicada a cada clique.
+  const resumedTitle = `${existing.titulo} — Retomada`;
+  const [partialResumption] = await db
+    .select()
+    .from(dealsTable)
+    .where(and(
+      eq(dealsTable.tenantId, existing.tenantId),
+      eq(dealsTable.leadId, existing.leadId),
+      eq(dealsTable.titulo, resumedTitle),
+      ne(dealsTable.id, existing.id),
+    ))
+    .orderBy(desc(dealsTable.createdAt))
+    .limit(1);
+
+  const partialResumptionOpen = Boolean(
+    partialResumption
+    && !["em_aquecimento", "parceiro", "ganho", "perdido", "entregue", "concluido", "cancelado"].includes(partialResumption.etapa)
+  );
+
+  if (partialResumption && partialResumptionOpen) {
+    await db
+      .update(dealsTable)
+      .set({ relationshipStage: "aquecimento_retomado", updatedAt: new Date() })
+      .where(eq(dealsTable.id, existing.id));
+    res.json({ deal: partialResumption, resumedDealId: existing.id, alreadyResumed: true });
+    return;
+  }
+
   const handoff = parsed.data;
   const createdDeal = await db.transaction(async (tx) => {
     const [created] = await tx
@@ -1659,6 +1690,19 @@ router.patch("/deals/:id", async (req, res) => {
       return;
     }
   }
+
+  // "aquecimento_retomado" é um estado terminal de relacionamento, não uma
+  // etapa configurável da pipeline. Retomar o comercial cria um novo processo
+  // + atividade de passagem em uma única transação (resume-commercial); um
+  // PATCH isolado deixaria o card antigo aberto e duplicaria a oportunidade.
+  if (parsed.data.relationshipStage === "aquecimento_retomado") {
+    res.status(422).json({
+      error: "USE_RESUME_COMMERCIAL_ENDPOINT",
+      message: "Use a ação \"Retomar comercial\" para encerrar o Aquecimento e abrir um novo processo no Comercial.",
+    });
+    return;
+  }
+
   const relationshipPipeline =
     existing.etapa === "parceiro"
       ? "parceiros"
