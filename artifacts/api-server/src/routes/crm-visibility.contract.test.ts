@@ -15,13 +15,23 @@ describe("crm-visibility — contrato entre listagem e leitura por ID", () => {
     expect(authSource).toContain("return seesWholeTenantWallet(user);");
   });
 
-  it("a leitura, a edição e o histórico por ID usam a regra compartilhada", () => {
-    expect(leadsSource.match(/seesWholeTenantWallet\(req\.user\)/g)?.length ?? 0).toBeGreaterThanOrEqual(3);
+  it("a leitura e a escrita por ID usam a regra compartilhada", () => {
+    // A partir do lote de anexos (02/12), a regra de escrita vive em
+    // lib/lead-access.ts e é a MESMA usada pela pré-checagem de upload.
+    const accessSource = readFileSync(new URL("../lib/lead-access.ts", import.meta.url), "utf8");
+    expect(accessSource).toContain("seesWholeTenantWallet(viewer)");
+    expect(leadsSource).toContain("decideLeadWriteAccess(req");
+    expect(leadsSource).toMatch(/seesWholeTenantWallet\(req\.user\)/);
+
     const read = leadsSource.split('router.get("/leads/:id"')[1]?.split('router.patch("/leads/:id"')[0] ?? "";
     expect(read).toContain("seesWholeTenantWallet(req.user)");
     expect(read).not.toContain(
       'const isAdmin = req.user?.platformRole === "super_admin" || req.user?.platformRole === "tenant_admin";',
     );
+    // A escrita não pode voltar a ter guarda própria divergente.
+    const patch = leadsSource.split('router.patch("/leads/:id"')[1]?.split('router.patch("/leads/:id/representative-operator"')[0] ?? "";
+    expect(patch).toContain("decideLeadWriteAccess(req");
+    expect(patch).not.toContain('res.status(403).json({ error: "Access denied to this lead" });');
   });
 
   it("a troca de tenant é montada antes do /auth/:provider das integrações sociais", () => {

@@ -60,6 +60,7 @@ import { reserveUniqueItem } from "../services/item-reservation.js";
 import { recordAdCampaignEvent } from "../services/adCampaignIntelligence.js";
 import { signAttachmentFolderUnlockToken } from "../lib/jwt.js";
 import { leadRegistrationMetadata, normalizeInstagramHandle, normalizeLeadEmail, normalizeLeadName } from "../lib/lead-registration-standard.js";
+import { decideLeadWriteAccess, findRepresentativeLeadAccess } from "../lib/lead-access.js";
 import { ObjectStorageService, ObjectNotFoundError } from "../lib/objectStorage.js";
 import { attachmentUnlockCookieName,
   isAttachmentFolderSchemaMissingError, requestCanAccessLockedObject, syncProtectedObjectsForLead } from "../lib/attachment-folder-access.js";
@@ -184,30 +185,6 @@ async function validateRepresentativeFunction(tenantId: string, functionId: stri
       !Array.isArray(representativeFunction.permissions) ||
       !representativeFunction.permissions.includes("leads")) return null;
   return representativeFunction;
-}
-
-async function findRepresentativeLeadAccess(req: any, targetTenantId: string, functionId?: string | null) {
-  const sourceTenantId = req.user?.tenantId;
-  if (!sourceTenantId || sourceTenantId === targetTenantId) return null;
-
-  const conditions = [
-    eq(tenantUserFunctionsTable.tenantId, targetTenantId),
-    eq(tenantUserFunctionsTable.linkedTenantId, sourceTenantId),
-    eq(tenantUserFunctionsTable.kind, "external_company"),
-  ];
-  if (functionId) conditions.push(eq(tenantUserFunctionsTable.id, functionId));
-
-  const [link] = await db
-    .select()
-    .from(tenantUserFunctionsTable)
-    .where(and(...conditions))
-    .limit(1);
-
-  if (!link || link.leadAssignmentEnabled === false || !Array.isArray(link.permissions) || !link.permissions.includes("leads")) return null;
-
-  const allowedUsers = Array.isArray(link.representativeUserIds) ? link.representativeUserIds : [];
-  if (allowedUsers.length > 0 && req.user?.sub && !allowedUsers.includes(req.user.sub)) return null;
-  return link;
 }
 
 router.get("/leads", async (req, res) => {
@@ -1471,27 +1448,37 @@ router.patch("/leads/:id", async (req, res) => {
     return;
   }
 
+  // Regra única (lib/lead-access): mesma decisão usada pela pré-checagem de
+  // upload de anexo. A mensagem diz o motivo e o que fazer — antes era um
+  // "Access denied to this lead" em inglês, sem contexto.
+  const writeDecision = await decideLeadWriteAccess(req, {
+    id: existing.id,
+    tenantId: existing.tenantId,
+    assignedTo: existing.assignedTo,
+    representativeFunctionId: existing.representativeFunctionId,
+  });
+  if (!writeDecision.ok) {
+    req.log?.warn(
+      {
+        userId: req.user?.sub,
+        leadId: existing.id,
+        leadTenantId: existing.tenantId,
+        tokenTenantId: req.user?.tenantId,
+        platformRole: req.user?.platformRole,
+        userFunction: req.user?.userFunction,
+        reason: writeDecision.code,
+      },
+      "leads: escrita negada pela regra de carteira",
+    );
+    res.status(writeDecision.status).json({ error: writeDecision.message, code: writeDecision.code });
+    return;
+  }
+
   const isOwnTenant2 = req.user?.platformRole === "super_admin" || existing.tenantId === req.user?.tenantId;
   const representativeAccess2 = isOwnTenant2
     ? null
     : await findRepresentativeLeadAccess(req, existing.tenantId, existing.representativeFunctionId);
-
-  if (!isOwnTenant2 && (!representativeAccess2 || existing.representativeFunctionId !== representativeAccess2.id)) {
-    res.status(403).json({ error: "Access denied to this lead" });
-    return;
-  }
-
   const isAdmin2 = req.user?.platformRole === "super_admin" || req.user?.platformRole === "tenant_admin";
-
-  if (!representativeAccess2) {
-    // Alinhar mutação à regra de carteira da listagem (que também inclui a
-    // função "administrador"). Reatribuição e representação continuam restritas
-    // a `isAdmin2`, que é a regra de gestão do tenant.
-    if (!seesWholeTenantWallet(req.user) && existing.assignedTo !== req.user?.sub) {
-      res.status(403).json({ error: "Access denied to this lead" });
-      return;
-    }
-  }
 
   if (parsed.data.representativeFunctionId !== undefined) {
     if (!isOwnTenant2 || !isAdmin2) {
