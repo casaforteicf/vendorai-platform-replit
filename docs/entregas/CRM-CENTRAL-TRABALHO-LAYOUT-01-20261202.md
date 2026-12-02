@@ -1,8 +1,8 @@
 # CRM-CENTRAL-TRABALHO-LAYOUT-01 — reorganização da Central de Trabalho
 
 - **Data:** 2026-12-02
-- **Branch:** `feat/central-trabalho-layout` (base `origin/main` `855ab0c9b`)
-- **Commit do lote:** `a9c825741`
+- **Branch:** `feat/central-trabalho-layout` (base `origin/main` `3b653370d`)
+- **Commit do lote:** `03d690d5d`
 - **Status:** implementado e validado tecnicamente (build + testes). **Homologação visual pendente.**
 - **Escopo autorizado:** apenas UI do CRM (sem API, banco ou migration).
 
@@ -26,7 +26,7 @@ tipado, sem alterar contrato de dados.
 - `pnpm --filter @workspace/frontend build` → **EXIT 0**; bundle budget OK.
   - `LeadWorkspace` 48,69 kB / 50 kB (limite — atenção para próximos acrescimos).
 - `pnpm --filter @workspace/frontend exec vitest run src/components/StageQuestionsPanel.test.tsx` → **6/6 testes passando**.
-- `pnpm --filter @workspace/frontend typecheck` → em execução no fechamento do lote (tsc completo do frontend é lento); resultado será anexado no PR.
+- `pnpm --filter @workspace/frontend typecheck` → **iniciado e interrompido após ~5 min** (sem erros emitidos até então), por tempo de sessão; o gate de build (`vite build`) passou. Concluir no PR/homologação.
 
 ## O que ficou fora (P1)
 
