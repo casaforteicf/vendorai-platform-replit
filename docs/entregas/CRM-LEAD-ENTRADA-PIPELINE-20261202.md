@@ -5,7 +5,9 @@
 - **Solicitante:** Marcos Reisdorfer — print do toast
   "Lead criado; complementação pendente — A retomada de Aquecimento/Parceiros cria um novo processo…"
   e a frase "mas não está entrando na Pipeline".
-- **Status:** implementado e validado tecnicamente (builds).
+- **Status:** implementado, validado tecnicamente (builds), **mergeado** (`4c687758a`) e
+  **publicado no frontend** (release `index-local-BbgkBYy0.js`, 02/12/2026 15:52:29Z / 12:52 -03).
+- **PR:** [#3932](https://github.com/casaforteicf/vendorai-platform-replit/pull/3932).
 
 ## Sintoma
 
@@ -63,7 +65,16 @@ Sem execução em runtime nesta sessão (sem SSH à Contabo nem credenciais de b
 
 ## Homologação / publicação
 
-- Pendente (preencher após o merge/deploy).
+- **Merge:** PR #3932 mergeado (squash) em `main` como `4c687758a`.
+- **Publicação (frontend): confirmada.** Release `index-local-BbgkBYy0.js`
+  (`Last-Modified` 02/12/2026 **15:52:29Z** = 12:52 -03). O chunk
+  `NewLeadDialog-local-Dj0aroZM.js` contém `data:{...ga,dealStage:d.dealStage}` no `POST /api/leads`,
+  e o chunk `PipelineRelacionamento-local-B1Cu1zOk.js` continua com `resume-commercial` (lote
+  CRM-RETOMADA-AQUECIMENTO).
+- **API:** `GET /api/auth/healthz` → 200. A imagem em execução não é legível pela web
+  (`X-VendorAI-Revision: unknown`); a confirmação do backend depende de
+  `cat /opt/vendorai/deploy-state/last-status` na VPS.
+- Sem teste funcional em runtime nesta sessão (sem credenciais/sessão autenticada).
 
 ## Pendências e próximo passo
 
