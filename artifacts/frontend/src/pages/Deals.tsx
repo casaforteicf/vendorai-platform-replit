@@ -3,7 +3,6 @@ import { useLocation } from "wouter";
 import { useAuth } from "@/contexts/AuthContext";
 import {
   customFetch,
-  useListDeals,
   getListDealsQueryKey,
   useCreateDeal,
   useUpdateDeal,
@@ -17,7 +16,6 @@ import {
   getListTenantBriefingsQueryKey,
   useListTenantUsers,
   getListTenantUsersQueryKey,
-  useListPipelineStages,
   getListPipelineStagesQueryKey,
   LeadBriefing,
   Deal,
@@ -66,6 +64,7 @@ import * as z from "zod";
 import { Plus, GripVertical, DollarSign, User, UserRound, TrendingUp, Link2, Copy, CheckCheck, FileUp, Loader2, Sparkles, BarChart3, RefreshCw, Users, Package, AlertTriangle, Paperclip, FileCheck, CreditCard, HandCoins, Flame, Cloud, Snowflake, FileText, Clock, CalendarDays, Pen, KanbanSquare, ArrowRight, ArrowLeft, UserMinus, Ruler, Bot, ChevronDown, ChevronUp } from "lucide-react";
 import { PipelineNav } from "@/components/PipelineNav";
 import { DataLoadError } from "@/components/DataLoadError";
+import { readApiFailure } from "@/lib/apiFailure";
 import { AdminDeleteLeadButton } from "@/components/AdminDeleteLeadButton";
 import { PartialExecutionDialog } from "@/components/PartialExecutionDialog";
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
@@ -2547,12 +2546,19 @@ export default function Deals() {
     error: dealsLoadError,
     isFetching: dealsFetching,
     refetch: refetchDeals,
-  } = useListDeals(tenantId, undefined, {
-    query: {
-      enabled: !!tenantId,
-      queryKey: getListDealsQueryKey(tenantId),
-      staleTime: 20_000,
-      refetchOnWindowFocus: false,
+  } = useQuery<Deal[]>({
+    enabled: !!tenantId,
+    queryKey: getListDealsQueryKey(tenantId),
+    staleTime: 20_000,
+    refetchOnWindowFocus: false,
+    queryFn: async () => {
+      const endpoint = `/api/tenants/${encodeURIComponent(tenantId)}/deals`;
+      const response = await fetch(endpoint, {
+        credentials: "include",
+        headers: token ? { Authorization: `Bearer ${token}` } : undefined,
+      });
+      if (!response.ok) throw await readApiFailure(response, "Não foi possível carregar os negócios", endpoint);
+      return response.json() as Promise<Deal[]>;
     },
   });
 
@@ -2571,13 +2577,19 @@ export default function Deals() {
     error: pipelineStagesLoadError,
     isFetching: pipelineStagesFetching,
     refetch: refetchPipelineStages,
-  } = useListPipelineStages(tenantId, {
-    request: { headers: { Authorization: "Bearer " + (token ?? "") } },
-    query: {
-      enabled: !!tenantId && !!token,
-      queryKey: getListPipelineStagesQueryKey(tenantId),
-      staleTime: 60_000,
-      refetchOnWindowFocus: false,
+  } = useQuery<PipelineStage[]>({
+    enabled: !!tenantId && !!token,
+    queryKey: getListPipelineStagesQueryKey(tenantId),
+    staleTime: 60_000,
+    refetchOnWindowFocus: false,
+    queryFn: async () => {
+      const endpoint = `/api/tenants/${encodeURIComponent(tenantId)}/pipeline-stages`;
+      const response = await fetch(endpoint, {
+        credentials: "include",
+        headers: token ? { Authorization: `Bearer ${token}` } : undefined,
+      });
+      if (!response.ok) throw await readApiFailure(response, "Não foi possível carregar a configuração de etapas", endpoint);
+      return response.json() as Promise<PipelineStage[]>;
     },
   });
   const stagesByKey = useMemo(

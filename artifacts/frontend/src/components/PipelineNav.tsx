@@ -31,6 +31,7 @@ import { PipelineStageFunctionAccess } from "@/components/PipelineStageFunctionA
 import { PipelineStageFollowupConfig, type ConfiguracaoAcompanhamento } from "@/components/PipelineStageFollowupConfig";
 import { PipelineStageAIConfig, type PipelineAIConfig } from "@/components/PipelineStageAIConfig";
 import { DataLoadError } from "@/components/DataLoadError";
+import { readApiFailure } from "@/lib/apiFailure";
 import { MediaAssetPicker, type MediaPickerAsset } from "@/components/media/MediaAssetPicker";
 import "./pipeline-layout.css";
 
@@ -135,7 +136,7 @@ export const PIPELINE_CARD_CLASS = "pipeline-card cursor-pointer rounded-lg bord
 
 export function PipelineNav({ active }: { active: PipelineTab }) {
   const [, navigate] = useLocation();
-  const { user } = useAuth();
+  const { user, token } = useAuth();
   const tenantId = user?.tenantId ?? "";
   const isAdmin = user?.platformRole === "super_admin"
     || user?.platformRole === "tenant_admin"
@@ -151,10 +152,15 @@ export function PipelineNav({ active }: { active: PipelineTab }) {
   } = useQuery<PipelineStageSummary[]>({
     queryKey: ["pipeline-stages", tenantId, active],
     enabled: Boolean(tenantId),
-    queryFn: () => customFetch<PipelineStageSummary[]>(
-      `/api/tenants/${tenantId}/pipeline-stages?pipeline=${encodeURIComponent(active)}`,
-      { responseType: "json" },
-    ),
+    queryFn: async () => {
+      const endpoint = `/api/tenants/${encodeURIComponent(tenantId)}/pipeline-stages`;
+      const response = await fetch(`${endpoint}?pipeline=${encodeURIComponent(active)}`, {
+        credentials: "include",
+        headers: token ? { Authorization: `Bearer ${token}` } : undefined,
+      });
+      if (!response.ok) throw await readApiFailure(response, "Não foi possível carregar a configuração de etapas", endpoint);
+      return response.json() as Promise<PipelineStageSummary[]>;
+    },
   });
 
   const orderedStages = useMemo(
