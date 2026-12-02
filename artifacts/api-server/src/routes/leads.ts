@@ -54,13 +54,12 @@ import { geocodeAddressWithTimeout } from "../lib/geocoding.js";
 import { recordResponsavelChange } from "../lib/leadResponsavelHistorico.js";
 import { captureLeadFeatureSnapshot } from "../lib/mlFeatureStore.js";
 import { getActiveCatalogPreview, compactCatalogNames } from "../lib/catalog-readiness.js";
-import { userOwnsDealForLead } from "../lib/lead-scope-access.js";
 import { reserveUniqueVehicle } from "../services/vehicle-reservation.js";
 import { reserveUniqueItem } from "../services/item-reservation.js";
 import { recordAdCampaignEvent } from "../services/adCampaignIntelligence.js";
 import { signAttachmentFolderUnlockToken } from "../lib/jwt.js";
 import { leadRegistrationMetadata, normalizeInstagramHandle, normalizeLeadEmail, normalizeLeadName } from "../lib/lead-registration-standard.js";
-import { decideLeadWriteAccess, findRepresentativeLeadAccess } from "../lib/lead-access.js";
+import { decideLeadReadAccess, decideLeadWriteAccess, findRepresentativeLeadAccess } from "../lib/lead-access.js";
 import { ObjectStorageService, ObjectNotFoundError } from "../lib/objectStorage.js";
 import { attachmentUnlockCookieName,
   isAttachmentFolderSchemaMissingError, requestCanAccessLockedObject, syncProtectedObjectsForLead } from "../lib/attachment-folder-access.js";
@@ -1401,20 +1400,10 @@ router.get("/leads/:id", async (req, res) => {
     return;
   }
 
-  if (!representativeAccess && !sharedDealAccess) {
-    // A leitura por ID deve respeitar a mesma carteira da listagem, para
-    // todas as funções humanas (não apenas a função "vendedor"). A regra é
-    // compartilhada com `buildUserFunctionFilter`; manter duas definições de
-    // administrador fazia o lead aparecer na lista e o detalhe responder 403.
-    // Quem responde por um NEGÓCIO do lead também lê o cadastro — senão o card
-    // aparece no kanban e o detalhe abre "Lead não encontrado".
-    const ownsDealForLead = await userOwnsDealForLead(req.user?.sub, lead.tenantId, lead.id);
-    if (!seesWholeTenantWallet(req.user) && lead.assignedTo !== req.user?.sub && !ownsDealForLead) {
-      res.status(403).json({ error: "Access denied to this lead" });
-      return;
-    }
-  }
-
+  // Leitura do detalhe dentro da empresa é colaborativa (política de
+  // 02/12/2026, decisão do dono): a carteira limita a LISTA, não o acesso ao
+  // lead por link. Entre empresas a regra continua acima (empresa representante
+  // ou negócio compartilhado).
   res.json(await sanitizeProtectedLeadAttachments(req, lead));
 });
 
@@ -1451,12 +1440,18 @@ router.patch("/leads/:id", async (req, res) => {
   // Regra única (lib/lead-access): mesma decisão usada pela pré-checagem de
   // upload de anexo. A mensagem diz o motivo e o que fazer — antes era um
   // "Access denied to this lead" em inglês, sem contexto.
+  // Payload que só grava `discoveryData` é o caminho dos anexos do lead:
+  // dentro do tenant é colaborativo (qualquer usuário pode anexar). Qualquer
+  // outro campo continua sujeito à carteira.
+  const payloadKeys = Object.keys(parsed.data ?? {});
+  const attachmentsOnlyPayload = payloadKeys.length === 1 && payloadKeys[0] === "discoveryData";
+
   const writeDecision = await decideLeadWriteAccess(req, {
     id: existing.id,
     tenantId: existing.tenantId,
     assignedTo: existing.assignedTo,
     representativeFunctionId: existing.representativeFunctionId,
-  });
+  }, { scope: attachmentsOnlyPayload ? "attachments" : "lead" });
   if (!writeDecision.ok) {
     req.log?.warn(
       {

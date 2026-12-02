@@ -94,11 +94,23 @@ export async function findRepresentativeLeadAccess(
   return link;
 }
 
+/**
+ * Escopo da escrita:
+ * - `lead`: edição do lead (dados comerciais, etapa, responsável). Continua
+ *   restrita à carteira para quem não administra.
+ * - `attachments`: anexos do lead. Dentro do tenant é **colaborativo** — qualquer
+ *   usuário ativo pode anexar em qualquer lead (decisão do dono, 02/12/2026).
+ *   A fronteira entre empresas continua valendo.
+ */
+export type LeadWriteScope = "lead" | "attachments";
+
 /** Decide, sem efeito colateral, se o usuário pode escrever neste lead. */
 export async function decideLeadWriteAccess(
   req: { user?: Viewer | null },
   lead: LeadForWrite,
+  options: { scope?: LeadWriteScope } = {},
 ): Promise<LeadWriteDecision> {
+  const scope = options.scope ?? "lead";
   const viewer = req.user ?? null;
 
   if (viewer?.platformRole === "super_admin") return { ok: true, lead };
@@ -112,6 +124,9 @@ export async function decideLeadWriteAccess(
     return DENY_OTHER_TENANT;
   }
 
+  // Anexo: colaboração liberada dentro do tenant.
+  if (scope === "attachments") return { ok: true, lead };
+
   if (!representative && !seesWholeTenantWallet(viewer) && lead.assignedTo !== viewer?.sub) {
     return DENY_OUTSIDE_WALLET;
   }
@@ -123,6 +138,7 @@ export async function decideLeadWriteAccess(
 export async function resolveLeadWriteAccess(
   req: { user?: Viewer | null },
   leadId: string,
+  options: { scope?: LeadWriteScope } = {},
 ): Promise<LeadWriteDecision> {
   const [lead] = await db
     .select({
@@ -136,5 +152,29 @@ export async function resolveLeadWriteAccess(
     .limit(1);
 
   if (!lead) return LEAD_NOT_FOUND;
-  return decideLeadWriteAccess(req, lead);
+  return decideLeadWriteAccess(req, lead, options);
+}
+
+/**
+ * Leitura do detalhe do lead: colaborativa dentro do tenant (qualquer usuário
+ * ativo abre o lead), restrita entre empresas — só via empresa representante.
+ * Listagens continuam usando a carteira (`buildUserFunctionFilter`).
+ */
+export async function decideLeadReadAccess(
+  req: { user?: Viewer | null },
+  lead: LeadForWrite,
+): Promise<LeadWriteDecision> {
+  const viewer = req.user ?? null;
+
+  if (viewer?.platformRole === "super_admin") return { ok: true, lead };
+
+  const isOwnTenant = lead.tenantId === viewer?.tenantId;
+  if (isOwnTenant) return { ok: true, lead };
+
+  const representative = await findRepresentativeLeadAccess(req, lead.tenantId, lead.representativeFunctionId);
+  if (!representative || lead.representativeFunctionId !== representative.id) {
+    return DENY_OTHER_TENANT;
+  }
+
+  return { ok: true, lead };
 }

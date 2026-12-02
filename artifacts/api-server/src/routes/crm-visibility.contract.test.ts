@@ -15,19 +15,20 @@ describe("crm-visibility — contrato entre listagem e leitura por ID", () => {
     expect(authSource).toContain("return seesWholeTenantWallet(user);");
   });
 
-  it("a leitura e a escrita por ID usam a regra compartilhada", () => {
-    // A partir do lote de anexos (02/12), a regra de escrita vive em
-    // lib/lead-access.ts e é a MESMA usada pela pré-checagem de upload.
+  it("leitura colaborativa no tenant e escrita por regra única", () => {
     const accessSource = readFileSync(new URL("../lib/lead-access.ts", import.meta.url), "utf8");
+    // A escrita continua usando a carteira...
     expect(accessSource).toContain("seesWholeTenantWallet(viewer)");
-    expect(leadsSource).toContain("decideLeadWriteAccess(req");
-    expect(leadsSource).toMatch(/seesWholeTenantWallet\(req\.user\)/);
+    // ...e o anexo tem escopo próprio, colaborativo dentro do tenant.
+    expect(accessSource).toContain('scope === "attachments"');
+    expect(accessSource).toContain("decideLeadReadAccess");
 
+    // A leitura por ID não pode voltar a bloquear por carteira dentro do tenant
+    // (política de 02/12/2026: a carteira limita a lista, não o link do lead).
     const read = leadsSource.split('router.get("/leads/:id"')[1]?.split('router.patch("/leads/:id"')[0] ?? "";
-    expect(read).toContain("seesWholeTenantWallet(req.user)");
-    expect(read).not.toContain(
-      'const isAdmin = req.user?.platformRole === "super_admin" || req.user?.platformRole === "tenant_admin";',
-    );
+    expect(read).not.toContain("!seesWholeTenantWallet(req.user) && lead.assignedTo");
+    expect(read).toContain("representativeAccess");
+
     // A escrita não pode voltar a ter guarda própria divergente.
     const patch = leadsSource.split('router.patch("/leads/:id"')[1]?.split('router.patch("/leads/:id/representative-operator"')[0] ?? "";
     expect(patch).toContain("decideLeadWriteAccess(req");

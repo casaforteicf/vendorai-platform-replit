@@ -12,6 +12,11 @@ Na aba **Anexos do cliente** → `Importar arquivo`, o toast aparecia:
 
 > **Falha no upload** — "Access denied to this lead"
 
+**Decisão do dono (02/12/2026):** dentro da empresa o CRM é colaborativo — **qualquer
+usuário ativo** abre qualquer lead e **anexa arquivos em qualquer lead**. A fronteira
+entre empresas continua valendo, e a carteira continua limitando a **lista** e a
+**edição de dados do lead** (etapa, responsável, etc.).
+
 ## 2. Diagnóstico (com evidência de produção)
 
 Log de produção, 02/12 (mesmo minuto do print):
@@ -35,6 +40,16 @@ comportamento previsto. O que estava errado era o caminho até a falha:
 3. A tela não distinguia "lead de outra empresa" de "lead de outro responsável".
 
 ## 3. Correção
+
+### 3.0 Política nova: colaboração dentro do tenant
+
+| Operação | Antes | Agora (02/12) |
+|---|---|---|
+| Anexar arquivo em lead de outro responsável | 403 (só dono ou administrador) | **liberado para qualquer usuário do tenant** |
+| Abrir o detalhe do lead por link | 403 para quem não é dono | **liberado no tenant** (a lista continua na carteira) |
+| Inteligência do cliente no lead | 404 para quem não é dono | **liberado no tenant** |
+| Editar dados do lead (etapa, responsável, valores) | carteira | **continua na carteira**; reatribuir é só administrador |
+| Lead de outra empresa | só via empresa representante / negócio compartilhado | **inalterado** |
 
 ### 3.1 Regra única de escrita (`src/lib/lead-access.ts`)
 
@@ -81,7 +96,7 @@ no cliente.
 |---|---|
 | `node build.mjs` (esbuild) | **EXIT 0** |
 | `docker build` com gate `tsc` + esbuild | **EXIT 0** |
-| `vitest` — `lead-access.test.ts` (novo, 4 casos) | **4/4 passam** |
+| `vitest` — `lead-access.test.ts` (novo, 8 casos) | **8/8 passam** |
 | `vitest` — `crm-visibility.contract.test.ts` | **3/3 passam** (contrato atualizado: escrita não pode ter guarda divergente) |
 | `vitest` — `storage-isolation.test.ts` | 5/8 passam; **3 falhas pré-existentes** (idênticas na base sem este lote, confirmado por `git stash`) |
 
@@ -94,9 +109,9 @@ no cliente.
 2. **Sem limpeza de órfãos retroativos**: objetos já enviados por tentativas negadas
    continuam no R2. Precisa de um relatório `storage × banco` para reconciliar com
    segurança (mesma cautela do backlog dos 43 assets da auditoria de Marketing).
-3. **Regra de carteira continua bloqueando anexo de lead alheio para usuários não
-   administradores** — é a política atual. Se o produto quiser permitir anexar em
-   qualquer lead do tenant, é decisão de negócio, não bug.
+3. ~~Regra de carteira bloqueando anexo de lead alheio~~ — **alterado nesta versão**:
+   anexo e leitura de lead passaram a ser colaborativos dentro da empresa (§3.0).
+   Restam na carteira: a lista de leads e a edição de dados do lead.
 
 ## 6. Situação
 
@@ -107,3 +122,4 @@ no cliente.
 ## 7. Atualização
 
 2026-12-02 — criação do lote a partir do print do usuário e do log de produção.
+2026-12-02 (v2) — política colaborativa dentro do tenant aplicada a anexo e leitura de lead, a pedido do dono.

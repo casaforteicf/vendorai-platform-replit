@@ -1,4 +1,13 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
+
+// O caminho cross-tenant consulta o vínculo de empresa representante; nos
+// testes ele devolve "sem vínculo" sem tocar banco.
+vi.mock("@workspace/db", () => ({
+  db: { select: () => ({ from: () => ({ where: () => ({ limit: async () => [] }) }) }) },
+  leadsTable: { id: "id", tenantId: "tenant_id", assignedTo: "assigned_to", representativeFunctionId: "representative_function_id" },
+  tenantUserFunctionsTable: { id: "id", tenantId: "tenant_id", linkedTenantId: "linked_tenant_id", kind: "kind", leadAssignmentEnabled: "lead_assignment_enabled", permissions: "permissions", representativeUserIds: "representative_user_ids" },
+}));
+
 import { decideLeadWriteAccess, type LeadForWrite } from "./lead-access.js";
 
 const lead: LeadForWrite = {
@@ -50,5 +59,52 @@ describe("decideLeadWriteAccess — carteira do CRM", () => {
       lead,
     );
     expect(dono.ok).toBe(true);
+  });
+});
+
+describe("decideLeadWriteAccess — escopo de anexos (colaborativo no tenant)", () => {
+  const lead: LeadForWrite = {
+    id: "lead-2",
+    tenantId: "tenant-a",
+    assignedTo: "user-dono",
+    representativeFunctionId: null,
+  };
+
+  it("qualquer usuário do tenant anexa em lead de outro responsável", async () => {
+    const decision = await decideLeadWriteAccess(
+      { user: { platformRole: "member", userFunction: "representante_comercial", tenantId: "tenant-a", sub: "user-x" } },
+      lead,
+      { scope: "attachments" },
+    );
+    expect(decision.ok).toBe(true);
+  });
+
+  it("edição do lead continua restrita à carteira", async () => {
+    const decision = await decideLeadWriteAccess(
+      { user: { platformRole: "member", userFunction: "representante_comercial", tenantId: "tenant-a", sub: "user-x" } },
+      lead,
+      { scope: "lead" },
+    );
+    expect(decision.ok).toBe(false);
+    if (!decision.ok) expect(decision.code).toBe("LEAD_OUTSIDE_WALLET");
+  });
+
+  it("leitura do detalhe é colaborativa no tenant", async () => {
+    const { decideLeadReadAccess } = await import("./lead-access.js");
+    const decision = await decideLeadReadAccess(
+      { user: { platformRole: "member", userFunction: "outro", tenantId: "tenant-a", sub: "user-x" } },
+      lead,
+    );
+    expect(decision.ok).toBe(true);
+  });
+
+  it("anexo em lead de outra empresa continua bloqueado", async () => {
+    const decision = await decideLeadWriteAccess(
+      { user: { platformRole: "member", tenantId: "tenant-b", sub: "user-y" } },
+      lead,
+      { scope: "attachments" },
+    );
+    expect(decision.ok).toBe(false);
+    if (!decision.ok) expect(decision.code).toBe("LEAD_OTHER_TENANT");
   });
 });
