@@ -3,7 +3,7 @@
 - **Data:** 2026-12-01
 - **Escopo:** módulo Marketing (planejamento de mídia, produção de conteúdo, biblioteca, anúncios, publicação, medição)
 - **Método:** leitura do roteamento, da navegação e do código de cada tela; nada de opinião genérica — cada achado aponta arquivo/linha.
-- **Estado:** auditoria concluída · nenhuma alteração de código feita
+- **Estado:** auditoria concluída · **itens 1, 2, 4 e 5 publicados em 2026-12-02** · item 3 (calendário) publicado como leitura; falta arrastar para reagendar
 
 ## 1. Inventário: o que existe hoje
 
@@ -67,7 +67,22 @@ A tela avisa "as peças aprovadas ficam aguardando publicação manual" e a fila
 - **Prático no fluxo diário:** não ainda. Três buracos explicam quase toda a fricção: **menu** (não acho), **calendário** (não enxergo a pauta) e **publicação** (não tenho botão de saída).
 - **Funcional no que existe:** sim — produção, aprovação em lote, referências e quota funcionam e têm testes em parte.
 
-## 5. Prioridade sugerida
+## 5. Publicado em 2026-12-02
+
+| PR | Merge | O que entrou |
+|---|---|---|
+| [#3923](https://github.com/casaforteicf/vendorai-platform-replit/pull/3923) | `0490c7822` | Menu Marketing com Conteúdo, Plano de mídia e Anúncios; classes do banner |
+| [#3924](https://github.com/casaforteicf/vendorai-platform-replit/pull/3924) | `882a35c60` | Um gancho por pilar no calendário de conteúdo |
+| [#3928](https://github.com/casaforteicf/vendorai-platform-replit/pull/3928) | `9a382d1aa` | Visão de calendário do lote (mensal, leitura, clique abre o editor) |
+| [#3926](https://github.com/casaforteicf/vendorai-platform-replit/pull/3926) | `6f81adca` | 238 arquivos com opacidade duplicada e `dark:*` repetido corrigidos |
+
+Verificação em produção: `SidebarLayoutLegacy-local-D9yKJbho.js` traz os três itens
+novos do menu, o chunk do `ContentHub` traz a visão de calendário e
+`/api/auth/healthz` responde 200 após o deploy do backend.
+
+Pendente: arrastar para reagendar; tela central de publicação por canal; desempenho por peça.
+
+## 6. Prioridade sugerida
 
 | Ordem | Ação | Esforço | Retorno |
 |---|---|---|---|
