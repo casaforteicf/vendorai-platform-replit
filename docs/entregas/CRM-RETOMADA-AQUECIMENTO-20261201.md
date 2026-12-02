@@ -4,9 +4,11 @@
 - **Versão:** v1
 - **Solicitante:** Marcos Reisdorfer — print de `pipeline-relacionamento/aquecimento` com o toast
   "Não foi possível retomar o comercial" e o console com `PATCH /api/deals/36bb1bd9-…: 422 (Unprocessable Entity)`.
-- **Status:** implementado e validado tecnicamente (builds); **não** homologado, **não** publicado.
-- **Branch/commit:** `fix/pipeline-aquecimento-retomada` — `f21c85ff0`.
-- **PR:** [#3927](https://github.com/casaforteicf/vendorai-platform-replit/pull/3927).
+- **Status:** implementado, validado tecnicamente (builds) e **mergeado na `main`** (`8429c5413`);
+  **publicação pendente** — o auto-deploy ainda não publicou esta release.
+- **Branch:** `fix/pipeline-aquecimento-retomada` (commits `f21c85ff0`, `f6957e201`, merge `b78bd6ad8`).
+- **PR:** [#3927](https://github.com/casaforteicf/vendorai-platform-replit/pull/3927) — squash-merge
+  em `main` às 15:03Z de 02/12/2026 (12:03 -03).
 
 ## Sintoma
 
@@ -66,8 +68,8 @@ que numa única transação cria o processo em `novo`, marca o card de aquecimen
 
 | Gate | Comando | Resultado |
 | --- | --- | --- |
-| Backend (gate real) | `cd artifacts/api-server && node ./build.mjs` | **EXIT 0** (`⚡ Done in 6270ms`) |
-| Frontend build (gate do deploy) | `cd artifacts/frontend && npx vite build --config vite.config.ts` | **EXIT 0** (`✓ built in 1m 15s`) |
+| Backend (gate real) | `cd artifacts/api-server && node ./build.mjs` | **EXIT 0** (`⚡ Done in 6270ms`; 7501ms revalidando a árvore já com a `main` de 02/12 mergeada) |
+| Frontend build (gate do deploy) | `cd artifacts/frontend && npx vite build --config vite.config.ts` | **EXIT 0** (`✓ built in 1m 15s`; `1m 25s` revalidando a árvore já com a `main` de 02/12 mergeada) |
 | Frontend tipos | `cd artifacts/frontend && npx tsc -p tsconfig.json --noEmit` | **282 erros PRÉ-EXISTENTES** na `main` (arquivos não tocados; ex.: `Briffing.tsx` usa `setAviso` sem declarar). **`PipelineRelacionamento.tsx` sem nenhum erro** (grep do log completo). |
 | Backend tipos (`launch-ci`) | `cd artifacts/api-server && ../../node_modules/.bin/tsc -p tsconfig.launch-ci.json --noEmit` | **FALHA PRÉ-EXISTENTE de ambiente** — duplicidade de instância `drizzle-orm` (`@types/pg` 8.20.0 vs 8.23.1) em dezenas de arquivos (61 em `launchCommandCenter.ts`, etc.). **`deals.ts` sem nenhum erro** (grep do log completo). O mesmo comando também falha no checkout intacto (HEAD), sem esta alteração. |
 
@@ -78,13 +80,23 @@ Não houve execução em runtime nesta sessão (sem acesso SSH à Contabo nem cr
 ## Homologação / publicação
 
 - Homologação: **pendente** (sem acesso SSH à Contabo nesta sessão — chave indisponível para
-  `root@31.220.96.205`).
-- Publicação: **pendente** — PR #3927 aberto, **sem merge**. O merge na `main` dispara o
-  auto-deploy (backend + frontend) do processo aprovado.
+  `root@31.220.96.205`; só foi possível observar o site público).
+- **Merge:** PR #3927 mergeado (squash) em `main` como `8429c5413`.
+- **Publicação: pendente.** Evidência observada no site público: `Last-Modified` do
+  `index.html` segue **02/12/2026 14:40:36Z** (11:40 -03), *anterior* ao merge (15:03Z); o bundle
+  servido é `index-local-Dri20NF2.js` e o chunk `PipelineRelacionamento-local-ClOhVcqb.js`
+  **não** contém `resume-commercial` — ou seja, a correção ainda **não** está no ar.
+  O lock do deploy (`deploy.lock`) é compartilhado com o backend e com a publicação de outro
+  fluxo de infraestrutura que está em andamento (`FIX-IA-OPENAI-ENV`), então não foi forçado
+  `FORCE=1` para não interferir no outro agente.
+- `GET /api/auth/healthz` → **200** (API no ar, mas sem como confirmar a imagem/deploy pela web).
 
 ## Pendências e próximo passo
 
-1. Revisar/mergear o PR (o merge aciona o auto-deploy; conferir `last-status` e `last-frontend-status`).
+1. Confirmar/forçar o auto-deploy quando o fluxo de infraestrutura terminar
+   (`cat /opt/vendorai/deploy-state/last-status` e `last-frontend-status`;
+   `FORCE=1 bash /opt/vendorai/deploy-frontend-auto.sh` para o frontend e
+   `FORCE=1 bash /opt/vendorai/deploy-backend.sh` para a API).
 2. Depois do deploy, no card em Aquecimento afetado (Bruno), clicar **Retomar comercial**: o card
    é encerrado e a oportunidade "… — Retomada" já existente é reaproveitada.
 3. Conferir se ficaram **duplicatas** de "… — Retomada" em `Novo` criadas pelos cliques anteriores;
@@ -94,4 +106,4 @@ Não houve execução em runtime nesta sessão (sem acesso SSH à Contabo nem cr
 
 ## Data de atualização
 
-2026-12-01
+2026-12-02
