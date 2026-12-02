@@ -4,8 +4,9 @@
 - **Versão:** v1
 - **Solicitante:** Marcos Reisdorfer — print de `pipeline-relacionamento/aquecimento` com o toast
   "Não foi possível retomar o comercial" e o console com `PATCH /api/deals/36bb1bd9-…: 422 (Unprocessable Entity)`.
-- **Status:** implementado, validado tecnicamente (builds) e **mergeado na `main`** (`8429c5413`);
-  **publicação pendente** — o auto-deploy ainda não publicou esta release.
+- **Status:** implementado, validado tecnicamente (builds), **mergeado na `main`** (`8429c5413`) e
+  **publicado no frontend** às 12:25 -03 de 02/12/2026 (release `index-local-C7U4Aii1.js`,
+  chunk `PipelineRelacionamento-local-BfzS8Vm-.js` com `resume-commercial`).
 - **Branch:** `fix/pipeline-aquecimento-retomada` (commits `f21c85ff0`, `f6957e201`, merge `b78bd6ad8`).
 - **PR:** [#3927](https://github.com/casaforteicf/vendorai-platform-replit/pull/3927) — squash-merge
   em `main` às 15:03Z de 02/12/2026 (12:03 -03).
@@ -82,21 +83,21 @@ Não houve execução em runtime nesta sessão (sem acesso SSH à Contabo nem cr
 - Homologação: **pendente** (sem acesso SSH à Contabo nesta sessão — chave indisponível para
   `root@31.220.96.205`; só foi possível observar o site público).
 - **Merge:** PR #3927 mergeado (squash) em `main` como `8429c5413`.
-- **Publicação: pendente.** Evidência observada no site público: `Last-Modified` do
-  `index.html` segue **02/12/2026 14:40:36Z** (11:40 -03), *anterior* ao merge (15:03Z); o bundle
-  servido é `index-local-Dri20NF2.js` e o chunk `PipelineRelacionamento-local-ClOhVcqb.js`
-  **não** contém `resume-commercial` — ou seja, a correção ainda **não** está no ar.
-  O lock do deploy (`deploy.lock`) é compartilhado com o backend e com a publicação de outro
-  fluxo de infraestrutura que está em andamento (`FIX-IA-OPENAI-ENV`), então não foi forçado
-  `FORCE=1` para não interferir no outro agente.
-- `GET /api/auth/healthz` → **200** (API no ar, mas sem como confirmar a imagem/deploy pela web).
+- **Publicação (frontend): confirmada** no site público. `Last-Modified` do `index.html` passou a
+  **02/12/2026 15:25:32Z** (12:25 -03) — depois do merge (15:03Z) — e o bundle
+  `index-local-C7U4Aii1.js` → `AppLegacy-local-i0JnPrcU.js` →
+  `PipelineRelacionamento-local-BfzS8Vm-.js` contém `POST /api/deals/:id/resume-commercial` e a
+  atividade "Retomada comercial — …". (Antes, às 12:14 -03, o site ainda servia
+  `index-local-Dri20NF2.js`, sem a correção; o deploy entrou entre 12:25 e 12:26 -03.)
+- **API:** `GET /api/auth/healthz` → **200** (`{"status":"ok"}`). O header `X-VendorAI-Revision`
+  responde `unknown` (o container não define `GIT_COMMIT_SHA`), então **não é possível** confirmar
+  pela web qual imagem está rodando; a validação da imagem depende de
+  `cat /opt/vendorai/deploy-state/last-status` na VPS (sem SSH nesta sessão).
 
 ## Pendências e próximo passo
 
-1. Confirmar/forçar o auto-deploy quando o fluxo de infraestrutura terminar
-   (`cat /opt/vendorai/deploy-state/last-status` e `last-frontend-status`;
-   `FORCE=1 bash /opt/vendorai/deploy-frontend-auto.sh` para o frontend e
-   `FORCE=1 bash /opt/vendorai/deploy-backend.sh` para a API).
+1. Conferir na VPS `cat /opt/vendorai/deploy-state/last-status` (backend) e
+   `cat /opt/vendorai/deploy-state/last-frontend-status` para registrar a imagem publicada.
 2. Depois do deploy, no card em Aquecimento afetado (Bruno), clicar **Retomar comercial**: o card
    é encerrado e a oportunidade "… — Retomada" já existente é reaproveitada.
 3. Conferir se ficaram **duplicatas** de "… — Retomada" em `Novo` criadas pelos cliques anteriores;
