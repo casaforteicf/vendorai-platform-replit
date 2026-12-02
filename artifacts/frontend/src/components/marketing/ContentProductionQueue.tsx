@@ -190,6 +190,17 @@ function contentPillarFromPilar(pilar: string) {
   return parts.length > 1 ? parts.slice(1).join(" · ") : pilar;
 }
 
+/** Para onde cada tipo de peça é produzido (botão "Produzir" do item planejado). */
+function producerLabelFor(type: string): { label: string; available: boolean } {
+  if (["meta_ad", "search_ad", "display_ad", "performance_max"].includes(type)) return { label: "Produzir em Anúncios", available: true };
+  if (["landing_page", "site"].includes(type)) return { label: "Produzir a página", available: true };
+  if (type === "blog") return { label: "Produzir no Autopilot", available: true };
+  if (["whatsapp", "email"].includes(type)) return { label: "Produzir no conteúdo orgânico", available: true };
+  if (VIDEO_TYPES.has(type)) return { label: "Produzir vídeo", available: true };
+  if (type === "sms") return { label: "SMS ainda sem executor", available: false };
+  return { label: "Abrir produtor", available: false };
+}
+
 function calendarTypeToGenerator(type: string): "feed" | "stories" | "linkedin" | null {
   if (type === "feed" || type === "carrossel") return "feed";
   if (type === "stories") return "stories";
@@ -1838,6 +1849,23 @@ export default function ContentProductionQueue({ tenantId }: { tenantId: string 
                           Gerar material
                         </Button>
                       )}
+                      {item.status === "planejado" && !DIRECT_GENERATOR_TYPES.has(item.tipo) && (() => {
+                        const producer = producerLabelFor(item.tipo);
+                        return (
+                          <Button
+                            type="button"
+                            size="sm"
+                            disabled={!producer.available}
+                            title={producer.available
+                              ? `Abre o produtor deste tipo de peça (${producer.label.replace("Produzir ", "")})`
+                              : "Este tipo ainda não tem produtor nativo; o briefing fica preservado no plano"}
+                            onClick={() => openExecutor(item)}
+                          >
+                            <ExternalLink className="h-3.5 w-3.5 mr-1" />
+                            {producer.label}
+                          </Button>
+                        );
+                      })()}
                       {item.status === "planejado" && (
                         <Button
                           type="button"
