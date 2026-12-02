@@ -14,6 +14,7 @@ import { logger } from "./lib/logger";
 import { injectGeneratedSiteTouchpointTracking } from "./lib/generated-site-attribution.js";
 import { injectInteractiveVideo, resolveInteractiveVideoInput } from "./lib/interactive-video.js";
 import { enforceTenantPath } from "./middlewares/tenant-path-guard.js";
+import { requestIdHeader } from "./middlewares/request-id.js";
 import { getPendingVerificationMetaToken } from "./services/search-console-oauth.js";
 import { startInternalCommandBootstrap } from "./services/internal-command-bootstrap.js";
 import { resolveTrustProxy } from "./lib/trust-proxy.js";
@@ -71,6 +72,11 @@ app.use(
     },
   }),
 );
+
+// Auditoria CRM 02/12/2026: toda resposta passa a carregar o id de correlação
+// do pino-http, permitindo que a UI mostre um código rastreável também em
+// falhas 4xx (antes só o corpo de erro 500 trazia correlationId).
+app.use(requestIdHeader);
 
 const configuredOrigins = new Set(
   (process.env["CORS_ALLOWED_ORIGINS"] ?? "")
@@ -136,6 +142,8 @@ app.use(
         });
     },
     credentials: true,
+    // Permite que a UI leia o id de correlação quando a API está em outra origem.
+    exposedHeaders: ["x-request-id"],
   }),
 );
 
