@@ -106,7 +106,7 @@ andamento). Agora: `Rascunho` → `Planejada` → `Aprovada · pronta para produ
 | Gate | Comando | Resultado |
 |---|---|---|
 | Build do bundle (gate real) | `node build.mjs` em `artifacts/api-server` | **EXIT 0** |
-| Gate do pipeline de deploy (tsc + esbuild consistentes) | `docker build -f /opt/vendorai/Dockerfile.deploy` | **EXIT 0** (imagem `vendorai-api:mkt-audit-1930`) |
+| Gate do pipeline de deploy (tsc + esbuild consistentes) | `docker build -f /opt/vendorai/Dockerfile.deploy` | **EXIT 0** (imagem `vendorai-api:mkt-audit-1938`) |
 | Frontend | `vite build --config vite.config.ts` | **EXIT 0** (1m 07s) |
 | Homologação Contabo | `DEPLOY_IMAGE=... HOMOLOG_ONLY=1 deploy-backend.sh` | healthcheck **200**, produção intocada |
 | `GET /marketing/capabilities` em homolog | token `homolog-login` | **HTTP 200** com 10 capacidades honestas |
