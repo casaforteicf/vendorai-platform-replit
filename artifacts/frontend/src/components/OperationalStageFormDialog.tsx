@@ -440,7 +440,7 @@ export function OperationalStageFormDialog({
                 </div>
               ))}
               {manualAttachmentIds.length === 0 && (
-                <div className="rounded-lg border border-dashed p-4 text-sm text-amber-700 dark:text-amber-300 dark:text-amber-300 dark:text-amber-300">
+                <div className="rounded-lg border border-dashed p-4 text-sm text-amber-700 dark:text-amber-300  ">
                   Nenhum manual identificado. Anexe o Manual de Uso/Manutenção ao card e volte para concluir o pacote.
                 </div>
               )}

@@ -499,7 +499,7 @@ export function AccessLicenseAdminCard({ tenantId }: { tenantId: string }) {
             </div>
 
             {!license.enrolled && (
-              <div className="space-y-3 rounded-lg border border-orange-500/30 bg-orange-500/10/60 p-4">
+              <div className="space-y-3 rounded-lg border border-orange-500/30 bg-orange-500/10 p-4">
                 <div className="flex gap-2">
                   <TriangleAlert className="mt-0.5 h-4 w-4 shrink-0 text-orange-600 dark:text-orange-300" />
                   <p className="text-sm text-orange-900 dark:text-orange-200">
@@ -545,7 +545,7 @@ export function AccessLicenseAdminCard({ tenantId }: { tenantId: string }) {
           </div>
 
           {showGrantForm && (
-            <div className="rounded-xl border border-blue-500/30 bg-blue-500/10/40 p-4">
+            <div className="rounded-xl border border-blue-500/30 bg-blue-500/10 p-4">
               <div className="grid gap-3 lg:grid-cols-4">
                 <label className="space-y-1.5 text-xs font-medium">
                   Produto / plano
@@ -654,7 +654,7 @@ export function AccessLicenseAdminCard({ tenantId }: { tenantId: string }) {
           ) : expansionQuery.isError ? (
             <div className="rounded-lg border border-dashed p-3 text-sm text-muted-foreground">Análise de expansão indisponível neste ambiente.</div>
           ) : expansion?.fullPackageActive ? (
-            <div className="rounded-lg border border-emerald-500/30 bg-emerald-500/10/40 p-3 text-sm text-emerald-800 dark:text-emerald-300">
+            <div className="rounded-lg border border-emerald-500/30 bg-emerald-500/10 p-3 text-sm text-emerald-800 dark:text-emerald-300">
               Tenant já está no pacote completo. O Revenue Scout não gera upsell de módulos individuais.
             </div>
           ) : !expansion?.opportunities?.length ? (
@@ -783,7 +783,7 @@ export function AccessLicenseAdminCard({ tenantId }: { tenantId: string }) {
               )}
 
               {(provisioning.conflicts.blockedExpected.length > 0 || provisioning.conflicts.enabledOutsideCommercialModel.length > 0) && (
-                <div className="rounded-lg border border-orange-500/30 bg-orange-500/10/50 p-3 text-xs text-orange-900 dark:text-orange-200">
+                <div className="rounded-lg border border-orange-500/30 bg-orange-500/10 p-3 text-xs text-orange-900 dark:text-orange-200">
                   {provisioning.conflicts.blockedExpected.length > 0 && <p><strong>Esperados, mas bloqueados por override:</strong> {provisioning.conflicts.blockedExpected.join(", ")}.</p>}
                   {provisioning.conflicts.enabledOutsideCommercialModel.length > 0 && <p className={provisioning.conflicts.blockedExpected.length > 0 ? "mt-1" : ""}><strong>Ativos fora do modelo comercial:</strong> {provisioning.conflicts.enabledOutsideCommercialModel.join(", ")}. Revisar antes de desligar.</p>}
                 </div>

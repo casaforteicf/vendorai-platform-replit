@@ -260,7 +260,7 @@ export function ContractGeneratorModal({
             <div className={`rounded-lg border px-4 py-3 text-sm flex items-start gap-3 ${
               templateQuery.data?.hasTemplate
                 ? "bg-violet-50 border-violet-200 text-violet-800"
-                : "bg-amber-500/15/10 border-amber-500/30/30 text-amber-800 dark:text-amber-300 dark:text-amber-300 dark:text-amber-300"
+                : "bg-amber-500/15 border-amber-500/30 text-amber-800 dark:text-amber-300  "
             }`}>
               <FileText className="h-4 w-4 mt-0.5 shrink-0" />
               <div>
@@ -283,7 +283,7 @@ export function ContractGeneratorModal({
 
             {/* Business profile warning */}
             {businessProfileIncompleto && (
-              <div className="flex items-start gap-2 text-xs text-amber-800 dark:text-amber-300 dark:text-amber-300 dark:text-amber-300 bg-amber-500/15/10 rounded-lg p-3 border border-amber-500/30/30">
+              <div className="flex items-start gap-2 text-xs text-amber-800 dark:text-amber-300   bg-amber-500/15 rounded-lg p-3 border border-amber-500/30">
                 <AlertTriangle className="h-3.5 w-3.5 mt-0.5 shrink-0" />
                 <span>
                   Perfil da empresa incompleto — CNPJ e/ou endereço não cadastrados. As variáveis{" "}
@@ -338,7 +338,7 @@ export function ContractGeneratorModal({
               </div>
 
               {lead && !lead.email && (
-                <div className="flex items-start gap-2 text-xs text-destructive bg-red-500/15/10 rounded-lg p-3 border border-red-500/30/30">
+                <div className="flex items-start gap-2 text-xs text-destructive bg-red-500/15 rounded-lg p-3 border border-red-500/30">
                   <AlertTriangle className="h-3.5 w-3.5 mt-0.5 shrink-0" />
                   <span>Cadastre o e-mail do cliente antes de enviar o contrato.</span>
                 </div>

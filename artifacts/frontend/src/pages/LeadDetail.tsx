@@ -210,11 +210,11 @@ function InstagramIcon({ className }: { className?: string }) {
 }
 
 const STATUS_STYLES: Record<string, string> = {
-  novo: "bg-blue-500/15/10 text-blue-700 dark:text-blue-300 dark:text-blue-300 dark:text-blue-300 border-blue-500/30/30",
-  qualificado: "bg-emerald-500/15/10 text-emerald-700 dark:text-emerald-300 dark:text-emerald-300 dark:text-emerald-300 border-emerald-500/30/30",
+  novo: "bg-blue-500/15 text-blue-700 dark:text-blue-300   border-blue-500/30",
+  qualificado: "bg-emerald-500/15 text-emerald-700 dark:text-emerald-300   border-emerald-500/30",
   nao_qualificado: "bg-muted/40 text-muted-foreground border-border",
   convertido: "bg-violet-100 text-violet-700 border-violet-200",
-  perdido: "bg-red-500/15/10 text-red-600 dark:text-red-300 dark:text-red-300 dark:text-red-300 border-red-500/30/30",
+  perdido: "bg-red-500/15 text-red-600 dark:text-red-300   border-red-500/30",
 };
 
 const STATUS_LABELS: Record<string, string> = {
@@ -270,16 +270,16 @@ const CHANNEL_LABELS: Record<string, string> = {
 
 function churnColor(risk: number | null | undefined): string {
   if (risk === null || risk === undefined) return "text-muted-foreground";
-  if (risk > 70) return "text-red-600 dark:text-red-300 dark:text-red-300 dark:text-red-300";
-  if (risk >= 30) return "text-amber-600 dark:text-amber-300 dark:text-amber-300 dark:text-amber-300";
-  return "text-emerald-600 dark:text-emerald-300 dark:text-emerald-300 dark:text-emerald-300";
+  if (risk > 70) return "text-red-600 dark:text-red-300  ";
+  if (risk >= 30) return "text-amber-600 dark:text-amber-300  ";
+  return "text-emerald-600 dark:text-emerald-300  ";
 }
 
 function churnProgressColor(risk: number | null | undefined): string {
   if (risk === null || risk === undefined) return "bg-muted";
-  if (risk > 70) return "bg-red-500/15/15";
-  if (risk >= 30) return "bg-amber-500/15/15";
-  return "bg-emerald-500/15/15";
+  if (risk > 70) return "bg-red-500/15";
+  if (risk >= 30) return "bg-amber-500/15";
+  return "bg-emerald-500/15";
 }
 
 function formatDate(iso: string | null | undefined) {
@@ -2204,9 +2204,9 @@ export default function LeadDetail() {
                 })()}
                 {(lead as any).maturidadeIA && (() => {
                   const matMap: Record<number, { label: string; color: string; emoji: string }> = {
-                    1: { label: "Manual, sem sistema", color: "text-orange-600 dark:text-orange-300 dark:text-orange-300 dark:text-orange-300 bg-orange-500/15/10 border-orange-500/30/30", emoji: "✋" },
-                    2: { label: "Tem sistema, sem IA", color: "text-blue-600 dark:text-blue-300 dark:text-blue-300 dark:text-blue-300 bg-blue-500/15/10 border-blue-500/30/30", emoji: "⚙️" },
-                    3: { label: "Já usa IA/automação", color: "text-emerald-600 dark:text-emerald-300 dark:text-emerald-300 dark:text-emerald-300 bg-emerald-500/15/10 border-emerald-500/30/30", emoji: "🤖" },
+                    1: { label: "Manual, sem sistema", color: "text-orange-600 dark:text-orange-300   bg-orange-500/15 border-orange-500/30", emoji: "✋" },
+                    2: { label: "Tem sistema, sem IA", color: "text-blue-600 dark:text-blue-300   bg-blue-500/15 border-blue-500/30", emoji: "⚙️" },
+                    3: { label: "Já usa IA/automação", color: "text-emerald-600 dark:text-emerald-300   bg-emerald-500/15 border-emerald-500/30", emoji: "🤖" },
                   };
                   const m = matMap[(lead as any).maturidadeIA as number];
                   if (!m) return null;
@@ -2600,7 +2600,7 @@ export default function LeadDetail() {
                               <span className="text-xs ml-auto">🎂 {formatBirthday(filho.dataNascimento)}</span>
                             )}
                             {filho.source === "extracted_from_conversation" && (
-                              <span className="text-[10px] text-emerald-600 dark:text-emerald-300 dark:text-emerald-300 dark:text-emerald-300 bg-emerald-500/15/10 px-1 rounded ml-auto">IA</span>
+                              <span className="text-[10px] text-emerald-600 dark:text-emerald-300   bg-emerald-500/15 px-1 rounded ml-auto">IA</span>
                             )}
                           </div>
                         ))}
@@ -2745,7 +2745,7 @@ export default function LeadDetail() {
                             inputMode="numeric"
                             value={churnRiskDraft}
                             onChange={(e) => setChurnRiskDraft(e.target.value)}
-                            className={`h-6 w-16 text-xs px-1.5 py-0 ${!churnRiskIsValid && churnRiskDraft !== "" ? "border-red-500/30/30 focus-visible:ring-red-500" : ""}`}
+                            className={`h-6 w-16 text-xs px-1.5 py-0 ${!churnRiskIsValid && churnRiskDraft !== "" ? "border-red-500/30 focus-visible:ring-red-500" : ""}`}
                             data-testid="input-churn-risk"
                             autoFocus
                             onKeyDown={(e) => {
@@ -2757,7 +2757,7 @@ export default function LeadDetail() {
                         </div>
                         {!churnRiskIsValid && churnRiskDraft !== "" && (
                           <p
-                            className="text-xs text-red-500 dark:text-red-300 dark:text-red-300 dark:text-red-300 flex items-center gap-1"
+                            className="text-xs text-red-500 dark:text-red-300   flex items-center gap-1"
                             data-testid="error-churn-risk"
                           >
                             <AlertTriangle className="h-3 w-3 shrink-0" />
@@ -2768,7 +2768,7 @@ export default function LeadDetail() {
                           <button
                             onClick={saveChurnRisk}
                             disabled={isUpdating || !churnRiskIsValid}
-                            className="text-emerald-600 dark:text-emerald-300 dark:text-emerald-300 dark:text-emerald-300 hover:text-emerald-700 dark:text-emerald-300 dark:text-emerald-300 dark:text-emerald-300 disabled:opacity-40 disabled:cursor-not-allowed"
+                            className="text-emerald-600 dark:text-emerald-300   hover:text-emerald-700 dark:text-emerald-300   disabled:opacity-40 disabled:cursor-not-allowed"
                             data-testid="btn-save-churn-risk"
                           >
                             <Check className="h-3.5 w-3.5" />
@@ -2891,7 +2891,7 @@ export default function LeadDetail() {
                                 className="flex items-start gap-2 text-xs text-muted-foreground"
                                 data-testid={`churn-reason-${i}`}
                               >
-                                <span className="mt-1.5 h-1 w-1 rounded-full bg-red-500/15/15 shrink-0" />
+                                <span className="mt-1.5 h-1 w-1 rounded-full bg-red-500/15 shrink-0" />
                                 <span className="leading-snug">{reason}</span>
                               </li>
                             ))}
@@ -2928,21 +2928,21 @@ export default function LeadDetail() {
                       {/* AI suggestions prompt — shown only when server preserved rep edits */}
                       {aiSuggestedReasons && aiSuggestedReasons.length > 0 && !editingChurnReasons && (
                         <div
-                          className="mt-2 rounded-md border border-amber-500/30/30 bg-amber-500/15/10 p-2.5 space-y-2"
+                          className="mt-2 rounded-md border border-amber-500/30 bg-amber-500/15 p-2.5 space-y-2"
                           data-testid="ai-churn-reasons-prompt"
                         >
-                          <p className="flex items-center gap-1.5 text-xs font-medium text-amber-800 dark:text-amber-300 dark:text-amber-300 dark:text-amber-300">
-                            <Sparkles className="h-3 w-3 shrink-0 text-amber-600 dark:text-amber-300 dark:text-amber-300 dark:text-amber-300" />
+                          <p className="flex items-center gap-1.5 text-xs font-medium text-amber-800 dark:text-amber-300  ">
+                            <Sparkles className="h-3 w-3 shrink-0 text-amber-600 dark:text-amber-300  " />
                             A IA sugeriu novas razões de churn
                           </p>
                           <ul className="space-y-1" data-testid="list-ai-suggested-reasons">
                             {aiSuggestedReasons.map((reason, i) => (
                               <li
                                 key={i}
-                                className="flex items-start gap-2 text-xs text-amber-700 dark:text-amber-300 dark:text-amber-300 dark:text-amber-300"
+                                className="flex items-start gap-2 text-xs text-amber-700 dark:text-amber-300  "
                                 data-testid={`ai-suggested-reason-${i}`}
                               >
-                                <span className="mt-1.5 h-1 w-1 rounded-full bg-amber-500/15/15 shrink-0" />
+                                <span className="mt-1.5 h-1 w-1 rounded-full bg-amber-500/15 shrink-0" />
                                 <span className="leading-snug">{reason}</span>
                               </li>
                             ))}
@@ -2950,7 +2950,7 @@ export default function LeadDetail() {
                           <div className="flex items-center gap-2 pt-0.5">
                             <Button
                               size="sm"
-                              className="h-6 text-xs px-2 bg-amber-500/15/15 hover:bg-amber-500/15/15 text-white"
+                              className="h-6 text-xs px-2 bg-amber-500/15 hover:bg-amber-500/15 text-white"
                               disabled={isUpdating}
                               data-testid="btn-accept-ai-reasons"
                               onClick={() => {
@@ -2972,7 +2972,7 @@ export default function LeadDetail() {
                             <Button
                               size="sm"
                               variant="ghost"
-                              className="h-6 text-xs px-2 text-amber-700 dark:text-amber-300 dark:text-amber-300 dark:text-amber-300 hover:text-amber-900 dark:text-amber-200 dark:text-amber-200 dark:text-amber-300"
+                              className="h-6 text-xs px-2 text-amber-700 dark:text-amber-300   hover:text-amber-900 dark:text-amber-300  "
                               data-testid="btn-dismiss-ai-reasons"
                               onClick={() => setAiSuggestedReasons(null)}
                             >
@@ -3248,7 +3248,7 @@ export default function LeadDetail() {
                 <span>Atividades</span>
                 <div className="flex items-center gap-2">
                   {pendingActivities.length > 0 && (
-                    <Badge variant="outline" className="bg-amber-500/15/10 text-amber-700 dark:text-amber-300 dark:text-amber-300 dark:text-amber-300 border-amber-500/30/30 text-xs">
+                    <Badge variant="outline" className="bg-amber-500/15 text-amber-700 dark:text-amber-300   border-amber-500/30 text-xs">
                       {pendingActivities.length} pendente{pendingActivities.length > 1 ? "s" : ""}
                     </Badge>
                   )}
@@ -3288,13 +3288,13 @@ export default function LeadDetail() {
                         >
                           <div className="mt-0.5 shrink-0">
                             {activity.status === "concluida" ? (
-                              <CheckCircle2 className="h-4 w-4 text-emerald-500 dark:text-emerald-300 dark:text-emerald-300 dark:text-emerald-300" />
+                              <CheckCircle2 className="h-4 w-4 text-emerald-500 dark:text-emerald-300  " />
                             ) : activity.status === "planejado" ? (
-                              <Clock className="h-4 w-4 text-blue-500 dark:text-blue-300 dark:text-blue-300 dark:text-blue-300" />
+                              <Clock className="h-4 w-4 text-blue-500 dark:text-blue-300  " />
                             ) : activity.status === "cancelada" ? (
                               <X className="h-4 w-4 text-muted-foreground" />
                             ) : (
-                              <AlertTriangle className="h-4 w-4 text-amber-500 dark:text-amber-300 dark:text-amber-300 dark:text-amber-300" />
+                              <AlertTriangle className="h-4 w-4 text-amber-500 dark:text-amber-300  " />
                             )}
                           </div>
                           <div className="flex-1 min-w-0">
@@ -3346,11 +3346,11 @@ export default function LeadDetail() {
                               variant="outline"
                               className={
                                 activity.status === "pendente"
-                                  ? "bg-amber-500/15/10 text-amber-700 dark:text-amber-300 dark:text-amber-300 dark:text-amber-300 border-amber-500/30/30 text-xs"
+                                  ? "bg-amber-500/15 text-amber-700 dark:text-amber-300   border-amber-500/30 text-xs"
                                   : activity.status === "planejado"
-                                  ? "bg-blue-500/15/10 text-blue-700 dark:text-blue-300 dark:text-blue-300 dark:text-blue-300 border-blue-500/30/30 text-xs"
+                                  ? "bg-blue-500/15 text-blue-700 dark:text-blue-300   border-blue-500/30 text-xs"
                                   : activity.status === "concluida"
-                                  ? "bg-emerald-500/15/10 text-emerald-700 dark:text-emerald-300 dark:text-emerald-300 dark:text-emerald-300 border-emerald-500/30/30 text-xs"
+                                  ? "bg-emerald-500/15 text-emerald-700 dark:text-emerald-300   border-emerald-500/30 text-xs"
                                   : "bg-muted/40 text-muted-foreground border-border text-xs"
                               }
                             >
@@ -3423,7 +3423,7 @@ export default function LeadDetail() {
                                     href={activity.meetLink}
                                     target="_blank"
                                     rel="noopener noreferrer"
-                                    className="text-blue-600 dark:text-blue-300 dark:text-blue-300 dark:text-blue-300 hover:underline flex items-center gap-1"
+                                    className="text-blue-600 dark:text-blue-300   hover:underline flex items-center gap-1"
                                   >
                                     <Video className="h-3 w-3" />
                                     Entrar na reunião
@@ -3511,9 +3511,9 @@ export default function LeadDetail() {
                                 </button>
                                 {(
                                   [
-                                    { value: "planejado", label: "Planejado", cls: "bg-blue-500/15/10 text-blue-700 dark:text-blue-300 dark:text-blue-300 dark:text-blue-300 border-blue-500/30/30" },
-                                    { value: "pendente", label: "Pendente", cls: "bg-amber-500/15/10 text-amber-700 dark:text-amber-300 dark:text-amber-300 dark:text-amber-300 border-amber-500/30/30" },
-                                    { value: "concluida", label: "Executada", cls: "bg-emerald-500/15/10 text-emerald-700 dark:text-emerald-300 dark:text-emerald-300 dark:text-emerald-300 border-emerald-500/30/30" },
+                                    { value: "planejado", label: "Planejado", cls: "bg-blue-500/15 text-blue-700 dark:text-blue-300   border-blue-500/30" },
+                                    { value: "pendente", label: "Pendente", cls: "bg-amber-500/15 text-amber-700 dark:text-amber-300   border-amber-500/30" },
+                                    { value: "concluida", label: "Executada", cls: "bg-emerald-500/15 text-emerald-700 dark:text-emerald-300   border-emerald-500/30" },
                                     { value: "cancelada", label: "Cancelada", cls: "bg-muted/40 text-muted-foreground border-border" },
                                   ] as const
                                 ).map(({ value, label, cls }) => (
@@ -4736,7 +4736,7 @@ export default function LeadDetail() {
                           </SelectContent>
                         </Select>
                         {agendasOrdenadasParaSuporte.length === 0 && (
-                          <p className="text-xs text-amber-600 dark:text-amber-300 dark:text-amber-300 dark:text-amber-300">Nenhuma agenda interna cadastrada. Cadastre uma em Agenda antes de reservar o atendimento.</p>
+                          <p className="text-xs text-amber-600 dark:text-amber-300  ">Nenhuma agenda interna cadastrada. Cadastre uma em Agenda antes de reservar o atendimento.</p>
                         )}
                       </div>
                       <div className="grid gap-3 sm:grid-cols-2">
@@ -5078,7 +5078,7 @@ export default function LeadDetail() {
 
             {/* Pipeline stage — só mostra se lead ainda não está no pipeline */}
             {leadJaNoPipeline ? (
-              <div className="flex items-center gap-2 rounded-md border border-emerald-500/30/30 bg-emerald-500/15/10 px-3 py-2 text-sm text-emerald-700 dark:text-emerald-300 dark:text-emerald-300 dark:text-emerald-300">
+              <div className="flex items-center gap-2 rounded-md border border-emerald-500/30 bg-emerald-500/15 px-3 py-2 text-sm text-emerald-700 dark:text-emerald-300  ">
                 <CheckCircle2 className="h-4 w-4 shrink-0" />
                 Lead já está no pipeline — nenhum card novo será criado.
               </div>

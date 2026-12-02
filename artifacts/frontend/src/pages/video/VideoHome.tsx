@@ -121,8 +121,8 @@ function projectStatusLabel(status: string) {
 }
 
 function projectStatusClass(status: string) {
-  if (status === "ready") return "border-emerald-500/30/25 bg-emerald-500/15/10 text-emerald-700 dark:text-emerald-300 dark:text-emerald-300 dark:text-emerald-300";
-  if (status === "processing") return "border-amber-500/30/25 bg-amber-500/15/10 text-amber-700 dark:text-amber-300 dark:text-amber-300 dark:text-amber-300";
+  if (status === "ready") return "border-emerald-500/30 bg-emerald-500/15 text-emerald-700 dark:text-emerald-300  ";
+  if (status === "processing") return "border-amber-500/30 bg-amber-500/15 text-amber-700 dark:text-amber-300  ";
   return "border-sky-500/25 bg-sky-500/10 text-sky-700 dark:text-sky-300";
 }
 
@@ -349,7 +349,7 @@ export default function VideoHome() {
   return (
     <div className="mx-auto max-w-7xl space-y-7 pb-28 sm:pb-12">
       {targetTenantId && !isSuperAdmin && targetTenantId !== tenantId && (
-        <div className="rounded-2xl border border-amber-500/30/30 bg-amber-500/15/10 px-4 py-3 text-sm text-amber-900 dark:text-amber-200 dark:text-amber-200 dark:text-amber-300">
+        <div className="rounded-2xl border border-amber-500/30 bg-amber-500/15 px-4 py-3 text-sm text-amber-900 dark:text-amber-300  ">
           Este link aponta para um projeto de outro tenant. Entre com um usuário autorizado nesse tenant para visualizar o projeto.
         </div>
       )}
@@ -428,7 +428,7 @@ export default function VideoHome() {
                 <>
                   <div className="mt-1 flex flex-wrap items-center gap-2">
                     <p className="text-base font-semibold text-foreground">{identity.display_name}</p>
-                    <span className={cn("rounded-full border px-2 py-0.5 text-[10px] font-semibold", identityReady ? "border-emerald-500/30/25 bg-emerald-500/15/10 text-emerald-700 dark:text-emerald-300 dark:text-emerald-300 dark:text-emerald-300" : "border-amber-500/30/25 bg-amber-500/15/10 text-amber-700 dark:text-amber-300 dark:text-amber-300 dark:text-amber-300")}>{identityReady ? "Pronto" : "Precisa concluir"}</span>
+                    <span className={cn("rounded-full border px-2 py-0.5 text-[10px] font-semibold", identityReady ? "border-emerald-500/30 bg-emerald-500/15 text-emerald-700 dark:text-emerald-300  " : "border-amber-500/30 bg-amber-500/15 text-amber-700 dark:text-amber-300  ")}>{identityReady ? "Pronto" : "Precisa concluir"}</span>
                   </div>
                   <p className="mt-1 text-xs text-muted-foreground">Seu apresentador para os vídeos da empresa.</p>
                 </>

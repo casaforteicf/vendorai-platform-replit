@@ -46,7 +46,7 @@ export default function AutomaticVoiceSelectionNotice({ voices }: Props) {
         {MARKET_LOCALES.map((market) => {
           const ready = readyLocales.has(market.locale);
           return (
-            <span key={market.code} className={cn("rounded-full border px-2 py-1 text-[10px]", ready ? "border-emerald-500/30/25 bg-emerald-500/15/10 text-emerald-200 dark:text-emerald-300" : "border-white/10 bg-card/[0.02] text-muted-foreground") }>
+            <span key={market.code} className={cn("rounded-full border px-2 py-1 text-[10px]", ready ? "border-emerald-500/30 bg-emerald-500/15 text-emerald-200 dark:text-emerald-300" : "border-white/10 bg-card/[0.02] text-muted-foreground") }>
               {ready ? "✓" : "—"} {market.label} · {market.locale}
             </span>
           );

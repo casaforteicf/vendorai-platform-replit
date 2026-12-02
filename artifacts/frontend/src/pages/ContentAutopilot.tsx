@@ -562,7 +562,7 @@ export default function MarketingSitesHub() {
       <Card className="border-dashed">
         <CardContent className="flex flex-col gap-2 p-4 sm:flex-row sm:items-center sm:justify-between">
           <div className="flex items-start gap-3">
-            <Lightbulb className="mt-0.5 h-4 w-4 text-amber-500 dark:text-amber-300 dark:text-amber-300 dark:text-amber-300" />
+            <Lightbulb className="mt-0.5 h-4 w-4 text-amber-500 dark:text-amber-300  " />
             <div>
               <p className="text-sm font-medium">Princípio do módulo</p>
               <p className="text-xs text-muted-foreground">Gerador cria e governa o ativo. Content Autopilot mantém, distribui e melhora o ativo com base em CRM, SEO, comportamento e resultado comercial reais.</p>

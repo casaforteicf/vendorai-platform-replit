@@ -88,9 +88,9 @@ function statusLabel(status: string) {
 }
 
 function statusIcon(status: string) {
-  if (status === "publicado") return <CheckCircle2 className="h-3.5 w-3.5 text-emerald-600 dark:text-emerald-300 dark:text-emerald-300 dark:text-emerald-300" />;
+  if (status === "publicado") return <CheckCircle2 className="h-3.5 w-3.5 text-emerald-600 dark:text-emerald-300  " />;
   if (status === "gerado") return <Loader2 className="h-3.5 w-3.5 text-primary" />;
-  if (status === "aprovado") return <Clock3 className="h-3.5 w-3.5 text-amber-600 dark:text-amber-300 dark:text-amber-300 dark:text-amber-300" />;
+  if (status === "aprovado") return <Clock3 className="h-3.5 w-3.5 text-amber-600 dark:text-amber-300  " />;
   return <CircleDashed className="h-3.5 w-3.5 text-muted-foreground" />;
 }
 
@@ -264,10 +264,10 @@ function CampaignExecutionWorkspace({ mediaPlanId, campaignId }: { mediaPlanId: 
 
   if (error || !plan || !selectedCampaign) {
     return (
-      <Card className="border-amber-500/30/30 bg-amber-500/15/10/50">
+      <Card className="border-amber-500/30 bg-amber-500/15">
         <CardContent className="py-6">
-          <p className="font-medium text-amber-900 dark:text-amber-200 dark:text-amber-200 dark:text-amber-300">Não foi possível abrir esta campanha.</p>
-          <p className="mt-1 text-sm text-amber-800 dark:text-amber-300 dark:text-amber-300 dark:text-amber-300">{error ?? "Nenhuma campanha foi gerada para este planejamento."}</p>
+          <p className="font-medium text-amber-900 dark:text-amber-300  ">Não foi possível abrir esta campanha.</p>
+          <p className="mt-1 text-sm text-amber-800 dark:text-amber-300  ">{error ?? "Nenhuma campanha foi gerada para este planejamento."}</p>
           <VendorBackButton to="/content?tab=campanhas" label="Voltar para campanhas" className="mt-4" />
         </CardContent>
       </Card>
@@ -461,7 +461,7 @@ function CampaignExecutionWorkspace({ mediaPlanId, campaignId }: { mediaPlanId: 
                                   <div className="flex flex-wrap items-center gap-2">
                                     <span className="text-xs font-medium uppercase text-primary">{item.canal}</span>
                                     <span className="text-[11px] text-muted-foreground">{item.tipo}</span>
-                                    {late && <Badge variant="outline" className="border-amber-500/40 bg-amber-500/15/10 text-[10px] text-amber-700 dark:text-amber-300">atrasada</Badge>}
+                                    {late && <Badge variant="outline" className="border-amber-500/40 bg-amber-500/15 text-[10px] text-amber-700 dark:text-amber-300">atrasada</Badge>}
                                   </div>
                                   <p className="mt-0.5 truncate text-sm font-medium">{item.temaSugerido}</p>
                                 </div>

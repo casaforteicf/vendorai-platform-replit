@@ -387,7 +387,7 @@ function RealProductImage({
     return (
       <div className="flex h-full min-h-[240px] items-center justify-center bg-[linear-gradient(145deg,#f8fafc_0%,#eef4ff_100%)] px-8 text-center">
         <div className="max-w-sm rounded-2xl border border-border/80 bg-card/90 px-7 py-6 shadow-sm">
-          <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-blue-500/15/10 text-blue-500 dark:text-blue-300 dark:text-blue-300 dark:text-blue-300">
+          <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-blue-500/15 text-blue-500 dark:text-blue-300  ">
             <BarChart3 className="h-6 w-6" />
           </div>
           <p className="mt-4 text-sm font-semibold text-foreground">{alt}</p>
@@ -647,7 +647,7 @@ export default function Login() {
 
               <Button
                 type="submit"
-                className="h-12 w-full rounded-xl bg-blue-500/15/15 text-[14px] font-semibold text-white shadow-none transition hover:bg-blue-500/15/15"
+                className="h-12 w-full rounded-xl bg-blue-500/15 text-[14px] font-semibold text-white shadow-none transition hover:bg-blue-500/15"
                 disabled={loginMutation.isPending}
               >
                 {loginMutation.isPending ? copy.entering : copy.enterPlatform}
@@ -676,14 +676,14 @@ export default function Login() {
           </Button>
 
           <div className="mt-5 flex flex-wrap items-center justify-center gap-x-5 gap-y-2 text-[13px]">
-            <Link href="/esqueci-senha" className="font-medium text-blue-600 dark:text-blue-300 dark:text-blue-300 dark:text-blue-300 hover:text-blue-700 dark:text-blue-300 dark:text-blue-300 dark:text-blue-300 hover:underline">
+            <Link href="/esqueci-senha" className="font-medium text-blue-600 dark:text-blue-300   hover:text-blue-700 dark:text-blue-300   hover:underline">
               {copy.forgotPassword}
             </Link>
             <button
               type="button"
               onClick={onDemoLogin}
               disabled={demoLoginMutation.isPending}
-              className="font-semibold text-foreground transition hover:text-blue-700 dark:text-blue-300 dark:text-blue-300 dark:text-blue-300 hover:underline disabled:opacity-50"
+              className="font-semibold text-foreground transition hover:text-blue-700 dark:text-blue-300   hover:underline disabled:opacity-50"
             >
               {demoLoginMutation.isPending ? copy.entering : copy.demo}
             </button>
@@ -692,7 +692,7 @@ export default function Login() {
           <div className="mt-10 border-t border-border pt-6">
             <a
               href="https://appvendorai.com"
-              className="inline-flex items-center gap-2 text-[13px] font-semibold text-blue-600 dark:text-blue-300 dark:text-blue-300 dark:text-blue-300 hover:text-blue-700 dark:text-blue-300 dark:text-blue-300 dark:text-blue-300"
+              className="inline-flex items-center gap-2 text-[13px] font-semibold text-blue-600 dark:text-blue-300   hover:text-blue-700 dark:text-blue-300  "
             >
               {copy.knowVendor}
               <ArrowRight className="h-3.5 w-3.5" />
@@ -702,13 +702,13 @@ export default function Login() {
       </section>
 
       <section className="relative hidden min-h-screen overflow-hidden border-l border-border/70 bg-[radial-gradient(circle_at_80%_10%,rgba(59,130,246,0.12),transparent_34%),radial-gradient(circle_at_100%_100%,rgba(37,99,235,0.10),transparent_28%),linear-gradient(145deg,#f7fbff_0%,#eef5ff_48%,#f8fafc_100%)] lg:flex lg:flex-col">
-        <div className="pointer-events-none absolute -right-24 -top-24 h-80 w-80 rounded-full border border-blue-500/30/30/40" />
-        <div className="pointer-events-none absolute -right-10 -top-10 h-52 w-52 rounded-full border border-blue-500/30/30/30" />
+        <div className="pointer-events-none absolute -right-24 -top-24 h-80 w-80 rounded-full border border-blue-500/30" />
+        <div className="pointer-events-none absolute -right-10 -top-10 h-52 w-52 rounded-full border border-blue-500/30" />
 
         <div className="relative flex flex-1 flex-col px-8 pb-6 pt-8 xl:px-12 xl:pt-10 2xl:px-16">
-          <div className="flex items-center gap-3 text-[11px] font-bold uppercase tracking-[0.18em] text-blue-500 dark:text-blue-300 dark:text-blue-300 dark:text-blue-300">
+          <div className="flex items-center gap-3 text-[11px] font-bold uppercase tracking-[0.18em] text-blue-500 dark:text-blue-300  ">
             <span>{copy.tourKicker}</span>
-            <span className="h-px w-12 bg-blue-500/15/15" />
+            <span className="h-px w-12 bg-blue-500/15" />
           </div>
 
           <h2 className="mt-4 text-[34px] font-semibold leading-[1.08] tracking-[-0.035em] text-foreground xl:text-[38px]">
@@ -729,7 +729,7 @@ export default function Login() {
                   onClick={() => setActiveIndex(index)}
                   className={`flex min-w-max items-center gap-2 rounded-xl border px-3.5 py-2.5 text-left text-[12px] font-semibold transition ${
                     selected
-                      ? "border-blue-500/30/30 bg-blue-500/15/10 text-blue-700 dark:text-blue-300 dark:text-blue-300 dark:text-blue-300"
+                      ? "border-blue-500/30 bg-blue-500/15 text-blue-700 dark:text-blue-300  "
                       : "border-transparent bg-card/55 text-muted-foreground hover:border-border hover:bg-card hover:text-foreground"
                   }`}
                   aria-pressed={selected}
@@ -743,10 +743,10 @@ export default function Login() {
 
           <div className="mt-4 grid min-h-0 flex-1 grid-cols-[minmax(245px,0.62fr)_minmax(0,1.38fr)] items-center gap-6 xl:gap-8">
             <div className="self-center">
-              <div className="flex h-11 w-11 items-center justify-center rounded-2xl bg-blue-500/15/15 text-white shadow-[0_12px_28px_rgba(37,99,235,0.22)]">
+              <div className="flex h-11 w-11 items-center justify-center rounded-2xl bg-blue-500/15 text-white shadow-[0_12px_28px_rgba(37,99,235,0.22)]">
                 <ActiveIcon className="h-5 w-5" />
               </div>
-              <p className="mt-5 text-[11px] font-bold uppercase tracking-[0.16em] text-blue-500 dark:text-blue-300 dark:text-blue-300 dark:text-blue-300">
+              <p className="mt-5 text-[11px] font-bold uppercase tracking-[0.16em] text-blue-500 dark:text-blue-300  ">
                 {active.kicker}
               </p>
               <h3 className="mt-2 text-[25px] font-semibold leading-[1.14] tracking-[-0.025em] text-foreground">
@@ -759,7 +759,7 @@ export default function Login() {
               <div className="mt-5 space-y-3">
                 {active.bullets.map((bullet) => (
                   <div key={bullet} className="flex items-start gap-2.5 text-[13px] leading-5 text-muted-foreground">
-                    <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-blue-500 dark:text-blue-300 dark:text-blue-300 dark:text-blue-300" />
+                    <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-blue-500 dark:text-blue-300  " />
                     <span>{bullet}</span>
                   </div>
                 ))}
@@ -782,7 +782,7 @@ export default function Login() {
                       onClick={() => setActiveIndex(index)}
                       aria-label={item.label}
                       className={`h-2 rounded-full transition-all ${
-                        index === activeIndex ? "w-5 bg-blue-500/15/15" : "w-2 bg-muted"
+                        index === activeIndex ? "w-5 bg-blue-500/15" : "w-2 bg-muted"
                       }`}
                     />
                   ))}
@@ -802,11 +802,11 @@ export default function Login() {
               <div className="overflow-hidden rounded-[22px] border border-white/80 bg-card/85 shadow-[0_24px_70px_rgba(15,23,42,0.12)] backdrop-blur">
                 <div className="flex items-center justify-between border-b border-border px-4 py-3">
                   <div className="flex items-center gap-2">
-                    <span className="h-2.5 w-2.5 rounded-full bg-red-500/15/15" />
-                    <span className="h-2.5 w-2.5 rounded-full bg-amber-500/15/15" />
-                    <span className="h-2.5 w-2.5 rounded-full bg-emerald-500/15/15" />
+                    <span className="h-2.5 w-2.5 rounded-full bg-red-500/15" />
+                    <span className="h-2.5 w-2.5 rounded-full bg-amber-500/15" />
+                    <span className="h-2.5 w-2.5 rounded-full bg-emerald-500/15" />
                   </div>
-                  <span className="text-[10px] font-bold uppercase tracking-[0.14em] text-emerald-600 dark:text-emerald-300 dark:text-emerald-300 dark:text-emerald-300">
+                  <span className="text-[10px] font-bold uppercase tracking-[0.14em] text-emerald-600 dark:text-emerald-300  ">
                     {copy.realScreen}
                   </span>
                 </div>
@@ -820,7 +820,7 @@ export default function Login() {
                   ) : (
                     <div className="flex h-full items-center justify-center px-10 text-center">
                       <div className="max-w-md">
-                        <Sparkles className="mx-auto h-8 w-8 text-blue-500 dark:text-blue-300 dark:text-blue-300 dark:text-blue-300" />
+                        <Sparkles className="mx-auto h-8 w-8 text-blue-500 dark:text-blue-300  " />
                         <p className="mt-4 text-[14px] font-semibold text-foreground">{active.label}</p>
                         <p className="mt-2 text-[12px] leading-5 text-muted-foreground">{active.previewNote}</p>
                       </div>
@@ -833,7 +833,7 @@ export default function Login() {
 
           <footer className="mt-3 border-t border-border/80 pt-4">
             <div className="flex items-start gap-4">
-              <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl bg-blue-500/15/10 text-blue-600 dark:text-blue-300 dark:text-blue-300 dark:text-blue-300">
+              <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl bg-blue-500/15 text-blue-600 dark:text-blue-300  ">
                 <BookOpen className="h-5 w-5" />
               </div>
               <div className="min-w-0">

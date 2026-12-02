@@ -788,8 +788,8 @@ export default function VideoAudioStudioPanel() {
                 <p className="mt-1 text-xs text-muted-foreground">{resultUrl ? "Prévia da nova versão final." : "Vídeo original da Biblioteca."}</p>
               </div>
               {resultUrl && (
-                <div className="rounded-xl border border-emerald-500/30/30 bg-emerald-500/15/5 p-3">
-                  <div className="flex items-center gap-2 text-sm font-semibold text-emerald-700 dark:text-emerald-300 dark:text-emerald-300 dark:text-emerald-300"><CheckCircle2 className="h-4 w-4" /> Vídeo com áudio pronto</div>
+                <div className="rounded-xl border border-emerald-500/30 bg-emerald-500/15 p-3">
+                  <div className="flex items-center gap-2 text-sm font-semibold text-emerald-700 dark:text-emerald-300  "><CheckCircle2 className="h-4 w-4" /> Vídeo com áudio pronto</div>
                   <p className="mt-1 text-xs text-muted-foreground">A versão final já foi salva na Biblioteca de Mídias.</p>
                   <div className="mt-3 flex flex-wrap gap-2">
                     {resultAssetId && (
@@ -857,7 +857,7 @@ export default function VideoAudioStudioPanel() {
                     <div className="mt-3 rounded-lg bg-muted/35 p-3">
                       <div className="flex items-center justify-between gap-2">
                         <span className="text-xs font-semibold">Locução IA (OpenAI)</span>
-                        <span className="rounded-full bg-emerald-500/15/10 px-2 py-0.5 text-[10px] text-emerald-700 dark:text-emerald-300 dark:text-emerald-300 dark:text-emerald-300">Disponível</span>
+                        <span className="rounded-full bg-emerald-500/15 px-2 py-0.5 text-[10px] text-emerald-700 dark:text-emerald-300  ">Disponível</span>
                       </div>
                       <p className="mt-1 text-[11px] text-muted-foreground">Gere a locução a partir do roteiro, sem precisar de voz autorizada.</p>
                       <select value={ttsVoice} onChange={(event) => setTtsVoice(event.target.value)} className="mt-2 w-full rounded-lg border bg-background px-2 py-2 text-xs">
@@ -877,7 +877,7 @@ export default function VideoAudioStudioPanel() {
                   <div className="mt-3 rounded-lg bg-muted/35 p-3">
                     <div className="flex items-center justify-between gap-2">
                       <span className="text-xs font-semibold">Gerar locução IA</span>
-                      <span className="rounded-full bg-emerald-500/15/10 px-2 py-0.5 text-[10px] text-emerald-700 dark:text-emerald-300 dark:text-emerald-300 dark:text-emerald-300">Voz IA disponível</span>
+                      <span className="rounded-full bg-emerald-500/15 px-2 py-0.5 text-[10px] text-emerald-700 dark:text-emerald-300  ">Voz IA disponível</span>
                     </div>
                     <div className="mt-2 grid gap-2 sm:grid-cols-2">
                       <select value={identityId} onChange={(event) => setIdentityId(event.target.value)} className="rounded-lg border bg-background px-2 py-2 text-xs">

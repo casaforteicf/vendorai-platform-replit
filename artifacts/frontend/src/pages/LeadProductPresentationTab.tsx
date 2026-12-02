@@ -198,8 +198,8 @@ export default function LeadProductPresentationTab({ leadId, tenantId, lead }: L
                           variant="outline"
                           className={`text-[10px] h-4 px-1 ${
                             p.status === "sent"
-                              ? "bg-emerald-500/15/10 text-emerald-600 dark:text-emerald-300 dark:text-emerald-300 dark:text-emerald-300 border-emerald-500/30/30"
-                              : "bg-amber-500/15/10 text-amber-600 dark:text-amber-300 dark:text-amber-300 dark:text-amber-300 border-amber-500/30/30"
+                              ? "bg-emerald-500/15 text-emerald-600 dark:text-emerald-300   border-emerald-500/30"
+                              : "bg-amber-500/15 text-amber-600 dark:text-amber-300   border-amber-500/30"
                           }`}
                         >
                           {p.status === "sent" ? "Enviado" : "Rascunho"}
@@ -227,7 +227,7 @@ export default function LeadProductPresentationTab({ leadId, tenantId, lead }: L
                       <Button
                         size="sm"
                         variant="ghost"
-                        className="h-7 w-7 p-0 text-emerald-600 dark:text-emerald-300 dark:text-emerald-300 dark:text-emerald-300"
+                        className="h-7 w-7 p-0 text-emerald-600 dark:text-emerald-300  "
                         onClick={() => sendPresentation(p.id)}
                         disabled={sending}
                         title="Enviar"
@@ -253,12 +253,12 @@ export default function LeadProductPresentationTab({ leadId, tenantId, lead }: L
           </DialogHeader>
           <div className="flex-1 overflow-hidden flex flex-col">
             {previewSources && previewSources.length > 0 && (
-              <div className="px-6 py-2 bg-amber-500/15/10 border-y border-amber-500/30/30 text-xs text-amber-800 dark:text-amber-300 dark:text-amber-300 dark:text-amber-300">
+              <div className="px-6 py-2 bg-amber-500/15 border-y border-amber-500/30 text-xs text-amber-800 dark:text-amber-300  ">
                 <AlertTriangle className="h-3 w-3 inline mr-1" />
                 <strong>Fontes da pesquisa web:</strong>{" "}
                 {previewSources.map((s, i) => (
                   <span key={i}>
-                    <a href={s.url} target="_blank" rel="noopener" className="underline text-amber-700 dark:text-amber-300 dark:text-amber-300 dark:text-amber-300">
+                    <a href={s.url} target="_blank" rel="noopener" className="underline text-amber-700 dark:text-amber-300  ">
                       {s.title || s.url}
                     </a>
                     {i < previewSources.length - 1 ? ", " : ""}

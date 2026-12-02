@@ -400,7 +400,7 @@ export default function VideoGenerationMediaInputs({ tenantId, mode, onModeChang
                           <button type="button" onClick={() => move(input.assetId, -1)} disabled={index === 0} className="rounded p-1 text-muted-foreground hover:bg-card/5 hover:text-white disabled:opacity-20" title="Mover para cima"><ArrowUp className="h-3.5 w-3.5" /></button>
                           <button type="button" onClick={() => move(input.assetId, 1)} disabled={index === inputs.length - 1} className="rounded p-1 text-muted-foreground hover:bg-card/5 hover:text-white disabled:opacity-20" title="Mover para baixo"><ArrowDown className="h-3.5 w-3.5" /></button>
                           <button type="button" onClick={() => edit(input)} className="rounded p-1 text-purple-300 hover:bg-purple-500/10" title="Editar mídia"><Pencil className="h-3.5 w-3.5" /></button>
-                          <button type="button" onClick={() => removeInput(input.assetId)} className="rounded p-1 text-red-400 dark:text-red-300 hover:bg-red-500/15/10" title="Remover"><Trash2 className="h-3.5 w-3.5" /></button>
+                          <button type="button" onClick={() => removeInput(input.assetId)} className="rounded p-1 text-red-400 dark:text-red-300 hover:bg-red-500/15" title="Remover"><Trash2 className="h-3.5 w-3.5" /></button>
                         </div>
                       </div>
                       <input

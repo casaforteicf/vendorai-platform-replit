@@ -104,12 +104,12 @@ const ROLE_LABELS_ES: Record<string, string> = {
 };
 
 const FUNCAO_BADGES: Record<string, string> = {
-  vendedor: "bg-blue-500/15/10 text-blue-800 dark:text-blue-300 dark:text-blue-300 dark:text-blue-300 border-blue-500/30/30",
+  vendedor: "bg-blue-500/15 text-blue-800 dark:text-blue-300   border-blue-500/30",
   representante_comercial: "bg-cyan-100 text-cyan-800 border-cyan-200",
-  financeiro: "bg-emerald-500/15/10 text-emerald-800 dark:text-emerald-300 dark:text-emerald-300 dark:text-emerald-300 border-emerald-500/30/30",
-  suporte: "bg-amber-500/15/10 text-amber-800 dark:text-amber-300 dark:text-amber-300 dark:text-amber-300 border-amber-500/30/30",
+  financeiro: "bg-emerald-500/15 text-emerald-800 dark:text-emerald-300   border-emerald-500/30",
+  suporte: "bg-amber-500/15 text-amber-800 dark:text-amber-300   border-amber-500/30",
   entrega: "bg-purple-100 text-purple-800 border-purple-200",
-  administrador: "bg-red-500/15/10 text-red-800 dark:text-red-300 dark:text-red-300 dark:text-red-300 border-red-500/30/30",
+  administrador: "bg-red-500/15 text-red-800 dark:text-red-300   border-red-500/30",
   outro: "bg-muted/40 text-foreground border-border",
 };
 

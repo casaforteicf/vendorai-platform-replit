@@ -134,7 +134,7 @@ export function MarketingDiagnosticsPanel({ tenantId }: { tenantId: string }) {
             </div>
 
             <div className="flex flex-wrap items-center gap-2 text-[11px]">
-              <span className={`inline-flex items-center gap-1 rounded-full border px-2 py-0.5 ${failures.length ? "border-red-500/30/30 bg-red-500/15/10 text-red-700 dark:text-red-300 dark:text-red-300 dark:text-red-300" : "border-border text-muted-foreground"}`}>
+              <span className={`inline-flex items-center gap-1 rounded-full border px-2 py-0.5 ${failures.length ? "border-red-500/30 bg-red-500/15 text-red-700 dark:text-red-300  " : "border-border text-muted-foreground"}`}>
                 <AlertTriangle className="h-3 w-3" />{failures.length} falha(s)
               </span>
               <span className="inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-muted-foreground">
@@ -182,9 +182,9 @@ export function MarketingDiagnosticsPanel({ tenantId }: { tenantId: string }) {
             ) : null}
 
             {failures.length > 0 ? (
-              <div className="space-y-1 rounded-lg border border-red-500/30/30 bg-red-500/15/10/40 p-2">
+              <div className="space-y-1 rounded-lg border border-red-500/30 bg-red-500/15 p-2">
                 {failures.slice(0, 5).map((piece) => (
-                  <div key={piece.id} className="flex flex-wrap items-center justify-between gap-2 text-[11px] text-red-800 dark:text-red-300 dark:text-red-200 dark:text-red-300">
+                  <div key={piece.id} className="flex flex-wrap items-center justify-between gap-2 text-[11px] text-red-800 dark:text-red-300  ">
                     <span className="min-w-0 truncate"><strong>{piece.temaSugerido}</strong> · {piece.tipo} · {piece.canal}</span>
                     <span className="shrink-0">{piece.status.label} · mídia {piece.media}</span>
                   </div>

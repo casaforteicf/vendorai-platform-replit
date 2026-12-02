@@ -290,9 +290,9 @@ function confidenceFromSample(sample: number, locationCoverage = 1): number {
 }
 
 function signalTone(severity: Signal["severity"]): string {
-  if (severity === "risk") return "border-red-500/30 bg-red-500/10/70 text-red-700 dark:text-red-300";
-  if (severity === "attention") return "border-amber-500/30 bg-amber-500/10/70 text-amber-700 dark:text-amber-300";
-  return "border-emerald-500/30 bg-emerald-500/10/70 text-emerald-700 dark:text-emerald-300";
+  if (severity === "risk") return "border-red-500/30 bg-red-500/10 text-red-700 dark:text-red-300";
+  if (severity === "attention") return "border-amber-500/30 bg-amber-500/10 text-amber-700 dark:text-amber-300";
+  return "border-emerald-500/30 bg-emerald-500/10 text-emerald-700 dark:text-emerald-300";
 }
 
 function cityTone(score: number): string {
@@ -1071,7 +1071,7 @@ export default function StrategicObserver({
       </div>
 
       {raw.unavailable.length ? (
-        <div className="rounded-xl border border-amber-500/30 bg-amber-500/10/60 px-4 py-3 text-xs text-amber-800 dark:text-amber-300">
+        <div className="rounded-xl border border-amber-500/30 bg-amber-500/10 px-4 py-3 text-xs text-amber-800 dark:text-amber-300">
           <div className="flex items-start gap-2"><AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" /><span>Algumas fontes não puderam ser lidas com o acesso atual: {raw.unavailable.join(", ")}. O Observador exibiu somente os sinais disponíveis, sem preencher dados ausentes.</span></div>
         </div>
       ) : null}

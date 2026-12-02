@@ -46,7 +46,7 @@ export default function ConceptRealEnvironmentPanel({
   onAction,
 }: Props) {
   return (
-    <div className="mt-3 rounded-xl border border-emerald-500/30 bg-emerald-500/10/60 p-3 text-xs">
+    <div className="mt-3 rounded-xl border border-emerald-500/30 bg-emerald-500/10 p-3 text-xs">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="min-w-[220px] flex-1">
           <div className="font-semibold text-emerald-950 dark:text-emerald-200">Base real do projeto</div>

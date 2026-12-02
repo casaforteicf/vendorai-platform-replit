@@ -229,11 +229,11 @@ export function MarketingResultsSummary({ tenantId }: { tenantId: string }) {
               <p className="mt-1 text-sm font-semibold">{learnings?.formatoQueMaisEngaja?.trim() || "Ainda medindo"}</p>
             </div>
             <div className="rounded-lg border bg-background px-3 py-2.5">
-              <p className="flex items-center gap-1 text-[10px] uppercase tracking-wide text-emerald-700 dark:text-emerald-300 dark:text-emerald-300 dark:text-emerald-300"><TrendingUp className="h-3 w-3" />Temas que funcionam</p>
+              <p className="flex items-center gap-1 text-[10px] uppercase tracking-wide text-emerald-700 dark:text-emerald-300  "><TrendingUp className="h-3 w-3" />Temas que funcionam</p>
               <p className="mt-1 text-xs">{works.length ? works.join(" · ") : "Sem destaque ainda"}</p>
             </div>
             <div className="rounded-lg border bg-background px-3 py-2.5">
-              <p className="flex items-center gap-1 text-[10px] uppercase tracking-wide text-amber-700 dark:text-amber-300 dark:text-amber-300 dark:text-amber-300"><TrendingDown className="h-3 w-3" />Temas que não funcionam</p>
+              <p className="flex items-center gap-1 text-[10px] uppercase tracking-wide text-amber-700 dark:text-amber-300  "><TrendingDown className="h-3 w-3" />Temas que não funcionam</p>
               <p className="mt-1 text-xs">{misses.length ? misses.join(" · ") : "Sem destaque ainda"}</p>
             </div>
             {learnings?.observacoes?.trim() ? (
@@ -251,7 +251,7 @@ export function MarketingResultsSummary({ tenantId }: { tenantId: string }) {
               {campaignRows.map((row) => (
                 <div key={row.name} className="grid grid-cols-[1fr_auto_auto_auto] items-center gap-2 px-3 py-1.5">
                   <span className="truncate font-medium">{row.name}</span>
-                  <span className="text-emerald-700 dark:text-emerald-300 dark:text-emerald-300 dark:text-emerald-300">{row.published} publicados</span>
+                  <span className="text-emerald-700 dark:text-emerald-300  ">{row.published} publicados</span>
                   <span className="text-muted-foreground">{row.pending} na fila</span>
                   <span className="text-muted-foreground">{row.last ? formatDate(row.last) : "—"}</span>
                 </div>

@@ -792,7 +792,7 @@ export default function ConstructionRadar() {
           </Card>
 
           <div className="space-y-4">
-            <Card className="border-amber-500/30 bg-amber-500/10/40">
+            <Card className="border-amber-500/30 bg-amber-500/10">
               <CardHeader className="pb-2">
                 <CardTitle className="flex items-center gap-2 text-sm"><Lightbulb className="h-4 w-4 text-amber-600 dark:text-amber-300" /> Obras carregadas não são leads automaticamente</CardTitle>
               </CardHeader>

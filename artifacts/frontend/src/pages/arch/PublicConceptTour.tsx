@@ -339,7 +339,7 @@ export default function PublicConceptTour() {
         >
           <div className="absolute inset-0 bg-[radial-gradient(circle_at_center,transparent_0%,rgba(2,6,23,.35)_55%,rgba(2,6,23,.92)_100%)]" />
           <div className="relative mx-auto w-[min(92vw,680px)] rounded-[28px] border border-white/15 bg-muted/70 p-6 text-center shadow-2xl backdrop-blur-xl sm:p-9">
-            <div className="mx-auto inline-flex items-center rounded-full border border-orange-500/30/30 bg-orange-500/15/10 px-3 py-1 text-[10px] font-bold uppercase tracking-[0.22em] text-orange-300 dark:text-orange-300">
+            <div className="mx-auto inline-flex items-center rounded-full border border-orange-500/30 bg-orange-500/15 px-3 py-1 text-[10px] font-bold uppercase tracking-[0.22em] text-orange-300 dark:text-orange-300">
               Arqdor Tour
             </div>
             <h1 className="mt-4 text-2xl font-black tracking-tight text-white sm:text-4xl">

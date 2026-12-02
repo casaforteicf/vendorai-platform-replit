@@ -142,10 +142,10 @@ function statusLabel(status: string) {
 }
 
 function statusClass(status: string) {
-  if (status === "published") return "border-emerald-500/30/25 bg-emerald-500/15/10 text-emerald-700 dark:text-emerald-300 dark:text-emerald-300 dark:text-emerald-300";
-  if (status === "failed") return "border-red-500/30/25 bg-red-500/15/10 text-red-700 dark:text-red-300 dark:text-red-300 dark:text-red-300";
-  if (status === "scheduled") return "border-blue-500/30/25 bg-blue-500/15/10 text-blue-700 dark:text-blue-300 dark:text-blue-300 dark:text-blue-300";
-  return "border-amber-500/30/25 bg-amber-500/15/10 text-amber-700 dark:text-amber-300 dark:text-amber-300 dark:text-amber-300";
+  if (status === "published") return "border-emerald-500/30 bg-emerald-500/15 text-emerald-700 dark:text-emerald-300  ";
+  if (status === "failed") return "border-red-500/30 bg-red-500/15 text-red-700 dark:text-red-300  ";
+  if (status === "scheduled") return "border-blue-500/30 bg-blue-500/15 text-blue-700 dark:text-blue-300  ";
+  return "border-amber-500/30 bg-amber-500/15 text-amber-700 dark:text-amber-300  ";
 }
 
 function friendlyError(code: string) {
@@ -475,7 +475,7 @@ export default function VideoPublishPanel() {
               <div className="overflow-hidden rounded-2xl border border-border bg-black">
                 <video src={selectedVideo.url} controls className="max-h-[420px] w-full bg-black" />
               </div>
-              <div className={cn("rounded-xl border p-3", approvedForPublication ? "border-emerald-500/30/25 bg-emerald-500/15/[0.05]" : "border-amber-500/30/25 bg-amber-500/15/[0.05]")}>
+              <div className={cn("rounded-xl border p-3", approvedForPublication ? "border-emerald-500/30 bg-emerald-500/[0.05]" : "border-amber-500/30 bg-amber-500/[0.05]")}>
                 <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
                   <div>
                     <div className="flex items-center gap-2">{approvedForPublication ? <CheckCircle2 className="h-4 w-4 text-emerald-500 dark:text-emerald-300" /> : <ShieldCheck className="h-4 w-4 text-amber-500 dark:text-amber-300" />}<p className="text-xs font-semibold text-foreground">{approvedForPublication ? "Aprovado para publicar" : "Aprovação final necessária"}</p></div>

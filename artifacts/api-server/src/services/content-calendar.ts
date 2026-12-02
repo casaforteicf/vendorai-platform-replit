@@ -44,12 +44,33 @@ type PlannedAction = {
   minutoOffset: number;
   campanha: string;
   pilar: string;
+  /** Mensagem daquele slot (pilar do plano), não a frase única da campanha. */
+  mensagem: string;
   temaSugerido: string;
   canal: string;
   tipo: ContentCalendarTipo;
   formato: string;
   funcao: string;
 };
+
+/**
+ * Escolhe a mensagem do slot a partir dos pilares do plano.
+ *
+ * Antes todo o calendário usava `pilaresConteudo[0]`, então 100 ações saíam com
+ * a mesma frase. Aqui o pilar da própria peça (descoberta, educação, prova,
+ * conversão…) casa com o pilar do plano pelo rótulo antes dos dois-pontos e,
+ * quando não casa, rotaciona para não repetir o mesmo gancho em sequência.
+ */
+export function mensagemDoSlot(pilares: string[], pilarDaPeca: string, index: number): string | null {
+  const lista = pilares.map((p) => String(p ?? "").trim()).filter(Boolean);
+  if (lista.length === 0) return null;
+  const alvo = normalizeKey(pilarDaPeca);
+  const casado = lista.find((pilar) => {
+    const rotulo = normalizeKey(pilar.split(":")[0] ?? "");
+    return rotulo.length > 2 && (rotulo.includes(alvo) || alvo.includes(rotulo));
+  });
+  return casado ?? lista[index % lista.length]!;
+}
 
 type PlannerCampaign = Pick<
   MediaPlanCampaign,
@@ -105,10 +126,11 @@ function fallbackTitle(
   index: number,
   formato: string,
   funcao: string,
+  mensagemOverride?: string,
 ): string {
   const n = index + 1;
   const normalized = normalizeKey(channel.canal);
-  const message = campaign.mensagemCentral || campaign.objetivo;
+  const message = mensagemOverride || campaign.mensagemCentral || campaign.objetivo;
   const offer = campaign.oferta || campaign.produtoServico;
   const action = funcao.split(":")[0]?.trim();
   if (normalized.includes("instagram")) return `${formato} ${n}: ${message}${action ? ` — foco em ${action.toLowerCase()}` : ""}`;
@@ -239,7 +261,11 @@ function resolvePeriodMinutes(plan: typeof mediaPlansTable.$inferSelect, semanas
   return Math.max(60, Math.round((plan.conteudo.periodoDias ?? Math.max(1, semanas * 7)) * 1440));
 }
 
-function buildDeterministicActions(campaigns: PlannerCampaign[], periodoMinutos: number): PlannedAction[] {
+function buildDeterministicActions(
+  campaigns: PlannerCampaign[],
+  periodoMinutos: number,
+  pilares: string[] = [],
+): PlannedAction[] {
   const allocated = allocateCounts(campaigns);
   const actions: PlannedAction[] = [];
   const shortPeriod = periodoMinutos < 1440;
@@ -257,12 +283,14 @@ function buildDeterministicActions(campaigns: PlannerCampaign[], periodoMinutos:
       const minutoOffset = Math.min(periodoMinutos - 1, start + withinCampaign);
       const formato = channel.formatos[index % Math.max(1, channel.formatos.length)] ?? channel.canal;
       const role = mediaActionFunction(channel.canal, formato, index);
+      const mensagem = mensagemDoSlot(pilares, role.pilar, actions.length) ?? campaign.mensagemCentral;
       actions.push({
         diaOffset: Math.floor(minutoOffset / 1440),
         minutoOffset,
         campanha: campaign.nome,
         pilar: role.pilar,
-        temaSugerido: fallbackTitle(campaign, channel, index, formato, role.funcao),
+        mensagem,
+        temaSugerido: fallbackTitle(campaign, channel, index, formato, role.funcao, mensagem),
         canal: channel.canal,
         tipo: inferType(channel.canal, [formato], index),
         formato,
@@ -359,7 +387,7 @@ export async function generateContentCalendar(
 
   const periodoMinutos = resolvePeriodMinutes(plan, semanas);
   const periodoDias = Math.max(1, Math.ceil(periodoMinutos / 1440));
-  const baseActions = buildDeterministicActions(campanhas, periodoMinutos);
+  const baseActions = buildDeterministicActions(campanhas, periodoMinutos, plan.conteudo.pilaresConteudo ?? []);
   if (baseActions.length === 0) {
     throw new ContentCalendarError("O plano não possui materiais distribuíveis entre os canais.");
   }

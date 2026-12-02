@@ -356,7 +356,7 @@ export default function RelatoriosVisaoGeral() {
               </div>
               <div className="grid gap-4 lg:grid-cols-2">
                 <Card>
-                  <CardHeader><CardTitle className="text-base flex items-center gap-2"><TrendingUp className="h-4 w-4 text-emerald-600 dark:text-emerald-300 dark:text-emerald-300 dark:text-emerald-300" /> Melhores produtos vendidos</CardTitle></CardHeader>
+                  <CardHeader><CardTitle className="text-base flex items-center gap-2"><TrendingUp className="h-4 w-4 text-emerald-600 dark:text-emerald-300  " /> Melhores produtos vendidos</CardTitle></CardHeader>
                   <CardContent>
                     {metrics.bestProducts.length === 0 ? <p className="text-sm text-muted-foreground">Ainda não há itens de Catálogo em propostas aceitas.</p> : (
                       <div className="space-y-3">{metrics.bestProducts.map((product, index) => (
@@ -369,7 +369,7 @@ export default function RelatoriosVisaoGeral() {
                   </CardContent>
                 </Card>
                 <Card>
-                  <CardHeader><CardTitle className="text-base flex items-center gap-2"><AlertTriangle className="h-4 w-4 text-amber-600 dark:text-amber-300 dark:text-amber-300 dark:text-amber-300" /> Menor desempenho entre vendidos</CardTitle></CardHeader>
+                  <CardHeader><CardTitle className="text-base flex items-center gap-2"><AlertTriangle className="h-4 w-4 text-amber-600 dark:text-amber-300  " /> Menor desempenho entre vendidos</CardTitle></CardHeader>
                   <CardContent>
                     {metrics.worstProducts.length === 0 ? <p className="text-sm text-muted-foreground">Ainda não há itens de Catálogo em propostas aceitas.</p> : (
                       <div className="space-y-3">{metrics.worstProducts.map((product) => (

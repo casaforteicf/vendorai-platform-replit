@@ -51,9 +51,9 @@ type SegmentTemplateOption = {
 };
 
 const STATUS_COLORS: Record<string, string> = {
-  active: "bg-emerald-500/15/10 text-emerald-700 dark:text-emerald-300 dark:text-emerald-300 dark:text-emerald-300 border-emerald-500/30/30",
-  suspended: "bg-orange-500/15/10 text-orange-700 dark:text-orange-300 dark:text-orange-300 dark:text-orange-300 border-orange-500/30/30",
-  cancelled: "bg-red-500/15/10 text-red-600 dark:text-red-300 dark:text-red-300 dark:text-red-300 border-red-500/30/30",
+  active: "bg-emerald-500/15 text-emerald-700 dark:text-emerald-300   border-emerald-500/30",
+  suspended: "bg-orange-500/15 text-orange-700 dark:text-orange-300   border-orange-500/30",
+  cancelled: "bg-red-500/15 text-red-600 dark:text-red-300   border-red-500/30",
 };
 
 const STATUS_LABELS: Record<string, string> = {
@@ -503,13 +503,13 @@ export default function AdminTenants() {
           {isLoading ? (
             <div className="flex items-center justify-center py-12"><Loader2 className="h-6 w-6 animate-spin text-muted-foreground" /></div>
           ) : tenantsLoadFailed ? (
-            <div className="mx-3 mb-4 rounded-lg border border-red-500/30/30 bg-red-500/15/10 p-4 sm:mx-6">
+            <div className="mx-3 mb-4 rounded-lg border border-red-500/30 bg-red-500/15 p-4 sm:mx-6">
               <div className="flex items-start gap-3">
-                <TriangleAlert className="mt-0.5 h-5 w-5 shrink-0 text-red-600 dark:text-red-300 dark:text-red-300 dark:text-red-300" />
+                <TriangleAlert className="mt-0.5 h-5 w-5 shrink-0 text-red-600 dark:text-red-300  " />
                 <div className="min-w-0 flex-1">
-                  <p className="text-sm font-semibold text-red-800 dark:text-red-300 dark:text-red-300 dark:text-red-300">Falha ao carregar os tenants</p>
-                  <p className="mt-1 break-words text-xs text-red-700 dark:text-red-300 dark:text-red-300 dark:text-red-300">{loadErrorMessage}</p>
-                  <Button size="sm" variant="outline" className="mt-3 gap-2 border-red-500/30/30" onClick={() => void refetchTenants()} disabled={isFetching}>
+                  <p className="text-sm font-semibold text-red-800 dark:text-red-300  ">Falha ao carregar os tenants</p>
+                  <p className="mt-1 break-words text-xs text-red-700 dark:text-red-300  ">{loadErrorMessage}</p>
+                  <Button size="sm" variant="outline" className="mt-3 gap-2 border-red-500/30" onClick={() => void refetchTenants()} disabled={isFetching}>
                     {isFetching ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <RefreshCw className="h-3.5 w-3.5" />}
                     Tentar novamente
                   </Button>
@@ -612,12 +612,12 @@ export default function AdminTenants() {
                             </SelectContent>
                           </Select>
                         </TableCell>
-                        <TableCell>{tenant.firstLoginAt ? <span className="flex items-center gap-1 text-xs text-emerald-600 dark:text-emerald-300 dark:text-emerald-300 dark:text-emerald-300"><UserCheck className="h-3.5 w-3.5" />{shortDate(tenant.firstLoginAt)}</span> : <span className="flex items-center gap-1 text-xs text-muted-foreground"><Clock className="h-3.5 w-3.5" />Nunca</span>}</TableCell>
+                        <TableCell>{tenant.firstLoginAt ? <span className="flex items-center gap-1 text-xs text-emerald-600 dark:text-emerald-300  "><UserCheck className="h-3.5 w-3.5" />{shortDate(tenant.firstLoginAt)}</span> : <span className="flex items-center gap-1 text-xs text-muted-foreground"><Clock className="h-3.5 w-3.5" />Nunca</span>}</TableCell>
                         <TableCell className="text-xs">{tenant.isDemo ? shortDate(tenant.demoExpiresAt) : "—"}</TableCell>
                         <TableCell className="text-right whitespace-nowrap" onClick={(event) => event.stopPropagation()}>
                           <Button size="sm" className="h-8 text-xs gap-1" onClick={() => setLocation(`/admin/tenants/${tenant.id}`)}><Settings2 className="h-3 w-3" />Gestão 360º</Button>
                           <Button size="sm" variant="outline" className="h-8 text-xs gap-1 ml-2" onClick={() => handleResend(tenant.id)} disabled={resendingId === tenant.id}>{resendingId === tenant.id ? <Loader2 className="h-3 w-3 animate-spin" /> : <RefreshCw className="h-3 w-3" />}Acesso</Button>
-                          <Button size="sm" variant="outline" className="h-8 text-xs gap-1 ml-2 text-red-600 dark:text-red-300 dark:text-red-300 dark:text-red-300 border-red-500/30/30 hover:bg-red-500/15/10" onClick={() => setDeleteTarget(tenant)}><Trash2 className="h-3 w-3" />Excluir</Button>
+                          <Button size="sm" variant="outline" className="h-8 text-xs gap-1 ml-2 text-red-600 dark:text-red-300   border-red-500/30 hover:bg-red-500/15" onClick={() => setDeleteTarget(tenant)}><Trash2 className="h-3 w-3" />Excluir</Button>
                         </TableCell>
                       </TableRow>
                     ))}
@@ -676,7 +676,7 @@ export default function AdminTenants() {
                     {prefilling ? (
                       <p className="text-xs text-muted-foreground">Buscando cadastro existente...</p>
                     ) : prefillFound ? (
-                      <p className="text-xs text-emerald-600 dark:text-emerald-300 dark:text-emerald-300 dark:text-emerald-300">Cadastro encontrado. Dados existentes foram reaproveitados.</p>
+                      <p className="text-xs text-emerald-600 dark:text-emerald-300  ">Cadastro encontrado. Dados existentes foram reaproveitados.</p>
                     ) : null}
                   </div>
                 </div>
@@ -701,7 +701,7 @@ export default function AdminTenants() {
 
       <Dialog open={!!deleteTarget} onOpenChange={(open) => { if (!open && !deleting) { setDeleteTarget(null); setDeleteConfirmation(""); } }}>
         <DialogContent className="max-w-md">
-          <DialogHeader><DialogTitle className="text-red-600 dark:text-red-300 dark:text-red-300 dark:text-red-300">Excluir tenant definitivamente</DialogTitle><DialogDescription>Esta ação apaga a empresa, seus usuários e todos os dados vinculados. Não pode ser desfeita.</DialogDescription></DialogHeader>
+          <DialogHeader><DialogTitle className="text-red-600 dark:text-red-300  ">Excluir tenant definitivamente</DialogTitle><DialogDescription>Esta ação apaga a empresa, seus usuários e todos os dados vinculados. Não pode ser desfeita.</DialogDescription></DialogHeader>
           <div className="space-y-3">
             <Label>Digite <strong>{deleteTarget?.name}</strong> para confirmar</Label>
             <Input value={deleteConfirmation} onChange={(event) => setDeleteConfirmation(event.target.value)} autoComplete="off" />
@@ -715,11 +715,11 @@ export default function AdminTenants() {
 
       <Dialog open={!!result} onOpenChange={(open) => { if (!open) setResult(null); }}>
         <DialogContent className="max-w-md">
-          <DialogHeader><DialogTitle className="flex items-center gap-2 text-emerald-600 dark:text-emerald-300 dark:text-emerald-300 dark:text-emerald-300"><Check className="h-5 w-5" /> Tenant criado com sucesso!</DialogTitle><DialogDescription>{result?.tenant.name} — usuário admin criado.{result?.emailSent && " E-mail de boas-vindas enviado."}</DialogDescription></DialogHeader>
+          <DialogHeader><DialogTitle className="flex items-center gap-2 text-emerald-600 dark:text-emerald-300  "><Check className="h-5 w-5" /> Tenant criado com sucesso!</DialogTitle><DialogDescription>{result?.tenant.name} — usuário admin criado.{result?.emailSent && " E-mail de boas-vindas enviado."}</DialogDescription></DialogHeader>
           {result && (
             <div className="space-y-4">
-              <div className="bg-muted rounded-lg p-4 space-y-2 text-sm"><div><span className="text-muted-foreground">Login:</span> <strong>{result.user.email}</strong></div><div className="flex items-center gap-2"><span className="text-muted-foreground">Senha temporária:</span><code className="bg-card border rounded px-2 py-0.5 font-mono text-base tracking-widest">{result.tempPassword}</code></div><p className="text-xs text-amber-600 dark:text-amber-300 dark:text-amber-300 dark:text-amber-300">⚠️ Copie agora — não será exibida novamente.</p></div>
-              <div className="flex flex-col gap-2"><Button variant="outline" className="w-full gap-2" onClick={copyWhatsApp}>{copiedWa ? <Check className="h-4 w-4 text-emerald-600 dark:text-emerald-300 dark:text-emerald-300 dark:text-emerald-300" /> : <Copy className="h-4 w-4" />}{copiedWa ? "Copiado!" : "Copiar mensagem WhatsApp"}</Button>{!result.emailSent && <Button className="w-full gap-2" onClick={handleSendEmail} disabled={sendingEmail}>{sendingEmail ? <Loader2 className="h-4 w-4 animate-spin" /> : <Mail className="h-4 w-4" />}Enviar e-mail de boas-vindas</Button>}<Button variant="ghost" className="w-full" onClick={() => setResult(null)}>Fechar</Button></div>
+              <div className="bg-muted rounded-lg p-4 space-y-2 text-sm"><div><span className="text-muted-foreground">Login:</span> <strong>{result.user.email}</strong></div><div className="flex items-center gap-2"><span className="text-muted-foreground">Senha temporária:</span><code className="bg-card border rounded px-2 py-0.5 font-mono text-base tracking-widest">{result.tempPassword}</code></div><p className="text-xs text-amber-600 dark:text-amber-300  ">⚠️ Copie agora — não será exibida novamente.</p></div>
+              <div className="flex flex-col gap-2"><Button variant="outline" className="w-full gap-2" onClick={copyWhatsApp}>{copiedWa ? <Check className="h-4 w-4 text-emerald-600 dark:text-emerald-300  " /> : <Copy className="h-4 w-4" />}{copiedWa ? "Copiado!" : "Copiar mensagem WhatsApp"}</Button>{!result.emailSent && <Button className="w-full gap-2" onClick={handleSendEmail} disabled={sendingEmail}>{sendingEmail ? <Loader2 className="h-4 w-4 animate-spin" /> : <Mail className="h-4 w-4" />}Enviar e-mail de boas-vindas</Button>}<Button variant="ghost" className="w-full" onClick={() => setResult(null)}>Fechar</Button></div>
             </div>
           )}
         </DialogContent>
@@ -731,7 +731,7 @@ export default function AdminTenants() {
           {!importResult ? (
             <div className="space-y-3"><Textarea value={importCsv} onChange={(event) => setImportCsv(event.target.value)} placeholder={IMPORT_TEMPLATE} className="font-mono text-xs h-48" /><Button variant="ghost" size="sm" className="text-xs" onClick={() => setImportCsv(IMPORT_TEMPLATE)}>Usar modelo internacional de exemplo</Button><div className="flex justify-end gap-2"><Button variant="outline" onClick={closeImport}>Cancelar</Button><Button onClick={handleImport} disabled={importing || !importCsv.trim()} className="gap-2">{importing && <Loader2 className="h-4 w-4 animate-spin" />}Importar e enviar acessos</Button></div></div>
           ) : (
-            <div className="space-y-3"><div className="flex gap-4 text-sm"><span className="text-emerald-600 dark:text-emerald-300 dark:text-emerald-300 dark:text-emerald-300 font-semibold">{importResult.criados} criado(s)</span>{importResult.comErro > 0 && <span className="text-red-600 dark:text-red-300 dark:text-red-300 dark:text-red-300 font-semibold">{importResult.comErro} com erro</span>}</div><div className="max-h-80 overflow-y-auto rounded-lg border"><Table><TableHeader><TableRow><TableHead>Linha</TableHead><TableHead>Empresa</TableHead><TableHead>País</TableHead><TableHead>E-mail</TableHead><TableHead>Status</TableHead></TableRow></TableHeader><TableBody>{importResult.results.map((row) => <TableRow key={row.linha}><TableCell className="text-xs text-muted-foreground">{row.linha}</TableCell><TableCell className="text-sm">{row.empresa || "—"}</TableCell><TableCell className="text-xs text-muted-foreground">{row.countryCode ?? "—"}</TableCell><TableCell className="text-xs text-muted-foreground">{row.email || "—"}</TableCell><TableCell>{row.status === "criado" ? <Badge className="bg-emerald-500/15/10 text-emerald-700 dark:text-emerald-300 dark:text-emerald-300 dark:text-emerald-300 border-emerald-500/30/30">{row.emailEnviado ? "Criado + e-mail enviado" : "Criado (e-mail falhou)"}</Badge> : <Badge className="bg-red-500/15/10 text-red-600 dark:text-red-300 dark:text-red-300 dark:text-red-300 border-red-500/30/30">{row.erro}</Badge>}</TableCell></TableRow>)}</TableBody></Table></div><div className="flex justify-end"><Button onClick={closeImport}>Fechar</Button></div></div>
+            <div className="space-y-3"><div className="flex gap-4 text-sm"><span className="text-emerald-600 dark:text-emerald-300   font-semibold">{importResult.criados} criado(s)</span>{importResult.comErro > 0 && <span className="text-red-600 dark:text-red-300   font-semibold">{importResult.comErro} com erro</span>}</div><div className="max-h-80 overflow-y-auto rounded-lg border"><Table><TableHeader><TableRow><TableHead>Linha</TableHead><TableHead>Empresa</TableHead><TableHead>País</TableHead><TableHead>E-mail</TableHead><TableHead>Status</TableHead></TableRow></TableHeader><TableBody>{importResult.results.map((row) => <TableRow key={row.linha}><TableCell className="text-xs text-muted-foreground">{row.linha}</TableCell><TableCell className="text-sm">{row.empresa || "—"}</TableCell><TableCell className="text-xs text-muted-foreground">{row.countryCode ?? "—"}</TableCell><TableCell className="text-xs text-muted-foreground">{row.email || "—"}</TableCell><TableCell>{row.status === "criado" ? <Badge className="bg-emerald-500/15 text-emerald-700 dark:text-emerald-300   border-emerald-500/30">{row.emailEnviado ? "Criado + e-mail enviado" : "Criado (e-mail falhou)"}</Badge> : <Badge className="bg-red-500/15 text-red-600 dark:text-red-300   border-red-500/30">{row.erro}</Badge>}</TableCell></TableRow>)}</TableBody></Table></div><div className="flex justify-end"><Button onClick={closeImport}>Fechar</Button></div></div>
           )}
         </DialogContent>
       </Dialog>

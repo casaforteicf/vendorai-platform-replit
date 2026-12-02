@@ -31,10 +31,10 @@ import { useToast } from "@/hooks/use-toast";
 
 const STATUS_MAP: Record<string, { label: string; color: string }> = {
   planejamento:  { label: "Planejamento",  color: "bg-muted/40 text-foreground" },
-  em_andamento:  { label: "Em andamento",  color: "bg-blue-500/15/10 text-blue-700 dark:text-blue-300 dark:text-blue-300 dark:text-blue-300" },
-  pausada:       { label: "Pausada",       color: "bg-amber-500/15/10 text-amber-700 dark:text-amber-300 dark:text-amber-300 dark:text-amber-300" },
-  concluida:     { label: "Concluída",     color: "bg-emerald-500/15/10 text-emerald-700 dark:text-emerald-300 dark:text-emerald-300 dark:text-emerald-300" },
-  cancelada:     { label: "Cancelada",     color: "bg-red-500/15/10 text-red-700 dark:text-red-300 dark:text-red-300 dark:text-red-300" },
+  em_andamento:  { label: "Em andamento",  color: "bg-blue-500/15 text-blue-700 dark:text-blue-300  " },
+  pausada:       { label: "Pausada",       color: "bg-amber-500/15 text-amber-700 dark:text-amber-300  " },
+  concluida:     { label: "Concluída",     color: "bg-emerald-500/15 text-emerald-700 dark:text-emerald-300  " },
+  cancelada:     { label: "Cancelada",     color: "bg-red-500/15 text-red-700 dark:text-red-300  " },
 };
 
 function fmt(d?: string | null) {
@@ -155,7 +155,7 @@ export default function Obras() {
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h1 className="text-2xl font-bold flex items-center gap-2">
-            <HardHat className="h-6 w-6 text-amber-500 dark:text-amber-300 dark:text-amber-300 dark:text-amber-300" />
+            <HardHat className="h-6 w-6 text-amber-500 dark:text-amber-300  " />
             Obras
           </h1>
           <p className="text-sm text-muted-foreground mt-1">Gestão de projetos de construção civil</p>
@@ -166,9 +166,9 @@ export default function Obras() {
       {/* KPIs */}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
         {[
-          { label: "Total de obras", value: obras.length, icon: Building2, color: "text-blue-500 dark:text-blue-300 dark:text-blue-300 dark:text-blue-300" },
-          { label: "Em andamento", value: emAndamento, icon: HardHat, color: "text-amber-500 dark:text-amber-300 dark:text-amber-300 dark:text-amber-300" },
-          { label: "Orçado (total)", value: fmtBRL(String(totalOrcamento)), icon: DollarSign, color: "text-emerald-500 dark:text-emerald-300 dark:text-emerald-300 dark:text-emerald-300" },
+          { label: "Total de obras", value: obras.length, icon: Building2, color: "text-blue-500 dark:text-blue-300  " },
+          { label: "Em andamento", value: emAndamento, icon: HardHat, color: "text-amber-500 dark:text-amber-300  " },
+          { label: "Orçado (total)", value: fmtBRL(String(totalOrcamento)), icon: DollarSign, color: "text-emerald-500 dark:text-emerald-300  " },
           { label: "Gasto (total)", value: fmtBRL(String(totalGasto)), icon: DollarSign, color: "text-rose-500" },
         ].map((kpi) => (
           <Card key={kpi.label}>
@@ -252,12 +252,12 @@ export default function Obras() {
                         </div>
                         <div className="flex items-center justify-between text-xs">
                           <span className="text-muted-foreground">Gasto</span>
-                          <span className={parseFloat(obra.custoRealizado) > parseFloat(obra.orcamentoTotal) ? "text-red-600 dark:text-red-300 dark:text-red-300 dark:text-red-300 font-semibold" : "font-medium"}>
+                          <span className={parseFloat(obra.custoRealizado) > parseFloat(obra.orcamentoTotal) ? "text-red-600 dark:text-red-300   font-semibold" : "font-medium"}>
                             {fmtBRL(obra.custoRealizado)}
                           </span>
                         </div>
                         {pct !== null && (
-                          <Progress value={pct} className={`h-1.5 ${pct > 100 ? "[&>div]:bg-red-500/15/15" : pct > 80 ? "[&>div]:bg-amber-500/15/15" : ""}`} />
+                          <Progress value={pct} className={`h-1.5 ${pct > 100 ? "[&>div]:bg-red-500/15" : pct > 80 ? "[&>div]:bg-amber-500/15" : ""}`} />
                         )}
                       </div>
                     )}

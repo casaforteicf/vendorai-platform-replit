@@ -41,10 +41,10 @@ type Renewal = {
 
 const COLUMNS = [
   { key: "90_dias", label: "90 dias", tone: "border-sky-200 bg-sky-50/40" },
-  { key: "60_dias", label: "60 dias", tone: "border-blue-500/30 bg-blue-500/10/40" },
-  { key: "30_dias", label: "30 dias", tone: "border-amber-500/30 bg-amber-500/10/40" },
-  { key: "10_dias", label: "10 dias", tone: "border-orange-500/30 bg-orange-500/10/40" },
-  { key: "vencido", label: "Vencido", tone: "border-red-500/30 bg-red-500/10/40" },
+  { key: "60_dias", label: "60 dias", tone: "border-blue-500/30 bg-blue-500/10" },
+  { key: "30_dias", label: "30 dias", tone: "border-amber-500/30 bg-amber-500/10" },
+  { key: "10_dias", label: "10 dias", tone: "border-orange-500/30 bg-orange-500/10" },
+  { key: "vencido", label: "Vencido", tone: "border-red-500/30 bg-red-500/10" },
 ] as const;
 
 export default function InsuranceRenewals() {

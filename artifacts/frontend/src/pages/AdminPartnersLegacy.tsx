@@ -115,9 +115,9 @@ async function adminPatch(path: string, body: object) {
 // ── Badges ─────────────────────────────────────────────────────────────────
 
 const NIVEL: Record<number, { label: string; cls: string }> = {
-  1: { label: "Bronze", cls: "bg-amber-500/15/15 text-white border-0" },
+  1: { label: "Bronze", cls: "bg-amber-500/15 text-white border-0" },
   2: { label: "Prata",  cls: "bg-muted text-white border-0" },
-  3: { label: "Ouro",   cls: "bg-amber-500/15/15 text-black border-0" },
+  3: { label: "Ouro",   cls: "bg-amber-500/15 text-black border-0" },
 };
 
 function NivelBadge({ nivel }: { nivel: number }) {
@@ -128,9 +128,9 @@ function NivelBadge({ nivel }: { nivel: number }) {
 function StatusPartnerBadge({ status }: { status: string }) {
   const cls =
     status === "ativo"
-      ? "bg-emerald-500/15/10 text-emerald-700 dark:text-emerald-300 dark:text-emerald-300 dark:text-emerald-300 dark:bg-emerald-500/15/15/30 dark:text-emerald-400 dark:text-emerald-300 dark:text-emerald-300 dark:text-emerald-300 border-0"
+      ? "bg-emerald-500/15 text-emerald-700 dark:text-emerald-300   dark:bg-emerald-500/15 dark:text-emerald-300    border-0"
       : status === "suspenso"
-      ? "bg-red-500/15/10 text-red-700 dark:text-red-300 dark:text-red-300 dark:text-red-300 dark:bg-red-500/15/15/30 dark:text-red-400 dark:text-red-300 dark:text-red-300 dark:text-red-300 border-0"
+      ? "bg-red-500/15 text-red-700 dark:text-red-300   dark:bg-red-500/15 dark:text-red-300    border-0"
       : "bg-muted text-muted-foreground border-0";
   const labels: Record<string, string> = {
     ativo: "Ativo",
@@ -228,14 +228,14 @@ function PartnersTable() {
                 </div>
                 <div>
                   <p className="text-muted-foreground">Comissão total</p>
-                  <p className="font-medium text-emerald-600 dark:text-emerald-300 dark:text-emerald-300 dark:text-emerald-300">{formatBRL(row.comissaoTotal)}</p>
+                  <p className="font-medium text-emerald-600 dark:text-emerald-300  ">{formatBRL(row.comissaoTotal)}</p>
                 </div>
               </div>
               {isAtivo ? (
                 <Button
                   variant="outline"
                   size="sm"
-                  className="w-full gap-1.5 text-red-600 dark:text-red-300 dark:text-red-300 dark:text-red-300 border-red-500/30/30 hover:bg-red-500/15/10 dark:border-red-500/30/30 dark:hover:bg-red-500/15/15"
+                  className="w-full gap-1.5 text-red-600 dark:text-red-300   border-red-500/30 hover:bg-red-500/15 dark:border-red-500/30 dark:hover:bg-red-500/15"
                   disabled={isBusy}
                   onClick={() => toggleStatus.mutate({ id: row.id, status: "suspenso" })}
                 >
@@ -246,7 +246,7 @@ function PartnersTable() {
                 <Button
                   variant="outline"
                   size="sm"
-                  className="w-full gap-1.5 text-emerald-600 dark:text-emerald-300 dark:text-emerald-300 dark:text-emerald-300 border-emerald-500/30/30 hover:bg-emerald-500/15/10 dark:border-emerald-500/30/30 dark:hover:bg-emerald-500/15/15"
+                  className="w-full gap-1.5 text-emerald-600 dark:text-emerald-300   border-emerald-500/30 hover:bg-emerald-500/15 dark:border-emerald-500/30 dark:hover:bg-emerald-500/15"
                   disabled={isBusy || row.status === "cancelado"}
                   onClick={() => toggleStatus.mutate({ id: row.id, status: "ativo" })}
                 >
@@ -293,14 +293,14 @@ function PartnersTable() {
                   </TableCell>
                   <TableCell><NivelBadge nivel={row.nivel ?? 1} /></TableCell>
                   <TableCell className="text-right font-medium">{row.clientesAtivos ?? 0}</TableCell>
-                  <TableCell className="text-right font-medium text-emerald-600 dark:text-emerald-300 dark:text-emerald-300 dark:text-emerald-300">{formatBRL(row.comissaoTotal)}</TableCell>
+                  <TableCell className="text-right font-medium text-emerald-600 dark:text-emerald-300  ">{formatBRL(row.comissaoTotal)}</TableCell>
                   <TableCell><StatusPartnerBadge status={row.status ?? "ativo"} /></TableCell>
                   <TableCell className="text-right">
                     {isAtivo ? (
                       <Button
                         variant="outline"
                         size="sm"
-                        className="gap-1.5 text-red-600 dark:text-red-300 dark:text-red-300 dark:text-red-300 border-red-500/30/30 hover:bg-red-500/15/10 dark:border-red-500/30/30 dark:hover:bg-red-500/15/15"
+                        className="gap-1.5 text-red-600 dark:text-red-300   border-red-500/30 hover:bg-red-500/15 dark:border-red-500/30 dark:hover:bg-red-500/15"
                         disabled={isBusy}
                         onClick={() => toggleStatus.mutate({ id: row.id, status: "suspenso" })}
                       >
@@ -311,7 +311,7 @@ function PartnersTable() {
                       <Button
                         variant="outline"
                         size="sm"
-                        className="gap-1.5 text-emerald-600 dark:text-emerald-300 dark:text-emerald-300 dark:text-emerald-300 border-emerald-500/30/30 hover:bg-emerald-500/15/10 dark:border-emerald-500/30/30 dark:hover:bg-emerald-500/15/15"
+                        className="gap-1.5 text-emerald-600 dark:text-emerald-300   border-emerald-500/30 hover:bg-emerald-500/15 dark:border-emerald-500/30 dark:hover:bg-emerald-500/15"
                         disabled={isBusy || row.status === "cancelado"}
                         onClick={() => toggleStatus.mutate({ id: row.id, status: "ativo" })}
                       >
@@ -374,7 +374,7 @@ function PendingCommissionsPanel() {
           <Banknote className="h-4 w-4" />
           Comissões Pendentes
           {count > 0 && (
-            <Badge className="bg-amber-500/15/10 text-amber-700 dark:text-amber-300 dark:text-amber-300 dark:text-amber-300 dark:bg-amber-500/15/15/40 dark:text-amber-400 dark:text-amber-300 dark:text-amber-300 dark:text-amber-300 border-0 font-medium ml-1">
+            <Badge className="bg-amber-500/15 text-amber-700 dark:text-amber-300   dark:bg-amber-500/15 dark:text-amber-300    border-0 font-medium ml-1">
               {count}
             </Badge>
           )}
@@ -407,7 +407,7 @@ function PendingCommissionsPanel() {
                       <p className="text-sm font-medium">{c.partnerName ?? c.partnerId.slice(0, 8) + "…"}</p>
                       <p className="text-xs text-muted-foreground">{c.tenantName ?? c.tenantId.slice(0, 8) + "…"}</p>
                     </div>
-                    <p className="text-sm font-medium text-emerald-600 dark:text-emerald-300 dark:text-emerald-300 dark:text-emerald-300 shrink-0">{formatBRL(c.valor)}</p>
+                    <p className="text-sm font-medium text-emerald-600 dark:text-emerald-300   shrink-0">{formatBRL(c.valor)}</p>
                   </div>
                   <div className="flex items-center gap-3 text-xs text-muted-foreground">
                     <span className="capitalize">{c.tipo ?? "—"}</span>
@@ -416,7 +416,7 @@ function PendingCommissionsPanel() {
                   <Button
                     size="sm"
                     variant="outline"
-                    className="w-full gap-1.5 text-emerald-600 dark:text-emerald-300 dark:text-emerald-300 dark:text-emerald-300 border-emerald-500/30/30 hover:bg-emerald-500/15/10 dark:border-emerald-500/30/30 dark:hover:bg-emerald-500/15/15"
+                    className="w-full gap-1.5 text-emerald-600 dark:text-emerald-300   border-emerald-500/30 hover:bg-emerald-500/15 dark:border-emerald-500/30 dark:hover:bg-emerald-500/15"
                     disabled={isBusy}
                     onClick={() => markPaid.mutate(c.id)}
                   >
@@ -453,13 +453,13 @@ function PendingCommissionsPanel() {
                         {c.tenantName ?? c.tenantId.slice(0, 8) + "…"}
                       </TableCell>
                       <TableCell className="capitalize text-muted-foreground">{c.tipo ?? "—"}</TableCell>
-                      <TableCell className="text-right font-medium text-emerald-600 dark:text-emerald-300 dark:text-emerald-300 dark:text-emerald-300">{formatBRL(c.valor)}</TableCell>
+                      <TableCell className="text-right font-medium text-emerald-600 dark:text-emerald-300  ">{formatBRL(c.valor)}</TableCell>
                       <TableCell className="text-muted-foreground">{c.dataReferencia ?? "—"}</TableCell>
                       <TableCell className="text-right">
                         <Button
                           size="sm"
                           variant="outline"
-                          className="gap-1.5 text-emerald-600 dark:text-emerald-300 dark:text-emerald-300 dark:text-emerald-300 border-emerald-500/30/30 hover:bg-emerald-500/15/10 dark:border-emerald-500/30/30 dark:hover:bg-emerald-500/15/15"
+                          className="gap-1.5 text-emerald-600 dark:text-emerald-300   border-emerald-500/30 hover:bg-emerald-500/15 dark:border-emerald-500/30 dark:hover:bg-emerald-500/15"
                           disabled={isBusy}
                           onClick={() => markPaid.mutate(c.id)}
                         >
@@ -775,7 +775,7 @@ function LinkTenantSection() {
               <p className="text-sm font-medium truncate">{tenant.name}</p>
               <p className="text-xs text-muted-foreground">
                 {currentPartner ? (
-                  <span className="text-blue-600 dark:text-blue-300 dark:text-blue-300 dark:text-blue-300 dark:text-blue-400 dark:text-blue-300 dark:text-blue-300 dark:text-blue-300 flex items-center gap-1">
+                  <span className="text-blue-600 dark:text-blue-300       flex items-center gap-1">
                     <Building2 className="h-3 w-3" />
                     {(currentPartner as any).nomeFantasia || currentPartner.name}
                     {(currentPartner as any).asaasWalletId && (
@@ -910,9 +910,9 @@ interface ProspectorJobDetail extends ProspectorJob {
 function JobStatusBadge({ status }: { status: string }) {
   const cfg: Record<string, string> = {
     pendente:  "bg-muted text-muted-foreground border-0",
-    rodando:   "bg-amber-500/15/10 text-amber-700 dark:text-amber-300 dark:text-amber-300 dark:text-amber-300 dark:bg-amber-500/15/15/30 dark:text-amber-400 dark:text-amber-300 dark:text-amber-300 dark:text-amber-300 border-0",
-    concluido: "bg-emerald-500/15/10 text-emerald-700 dark:text-emerald-300 dark:text-emerald-300 dark:text-emerald-300 dark:bg-emerald-500/15/15/30 dark:text-emerald-400 dark:text-emerald-300 dark:text-emerald-300 dark:text-emerald-300 border-0",
-    erro:      "bg-red-500/15/10 text-red-700 dark:text-red-300 dark:text-red-300 dark:text-red-300 dark:bg-red-500/15/15/30 dark:text-red-400 dark:text-red-300 dark:text-red-300 dark:text-red-300 border-0",
+    rodando:   "bg-amber-500/15 text-amber-700 dark:text-amber-300   dark:bg-amber-500/15 dark:text-amber-300    border-0",
+    concluido: "bg-emerald-500/15 text-emerald-700 dark:text-emerald-300   dark:bg-emerald-500/15 dark:text-emerald-300    border-0",
+    erro:      "bg-red-500/15 text-red-700 dark:text-red-300   dark:bg-red-500/15 dark:text-red-300    border-0",
   };
   const labels: Record<string, string> = {
     pendente: "Pendente",
@@ -1110,7 +1110,7 @@ function JobDetailDialog({
 
             {/* Error message */}
             {data.erroMsg && (
-              <div className="rounded-md bg-red-500/15/10 dark:bg-red-500/15/15/30 border border-red-500/30/30 dark:border-red-500/30/30 px-3 py-2.5 text-sm text-red-700 dark:text-red-300 dark:text-red-300 dark:text-red-300 dark:text-red-400 dark:text-red-300 dark:text-red-300 dark:text-red-300">
+              <div className="rounded-md bg-red-500/15 dark:bg-red-500/15 border border-red-500/30 dark:border-red-500/30 px-3 py-2.5 text-sm text-red-700 dark:text-red-300      ">
                 <span className="font-medium">Erro: </span>{data.erroMsg}
               </div>
             )}
@@ -1164,9 +1164,9 @@ function JobDetailDialog({
                               className={cn(
                                 "font-semibold text-sm",
                                 (lead.score ?? 0) >= 80
-                                  ? "text-emerald-600 dark:text-emerald-300 dark:text-emerald-300 dark:text-emerald-300"
+                                  ? "text-emerald-600 dark:text-emerald-300  "
                                   : (lead.score ?? 0) >= 60
-                                  ? "text-amber-600 dark:text-amber-300 dark:text-amber-300 dark:text-amber-300"
+                                  ? "text-amber-600 dark:text-amber-300  "
                                   : "text-muted-foreground",
                               )}
                             >
@@ -1297,7 +1297,7 @@ function PartnerProspectorTab() {
                     </div>
                     <div>
                       <p className="text-muted-foreground">Inseridos</p>
-                      <p className="font-medium text-emerald-600 dark:text-emerald-300 dark:text-emerald-300 dark:text-emerald-300">{job.totalInseridos ?? "—"}</p>
+                      <p className="font-medium text-emerald-600 dark:text-emerald-300  ">{job.totalInseridos ?? "—"}</p>
                     </div>
                   </div>
                   <Button
@@ -1306,7 +1306,7 @@ function PartnerProspectorTab() {
                     className={cn(
                       "w-full gap-1.5 text-xs",
                       canRun
-                        ? "text-blue-600 dark:text-blue-300 dark:text-blue-300 dark:text-blue-300 border-blue-500/30/30 hover:bg-blue-500/15/10 dark:border-blue-500/30/30 dark:hover:bg-blue-500/15/15"
+                        ? "text-blue-600 dark:text-blue-300   border-blue-500/30 hover:bg-blue-500/15 dark:border-blue-500/30 dark:hover:bg-blue-500/15"
                         : "opacity-40 cursor-not-allowed",
                     )}
                     disabled={!canRun || isRunning}
@@ -1355,7 +1355,7 @@ function PartnerProspectorTab() {
                       <TableCell><JobStatusBadge status={job.status} /></TableCell>
                       <TableCell className="text-right text-muted-foreground">{job.totalEncontrados ?? "—"}</TableCell>
                       <TableCell className="text-right text-muted-foreground">{job.totalQualificados ?? "—"}</TableCell>
-                      <TableCell className="text-right font-medium text-emerald-600 dark:text-emerald-300 dark:text-emerald-300 dark:text-emerald-300">{job.totalInseridos ?? "—"}</TableCell>
+                      <TableCell className="text-right font-medium text-emerald-600 dark:text-emerald-300  ">{job.totalInseridos ?? "—"}</TableCell>
                       <TableCell className="text-muted-foreground text-sm whitespace-nowrap">
                         {new Date(job.createdAt).toLocaleDateString("pt-BR")}
                       </TableCell>
@@ -1366,7 +1366,7 @@ function PartnerProspectorTab() {
                           className={cn(
                             "gap-1.5 h-7 text-xs",
                             canRun
-                              ? "text-blue-600 dark:text-blue-300 dark:text-blue-300 dark:text-blue-300 border-blue-500/30/30 hover:bg-blue-500/15/10 dark:border-blue-500/30/30 dark:hover:bg-blue-500/15/15"
+                              ? "text-blue-600 dark:text-blue-300   border-blue-500/30 hover:bg-blue-500/15 dark:border-blue-500/30 dark:hover:bg-blue-500/15"
                               : "opacity-40 cursor-not-allowed",
                           )}
                           disabled={!canRun || isRunning}

@@ -34,10 +34,10 @@ function formatBRL(v: string | null | undefined) {
 }
 
 const STATUS_BADGE: Record<string, string> = {
-  pendente:  "bg-amber-500/10 text-amber-700 dark:text-amber-300 dark:bg-amber-500/15/40 dark:text-amber-400 dark:text-amber-300",
-  aprovada:  "bg-blue-500/10 text-blue-700 dark:text-blue-300 dark:bg-blue-500/15/40 dark:text-blue-400 dark:text-blue-300",
-  paga:      "bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 dark:bg-emerald-500/15/40 dark:text-emerald-400 dark:text-emerald-300",
-  cancelada: "bg-red-500/10 text-red-700 dark:text-red-300 dark:bg-red-500/15/40 dark:text-red-400 dark:text-red-300",
+  pendente:  "bg-amber-500/10 text-amber-700 dark:text-amber-300 dark:bg-amber-500/15 dark:text-amber-300 ",
+  aprovada:  "bg-blue-500/10 text-blue-700 dark:text-blue-300 dark:bg-blue-500/15 dark:text-blue-300 ",
+  paga:      "bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 dark:bg-emerald-500/15 dark:text-emerald-300 ",
+  cancelada: "bg-red-500/10 text-red-700 dark:text-red-300 dark:bg-red-500/15 dark:text-red-300 ",
 };
 
 const STATUS_OPTIONS = [

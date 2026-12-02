@@ -8,6 +8,7 @@ import { buildJourneySteps, deriveJourneyPhase } from "@/lib/marketingJourney";
 import { deriveOperationalState, derivePieceAction, derivePieceMediaState } from "@workspace/vendor-brain/media-plan-execution";
 import {
   AlertTriangle,
+  CalendarDays,
   CheckCircle2,
   CircleDashed,
   ExternalLink,
@@ -16,6 +17,7 @@ import {
   Image as ImageIcon,
   Layers3,
   Library,
+  List,
   Loader2,
   Pencil,
   Play,
@@ -366,8 +368,8 @@ function pieceActionFor(item: CalendarItem, generation?: ContentGeneration) {
 }
 
 function statusClass(tone: ReturnType<typeof derivedStatus>["tone"]) {
-  if (tone === "success") return "border-emerald-500/30/30 bg-emerald-500/15/10 text-emerald-700 dark:text-emerald-300 dark:text-emerald-300 dark:text-emerald-300";
-  if (tone === "warning") return "border-amber-500/30/30 bg-amber-500/15/10 text-amber-700 dark:text-amber-300 dark:text-amber-300 dark:text-amber-300";
+  if (tone === "success") return "border-emerald-500/30 bg-emerald-500/15 text-emerald-700 dark:text-emerald-300";
+  if (tone === "warning") return "border-amber-500/30 bg-amber-500/15 text-amber-700 dark:text-amber-300";
   if (tone === "ready") return "border-primary/30 bg-primary/5 text-primary";
   return "";
 }
@@ -408,6 +410,128 @@ function previewData(generation: ContentGeneration | undefined, variationIdx = 0
   return { imageUrls, text, hashtags };
 }
 
+/**
+ * Visão de calendário do lote atual.
+ *
+ * Os itens já carregam `dataAgendada` (e a hora vem do plano), mas a tela só
+ * oferecia lista: não dava para ver buraco de pauta nem concentração de peças
+ * no mesmo dia. Somente leitura — clicar numa peça volta para a lista com o
+ * editor aberto nela.
+ */
+function CalendarioDoLote({ itens, onAbrir }: { itens: CalendarItem[]; onAbrir: (id: string) => void }) {
+  const porDia = useMemo(() => {
+    const mapa = new Map<string, CalendarItem[]>();
+    for (const item of itens) {
+      const dia = String(item.dataAgendada ?? "").slice(0, 10);
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(dia)) continue;
+      const atual = mapa.get(dia) ?? [];
+      atual.push(item);
+      mapa.set(dia, atual);
+    }
+    return mapa;
+  }, [itens]);
+
+  const meses = useMemo(() => {
+    const chaves = [...porDia.keys()].sort();
+    if (chaves.length === 0) return [] as Array<{ ano: number; mes: number }>;
+    const primeiro = new Date(`${chaves[0]}T12:00:00`);
+    const ultimo = new Date(`${chaves[chaves.length - 1]}T12:00:00`);
+    const lista: Array<{ ano: number; mes: number }> = [];
+    const cursor = new Date(primeiro.getFullYear(), primeiro.getMonth(), 1);
+    while (cursor <= ultimo && lista.length < 6) {
+      lista.push({ ano: cursor.getFullYear(), mes: cursor.getMonth() });
+      cursor.setMonth(cursor.getMonth() + 1);
+    }
+    return lista;
+  }, [porDia]);
+
+  if (porDia.size === 0) {
+    return (
+      <p className="rounded-lg border bg-background p-4 text-sm text-muted-foreground">
+        Nenhuma ação com data definida neste lote.
+      </p>
+    );
+  }
+
+  const agora = new Date();
+  const dois = (n: number) => String(n).padStart(2, "0");
+  const chaveHoje = `${agora.getFullYear()}-${dois(agora.getMonth() + 1)}-${dois(agora.getDate())}`;
+  const SEMANA = ["dom", "seg", "ter", "qua", "qui", "sex", "sáb"];
+
+  return (
+    <div className="space-y-3">
+      {meses.map(({ ano, mes }) => {
+        const totalDias = new Date(ano, mes + 1, 0).getDate();
+        const offset = new Date(ano, mes, 1).getDay();
+        const prefixo = `${ano}-${dois(mes + 1)}`;
+        const itensDoMes = [...porDia.entries()].filter(([dia]) => dia.startsWith(prefixo));
+        const totalMes = itensDoMes.reduce((n, [, lista]) => n + lista.length, 0);
+        const nomeMes = new Date(ano, mes, 1).toLocaleDateString("pt-BR", { month: "long", year: "numeric" });
+
+        return (
+          <section key={prefixo} className="rounded-lg border bg-background p-3" aria-label={`Calendário de ${nomeMes}`}>
+            <header className="mb-2 flex flex-wrap items-center justify-between gap-2">
+              <p className="text-sm font-semibold capitalize">{nomeMes}</p>
+              <p className="text-[11px] text-muted-foreground">
+                {totalMes} peça(s) · {itensDoMes.length} dia(s) com pauta
+              </p>
+            </header>
+
+            <div className="grid grid-cols-7 gap-1 text-[10px] font-semibold uppercase tracking-wide text-muted-foreground">
+              {SEMANA.map((dia) => (
+                <div key={dia} className="px-1 py-0.5 text-center">{dia}</div>
+              ))}
+            </div>
+
+            <div className="mt-1 grid grid-cols-7 gap-1">
+              {Array.from({ length: offset }, (_, i) => <div key={`vazio-${i}`} aria-hidden="true" />)}
+              {Array.from({ length: totalDias }, (_, i) => i + 1).map((dia) => {
+                const chave = `${prefixo}-${dois(dia)}`;
+                const doDia = porDia.get(chave) ?? [];
+                const ehHoje = chave === chaveHoje;
+                return (
+                  <div
+                    key={chave}
+                    className={`min-h-[84px] rounded-md border p-1 ${ehHoje ? "border-primary/60 ring-1 ring-primary/30" : "border-border/60"} ${doDia.length === 0 ? "bg-muted/30" : "bg-background"}`}
+                  >
+                    <div className="flex items-center justify-between px-0.5">
+                      <span className={`text-[10px] font-semibold ${ehHoje ? "text-primary" : "text-muted-foreground"}`}>{dia}</span>
+                      {doDia.length > 0 && <span className="text-[10px] text-muted-foreground">{doDia.length}</span>}
+                    </div>
+                    <div className="mt-0.5 space-y-0.5">
+                      {doDia.slice(0, 3).map((item) => {
+                        const status = derivedStatus(item);
+                        const cor = statusClass(status.tone) || "border-border/60 bg-muted/40 text-muted-foreground";
+                        return (
+                          <button
+                            key={item.id}
+                            type="button"
+                            onClick={() => onAbrir(item.id)}
+                            title={`${item.canal} · ${item.temaSugerido}`}
+                            className={`block w-full truncate rounded border px-1 py-0.5 text-left text-[10px] font-medium ${cor}`}
+                          >
+                            {item.canal}
+                          </button>
+                        );
+                      })}
+                      {doDia.length > 3 && (
+                        <span className="block px-1 text-[10px] text-muted-foreground">+{doDia.length - 3}</span>
+                      )}
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          </section>
+        );
+      })}
+      <p className="text-[11px] text-muted-foreground">
+        Cor da peça = estágio (revisão, aprovado, publicado). Clique para abrir o editor na lista.
+      </p>
+    </div>
+  );
+}
+
 export default function ContentProductionQueue({ tenantId }: { tenantId: string }) {
   const { toast } = useToast();
   const [, navigate] = useLocation();
@@ -424,6 +548,7 @@ export default function ContentProductionQueue({ tenantId }: { tenantId: string 
   const [editingItemId, setEditingItemId] = useState<string | null>(null);
   const [editorDraft, setEditorDraft] = useState<CalendarItemDraft | null>(null);
   const [contentFilter, setContentFilter] = useState<"all" | "ready" | "review" | "approved" | "published">("all");
+  const [visaoFila, setVisaoFila] = useState<"lista" | "calendario">("lista");
   const [selectedContentIds, setSelectedContentIds] = useState<string[]>([]);
   const [batchApproving, setBatchApproving] = useState(false);
   const [approvingPlan, setApprovingPlan] = useState(false);
@@ -697,6 +822,17 @@ export default function ContentProductionQueue({ tenantId }: { tenantId: string 
     () => visibleItems.filter((item) => selectedContentIds.includes(item.id) && item.status === "gerado" && Boolean(item.contentGenerationId)),
     [selectedContentIds, visibleItems],
   );
+
+  // Abrir uma peça pelo calendário volta para a lista já com o editor dela aberto.
+  const abrirDoCalendario = useCallback((id: string) => {
+    setVisaoFila("lista");
+    setExpandedItemId(id);
+    window.setTimeout(() => {
+      document
+        .querySelector(`[data-vendorai-item-id="${id}"]`)
+        ?.scrollIntoView({ block: "center", behavior: "smooth" });
+    }, 80);
+  }, []);
 
   const ownImages = assets.filter((asset) => asset.type === "image" && ["upload", "imported"].includes(asset.source));
   const ownVideos = assets.filter((asset) => asset.type === "video" && ["upload", "imported"].includes(asset.source));
@@ -1361,20 +1497,20 @@ export default function ContentProductionQueue({ tenantId }: { tenantId: string 
   return (
     <div className="px-4 pt-4 md:px-6 space-y-3" data-vendorai-content-queue>
       {planMismatch && (
-        <Card className="border-amber-500/30/30 bg-amber-500/15/10/50">
-          <CardContent className="py-3 text-sm text-amber-800 dark:text-amber-300 dark:text-amber-200 dark:text-amber-300">Este link pertence a uma versão anterior do plano. A fila abaixo mostra o planejamento atual.</CardContent>
+        <Card className="border-amber-500/30 bg-amber-500/15">
+          <CardContent className="py-3 text-sm text-amber-800 dark:text-amber-300">Este link pertence a uma versão anterior do plano. A fila abaixo mostra o planejamento atual.</CardContent>
         </Card>
       )}
 
       {!planApproved && (
-        <Card className="border-amber-500/30/30 bg-amber-500/15/10/60">
+        <Card className="border-amber-500/30 bg-amber-500/15">
           <CardContent className="flex flex-wrap items-center justify-between gap-3 py-3">
             <div>
               <p className="text-sm font-semibold text-amber-950 dark:text-amber-200">O Plano de Mídia ainda está em revisão</p>
-              <p className="text-xs text-amber-900 dark:text-amber-200 dark:text-amber-200 dark:text-amber-300">
+              <p className="text-xs text-amber-900 dark:text-amber-300">
                 Aprove o planejamento para liberar o botão <strong>Aprovar e liberar</strong> e a produção dos conteúdos.
               </p>
-              {planApprovalError ? <p className="mt-1 text-xs font-medium text-red-700 dark:text-red-300 dark:text-red-300 dark:text-red-300">{planApprovalError}</p> : null}
+              {planApprovalError ? <p className="mt-1 text-xs font-medium text-red-700 dark:text-red-300">{planApprovalError}</p> : null}
             </div>
             <div className="flex flex-wrap gap-2">
               <Button type="button" size="sm" onClick={() => void approvePlan()} disabled={approvingPlan}>
@@ -1484,7 +1620,7 @@ export default function ContentProductionQueue({ tenantId }: { tenantId: string 
           </div>
 
           {productionSummary.review > 0 && (
-            <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-amber-500/30/30 bg-amber-500/15/10 px-3 py-2 text-[11px] text-amber-900 dark:text-amber-200 dark:text-amber-200 dark:text-amber-300">
+            <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-amber-500/30 bg-amber-500/15 px-3 py-2 text-[11px] text-amber-900 dark:text-amber-300">
               <span>
                 <strong>{productionSummary.review} conteúdo(s) aguardando aprovação</strong> — selecione os itens e clique em “Aprovar selecionados”.
               </span>
@@ -1587,6 +1723,26 @@ export default function ContentProductionQueue({ tenantId }: { tenantId: string 
             {label} ({count})
           </Button>
         ))}
+        <div className="flex items-center gap-1 rounded-md border p-0.5">
+          <Button
+            type="button"
+            size="sm"
+            variant={visaoFila === "lista" ? "default" : "ghost"}
+            className="h-7 px-2 text-xs"
+            onClick={() => setVisaoFila("lista")}
+          >
+            <List className="mr-1 h-3 w-3" />Lista
+          </Button>
+          <Button
+            type="button"
+            size="sm"
+            variant={visaoFila === "calendario" ? "default" : "ghost"}
+            className="h-7 px-2 text-xs"
+            onClick={() => setVisaoFila("calendario")}
+          >
+            <CalendarDays className="mr-1 h-3 w-3" />Calendário
+          </Button>
+        </div>
         <div className="flex-1" />
         {approvableSelectedItems.length > 0 && (
           <Button type="button" size="sm" onClick={() => void approveSelectedContent()} disabled={batchApproving}>
@@ -1596,7 +1752,11 @@ export default function ContentProductionQueue({ tenantId }: { tenantId: string 
         )}
       </div>
 
-      <div className="space-y-2">
+      {visaoFila === "calendario" && (
+        <CalendarioDoLote itens={filteredItems} onAbrir={abrirDoCalendario} />
+      )}
+
+      <div className={visaoFila === "calendario" ? "hidden" : "space-y-2"}>
         {filteredItems.map((item) => {
           const status = derivedStatus(item);
           const project = projectByItem.get(item.id);
@@ -1639,8 +1799,8 @@ export default function ContentProductionQueue({ tenantId }: { tenantId: string 
                     <Badge variant="outline" className={`text-[10px] ${statusClass(status.tone)}`}>{status.label}</Badge>
                     {refs.length > 0 && <span className="text-[10px] text-muted-foreground">{refs.length} ref.</span>}
                     {versionCount > 0 && <span className="text-[10px] text-muted-foreground">v{versionCount}</span>}
-                    {failureCount > 0 && <span className="text-[10px] text-amber-700 dark:text-amber-300 dark:text-amber-300 dark:text-amber-300">{failureCount} falha(s)</span>}
-                    {reviewWarning && <span className="inline-flex items-center gap-1 text-[10px] text-amber-700 dark:text-amber-300 dark:text-amber-300 dark:text-amber-300"><AlertTriangle className="h-3 w-3" />revisar alertas</span>}
+                    {failureCount > 0 && <span className="text-[10px] text-amber-700 dark:text-amber-300">{failureCount} falha(s)</span>}
+                    {reviewWarning && <span className="inline-flex items-center gap-1 text-[10px] text-amber-700 dark:text-amber-300"><AlertTriangle className="h-3 w-3" />revisar alertas</span>}
                   </div>
                   <p className="mt-1.5 text-sm font-medium">{item.temaSugerido}</p>
                   <p className="mt-0.5 text-[11px] text-muted-foreground">{campaignNameFromPilar(item.pilar)} · {new Date(`${item.dataAgendada}T12:00:00`).toLocaleDateString("pt-BR")}</p>

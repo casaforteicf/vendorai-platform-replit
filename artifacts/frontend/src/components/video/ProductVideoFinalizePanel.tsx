@@ -282,7 +282,7 @@ export function ProductVideoFinalizePanel({ tenantId, sourceVideoUrl, generation
           </div>
           <p className="mt-1 text-xs text-muted-foreground">Escolha o áudio real, aplique no MP4 e depois organize ou publique sem sair do sistema.</p>
         </div>
-        <span className="rounded-full border border-emerald-500/30/20 bg-emerald-500/15/10 px-2.5 py-1 text-[10px] font-semibold text-emerald-200 dark:text-emerald-300">
+        <span className="rounded-full border border-emerald-500/30 bg-emerald-500/15 px-2.5 py-1 text-[10px] font-semibold text-emerald-200 dark:text-emerald-300">
           MP4 na Biblioteca
         </span>
       </div>
@@ -366,7 +366,7 @@ export function ProductVideoFinalizePanel({ tenantId, sourceVideoUrl, generation
         )}
         {composeError && <p className="text-xs text-red-300 dark:text-red-300">{composeError}</p>}
         {composeDone && composedVideoUrl && (
-          <div className="space-y-2 rounded-xl border border-emerald-500/30/20 bg-emerald-500/15/5 p-3">
+          <div className="space-y-2 rounded-xl border border-emerald-500/30 bg-emerald-500/15 p-3">
             <p className="text-xs font-semibold text-emerald-200 dark:text-emerald-300">Música aplicada. Este é o vídeo final que será salvo/publicado.</p>
             <video controls src={composedVideoUrl} className="w-full max-h-[520px] rounded-lg bg-black" />
           </div>
@@ -387,7 +387,7 @@ export function ProductVideoFinalizePanel({ tenantId, sourceVideoUrl, generation
             type="button"
             onClick={() => void saveForLater()}
             disabled={saveLoading || publishLoading || !musicReady}
-            className="inline-flex items-center justify-center gap-2 rounded-xl border border-amber-500/30/25 bg-amber-500/15/10 px-3 py-2.5 text-xs font-semibold text-amber-100 dark:text-amber-300 hover:bg-amber-500/15/15 disabled:opacity-50"
+            className="inline-flex items-center justify-center gap-2 rounded-xl border border-amber-500/30 bg-amber-500/15 px-3 py-2.5 text-xs font-semibold text-amber-100 dark:text-amber-300 hover:bg-amber-500/15 disabled:opacity-50"
           >
             {saveLoading ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Save className="h-3.5 w-3.5" />}
             Salvar e organizar

@@ -47,7 +47,7 @@ const CONFIGS: ReferenceConfig[] = [
     subtitle: "Fotos reais do escritório, loja, fábrica, showroom, obra ou outro local do cliente.",
     placeholder: "Ex.: Showroom principal",
     icon: Building2,
-    accent: "border-emerald-500/30/25 bg-emerald-500/15/5 text-emerald-200 dark:text-emerald-300",
+    accent: "border-emerald-500/30 bg-emerald-500/15 text-emerald-200 dark:text-emerald-300",
   },
   {
     key: "scenario",
@@ -323,7 +323,7 @@ export default function DubleStyleVisualLibrary({ tenantId, identityId, identity
         </button>
       </div>
 
-      <div className="rounded-xl border border-emerald-500/30/20 bg-emerald-500/15/[0.06] px-3 py-2.5 text-[11px] leading-5 text-emerald-100 dark:text-emerald-300/80">
+      <div className="rounded-xl border border-emerald-500/30 bg-emerald-500/[0.06] px-3 py-2.5 text-[11px] leading-5 text-emerald-100 dark:text-emerald-300/80">
         <strong className="text-emerald-200 dark:text-emerald-300">Prioridade visual:</strong> ambiente real → cenário/inspiração → catálogo automático. A roupa de referência afeta somente vestimenta. Rostos ou pessoas presentes nas imagens de estilo nunca devem substituir a identidade autorizada.
       </div>
 
@@ -386,21 +386,21 @@ export default function DubleStyleVisualLibrary({ tenantId, identityId, identity
                       return (
                         <div key={asset.id} className={cn(
                           "group overflow-hidden rounded-lg border bg-card/[0.02]",
-                          active ? "border-emerald-500/30/40 ring-1 ring-emerald-500/10" : "border-white/10",
+                          active ? "border-emerald-500/30 ring-1 ring-emerald-500/10" : "border-white/10",
                         )}>
                           <div className="relative aspect-[4/3] overflow-hidden bg-black/30">
                             <img src={previewUrl(asset.storageUrl)} alt={labelFor(asset)} className="h-full w-full object-cover" />
-                            {active && <span className="absolute left-1.5 top-1.5 inline-flex items-center gap-1 rounded-full bg-emerald-500/15/90 px-1.5 py-0.5 text-[9px] font-semibold text-white"><Check className="h-2.5 w-2.5" /> Em uso</span>}
+                            {active && <span className="absolute left-1.5 top-1.5 inline-flex items-center gap-1 rounded-full bg-emerald-500/15 px-1.5 py-0.5 text-[9px] font-semibold text-white"><Check className="h-2.5 w-2.5" /> Em uso</span>}
                           </div>
                           <div className="p-2">
                             <p className="truncate text-[10px] font-medium text-muted-foreground" title={labelFor(asset)}>{labelFor(asset)}</p>
                             <div className="mt-1.5 flex gap-1">
                               {!active ? (
-                                <button type="button" disabled={itemBusy} onClick={() => void selectReference(asset)} className="flex-1 rounded-md border border-emerald-500/30/20 bg-emerald-500/15/10 px-1.5 py-1 text-[9px] font-medium text-emerald-200 dark:text-emerald-300 hover:bg-emerald-500/15/20 disabled:opacity-50">Usar</button>
+                                <button type="button" disabled={itemBusy} onClick={() => void selectReference(asset)} className="flex-1 rounded-md border border-emerald-500/30 bg-emerald-500/15 px-1.5 py-1 text-[9px] font-medium text-emerald-200 dark:text-emerald-300 hover:bg-emerald-500/15 disabled:opacity-50">Usar</button>
                               ) : (
                                 <button type="button" disabled={changing === `clear-${config.key}`} onClick={() => void clearType(config.key)} className="flex-1 rounded-md border border-white/10 px-1.5 py-1 text-[9px] text-muted-foreground hover:bg-card/5 disabled:opacity-50">Automático</button>
                               )}
-                              <button type="button" disabled={itemBusy} onClick={() => void deleteReference(asset)} className="rounded-md border border-red-500/30/15 px-1.5 py-1 text-red-300 dark:text-red-300/70 hover:bg-red-500/15/10 disabled:opacity-50" aria-label={`Excluir ${labelFor(asset)}`}><Trash2 className="h-3 w-3" /></button>
+                              <button type="button" disabled={itemBusy} onClick={() => void deleteReference(asset)} className="rounded-md border border-red-500/30 px-1.5 py-1 text-red-300 dark:text-red-300/70 hover:bg-red-500/15 disabled:opacity-50" aria-label={`Excluir ${labelFor(asset)}`}><Trash2 className="h-3 w-3" /></button>
                             </div>
                           </div>
                         </div>

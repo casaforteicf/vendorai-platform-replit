@@ -369,7 +369,7 @@ export default function ContentHub() {
             ) : (
               <div className="space-y-4">
                 {plannerError && (
-                  <div className="flex items-start gap-3 rounded-xl border border-amber-500/30/30/30 bg-amber-500/15/15/10 p-4 text-amber-900 dark:text-amber-200 dark:text-amber-200 dark:text-amber-300 dark:text-amber-200 dark:text-amber-300 dark:text-amber-300 dark:text-amber-300">
+                  <div className="flex items-start gap-3 rounded-xl border border-amber-500/30 bg-amber-500/15 p-4 text-amber-900 dark:text-amber-300      ">
                     <AlertCircle className="mt-0.5 h-5 w-5 shrink-0" />
                     <div><p className="font-semibold">Não foi possível carregar a situação atual.</p><p className="text-sm">{plannerError}</p></div>
                   </div>
@@ -411,17 +411,17 @@ export default function ContentHub() {
                             type="button"
                             onClick={() => handleTabChange(step.tab)}
                             className={`rounded-xl border p-3 text-left transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${
-                              current ? "border-primary bg-primary/5" : completed ? "border-emerald-500/30/30 bg-emerald-500/15/15/10/60" : "bg-background hover:border-primary/40"
+                              current ? "border-primary bg-primary/5" : completed ? "border-emerald-500/30 bg-emerald-500/15" : "bg-background hover:border-primary/40"
                             }`}
                           >
                             <div className="mb-2 flex items-center justify-between">
                               <span className="text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">Etapa {step.n}</span>
-                              {completed ? <Check className="h-4 w-4 text-emerald-600 dark:text-emerald-300 dark:text-emerald-300 dark:text-emerald-300" /> : current ? <Clock3 className="h-4 w-4 text-primary" /> : <Circle className="h-4 w-4 text-muted-foreground/40" />}
+                              {completed ? <Check className="h-4 w-4 text-emerald-600 dark:text-emerald-300  " /> : current ? <Clock3 className="h-4 w-4 text-primary" /> : <Circle className="h-4 w-4 text-muted-foreground/40" />}
                             </div>
                             <p className="text-sm font-semibold">{step.title}</p>
                             <p className="mt-1 text-[11px] leading-4 text-muted-foreground">{step.text}</p>
                             <p className={`mt-3 text-[10px] font-semibold ${
-                              current ? "text-primary" : completed ? "text-emerald-700 dark:text-emerald-300 dark:text-emerald-300 dark:text-emerald-300 dark:text-emerald-300 dark:text-emerald-300 dark:text-emerald-300 dark:text-emerald-300" : "text-muted-foreground"
+                              current ? "text-primary" : completed ? "text-emerald-700 dark:text-emerald-300      " : "text-muted-foreground"
                             }`}>{completed ? "Concluída" : current ? "Agora" : "Próxima"}</p>
                           </button>
                         );
@@ -479,14 +479,14 @@ export default function ContentHub() {
                 {plannerLoading ? (
                   <Card><CardContent className="py-4 flex items-center gap-2 text-sm text-muted-foreground"><Loader2 className="h-4 w-4 animate-spin" />Carregando campanhas…</CardContent></Card>
                 ) : plannerError ? (
-                  <Card className="border-amber-500/30/30/30 bg-amber-500/15/15/10/50"><CardContent className="py-4 text-sm text-amber-800 dark:text-amber-300 dark:text-amber-300 dark:text-amber-300 dark:text-amber-200 dark:text-amber-300 dark:text-amber-300 dark:text-amber-300">{plannerError}</CardContent></Card>
+                  <Card className="border-amber-500/30 bg-amber-500/15"><CardContent className="py-4 text-sm text-amber-800 dark:text-amber-300      ">{plannerError}</CardContent></Card>
                 ) : selectedPlannerCampaign ? (
                   <Card className="border-primary/25 bg-primary/[0.03]">
                     <CardContent className="py-4 space-y-3">
                       <div className="flex items-start justify-between gap-3 flex-wrap">
                         <div>
                           <div className="flex items-center gap-2 flex-wrap">
-                            <Badge className={plannerApproved ? "bg-emerald-500/15/15" : ""}>{plannerApproved ? "Campanha pronta" : "Em revisão"}</Badge>
+                            <Badge className={plannerApproved ? "bg-emerald-500/15" : ""}>{plannerApproved ? "Campanha pronta" : "Em revisão"}</Badge>
                             <span className="text-xs text-muted-foreground">{plannerPlan?.conteudo.periodoDias ?? 30} dias</span>
                           </div>
                           <p className="mt-2 font-semibold">{selectedPlannerCampaign.nome}</p>
@@ -515,7 +515,7 @@ export default function ContentHub() {
                         <Button size="sm" variant="outline" disabled={!plannerApproved || !executorAvailability.messaging} onClick={() => setLocation(plannerUrl({ tab: "campanhas", view: "organicas" }))}><MessageCircle className="h-3.5 w-3.5 mr-1"/>WhatsApp / E-mail</Button>
                       </div>
 
-                      {plannerApproved && <div className="flex items-center gap-1.5 text-[11px] text-emerald-700 dark:text-emerald-300 dark:text-emerald-300 dark:text-emerald-300 dark:text-emerald-300 dark:text-emerald-300 dark:text-emerald-300 dark:text-emerald-300"><CheckCircle2 className="h-3.5 w-3.5"/>Tudo produzido aqui permanece vinculado a esta campanha.</div>}
+                      {plannerApproved && <div className="flex items-center gap-1.5 text-[11px] text-emerald-700 dark:text-emerald-300      "><CheckCircle2 className="h-3.5 w-3.5"/>Tudo produzido aqui permanece vinculado a esta campanha.</div>}
                     </CardContent>
                   </Card>
                 ) : (
@@ -566,7 +566,7 @@ export default function ContentHub() {
                                 <p className="font-semibold truncate">{campaign.nome}</p>
                                 <p className="mt-1 text-xs text-muted-foreground line-clamp-2">{campaign.objetivo}</p>
                               </div>
-                              <Badge className={plannerApproved ? "bg-emerald-500/15/15 shrink-0" : "shrink-0"}>{plannerApproved ? "Pronta" : "Em revisão"}</Badge>
+                              <Badge className={plannerApproved ? "bg-emerald-500/15 shrink-0" : "shrink-0"}>{plannerApproved ? "Pronta" : "Em revisão"}</Badge>
                             </div>
                             <div className="mt-4 grid gap-2 text-xs">
                               <div><span className="text-muted-foreground">Público: </span><span className="font-medium">{campaign.publico}</span></div>

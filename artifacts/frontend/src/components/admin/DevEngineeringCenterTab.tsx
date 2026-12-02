@@ -499,7 +499,7 @@ export default function DevEngineeringCenterTab({ active, authHeaders }: Props) 
         </section>
       ) : null}
 
-      <section className="mt-4 rounded-2xl border border-emerald-500/30 bg-emerald-500/10/50 p-4 shadow-sm">
+      <section className="mt-4 rounded-2xl border border-emerald-500/30 bg-emerald-500/10 p-4 shadow-sm">
         <div className="flex items-start justify-between gap-3">
           <div className="flex items-start gap-2">
             <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-emerald-700 dark:text-emerald-300" />

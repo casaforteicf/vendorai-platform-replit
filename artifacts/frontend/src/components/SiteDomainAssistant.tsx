@@ -314,7 +314,7 @@ export function SiteDomainAssistant({ tenantId }: { tenantId: string }) {
             </div>
 
             {infrastructure && infrastructure.cnameTargetConfigured === false && (
-              <div className="rounded-xl border border-amber-500/30/30 bg-amber-500/15/10/70 p-4 text-sm text-amber-900 dark:text-amber-200 dark:text-amber-200 dark:text-amber-300 dark:border-amber-500/30/30/60 dark:bg-amber-500/15/15/20 dark:text-amber-200 dark:text-amber-300 dark:text-amber-300 dark:text-amber-300">
+              <div className="rounded-xl border border-amber-500/30 bg-amber-500/15 p-4 text-sm text-amber-900 dark:text-amber-300   dark:border-amber-500/30 dark:bg-amber-500/15 dark:text-amber-300   ">
                 <div className="flex items-start gap-2">
                   <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" />
                   <div>
@@ -366,7 +366,7 @@ export function SiteDomainAssistant({ tenantId }: { tenantId: string }) {
                           <div className="mt-1 flex flex-wrap items-center gap-2">
                             <Badge variant={status === "active" ? "default" : "secondary"}>{STATUS_LABEL[status]}</Badge>
                             {dnsCheck?.matches && <span className="inline-flex items-center gap-1 text-xs text-green-600"><CheckCircle2 className="h-3.5 w-3.5" />CNAME encontrado</span>}
-                            {dnsCheck?.checked && !dnsCheck.matches && <span className="inline-flex items-center gap-1 text-xs text-amber-600 dark:text-amber-300 dark:text-amber-300 dark:text-amber-300"><AlertTriangle className="h-3.5 w-3.5" />Aguardando propagação</span>}
+                            {dnsCheck?.checked && !dnsCheck.matches && <span className="inline-flex items-center gap-1 text-xs text-amber-600 dark:text-amber-300  "><AlertTriangle className="h-3.5 w-3.5" />Aguardando propagação</span>}
                           </div>
                         </div>
                         <Button size="sm" variant="outline" onClick={() => void verify(domain)} disabled={checkingId === domain.id}>{checkingId === domain.id ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <RefreshCw className="mr-2 h-4 w-4" />}Verificar DNS agora</Button>
@@ -393,8 +393,8 @@ export function SiteDomainAssistant({ tenantId }: { tenantId: string }) {
                       </div>
 
                       {dnsCheck?.error && <p className="mt-2 text-xs text-destructive">Verificação DNS: {dnsCheck.error}</p>}
-                      {(live?.infrastructure?.cnameTargetConfigured === false || live?.infrastructure?.originConfigured === false) && <p className="mt-2 text-xs text-amber-700 dark:text-amber-300 dark:text-amber-300 dark:text-amber-300">A infraestrutura ainda não definiu o destino CNAME do VendorAI. Não altere o DNS até aparecer um Destino válido acima.</p>}
-                      {live && live.provisioningAvailable === false && dnsCheck?.matches && <p className="mt-2 text-xs text-amber-700 dark:text-amber-300 dark:text-amber-300 dark:text-amber-300">O CNAME está correto, mas o provisionamento de hostname/SSL do VendorAI ainda não está disponível neste ambiente. Por segurança, a publicação continua bloqueada.</p>}
+                      {(live?.infrastructure?.cnameTargetConfigured === false || live?.infrastructure?.originConfigured === false) && <p className="mt-2 text-xs text-amber-700 dark:text-amber-300  ">A infraestrutura ainda não definiu o destino CNAME do VendorAI. Não altere o DNS até aparecer um Destino válido acima.</p>}
+                      {live && live.provisioningAvailable === false && dnsCheck?.matches && <p className="mt-2 text-xs text-amber-700 dark:text-amber-300  ">O CNAME está correto, mas o provisionamento de hostname/SSL do VendorAI ainda não está disponível neste ambiente. Por segurança, a publicação continua bloqueada.</p>}
                       {status === "active" && (
                         <div className="mt-3 space-y-2 rounded-lg border border-green-200 bg-green-50/60 p-3 dark:border-green-900/40 dark:bg-green-950/20">
                           <p className="text-xs font-semibold text-green-800 dark:text-green-300">DNS + SSL confirmados · publicação automática liberada</p>

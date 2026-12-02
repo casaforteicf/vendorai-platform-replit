@@ -84,7 +84,7 @@ export function ContentAutopilotMediaPlanBanner({ pathname }: { pathname: string
               <p className="mt-2 font-semibold">{campaignName}</p>
               <p className="mt-1 text-sm text-muted-foreground">O Content Autopilot está executando o mesmo briefing do Plano de Mídia. Tema, público, objetivo e KPI permanecem vinculados à campanha.</p>
             </div>
-            <div className="flex items-center gap-1.5 text-xs text-emerald-700 dark:text-emerald-300 dark:text-emerald-300 dark:text-emerald-300"><ShieldCheck className="h-4 w-4" />Sem campanha paralela</div>
+            <div className="flex items-center gap-1.5 text-xs text-emerald-700 dark:text-emerald-300  "><ShieldCheck className="h-4 w-4" />Sem campanha paralela</div>
           </div>
 
           <div className="grid gap-2 md:grid-cols-2 xl:grid-cols-4">

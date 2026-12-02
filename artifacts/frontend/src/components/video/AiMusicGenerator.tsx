@@ -88,7 +88,7 @@ export default function AiMusicGenerator({ tenantId, onGenerated }: AiMusicGener
 
   if (capability !== "ready") {
     return (
-      <div className="rounded-xl border border-amber-500/30/20 bg-amber-500/15/5 p-4 space-y-2">
+      <div className="rounded-xl border border-amber-500/30 bg-amber-500/15 p-4 space-y-2">
         <div className="flex items-start gap-2.5">
           <WandSparkles className="h-4 w-4 text-amber-300 dark:text-amber-300 mt-0.5 shrink-0" />
           <div>
@@ -171,7 +171,7 @@ export default function AiMusicGenerator({ tenantId, onGenerated }: AiMusicGener
         />
       </div>
 
-      {error && <div className="rounded-lg border border-red-500/30/20 bg-red-500/15/5 px-3 py-2 text-[11px] text-red-300 dark:text-red-300">{error}</div>}
+      {error && <div className="rounded-lg border border-red-500/30 bg-red-500/15 px-3 py-2 text-[11px] text-red-300 dark:text-red-300">{error}</div>}
 
       <button
         type="button"

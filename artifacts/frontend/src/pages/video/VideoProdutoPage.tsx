@@ -72,8 +72,8 @@ function StoryboardResult({ text, format }: { text: string; format: string }) {
     "from-purple-500/20 border-purple-500/30",
     "from-cyan-500/20 border-cyan-500/30",
     "from-pink-500/20 border-pink-500/30",
-    "from-amber-500/20/20 border-amber-500/30/30",
-    "from-emerald-500/20/20 border-emerald-500/30/30",
+    "from-amber-500/20 border-amber-500/30",
+    "from-emerald-500/20 border-emerald-500/30",
   ];
 
   return (
@@ -318,7 +318,7 @@ export default function VideoProdutoPage() {
         </button>
 
         <div className="flex items-center gap-3">
-          <div className="p-2.5 rounded-xl bg-amber-500/15/20"><ShoppingBag className="h-5 w-5 text-amber-300 dark:text-amber-300" /></div>
+          <div className="p-2.5 rounded-xl bg-amber-500/15"><ShoppingBag className="h-5 w-5 text-amber-300 dark:text-amber-300" /></div>
           <div>
             <h1 className="text-xl font-extrabold text-white">Vídeo de Produto</h1>
             <p className="text-sm text-muted-foreground">Fotos reais → storyboard → movimento de câmera → MP4 vertical → Biblioteca.</p>
@@ -331,11 +331,11 @@ export default function VideoProdutoPage() {
               <h2 className="font-bold text-white">1. Fotos do produto</h2>
               <p className="text-xs text-muted-foreground mt-1">Use de 1 a 8 fotos da Biblioteca ou envie JPG, PNG ou WebP. O vídeo usa obrigatoriamente essas imagens.</p>
             </div>
-            <span className="text-[11px] rounded-full border border-amber-500/30/20 bg-amber-500/15/10 px-2.5 py-1 text-amber-200 dark:text-amber-300">{images.length}/8 fotos</span>
+            <span className="text-[11px] rounded-full border border-amber-500/30 bg-amber-500/15 px-2.5 py-1 text-amber-200 dark:text-amber-300">{images.length}/8 fotos</span>
           </div>
 
           {libraryLoading && <div className="flex items-center gap-2 rounded-xl border border-cyan-500/20 bg-cyan-500/5 p-3 text-xs text-cyan-200"><Loader2 className="h-4 w-4 animate-spin" /> Carregando fotos da Biblioteca…</div>}
-          {libraryError && <div className="rounded-xl border border-red-500/30/20 bg-red-500/15/5 p-3 text-xs text-red-300 dark:text-red-300">{libraryError}</div>}
+          {libraryError && <div className="rounded-xl border border-red-500/30 bg-red-500/15 p-3 text-xs text-red-300 dark:text-red-300">{libraryError}</div>}
 
           <input
             ref={imageInputRef}
@@ -353,7 +353,7 @@ export default function VideoProdutoPage() {
                 <span className="text-sm font-medium">Escolher da Biblioteca</span>
                 <span className="text-xs text-muted-foreground">Reutiliza a mídia oficial sem duplicar</span>
               </button>
-              <button type="button" onClick={() => imageInputRef.current?.click()} className="flex h-32 flex-col items-center justify-center rounded-2xl border-2 border-dashed border-white/10 hover:border-amber-500/30/40 hover:bg-amber-500/15/5 transition-all gap-2 text-muted-foreground">
+              <button type="button" onClick={() => imageInputRef.current?.click()} className="flex h-32 flex-col items-center justify-center rounded-2xl border-2 border-dashed border-white/10 hover:border-amber-500/30 hover:bg-amber-500/15 transition-all gap-2 text-muted-foreground">
                 <Upload className="h-5 w-5" />
                 <span className="text-sm font-medium">Enviar novas fotos</span>
                 <span className="text-xs text-muted-foreground">Cada foto pode ter até 20 MB</span>
@@ -378,7 +378,7 @@ export default function VideoProdutoPage() {
                   <button type="button" onClick={() => setPickerOpen(true)} className="flex items-center gap-2 rounded-xl border border-cyan-500/20 bg-cyan-500/5 px-3 py-2 text-xs font-medium text-cyan-200 hover:bg-cyan-500/10">
                     <Library className="h-4 w-4" /> Biblioteca
                   </button>
-                  <button type="button" onClick={() => imageInputRef.current?.click()} className="flex items-center gap-2 rounded-xl border border-amber-500/30/20 bg-amber-500/15/5 px-3 py-2 text-xs font-medium text-amber-200 dark:text-amber-300 hover:bg-amber-500/15/10">
+                  <button type="button" onClick={() => imageInputRef.current?.click()} className="flex items-center gap-2 rounded-xl border border-amber-500/30 bg-amber-500/15 px-3 py-2 text-xs font-medium text-amber-200 dark:text-amber-300 hover:bg-amber-500/15">
                     <ImagePlus className="h-4 w-4" /> Enviar foto
                   </button>
                 </div>
@@ -396,25 +396,25 @@ export default function VideoProdutoPage() {
           <div className="space-y-3">
             <div>
               <label className="text-xs text-muted-foreground font-medium block mb-1">Nome do produto *</label>
-              <input value={prodName} onChange={(event) => setProdName(event.target.value)} placeholder="Ex: Creme Hidratante Corporal Premium" className="w-full rounded-xl bg-card/5 border border-white/10 text-sm text-foreground placeholder-gray-500 px-3 py-2.5 focus:outline-none focus:border-amber-500/30/50" />
+              <input value={prodName} onChange={(event) => setProdName(event.target.value)} placeholder="Ex: Creme Hidratante Corporal Premium" className="w-full rounded-xl bg-card/5 border border-white/10 text-sm text-foreground placeholder-gray-500 px-3 py-2.5 focus:outline-none focus:border-amber-500/30" />
             </div>
             <div>
               <label className="text-xs text-muted-foreground font-medium block mb-1">Descrição breve</label>
-              <textarea value={prodDesc} onChange={(event) => setProdDesc(event.target.value)} rows={2} placeholder="Ex: Hidratação profunda com manteiga de karité e vitamina E" className="w-full rounded-xl bg-card/5 border border-white/10 text-sm text-foreground placeholder-gray-500 px-3 py-2.5 resize-none focus:outline-none focus:border-amber-500/30/50" />
+              <textarea value={prodDesc} onChange={(event) => setProdDesc(event.target.value)} rows={2} placeholder="Ex: Hidratação profunda com manteiga de karité e vitamina E" className="w-full rounded-xl bg-card/5 border border-white/10 text-sm text-foreground placeholder-gray-500 px-3 py-2.5 resize-none focus:outline-none focus:border-amber-500/30" />
             </div>
             <div className="grid sm:grid-cols-2 gap-3">
               <div>
                 <label className="text-xs text-muted-foreground font-medium block mb-1">Preço</label>
-                <input value={prodPrice} onChange={(event) => setProdPrice(event.target.value)} placeholder="Ex: R$ 49,90" className="w-full rounded-xl bg-card/5 border border-white/10 text-sm text-foreground placeholder-gray-500 px-3 py-2.5 focus:outline-none focus:border-amber-500/30/50" />
+                <input value={prodPrice} onChange={(event) => setProdPrice(event.target.value)} placeholder="Ex: R$ 49,90" className="w-full rounded-xl bg-card/5 border border-white/10 text-sm text-foreground placeholder-gray-500 px-3 py-2.5 focus:outline-none focus:border-amber-500/30" />
               </div>
               <div>
                 <label className="text-xs text-muted-foreground font-medium block mb-1">CTA final</label>
-                <input value={prodCta} onChange={(event) => setProdCta(event.target.value)} placeholder="Ex: Compre agora" className="w-full rounded-xl bg-card/5 border border-white/10 text-sm text-foreground placeholder-gray-500 px-3 py-2.5 focus:outline-none focus:border-amber-500/30/50" />
+                <input value={prodCta} onChange={(event) => setProdCta(event.target.value)} placeholder="Ex: Compre agora" className="w-full rounded-xl bg-card/5 border border-white/10 text-sm text-foreground placeholder-gray-500 px-3 py-2.5 focus:outline-none focus:border-amber-500/30" />
               </div>
             </div>
             <div>
               <label className="text-xs text-muted-foreground font-medium block mb-1">Benefícios principais</label>
-              <textarea value={prodBenefits} onChange={(event) => setProdBenefits(event.target.value)} rows={2} placeholder="Ex: Absorção rápida, sem oleosidade, dura 24h, vegano" className="w-full rounded-xl bg-card/5 border border-white/10 text-sm text-foreground placeholder-gray-500 px-3 py-2.5 resize-none focus:outline-none focus:border-amber-500/30/50" />
+              <textarea value={prodBenefits} onChange={(event) => setProdBenefits(event.target.value)} rows={2} placeholder="Ex: Absorção rápida, sem oleosidade, dura 24h, vegano" className="w-full rounded-xl bg-card/5 border border-white/10 text-sm text-foreground placeholder-gray-500 px-3 py-2.5 resize-none focus:outline-none focus:border-amber-500/30" />
             </div>
           </div>
 
@@ -425,7 +425,7 @@ export default function VideoProdutoPage() {
                 { id: "reel", label: "🎬 Reels", sub: "15–30 segundos" },
                 { id: "story", label: "📱 Stories", sub: "5 cenas de 3 segundos" },
               ] as { id: "reel" | "story"; label: string; sub: string }[]).map(({ id, label, sub }) => (
-                <button key={id} onClick={() => setProdFormat(id)} className={cn("p-3 rounded-xl border text-left transition-colors", prodFormat === id ? "border-amber-500/30/60 bg-amber-500/15/15" : "border-white/[0.08] hover:border-white/20")}>
+                <button key={id} onClick={() => setProdFormat(id)} className={cn("p-3 rounded-xl border text-left transition-colors", prodFormat === id ? "border-amber-500/30 bg-amber-500/15" : "border-white/[0.08] hover:border-white/20")}>
                   <p className={cn("text-sm font-semibold", prodFormat === id ? "text-amber-300 dark:text-amber-300" : "text-muted-foreground")}>{label}</p>
                   <p className="text-xs text-muted-foreground mt-0.5">{sub}</p>
                 </button>
@@ -433,7 +433,7 @@ export default function VideoProdutoPage() {
             </div>
           </div>
 
-          <button onClick={() => void generate()} disabled={!canGenerate} className={cn("w-full py-3 rounded-xl font-semibold text-sm flex items-center justify-center gap-2 transition-all", !canGenerate ? "bg-amber-500/15/40 text-amber-400 dark:text-amber-300/50 cursor-not-allowed" : "bg-gradient-to-r from-blue-500/20 to-blue-500/20 text-white hover:opacity-90")}>
+          <button onClick={() => void generate()} disabled={!canGenerate} className={cn("w-full py-3 rounded-xl font-semibold text-sm flex items-center justify-center gap-2 transition-all", !canGenerate ? "bg-amber-500/15 text-amber-400 dark:text-amber-300/50 cursor-not-allowed" : "bg-gradient-to-r from-blue-500/20 to-blue-500/20 text-white hover:opacity-90")}>
             {prodLoading ? <Loader2 className="h-4 w-4 animate-spin" /> : <Sparkles className="h-4 w-4" />}
             {prodLoading ? "Criando storyboard e iniciando render..." : `Gerar vídeo de ${prodFormat === "reel" ? "Reel" : "Stories"}`}
           </button>
@@ -455,7 +455,7 @@ export default function VideoProdutoPage() {
             </div>
 
             {projectId && (
-              <div className="rounded-xl border border-amber-500/30/20 bg-amber-500/15/5 p-4 space-y-3">
+              <div className="rounded-xl border border-amber-500/30 bg-amber-500/15 p-4 space-y-3">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <div className="flex items-center gap-2 text-sm font-semibold text-amber-100 dark:text-amber-300">
                     {job?.status === "done" ? <Film className="h-4 w-4 text-emerald-300 dark:text-emerald-300" /> : <Loader2 className={cn("h-4 w-4 text-amber-300 dark:text-amber-300", job?.status !== "error" && "animate-spin")} />}
@@ -472,13 +472,13 @@ export default function VideoProdutoPage() {
             )}
 
             {videoUrl && (
-              <div className="rounded-xl border border-emerald-500/30/20 bg-emerald-500/15/5 p-4 space-y-3">
+              <div className="rounded-xl border border-emerald-500/30 bg-emerald-500/15 p-4 space-y-3">
                 <video controls src={videoUrl} className="w-full max-h-[620px] rounded-xl bg-black" />
                 <div className="flex flex-wrap gap-2 text-[10px] text-emerald-200 dark:text-emerald-300">
-                  <span className="rounded-full border border-emerald-500/30/20 px-2 py-1">MP4 salvo na Biblioteca</span>
-                  {job?.output?.logoApplied && <span className="rounded-full border border-emerald-500/30/20 px-2 py-1">Logo aplicada</span>}
-                  {job?.output?.introApplied && <span className="rounded-full border border-emerald-500/30/20 px-2 py-1">Abertura aplicada</span>}
-                  {job?.output?.outroApplied && <span className="rounded-full border border-emerald-500/30/20 px-2 py-1">Encerramento aplicado</span>}
+                  <span className="rounded-full border border-emerald-500/30 px-2 py-1">MP4 salvo na Biblioteca</span>
+                  {job?.output?.logoApplied && <span className="rounded-full border border-emerald-500/30 px-2 py-1">Logo aplicada</span>}
+                  {job?.output?.introApplied && <span className="rounded-full border border-emerald-500/30 px-2 py-1">Abertura aplicada</span>}
+                  {job?.output?.outroApplied && <span className="rounded-full border border-emerald-500/30 px-2 py-1">Encerramento aplicado</span>}
                 </div>
               </div>
             )}
