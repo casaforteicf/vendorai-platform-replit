@@ -50,7 +50,7 @@ export function DataLoadError({
         className={`flex flex-wrap items-center gap-x-3 gap-y-2 rounded-md border border-destructive/40 bg-destructive/10 px-3 py-2 text-xs text-destructive ${className}`.trim()}
       >
         <AlertTriangle className="h-4 w-4 shrink-0" aria-hidden="true" />
-        <div className="min-w-0 flex-1 space-y-0.5">
+        <div className="min-w-0 space-y-0.5">
           <p className="font-semibold">{title}</p>
           <p className="break-words">{failure.message}</p>
           {details && <p className="font-mono text-[11px] opacity-80 break-words">{details}</p>}
