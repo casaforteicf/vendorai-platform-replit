@@ -1,6 +1,6 @@
 # Plano — Confiabilidade da Pipeline CRM (2026-12-02)
 
-Lote: **CRM-PIPELINE-CONFIABILIDADE** · Status: **planejado** (nenhuma alteração de código neste documento)
+Lote: **CRM-PIPELINE-CONFIABILIDADE** · Status: **em implementação** — Fase 0 concluída (ver seção Execução)
 
 ## 1. O sintoma que se repete
 
@@ -123,6 +123,57 @@ Não há painel por código de erro, nem smoke test depois do deploy. Os `502 Ba
 - **Fase 2+3** impede a reincidência: o bug só chega em produção se a matriz e o smoke passarem.
 - Métricas de sucesso: zero `INVALID_TENANT_STAGE` indevido; zero lead criado sem card na pipeline
   escolhida; detecção de regressão antes do usuário (smoke no deploy).
+
+## Execução
+
+### Fase 0 — concluída (v1, 2026-12-02)
+
+**Comando único de movimentação** — `POST /api/deals/:id/move`
+
+- O servidor lê a intenção (`targetStage`, `targetPipeline`, `relationshipStage`) e decide:
+  - **move**: mesma pipeline (inclusive etapa interna de Aquecimento/Parceiros);
+  - **resume**: saída do Aquecimento para o Comercial (novo processo, transação única);
+  - **transfer**: troca de pipeline (Parceiros → Comercial entra aqui).
+- A ação executada volta no header `X-Deal-Action`.
+- Para não duplicar regra, os handlers existentes foram extraídos para funções nomeadas
+  (`transferPipelineHandler`, `resumeCommercialHandler`, `patchDealHandler`) e o `/move` **delega**
+  para elas: uma única execução e um único ponto de decisão. O `PATCH` continua disponível para
+  campos (título, valor, responsável), mas não é mais usado para transição.
+
+**Guarda estática de contrato** — `artifacts/frontend/scripts/audit-deal-contract.mjs`
+
+- Falha se algum arquivo do frontend fizer `PATCH /api/deals/:id` com `etapa`/`relationshipStage`.
+- Ligada no `pretest` do frontend (`pnpm run audit:deal-contract`).
+- **Já encontrou um bug latente**: `LeadWorkspace.startAttendance` tentava `PATCH { etapa: "novo" }`
+  num card em Aquecimento — receberia 409 `CARD_BACKWARD_FORBIDDEN` ("Iniciar atendimento" falhava).
+  Corrigido para o comando único.
+
+**Catálogo de erros** — `artifacts/frontend/src/lib/dealErrorCatalog.ts`
+
+- `code → título → descrição acionável`, com códigos do `/move`, do PATCH, do resume e do transfer.
+- Aplicado nos toasts de PipelineRelacionamento e LeadWorkspace; o usuário deixa de ver o código cru.
+
+**Telas migradas para o comando único**
+
+| Tela | Antes | Depois |
+| --- | --- | --- |
+| PipelineRelacionamento (retomar) | `POST /resume-commercial` | `POST /move { targetPipeline: "comercial" }` |
+| PipelineRelacionamento (drag aquecimento/parceiros) | `PATCH { etapa, relationshipStage }` | `POST /move { targetStage / relationshipStage }` |
+| LeadWorkspace (avançar etapa) | `PATCH { etapa, handoff }` | `POST /move { targetStage, handoff }` |
+| LeadWorkspace (iniciar atendimento) | `PATCH { etapa: "novo" }` | `POST /move { targetStage: "novo" }` |
+| NewLeadDialog (etapa inicial) | `PATCH { etapa }` | `POST /move { targetStage }` (só quando diverge) |
+
+**Validação**
+
+| Gate | Resultado |
+| --- | --- |
+| `node ./build.mjs` (api-server) | **EXIT 0** |
+| `vite build` (frontend) | **EXIT 0** |
+| `vitest` (deals: stage-responsible, transfer-reassignment, transfer-justification) | **12/12 passed** |
+| `audit-deal-contract` | **✓ nenhuma violação** |
+
+Pendente da Fase 0: merge/publicação (o PR dispara o auto-deploy).
+
 
 ## 5. Decisão pendente
 
