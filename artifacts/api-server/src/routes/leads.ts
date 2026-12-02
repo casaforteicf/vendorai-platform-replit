@@ -260,6 +260,18 @@ router.post("/leads", async (req, res) => {
   }
 
   const data = parsed.data;
+
+  // Etapa inicial do negócio automático criado junto com o lead. O formulário
+  // de novo lead permite começar em Aquecimento, Novo ou Qualificado; sem
+  // escolha explícita mantemos Aquecimento (importações e integrações).
+  const requestedDealStage = typeof rawBody.dealStage === "string" ? rawBody.dealStage.trim() : "";
+  if (requestedDealStage && !["em_aquecimento", "novo", "qualificado"].includes(requestedDealStage)) {
+    res.status(422).json({ error: "Etapa inicial inválida para o negócio do lead." });
+    return;
+  }
+  const initialDealStage: "em_aquecimento" | "novo" | "qualificado" =
+    requestedDealStage === "novo" || requestedDealStage === "qualificado" ? requestedDealStage : "em_aquecimento";
+
   // Idempotência de cadastro manual: chave única por solicitação, associada ao autor e ao conteúdo.
   let registrationRequestId: string | null;
   try {
@@ -496,13 +508,14 @@ router.post("/leads", async (req, res) => {
     });
   }
 
-  // Auto-create deal in pipeline (aquecimento) unless lead is pipeline-exempt
+  // Cria o negócio automático na etapa inicial escolhida (padrão: Aquecimento)
+  // a menos que o lead seja isento de pipeline.
   if (!lead.pipelineExempt) {
     await tx.insert(dealsTable).values({
       tenantId: lead.tenantId,
       leadId: lead.id,
       titulo: lead.nome,
-      etapa: "em_aquecimento",
+      etapa: initialDealStage,
       assignedTo: resolvedAssignedTo,
     });
   }
