@@ -418,7 +418,17 @@ function previewData(generation: ContentGeneration | undefined, variationIdx = 0
  * no mesmo dia. Somente leitura — clicar numa peça volta para a lista com o
  * editor aberto nela.
  */
-function CalendarioDoLote({ itens, onAbrir }: { itens: CalendarItem[]; onAbrir: (id: string) => void }) {
+function CalendarioDoLote({
+  itens,
+  onAbrir,
+  onMover,
+}: {
+  itens: CalendarItem[];
+  onAbrir: (id: string) => void;
+  onMover: (id: string, dia: string) => void;
+}) {
+  const [arrastando, setArrastando] = useState<string | null>(null);
+  const [alvo, setAlvo] = useState<string | null>(null);
   const porDia = useMemo(() => {
     const mapa = new Map<string, CalendarItem[]>();
     for (const item of itens) {
@@ -492,7 +502,27 @@ function CalendarioDoLote({ itens, onAbrir }: { itens: CalendarItem[]; onAbrir: 
                 return (
                   <div
                     key={chave}
-                    className={`min-h-[84px] rounded-md border p-1 ${ehHoje ? "border-primary/60 ring-1 ring-primary/30" : "border-border/60"} ${doDia.length === 0 ? "bg-muted/30" : "bg-background"}`}
+                    onDragOver={(evento) => {
+                      if (!arrastando) return;
+                      evento.preventDefault();
+                      evento.dataTransfer.dropEffect = "move";
+                      if (alvo !== chave) setAlvo(chave);
+                    }}
+                    onDragLeave={() => setAlvo((atual) => (atual === chave ? null : atual))}
+                    onDrop={(evento) => {
+                      evento.preventDefault();
+                      const id = evento.dataTransfer.getData("text/plain") || arrastando;
+                      setAlvo(null);
+                      setArrastando(null);
+                      if (id) onMover(id, chave);
+                    }}
+                    className={`min-h-[84px] rounded-md border p-1 ${
+                      alvo === chave
+                        ? "border-primary bg-primary/10 ring-2 ring-primary/40"
+                        : ehHoje
+                          ? "border-primary/60 ring-1 ring-primary/30"
+                          : "border-border/60"
+                    } ${doDia.length === 0 ? "bg-muted/30" : "bg-background"}`}
                   >
                     <div className="flex items-center justify-between px-0.5">
                       <span className={`text-[10px] font-semibold ${ehHoje ? "text-primary" : "text-muted-foreground"}`}>{dia}</span>
@@ -506,9 +536,21 @@ function CalendarioDoLote({ itens, onAbrir }: { itens: CalendarItem[]; onAbrir: 
                           <button
                             key={item.id}
                             type="button"
+                            draggable={item.status !== "publicado"}
+                            onDragStart={(evento) => {
+                              evento.dataTransfer.setData("text/plain", item.id);
+                              evento.dataTransfer.effectAllowed = "move";
+                              setArrastando(item.id);
+                            }}
+                            onDragEnd={() => {
+                              setArrastando(null);
+                              setAlvo(null);
+                            }}
                             onClick={() => onAbrir(item.id)}
-                            title={`${item.canal} · ${item.temaSugerido}`}
-                            className={`block w-full truncate rounded border px-1 py-0.5 text-left text-[10px] font-medium ${cor}`}
+                            title={`${item.canal} · ${item.temaSugerido}${item.status === "publicado" ? " (publicado: não reagenda)" : " — arraste para outro dia"}`}
+                            className={`block w-full truncate rounded border px-1 py-0.5 text-left text-[10px] font-medium ${cor} ${
+                              item.status === "publicado" ? "cursor-default opacity-70" : "cursor-grab active:cursor-grabbing"
+                            } ${arrastando === item.id ? "opacity-40" : ""}`}
                           >
                             {item.canal}
                           </button>
@@ -526,7 +568,8 @@ function CalendarioDoLote({ itens, onAbrir }: { itens: CalendarItem[]; onAbrir: 
         );
       })}
       <p className="text-[11px] text-muted-foreground">
-        Cor da peça = estágio (revisão, aprovado, publicado). Clique para abrir o editor na lista.
+        Cor da peça = estágio. Clique para abrir o editor · arraste a peça para outro dia para reagendar
+        (peça publicada não reagenda).
       </p>
     </div>
   );
@@ -833,6 +876,29 @@ export default function ContentProductionQueue({ tenantId }: { tenantId: string 
         ?.scrollIntoView({ block: "center", behavior: "smooth" });
     }, 80);
   }, []);
+
+  // Reagendar por arrasto: otimista no servidor, com rollback em caso de falha.
+  const moverDoCalendario = useCallback(async (id: string, dia: string) => {
+    const item = calendarRef.current.find((calendarItem) => calendarItem.id === id);
+    if (!item) return;
+    if (item.status === "publicado") {
+      toast({ title: "Peça já publicada", description: "Não é possível reagendar algo que já foi publicado.", variant: "destructive" });
+      return;
+    }
+    const anterior = String(item.dataAgendada ?? "").slice(0, 10);
+    if (anterior === dia) return;
+    try {
+      await patchCalendar(id, { dataAgendada: dia });
+      const [ano, mes, d] = dia.split("-");
+      toast({ title: "Peça reagendada", description: `${item.canal} · ${item.temaSugerido.slice(0, 60)} → ${d}/${mes}/${ano}` });
+    } catch (erro) {
+      toast({
+        title: "Não foi possível reagendar",
+        description: erro instanceof Error ? erro.message : String(erro),
+        variant: "destructive",
+      });
+    }
+  }, [patchCalendar, toast]);
 
   const ownImages = assets.filter((asset) => asset.type === "image" && ["upload", "imported"].includes(asset.source));
   const ownVideos = assets.filter((asset) => asset.type === "video" && ["upload", "imported"].includes(asset.source));
@@ -1753,7 +1819,7 @@ export default function ContentProductionQueue({ tenantId }: { tenantId: string 
       </div>
 
       {visaoFila === "calendario" && (
-        <CalendarioDoLote itens={filteredItems} onAbrir={abrirDoCalendario} />
+        <CalendarioDoLote itens={filteredItems} onAbrir={abrirDoCalendario} onMover={moverDoCalendario} />
       )}
 
       <div className={visaoFila === "calendario" ? "hidden" : "space-y-2"}>
