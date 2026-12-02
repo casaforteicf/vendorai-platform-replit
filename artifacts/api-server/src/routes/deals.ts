@@ -60,7 +60,7 @@ import { captureLeadFeatureSnapshot, backfillResultadoSnapshots } from "../lib/m
 import { finalizeVehicleReservation } from "../services/vehicle-reservation.js";
 import { finalizeItemReservation } from "../services/item-reservation.js";
 import { z } from "zod";
-import { COMMERCIAL_STAGE_ORDER, SAAS_STAGE_ORDER, TERMINAL_DEAL_STAGES, TERMINAL_WORK_STAGES, isBackwardMove } from "../lib/pipeline-progress.js";
+import { COMMERCIAL_STAGE_ORDER, SAAS_STAGE_ORDER, TERMINAL_DEAL_STAGES, TERMINAL_WORK_STAGES, isBackwardMove, isSentinelStage } from "../lib/pipeline-progress.js";
 import { recordIntelligenceEvent, recordStageAnswers } from "../services/customer-intelligence-history.js";
 import { suggestDynamicStageQuestions } from "../services/stage-question-intelligence.js";
 import { evaluatePipelineAI } from "../services/pipeline-ai-orchestrator.js";
@@ -1693,14 +1693,16 @@ const patchDealHandler = async (req: Request, res: Response) => {
     }
   }
 
-  // "aquecimento_retomado" é um estado terminal de relacionamento, não uma
-  // etapa configurável da pipeline. Retomar o comercial cria um novo processo
-  // + atividade de passagem em uma única transação (resume-commercial); um
-  // PATCH isolado deixaria o card antigo aberto e duplicaria a oportunidade.
-  if (parsed.data.relationshipStage === "aquecimento_retomado") {
+  // Sentinelas (histórico/transferência) não são etapas configuráveis. Elas
+  // existem em `lib/pipeline-stages.json` justamente para o servidor recusar
+  // esse uso: retomada e transferência têm comandos próprios.
+  if (isSentinelStage(parsed.data.relationshipStage)) {
+    const isResume = parsed.data.relationshipStage === "aquecimento_retomado";
     res.status(422).json({
-      error: "USE_RESUME_COMMERCIAL_ENDPOINT",
-      message: "Use a ação \"Retomar comercial\" para encerrar o Aquecimento e abrir um novo processo no Comercial.",
+      error: isResume ? "USE_RESUME_COMMERCIAL_ENDPOINT" : "STAGE_IS_SENTINEL",
+      message: isResume
+        ? "Use a ação \"Retomar comercial\" para encerrar o Aquecimento e abrir um novo processo no Comercial."
+        : "Esse estado é interno (histórico/transferência) e não pode ser usado como etapa.",
     });
     return;
   }

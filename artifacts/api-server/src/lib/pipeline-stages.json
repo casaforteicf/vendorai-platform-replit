@@ -1,0 +1,139 @@
+{
+  "version": 1,
+  "_comment": "Fonte única das etapas de pipeline (lote CRM-PIPELINE-CONFIABILIDADE). 'order' é a ordem de avanço usada pelas validações; 'stages' é a lista exposta/semeada (pode conter terminais fora da ordem). 'sentinels' são estados internos que NUNCA são etapas configuráveis. O frontend consome este arquivo via artefatos gerados (artifacts/frontend/src/lib/pipelineStages.generated.ts).",
+  "sentinels": [
+    "aquecimento_retomado",
+    "nao_cliente",
+    "transferido_execucao",
+    "transferido_suporte"
+  ],
+  "terminal": {
+    "comercial": ["ganho", "perdido", "entregue"],
+    "relationship": ["aquecimento_retomado", "parceiro_ativo", "inativo"],
+    "trabalho": ["concluido", "fechamento_assistencia", "cancelado"]
+  },
+  "pipelines": {
+    "comercial": {
+      "order": ["novo", "qualificado", "proposta", "negociacao", "conferencia_estoque", "contrato", "ganho"],
+      "stages": [
+        { "key": "novo", "label": "Novo" },
+        { "key": "qualificado", "label": "Qualificado" },
+        { "key": "proposta", "label": "Orçamento" },
+        { "key": "negociacao", "label": "Negociação" },
+        { "key": "conferencia_estoque", "label": "Conf. Estoque" },
+        { "key": "ganho", "label": "Ganho" },
+        { "key": "em_execucao", "label": "Em Execução" },
+        { "key": "entregue", "label": "Entregue" },
+        { "key": "perdido", "label": "Perdido" }
+      ]
+    },
+    "execucao": {
+      "order": [
+        "pedido_confirmado",
+        "liberacao_financeira",
+        "liberacao_medidas",
+        "projeto",
+        "producao_a_iniciar",
+        "producao_em_andamento",
+        "producao_finalizada",
+        "aguardando_liberacao",
+        "liberado",
+        "agenda_entrega",
+        "em_transporte",
+        "instalacao_a_iniciar",
+        "instalacao_em_andamento",
+        "instalacao_finalizada",
+        "entrega_obra",
+        "pos_venda",
+        "concluido"
+      ],
+      "stages": [
+        { "key": "pedido_confirmado", "label": "Pedido confirmado" },
+        { "key": "liberacao_financeira", "label": "Liberação financeira" },
+        { "key": "liberacao_medidas", "label": "Liberação de medidas" },
+        { "key": "projeto", "label": "Projeto" },
+        { "key": "producao_a_iniciar", "label": "Produção — a iniciar" },
+        { "key": "producao_em_andamento", "label": "Produção — em andamento" },
+        { "key": "producao_finalizada", "label": "Produção — finalizada" },
+        { "key": "aguardando_liberacao", "label": "Aguardando liberação" },
+        { "key": "liberado", "label": "Liberado" },
+        { "key": "agenda_entrega", "label": "Agenda de entrega" },
+        { "key": "em_transporte", "label": "Em transporte" },
+        { "key": "instalacao_a_iniciar", "label": "Instalação — a iniciar" },
+        { "key": "instalacao_em_andamento", "label": "Instalação — em andamento" },
+        { "key": "instalacao_finalizada", "label": "Instalação — finalizada" },
+        { "key": "entrega_obra", "label": "Entrega da obra" },
+        { "key": "pos_venda", "label": "Pós-venda" },
+        { "key": "concluido", "label": "Concluído" },
+        { "key": "cancelado", "label": "Cancelado" }
+      ]
+    },
+    "suporte": {
+      "order": [
+        "chamado_cliente",
+        "agendamento_assistencia",
+        "execucao_assistencia",
+        "relatorio_assistencia",
+        "feedback_cliente",
+        "fechamento_assistencia"
+      ],
+      "stages": [
+        { "key": "chamado_cliente", "label": "Chamado cliente" },
+        { "key": "agendamento_assistencia", "label": "Agendamento assistência" },
+        { "key": "execucao_assistencia", "label": "Execução da assistência" },
+        { "key": "relatorio_assistencia", "label": "Relatório da assistência" },
+        { "key": "feedback_cliente", "label": "Feedback cliente" },
+        { "key": "fechamento_assistencia", "label": "Fechamento assistência" },
+        { "key": "cancelado", "label": "Cancelado" }
+      ]
+    },
+    "aquecimento": {
+      "order": ["aquecimento_lead", "aquecimento_cliente", "aquecimento_nao_lead"],
+      "stages": [
+        { "key": "aquecimento_lead", "label": "Leads em aquecimento" },
+        { "key": "aquecimento_cliente", "label": "Clientes em aquecimento" },
+        { "key": "aquecimento_nao_lead", "label": "Não Leads" }
+      ]
+    },
+    "parceiros": {
+      "order": [
+        "parceiro_identificado",
+        "contato",
+        "qualificacao",
+        "proposta_parceria",
+        "negociacao",
+        "parceiro_ativo",
+        "inativo"
+      ],
+      "stages": [
+        { "key": "parceiro_identificado", "label": "Parceiro identificado" },
+        { "key": "contato", "label": "Contato" },
+        { "key": "qualificacao", "label": "Qualificação" },
+        { "key": "proposta_parceria", "label": "Proposta de parceria" },
+        { "key": "negociacao", "label": "Negociação" },
+        { "key": "parceiro_ativo", "label": "Parceiro ativo" },
+        { "key": "inativo", "label": "Inativo" }
+      ]
+    },
+    "scout": {
+      "order": [
+        "identificada",
+        "em_analise",
+        "encaminhada",
+        "ia_aprovada",
+        "em_contato",
+        "convertida",
+        "descartada"
+      ],
+      "stages": [
+        { "key": "identificada", "label": "Identificadas" },
+        { "key": "em_analise", "label": "Em análise" },
+        { "key": "encaminhada", "label": "Encaminhadas" },
+        { "key": "ia_aprovada", "label": "IA aprovada" },
+        { "key": "em_contato", "label": "Em contato" },
+        { "key": "convertida", "label": "Convertidas" },
+        { "key": "descartada", "label": "Descartadas" }
+      ]
+    }
+  }
+}

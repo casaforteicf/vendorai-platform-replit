@@ -1,51 +1,36 @@
-export const COMMERCIAL_STAGE_ORDER = [
-  "novo",
-  "qualificado",
-  "proposta",
-  "negociacao",
-  "conferencia_estoque",
-  "contrato",
-  "ganho",
-] as const;
+import stagesCatalog from "./pipeline-stages.json";
 
-export const EXECUTION_STAGE_ORDER = [
-  "pedido_confirmado",
-  "liberacao_financeira",
-  "liberacao_medidas",
-  "projeto",
-  "producao_a_iniciar",
-  "producao_em_andamento",
-  "producao_finalizada",
-  "aguardando_liberacao",
-  "liberado",
-  "agenda_entrega",
-  "em_transporte",
-  "instalacao_a_iniciar",
-  "instalacao_em_andamento",
-  "instalacao_finalizada",
-  "entrega_obra",
-  "pos_venda",
-  "concluido",
-] as const;
+/**
+ * Fonte única das etapas (lote CRM-PIPELINE-CONFIABILIDADE).
+ * Os arrays abaixo são derivados de `pipeline-stages.json`; a lista exposta na
+ * UI e a semente por tenant também partem dele. Não recriar listas literais.
+ */
+export type PipelineStageDefinition = { key: string; label: string };
 
-export const SUPPORT_STAGE_ORDER = [
-  "chamado_cliente",
-  "agendamento_assistencia",
-  "execucao_assistencia",
-  "relatorio_assistencia",
-  "feedback_cliente",
-  "fechamento_assistencia",
-] as const;
+export function pipelineStages(pipeline: keyof typeof stagesCatalog.pipelines): PipelineStageDefinition[] {
+  return (stagesCatalog.pipelines[pipeline].stages || []).map((stage) => ({ key: stage.key, label: stage.label }));
+}
 
-export const PARTNER_STAGE_ORDER = [
-  "parceiro_identificado",
-  "contato",
-  "qualificacao",
-  "proposta_parceria",
-  "negociacao",
-  "parceiro_ativo",
-  "inativo",
-] as const;
+export function pipelineStageOrder(pipeline: keyof typeof stagesCatalog.pipelines): readonly string[] {
+  return stagesCatalog.pipelines[pipeline].order;
+}
+
+export function pipelineStageLabel(pipeline: keyof typeof stagesCatalog.pipelines, key: string): string | null {
+  return pipelineStages(pipeline).find((stage) => stage.key === key)?.label ?? null;
+}
+
+/** Estados internos (histórico/transferência) que NUNCA são etapas configuráveis. */
+export const SENTINEL_STAGES: ReadonlySet<string> = new Set(stagesCatalog.sentinels);
+export function isSentinelStage(stage: string | null | undefined): boolean {
+  return Boolean(stage) && SENTINEL_STAGES.has(String(stage));
+}
+
+export const COMMERCIAL_STAGE_ORDER: readonly string[] = pipelineStageOrder("comercial");
+export const EXECUTION_STAGE_ORDER: readonly string[] = pipelineStageOrder("execucao");
+export const SUPPORT_STAGE_ORDER: readonly string[] = pipelineStageOrder("suporte");
+export const PARTNER_STAGE_ORDER: readonly string[] = pipelineStageOrder("parceiros");
+export const AQUECIMENTO_STAGE_ORDER: readonly string[] = pipelineStageOrder("aquecimento");
+export const SCOUT_STAGE_ORDER: readonly string[] = pipelineStageOrder("scout");
 
 export const SAAS_STAGE_ORDER = [
   "lead_qualificado",
@@ -57,9 +42,9 @@ export const SAAS_STAGE_ORDER = [
   "expansao",
 ] as const;
 
-export const TERMINAL_WORK_STAGES = new Set(["concluido", "fechamento_assistencia", "cancelado"]);
-export const TERMINAL_DEAL_STAGES = new Set(["ganho", "perdido", "entregue"]);
-export const TERMINAL_RELATIONSHIP_STAGES = new Set(["aquecimento_retomado", "parceiro_ativo", "inativo"]);
+export const TERMINAL_WORK_STAGES: ReadonlySet<string> = new Set(stagesCatalog.terminal.trabalho);
+export const TERMINAL_DEAL_STAGES: ReadonlySet<string> = new Set(stagesCatalog.terminal.comercial);
+export const TERMINAL_RELATIONSHIP_STAGES: ReadonlySet<string> = new Set(stagesCatalog.terminal.relationship);
 
 export function stageIndex(order: readonly string[], stage: string | null | undefined): number {
   if (!stage) return -1;
