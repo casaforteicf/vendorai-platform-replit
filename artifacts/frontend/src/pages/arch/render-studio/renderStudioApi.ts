@@ -20,6 +20,17 @@ export async function renderApiGet(path: string) {
   return response.json().catch(() => { throw new Error("Resposta inválida do servidor"); });
 }
 
+export async function renderApiPut(path: string, body: unknown) {
+  const response = await fetch(path, {
+    method: "PUT",
+    headers: { "Content-Type": "application/json", ...renderAuthHeader() } as Record<string, string>,
+    body: JSON.stringify(body),
+  });
+  const data = await response.json().catch(() => ({}));
+  if (!response.ok) throw new Error((data as any).error ?? `Erro ${response.status}`);
+  return data;
+}
+
 export async function renderApiPatch(path: string, body: unknown) {
   const response = await fetch(path, {
     method: "PATCH",

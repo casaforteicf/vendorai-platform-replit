@@ -1,6 +1,6 @@
-import { useState, type KeyboardEvent } from "react";
+import { useEffect, useState, type KeyboardEvent } from "react";
 import type { RenderStudioEventLogEntry as EventLogEntry, RenderStudioVersion as RenderVersion } from "./renderStudioModel";
-import { normalizeRenderMediaUrl } from "./renderStudioApi";
+import { normalizeRenderMediaUrl, renderApiGet, renderApiPost, renderApiPut } from "./renderStudioApi";
 import { RENDER_STUDIO_THEME as D, renderStudioInputStyle as inputStyle } from "./renderStudioTheme";
 
 type Comment = { id: string; text: string; author: string; timestamp: Date };
@@ -13,7 +13,7 @@ export function RenderStudioBottomPanel({ versions, projectId, currentRenderId, 
   eventLog: EventLogEntry[]; userName: string; onOpenMaterialLibrary: () => void;
 }) {
   const [tab, setTab] = useState<"versoes" | "materiais" | "storyboard" | "comentarios" | "historico">("versoes");
-  const [storyboard, setStoryboard] = useState<RenderVersion[]>([]);
+  const [storyboardIds, setStoryboardIds] = useState<string[]>([]);
   const [comments, setComments] = useState<Record<string, Comment[]>>({});
   const [commentDraft, setCommentDraft] = useState<Record<string, string>>({});
   const [search, setSearch] = useState("");
@@ -26,24 +26,85 @@ export function RenderStudioBottomPanel({ versions, projectId, currentRenderId, 
     ? allVersions.filter(v => v.label.toLowerCase().includes(search.toLowerCase()))
     : allVersions;
 
+  // ARQ-018: storyboard hidratado por IDs persistidos e resolvido contra as
+  // versões carregadas, para sobreviver a reload/troca de projeto.
+  const storyboard = storyboardIds
+    .map(id => allVersions.find(v => v.id === id))
+    .filter((v): v is RenderVersion => Boolean(v));
+
+  function persistStoryboard(ids: string[]) {
+    if (!projectId) return;
+    void renderApiPut("/api/arch/render-studio/storyboard", { projectId, versionIds: ids }).catch(() => undefined);
+  }
+
   function addToStoryboard(v: RenderVersion) {
-    if (!storyboard.find(s => s.id === v.id)) setStoryboard(prev => [...prev, v]);
+    setStoryboardIds(prev => {
+      if (prev.includes(v.id)) return prev;
+      const next = [...prev, v.id];
+      persistStoryboard(next);
+      return next;
+    });
   }
   function moveStoryboardItem(idx: number, dir: -1 | 1) {
-    setStoryboard(prev => {
+    setStoryboardIds(prev => {
       const arr = [...prev]; const newIdx = idx + dir;
       if (newIdx < 0 || newIdx >= arr.length) return prev;
-      [arr[idx], arr[newIdx]] = [arr[newIdx], arr[idx]]; return arr;
+      [arr[idx], arr[newIdx]] = [arr[newIdx], arr[idx]];
+      persistStoryboard(arr);
+      return arr;
     });
   }
 
   function addComment(versionId: string) {
     const text = (commentDraft[versionId] ?? "").trim();
     if (!text) return;
-    const c: Comment = { id: crypto.randomUUID(), text, author: userName, timestamp: new Date() };
+    const tempId = crypto.randomUUID();
+    const c: Comment = { id: tempId, text, author: userName, timestamp: new Date() };
     setComments(prev => ({ ...prev, [versionId]: [...(prev[versionId] ?? []), c] }));
     setCommentDraft(prev => ({ ...prev, [versionId]: "" }));
+    if (!projectId) return;
+    void renderApiPost("/api/arch/render-studio/comments", { projectId, renderId: versionId, text })
+      .then((saved: any) => {
+        setComments(prev => ({
+          ...prev,
+          [versionId]: (prev[versionId] ?? []).map(item => item.id === tempId
+            ? { ...item, id: saved.id, author: saved.author ?? item.author, timestamp: new Date(saved.timestamp) }
+            : item),
+        }));
+      })
+      .catch(() => {
+        setComments(prev => ({
+          ...prev,
+          [versionId]: (prev[versionId] ?? []).filter(item => item.id !== tempId),
+        }));
+      });
   }
+
+  // ARQ-018: carrega storyboard/comentários persistidos do projeto.
+  useEffect(() => {
+    let cancelled = false;
+    if (!projectId) { setStoryboardIds([]); setComments({}); return; }
+    (async () => {
+      try {
+        const data = await renderApiGet(`/api/arch/render-studio/collab?projectId=${encodeURIComponent(projectId)}`);
+        if (cancelled) return;
+        setStoryboardIds(Array.isArray(data?.storyboard) ? data.storyboard : []);
+        const mapped: Record<string, Comment[]> = {};
+        for (const [key, list] of Object.entries(data?.comments ?? {})) {
+          mapped[key] = (Array.isArray(list) ? list : []).map((row: any) => ({
+            id: String(row.id),
+            text: String(row.text ?? ""),
+            author: String(row.author ?? ""),
+            timestamp: new Date(row.timestamp ?? Date.now()),
+          }));
+        }
+        setComments(mapped);
+      } catch {
+        // Sem persistência disponível: mantém o estado local da sessão.
+      }
+    })();
+    return () => { cancelled = true; };
+  }, [projectId]);
 
   const TABS = ["versoes", "materiais", "storyboard", "comentarios", "historico"] as const;
   const tabLabels: Record<string, string> = { versoes: "Versões", materiais: "Materiais", storyboard: "Storyboard", comentarios: "Comentários", historico: "Histórico" };
@@ -146,7 +207,7 @@ export function RenderStudioBottomPanel({ versions, projectId, currentRenderId, 
                       </div>
                       <div style={{ display: "flex", alignItems: "center", gap: 4 }}>
                         <span style={{ fontSize: 9, color: D.dim, maxWidth: 80, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{v.label}</span>
-                        <button onClick={() => setStoryboard(prev => prev.filter(s => s.id !== v.id))} style={{ fontSize: 8, background: "none", border: "none", color: D.dim, cursor: "pointer" }}>✕</button>
+                        <button onClick={() => setStoryboardIds(prev => { const next = prev.filter(id => id !== v.id); persistStoryboard(next); return next; })} style={{ fontSize: 8, background: "none", border: "none", color: D.dim, cursor: "pointer" }}>✕</button>
                       </div>
                     </div>
                   ))}
