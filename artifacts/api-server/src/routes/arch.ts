@@ -77,6 +77,13 @@ import { authenticate, requireRole } from "../middlewares/auth.js";
 import { canActorEditArqdorProject } from "../lib/arqdor-workspace-membership.js";
 import { evaluateTenantActor, hasRevisionConflict, parseRevisionToken } from "../lib/arqdor-project-write-guards.js";
 import { describeRenderDimensions, estimateArchRenderCostUsd } from "../lib/arqdor-render-cost.js";
+import {
+  appendCopilotExchange,
+  getCopilotSessionWithMessages,
+  getOrCreateCopilotSession,
+  listCopilotSessions,
+  recentCopilotHistory,
+} from "../services/arqdor-copilot-sessions.js";
 import { vendorPool } from "../lib/vendorDb";
 import { objectStorageClient, ObjectStorageService } from "../lib/objectStorage.js";
 import { captureGeneratedMedia } from "../services/media-library.js";
@@ -9087,16 +9094,76 @@ router.put("/arqdor/projects/:id/conditional", authenticate, requireRole("super_
 // ─────────────────────────────────────────────────────────────────────────────
 // POST /arch/copilot/chat — ARQ Copilot Intelligence (real AI, full context)
 // ─────────────────────────────────────────────────────────────────────────────
+router.get("/arch/copilot/sessions", authenticate, async (req, res) => {
+  const tid = tenantId(req);
+  const userId = req.user?.sub;
+  if (!userId) return res.status(401).json({ error: "Sessão inválida." });
+  const projectId = typeof req.query.projectId === "string" ? req.query.projectId : null;
+  try {
+    const sessions = await listCopilotSessions(tid, userId, projectId);
+    return res.json({ sessions });
+  } catch {
+    return res.status(503).json({ error: "Não foi possível listar as conversas agora." });
+  }
+});
+
+router.get("/arch/copilot/sessions/:id", authenticate, async (req, res) => {
+  const tid = tenantId(req);
+  const userId = req.user?.sub;
+  if (!userId) return res.status(401).json({ error: "Sessão inválida." });
+  try {
+    const found = await getCopilotSessionWithMessages(tid, userId, String(req.params.id));
+    if (!found) return res.status(404).json({ error: "Conversa não encontrada." });
+    return res.json(found);
+  } catch {
+    return res.status(503).json({ error: "Não foi possível carregar a conversa agora." });
+  }
+});
+
 router.post("/arch/copilot/chat", authenticate, async (req, res) => {
   const tid = tenantId(req);
-  const { message, projectId, history = [] } = req.body as {
+  const userId = req.user?.sub;
+  if (!userId) return res.status(401).json({ error: "Sessão inválida." });
+  const { message, projectId, history = [], sessionId } = req.body as {
     message: string;
     projectId?: string;
+    sessionId?: string;
     history?: Array<{ role: "user" | "assistant"; content: string }>;
   };
 
   if (!message?.trim()) {
     return res.status(400).json({ error: "Mensagem não pode ser vazia." });
+  }
+
+  // ARQ-010: a conversa tem sessão persistida no servidor. Sem sessionId,
+  // cria uma nova; com sessionId, só aceita se for do mesmo tenant+usuário.
+  // Persistência é melhor-esforço: se a tabela ainda não foi migrada, o chat
+  // continua funcionando com o histórico enviado pelo cliente.
+  let session: Awaited<ReturnType<typeof getOrCreateCopilotSession>> = null;
+  try {
+    session = await getOrCreateCopilotSession({
+      tenantId: tid,
+      userId,
+      projectId: projectId ?? null,
+      sessionId: sessionId ?? null,
+      title: message.slice(0, 120),
+    });
+  } catch (err) {
+    req.log.warn({ err }, "arch/copilot: persistência de sessão indisponível");
+  }
+  // Só é erro quando o cliente pediu explicitamente uma sessão inexistente.
+  if (sessionId && !session) {
+    return res.status(404).json({ error: "Conversa não encontrada para esta sessão." });
+  }
+
+  let effectiveHistory = history;
+  if (session) {
+    try {
+      const persisted = await recentCopilotHistory(session.id, tid, 8);
+      if (persisted.length > 0) effectiveHistory = persisted;
+    } catch {
+      // Continuidade é melhor-esforço; o histórico do cliente segue como fallback.
+    }
   }
 
   // ── 1. Assemble project context ──────────────────────────────────────────
@@ -9218,7 +9285,7 @@ ${catalogItems.slice(0, 10).map((i) => `- ${i.nome} [${i.categoria}] — ${i.for
       {
         message,
         projectContext: contextStr,
-        history,
+        history: effectiveHistory,
         tenantId: tid,
         projectId,
       },
@@ -9254,7 +9321,27 @@ ${catalogItems.slice(0, 10).map((i) => `- ${i.nome} [${i.categoria}] — ${i.for
       .catch(() => {/* non-blocking */});
   }
 
+  if (session) {
+    await appendCopilotExchange({
+      sessionId: session.id,
+      tenantId: tid,
+      userId,
+      userContent: message,
+      assistant: {
+        content: orchResult.reply,
+        provider: orchResult.provider,
+        model: orchResult.model,
+        inputTokens: orchResult.inputTokens,
+        outputTokens: orchResult.outputTokens,
+        costUsd: orchResult.costUsd,
+      },
+    }).catch((err) => {
+      req.log.warn({ err, sessionId: session.id }, "arch/copilot: falha ao persistir a conversa");
+    });
+  }
+
   return res.json({
+    session_id:  session?.id ?? null,
     reply:       orchResult.reply,
     actions:     orchResult.actions,
     intent:      orchResult.intent,

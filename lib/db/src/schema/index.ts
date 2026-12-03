@@ -228,6 +228,8 @@ export * from "./poe_quotations";
 export * from "./arqdor_workspace_projects";
 export * from "./arqdor_workspace_members";
 export * from "./arqdor_workspace_member_audit";
+export * from "./arq_copilot_sessions";
+export * from "./arq_copilot_messages";
 export * from "./arqdor_universal_models";
 export * from "./content_library";
 export * from "./bug_reports";
