@@ -1,7 +1,9 @@
 import { useMemo, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { Loader2, Plus, UserRound } from "lucide-react";
+import { Building2, Link2, Loader2, Pencil, Plus, Trash2, UserRound } from "lucide-react";
+import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { Card, CardContent } from "@/components/ui/card";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -343,16 +345,72 @@ export function DealParticipantsCard({
           </Button>
         </div>
       ) : (
-        <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-dashed border-border/70 px-3 py-2">
-          <div className="flex min-w-0 items-center gap-2 text-xs text-muted-foreground">
-            <UserRound className="h-3.5 w-3.5 shrink-0" />
-            <span className="font-medium text-foreground">Envolvidos · 0</span>
-            <span className="hidden truncate sm:inline">Nenhum envolvido adicional</span>
+              <Card className="border-border/70 shadow-sm">
+        <CardContent className="p-4">
+          <div className="flex flex-wrap items-start justify-between gap-3">
+            <div>
+              <div className="flex items-center gap-2">
+                <UserRound className="h-4 w-4" />
+                <p className="text-sm font-semibold">Envolvidos no negócio</p>
+                <Badge variant="secondary">{people.length + companies.length}</Badge>
+              </div>
+              <p className="mt-1 text-xs text-muted-foreground">
+                Pessoas e empresas participam deste negócio sem criar vínculos permanentes indevidos.
+              </p>
+            </div>
+            <Button type="button" size="sm" onClick={() => setOpen(true)}>
+              <Link2 className="mr-1.5 h-4 w-4" />Vincular cliente/contato
+            </Button>
           </div>
-          <Button type="button" size="sm" variant="ghost" className="h-7 shrink-0 px-2 text-xs" onClick={() => setOpen(true)}>
-            <Plus className="mr-1 h-3.5 w-3.5" />Vincular
-          </Button>
-        </div>
+
+          {participantsQuery.isLoading ? (
+            <div className="mt-4 flex items-center gap-2 text-sm text-muted-foreground"><Loader2 className="h-4 w-4 animate-spin" />Carregando...</div>
+          ) : people.length === 0 && companies.length === 0 ? (
+            <p className="mt-4 rounded-lg border border-dashed p-4 text-sm text-muted-foreground">
+              Nenhum envolvido adicional. Um consumidor final pode ser atendido diretamente, sem empresa.
+            </p>
+          ) : (
+            <div className="mt-4 grid gap-2">
+              {companies.map((company) => (
+                <div key={company.relationId} className="flex items-center justify-between gap-3 rounded-lg border p-3">
+                  <div className="flex min-w-0 items-center gap-3">
+                    <Building2 className="h-4 w-4 shrink-0 text-muted-foreground" />
+                    <div className="min-w-0">
+                      <p className="truncate text-sm font-medium">{company.nomeFantasia || company.razaoSocial || "Empresa"}</p>
+                      <p className="text-xs text-muted-foreground">{roleLabel(company.role)}{company.cnpj?.startsWith("SEM-CNPJ-") ? "" : company.cnpj ? ` · ${company.cnpj}` : ""}</p>
+                    </div>
+                  </div>
+                  <Button type="button" size="icon" variant="ghost" className="h-8 w-8" onClick={() => void remove("companies", company.relationId)}><Trash2 className="h-4 w-4" /></Button>
+                </div>
+              ))}
+              {people.map((person) => {
+                const contextualCompany = companyOptions.find((item) => item.companyId === person.contextualCompanyId);
+                return (
+                  <div key={person.relationId} className="flex items-center justify-between gap-3 rounded-lg border p-3">
+                    <div className="flex min-w-0 items-center gap-3">
+                      <UserRound className="h-4 w-4 shrink-0 text-muted-foreground" />
+                      <div className="min-w-0">
+                        <p className="truncate text-sm font-medium">{person.nome}</p>
+                        <p className="text-xs text-muted-foreground">
+                          {roleLabel(person.role)}{person.isPrimary ? " · contato principal" : ""}
+                          {contextualCompany ? ` · ${contextualCompany.nomeFantasia || contextualCompany.razaoSocial}` : ""}
+                          {person.relationshipScope === "deal_only" ? " · somente neste negócio" : " · vínculo permanente"}
+
+                        </p>
+                      </div>
+                    </div>
+                    <div className="flex items-center gap-1">
+                      <Button type="button" size="icon" variant="ghost" className="h-8 w-8" title="Editar vínculo" onClick={() => editPerson(person)}><Pencil className="h-4 w-4" /></Button>
+                      {canManageCommission && <Button type="button" size="sm" variant="ghost" title="Editar comissão do envolvido" onClick={() => editPerson(person)}>Editar comissão</Button>}
+                      <Button type="button" size="icon" variant="ghost" className="h-8 w-8" onClick={() => void remove("people", person.relationId)}><Trash2 className="h-4 w-4" /></Button>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          )}
+        </CardContent>
+      </Card>
       )}
 
       <Dialog open={open} onOpenChange={(next) => { setOpen(next); if (!next) resetForm(); }}>
