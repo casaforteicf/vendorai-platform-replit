@@ -10,6 +10,7 @@ import {
   socialPublicationsTable,
   tenantsTable,
   usersTable,
+  businessProfilesTable,
   dealsTable,
   leadsTable,
   CONTENT_CALENDAR_STATUS,
@@ -23,6 +24,7 @@ import { emitMarketingFunnelEvent } from "../services/marketing-funnel-events.js
 import { resolvePieceCta } from "../services/marketing-piece-cta.js";
 import { validatePieceForChannel } from "@workspace/vendor-brain/channel-playbook";
 import { ObjectStorageService } from "../lib/objectStorage.js";
+import { avaliarCopy, instrucaoCorretiva } from "../lib/copy-quality.js";
 import { captureGeneratedMedia } from "../services/media-library.js";
 import { renderMarketingOverlay } from "../services/marketingCreativeFrame.js";
 import { burnOverlayOnVideo } from "../services/marketingVideoOverlay.js";
@@ -699,7 +701,30 @@ router.post("/tenants/:tenantId/content-calendar/:id/ai-copy", async (req, res) 
     { pilar: item.pilar, id: item.id },
   ) as Record<string, unknown> | null;
 
+  // Contexto REAL do negócio: sem os diferenciais do Perfil da Empresa a IA
+  // só tinha o tema e escrevia frase vazia ("entenda as opções disponíveis").
+  const [profile] = await db
+    .select({
+      nomeFantasia: businessProfilesTable.nomeFantasia,
+      vertical: businessProfilesTable.vertical,
+      diferenciais: businessProfilesTable.diferenciais,
+      publicoAlvo: businessProfilesTable.publicoAlvo,
+      tomDeVoz: businessProfilesTable.tomDeVoz,
+    })
+    .from(businessProfilesTable)
+    .where(eq(businessProfilesTable.tenantId, tenantId))
+    .limit(1);
+
+  const fatos = [
+    profile?.nomeFantasia ? `Marca anunciada: ${profile.nomeFantasia}` : "",
+    profile?.vertical ? `Segmento: ${profile.vertical}` : "",
+    profile?.publicoAlvo ? `Público do negócio: ${profile.publicoAlvo}` : "",
+    profile?.diferenciais ? `Diferenciais reais (use como FATOS, sem inventar): ${profile.diferenciais}` : "",
+    profile?.tomDeVoz ? `Tom de voz: ${profile.tomDeVoz}` : "",
+  ].filter(Boolean).join("\n");
+
   const context = [
+    fatos,
     `Tema da peça: ${item.temaSugerido}`,
     `Canal: ${item.canal}`,
     `Formato: ${item.tipo}`,
@@ -733,7 +758,45 @@ router.post("/tenants/:tenantId/content-calendar/:id/ai-copy", async (req, res) 
       res.status(502).json({ error: "A IA não retornou a copy completa. Tente novamente." });
       return;
     }
-    res.json({ headline, supportingText, cta });
+
+    // Portão de qualidade (lib/copy-quality): copy vazia — "entenda as opções
+    // disponíveis e o que faz a diferença" — não chega à tela. Uma segunda
+    // tentativa com instrução corretiva; se insistir, erro honesto em vez de
+    // publicar texto sem valor.
+    let copy = { headline, supportingText, cta };
+    let qualidade = avaliarCopy(copy, item.temaSugerido);
+    if (!qualidade.ok) {
+      req.log.warn(
+        { tenantId, itemId: item.id, bloqueantes: qualidade.bloqueantes },
+        "content-calendar: copy rejeitada pelo portão de qualidade; tentando novamente",
+      );
+      const retry = await callOpenAI(tenantId, "content_generator", [
+        { role: "system", content: AI_COPY_SYSTEM_PROMPT },
+        { role: "user", content: `${context}\n\n${instrucaoCorretiva(qualidade)}` },
+      ], {
+        model: modeloDeCopy(),
+        temperature: 0.8,
+        maxTokens: 400,
+        responseFormat: { type: "json_object" },
+      });
+      const rawRetry = retry.content.trim().replace(/^```(?:json)?\s*/i, "").replace(/\s*```$/i, "");
+      const parsedRetry = JSON.parse(rawRetry) as { headline?: unknown; supportingText?: unknown; cta?: unknown };
+      copy = {
+        headline: typeof parsedRetry.headline === "string" ? parsedRetry.headline.trim().slice(0, 80) : "",
+        supportingText: typeof parsedRetry.supportingText === "string" ? parsedRetry.supportingText.trim().slice(0, 140) : "",
+        cta: typeof parsedRetry.cta === "string" ? parsedRetry.cta.trim().slice(0, 60) : "",
+      };
+      qualidade = avaliarCopy(copy, item.temaSugerido);
+      if (!copy.headline || !copy.supportingText || !copy.cta || !qualidade.ok) {
+        res.status(502).json({
+          error: "A IA não produziu uma copy específica o suficiente. Revise a oferta e os diferenciais no Perfil da Empresa e tente novamente.",
+          quality: { bloqueantes: qualidade.bloqueantes, avisos: qualidade.avisos },
+        });
+        return;
+      }
+    }
+
+    res.json({ ...copy, quality: { avisos: qualidade.avisos } });
   } catch (error) {
     res.status(503).json({
       error: error instanceof Error ? error.message : "Não foi possível gerar o texto com IA.",
