@@ -174,6 +174,12 @@ type BrowserMcpConnection = Pick<
 >;
 
 
+/**
+ * Resolve o tenant por identificador canônico (id, slug, subdomínio, código).
+ * ARQ-015: o Browser Agent também recebe o nome comercial; aceitamos nome
+ * apenas quando ele é único no banco — nome ambíguo NUNCA escolhe um tenant
+ * arbitrário (evita atravessar tenant por homônimo).
+ */
 async function resolveTenantId(tenantKey: string): Promise<string | undefined> {
   const normalizedKey = tenantKey.trim();
   if (!normalizedKey) return undefined;
@@ -190,7 +196,16 @@ async function resolveTenantId(tenantKey: string): Promise<string | undefined> {
       ),
     )
     .limit(1);
-  return tenant?.id;
+  if (tenant?.id) return tenant.id;
+
+  // Fallback por nome de exibição, somente se houver exatamente um match.
+  const byName = await db
+    .select({ id: tenantsTable.id })
+    .from(tenantsTable)
+    .where(sql`lower(trim(${tenantsTable.name})) = lower(trim(${normalizedKey}))`)
+    .limit(2);
+  if (byName.length === 1) return byName[0]?.id;
+  return undefined;
 }
 
 function safeConnection(connection: BrowserMcpConnection) {

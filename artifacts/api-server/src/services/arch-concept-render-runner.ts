@@ -9,6 +9,8 @@ export const CLAIM_CONCEPT_RENDER_SQL = `
   WITH candidate AS (
     SELECT r.id, r.tenant_id FROM arch_ai_renders r
     WHERE r.job_input IS NOT NULL AND r.mode = 'preservar'
+      -- Jobs do Render Studio têm pipeline próprio e worker dedicado.
+      AND COALESCE(r.job_input->>'pipeline', '') <> 'ai-render'
       AND r.status IN ('queued', 'processando')
       AND (r.job_lease_until IS NULL OR r.job_lease_until < NOW())
     ORDER BY r.created_at, r.id

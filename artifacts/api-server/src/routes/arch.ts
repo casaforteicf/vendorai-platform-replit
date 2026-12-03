@@ -1,4 +1,4 @@
-import { Router, type Request, type IRouter } from "express";
+import { Router, type Request, type Response, type IRouter } from "express";
 import { and, eq, ilike, sql, desc, sum, ne, gte, lte, inArray, or } from "drizzle-orm";
 import multer from "multer";
 import sharp from "sharp";
@@ -75,6 +75,8 @@ import { z } from "zod/v4";
 import { anthropic } from "@workspace/integrations-anthropic-ai";
 import { authenticate, requireRole } from "../middlewares/auth.js";
 import { canActorEditArqdorProject } from "../lib/arqdor-workspace-membership.js";
+import { evaluateTenantActor, hasRevisionConflict, parseRevisionToken } from "../lib/arqdor-project-write-guards.js";
+import { describeRenderDimensions, estimateArchRenderCostUsd } from "../lib/arqdor-render-cost.js";
 import { vendorPool } from "../lib/vendorDb";
 import { objectStorageClient, ObjectStorageService } from "../lib/objectStorage.js";
 import { captureGeneratedMedia } from "../services/media-library.js";
@@ -949,6 +951,37 @@ function isSuperAdmin(req: Request) {
 
 function canAccessTenant(req: Request, tid: string) {
   return isSuperAdmin(req) || tenantId(req) === tid;
+}
+
+/**
+ * P0 — auditoria Arqdor 03/12/2026 (ARQ-009).
+ * As rotas do projeto canônico (arq_projects) aceitam apenas ator humano com
+ * escopo de tenant. Tokens de convidado (preprojeto/obra) e credenciais de
+ * IA/sistema não podem ler nem gravar projetos do workspace.
+ */
+function rejectNonTenantActor(req: Request, res: Response): boolean {
+  const decision = evaluateTenantActor((req as any).user);
+  if (decision.allowed) return false;
+  if (decision.reason === "unauthenticated") {
+    res.status(401).json({ error: "Sessão inválida." });
+  } else if (decision.reason === "scoped_token") {
+    res.status(403).json({ error: "Acesso restrito ao workspace do tenant." });
+  } else {
+    res.status(403).json({ error: "Ação não permitida para este ator." });
+  }
+  return true;
+}
+
+/** Lê o token de revisão otimista (xmin) enviado pelo cliente via If-Match. */
+function revisionFromIfMatch(req: Request): string | null {
+  return parseRevisionToken(req.header("if-match"));
+}
+
+function setRevisionHeaders(res: Response, revision: string | null) {
+  res.setHeader("Cache-Control", "no-store");
+  if (!revision) return;
+  res.setHeader("ETag", `W/"${revision}"`);
+  res.setHeader("X-Project-Revision", revision);
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -7640,7 +7673,25 @@ router.post("/arch/render", async (req, res) => {
 // ══════════════════════════════════════════════════════════════════════════════
 
 // ── Helper: build and execute a render job (shared logic) ─────────────────────
-async function executeRenderJob(opts: {
+export interface ArchRenderGeneration {
+  imageUrl: string;
+  motor: string;
+  nativeWidth: number;
+  nativeHeight: number;
+  finalWidth: number;
+  finalHeight: number;
+  upscaled: boolean;
+  costEstimateUsd: string;
+}
+
+/**
+ * P1 — auditoria Arqdor 03/12/2026 (ARQ-004/005/006).
+ *
+ * Gera a imagem e devolve o resultado medido, sem escrever status no banco.
+ * A persistência, o lease e o retry ficam com o worker durável
+ * (services/arch-ai-render-runner.ts), que consegue retomar após restart.
+ */
+export async function generateArchRenderImage(opts: {
   tid: string;
   renderId: string;
   originalImageUrl: string | null;
@@ -7648,9 +7699,8 @@ async function executeRenderJob(opts: {
   log: import("pino").Logger;
   outputResolution?: "2k" | "4k";
   aspectRatio?: "16:9" | "3:2";
-}): Promise<void> {
+}): Promise<ArchRenderGeneration> {
   const { tid, renderId, originalImageUrl, prompt, log, outputResolution = "4k", aspectRatio = "16:9" } = opts;
-  const storage = new ObjectStorageService();
   let b64: string | undefined;
   let motor = "gpt-image-1";
 
@@ -7732,6 +7782,9 @@ async function executeRenderJob(opts: {
     if (!b64) throw new Error("Motor de render não retornou imagem");
 
     const baseBuffer = Buffer.from(b64, "base64");
+    const nativeMeta = await sharp(baseBuffer).metadata();
+    const nativeWidth = Number(nativeMeta.width ?? 0);
+    const nativeHeight = Number(nativeMeta.height ?? 0);
     const targetSize = outputResolution === "2k"
       ? (aspectRatio === "16:9" ? { width: 2560, height: 1440 } : { width: 2304, height: 1536 })
       : (aspectRatio === "16:9" ? { width: 3840, height: 2160 } : { width: 3072, height: 2048 });
@@ -7746,6 +7799,15 @@ async function executeRenderJob(opts: {
       .png({ compressionLevel: 7, adaptiveFiltering: true })
       .toBuffer();
 
+    const finalMeta = await sharp(buf).metadata();
+    const dimensions = describeRenderDimensions({
+      nativeWidth,
+      nativeHeight,
+      finalWidth: Number(finalMeta.width ?? targetSize.width),
+      finalHeight: Number(finalMeta.height ?? targetSize.height),
+    });
+    const costEstimateUsd = estimateArchRenderCostUsd(motor, outputResolution).toFixed(6);
+
     const captured = await captureGeneratedMedia({
       tenantId: tid,
       title: "Render Arqdor Studio",
@@ -7753,14 +7815,18 @@ async function executeRenderJob(opts: {
       buffer: buf,
       mimeType: "image/png",
       type: "image",
-      originalFilename: `arch-render-${tid}-${outputResolution}-${targetSize.width}x${targetSize.height}-${Date.now()}.png`,
+      originalFilename: `arch-render-${tid}-${outputResolution}-${dimensions.finalWidth}x${dimensions.finalHeight}-${Date.now()}.png`,
       kind: "mixed",
       metadata: {
         module: "arqdor",
         renderId,
         outputResolution,
-        width: targetSize.width,
-        height: targetSize.height,
+        aspectRatio,
+        width: dimensions.finalWidth,
+        height: dimensions.finalHeight,
+        nativeWidth: dimensions.nativeWidth,
+        nativeHeight: dimensions.nativeHeight,
+        upscaled: dimensions.upscaled,
         motor,
         prompt,
         generatedByAi: true,
@@ -7769,17 +7835,15 @@ async function executeRenderJob(opts: {
     const servePath = captured.storageUrl.replace(/^\/objects\//, "");
     const imageUrl = `/api/storage/objects/${servePath}`;
 
-    await db.update(archAiRendersTable)
-      .set({ status: "concluido", resultImageUrl: imageUrl, motor, prompt, concluidoEm: new Date() })
-      .where(eq(archAiRendersTable.id, renderId));
+    log.info(
+      { tenantId: tid, renderId, motor, ...dimensions, upscaled: dimensions.upscaled },
+      "arch/ai-render: imagem gerada",
+    );
 
-    log.info({ tenantId: tid, renderId, motor }, "arch/ai-render: concluído");
+    return { imageUrl, motor, ...dimensions, costEstimateUsd };
   } catch (err: any) {
-    log.error({ err, tenantId: tid, renderId }, "arch/ai-render: erro no processamento async");
-    await db.update(archAiRendersTable)
-      .set({ status: "erro", erroMsg: err?.message ?? "Erro desconhecido" })
-      .where(eq(archAiRendersTable.id, renderId))
-      .catch(() => undefined);
+    log.error({ err, tenantId: tid, renderId }, "arch/ai-render: falha na geração");
+    throw err;
   }
 }
 
@@ -7877,28 +7941,27 @@ router.post("/arch/ai-render", async (req, res) => {
       iluminacao:       lighting,
       angulo:           angle,
       originalImageUrl: originalImageUrl ?? undefined,
-      status:           "processando",
+      // P1 (ARQ-004): a linha é a fila. O worker durável reivindica com lease;
+      // se a API reiniciar, o job pendente é retomado em vez de sumir.
+      status:           "queued",
       prompt,
+      jobInput: {
+        pipeline: "ai-render",
+        prompt,
+        originalImageUrl,
+        outputResolution,
+        aspectRatio,
+        userNotes,
+      },
+      requestedResolution:  outputResolution,
+      requestedAspectRatio: aspectRatio,
+      queuedAt:             new Date(),
     })
     .returning({ id: archAiRendersTable.id });
 
   const renderId = job!.id;
-  const log      = req.log;
-
-  setImmediate(() => {
-    executeRenderJob({
-      tid,
-      renderId,
-      originalImageUrl,
-      prompt,
-      log,
-      outputResolution,
-      aspectRatio,
-    }).catch(() => undefined);
-  });
-
-  req.log.info({ tenantId: tid, renderId, ambiente, mode }, "arch/ai-render: job criado");
-  return res.json({ render_id: renderId });
+  req.log.info({ tenantId: tid, renderId, ambiente, mode, outputResolution, aspectRatio }, "arch/ai-render: job enfileirado");
+  return res.json({ render_id: renderId, status: "queued" });
 });
 
 // ── GET /arch/ai-render/:id — poll render job status ─────────────────────────
@@ -7914,17 +7977,32 @@ router.get("/arch/ai-render/:id", async (req, res) => {
 
   if (!job) return res.status(404).json({ error: "Render não encontrado" });
 
+  // P1 (ARQ-006): reporta a resolução realmente solicitada e as dimensões
+  // reais do arquivo; nunca declara 4K por padrão.
+  const queue = (job.jobInput ?? {}) as { outputResolution?: string; aspectRatio?: string };
   return res.json({
-    status:           job.status,
-    result_image_url: job.resultImageUrl ?? undefined,
-    erro_msg:         job.erroMsg ?? undefined,
-    motor:            job.motor ?? undefined,
-    ambiente:         job.ambiente,
-    created_at:       job.createdAt,
-    concluido_em:     job.concluidoEm ?? undefined,
-    output_resolution: "4k",
-    output_width: 3840,
-    output_height: 2160,
+    status:            job.status,
+    result_image_url:  job.resultImageUrl ?? undefined,
+    erro_msg:          job.erroMsg ?? undefined,
+    error_code:        job.errorCode ?? undefined,
+    motor:             job.motor ?? undefined,
+    ambiente:          job.ambiente,
+    created_at:        job.createdAt,
+    concluido_em:      job.concluidoEm ?? undefined,
+    requested_resolution:  job.requestedResolution ?? queue.outputResolution ?? null,
+    requested_aspect_ratio: job.requestedAspectRatio ?? queue.aspectRatio ?? null,
+    output_resolution: job.requestedResolution ?? queue.outputResolution ?? null,
+    output_width:      job.finalWidth ?? null,
+    output_height:     job.finalHeight ?? null,
+    native_width:      job.nativeWidth ?? null,
+    native_height:     job.nativeHeight ?? null,
+    upscaled:          job.upscaled ?? false,
+    cost_estimate_usd: job.costEstimateUsd ?? null,
+    cost_actual_usd:   job.costActualUsd ?? null,
+    attempts:          job.jobAttempts ?? 0,
+    queued_at:         job.queuedAt ?? null,
+    started_at:        job.startedAt ?? null,
+    finished_at:       job.finishedAt ?? null,
   });
 });
 
@@ -7959,6 +8037,12 @@ router.post("/arch/ai-render/:id/adjust", async (req, res) => {
     ajustePrompt,
   });
 
+  const parentQueue = (parent.jobInput ?? {}) as { outputResolution?: string; aspectRatio?: string };
+  const outputResolution: "2k" | "4k" =
+    parent.requestedResolution === "2k" || parentQueue.outputResolution === "2k" ? "2k" : "4k";
+  const aspectRatio: "16:9" | "3:2" =
+    parent.requestedAspectRatio === "3:2" || parentQueue.aspectRatio === "3:2" ? "3:2" : "16:9";
+
   const [job] = await db
     .insert(archAiRendersTable)
     .values({
@@ -7972,29 +8056,24 @@ router.post("/arch/ai-render/:id/adjust", async (req, res) => {
       angulo:           parent.angulo ?? undefined,
       originalImageUrl: parent.resultImageUrl ?? parent.originalImageUrl ?? undefined,
       maskZones:        body.mask_zones,
-      status:           "processando",
+      status:           "queued",
       prompt,
+      jobInput: {
+        pipeline: "ai-render",
+        prompt,
+        originalImageUrl: parent.resultImageUrl ?? parent.originalImageUrl ?? null,
+        outputResolution,
+        aspectRatio,
+      },
+      requestedResolution:  outputResolution,
+      requestedAspectRatio: aspectRatio,
+      queuedAt:             new Date(),
     })
     .returning({ id: archAiRendersTable.id });
 
-  const renderId       = job!.id;
-  const referenceImage = parent.resultImageUrl ?? parent.originalImageUrl ?? null;
-  const log            = req.log;
-
-  setImmediate(() => {
-    executeRenderJob({
-      tid,
-      renderId,
-      originalImageUrl: referenceImage,
-      prompt,
-      log,
-      outputResolution: "4k",
-      aspectRatio: "16:9",
-    }).catch(() => undefined);
-  });
-
-  req.log.info({ tenantId: tid, renderId, parentId }, "arch/ai-render/adjust: job criado");
-  return res.json({ render_id: renderId });
+  const renderId = job!.id;
+  req.log.info({ tenantId: tid, renderId, parentId, outputResolution, aspectRatio }, "arch/ai-render/adjust: job enfileirado");
+  return res.json({ render_id: renderId, status: "queued" });
 });
 
 // ── POST /arch/ai-render/:id/approve — approve a render ──────────────────────
@@ -8281,6 +8360,7 @@ router.post("/arch/surfaces/:surfaceId/material", async (req, res) => {
 
 // GET /arq/projects — list workspace projects for tenant
 router.get("/arq/projects", authenticate, async (req, res) => {
+  if (rejectNonTenantActor(req, res)) return;
   const tid = tenantId(req);
   const clientProjectId = typeof req.query.clientProjectId === "string"
     ? req.query.clientProjectId.trim()
@@ -8348,6 +8428,7 @@ router.get("/arq/projects", authenticate, async (req, res) => {
 
 // GET /arq/projects/:id — get project with objects + materials
 router.get("/arq/projects/:id", authenticate, async (req, res) => {
+  if (rejectNonTenantActor(req, res)) return;
   const tid = tenantId(req);
   const id  = String((req.params.id as string));
 
@@ -8363,11 +8444,20 @@ router.get("/arq/projects/:id", authenticate, async (req, res) => {
     db.select().from(arqMaterialsTable).where(eq(arqMaterialsTable.projetoId, id)),
   ]);
 
-  return res.json({ projeto, objects, materials });
+  // Revisão otimista baseada no xmin do Postgres (sem coluna nova).
+  const revisionRows = await db.execute(sql`
+    SELECT xmin::text AS revision FROM arch_projetos
+    WHERE id = ${id} AND tenant_id = ${tid} LIMIT 1
+  `);
+  const revision = (revisionRows.rows as Array<{ revision: string }>)[0]?.revision ?? null;
+  setRevisionHeaders(res, revision);
+
+  return res.json({ projeto, objects, materials, revision });
 });
 
 // POST /arq/projects — create project
 router.post("/arq/projects", authenticate, async (req, res) => {
+  if (rejectNonTenantActor(req, res)) return;
   const tid = tenantId(req);
   const parsed = insertArchProjetoSchema.safeParse({
     ...req.body,
@@ -8384,6 +8474,7 @@ router.post("/arq/projects", authenticate, async (req, res) => {
 
 // PATCH /arq/projects/:id — update project metadata
 router.patch("/arq/projects/:id", authenticate, async (req, res) => {
+  if (rejectNonTenantActor(req, res)) return;
   const tid = tenantId(req);
   const id  = String((req.params.id as string));
 
@@ -8407,6 +8498,7 @@ router.patch("/arq/projects/:id", authenticate, async (req, res) => {
 
 // DELETE /arq/projects/:id — delete project (cascades to objects/materials/aie_snapshots)
 router.delete("/arq/projects/:id", authenticate, async (req, res) => {
+  if (rejectNonTenantActor(req, res)) return;
   const tid = tenantId(req);
   const id  = String((req.params.id as string));
 
@@ -8439,34 +8531,66 @@ const arqObjectRowSchema = z.object({
 
 // PUT /arq/projects/:id/objects — replace all objects for project
 router.put("/arq/projects/:id/objects", authenticate, async (req, res) => {
+  if (rejectNonTenantActor(req, res)) return;
   const tid = tenantId(req);
   const id  = String((req.params.id as string));
-
-  const [projeto] = await db
-    .select({ id: archProjetosTable.id })
-    .from(archProjetosTable)
-    .where(and(eq(archProjetosTable.id, id), eq(archProjetosTable.tenantId, tid)))
-    .limit(1);
-  if (!projeto) return res.status(404).json({ error: "Projeto não encontrado." });
 
   const parsed = z.array(arqObjectRowSchema).safeParse(req.body);
   if (!parsed.success) return res.status(400).json({ error: parsed.error.flatten() });
 
-  await db.delete(arqObjectsTable).where(eq(arqObjectsTable.projetoId, id));
+  const expectedRevision = revisionFromIfMatch(req);
 
-  if (parsed.data.length > 0) {
-    await db.insert(arqObjectsTable).values(
-      parsed.data.map(o => ({ ...o, projetoId: id }))
-    );
+  try {
+    // P0 (ARQ-008): troca atômica da coleção + CAS por xmin. Uma falha no meio
+    // do INSERT desfaz o DELETE; duas sessões concorrentes não se sobrescrevem.
+    const outcome = await db.transaction(async (tx) => {
+      const locked = await tx.execute(sql`
+        SELECT xmin::text AS revision FROM arch_projetos
+        WHERE id = ${id} AND tenant_id = ${tid}
+        FOR UPDATE
+      `);
+      const currentRevision = (locked.rows as Array<{ revision: string }>)[0]?.revision ?? null;
+      if (!currentRevision) return { status: "not_found" as const };
+      if (hasRevisionConflict(expectedRevision, currentRevision)) {
+        return { status: "conflict" as const, revision: currentRevision };
+      }
+
+      await tx.delete(arqObjectsTable).where(eq(arqObjectsTable.projetoId, id));
+      if (parsed.data.length > 0) {
+        await tx.insert(arqObjectsTable).values(
+          parsed.data.map(o => ({ ...o, projetoId: id }))
+        );
+      }
+      await tx
+        .update(archProjetosTable)
+        .set({ updatedAt: new Date() })
+        .where(and(eq(archProjetosTable.id, id), eq(archProjetosTable.tenantId, tid)));
+
+      const after = await tx.execute(sql`
+        SELECT xmin::text AS revision FROM arch_projetos
+        WHERE id = ${id} AND tenant_id = ${tid}
+      `);
+      return {
+        status: "ok" as const,
+        objects: await tx.select().from(arqObjectsTable).where(eq(arqObjectsTable.projetoId, id)),
+        revision: (after.rows as Array<{ revision: string }>)[0]?.revision ?? null,
+      };
+    });
+
+    if (outcome.status === "not_found") return res.status(404).json({ error: "Projeto não encontrado." });
+    if (outcome.status === "conflict") {
+      setRevisionHeaders(res, outcome.revision);
+      return res.status(409).json({
+        error: "O projeto foi alterado em outra sessão. Recarregue antes de salvar novamente.",
+        code: "revision_conflict",
+        revision: outcome.revision,
+      });
+    }
+    setRevisionHeaders(res, outcome.revision);
+    return res.json(outcome.objects);
+  } catch {
+    return res.status(503).json({ error: "Não foi possível salvar os objetos agora. Tente novamente." });
   }
-
-  await db
-    .update(archProjetosTable)
-    .set({ updatedAt: new Date() })
-    .where(eq(archProjetosTable.id, id));
-
-  const objects = await db.select().from(arqObjectsTable).where(eq(arqObjectsTable.projetoId, id));
-  return res.json(objects);
 });
 
 const arqMaterialRowSchema = z.object({
@@ -8482,34 +8606,64 @@ const arqMaterialRowSchema = z.object({
 
 // PUT /arq/projects/:id/materials — replace all materials for project
 router.put("/arq/projects/:id/materials", authenticate, async (req, res) => {
+  if (rejectNonTenantActor(req, res)) return;
   const tid = tenantId(req);
   const id  = String((req.params.id as string));
-
-  const [projeto] = await db
-    .select({ id: archProjetosTable.id })
-    .from(archProjetosTable)
-    .where(and(eq(archProjetosTable.id, id), eq(archProjetosTable.tenantId, tid)))
-    .limit(1);
-  if (!projeto) return res.status(404).json({ error: "Projeto não encontrado." });
 
   const parsed = z.array(arqMaterialRowSchema).safeParse(req.body);
   if (!parsed.success) return res.status(400).json({ error: parsed.error.flatten() });
 
-  await db.delete(arqMaterialsTable).where(eq(arqMaterialsTable.projetoId, id));
+  const expectedRevision = revisionFromIfMatch(req);
 
-  if (parsed.data.length > 0) {
-    await db.insert(arqMaterialsTable).values(
-      parsed.data.map(m => ({ ...m, projetoId: id }))
-    );
+  try {
+    const outcome = await db.transaction(async (tx) => {
+      const locked = await tx.execute(sql`
+        SELECT xmin::text AS revision FROM arch_projetos
+        WHERE id = ${id} AND tenant_id = ${tid}
+        FOR UPDATE
+      `);
+      const currentRevision = (locked.rows as Array<{ revision: string }>)[0]?.revision ?? null;
+      if (!currentRevision) return { status: "not_found" as const };
+      if (hasRevisionConflict(expectedRevision, currentRevision)) {
+        return { status: "conflict" as const, revision: currentRevision };
+      }
+
+      await tx.delete(arqMaterialsTable).where(eq(arqMaterialsTable.projetoId, id));
+      if (parsed.data.length > 0) {
+        await tx.insert(arqMaterialsTable).values(
+          parsed.data.map(m => ({ ...m, projetoId: id }))
+        );
+      }
+      await tx
+        .update(archProjetosTable)
+        .set({ updatedAt: new Date() })
+        .where(and(eq(archProjetosTable.id, id), eq(archProjetosTable.tenantId, tid)));
+
+      const after = await tx.execute(sql`
+        SELECT xmin::text AS revision FROM arch_projetos
+        WHERE id = ${id} AND tenant_id = ${tid}
+      `);
+      return {
+        status: "ok" as const,
+        materials: await tx.select().from(arqMaterialsTable).where(eq(arqMaterialsTable.projetoId, id)),
+        revision: (after.rows as Array<{ revision: string }>)[0]?.revision ?? null,
+      };
+    });
+
+    if (outcome.status === "not_found") return res.status(404).json({ error: "Projeto não encontrado." });
+    if (outcome.status === "conflict") {
+      setRevisionHeaders(res, outcome.revision);
+      return res.status(409).json({
+        error: "O projeto foi alterado em outra sessão. Recarregue antes de salvar novamente.",
+        code: "revision_conflict",
+        revision: outcome.revision,
+      });
+    }
+    setRevisionHeaders(res, outcome.revision);
+    return res.json(outcome.materials);
+  } catch {
+    return res.status(503).json({ error: "Não foi possível salvar os materiais agora. Tente novamente." });
   }
-
-  await db
-    .update(archProjetosTable)
-    .set({ updatedAt: new Date() })
-    .where(eq(archProjetosTable.id, id));
-
-  const materials = await db.select().from(arqMaterialsTable).where(eq(arqMaterialsTable.projetoId, id));
-  return res.json(materials);
 });
 
 const arqAieSnapshotBodySchema = z.object({
@@ -8530,6 +8684,7 @@ const arqAieSnapshotBodySchema = z.object({
 
 // POST /arq/projects/:id/aie-snapshots — save AIE result snapshot
 router.post("/arq/projects/:id/aie-snapshots", authenticate, async (req, res) => {
+  if (rejectNonTenantActor(req, res)) return;
   const tid = tenantId(req);
   const id  = String((req.params.id as string));
 
@@ -8568,6 +8723,7 @@ router.post("/arq/projects/:id/aie-snapshots", authenticate, async (req, res) =>
 
 // GET /arq/projects/:id/aie-snapshots — get AIE snapshot history for learning engine
 router.get("/arq/projects/:id/aie-snapshots", authenticate, async (req, res) => {
+  if (rejectNonTenantActor(req, res)) return;
   const tid = tenantId(req);
   const id  = String((req.params.id as string));
 

@@ -1,6 +1,10 @@
 import { Router } from "express";
 import { pool } from "@workspace/db";
 import { logger } from "../lib/logger";
+import {
+  legacyBudgetReconciliation,
+  migrateLegacyBudgetForProject,
+} from "../services/arqdor-legacy-budget-migration.js";
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 type BudgetStatus = "draft" | "in-review" | "sent" | "approved" | "rejected" | "archived";
@@ -433,6 +437,58 @@ async function createBudgetFromSpecObjects(tId: string | null, payload: {
 
 // ─── Router ───────────────────────────────────────────────────────────────────
 const archBudgetEngineRouter = Router();
+
+// ─── Conciliação com o orçamento legado (ARQ-001/003/020) ──────────────────
+archBudgetEngineRouter.get("/arch/orcamento/legacy-reconciliation", async (req, res, next) => {
+  try {
+    const tid = tenantId(req);
+    if (!tid) { res.status(400).json({ error: "Tenant não identificado." }); return; }
+    res.json({ projects: await legacyBudgetReconciliation(tid) });
+  } catch (err) {
+    logger.error({ err }, "arch/orcamento legacy-reconciliation error");
+    next(err);
+  }
+});
+
+archBudgetEngineRouter.post("/arch/orcamento/migrate-legacy", async (req, res, next) => {
+  try {
+    const tid = tenantId(req);
+    if (!tid) { res.status(400).json({ error: "Tenant não identificado." }); return; }
+    const projectId = typeof req.body?.projectId === "string" ? req.body.projectId.trim() : "";
+
+    if (projectId) {
+      const result = await migrateLegacyBudgetForProject(tid, projectId);
+      const status = result.status === "not_found" ? 404 : 200;
+      res.status(status).json(result);
+      return;
+    }
+
+    // Sem projectId: concilia todos os projetos do tenant que têm item legado.
+    const projects = await pool.query(
+      `SELECT DISTINCT i.projeto_id
+         FROM arch_orcamento_itens i
+         JOIN arch_projetos p ON p.id = i.projeto_id
+        WHERE p.tenant_id = $1
+        ORDER BY i.projeto_id
+        LIMIT 200`,
+      [tid],
+    );
+    const results = [];
+    for (const row of projects.rows) {
+      results.push(await migrateLegacyBudgetForProject(tid, row.projeto_id));
+    }
+    res.json({
+      projects: results.length,
+      migrated: results.filter(r => r.status === "migrated").length,
+      alreadyMigrated: results.filter(r => r.status === "already_migrated").length,
+      withoutLegacyItems: results.filter(r => r.status === "no_legacy_items").length,
+      results,
+    });
+  } catch (err) {
+    logger.error({ err }, "arch/orcamento migrate-legacy error");
+    next(err);
+  }
+});
 
 archBudgetEngineRouter.get("/arch/orcamento", async (req, res, next) => {
   try {
