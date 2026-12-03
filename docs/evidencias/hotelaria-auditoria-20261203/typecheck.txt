@@ -1,0 +1,25 @@
+# Checagem de tipos — HOT-AUD-01 (2026-12-03)
+
+Ambiente: worktree limpo /root/wt-hotel (HEAD 32dc7f4ab + lote), pnpm install --no-frozen-lockfile aplicado.
+
+## API (artifacts/api-server)
+tsc -p tsconfig.launch-ci.json --noEmit
+
+- HEAD (antes do lote): 657 erros TS, 32 arquivos.
+- Depois do lote: 657 erros TS, MESMO conjunto de arquivos.
+- Erros nos arquivos do lote: 0.
+- Causa dos erros: duas cópias de drizzle-orm no store
+  (drizzle-orm@0.45.2_@types+pg@8.20.0_pg@8.20.0 e _pg@8.23.1), o que quebra a
+  identidade de tipos de SQL/PgColumn. Dívida de dependências pré-existente,
+  fora do escopo deste lote.
+
+## Frontend (artifacts/frontend)
+tsc -p tsconfig.json --noEmit
+
+- HEAD: 1002 erros TS (pré-existentes).
+- Depois do lote: 0 erros nos arquivos tocados (HotelDashboard,
+  hotel-dashboard-dados, HotelSectorNav, RestaurantModulesNav, HotelRecepcao,
+  ab/OrdensCompra, ab/Escalas e respectivos testes).
+
+## Gate de build
+artifacts/api-server: node ./build.mjs -> EXIT 0 (ver build-api.txt).

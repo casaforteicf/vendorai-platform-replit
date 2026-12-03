@@ -1,0 +1,27 @@
+
+ RUN  v4.1.8 /root/wt-hotel/artifacts/api-server
+
+ ✓ src/lib/tenant-key.test.ts (7 tests) 29ms
+ ✓ src/__tests__/ab-unidades.test.ts (14 tests) 27ms
+ ✓ src/__tests__/ab-estoque-preditivo.test.ts (8 tests) 52ms
+ ✓ src/__tests__/browser-agent-mcp-contract.test.ts (5 tests) 10ms
+ ✓ src/__tests__/ab-entrada-estoque.test.ts (9 tests) 27ms
+ ✓ src/__tests__/ab-fefo.test.ts (14 tests) 24ms
+stdout | src/__tests__/ab-saida-estoque.test.ts
+[db] connection target {
+  protocol: 'postgres:',
+  username: '',
+  hostname: 'localhost',
+  port: '(default)',
+  database: 'test-placeholder',
+  hasPassword: false
+}
+[db] pool configured { max: 8 }
+
+ ✓ src/__tests__/ab-saida-estoque.test.ts (8 tests) 13ms
+
+ Test Files  7 passed (7)
+      Tests  65 passed (65)
+   Start at  20:55:02
+   Duration  11.28s (transform 5.66s, setup 0ms, import 10.68s, tests 182ms, environment 1ms)
+
