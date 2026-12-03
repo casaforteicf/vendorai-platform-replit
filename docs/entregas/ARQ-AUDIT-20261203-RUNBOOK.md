@@ -63,6 +63,8 @@ candidatos a expiração — somente GETs, sem custo nem mutação. Exit 0 = tud
    (10 min) ou antes, se o worker reiniciar.
 5. `upscaled=true` é esperado quando o provedor entrega menos que a resolução pedida;
    `output_width/height` devem bater com o arquivo final.
+6. Teto de custo: definir `ARQDOR_RENDER_DAILY_BUDGET_USD` para limitar o gasto diário
+   por tenant; ao atingir, o job falha com `render_budget_exceeded` sem chamar o provedor.
 
 ## 4. ACL por projeto (ARQ-009)
 

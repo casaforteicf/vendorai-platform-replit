@@ -2,6 +2,7 @@ import { randomUUID } from "node:crypto";
 import type { Logger } from "pino";
 import { pool } from "@workspace/db";
 import { generateArchRenderImage } from "../routes/arch.js";
+import { dailyBudgetExceeded, renderDailyBudgetUsd } from "../lib/arqdor-render-budget.js";
 import {
   claimedJobExceededAttempts,
   decideRenderFailure,
@@ -138,6 +139,29 @@ export async function runAiRenderJobOnce(
   }
 
   options.onClaimed?.({ token: leaseToken, renderId, tenantId });
+
+  // ARQ-005: teto diário opcional por tenant. Sem a variável, não consulta nada.
+  const budgetLimit = renderDailyBudgetUsd();
+  if (budgetLimit != null) {
+    const spendResult = await deps.query(
+      `SELECT COALESCE(sum(cost_estimate_usd), 0)::numeric AS spend
+         FROM arch_ai_renders
+        WHERE tenant_id = $1
+          AND created_at >= date_trunc('day', now())
+          AND status IN ('concluido', 'processando')`,
+      [tenantId],
+    );
+    const spend = Number(spendResult.rows[0]?.spend ?? 0);
+    if (dailyBudgetExceeded(spend, budgetLimit)) {
+      await deps.query(FAIL_AI_RENDER_SQL, [
+        ...identity,
+        `Teto diário de render atingido (US$ ${budgetLimit.toFixed(2)}). Ajuste o limite antes de gerar novas imagens.`,
+        "render_budget_exceeded",
+      ]);
+      deps.logger.warn({ renderId, tenantId, spend, budgetLimit }, "arch-ai-render: teto diário atingido");
+      return "failed";
+    }
+  }
 
   const input = (render.job_input ?? {}) as AiRenderJobInput;
   const outputResolution = normalizeRenderResolution(input.outputResolution ?? render.requested_resolution);

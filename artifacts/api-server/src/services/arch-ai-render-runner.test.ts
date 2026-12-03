@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("@workspace/db", () => ({ pool: { query: vi.fn() } }));
 vi.mock("../routes/arch.js", () => ({ generateArchRenderImage: vi.fn() }));
@@ -48,6 +48,10 @@ const generated = {
 describe("durable AI render queue worker", () => {
   beforeEach(() => {
     vi.clearAllMocks();
+  });
+
+  afterEach(() => {
+    vi.unstubAllEnvs();
   });
 
   it("returns idle when there is no claimable job", async () => {
@@ -105,6 +109,20 @@ describe("durable AI render queue worker", () => {
     await expect(runAiRenderJobOnce({ logger, query, generate })).resolves.toBe("failed");
     expect(query.mock.calls[1]![0]).toBe(FAIL_AI_RENDER_SQL);
     expect(query.mock.calls[1]![1]).toEqual(expect.arrayContaining(["render_attempts_exhausted"]));
+  });
+
+  it("blocks a tenant that already reached the daily render budget", async () => {
+    vi.stubEnv("ARQDOR_RENDER_DAILY_BUDGET_USD", "5");
+    const query = fakeQuery([
+      { rows: [queuedJob()], rowCount: 1 },
+      { rows: [{ spend: "6.10" }], rowCount: 1 },
+      { rows: [], rowCount: 1 },
+    ]);
+
+    await expect(runAiRenderJobOnce({ logger, query, generate })).resolves.toBe("failed");
+    expect(generate).not.toHaveBeenCalled();
+    expect(query.mock.calls[2]![0]).toBe(FAIL_AI_RENDER_SQL);
+    expect(query.mock.calls[2]![1]).toEqual(expect.arrayContaining(["render_budget_exceeded"]));
   });
 
   it("does not call the provider when the claimed job already exceeded the limit", async () => {
