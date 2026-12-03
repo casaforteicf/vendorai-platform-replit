@@ -92,86 +92,131 @@ export interface AiRenderJobInput {
   aspectRatio?: string;
 }
 
+export interface AiRenderQueryResult {
+  rows: any[];
+  rowCount: number | null;
+}
+
+export interface AiRenderRunnerDeps {
+  logger: Logger;
+  query: (sql: string, params?: unknown[]) => Promise<AiRenderQueryResult>;
+  generate: typeof generateArchRenderImage;
+}
+
+export interface AiRenderClaim {
+  token: string;
+  renderId: string;
+  tenantId: string;
+}
+
+export type AiRenderJobOutcome = "idle" | "completed" | "retried" | "failed" | "lease_lost";
+
+/**
+ * Processa no máximo um job da fila. Exportado para testes com banco/provedor
+ * falsos (ARQ-021); o runner de produção apenas agenda chamadas desta função.
+ */
+export async function runAiRenderJobOnce(
+  deps: AiRenderRunnerDeps,
+  options: { onClaimed?: (claim: AiRenderClaim) => void } = {},
+): Promise<AiRenderJobOutcome> {
+  const leaseToken = randomUUID();
+  const claimed = await deps.query(CLAIM_AI_RENDER_SQL, [leaseToken]);
+  const render = claimed.rows[0];
+  if (!render) return "idle";
+
+  const tenantId = String(render.tenant_id);
+  const renderId = String(render.id);
+  const identity = [renderId, tenantId, leaseToken];
+
+  if (claimedJobExceededAttempts(Number(render.job_attempts ?? 0), maxRenderAttempts())) {
+    await deps.query(FAIL_AI_RENDER_SQL, [
+      ...identity,
+      "O render falhou repetidamente. Verifique a configuração do provedor antes de tentar novamente.",
+      "render_attempts_exhausted",
+    ]);
+    return "failed";
+  }
+
+  options.onClaimed?.({ token: leaseToken, renderId, tenantId });
+
+  const input = (render.job_input ?? {}) as AiRenderJobInput;
+  const outputResolution = normalizeRenderResolution(input.outputResolution ?? render.requested_resolution);
+  const aspectRatio = normalizeRenderAspectRatio(input.aspectRatio ?? render.requested_aspect_ratio);
+
+  try {
+    const result = await deps.generate({
+      tid: tenantId,
+      renderId,
+      originalImageUrl: input.originalImageUrl ?? render.original_image_url ?? null,
+      prompt: String(input.prompt ?? render.prompt ?? ""),
+      log: deps.logger,
+      outputResolution,
+      aspectRatio,
+    });
+
+    const saved = await deps.query(COMPLETE_AI_RENDER_SQL, [
+      ...identity,
+      result.imageUrl,
+      result.motor,
+      result.nativeWidth,
+      result.nativeHeight,
+      result.finalWidth,
+      result.finalHeight,
+      result.upscaled,
+      result.costEstimateUsd,
+    ]);
+    if (!saved.rowCount) {
+      deps.logger.warn({ renderId }, "arch-ai-render: lease perdido; resultado não sobrescrito");
+      return "lease_lost";
+    }
+    return "completed";
+  } catch (error: any) {
+    const message = String(error?.message ?? "Falha ao gerar o render.").slice(0, 500);
+    const attempts = Number(render.job_attempts ?? 0);
+    const decision = decideRenderFailure(attempts, maxRenderAttempts());
+    if (decision.action === "fail") {
+      await deps.query(FAIL_AI_RENDER_SQL, [...identity, message, decision.errorCode]);
+      deps.logger.warn({ err: message, renderId, attempts }, "arch-ai-render: falha terminal");
+      return "failed";
+    }
+    await deps.query(REQUEUE_AI_RENDER_SQL, [...identity, message, decision.errorCode]);
+    deps.logger.warn({ err: message, renderId, attempts }, "arch-ai-render: falha; job reagendado");
+    return "retried";
+  }
+}
+
 export function startArchAiRenderRunner(logger: Logger, pollMs = 2000) {
   let stopped = false;
   let busy = false;
-  let active: AbortController | undefined;
 
   const tick = async () => {
     if (stopped || busy) return;
     busy = true;
     let heartbeat: ReturnType<typeof setInterval> | undefined;
     try {
-      const leaseToken = randomUUID();
-      const claimed = await pool.query(CLAIM_AI_RENDER_SQL, [leaseToken]);
-      const render = claimed.rows[0];
-      if (!render) return;
-
-      const tenantId = String(render.tenant_id);
-      const identity = [render.id, tenantId, leaseToken];
-
-      if (claimedJobExceededAttempts(Number(render.job_attempts ?? 0), maxRenderAttempts())) {
-        await pool.query(FAIL_AI_RENDER_SQL, [
-          ...identity,
-          "O render falhou repetidamente. Verifique a configuração do provedor antes de tentar novamente.",
-          "render_attempts_exhausted",
-        ]);
-        return;
-      }
-
-      active = new AbortController();
-      heartbeat = setInterval(() => {
-        void pool.query(RENEW_AI_RENDER_SQL, identity).then(result => {
-          if (!result.rowCount) active?.abort();
-        }).catch(() => active?.abort());
-      }, 60_000);
-      heartbeat.unref?.();
-
-      const input = (render.job_input ?? {}) as AiRenderJobInput;
-      const outputResolution = normalizeRenderResolution(input.outputResolution ?? render.requested_resolution);
-      const aspectRatio = normalizeRenderAspectRatio(input.aspectRatio ?? render.requested_aspect_ratio);
-
-      try {
-        const result = await generateArchRenderImage({
-          tid: tenantId,
-          renderId: String(render.id),
-          originalImageUrl: input.originalImageUrl ?? render.original_image_url ?? null,
-          prompt: String(input.prompt ?? render.prompt ?? ""),
-          log: logger,
-          outputResolution,
-          aspectRatio,
-        });
-
-        const saved = await pool.query(COMPLETE_AI_RENDER_SQL, [
-          ...identity,
-          result.imageUrl,
-          result.motor,
-          result.nativeWidth,
-          result.nativeHeight,
-          result.finalWidth,
-          result.finalHeight,
-          result.upscaled,
-          result.costEstimateUsd,
-        ]);
-        if (!saved.rowCount) {
-          logger.warn({ renderId: render.id }, "arch-ai-render: lease perdido; resultado não sobrescrito");
-        }
-      } catch (error: any) {
-        const message = String(error?.message ?? "Falha ao gerar o render.").slice(0, 500);
-        const attempts = Number(render.job_attempts ?? 0);
-        const decision = decideRenderFailure(attempts, maxRenderAttempts());
-        if (decision.action === "fail") {
-          await pool.query(FAIL_AI_RENDER_SQL, [...identity, message, decision.errorCode]);
-        } else {
-          await pool.query(REQUEUE_AI_RENDER_SQL, [...identity, message, decision.errorCode]);
-        }
-        logger.warn({ err: message, renderId: render.id, attempts }, "arch-ai-render: falha; job reagendado");
+      const outcome = await runAiRenderJobOnce(
+        {
+          logger,
+          query: (sql, params) => pool.query(sql, params as any[]) as unknown as Promise<AiRenderQueryResult>,
+          generate: generateArchRenderImage,
+        },
+        {
+          onClaimed: (claim) => {
+            heartbeat = setInterval(() => {
+              void pool.query(RENEW_AI_RENDER_SQL, [claim.renderId, claim.tenantId, claim.token])
+                .catch(() => undefined);
+            }, 60_000);
+            heartbeat.unref?.();
+          },
+        },
+      );
+      if (outcome === "lease_lost") {
+        logger.warn("arch-ai-render: lease perdido antes de gravar o resultado");
       }
     } catch (error) {
       logger.error({ err: error }, "arch-ai-render: falha no worker da fila");
     } finally {
       if (heartbeat) clearInterval(heartbeat);
-      active = undefined;
       busy = false;
     }
   };
@@ -179,5 +224,5 @@ export function startArchAiRenderRunner(logger: Logger, pollMs = 2000) {
   void tick();
   const timer = setInterval(() => { void tick(); }, Math.max(1000, pollMs));
   timer.unref?.();
-  return { stop() { stopped = true; clearInterval(timer); active?.abort(); } };
+  return { stop() { stopped = true; clearInterval(timer); } };
 }
