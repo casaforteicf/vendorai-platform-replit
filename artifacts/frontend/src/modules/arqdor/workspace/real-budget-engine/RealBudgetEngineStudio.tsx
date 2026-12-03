@@ -203,7 +203,9 @@ export default function RealBudgetEngineStudio({ arqState, onNavigate }: RealBud
               <button
                 type="button"
                 onClick={() => void ensureBudget()}
-                className="rounded-2xl bg-muted px-4 py-2 text-sm font-semibold text-white hover:bg-muted"
+                disabled={!projectId || loading || saving}
+                title={!projectId ? "Selecione um projeto antes de criar o orçamento." : undefined}
+                className="rounded-2xl bg-muted px-4 py-2 text-sm font-semibold text-white hover:bg-muted disabled:cursor-not-allowed disabled:opacity-50"
               >
                 Criar orçamento
               </button>
@@ -220,8 +222,9 @@ export default function RealBudgetEngineStudio({ arqState, onNavigate }: RealBud
               <button
                 type="button"
                 onClick={() => void generateFromSpecObjects()}
-                disabled={generating}
-                className="rounded-2xl bg-[var(--arq-accent)] px-4 py-2 text-sm font-semibold text-white hover:opacity-90 disabled:opacity-50"
+                disabled={generating || !projectId}
+                title={!projectId ? "Selecione um projeto antes de usar a especificação." : undefined}
+                className="rounded-2xl bg-[var(--arq-accent)] px-4 py-2 text-sm font-semibold text-white hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-50"
               >
                 {generating ? "Gerando..." : "Aprofundar pela especificação"}
               </button>
