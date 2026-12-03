@@ -71,13 +71,11 @@ export function StageQuestionsPanel({
   useEffect(() => { setDraft(answers); }, [stage?.id, answers]);
 
   const [editing, setEditing] = useState(false);
-  const [showAll, setShowAll] = useState(false);
   const [editList, setEditList] = useState<Pergunta[]>(stage?.perguntas ?? []);
   const [newQuestion, setNewQuestion] = useState("");
   const [followupConfig, setFollowupConfig] = useState<FollowupConfig>(stage?.acompanhamentoConfig ?? {});
   useEffect(() => {
     setEditing(false);
-    setShowAll(false);
     setNewQuestion("");
   }, [tenantId, stage?.id]);
 
@@ -95,77 +93,6 @@ export function StageQuestionsPanel({
   if (!stage) return null;
   const perguntas = stage.perguntas ?? [];
   const answeredCount = perguntas.filter((p) => draft[p.id]?.trim()).length;
-  const pendentes = perguntas.filter((p) => !draft[p.id]?.trim());
-  // Guiado: mostra só as duas próximas lacunas; "Ver todas" libera a lista completa.
-  const visiblePerguntas = showAll ? perguntas : (pendentes.length > 0 ? pendentes : perguntas).slice(0, 2);
-
-  function commitAnswer(id: string, value: string) {
-    const next = { ...draft, [id]: value };
-    setDraft(next);
-    onSaveAnswers(next);
-  }
-
-  function renderAnswer(p: Pergunta) {
-    const value = draft[p.id] ?? "";
-    const describedBy = p.objetivo ? `q-obj-${p.id}` : undefined;
-    switch (p.tipo) {
-      case "sim_nao":
-        return (
-          <div role="group" aria-label={p.texto} className="flex gap-1.5">
-            {([["sim", "Sim"], ["nao", "Não"]] as const).map(([option, label]) => (
-              <button
-                key={option}
-                type="button"
-                aria-pressed={value === option}
-                onClick={() => commitAnswer(p.id, value === option ? "" : option)}
-                className={`h-8 min-w-[64px] rounded-md border px-3 text-xs font-medium transition-colors ${value === option ? "border-primary bg-primary/10 text-primary" : "border-border/70 bg-background text-muted-foreground hover:bg-muted"}`}
-              >
-                {label}
-              </button>
-            ))}
-          </div>
-        );
-      case "numero":
-        return (
-          <Input
-            id={`q-${p.id}`}
-            aria-describedby={describedBy}
-            type="number"
-            inputMode="decimal"
-            value={value}
-            onChange={(e) => setDraft((prev) => ({ ...prev, [p.id]: e.target.value }))}
-            onBlur={(e) => commitAnswer(p.id, e.target.value)}
-            placeholder="Adicionar resposta…"
-            className="h-8 text-sm"
-          />
-        );
-      case "data":
-        return (
-          <Input
-            id={`q-${p.id}`}
-            aria-describedby={describedBy}
-            type="date"
-            value={value}
-            onChange={(e) => setDraft((prev) => ({ ...prev, [p.id]: e.target.value }))}
-            onBlur={(e) => commitAnswer(p.id, e.target.value)}
-            className="h-8 text-sm"
-          />
-        );
-      default:
-        return (
-          <Textarea
-            id={`q-${p.id}`}
-            aria-describedby={describedBy}
-            value={value}
-            onChange={(e) => setDraft((prev) => ({ ...prev, [p.id]: e.target.value }))}
-            onBlur={(e) => commitAnswer(p.id, e.target.value)}
-            rows={1}
-            className="h-8 min-h-8 resize-none py-1.5 text-sm transition-[height] focus:h-14 focus:min-h-14"
-            placeholder="Adicionar resposta…"
-          />
-        );
-    }
-  }
 
   function saveQuestionSet() {
     if (!stage || !isEffectiveAdmin || updateStage.isPending) return;
@@ -372,46 +299,40 @@ export function StageQuestionsPanel({
         ) : (
           <>
             <div className="space-y-1.5">
-              {visiblePerguntas.map((p) => {
-                const index = perguntas.indexOf(p);
+              {perguntas.map((p, index) => {
                 const answered = Boolean(draft[p.id]?.trim());
-                const labelled = p.tipo === "numero" || p.tipo === "data" || !p.tipo || p.tipo === "texto" || p.tipo === "opcoes";
                 return (
-                  <div key={p.id} className="rounded-lg border border-border/60 bg-background px-2.5 py-2">
-                    <div className="flex items-start gap-2">
-                      <span className="mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded bg-primary/[0.08] text-[10px] font-semibold text-primary">
-                        {index + 1}
-                      </span>
-                      <span className="mt-1 shrink-0">
-                        {answered
-                          ? <CheckCircle2 className="h-3.5 w-3.5 text-emerald-600 dark:text-emerald-300" />
-                          : <Circle className="h-3.5 w-3.5 text-muted-foreground/50" />}
-                      </span>
-                      <div className="min-w-0 flex-1 lg:grid lg:grid-cols-[minmax(220px,0.9fr)_minmax(260px,1.1fr)] lg:items-start lg:gap-3">
-                        <div className="min-w-0">
-                          <label htmlFor={labelled ? `q-${p.id}` : undefined} className="block text-xs font-medium leading-snug text-foreground">
-                            {p.texto}
-                            {p.obrigatoria && <span className="ml-1 text-primary" aria-hidden="true">*</span>}
-                          </label>
-                          {p.objetivo && <p id={`q-obj-${p.id}`} className="mt-0.5 text-[11px] leading-snug text-muted-foreground">{p.objetivo}</p>}
-                        </div>
-                        <div className="mt-1.5 min-w-0 lg:mt-0">{renderAnswer(p)}</div>
-                      </div>
+                  <div key={p.id} className="flex gap-2 rounded-lg border border-border/60 bg-background px-2.5 py-2">
+                    <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded bg-primary/[0.08] text-[10px] font-semibold text-primary">
+                      {index + 1}
+                    </span>
+                    <span className="pt-0.5">
+                      {answered
+                        ? <CheckCircle2 className="h-3.5 w-3.5 text-emerald-600 dark:text-emerald-300  " />
+                        : <Circle className="h-3.5 w-3.5 text-muted-foreground/50" />}
+                    </span>
+                    <div className="min-w-0 flex-1 lg:grid lg:grid-cols-[minmax(220px,0.8fr)_minmax(280px,1.2fr)] lg:items-center lg:gap-3">
+                      <label className="mb-1 block text-xs font-medium leading-snug text-foreground lg:mb-0">{p.texto}</label>
+                      <Textarea
+                        value={draft[p.id] ?? ""}
+                        onChange={(e) => setDraft((prev) => ({ ...prev, [p.id]: e.target.value }))}
+                        onBlur={(e) => {
+                          const next = { ...draft, [p.id]: e.target.value };
+                          setDraft(next);
+                          onSaveAnswers(next);
+                        }}
+                        rows={1}
+                        className="h-8 min-h-8 resize-none py-1.5 text-sm transition-[height] focus:h-14 focus:min-h-14"
+                        placeholder="Adicionar resposta…"
+                      />
                     </div>
                   </div>
                 );
               })}
             </div>
-            <div className="mt-2 flex min-h-4 flex-wrap items-center justify-between gap-2 text-[11px] text-muted-foreground">
+            <div className="mt-2 flex min-h-4 items-center justify-between gap-2 text-[11px] text-muted-foreground">
               <span>{answeredCount === perguntas.length ? "Etapa respondida." : `${perguntas.length - answeredCount} pendente(s).`}</span>
-              <div className="flex items-center gap-3">
-                {saving && <span className="flex items-center gap-1"><Loader2 className="h-3 w-3 animate-spin" />Salvando…</span>}
-                {perguntas.length > 2 && (
-                  <button type="button" onClick={() => setShowAll((value) => !value)} className="font-medium text-primary hover:underline">
-                    {showAll ? "Mostrar menos" : `Ver todas (${perguntas.length})`}
-                  </button>
-                )}
-              </div>
+              {saving && <span className="flex items-center gap-1"><Loader2 className="h-3 w-3 animate-spin" />Salvando…</span>}
             </div>
           </>
         )}
