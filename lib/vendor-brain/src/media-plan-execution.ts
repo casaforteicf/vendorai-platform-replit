@@ -49,6 +49,8 @@ export interface MediaPlanCampaignShape {
   objecoes?: string[] | null;
   /** Diferencial concreto frente ao concorrente. */
   diferencial?: string | null;
+  /** Tom de voz da campanha (opcional): "acolhedor, direto, sem clichês". */
+  tomDeVoz?: string | null;
 }
 
 export interface MediaPlanCalendarItemShape {

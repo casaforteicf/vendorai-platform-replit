@@ -27,6 +27,7 @@ export interface MarketingCopyCampaign {
   provas?: string[] | null;
   objecoes?: string[] | null;
   diferencial?: string | null;
+  tomDeVoz?: string | null;
 }
 
 export interface MarketingCopyItem {
@@ -96,6 +97,7 @@ export async function generateMarketingCopy(input: {
     campaign?.mensagemCentral ? `Mensagem central: ${campaign.mensagemCentral}` : "",
     campaign?.kpiPrincipal ? `KPI principal: ${campaign.kpiPrincipal}` : "",
     campaign?.diferencial ? `Diferencial: ${campaign.diferencial}` : "",
+    campaign?.tomDeVoz ? `Tom de voz: ${campaign.tomDeVoz}` : "",
     campaign?.provas?.length ? `Provas reais (use uma, sem inventar): ${campaign.provas.slice(0, 3).join(" | ")}` : "",
     campaign?.objecoes?.length ? `Objeções a responder: ${campaign.objecoes.slice(0, 3).join(" | ")}` : "",
   ].filter(Boolean).join("\n");
