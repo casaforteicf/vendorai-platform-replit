@@ -752,10 +752,10 @@ export function SmartSpecModule({
     setSendingBudget(true)
     setBudgetMsg(null)
     try {
-      const r = await fetch(`${BASE}/arch/specification/${spec.id}/enviar-orcamento`, {
+      const r = await fetch(`${BASE}/arch/orcamento/from-legacy-specification`, {
         method: 'POST',
         headers: authHeaders(true),
-        body: JSON.stringify({ itemIds }),
+        body: JSON.stringify({ specificationId: spec.id, itemIds }),
       })
       const data = await r.json().catch(() => ({}))
       if (!r.ok) throw new Error(data.error ?? `HTTP ${r.status}`)
