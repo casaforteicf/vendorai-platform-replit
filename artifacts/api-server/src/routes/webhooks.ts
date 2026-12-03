@@ -3360,3 +3360,200 @@ router.post("/webhooks/meta/messenger", async (req, res) => {
     req.log.error({ err }, "meta/messenger: error processing webhook");
   }
 });
+
+//
+// Meta Lead Ads (instant forms) — object="page", entry[].changes[] com
+// field="leadgen" e value={ leadgen_id, form_id, ad_id, created_time }.
+//
+// Sem esse webhook o lead do formulário chega na Meta e morre lá: o sistema
+// fica só com o clique. Aqui ele vira lead no CRM, com atribuição de campanha
+// (ad_id/form_id) gravada nos campos de origem que já existem na tabela.
+
+router.get("/webhooks/meta/leadgen", async (req, res) => {
+  const mode = String(req.query["hub.mode"] ?? "");
+  const token = String(req.query["hub.verify_token"] ?? "");
+  const challenge = req.query["hub.challenge"];
+
+  if (mode !== "subscribe" || !token) {
+    req.log.warn({ mode }, "meta/leadgen: invalid verification request");
+    return res.status(400).json({ error: "Invalid verification request" });
+  }
+
+  const envToken = process.env["WHATSAPP_VERIFY_TOKEN"];
+  let verified = !!envToken && token === envToken;
+  if (!verified) {
+    const [config] = await db
+      .select({ id: agentConfigsTable.id })
+      .from(agentConfigsTable)
+      .where(eq(agentConfigsTable.metaVerifyToken, token))
+      .limit(1);
+    verified = !!config;
+  }
+  if (!verified) {
+    req.log.warn({ mode }, "meta/leadgen: verify_token mismatch");
+    return res.status(403).json({ error: "Forbidden" });
+  }
+  return res.status(200).send(challenge);
+});
+
+/** Extrai nome/telefone/e-mail do field_data do formulário (varia por formulário). */
+function camposDoFormulario(
+  fieldData: unknown,
+): { nome: string | null; telefone: string | null; email: string | null } {
+  const lista = Array.isArray(fieldData) ? fieldData : [];
+  const mapa = new Map<string, string>();
+  for (const entrada of lista) {
+    if (!entrada || typeof entrada !== "object") continue;
+    const item = entrada as Record<string, unknown>;
+    const nome = String(item["name"] ?? "").toLowerCase();
+    const valores = Array.isArray(item["values"]) ? item["values"].map(String) : [];
+    if (nome && valores.length > 0) mapa.set(nome, valores.join(" ").trim());
+  }
+  const primeiro = (...chaves: string[]) => {
+    for (const chave of chaves) {
+      const valor = mapa.get(chave);
+      if (valor && valor.trim()) return valor.trim();
+    }
+    return null;
+  };
+  return {
+    nome: primeiro("full_name", "nome", "name", "first_name"),
+    telefone: primeiro("phone_number", "telefone", "phone", "celular", "whatsapp"),
+    email: primeiro("email", "e-mail", "correio_eletronico"),
+  };
+}
+
+router.post("/webhooks/meta/leadgen", async (req, res) => {
+  const body = req.body as Record<string, unknown>;
+  req.log.info({ object: body.object, entries: (body.entry as unknown[])?.length }, "meta/leadgen: webhook received");
+
+  // Mesmo padrão dos outros webhooks Meta: responde 200 na hora e processa
+  // depois, para a Meta não reenviar por timeout e duplicar lead.
+  res.status(200).json({ status: "received" });
+
+  try {
+    if (body.object !== "page") {
+      req.log.warn({ object: body.object }, "meta/leadgen: ignoring non-page object");
+      return;
+    }
+
+    const entries = (body.entry ?? []) as Array<Record<string, unknown>>;
+    for (const entry of entries) {
+      const pageId = String(entry.id ?? "");
+      const changes = (entry.changes ?? []) as Array<Record<string, unknown>>;
+
+      for (const change of changes) {
+        if (String(change["field"] ?? "") !== "leadgen") continue;
+        const valor = (change["value"] ?? {}) as Record<string, unknown>;
+        const leadgenId = String(valor["leadgen_id"] ?? "").trim();
+        if (!leadgenId) continue;
+        const adId = String(valor["ad_id"] ?? "").trim() || null;
+        const formId = String(valor["form_id"] ?? "").trim() || null;
+        const criadoEm = Number(valor["created_time"]) || null;
+
+        // 1) tenant + token da página (conexão do Instagram/Meta)
+        let tenantId: string | null = null;
+        let acesso: string | null = null;
+        if (pageId) {
+          const [conexao] = await db
+            .select({ tenantId: instagramConnectionsTable.tenantId, token: instagramConnectionsTable.pageAccessToken })
+            .from(instagramConnectionsTable)
+            .where(eq(instagramConnectionsTable.pageId, pageId))
+            .limit(1);
+          if (conexao?.tenantId) {
+            tenantId = conexao.tenantId;
+            acesso = conexao.token ?? null;
+          }
+          if (!tenantId) {
+            const [cfg] = await db
+              .select({ tenantId: agentConfigsTable.tenantId, token: agentConfigsTable.metaAccessToken })
+              .from(agentConfigsTable)
+              .where(eq(agentConfigsTable.messengerPageId, pageId))
+              .limit(1);
+            if (cfg?.tenantId) {
+              tenantId = cfg.tenantId;
+              acesso = cfg.token ?? null;
+            }
+          }
+        }
+
+        if (!tenantId || !acesso) {
+          req.log.warn({ pageId, leadgenId }, "meta/leadgen: página sem tenant/token — evento ignorado");
+          continue;
+        }
+
+        // 2) detalhes do lead no Graph API. Sem isso não inventamos nome/telefone.
+        let campos: { nome: string | null; telefone: string | null; email: string | null } = {
+          nome: null, telefone: null, email: null,
+        };
+        try {
+          const resposta = await fetch(
+            `https://graph.facebook.com/v21.0/${encodeURIComponent(leadgenId)}?access_token=${encodeURIComponent(acesso)}`,
+            { signal: AbortSignal.timeout(15_000) },
+          );
+          if (resposta.ok) {
+            const dados = await resposta.json() as { field_data?: unknown };
+            campos = camposDoFormulario(dados.field_data);
+          } else {
+            req.log.warn({ status: resposta.status, leadgenId }, "meta/leadgen: graph recusou o lead");
+          }
+        } catch (erro) {
+          req.log.warn({ err: erro, leadgenId }, "meta/leadgen: falha ao buscar detalhes do lead");
+        }
+
+        const telefone = campos.telefone?.replace(/[^\d+]/g, "") || null;
+        const email = campos.email?.toLowerCase() || null;
+
+        // 3) dedupe por telefone/e-mail no mesmo tenant
+        let existente: { id: string } | undefined;
+        if (telefone) {
+          [existente] = await db
+            .select({ id: leadsTable.id })
+            .from(leadsTable)
+            .where(and(eq(leadsTable.tenantId, tenantId), eq(leadsTable.telefone, telefone)))
+            .limit(1);
+        }
+        if (!existente && email) {
+          [existente] = await db
+            .select({ id: leadsTable.id })
+            .from(leadsTable)
+            .where(and(eq(leadsTable.tenantId, tenantId), eq(leadsTable.email, email)))
+            .limit(1);
+        }
+
+        if (existente) {
+          await db
+            .update(leadsTable)
+            .set({
+              adCampaignId: adId ?? formId ?? undefined,
+              originSource: "meta_leadgen",
+              originCapturedAt: criadoEm ? new Date(criadoEm * 1000) : undefined,
+            })
+            .where(eq(leadsTable.id, existente.id));
+          req.log.info({ tenantId, leadId: existente.id, leadgenId }, "meta/leadgen: lead existente atualizado");
+          continue;
+        }
+
+        const [criado] = await db
+          .insert(leadsTable)
+          .values({
+            tenantId,
+            nome: campos.nome || `Lead formulário Meta ${leadgenId.slice(-6)}`,
+            telefone,
+            email,
+            status: "novo",
+            source: "meta_lead_form",
+            originSource: "meta_leadgen",
+            originCampaignId: adId ?? formId,
+            adCampaignId: adId ?? formId,
+            originCapturedAt: criadoEm ? new Date(criadoEm * 1000) : new Date(),
+          })
+          .returning({ id: leadsTable.id });
+
+        req.log.info({ tenantId, leadId: criado?.id, leadgenId, adId }, "meta/leadgen: lead criado");
+      }
+    }
+  } catch (err) {
+    req.log.error({ err }, "meta/leadgen: error processing webhook");
+  }
+});
