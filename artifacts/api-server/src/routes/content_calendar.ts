@@ -1284,6 +1284,10 @@ router.post("/tenants/:tenantId/content-calendar/:id/apply-video-brand", async (
   const variation = variations[0] ?? {};
   const videoUrl = String(automation["videoUrl"] ?? variation["videoUrl"] ?? "").trim();
   if (!videoUrl) { res.status(422).json({ error: "O vídeo final ainda não existe. Monte o vídeo antes de aplicar o texto." }); return; }
+  // Fonte limpa: depois do primeiro burn, `videoUrl` aponta para o vídeo COM
+  // texto. Sem guardar o original, cada "aplicar texto" queimava por cima do
+  // anterior e as letras ficavam sobrepostas.
+  const fonteLimpa = String(automation["sourceVideoUrl"] ?? "").trim() || videoUrl;
 
   const [tenant] = await db
     .select({ name: tenantsTable.name, nomeEmpresa: tenantsTable.nomeEmpresa, corPrimaria: tenantsTable.corPrimaria, logoUrl: tenantsTable.logoUrl })
@@ -1319,7 +1323,7 @@ router.post("/tenants/:tenantId/content-calendar/:id/apply-video-brand", async (
   try {
     const logo = tenant?.logoUrl ? await readObjectBuffer(tenant.logoUrl).catch(() => null) : null;
     const overlay = await renderMarketingOverlay({ format: "stories", brandName, headline, cta, brandColor, logo, kicker: copyGerada ? brief["productName"] ?? null : null });
-    const source = await readObjectBuffer(videoUrl);
+    const source = await readObjectBuffer(fonteLimpa);
     const burned = await burnOverlayOnVideo(source, overlay);
 
     const [project] = await db
@@ -1358,6 +1362,7 @@ router.post("/tenants/:tenantId/content-calendar/:id/apply-video-brand", async (
         variations: variations.length > 0 ? [nextVariation, ...variations.slice(1)] : [nextVariation],
         automation: {
           ...automation,
+          sourceVideoUrl: fonteLimpa,
           videoUrl: captured.storageUrl,
           textOverlay: true,
           textOverlayAt: new Date().toISOString(),
