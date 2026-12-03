@@ -59,6 +59,7 @@ vi.mock("@workspace/db", () => ({
   activitiesTable: { id: "id", tenantId: "tenantId", leadId: "leadId", dealId: "dealId", tipo: "tipo", titulo: "titulo", descricao: "descricao", status: "status", concluidaEm: "concluidaEm", responsavelId: "responsavelId", createdAt: "createdAt" },
   workCardsTable: { id: "id", tenantId: "tenantId", pipeline: "pipeline", leadId: "leadId", dealId: "dealId", metadata: "metadata", etapa: "etapa", descricao: "descricao" },
   billingEventsTable: { id: "id" },
+  leadStageDynamicQuestionsTable: { id: "id", tenantId: "tenantId", leadId: "leadId", dealId: "dealId", status: "status", stageKey: "stageKey", updatedAt: "updatedAt" },
   insertDealSchema: { safeParse: () => ({ success: false, error: { message: "not exercised" } }) },
   updateDealSchema: { safeParse: () => ({ success: true, data: {} }) },
 }));
