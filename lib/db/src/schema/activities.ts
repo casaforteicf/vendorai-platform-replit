@@ -1,4 +1,4 @@
-import { pgTable, text, timestamp, pgEnum, boolean, integer, jsonb } from "drizzle-orm/pg-core";
+import { pgTable, text, timestamp, pgEnum, boolean, integer, jsonb, index } from "drizzle-orm/pg-core";
 import { createInsertSchema, createSelectSchema } from "drizzle-zod";
 import { z } from "zod/v4";
 import { tenantsTable } from "./tenants";
@@ -106,7 +106,9 @@ export const activitiesTable = pgTable("activities", {
   anexoCategoria: anexoCategoriaEnum("anexo_categoria"),
   createdAt: timestamp("created_at").notNull().defaultNow(),
   updatedAt: timestamp("updated_at").notNull().defaultNow(),
-});
+}, (table) => [
+  index("activities_tenant_status_due_idx").on(table.tenantId, table.status, table.dataVencimento),
+]);
 
 export const insertActivitySchema = createInsertSchema(activitiesTable, {
   dataVencimento: z.coerce.date().optional(),
