@@ -9,7 +9,7 @@
 | Estado | **Validado tecnicamente** (build + testes). Migration **não aplicada**; sem homologação nem deploy. |
 | Branch | `feat/hotelaria-auditoria-h01-h08` (a partir de `32dc7f4ab`) |
 | Commit | `b57e9d8ba` — `fix(hotelaria): corrige achados H01-H08 da auditoria` |
-| PR | Não aberto (aguarda revisão do dono) |
+| PR | [#4016](https://github.com/casaforteicf/vendorai-platform-replit/pull/4016) (base `main`; inclui os 5 commits já existentes da branch de origem) |
 | Base | HEAD `32dc7f4ab` da branch `feat/ab-servicos-refeicao`, sem arrastar as 277 alterações não commitadas dessa branch |
 
 ## Objetivo
@@ -124,6 +124,11 @@ arquivos tocados. O gate de build (`build.mjs`) passou.
 
 ## Situação de merge/deploy
 
-- Commit local na branch `feat/hotelaria-auditoria-h01-h08`.
-- **Sem push, sem PR, sem homologação, sem deploy.** Nada foi aplicado em
-  produção e nenhuma migration foi executada.
+- Branch `feat/hotelaria-auditoria-h01-h08` publicada no origin.
+- PR [#4016](https://github.com/casaforteicf/vendorai-platform-replit/pull/4016)
+  aberto contra `main`. Como a branch nasceu de `32dc7f4ab` (HEAD de
+  `feat/ab-servicos-refeicao`), o PR carrega também os 5 commits já existentes
+  daquele lote (`5daaae254`, `1488dc12e`, `78df40904`, `2ed03635d`, `32dc7f4ab`);
+  só `b57e9d8ba` e `cf867afd5` são deste lote.
+- **Sem homologação, sem deploy e sem merge.** Nada foi aplicado em produção e
+  nenhuma migration foi executada.
