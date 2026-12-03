@@ -107,6 +107,11 @@ export function useProductionExecution(projectId: string, proposalId?: string) {
 
   const addOrder = useCallback(
     async (payload: WorkOrderPayload) => {
+      if (!projectId || payload.projectId !== projectId) {
+        setError("Selecione o projeto correto antes de criar a ordem.");
+        return null;
+      }
+
       setSaving(true);
       setError(null);
 
@@ -127,7 +132,7 @@ export function useProductionExecution(projectId: string, proposalId?: string) {
       await load();
       return result.data || null;
     },
-    [load],
+    [load, projectId],
   );
 
   const saveOrder = useCallback(
@@ -157,6 +162,11 @@ export function useProductionExecution(projectId: string, proposalId?: string) {
 
   const addSupplierOrder = useCallback(
     async (payload: SupplierOrderPayload) => {
+      if (!projectId || payload.projectId !== projectId) {
+        setError("Selecione o projeto correto antes de criar o pedido ao fornecedor.");
+        return null;
+      }
+
       setSupplierSaving(true);
       setError(null);
 
@@ -200,7 +210,7 @@ export function useProductionExecution(projectId: string, proposalId?: string) {
       await load();
       return result.data || null;
     },
-    [load],
+    [load, projectId],
   );
 
   return {
