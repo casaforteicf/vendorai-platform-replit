@@ -23,6 +23,7 @@ import {
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { useToast } from "@/hooks/use-toast";
+import { avaliarMaterial, inferirContexto } from "@/lib/material-review";
 
 const MEDIA_PLAN_EXECUTION_KEY = "vendorai_media_plan_execution_v1";
 const DESIGN_PLAN_KEY = "vendorai_graphic_design_plan_v1";
@@ -159,55 +160,6 @@ function firstSentence(value: string, max = 110) {
  * Agora o score nasce das verificações abaixo e cada ponto forte citado é um
  * teste que realmente passou.
  */
-const ABERTURA_GENERICA = /^(descubra|conheca|saiba|confira|venha|aproveite|conheça|entenda|veja)\b/i;
-const OFERTA_CONCRETA = /(\d+\s*%|r\$\s*\d|a partir de|em ate|em até|gratis|grátis|sem juros|frete|24h|\d+x)\b/i;
-const PROVA_CONCRETA = /(obra|obras|cliente|clientes|avalia|case|entrega|entregamos|garantia|\d+\s*(anos|obras|clientes|projetos))\b/i;
-const CTA_VERBO = /^(reserve|solicite|peca|peça|fale|garanta|baixe|agende|compre|chame|clique|whatsapp|ligue|assine|teste)\b/i;
-
-export function avaliarMaterial(input: { headline: string; support: string; cta: string; hasMedia: boolean }) {
-  const headline = input.headline.trim();
-  const support = input.support.trim();
-  const cta = input.cta.trim();
-  const fortes: string[] = [];
-  const sugestoes: string[] = [];
-  let score = 40;
-
-  if (headline.length >= 18 && headline.length <= 70) { score += 14; fortes.push("Headline curta e legível"); }
-  else if (headline.length > 70) { score += 6; sugestoes.push("Encurtar a headline: acima de 70 caracteres some no feed"); }
-  else { sugestoes.push("Headline curta demais: falta o benefício principal"); }
-
-  if (ABERTURA_GENERICA.test(headline)) {
-    score -= 10;
-    sugestoes.push("Headline abre com termo genérico (\"Descubra\", \"Conheça\"…): troque por um benefício concreto");
-  }
-
-  if (OFERTA_CONCRETA.test(`${headline} ${support}`)) { score += 10; fortes.push("Oferta com número (preço, prazo ou condição)"); }
-  else sugestoes.push("Nenhuma oferta concreta: inclua preço, prazo, condição ou brinde");
-
-  if (PROVA_CONCRETA.test(`${headline} ${support}`)) { score += 8; fortes.push("Prova concreta (obra, cliente, garantia)"); }
-  else sugestoes.push("Sem prova: cite obra entregue, número de clientes, avaliação ou garantia");
-
-  if (CTA_VERBO.test(cta) && cta.split(/\s+/).length <= 4) { score += 10; fortes.push("CTA curto com verbo de ação"); }
-  else if (cta.length >= 4) { score += 4; sugestoes.push("CTA sem verbo de ação direto (Reserve, Solicite, Fale, Garanta…)"); }
-  else sugestoes.push("CTA ausente ou vazio");
-
-  if (support.length >= 25 && support.length <= 140) score += 6;
-  else if (support.length > 140) sugestoes.push("Texto de apoio longo: acima de 140 caracteres o leitor não termina");
-
-  if (input.hasMedia) { score += 10; fortes.push("Mídia principal publicada"); }
-  else sugestoes.push("Sem mídia principal: gere a imagem/vídeo antes de aprovar");
-
-  if (headline && support && headline.toLowerCase() === support.toLowerCase()) {
-    score -= 8;
-    sugestoes.push("Headline e texto de apoio são iguais: use o apoio para provar, não para repetir");
-  }
-
-  return { score: Math.max(20, Math.min(100, score)), fortes, sugestoes };
-}
-
-function scoreFor(headline: string, support: string, cta: string, hasMedia: boolean) {
-  return avaliarMaterial({ headline, support, cta, hasMedia }).score;
-}
 
 export default function MediaPlanReviewWorkspace() {
   const [, navigate] = useLocation();
@@ -450,7 +402,16 @@ export default function MediaPlanReviewWorkspace() {
   const itemTipo = String(currentItem?.tipo ?? execution?.calendarItem?.tipo ?? "").toLowerCase();
   const isVideoItem = ["reels", "tiktok", "youtube_short", "youtube_video"].includes(itemTipo);
   const hasFinalVideo = generatedMedia?.type === "video";
-  const score = avaliarMaterial({ headline, support: supportingText, cta, hasMedia: Boolean(previewUrl) }).score;
+  // Vocabulário da avaliação vem do segmento real do negócio — uma peça de
+  // hotelaria não pode ser cobrada por "obra entregue" (03/12/2026).
+  const contextoNegocio = inferirContexto(
+    execution?.campaign?.nome,
+    execution?.campaign?.produtoServico,
+    execution?.calendarItem?.temaSugerido,
+    execution?.calendarItem?.tipo,
+    headline,
+  );
+  const score = avaliarMaterial({ headline, support: supportingText, cta, hasMedia: Boolean(previewUrl) }, contextoNegocio).score;
   const sortedItems = useMemo(() => [...calendar].sort((a, b) => String(a.dataAgendada ?? "").localeCompare(String(b.dataAgendada ?? ""))), [calendar]);
   const currentIndex = Math.max(0, sortedItems.findIndex((item) => item.id === execution?.calendarItem?.id));
   const batchPosition = sortedItems.length > 0 ? currentIndex + 1 : 1;
@@ -640,7 +601,7 @@ export default function MediaPlanReviewWorkspace() {
     navigate(`${window.location.pathname}?${params.toString()}`);
   };
 
-  const avaliacao = avaliarMaterial({ headline, support: supportingText, cta, hasMedia: Boolean(previewUrl) });
+  const avaliacao = avaliarMaterial({ headline, support: supportingText, cta, hasMedia: Boolean(previewUrl) }, contextoNegocio);
   const strongPoints = avaliacao.fortes;
   const suggestions = [
     ...avaliacao.sugestoes,
