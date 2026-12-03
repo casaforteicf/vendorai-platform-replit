@@ -19,6 +19,7 @@ export default function ProductionProcurementExecutionStudio({ arqState, onNavig
   const projectId = useMemo(() => getProjectId(arqState), [arqState]);
   const projectTitle = useMemo(() => getProjectTitle(arqState), [arqState]);
   const proposalId = useMemo(() => getProposalId(arqState), [arqState]);
+  const canGenerateFromApproval = Boolean(projectId && proposalId);
   const [view, setView] = useState<ExecutionView>("overview");
 
   const {
@@ -96,11 +97,17 @@ export default function ProductionProcurementExecutionStudio({ arqState, onNavig
               <button
                 type="button"
                 onClick={() => void generateFromApproval()}
-                disabled={generating}
-                className="rounded-2xl bg-[var(--arq-accent)] px-4 py-2 text-sm font-semibold text-white hover:opacity-90 disabled:opacity-50"
+                disabled={generating || !canGenerateFromApproval}
+                title={!canGenerateFromApproval ? "Selecione um projeto e uma proposta antes de gerar ordens." : undefined}
+                className="rounded-2xl bg-[var(--arq-accent)] px-4 py-2 text-sm font-semibold text-white hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-50"
               >
                 {generating ? "Gerando..." : "Gerar da aprovação"}
               </button>
+              {!canGenerateFromApproval ? (
+                <span className="self-center text-xs text-[var(--arq-muted)]">
+                  Selecione um projeto e uma proposta para gerar ordens da aprovação.
+                </span>
+              ) : null}
             </div>
           </div>
 
