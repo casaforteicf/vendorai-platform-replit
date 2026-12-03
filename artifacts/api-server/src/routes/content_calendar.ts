@@ -683,6 +683,7 @@ router.get("/tenants/:tenantId/content-calendar/:id/pipeline", async (req, res) 
       id: contentCalendarItemsTable.id,
       tipo: contentCalendarItemsTable.tipo,
       status: contentCalendarItemsTable.status,
+      temaSugerido: contentCalendarItemsTable.temaSugerido,
       contentGenerationId: contentCalendarItemsTable.contentGenerationId,
     })
     .from(contentCalendarItemsTable)
@@ -706,7 +707,21 @@ router.get("/tenants/:tenantId/content-calendar/:id/pipeline", async (req, res) 
         .limit(1)
     : [];
 
-  const pipeline = resolverMaterialPipeline({ tipo: item.tipo, generation: generation ?? null });
+  // Texto gravado (design layer ou variação) alimenta o portão de qualidade.
+  const design = (generation?.result as { design?: Record<string, unknown> } | null)?.design ?? null;
+  const primeiraVariacao = ((generation?.result as { variations?: Array<Record<string, unknown>> } | null)?.variations ?? [])[0] ?? null;
+  const copyGravada = {
+    headline: typeof design?.["headline"] === "string" ? String(design["headline"]) : typeof primeiraVariacao?.["headline"] === "string" ? String(primeiraVariacao["headline"]) : null,
+    supportingText: typeof design?.["supportingText"] === "string" ? String(design["supportingText"]) : typeof primeiraVariacao?.["caption"] === "string" ? String(primeiraVariacao["caption"]) : null,
+    cta: typeof design?.["cta"] === "string" ? String(design["cta"]) : typeof primeiraVariacao?.["cta"] === "string" ? String(primeiraVariacao["cta"]) : null,
+  };
+
+  const pipeline = resolverMaterialPipeline({
+    tipo: item.tipo,
+    generation: generation ?? null,
+    copy: copyGravada,
+    tema: item.temaSugerido ?? null,
+  });
 
   res.json({
     itemId: item.id,

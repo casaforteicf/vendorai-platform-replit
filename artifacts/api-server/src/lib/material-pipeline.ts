@@ -17,6 +17,7 @@
  * falta. Sem banco, sem efeito colateral — testável.
  */
 import { isVideoCalendarType, finalVideoUrlFromGeneration } from "../services/content-final-media.js";
+import { avaliarCopy } from "./copy-quality.js";
 
 export type EtapaEstado = "pronto" | "pendente" | "nao_aplicavel";
 
@@ -31,6 +32,8 @@ export type MaterialPipeline = {
   nextStep: "texto" | "midia" | "video" | null;
   /** Já existe vídeo final (evita chamar o montador de novo). */
   hasFinalVideo: boolean;
+  /** Existe texto gravado, mesmo que reprovado pelo portão de qualidade. */
+  textoTemCopy: boolean;
 };
 
 type Variation = Record<string, unknown>;
@@ -66,6 +69,10 @@ function hasCopy(generation: unknown, variations: Variation[]): boolean {
 export function resolverMaterialPipeline(input: {
   tipo: string | null | undefined;
   generation?: unknown;
+  /** Texto gravado na peça (design/variação) para o portão de qualidade. */
+  copy?: { headline?: string | null; supportingText?: string | null; cta?: string | null } | null;
+  /** Tema do briefing, para detectar headline que só repete o enunciado. */
+  tema?: string | null;
 }): MaterialPipeline {
   const isVideo = isVideoCalendarType(input.tipo ?? "");
   // As funções de mídia final operam sobre o `result` da geração (não a linha).
@@ -73,12 +80,31 @@ export function resolverMaterialPipeline(input: {
   const variations = variationsOf(input.generation);
   const imageUrl = firstImage(variations);
   const videoUrl = finalVideoUrlFromGeneration(result as { variations?: unknown; automation?: unknown } | null);
-  const copyOk = hasCopy(input.generation, variations);
+  const existeCopy = hasCopy(input.generation, variations);
+  // Qualidade faz parte do estado: artefato presente mas reprovado pelo portão
+  // continua sendo passo pendente — senão a peça aparece "completa" com texto
+  // vazio ("entenda as opções disponíveis") e ninguém é avisado.
+  const copyAvaliada = input.copy
+    ? avaliarCopy(
+        {
+          headline: input.copy.headline ?? "",
+          supportingText: input.copy.supportingText ?? "",
+          cta: input.copy.cta ?? "",
+        },
+        input.tema ?? undefined,
+      )
+    : null;
+  const copyOk = existeCopy && (copyAvaliada ? copyAvaliada.ok : true);
   const midiaOk = Boolean(imageUrl) || Boolean(videoUrl);
 
   const texto = copyOk
-    ? { state: "pronto" as const, detail: "Copy pronta (headline, apoio e CTA)." }
-    : { state: "pendente" as const, detail: "A peça ainda não tem copy." };
+    ? { state: "pronto" as const, detail: "Copy pronta e aprovada nos critérios de qualidade." }
+    : copyAvaliada && existeCopy && !copyAvaliada.ok
+      ? {
+          state: "pendente" as const,
+          detail: `Texto precisa melhorar: ${copyAvaliada.bloqueantes[0] ?? "não passou nos critérios"}.`,
+        }
+      : { state: "pendente" as const, detail: "A peça ainda não tem copy." };
 
   const midia = midiaOk
     ? { state: "pronto" as const, detail: videoUrl ? "Vídeo final disponível." : "Imagem da peça disponível." }
@@ -92,5 +118,11 @@ export function resolverMaterialPipeline(input: {
 
   const nextStep = !copyOk ? "texto" : !midiaOk ? "midia" : isVideo && !videoUrl ? "video" : null;
 
-  return { isVideo, steps: { texto, midia, video }, nextStep, hasFinalVideo: Boolean(videoUrl) };
+  return {
+    isVideo,
+    steps: { texto, midia, video },
+    nextStep,
+    hasFinalVideo: Boolean(videoUrl),
+    textoTemCopy: existeCopy,
+  };
 }
