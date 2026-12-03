@@ -67,6 +67,7 @@ export default function ParceirosNegocios() {
   const queryClient = useQueryClient();
   const { toast } = useToast();
   const [busyId, setBusyId] = useState<string | null>(null);
+  const [showEnded, setShowEnded] = useState(false);
   const [stageDraft, setStageDraft] = useState<Record<string, string>>({});
   const [returnTarget, setReturnTarget] = useState<WorkRow | null>(null);
   const [returnNote, setReturnNote] = useState("");
@@ -75,12 +76,12 @@ export default function ParceirosNegocios() {
   const jsonHeaders = useMemo(() => ({ ...headers, "Content-Type": "application/json" }), [headers]);
 
   const workQuery = useQuery<WorkRow[]>({
-    queryKey: ["representation-work", tenantId],
+    queryKey: ["representation-work", tenantId, showEnded],
     enabled: Boolean(tenantId && token),
     staleTime: 15_000,
     refetchOnWindowFocus: false,
     queryFn: async () => {
-      const response = await fetch(`/api/tenants/${tenantId}/representation-work`, { headers });
+      const response = await fetch(`/api/tenants/${tenantId}/representation-work${showEnded ? "?status=all" : ""}`, { headers });
       if (!response.ok) throw new Error("Não foi possível carregar os negócios de parceiros.");
       return response.json();
     },
@@ -96,7 +97,9 @@ export default function ParceirosNegocios() {
     },
   });
 
-  const rows = workQuery.data ?? [];
+  const allRows = workQuery.data ?? [];
+  const rows = allRows.filter((row) => (row.participation.status ?? "active") !== "ended");
+  const endedRows = allRows.filter((row) => row.participation.status === "ended");
   const userMap = useMemo(() => new Map((usersQuery.data ?? []).map((item) => [item.id, item.name || item.email || item.id])), [usersQuery.data]);
 
   const pipelines = useMemo(() => [...new Set(rows.map((row) => row.participation.pipeline || "comercial"))], [rows]);
@@ -210,9 +213,17 @@ export default function ParceirosNegocios() {
         </Badge>
         <Button
           type="button"
-          variant="outline"
+          variant={showEnded ? "default" : "outline"}
           size="sm"
           className="ml-auto"
+          onClick={() => setShowEnded((current) => !current)}
+        >
+          {showEnded ? "Ocultar encerrados" : "Mostrar encerrados"}
+        </Button>
+        <Button
+          type="button"
+          variant="outline"
+          size="sm"
           onClick={() => void workQuery.refetch()}
           disabled={workQuery.isFetching}
         >
@@ -348,6 +359,27 @@ export default function ParceirosNegocios() {
             );
           })}
         </div>
+      )}
+
+      {showEnded && endedRows.length > 0 && (
+        <section className="space-y-2">
+          <h2 className="text-sm font-semibold text-muted-foreground">Encerrados</h2>
+          <div className="grid gap-2 md:grid-cols-2 xl:grid-cols-3">
+            {endedRows.map((row) => (
+              <article key={row.participation.id} className="rounded-lg border border-dashed p-3 text-sm opacity-80">
+                <div className="flex items-start justify-between gap-2">
+                  <p className="font-semibold">{row.deal.titulo}</p>
+                  <Badge variant="outline">Encerrado</Badge>
+                </div>
+                <p className="mt-1 text-xs text-muted-foreground">
+                  {row.lead?.nome || row.lead?.empresa || "Sem contato vinculado"}
+                  {row.originTenantName ? ` · Origem: ${row.originTenantName}` : ""}
+                </p>
+                <p className="mt-1 text-xs text-muted-foreground">{row.stageLabel || row.participation.stage || "Sem etapa"}</p>
+              </article>
+            ))}
+          </div>
+        </section>
       )}
 
       <Dialog open={Boolean(returnTarget)} onOpenChange={(open) => { if (!open) setReturnTarget(null); }}>

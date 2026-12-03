@@ -14,6 +14,8 @@ export const tenantCommercialPartnershipsTable = pgTable("tenant_commercial_part
   status: text("status").notNull().default("active"),
   defaultCommissionPercent: numeric("default_commission_percent", { precision: 7, scale: 4 }).notNull().default("15"),
   defaultPermissions: jsonb("default_permissions").$type<string[]>().notNull().default([]),
+  // Sobrescrita de permissões por etapa da pipeline do parceiro (Fase 3).
+  stagePermissions: jsonb("stage_permissions").$type<Record<string, string[]>>().notNull().default({}),
   authorizedUserIds: jsonb("authorized_user_ids").$type<string[]>().notNull().default([]),
   distributionMode: text("distribution_mode").notNull().default("partner_queue"),
   notes: text("notes"),
