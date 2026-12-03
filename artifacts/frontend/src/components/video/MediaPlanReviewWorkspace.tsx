@@ -24,6 +24,7 @@ import {
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { useToast } from "@/hooks/use-toast";
+import MarketingMaterialGenerator from "@/components/marketing/MarketingMaterialGenerator";
 import { avaliarMaterial, inferirContexto } from "@/lib/material-review";
 
 const MEDIA_PLAN_EXECUTION_KEY = "vendorai_media_plan_execution_v1";
@@ -683,6 +684,20 @@ export default function MediaPlanReviewWorkspace() {
               ].map(([label, value]) => <div key={label} className="rounded-xl border bg-background p-3"><p className="text-[11px] text-muted-foreground">{label}</p><p className="mt-1 text-sm font-medium">{value}</p></div>)}
             </div>
           </section>
+
+          <MarketingMaterialGenerator
+            tenantId={execution.tenantId}
+            itemId={String(execution.calendarItem.id)}
+            mediaPlanId={execution.mediaPlanId ?? null}
+            campaignId={execution.campaign?.id ?? null}
+            tipo={itemTipo || "feed"}
+            tema={String(execution.calendarItem.temaSugerido ?? "")}
+            objetivo={execution.campaign?.objetivo ?? null}
+            referenceUrls={(execution.referenceMedia ?? []).map((item) => mediaUrl(item.storageUrl)).filter(Boolean)}
+            corMarca={brandColor}
+            jaTemMidia={Boolean(previewUrl)}
+            onConcluido={() => setMediaNonce((atual) => atual + 1)}
+          />
 
           <section className="rounded-3xl border bg-card p-4 shadow-sm sm:p-5">
             <div className="mx-auto max-w-[430px]">
