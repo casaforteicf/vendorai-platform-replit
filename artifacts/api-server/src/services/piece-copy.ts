@@ -44,6 +44,13 @@ export async function gerarCopyDaPeca(input: {
     campanha ? `Produto/serviço: ${String(campanha["produtoServico"] ?? "")}` : "",
     campanha ? `Público: ${String(campanha["publico"] ?? "")}` : "",
     campanha ? `Oferta: ${String(campanha["oferta"] ?? "")}` : "",
+    Array.isArray(campanha?.["provas"]) && (campanha["provas"] as unknown[]).length
+      ? `Provas reais (use uma, sem inventar): ${(campanha["provas"] as unknown[]).slice(0, 3).join(" | ")}`
+      : "",
+    Array.isArray(campanha?.["objecoes"]) && (campanha["objecoes"] as unknown[]).length
+      ? `Objeções a responder: ${(campanha["objecoes"] as unknown[]).slice(0, 3).join(" | ")}`
+      : "",
+    campanha && campanha["diferencial"] ? `Diferencial: ${String(campanha["diferencial"])}` : "",
   ].filter(Boolean).join("\n");
 
   const sistema = [
