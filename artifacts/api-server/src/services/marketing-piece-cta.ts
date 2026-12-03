@@ -91,6 +91,33 @@ export async function resolvePieceCta(
     }
   }
 
+  // Formulário de lead (Meta/Google): se a campanha declara a URL, ela manda —
+  // vale para anúncio e também para orgânico (link da bio/story apontando ao form).
+  // Sem URL validada, não inventamos destino: cai para landing/WhatsApp abaixo.
+  {
+    const bruto = String(campaign?.formularioUrl ?? "").trim();
+    if (/^https:\/\//i.test(bruto)) {
+      try {
+        const parsed = new URL(bruto);
+        const hostOk = /(^|\.)(facebook|fb|instagram|google|googleapis|forms\.gle|g\.co|docs\.google)\./i.test(`${parsed.hostname}.`);
+        if (hostOk) {
+          return {
+            label: pieceCtaLabel("formulario_lead", campaign?.objetivo),
+            destination,
+            url: appendUtm(parsed.toString(), {
+              source: input.item.canal,
+              medium,
+              campaign: campaign?.id ?? null,
+              content: input.item.id,
+            }),
+          };
+        }
+      } catch {
+        return null;
+      }
+    }
+  }
+
   if (!siteUrl || !/appvendorai\.com$/i.test(new URL(siteUrl).host)) return null;
   const suffix = destination === "produto" ? "/produtos" : "";
   return {

@@ -55,6 +55,7 @@ type PlannedCampaign = {
   canais: CampaignChannel[];
   kpiPrincipal: string;
   metaPrincipal: string;
+  formularioUrl?: string | null;
   materiaisPlanejados: number;
 };
 
@@ -345,7 +346,7 @@ export default function PlanoMidia() {
     setRascunho(null);
   }
 
-  function editarCampanha(id: string, campo: "mensagemCentral" | "oferta" | "publico" | "kpiPrincipal", valor: string) {
+  function editarCampanha(id: string, campo: "mensagemCentral" | "oferta" | "publico" | "kpiPrincipal" | "formularioUrl", valor: string) {
     setRascunho((atual) => atual ? {
       ...atual,
       campanhas: atual.campanhas.map((campanha) => campanha.id === id ? { ...campanha, [campo]: valor } : campanha),
@@ -791,6 +792,18 @@ export default function PlanoMidia() {
                         <Input className="mt-1 h-9 text-sm" value={campanha.publico} onChange={(evento) => editarCampanha(campanha.id, "publico", evento.target.value)} />
                       </label>
                     </div>
+                    <label className="mt-2 block text-[11px] font-medium text-muted-foreground">
+                      Formulário de lead (Meta ou Google) — opcional
+                      <Input
+                        className="mt-1 h-9 text-sm"
+                        placeholder="https://www.facebook.com/lead-forms/… ou https://forms.gle/…"
+                        value={campanha.formularioUrl ?? ""}
+                        onChange={(evento) => editarCampanha(campanha.id, "formularioUrl", evento.target.value)}
+                      />
+                      <span className="mt-1 block text-[10px] font-normal text-muted-foreground">
+                        Com este link, o CTA da peça vira “Receber proposta” apontando para o formulário, em vez de WhatsApp/landing.
+                      </span>
+                    </label>
                     <div className="mt-2 flex flex-wrap gap-2">
                       {campanha.canais.map((canal, indice) => (
                         <label key={`${campanha.id}-${canal.canal}`} className="text-[11px] font-medium text-muted-foreground">
