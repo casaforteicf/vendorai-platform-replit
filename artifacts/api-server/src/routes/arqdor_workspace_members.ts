@@ -2,6 +2,7 @@ import { Router } from "express";
 import { and, eq, sql } from "drizzle-orm";
 import { db, arqdorWorkspaceMembersTable, arqdorWorkspaceMemberAuditTable, arqdorWorkspaceProjectsTable, usersTable } from "@workspace/db";
 import { authenticate, requireRole } from "../middlewares/auth.js";
+import { selectBackfillCandidates } from "../lib/arqdor-membership-backfill.js";
 
 /**
  * MULTI-07 management pilot. OFF by default.
@@ -77,11 +78,12 @@ router.post("/arqdor/projects/membership-backfill", authenticate, requireRole("s
       const members = await tx.select({ projectId: arqdorWorkspaceMembersTable.projectId })
         .from(arqdorWorkspaceMembersTable)
         .where(eq(arqdorWorkspaceMembersTable.tenantId, tenantId));
-      const occupied = new Set(members.map(row => row.projectId));
-      const allowed = projectIds ? new Set(projectIds) : null;
-      const candidates = projects
-        .filter(row => !occupied.has(row.id))
-        .filter(row => !allowed || allowed.has(row.id));
+      const candidateIds = selectBackfillCandidates({
+        projectIds: projects.map(row => row.id),
+        occupiedProjectIds: members.map(row => row.projectId),
+        allowedProjectIds: projectIds,
+      });
+      const candidates = projects.filter(row => candidateIds.includes(row.id));
 
       if (!confirm) return { dryRun: true as const, candidates: candidates.map(row => row.id) };
 
