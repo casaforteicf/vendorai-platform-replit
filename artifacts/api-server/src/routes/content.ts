@@ -1609,6 +1609,10 @@ router.post("/tenants/:tenantId/content/:contentId/variations/:idx/apply-brand-f
         cta,
         brandColor,
         logo,
+        offer: typeof brief["offer"] === "string" ? brief["offer"] : null,
+        kicker: typeof brief["productName"] === "string" && !headline.toLowerCase().includes(String(brief["productName"]).toLowerCase())
+          ? brief["productName"]
+          : null,
       });
       const captured = await captureGeneratedMedia({
         tenantId,
