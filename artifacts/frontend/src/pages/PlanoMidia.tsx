@@ -59,6 +59,7 @@ type PlannedCampaign = {
   provas?: string[] | null;
   objecoes?: string[] | null;
   diferencial?: string | null;
+  tomDeVoz?: string | null;
   materiaisPlanejados: number;
 };
 
@@ -351,7 +352,7 @@ export default function PlanoMidia() {
 
   function editarCampanha(
     id: string,
-    campo: "mensagemCentral" | "oferta" | "publico" | "kpiPrincipal" | "formularioUrl" | "diferencial" | "provas" | "objecoes",
+    campo: "mensagemCentral" | "oferta" | "publico" | "kpiPrincipal" | "formularioUrl" | "diferencial" | "provas" | "objecoes" | "tomDeVoz",
     valor: string,
   ) {
     const valorFinal: string | string[] = campo === "provas" || campo === "objecoes"
@@ -826,6 +827,18 @@ export default function PlanoMidia() {
                         <span className="mt-1 block text-[10px] font-normal">A peça responde à objeção em vez de repetir benefício.</span>
                       </label>
                     </div>
+                    <label className="mt-2 block text-[11px] font-medium text-muted-foreground">
+                      Tom de voz (opcional — pode variar por campanha)
+                      <Input
+                        className="mt-1 h-9 text-sm"
+                        placeholder="Ex.: acolhedor, direto, sem clichês de hotel"
+                        value={campanha.tomDeVoz ?? ""}
+                        onChange={(evento) => editarCampanha(campanha.id, "tomDeVoz", evento.target.value)}
+                      />
+                      <span className="mt-1 block text-[10px] font-normal">
+                        Vazio = voz neutra. Preencha depois, quando quiser, sem bloquear nada.
+                      </span>
+                    </label>
                     <label className="mt-2 block text-[11px] font-medium text-muted-foreground">
                       Diferencial concreto
                       <Input
