@@ -564,6 +564,29 @@ export default function MediaPlanReviewWorkspace() {
     toast({ title: "Ajustes salvos e aplicados", description: "O texto foi gravado e a peça re-renderizada sem consumir créditos de IA." });
   };
 
+  // Volta para a versão anterior do vídeo (histórico guardado no servidor).
+  const [restaurandoVersao, setRestaurandoVersao] = useState(false);
+  const desfazerUltimaAplicacao = async () => {
+    if (!execution?.calendarItem?.id || restaurandoVersao) return;
+    setRestaurandoVersao(true);
+    try {
+      const resposta = await fetch(
+        `/api/tenants/${execution.tenantId}/content-calendar/${execution.calendarItem.id}/versions/0/restore`,
+        { method: "POST", headers: authHeaders(true) },
+      );
+      const corpo = await resposta.json().catch(() => ({})) as { videoUrl?: string; error?: string };
+      if (!resposta.ok || !corpo.videoUrl) throw new Error(corpo.error || "Não foi possível voltar a versão.");
+      setGeneratedMedia({ assetId: "video-restored", type: "video", storageUrl: mediaUrl(corpo.videoUrl), originalFilename: "Vídeo restaurado" });
+      setProductionState("ready");
+      setProductionDetail("Versão anterior restaurada");
+      toast({ title: "Versão anterior restaurada", description: "O vídeo voltou para a aplicação de texto anterior." });
+    } catch (erro) {
+      toast({ title: "Não foi possível voltar", description: erro instanceof Error ? erro.message : String(erro), variant: "destructive" });
+    } finally {
+      setRestaurandoVersao(false);
+    }
+  };
+
   const applyVideoBrand = async (): Promise<boolean> => {
     if (!execution?.calendarItem?.id || applyingVideoText) return false;
     setApplyingVideoText(true);
@@ -809,6 +832,9 @@ export default function MediaPlanReviewWorkspace() {
                   {applyingVideoText ? "Gravando texto…" : "Aplicar texto e finalizar"}
                 </Button>
               )}
+              <Button variant="outline" className="h-11" onClick={() => void desfazerUltimaAplicacao()} disabled={restaurandoVersao}>
+                <RefreshCw className={`mr-1.5 h-4 w-4 ${restaurandoVersao ? "animate-spin" : ""}`} />{restaurandoVersao ? "Voltando…" : "Desfazer aplicação"}
+              </Button>
               <Button variant="outline" className="h-11" onClick={openAdvanced}><Sparkles className="mr-1.5 h-4 w-4" />Nova versão</Button>
             </div>
             <p className="mt-3 text-xs text-muted-foreground">Aprovar, editar texto ou trocar mídia não consome créditos. Gerar uma nova versão pode consumir créditos de IA e exige confirmação no editor.</p>
