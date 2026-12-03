@@ -2,7 +2,7 @@ import { Router } from "express";
 import { and, eq, sql } from "drizzle-orm";
 import { db, arqdorWorkspaceMembersTable, arqdorWorkspaceMemberAuditTable, arqdorWorkspaceProjectsTable, usersTable } from "@workspace/db";
 import { authenticate, requireRole } from "../middlewares/auth.js";
-import { selectBackfillCandidates } from "../lib/arqdor-membership-backfill.js";
+import { resolveBackfillOwner, selectBackfillCandidates } from "../lib/arqdor-membership-backfill.js";
 
 /**
  * MULTI-07 management pilot. OFF by default.
@@ -58,14 +58,35 @@ router.post("/arqdor/projects/membership-backfill", authenticate, requireRole("s
   if (!tenantId || !actorId || (req.user!.accessScope && req.user!.accessScope !== "tenant") || req.user!.actorType === "ai" || req.user!.actorType === "system") {
     return res.status(403).json({ error: "Acesso negado." });
   }
-  const userId = typeof req.body?.userId === "string" ? req.body.userId.trim() : "";
+  let userId = typeof req.body?.userId === "string" ? req.body.userId.trim() : "";
   const projectIds = Array.isArray(req.body?.projectIds)
     ? req.body.projectIds.filter((id: unknown): id is string => typeof id === "string" && id.trim().length > 0).slice(0, 500)
     : null;
   const confirm = req.body?.confirm === true;
-  if (!userId) return res.status(400).json({ error: "userId é obrigatório." });
 
   try {
+    // Sem userId, só resolve automaticamente quando existe exatamente UM
+    // tenant_admin ativo no tenant. Caso contrário, exige escolha explícita.
+    if (!userId) {
+      const admins = await db.select({ id: usersTable.id }).from(usersTable)
+        .where(and(
+          eq(usersTable.tenantId, tenantId),
+          eq(usersTable.active, true),
+          eq(usersTable.platformRole, "tenant_admin"),
+        ));
+      const resolution = resolveBackfillOwner(null, admins.map(row => row.id));
+      if (!resolution.ok) {
+        return res.status(422).json({
+          error: resolution.reason,
+          message: resolution.activeTenantAdmins === 0
+            ? "Nenhum tenant_admin ativo; informe userId explicitamente."
+            : "Há mais de um tenant_admin ativo; informe userId explicitamente.",
+          activeTenantAdmins: resolution.activeTenantAdmins,
+        });
+      }
+      userId = resolution.userId;
+    }
+
     const [target] = await db.select({ id: usersTable.id }).from(usersTable)
       .where(and(eq(usersTable.id, userId), eq(usersTable.tenantId, tenantId), eq(usersTable.active, true)))
       .limit(1);

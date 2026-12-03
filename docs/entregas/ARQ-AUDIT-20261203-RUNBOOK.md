@@ -62,6 +62,7 @@ curl -sS -H "Authorization: Bearer $TOKEN" \
   https://app.appvendorai.com/api/arqdor/projects/membership-coverage
 
 # 2) simular backfill (sem confirm)
+#    userId é opcional quando existe exatamente um tenant_admin ativo
 curl -sS -X POST -H "Authorization: Bearer $TOKEN" -H "Content-Type: application/json" \
   -d '{"userId":"<uuid-do-owner>"}' \
   https://app.appvendorai.com/api/arqdor/projects/membership-backfill

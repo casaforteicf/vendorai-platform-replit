@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { selectBackfillCandidates } from "./arqdor-membership-backfill";
+import { resolveBackfillOwner, selectBackfillCandidates } from "./arqdor-membership-backfill";
 
 describe("ACL owner backfill candidates", () => {
   it("never selects a project that already has any member", () => {
@@ -22,5 +22,21 @@ describe("ACL owner backfill candidates", () => {
       projectIds: ["p1", "p1", "", "p2"],
       occupiedProjectIds: [],
     })).toEqual(["p1", "p2"]);
+  });
+});
+
+describe("ACL backfill owner resolution", () => {
+  it("uses the explicit user when provided", () => {
+    expect(resolveBackfillOwner("user-1", ["admin-1"])).toEqual({ ok: true, userId: "user-1" });
+  });
+
+  it("resolves a unique active tenant admin automatically", () => {
+    expect(resolveBackfillOwner("", ["admin-1"])).toEqual({ ok: true, userId: "admin-1" });
+  });
+
+  it("requires an explicit owner when there are zero or multiple admins", () => {
+    expect(resolveBackfillOwner(null, [])).toEqual({ ok: false, reason: "owner_required", activeTenantAdmins: 0 });
+    expect(resolveBackfillOwner(undefined, ["a", "b"]))
+      .toEqual({ ok: false, reason: "owner_required", activeTenantAdmins: 2 });
   });
 });
