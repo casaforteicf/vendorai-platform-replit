@@ -28,6 +28,7 @@ import { avaliarCopy, instrucaoCorretiva } from "../lib/copy-quality.js";
 import { resolverMaterialPipeline } from "../lib/material-pipeline.js";
 import { captureGeneratedMedia } from "../services/media-library.js";
 import { renderMarketingOverlay } from "../services/marketingCreativeFrame.js";
+import { mediaAssetsTable } from "@workspace/db";
 import { gerarCopyDaPeca } from "../services/piece-copy.js";
 import { burnOverlayOnVideo } from "../services/marketingVideoOverlay.js";
 import { callOpenAI } from "../lib/ai-gateway.js";
@@ -1287,7 +1288,24 @@ router.post("/tenants/:tenantId/content-calendar/:id/apply-video-brand", async (
   // Fonte limpa: depois do primeiro burn, `videoUrl` aponta para o vídeo COM
   // texto. Sem guardar o original, cada "aplicar texto" queimava por cima do
   // anterior e as letras ficavam sobrepostas.
-  const fonteLimpa = String(automation["sourceVideoUrl"] ?? "").trim() || videoUrl;
+  // Auto-cura: peças que já sofreram burn duplo não têm `sourceVideoUrl`.
+  // Nesse caso procuramos o vídeo original capturado para esta peça (asset que
+  // não é overlay) e usamos ele como fonte, em vez de sobrepor de novo.
+  let fonteLimpa = String(automation["sourceVideoUrl"] ?? "").trim();
+  if (!fonteLimpa) {
+    const [original] = await db
+      .select({ url: mediaAssetsTable.storageUrl })
+      .from(mediaAssetsTable)
+      .where(and(
+        eq(mediaAssetsTable.tenantId, tenantId),
+        eq(mediaAssetsTable.type, "video"),
+        sql`${mediaAssetsTable.metadata}->>'calendarItemId' = ${item.id}`,
+        sql`coalesce(${mediaAssetsTable.metadata}->>'source', '') <> 'deterministic_video_overlay'`,
+      ))
+      .orderBy(mediaAssetsTable.createdAt)
+      .limit(1);
+    fonteLimpa = original?.url || videoUrl;
+  }
 
   const [tenant] = await db
     .select({ name: tenantsTable.name, nomeEmpresa: tenantsTable.nomeEmpresa, corPrimaria: tenantsTable.corPrimaria, logoUrl: tenantsTable.logoUrl })
