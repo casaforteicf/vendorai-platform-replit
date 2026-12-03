@@ -37,6 +37,13 @@ SELECT to_regclass('public.arq_copilot_sessions'),
 Todas as colunas/tabelas devem existir. Sem isso, o worker grava apenas o essencial e
 copilot/storyboard degradam para o comportamento local.
 
+## 2.1 Diagnóstico único (somente leitura)
+
+`GET /api/arch/audit-diagnostics` (super_admin) devolve: commit/release, host/banco do
+runtime (sem credenciais), presença das migrations `202612031300/1400/1500`, contagens
+de projetos/orçamento/drafts, fila por status e por `error_code`, e se R2/Supabase estão
+configurados. Usar antes e depois da promoção e anexar a saída.
+
 ## 3. Fila de render
 
 1. `GET /api/arch/ai-health` com token do tenant.
