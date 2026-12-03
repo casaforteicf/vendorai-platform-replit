@@ -709,7 +709,6 @@ router.post("/tenants/:tenantId/content-calendar/:id/ai-copy", async (req, res) 
       vertical: businessProfilesTable.vertical,
       diferenciais: businessProfilesTable.diferenciais,
       publicoAlvo: businessProfilesTable.publicoAlvo,
-      tomDeVoz: businessProfilesTable.tomDeVoz,
     })
     .from(businessProfilesTable)
     .where(eq(businessProfilesTable.tenantId, tenantId))
@@ -720,7 +719,6 @@ router.post("/tenants/:tenantId/content-calendar/:id/ai-copy", async (req, res) 
     profile?.vertical ? `Segmento: ${profile.vertical}` : "",
     profile?.publicoAlvo ? `Público do negócio: ${profile.publicoAlvo}` : "",
     profile?.diferenciais ? `Diferenciais reais (use como FATOS, sem inventar): ${profile.diferenciais}` : "",
-    profile?.tomDeVoz ? `Tom de voz: ${profile.tomDeVoz}` : "",
   ].filter(Boolean).join("\n");
 
   const context = [
