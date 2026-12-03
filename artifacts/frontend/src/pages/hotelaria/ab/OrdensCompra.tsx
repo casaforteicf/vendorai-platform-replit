@@ -52,6 +52,7 @@ export default function OrdensCompra() {
   const [carregando, setCarregando] = useState(false);
   const [gerando, setGerando] = useState(false);
   const [salvandoItem, setSalvandoItem] = useState<string | null>(null);
+  const [mudandoStatus, setMudandoStatus] = useState(false);
 
   const carregar = useCallback(async () => {
     if (!tenantId || !token) return;
@@ -105,7 +106,11 @@ export default function OrdensCompra() {
   }
 
   async function mudarStatus(ordem: OrdemCompra, status: OrdemCompraStatus) {
+    // H08: o controle fica bloqueado durante a requisição. Duas solicitações
+    // concorrentes do mesmo clique não podem gerar duas alterações.
+    if (mudandoStatus) return;
     if (status === "cancelada" && !window.confirm(`Confirmar status "${rotuloStatus(status)}"?`)) return;
+    setMudandoStatus(true);
     setErro(null);
     try {
       const atualizada = await atualizarOrdemCompra(auth, ordem.id, { status });
@@ -114,6 +119,8 @@ export default function OrdensCompra() {
       await carregar();
     } catch (falha) {
       setErro(mensagemDoErro(falha));
+    } finally {
+      setMudandoStatus(false);
     }
   }
 
@@ -272,13 +279,18 @@ export default function OrdensCompra() {
                     {rotuloStatus(selecionada.status)} · {selecionada.itens.length} item(ns) · estimado R$ {totalEstimado(selecionada).toFixed(2)}
                     {selecionada.observacao ? ` · ${selecionada.observacao}` : ""}
                   </p>
+                  <p className="mt-1 max-w-xl text-xs text-muted-foreground">
+                    "Pendente de entrega" é uma alteração manual de status: não envia WhatsApp nem e-mail ao
+                    fornecedor. O despacho com registro de envio acontece em{" "}
+                    <Link href="/hotelaria/restaurante/cotacoes" className="underline">Cotações</Link>.
+                  </p>
                 </div>
                 <div className="flex flex-wrap gap-2">
                   {selecionada.status === "sugerida" && (
-                    <button type="button" className="rounded-md border px-3 py-2 text-sm" onClick={() => void mudarStatus(selecionada, "aprovada")}>Aprovar</button>
+                    <button type="button" disabled={mudandoStatus} className="rounded-md border px-3 py-2 text-sm disabled:opacity-60" onClick={() => void mudarStatus(selecionada, "aprovada")}>Aprovar</button>
                   )}
                   {selecionada.status === "aprovada" && (
-                    <button type="button" className="rounded-md border px-3 py-2 text-sm" onClick={() => void mudarStatus(selecionada, "pendente_entrega")}>Enviar ao fornecedor</button>
+                    <button type="button" disabled={mudandoStatus} className="rounded-md border px-3 py-2 text-sm disabled:opacity-60" onClick={() => void mudarStatus(selecionada, "pendente_entrega")}>Marcar como pendente de entrega</button>
                   )}
                   {["aprovada", "pendente_entrega", "parcialmente_recebida"].includes(selecionada.status) && (
                     <Link href="/hotelaria/restaurante/recebimento" className="rounded-md border px-3 py-2 text-sm hover:bg-muted">
@@ -286,7 +298,7 @@ export default function OrdensCompra() {
                     </Link>
                   )}
                   {["sugerida", "aprovada", "pendente_entrega", "parcialmente_recebida"].includes(selecionada.status) && (
-                    <button type="button" className="rounded-md border px-3 py-2 text-sm" onClick={() => void mudarStatus(selecionada, "cancelada")}>Cancelar</button>
+                    <button type="button" disabled={mudandoStatus} className="rounded-md border px-3 py-2 text-sm disabled:opacity-60" onClick={() => void mudarStatus(selecionada, "cancelada")}>Cancelar</button>
                   )}
                 </div>
               </div>

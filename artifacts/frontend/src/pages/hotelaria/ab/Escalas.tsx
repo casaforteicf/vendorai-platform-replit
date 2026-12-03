@@ -29,6 +29,7 @@ export default function Escalas() {
   const [erro, setErro] = useState<string | null>(null);
   const [aviso, setAviso] = useState<string | null>(null);
   const [carregando, setCarregando] = useState(false);
+  const [convocando, setConvocando] = useState<string | null>(null);
   const [novoExtra, setNovoExtra] = useState({ nome: "", funcao: "", telefone: "", valorDiaUtil: "", valorSabado: "", valorDomingo: "", valorFeriado: "" });
   const [novaFuncao, setNovaFuncao] = useState({ funcao: "", refeicoesPorHora: "", horasTurno: "8", custoHora: "" });
 
@@ -102,16 +103,24 @@ export default function Escalas() {
   }
 
   async function convocar(extra: Extra) {
+    // H08: bloqueia o controle enquanto a requisição está em andamento.
+    if (convocando) return;
+    setConvocando(extra.id);
     setErro(null);
     setAviso(null);
     try {
-      const resultado = await abFetch<{ custo: number }>(auth, "/extras/convocacoes", {
+      const resultado = await abFetch<{ custo: number; criado?: boolean }>(auth, "/extras/convocacoes", {
         method: "POST",
         body: JSON.stringify({ extraId: extra.id, data, servico }),
       });
-      setAviso(`Convocação de ${extra.nome} registrada como prevista, custo ${formatarMoeda(resultado.custo)} (${data}).`);
+      const prefixo = resultado.criado === false
+        ? `Convocação de ${extra.nome} já estava registrada`
+        : `Convocação de ${extra.nome} registrada como prevista`;
+      setAviso(`${prefixo}, custo ${formatarMoeda(resultado.custo)} (${data}). Registro interno: não envia convite ao colaborador.`);
     } catch (falha) {
       setErro(mensagemApi(falha));
+    } finally {
+      setConvocando(null);
     }
   }
 
@@ -175,7 +184,7 @@ export default function Escalas() {
           </table>
         </Card>
 
-        <Card titulo="Extras cadastrados" descricao="Valores diferentes por tipo de dia. A convocação é registrada como prevista (não é contratação automática).">
+        <Card titulo="Extras cadastrados" descricao="Valores diferentes por tipo de dia. A convocação é registrada como prevista (registro interno, não é contratação automática) e não envia convite ao colaborador.">
           <div className="grid gap-2 sm:grid-cols-3">
             <Campo label="Nome"><input className={inputClass} value={novoExtra.nome} onChange={(event) => setNovoExtra({ ...novoExtra, nome: event.target.value })} /></Campo>
             <Campo label="Função"><input className={inputClass} value={novoExtra.funcao} onChange={(event) => setNovoExtra({ ...novoExtra, funcao: event.target.value })} /></Campo>
@@ -193,7 +202,7 @@ export default function Escalas() {
                 <tr key={item.id} className="border-t">
                   <td className="p-2">{item.nome}</td><td className="p-2">{item.funcao}</td><td className="p-2">{item.telefone ?? item.whatsapp ?? "—"}</td>
                   <td className="p-2 text-xs">{[item.valorDiaUtil, item.valorSabado, item.valorDomingo, item.valorFeriado].map((valor) => valor === null ? "—" : formatarMoeda(Number(valor))).join(" / ")}</td>
-                  <td className="p-2"><button type="button" className={botaoClass} onClick={() => void convocar(item)}>Convocar em {formatarDataBR(data)}</button></td>
+                  <td className="p-2"><button type="button" disabled={convocando !== null} className={`${botaoClass} disabled:opacity-60`} onClick={() => void convocar(item)}>{convocando === item.id ? "Registrando…" : `Registrar convocação em ${formatarDataBR(data)}`}</button></td>
                 </tr>
               ))}
               {extras.length === 0 && <TabelaVazia colunas={5} mensagem="Nenhum extra cadastrado." />}

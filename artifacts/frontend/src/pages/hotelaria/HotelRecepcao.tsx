@@ -1,5 +1,5 @@
 import HotelModulesNav from "./HotelModulesNav";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useAuth } from "@/contexts/AuthContext";
 
 type ForecastDay = { service_date: string; checked_in_guests: number; reserved_guests: number; occupied_or_reserved_rooms: number };
@@ -89,6 +89,18 @@ export default function HotelRecepcao() {
   const [paymentMethod, setPaymentMethod] = useState("pix");
   const [paymentAmount, setPaymentAmount] = useState("");
   const [paymentNotes, setPaymentNotes] = useState("");
+
+  // Atalho do painel ("Nova reserva / check-in") chega com #nova-reserva:
+  // rola até o formulário e leva o foco ao primeiro campo (achado H07).
+  const novaReservaRef = useRef<HTMLFormElement | null>(null);
+  useEffect(() => {
+    if (window.location.hash !== "#nova-reserva") return;
+    const alvo = novaReservaRef.current;
+    if (!alvo) return;
+    alvo.scrollIntoView({ block: "start" });
+    const primeiroCampo = alvo.querySelector<HTMLElement>("select, input, button");
+    (primeiroCampo ?? alvo).focus({ preventScroll: true });
+  }, []);
 
   const base = tenantId ? `/api/tenants/${encodeURIComponent(tenantId)}/hotelaria/hospedagem` : "";
   const ratesUrl = tenantId ? `/api/tenants/${encodeURIComponent(tenantId)}/hotelaria/tarifas` : "";
@@ -389,7 +401,13 @@ export default function HotelRecepcao() {
         <button disabled={busy} className="rounded border px-3 py-2">Cadastrar hóspede</button>
       </form>
 
-      <form className="space-y-3 rounded-lg border p-4" onSubmit={(event) => {
+      <form
+        ref={novaReservaRef}
+        id="nova-reserva"
+        tabIndex={-1}
+        aria-labelledby="nova-reserva-titulo"
+        className="space-y-3 rounded-lg border p-4"
+        onSubmit={(event) => {
         event.preventDefault();
         if (departure <= arrival) {
           setMessage("A saída deve ser posterior à entrada.");
@@ -408,7 +426,7 @@ export default function HotelRecepcao() {
           ...(ratePlanId ? { ratePlanId } : { nightlyAmount: Number(nightlyAmount.replace(",", ".")) }),
         }, "Reserva criada com conta e diárias.");
       }}>
-        <h2 className="font-semibold">Nova reserva</h2>
+        <h2 id="nova-reserva-titulo" className="font-semibold">Nova reserva</h2>
         <select required className="w-full rounded border p-2" value={roomId} onChange={(event) => { setRoomId(event.target.value); setRatePlanId(""); setAvailableRooms(null); }}>
           <option value="">Selecione o apartamento</option>
           {(availableRooms ?? rooms.filter((room) => room.status === "active")).map((room) => (

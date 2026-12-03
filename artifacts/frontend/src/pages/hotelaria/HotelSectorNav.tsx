@@ -19,6 +19,7 @@ export default function HotelSectorNav() {
           <Link
             key={sector.href}
             href={sector.href}
+            aria-current={active ? "page" : undefined}
             className={`rounded-lg border px-3 py-2 text-sm font-medium transition-colors ${active ? "bg-primary text-primary-foreground" : "hover:bg-muted"}`}
           >
             {sector.name}
