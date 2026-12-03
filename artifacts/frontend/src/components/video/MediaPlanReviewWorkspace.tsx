@@ -695,7 +695,6 @@ export default function MediaPlanReviewWorkspace() {
             objetivo={execution.campaign?.objetivo ?? null}
             referenceUrls={(execution.referenceMedia ?? []).map((item) => mediaUrl(item.storageUrl)).filter(Boolean)}
             corMarca={brandColor}
-            jaTemMidia={Boolean(previewUrl)}
             onConcluido={() => setMediaNonce((atual) => atual + 1)}
           />
 

@@ -1,23 +1,32 @@
-import { useCallback, useEffect, useState } from "react";
-import { AlertTriangle, CheckCircle2, Image as ImageIcon, Loader2, Sparkles, Type, Video } from "lucide-react";
+import { useCallback, useEffect, useState, type ReactNode } from "react";
+import { AlertTriangle, CheckCircle2, Image as ImageIcon, Loader2, MinusCircle, Sparkles, Type, Video } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { useToast } from "@/hooks/use-toast";
 
 /**
- * "Gerar material completo com IA" — orquestra a peça inteira em um clique.
+ * "Gerar material com IA" — a tela NÃO adivinha o que falta: pergunta ao
+ * servidor (GET /content-calendar/:id/pipeline) qual etapa está pendente e
+ * executa só essa. Assim:
  *
- * Antes, na revisão, a IA era três botões espalhados e a geração da mídia
- * mandava o usuário de volta para a fila. Aqui a ordem é explícita e visível:
- *   1. Texto  (copy com fatos do Perfil da Empresa + portão de qualidade)
- *   2. Mídia  (imagem/peça gerada com o contexto validado da campanha)
- *   3. Vídeo  (só para formatos de vídeo: monta o Reel com as fotos)
+ *   - nunca chama o montador de vídeo quando já existe vídeo final
+ *     (o erro "Este vídeo já é arquivo final" vinha disso);
+ *   - repetir o comando retoma de onde parou, em vez de refazer tudo;
+ *   - formato que não é vídeo mostra a etapa como "não se aplica".
  *
- * Cada etapa mostra estado real e, se falhar, o motivo — sem mascarar erro.
- * Nada é publicado: o material continua indo para revisão humana.
+ * A peça tem três artefatos: TEXTO, MÍDIA e VÍDEO. Nada é publicado aqui —
+ * o material volta para revisão humana.
  */
 
-type Etapa = "pendente" | "executando" | "pronto" | "falhou";
+type EtapaEstado = "pronto" | "pendente" | "nao_aplicavel";
+type Pipeline = {
+  isVideo: boolean;
+  steps: Record<"texto" | "midia" | "video", { state: EtapaEstado; detail: string }>;
+  nextStep: "texto" | "midia" | "video" | null;
+  hasFinalVideo: boolean;
+  generationId: string | null;
+  tipo?: string;
+};
 
 type Props = {
   tenantId: string;
@@ -29,7 +38,6 @@ type Props = {
   objetivo?: string | null;
   referenceUrls?: string[];
   corMarca?: string | null;
-  jaTemMidia: boolean;
   onConcluido?: () => void;
 };
 
@@ -53,26 +61,37 @@ export default function MarketingMaterialGenerator({
   objetivo,
   referenceUrls = [],
   corMarca,
-  jaTemMidia,
   onConcluido,
 }: Props) {
   const { toast } = useToast();
   const [rodando, setRodando] = useState(false);
-  const [etapas, setEtapas] = useState<{ texto: Etapa; midia: Etapa; video: Etapa }>({
-    texto: "pendente",
-    midia: jaTemMidia ? "pronto" : "pendente",
-    video: "pendente",
-  });
-  const [detalhe, setDetalhe] = useState<string | null>(null);
+  const [etapaAtual, setEtapaAtual] = useState<"texto" | "midia" | "video" | null>(null);
+  const [pipeline, setPipeline] = useState<Pipeline | null>(null);
+  const [carregando, setCarregando] = useState(true);
+  const [erro, setErro] = useState<string | null>(null);
   const [bloqueio, setBloqueio] = useState<string | null>(null);
-  const ehVideo = VIDEO_TIPOS.has(tipo);
+  const ehVideo = VIDEO_TIPOS.has(String(tipo).toLowerCase());
 
-  // Se a peça já tem mídia, a etapa 2 nasce pronta.
+  const carregarPipeline = useCallback(async (): Promise<Pipeline | null> => {
+    if (!tenantId || !itemId) return null;
+    const resposta = await fetch(`/api/tenants/${tenantId}/content-calendar/${itemId}/pipeline`, {
+      headers: authHeaders(),
+      cache: "no-store",
+    });
+    if (!resposta.ok) return null;
+    const dados = await resposta.json().catch(() => null) as Pipeline | null;
+    if (dados) setPipeline(dados);
+    return dados;
+  }, [tenantId, itemId]);
+
   useEffect(() => {
-    setEtapas((atual) => ({ ...atual, midia: jaTemMidia ? "pronto" : atual.midia }));
-  }, [jaTemMidia]);
+    let ativo = true;
+    setCarregando(true);
+    void carregarPipeline().finally(() => { if (ativo) setCarregando(false); });
+    return () => { ativo = false; };
+  }, [carregarPipeline]);
 
-  // Bloqueio de capacidade (IA/canal) — mostra antes de gastar qualquer crédito.
+  // Bloqueio de capacidade: evita tentar gerar sem IA configurada.
   useEffect(() => {
     if (!tenantId) return;
     let ativo = true;
@@ -81,72 +100,55 @@ export default function MarketingMaterialGenerator({
       .then((payload: { capabilities?: Record<string, { available?: boolean; reason?: string | null }> } | null) => {
         if (!ativo || !payload?.capabilities) return;
         const ia = payload.capabilities["text"];
-        if (ia && ia.available === false) {
-          setBloqueio(ia.reason ?? "A IA não está configurada para esta empresa.");
-        }
+        if (ia && ia.available === false) setBloqueio(ia.reason ?? "A IA não está configurada para esta empresa.");
       })
       .catch(() => undefined);
     return () => { ativo = false; };
   }, [tenantId]);
 
-  const gerarTudo = useCallback(async () => {
-    if (!tenantId || !itemId || rodando) return;
-    setRodando(true);
-    setDetalhe(null);
-    setEtapas({ texto: "executando", midia: "pendente", video: ehVideo ? "pendente" : "pronto" });
+  const gerarTexto = useCallback(async () => {
+    const resposta = await fetch(`/api/tenants/${tenantId}/content-calendar/${itemId}/ai-copy`, {
+      method: "POST",
+      headers: authHeaders(true),
+      body: JSON.stringify({}),
+    });
+    const corpo = await resposta.json().catch(() => ({})) as { headline?: string; error?: string; quality?: unknown };
+    if (!resposta.ok || !corpo.headline) throw new Error(corpo.error ?? "A IA não conseguiu escrever a copy desta peça.");
+    return corpo;
+  }, [tenantId, itemId]);
 
-    try {
-      // ── 1. Texto ──────────────────────────────────────────────────────────
-      const copyResponse = await fetch(`/api/tenants/${tenantId}/content-calendar/${itemId}/ai-copy`, {
-        method: "POST",
-        headers: authHeaders(true),
-        body: JSON.stringify({}),
-      });
-      const copy = await copyResponse.json().catch(() => ({})) as {
-        headline?: string; supportingText?: string; cta?: string; error?: string;
-      };
-      if (!copyResponse.ok || !copy.headline || !copy.supportingText || !copy.cta) {
-        setEtapas({ texto: "falhou", midia: "pendente", video: "pendente" });
-        throw new Error(copy.error ?? "A IA não conseguiu escrever a copy desta peça.");
-      }
+  const gerarMidia = useCallback(async (copy?: { headline?: string; supportingText?: string; cta?: string }) => {
+    const generatedType = tipo === "stories" ? "stories" : tipo === "linkedin_post" ? "linkedin" : "feed";
+    const direcao = [
+      tema,
+      objetivo ? `Objetivo: ${objetivo}` : "",
+      copy?.headline ? `Headline aprovada: ${copy.headline}` : "",
+      copy?.cta ? `Oferta/CTA aprovado: ${copy.cta}` : "",
+    ].filter(Boolean).join(" | ");
 
-      // ── 2. Mídia ──────────────────────────────────────────────────────────
-      setEtapas({ texto: "pronto", midia: "executando", video: ehVideo ? "pendente" : "pronto" });
-      setDetalhe("Gerando a imagem da peça com o contexto da campanha…");
-      const generatedType = tipo === "stories" ? "stories" : tipo === "linkedin_post" ? "linkedin" : "feed";
-      const direcao = [
-        tema,
-        objetivo ? `Objetivo: ${objetivo}` : "",
-        `Oferta/CTA aprovado: ${copy.cta}`,
-        `Headline aprovada: ${copy.headline}`,
-      ].filter(Boolean).join(" | ");
+    const gerarResponse = await fetch(`/api/tenants/${tenantId}/content/generate`, {
+      method: "POST",
+      headers: {
+        ...authHeaders(true),
+        "x-vendorai-calendar-item-id": itemId,
+        ...(mediaPlanId ? { "x-vendorai-media-plan-id": mediaPlanId } : {}),
+        ...(campaignId ? { "x-vendorai-campaign-id": campaignId } : {}),
+      },
+      body: JSON.stringify({
+        type: generatedType,
+        theme: direcao,
+        variations: 1,
+        imageCount: tipo === "carrossel" ? 4 : 1,
+        contentFormat: tipo === "stories" ? "stories" : "feed_portrait",
+        aspectRatio: tipo === "stories" ? "9:16" : "4:5",
+        postObjective: objetivo ?? undefined,
+        postMaterialUrls: referenceUrls.slice(0, 3),
+      }),
+    });
+    const gerado = await gerarResponse.json().catch(() => ({})) as { id?: string; error?: string };
+    if (!gerarResponse.ok || !gerado.id) throw new Error(gerado.error ?? "A geração da imagem falhou.");
 
-      const gerarResponse = await fetch(`/api/tenants/${tenantId}/content/generate`, {
-        method: "POST",
-        headers: {
-          ...authHeaders(true),
-          "x-vendorai-calendar-item-id": itemId,
-          ...(mediaPlanId ? { "x-vendorai-media-plan-id": mediaPlanId } : {}),
-          ...(campaignId ? { "x-vendorai-campaign-id": campaignId } : {}),
-        },
-        body: JSON.stringify({
-          type: generatedType,
-          theme: direcao,
-          variations: 1,
-          imageCount: tipo === "carrossel" ? 4 : 1,
-          contentFormat: tipo === "stories" ? "stories" : "feed_portrait",
-          aspectRatio: tipo === "stories" ? "9:16" : "4:5",
-          postObjective: objetivo ?? undefined,
-          postMaterialUrls: referenceUrls.slice(0, 3),
-        }),
-      });
-      const gerado = await gerarResponse.json().catch(() => ({})) as { id?: string; error?: string };
-      if (!gerarResponse.ok || !gerado.id) {
-        setEtapas({ texto: "pronto", midia: "falhou", video: "pendente" });
-        throw new Error(gerado.error ?? "A geração da imagem falhou.");
-      }
-
-      // Aplica a copy aprovada sobre a imagem gerada (camada de design).
+    if (copy?.headline) {
       await fetch(`/api/tenants/${tenantId}/content/${gerado.id}/design`, {
         method: "PATCH",
         headers: authHeaders(true),
@@ -157,58 +159,99 @@ export default function MarketingMaterialGenerator({
           ...(corMarca ? { brandColor: corMarca } : {}),
         }),
       }).catch(() => undefined);
+    }
 
-      // Registra a geração no item do calendário para a revisão usar o material novo.
-      await fetch(`/api/tenants/${tenantId}/content-calendar/${itemId}`, {
-        method: "PATCH",
-        headers: authHeaders(true),
-        body: JSON.stringify({ status: "gerado", contentGenerationId: gerado.id, variationIdx: 0 }),
-      }).catch(() => undefined);
+    await fetch(`/api/tenants/${tenantId}/content-calendar/${itemId}`, {
+      method: "PATCH",
+      headers: authHeaders(true),
+      body: JSON.stringify({ status: "gerado", contentGenerationId: gerado.id, variationIdx: 0 }),
+    }).catch(() => undefined);
 
-      // ── 3. Vídeo ──────────────────────────────────────────────────────────
-      if (ehVideo) {
-        setEtapas({ texto: "pronto", midia: "pronto", video: "executando" });
-        setDetalhe("Montando o vídeo com as fotos da Biblioteca…");
-        const videoResponse = await fetch(`/api/tenants/${tenantId}/content-calendar/${itemId}/photo-video`, {
-          method: "POST",
-          headers: authHeaders(true),
-          body: JSON.stringify({}),
-        });
-        if (!videoResponse.ok) {
-          const erro = await videoResponse.json().catch(() => ({})) as { error?: string };
-          setEtapas({ texto: "pronto", midia: "pronto", video: "falhou" });
-          throw new Error(erro.error ?? "O texto e a imagem foram gerados, mas o vídeo não pôde ser montado.");
-        }
-        setEtapas({ texto: "pronto", midia: "pronto", video: "pronto" });
+    return gerado.id;
+  }, [tenantId, itemId, tipo, tema, objetivo, mediaPlanId, campaignId, referenceUrls, corMarca]);
+
+  const gerarVideo = useCallback(async () => {
+    const resposta = await fetch(`/api/tenants/${tenantId}/content-calendar/${itemId}/photo-video`, {
+      method: "POST",
+      headers: authHeaders(true),
+      body: JSON.stringify({}),
+    });
+    if (!resposta.ok) {
+      const corpo = await resposta.json().catch(() => ({})) as { error?: string };
+      throw new Error(corpo.error ?? "Não foi possível montar o vídeo.");
+    }
+  }, [tenantId, itemId]);
+
+  const executar = useCallback(async () => {
+    if (!tenantId || !itemId || rodando) return;
+    setRodando(true);
+    setErro(null);
+    try {
+      const atual = await carregarPipeline();
+      if (!atual) throw new Error("Não foi possível consultar o estado do material.");
+      if (atual.nextStep === null) {
+        toast({ title: "Material já está completo", description: "Texto, mídia e vídeo já existem. Revise e aprove." });
+        return;
       }
 
-      setDetalhe("Material gerado. Revise a peça antes de aprovar.");
+      let passo = atual.nextStep;
+      let copy: { headline?: string; supportingText?: string; cta?: string } | undefined;
+
+      // Executa em sequência a partir do passo pendente, revalidando o estado.
+      for (let i = 0; i < 3 && passo; i += 1) {
+        setEtapaAtual(passo);
+        if (passo === "texto") {
+          copy = await gerarTexto() as { headline?: string; supportingText?: string; cta?: string };
+        } else if (passo === "midia") {
+          if (!copy) copy = await gerarTexto().catch(() => undefined) as { headline?: string } | undefined;
+          await gerarMidia(copy);
+        } else if (passo === "video") {
+          await gerarVideo();
+        }
+        const proximo = await carregarPipeline();
+        passo = proximo?.nextStep ?? null;
+        // Vídeo só roda uma vez: se já existe final, o pipeline diz que acabou.
+      }
+
+      onConcluido?.();
       toast({
         title: "Material gerado com IA",
-        description: "Texto, imagem" + (ehVideo ? " e vídeo" : "") + " prontos para a sua revisão. Nada foi publicado.",
+        description: "Texto, mídia" + (ehVideo ? " e vídeo" : "") + " prontos para revisão. Nada foi publicado.",
       });
-      onConcluido?.();
-    } catch (erro) {
-      setDetalhe(erro instanceof Error ? erro.message : String(erro));
+    } catch (falha) {
+      setErro(falha instanceof Error ? falha.message : String(falha));
       toast({
         title: "Geração incompleta",
-        description: erro instanceof Error ? erro.message : String(erro),
+        description: falha instanceof Error ? falha.message : String(falha),
         variant: "destructive",
       });
     } finally {
+      setEtapaAtual(null);
       setRodando(false);
     }
-  }, [tenantId, itemId, rodando, ehVideo, tipo, tema, objetivo, mediaPlanId, campaignId, referenceUrls, corMarca, onConcluido, toast]);
+  }, [tenantId, itemId, rodando, carregarPipeline, gerarTexto, gerarMidia, gerarVideo, onConcluido, toast, ehVideo]);
 
-  const icone = (etapa: Etapa) => {
-    if (etapa === "executando") return <Loader2 className="h-3.5 w-3.5 animate-spin" />;
-    if (etapa === "pronto") return <CheckCircle2 className="h-3.5 w-3.5 text-emerald-600 dark:text-emerald-400" />;
-    if (etapa === "falhou") return <AlertTriangle className="h-3.5 w-3.5 text-red-600 dark:text-red-400" />;
+  const icone = (estado: EtapaEstado | undefined, ativa: boolean) => {
+    if (ativa) return <Loader2 className="h-3.5 w-3.5 animate-spin" />;
+    if (estado === "pronto") return <CheckCircle2 className="h-3.5 w-3.5 text-emerald-600 dark:text-emerald-400" />;
+    if (estado === "nao_aplicavel") return <MinusCircle className="h-3.5 w-3.5 text-muted-foreground" />;
     return <span className="h-3.5 w-3.5 rounded-full border" />;
   };
 
-  const rotulo = (etapa: Etapa) =>
-    etapa === "executando" ? "Gerando…" : etapa === "pronto" ? "Pronto" : etapa === "falhou" ? "Falhou" : "Pendente";
+  const rotulo = (estado: EtapaEstado | undefined, ativa: boolean) => {
+    if (ativa) return "Gerando…";
+    if (estado === "pronto") return "Pronto";
+    if (estado === "nao_aplicavel") return "Não se aplica";
+    return "Pendente";
+  };
+
+  const estados = pipeline?.steps;
+  const completo = pipeline?.nextStep === null && pipeline !== null;
+  const etapas: Array<{ chave: "texto" | "midia" | "video"; titulo: string; desc: string; icone: ReactNode }> = [
+    { chave: "texto", titulo: "Texto", desc: "headline, apoio e CTA", icone: <Type className="h-3.5 w-3.5" /> },
+    { chave: "midia", titulo: "Mídia", desc: "imagem com a marca", icone: <ImageIcon className="h-3.5 w-3.5" /> },
+    { chave: "video", titulo: "Vídeo", desc: ehVideo ? "Reel com as fotos" : "não se aplica", icone: <Video className="h-3.5 w-3.5" /> },
+  ];
 
   return (
     <section className="rounded-3xl border border-primary/30 bg-gradient-to-br from-primary/[0.06] to-transparent p-4 shadow-sm sm:p-5">
@@ -222,23 +265,25 @@ export default function MarketingMaterialGenerator({
       </div>
 
       <div className="mt-3 grid gap-1.5 sm:grid-cols-3">
-        {[
-          { chave: "texto" as const, titulo: "Texto", desc: "headline, apoio e CTA", icone: <Type className="h-3.5 w-3.5" /> },
-          { chave: "midia" as const, titulo: "Mídia", desc: "imagem com a marca", icone: <ImageIcon className="h-3.5 w-3.5" /> },
-          { chave: "video" as const, titulo: "Vídeo", desc: ehVideo ? "Reel com as fotos" : "não se aplica", icone: <Video className="h-3.5 w-3.5" /> },
-        ].map((etapa) => (
-          <div key={etapa.chave} className="flex items-center gap-2 rounded-xl border bg-background/70 px-2.5 py-2">
-            <span className="text-muted-foreground">{etapa.icone}</span>
-            <div className="min-w-0 flex-1">
-              <p className="text-[11px] font-semibold leading-tight">{etapa.titulo}</p>
-              <p className="truncate text-[10px] text-muted-foreground">{etapa.desc}</p>
+        {etapas.map((etapa) => {
+          const estado = estados?.[etapa.chave]?.state;
+          const ativa = rodando && etapaAtual === etapa.chave;
+          return (
+            <div key={etapa.chave} className="flex items-center gap-2 rounded-xl border bg-background/70 px-2.5 py-2">
+              <span className="text-muted-foreground">{etapa.icone}</span>
+              <div className="min-w-0 flex-1">
+                <p className="text-[11px] font-semibold leading-tight">{etapa.titulo}</p>
+                <p className="truncate text-[10px] text-muted-foreground" title={estados?.[etapa.chave]?.detail ?? etapa.desc}>
+                  {estados?.[etapa.chave]?.detail ?? etapa.desc}
+                </p>
+              </div>
+              <span className="flex shrink-0 items-center gap-1 text-[10px] font-medium">
+                {icone(estado, ativa)}
+                {rotulo(estado, ativa)}
+              </span>
             </div>
-            <span className="flex items-center gap-1 text-[10px] font-medium">
-              {icone(etapas[etapa.chave])}
-              {rotulo(etapas[etapa.chave])}
-            </span>
-          </div>
-        ))}
+          );
+        })}
       </div>
 
       {bloqueio ? (
@@ -248,18 +293,35 @@ export default function MarketingMaterialGenerator({
       ) : null}
 
       <div className="mt-3 flex flex-wrap items-center gap-2">
-        <Button className="h-11 flex-1 sm:flex-none sm:min-w-64" onClick={() => void gerarTudo()} disabled={rodando || Boolean(bloqueio)}>
+        <Button
+          className="h-11 flex-1 sm:flex-none sm:min-w-64"
+          onClick={() => void executar()}
+          disabled={rodando || carregando || Boolean(bloqueio) || completo}
+        >
           {rodando ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Sparkles className="mr-2 h-4 w-4" />}
-          {rodando ? "Gerando material…" : jaTemMidia ? "Gerar uma nova versão completa" : "Gerar material completo"}
+          {rodando
+            ? etapaAtual === "texto" ? "Escrevendo o texto…" : etapaAtual === "midia" ? "Gerando a imagem…" : "Montando o vídeo…"
+            : completo
+              ? "Material completo"
+              : pipeline?.nextStep === "midia"
+                ? "Gerar a imagem"
+                : pipeline?.nextStep === "video"
+                  ? "Montar o vídeo"
+                  : "Gerar material completo"}
         </Button>
-        {etapas.texto === "falhou" || etapas.midia === "falhou" || etapas.video === "falhou" ? (
-          <Button variant="outline" className="h-11" onClick={() => void gerarTudo()} disabled={rodando}>
+        {erro ? (
+          <Button variant="outline" className="h-11" onClick={() => void executar()} disabled={rodando}>
             Tentar novamente
           </Button>
         ) : null}
       </div>
 
-      {detalhe ? <p className="mt-2 text-xs text-muted-foreground" role="status">{detalhe}</p> : null}
+      {erro ? (
+        <p className="mt-2 flex items-start gap-1.5 text-xs text-red-700 dark:text-red-300" role="alert">
+          <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0" />
+          {erro}
+        </p>
+      ) : null}
     </section>
   );
 }
