@@ -188,6 +188,7 @@ const VKGDemo = lazy(() => import("@/modules/vkg/VKGDemoView").then(m => ({ defa
 const VendorBrainDash = lazy(() => import("@/modules/vendor-brain/VendorBrainDashboard").then(m => ({ default: m.VendorBrainDashboard })));
 
 // Partner Hub — FASE 20
+const ParceirosNegocios = lazy(() => import("@/pages/ParceirosNegocios"));
 const PartnerHub = lazy(() => import("@/pages/partner-hub/PartnerHubPage").then(m => ({ default: m.PartnerHubPage })));
 const PartnerDetail = lazy(() => import("@/pages/partner-hub/PartnerDetailPage").then(m => ({ default: m.PartnerDetailPage })));
 const EcosystemHub = lazy(() => import("@/pages/ecosystem-hub/EcosystemHubPage").then(m => ({ default: m.EcosystemHubPage })));
@@ -725,6 +726,7 @@ function AppRoutes() {
         <Route path="/pipeline-operacional"><ProtectedRoute component={PipelineOperacional} /></Route>
         <Route path="/pipeline-relacionamento/:tab"><ProtectedRoute component={PipelineRelacionamento} /></Route>
         <Route path="/pipeline-relacionamento"><ProtectedRoute component={PipelineRelacionamento} /></Route>
+        <Route path="/parceiros/negocios"><ProtectedRoute component={ParceirosNegocios} /></Route>
         <Route path="/comissoes"><ProtectedRoute component={ComissoesVendedor} /></Route>
         <Route path="/conversations"><ProtectedRoute component={Conversations} /></Route>
         <Route path="/conversas"><ProtectedRoute component={Conversations} /></Route>
