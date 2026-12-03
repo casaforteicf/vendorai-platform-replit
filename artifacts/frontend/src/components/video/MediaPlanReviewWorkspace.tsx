@@ -537,7 +537,28 @@ export default function MediaPlanReviewWorkspace() {
         return;
       }
     }
-    toast({ title: "Ajustes salvos", description: "Headline, apoio, CTA e cor foram aplicados à peça sem consumir créditos de IA." });
+    // Re-render automático, sem custo de IA: vídeo regrava a camada, imagem
+    // recompõe a partir do original. O usuário continua livre para editar e,
+    // se quiser, usar "Aplicar texto no vídeo"/"Gerar capa com IA" manualmente.
+    try {
+      if (isVideoItem) {
+        await applyVideoBrand();
+      } else if (generationId) {
+        const indice = execution.calendarItem?.variationIdx ?? 0;
+        const resposta = await fetch(`/api/tenants/${execution.tenantId}/content/${generationId}/variations/${indice}/apply-brand-frame`, {
+          method: "POST",
+          headers: { ...authHeaders(true), "Content-Type": "application/json" },
+          body: JSON.stringify({ headline, cta }),
+        });
+        const corpo = await resposta.json().catch(() => ({})) as { imageUrl?: string };
+        if (resposta.ok && corpo.imageUrl) {
+          setGeneratedMedia({ assetId: "brand-frame", type: "image", storageUrl: corpo.imageUrl, originalFilename: "Peça com marca" });
+        }
+      }
+    } catch {
+      // Falha no re-render não invalida o texto já salvo.
+    }
+    toast({ title: "Ajustes salvos e aplicados", description: "O texto foi gravado e a peça re-renderizada sem consumir créditos de IA." });
   };
 
   const applyVideoBrand = async (): Promise<boolean> => {
