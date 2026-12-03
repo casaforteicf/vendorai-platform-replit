@@ -596,6 +596,22 @@ function createCloudflareMcpServer() {
   );
 
   server.registerTool(
+    "vendi_crm_briefing",
+    {
+      description: "Briefing somente leitura do CRM de PRODUCAO: leads ativos, atividades vencidas e proximas atividades por tenant. Use tenantKey (slug/ID) e nao altera dados.",
+      inputSchema: z.object({
+        tenantKey: z.string().min(1).max(255),
+        limit: z.number().int().min(1).max(25).optional().default(10),
+      }),
+      annotations: { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false },
+    },
+    async ({ tenantKey, limit }) => toolText(await vendorApi<unknown>("/internal/browser-mcp/crm-briefing", {
+      method: "POST",
+      body: JSON.stringify({ tenantKey, limit }),
+    })),
+  );
+
+  server.registerTool(
     "browser_agent_status",
     {
       description: "Verifica se o Browser Agent próprio do VendorAI está disponível. Não usa TinyFish.",
