@@ -652,6 +652,44 @@ function createCloudflareMcpServer() {
   );
 
   server.registerTool(
+    "vendi_crm_create_activity",
+    {
+      description: "Cria uma atividade pendente para um lead do CRM de PRODUCAO, com prazo e tipo. Escrita real; use apenas quando o usuario pedir.",
+      inputSchema: z.object({
+        tenantKey: z.string().min(1).max(255),
+        leadId: z.string().min(1).max(64),
+        titulo: z.string().min(3).max(200),
+        descricao: z.string().max(2000).optional(),
+        dueAt: z.string().datetime().optional(),
+        tipo: z.enum(["tarefa", "ligacao", "whatsapp", "reuniao", "visita"]).optional(),
+      }),
+      annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: false, openWorldHint: false },
+    },
+    async ({ tenantKey, leadId, titulo, descricao, dueAt, tipo }) => toolText(await vendorApi<unknown>("/internal/browser-mcp/crm/activity", {
+      method: "POST",
+      body: JSON.stringify({ tenantKey, leadId, titulo, descricao, dueAt, tipo }),
+    })),
+  );
+
+  server.registerTool(
+    "vendi_crm_move_stage",
+    {
+      description: "Move um negocio do CRM de PRODUCAO para outra etapa da pipeline comercial. Escrita de alto risco: exige confirm=true.",
+      inputSchema: z.object({
+        tenantKey: z.string().min(1).max(255),
+        dealId: z.string().min(1).max(64),
+        stageKey: z.string().min(1).max(64),
+        confirm: z.literal(true),
+      }),
+      annotations: { readOnlyHint: false, destructiveHint: true, idempotentHint: false, openWorldHint: false },
+    },
+    async ({ tenantKey, dealId, stageKey, confirm }) => toolText(await vendorApi<unknown>("/internal/browser-mcp/crm/stage", {
+      method: "POST",
+      body: JSON.stringify({ tenantKey, dealId, stageKey, confirm }),
+    })),
+  );
+
+  server.registerTool(
     "browser_agent_status",
     {
       description: "Verifica se o Browser Agent próprio do VendorAI está disponível. Não usa TinyFish.",
