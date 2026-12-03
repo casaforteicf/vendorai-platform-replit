@@ -576,7 +576,7 @@ async function updateWorkOrder(id: string, tId: string, payload: Partial<WorkOrd
   values.push(id, tId);
   const result = await pool.query(
     `UPDATE arch_work_orders SET ${sets.join(", ")}
-      WHERE id = ${values.length - 1} AND tenant_id = ${values.length}
+      WHERE id = $${values.length - 1} AND tenant_id = $${values.length}
       RETURNING *`,
     values,
   );
@@ -649,7 +649,7 @@ async function updateSupplierOrder(id: string, tId: string, payload: Partial<Sup
   values.push(id, tId);
   const result = await pool.query(
     `UPDATE arch_supplier_orders SET ${sets.join(", ")}
-      WHERE id = ${values.length - 1} AND tenant_id = ${values.length}
+      WHERE id = $${values.length - 1} AND tenant_id = $${values.length}
       RETURNING *`,
     values,
   );
