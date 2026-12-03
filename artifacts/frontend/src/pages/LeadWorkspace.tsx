@@ -16,6 +16,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { AdminDeleteLeadButton } from "@/components/AdminDeleteLeadButton";
 import { PipelineStageFunctionAccess } from "@/components/PipelineStageFunctionAccess";
+const VendiLeadPanel = lazy(() => import("@/components/VendiLeadPanel").then((m) => ({ default: m.VendiLeadPanel })));
 import { describeDealError } from "@/lib/dealErrorCatalog";
 import { pickInitialTargetStage, readRememberedStage, saveRememberedStage } from "@/lib/partnerForwardStages";
 import { ArrowRight, AlertTriangle, BrainCircuit, Building2, Clock3, HandCoins, Headset, Loader2, Pencil, Sparkles, UserRound, WalletCards } from "lucide-react";
@@ -344,6 +345,7 @@ export default function LeadWorkspace() {
   const nextPendingOverdue = Boolean(nextPending?.dataVencimento && new Date(nextPending.dataVencimento).getTime() < Date.now());
   const displayUser = (uid?: string | null) => users.find((u) => u.id === uid)?.name ?? users.find((u) => u.id === uid)?.email ?? "Não definido";
   const [open, setOpen] = useState(Boolean(requestedStage));
+  const [vendiOpen, setVendiOpen] = useState(false);
   const [nextStage, setNextStage] = useState(initialNext);
   const [owner, setOwner] = useState(deal?.assignedTo ?? "");
   const [title, setTitle] = useState(guidance[initialNext]?.[1] ?? "Dar continuidade ao atendimento");
@@ -1034,6 +1036,10 @@ export default function LeadWorkspace() {
             </div>
           </div>
           <div className="flex shrink-0 items-center gap-2">
+            <Button variant="outline" className="shrink-0" type="button" onClick={() => setVendiOpen(true)} data-testid="vendi-panel-button">
+              <Sparkles className="mr-2 h-4 w-4" />
+              Vendi
+            </Button>
             {deal
               ? <Button className="shrink-0" type="button" onClick={showAdvance} data-testid="advance-attendance-button">Avançar atendimento <ArrowRight className="ml-2 h-4 w-4" /></Button>
               : <Button className="shrink-0" disabled={createDeal.isPending} onClick={startAttendance}>{createDeal.isPending && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}Iniciar atendimento</Button>}
@@ -1624,6 +1630,18 @@ export default function LeadWorkspace() {
         </DialogFooter>
       </DialogContent>
     </Dialog>
+
+    {vendiOpen && (
+      <Suspense fallback={null}>
+        <VendiLeadPanel
+          open={vendiOpen}
+          onOpenChange={setVendiOpen}
+          leadId={lead.id}
+          dealId={deal?.id}
+          onAdvance={showAdvance}
+        />
+      </Suspense>
+    )}
   </div>;
 }
 
