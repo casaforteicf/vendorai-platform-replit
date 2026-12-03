@@ -338,6 +338,31 @@ de QA criado e **removido** ao final.
 | Total de negócios / em Aquecimento | 539 / 229 |
 
 
+## Backlog de Aquecimento — visibilidade e operação (03/12/2026)
+
+A reconciliação apontou **207** negócios em Aquecimento sem movimentação há 30+ dias.
+Em vez de tratar caso a caso, o problema virou **tela**:
+
+- botão **"Parados 30+ dias"** na pipeline de Aquecimento (mostra a contagem da aba ativa);
+- cada card parado exibe **"há N dias sem contato"**;
+- com o filtro ligado, a lista é ordenada do mais antigo para o mais recente;
+- "Limpar filtros" também desliga esse filtro.
+
+Distribuição do backlog (levantada em 03/12):
+
+| Tenant | Cards | Perfil |
+| --- | --- | --- |
+| Krafht esquadrias de PVC | 100 | WhatsApp (contato bruto, com telefone) |
+| appvendor.ai | 90 | 89 `prospector_auto` (clínicas odontológicas de Curitiba) + 1 WhatsApp |
+| Windoor Representações | 16 | **sem responsável** |
+| Wolmann Design | 1 | WhatsApp |
+
+- Idade: **126** entre 30–60 dias e **81** entre 60–120 dias (nenhum acima de 120).
+- Contato: **201** com telefone; 16 sem responsável.
+- Export para operação: `exports/aquecimento-parados-20261203.csv` (tenant, lead, telefone, origem,
+  responsável, deal_id, criado_em, dias_parado).
+
+
 ## Data de atualização
 
 2026-12-02

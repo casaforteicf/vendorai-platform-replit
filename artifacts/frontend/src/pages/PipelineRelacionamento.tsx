@@ -7,7 +7,7 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { UserRound, ArrowRight, CalendarDays, Search, X } from "lucide-react";
+import { UserRound, ArrowRight, CalendarDays, Clock, Search, X } from "lucide-react";
 import { PipelineNav, PIPELINE_CARD_CLASS, PIPELINE_COLUMN_CLASS, PIPELINE_COLUMN_HEADER_CLASS } from "@/components/PipelineNav";
 import { AdminDeleteLeadButton } from "@/components/AdminDeleteLeadButton";
 import { describeDealError } from "@/lib/dealErrorCatalog";
@@ -23,6 +23,8 @@ type Deal = {
   aquecimentoTipo?: string | null;
   relationshipStage?: string | null;
   dataFechamentoPrevista?: string | null;
+  updatedAt?: string | null;
+  createdAt?: string | null;
 };
 type Lead = {
   id: string;
@@ -49,6 +51,8 @@ export default function PipelineRelacionamento() {
   const [draggedId, setDraggedId] = useState<string | null>(null);
   const [resumingDealId, setResumingDealId] = useState<string | null>(null);
   const [warmingTab, setWarmingTab] = useState<"lead" | "cliente" | "nao_lead">("lead");
+  // Backlog: cards sem movimentação há 30+ dias ficam visíveis e acionáveis.
+  const [stalledOnly, setStalledOnly] = useState(false);
   const [searchTerm, setSearchTerm] = useState("");
   const [responsibleFilter, setResponsibleFilter] = useState("all");
   const [classificationFilter, setClassificationFilter] = useState("all");
@@ -147,6 +151,15 @@ export default function PipelineRelacionamento() {
   const warmingDeals = deals.filter((d) => d.etapa === "em_aquecimento" && d.relationshipStage !== "aquecimento_retomado");
   const partnerDeals = deals.filter((d) => d.etapa === "parceiro" && !["parceiro_ativo", "inativo"].includes(d.relationshipStage || "parceiro_identificado"));
 
+  const STALLED_DAYS = 30;
+  const idleDays = (deal: Deal): number => {
+    const reference = deal.updatedAt ?? deal.createdAt;
+    if (!reference) return 0;
+    const time = new Date(reference).getTime();
+    if (!Number.isFinite(time)) return 0;
+    return Math.max(0, Math.floor((Date.now() - time) / 86_400_000));
+  };
+
   const warmingKind = (deal: Deal): "lead" | "cliente" | "nao_lead" => {
     const lead = deal.leadId ? leadMap.get(deal.leadId) : undefined;
     if (lead?.naoLeadTipo || deal.relationshipStage === "aquecimento_nao_lead") return "nao_lead";
@@ -159,10 +172,12 @@ export default function PipelineRelacionamento() {
     cliente: warmingDeals.filter((deal) => warmingKind(deal) === "cliente").length,
     nao_lead: warmingDeals.filter((deal) => warmingKind(deal) === "nao_lead").length,
   };
+  const stalledCount = warmingDeals.filter((deal) => warmingKind(deal) === warmingTab && idleDays(deal) >= STALLED_DAYS).length;
 
   const normalizedSearch = searchTerm.trim().toLocaleLowerCase("pt-BR");
   const visibleWarmingDeals = warmingDeals.filter((deal) => {
     if (warmingKind(deal) !== warmingTab) return false;
+    if (stalledOnly && idleDays(deal) < STALLED_DAYS) return false;
     if (responsibleFilter !== "all" && (deal.assignedTo || "unassigned") !== responsibleFilter) return false;
     const lead = deal.leadId ? leadMap.get(deal.leadId) : undefined;
     if (warmingTab === "nao_lead" && classificationFilter !== "all" && lead?.naoLeadTipo !== classificationFilter) return false;
@@ -171,8 +186,12 @@ export default function PipelineRelacionamento() {
     return haystack.includes(normalizedSearch);
   });
 
+  const sortedWarmingDeals = stalledOnly
+    ? [...visibleWarmingDeals].sort((a, b) => idleDays(b) - idleDays(a))
+    : visibleWarmingDeals;
+
   const activeWarmingLabel = warmingLabels[warmingTab];
-  const hasActiveFilters = Boolean(searchTerm.trim()) || responsibleFilter !== "all" || classificationFilter !== "all";
+  const hasActiveFilters = Boolean(searchTerm.trim()) || responsibleFilter !== "all" || classificationFilter !== "all" || stalledOnly;
 
   const nav = (next: string) => {
     if (next === "comercial") navigate("/deals");
@@ -192,6 +211,11 @@ export default function PipelineRelacionamento() {
         <p className="mt-1 text-xs text-muted-foreground">{lead?.nome || lead?.empresa || "Sem cliente vinculado"}</p>
         {responsible && <p className="mt-2 flex items-center gap-1 text-xs text-muted-foreground"><UserRound className="h-3 w-3" />{responsible.name || responsible.email}</p>}
         {deal.dataFechamentoPrevista && <p className="mt-1 flex items-center gap-1 text-[11px] text-muted-foreground"><CalendarDays className="h-3 w-3" />{new Date(deal.dataFechamentoPrevista).toLocaleDateString("pt-BR")}</p>}
+        {idleDays(deal) >= STALLED_DAYS && (
+          <p className="mt-1 flex items-center gap-1 text-[11px] font-medium text-amber-600 dark:text-amber-400">
+            <Clock className="h-3 w-3" />há {idleDays(deal)} dias sem contato
+          </p>
+        )}
       </article>
     );
   }
@@ -233,6 +257,18 @@ export default function PipelineRelacionamento() {
                 </Badge>
               </Button>
             ))}
+            <Button
+              type="button"
+              variant={stalledOnly ? "default" : "ghost"}
+              size="sm"
+              className="ml-auto gap-2"
+              title="Mostra só os cards sem movimentação há 30 dias ou mais"
+              onClick={() => setStalledOnly((current) => !current)}
+            >
+              <Clock className="h-3.5 w-3.5" />
+              Parados 30+ dias
+              <Badge variant={stalledOnly ? "secondary" : "outline"}>{stalledCount}</Badge>
+            </Button>
           </div>
 
           <div className="flex flex-wrap items-center gap-2 rounded-xl border bg-card p-3">
@@ -292,6 +328,7 @@ export default function PipelineRelacionamento() {
                   setSearchTerm("");
                   setResponsibleFilter("all");
                   setClassificationFilter("all");
+                  setStalledOnly(false);
                 }}
               >
                 <X className="h-4 w-4" /> Limpar filtros
@@ -335,10 +372,10 @@ export default function PipelineRelacionamento() {
                     : "Negócios movidos do Comercial para Aquecimento aparecem aqui, preservando responsável e histórico."}
                 </p>
               </div>
-              <Badge variant="secondary">{visibleWarmingDeals.length}</Badge>
+              <Badge variant="secondary">{sortedWarmingDeals.length}</Badge>
             </div>
             <div className="flex-1 space-y-2 overflow-y-auto p-2">
-              {visibleWarmingDeals.map((deal) => {
+              {sortedWarmingDeals.map((deal) => {
                 const lead = deal.leadId ? leadMap.get(deal.leadId) : undefined;
                 const classification = lead?.naoLeadTipo
                   ? classificationsQuery.data?.find(
@@ -390,7 +427,7 @@ export default function PipelineRelacionamento() {
                   </div>
                 );
               })}
-              {!visibleWarmingDeals.length && (
+              {!sortedWarmingDeals.length && (
                 <div className="rounded-lg border border-dashed p-8 text-center text-sm text-muted-foreground">
                   Nenhum registro encontrado nesta aba com os filtros atuais.
                 </div>
