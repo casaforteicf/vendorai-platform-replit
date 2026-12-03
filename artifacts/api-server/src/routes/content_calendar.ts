@@ -27,6 +27,7 @@ import { captureGeneratedMedia } from "../services/media-library.js";
 import { renderMarketingOverlay } from "../services/marketingCreativeFrame.js";
 import { burnOverlayOnVideo } from "../services/marketingVideoOverlay.js";
 import { callOpenAI } from "../lib/ai-gateway.js";
+import { modeloDeCopy } from "../lib/content-generation.js";
 import {
   deriveOperationalState,
   derivePieceAction,
@@ -718,7 +719,7 @@ router.post("/tenants/:tenantId/content-calendar/:id/ai-copy", async (req, res) 
       { role: "system", content: AI_COPY_SYSTEM_PROMPT },
       { role: "user", content: context },
     ], {
-      model: "gpt-4o-mini",
+      model: modeloDeCopy(),
       temperature: 0.8,
       maxTokens: 400,
       responseFormat: { type: "json_object" },
@@ -737,6 +738,101 @@ router.post("/tenants/:tenantId/content-calendar/:id/ai-copy", async (req, res) 
     res.status(503).json({
       error: error instanceof Error ? error.message : "Não foi possível gerar o texto com IA.",
     });
+  }
+});
+
+/**
+ * Revisão de texto por IA: pega o que a rubrica determinística não vê — erro de
+ * digitação, promessa vaga, CTA sem verbo — e devolve problemas + uma reescrita
+ * pronta para aplicar. Recebe o texto ATUAL da tela (mesmo antes de salvar).
+ */
+router.post("/tenants/:tenantId/content-calendar/:id/ai-review", async (req, res) => {
+  const tenantId = String(req.params.tenantId);
+  if (!canAccess(req, tenantId)) {
+    res.status(403).json({ error: "Access denied to this tenant" });
+    return;
+  }
+
+  const corpo = z.object({
+    headline: z.string().max(200).optional(),
+    supportingText: z.string().max(600).optional(),
+    cta: z.string().max(120).optional(),
+  }).safeParse(req.body ?? {});
+  if (!corpo.success) {
+    res.status(422).json({ error: "Texto inválido para revisão." });
+    return;
+  }
+
+  const [item] = await db
+    .select({
+      id: contentCalendarItemsTable.id,
+      tipo: contentCalendarItemsTable.tipo,
+      canal: contentCalendarItemsTable.canal,
+      temaSugerido: contentCalendarItemsTable.temaSugerido,
+    })
+    .from(contentCalendarItemsTable)
+    .where(and(eq(contentCalendarItemsTable.id, String(req.params.id)), eq(contentCalendarItemsTable.tenantId, tenantId)))
+    .limit(1);
+  if (!item) {
+    res.status(404).json({ error: "Peça não encontrada." });
+    return;
+  }
+
+  const headline = (corpo.data.headline ?? "").trim();
+  const supportingText = (corpo.data.supportingText ?? "").trim();
+  const cta = (corpo.data.cta ?? "").trim();
+  if (!headline && !supportingText && !cta) {
+    res.status(422).json({ error: "Nada para revisar: a peça está sem texto." });
+    return;
+  }
+
+  const contexto = [
+    `Canal: ${item.canal}`,
+    `Formato: ${item.tipo}`,
+    `Pauta: ${item.temaSugerido}`,
+    `Headline atual: ${headline || "(vazia)"}`,
+    `Texto de apoio atual: ${supportingText || "(vazio)"}`,
+    `CTA atual: ${cta || "(vazio)"}`,
+  ].join("\n");
+
+  const sistema = [
+    "Você é revisor de copy de anúncio no Brasil. Seja específico e curto.",
+    "Aponte SOMENTE problemas reais: erro de ortografia/gramática, promessa vaga, ausência de oferta, ausência de prova, CTA sem verbo de ação, texto longo demais.",
+    "Nunca elogie. Se não houver problema, devolva lista vazia.",
+    "Devolva JSON: {\"problemas\":[{\"campo\":\"headline|apoio|cta|geral\",\"severidade\":\"alta|media|baixa\",\"mensagem\":\"...\"}],\"reescrita\":{\"headline\":\"...\",\"supportingText\":\"...\",\"cta\":\"...\"}}",
+    "A reescrita deve manter o produto e o tom, corrigir os problemas e caber em: headline até 70 caracteres, apoio até 140, CTA até 4 palavras.",
+  ].join("\n");
+
+  try {
+    const resultado = await callOpenAI(tenantId, "content_generator", [
+      { role: "system", content: sistema },
+      { role: "user", content: contexto },
+    ], {
+      model: modeloDeCopy(),
+      temperature: 0.2,
+      maxTokens: 700,
+      responseFormat: { type: "json_object" },
+    });
+    const limpo = resultado.content.trim().replace(/^```(?:json)?\s*/i, "").replace(/\s*```$/i, "");
+    const bruto = JSON.parse(limpo) as {
+      problemas?: Array<{ campo?: unknown; severidade?: unknown; mensagem?: unknown }>;
+      reescrita?: { headline?: unknown; supportingText?: unknown; cta?: unknown };
+    };
+    const problemas = (Array.isArray(bruto.problemas) ? bruto.problemas : [])
+      .map((entrada) => ({
+        campo: ["headline", "apoio", "cta", "geral"].includes(String(entrada?.campo)) ? String(entrada.campo) : "geral",
+        severidade: ["alta", "media", "baixa"].includes(String(entrada?.severidade)) ? String(entrada.severidade) : "media",
+        mensagem: String(entrada?.mensagem ?? "").trim().slice(0, 240),
+      }))
+      .filter((entrada) => entrada.mensagem)
+      .slice(0, 6);
+    const texto = (valor: unknown, max: number) => typeof valor === "string" ? valor.trim().slice(0, max) : "";
+    const reescrita = bruto.reescrita
+      ? { headline: texto(bruto.reescrita.headline, 80), supportingText: texto(bruto.reescrita.supportingText, 160), cta: texto(bruto.reescrita.cta, 40) }
+      : null;
+    res.json({ problemas, reescrita: reescrita?.headline ? reescrita : null });
+  } catch (erro) {
+    res.status(503).json({ error: erro instanceof Error ? erro.message : "Não foi possível revisar o texto agora." });
   }
 });
 

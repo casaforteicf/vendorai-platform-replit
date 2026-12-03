@@ -16,6 +16,7 @@ import {
   Plus,
   RefreshCw,
   Scissors,
+  ShieldCheck,
   Sparkles,
   Subtitles,
   Video,
@@ -172,6 +173,11 @@ export default function MediaPlanReviewWorkspace() {
   const [supportingText, setSupportingText] = useState("");
   const [cta, setCta] = useState("");
   const [aiCopy, setAiCopy] = useState<{ headline: string; supporting: string; cta: string } | null>(null);
+  const [iaReview, setIaReview] = useState<{
+    problemas: Array<{ campo: string; severidade: string; mensagem: string }>;
+    reescrita: { headline: string; supportingText: string; cta: string } | null;
+  } | null>(null);
+  const [revisandoIa, setRevisandoIa] = useState(false);
   const [ctaDestination, setCtaDestination] = useState<{ label: string; destination: string; url: string | null } | null>(null);
   const [channelIssues, setChannelIssues] = useState<Array<{ code: string; message: string }>>([]);
   const [brandColor, setBrandColor] = useState("");
@@ -284,6 +290,35 @@ export default function MediaPlanReviewWorkspace() {
       .catch(() => { if (!cancelled) setBrandColor((current) => current || "#A78BFA"); });
     return () => { cancelled = true; };
   }, [execution?.tenantId]);
+
+  // Revisão de texto por IA: pega o que a rubrica não vê (ortografia, promessa vaga).
+  async function revisarComIa() {
+    const tenantId = execution?.tenantId;
+    const itemId = execution?.calendarItem?.id;
+    if (!tenantId || !itemId || revisandoIa) return;
+    setRevisandoIa(true);
+    try {
+      const resposta = await fetch(`/api/tenants/${tenantId}/content-calendar/${itemId}/ai-review`, {
+        method: "POST",
+        headers: { ...authHeaders(), "Content-Type": "application/json" },
+        body: JSON.stringify({ headline, supportingText, cta }),
+      });
+      const corpo = await resposta.json().catch(() => ({})) as {
+        problemas?: Array<{ campo: string; severidade: string; mensagem: string }>;
+        reescrita?: { headline: string; supportingText: string; cta: string } | null;
+        error?: string;
+      };
+      if (!resposta.ok) throw new Error(corpo.error ?? "Não foi possível revisar o texto agora.");
+      setIaReview({ problemas: corpo.problemas ?? [], reescrita: corpo.reescrita ?? null });
+      if ((corpo.problemas ?? []).length === 0) {
+        toast({ title: "Texto aprovado pela revisão", description: "Nenhum problema de escrita ou clareza encontrado." });
+      }
+    } catch (erro) {
+      toast({ title: "Revisão indisponível", description: erro instanceof Error ? erro.message : String(erro), variant: "destructive" });
+    } finally {
+      setRevisandoIa(false);
+    }
+  }
 
   async function generateCopyWithAi() {
     const tenantId = execution?.tenantId;
@@ -761,7 +796,7 @@ export default function MediaPlanReviewWorkspace() {
           </section>
 
           <section ref={quickEditRef} className="rounded-3xl border bg-card p-5 shadow-sm scroll-mt-24">
-<div className="flex items-center justify-between"><h3 className="text-lg font-semibold">Ajustes rápidos</h3><div className="flex items-center gap-1.5"><Button size="sm" variant="outline" onClick={() => void generateCopyWithAi()} disabled={generatingCopy}><Sparkles className="mr-1.5 h-4 w-4" />{generatingCopy ? "Gerando…" : "Gerar texto com IA"}</Button><Button size="sm" variant="ghost" onClick={() => {
+<div className="flex items-center justify-between"><h3 className="text-lg font-semibold">Ajustes rápidos</h3><div className="flex items-center gap-1.5"><Button size="sm" variant="outline" onClick={() => void generateCopyWithAi()} disabled={generatingCopy}><Sparkles className="mr-1.5 h-4 w-4" />{generatingCopy ? "Gerando…" : "Gerar texto com IA"}</Button><Button size="sm" variant="outline" onClick={() => void revisarComIa()} disabled={revisandoIa}><ShieldCheck className="mr-1.5 h-4 w-4" />{revisandoIa ? "Revisando…" : "Revisar com IA"}</Button><Button size="sm" variant="ghost" onClick={() => {
                 if (aiCopy) {
                   setHeadline(aiCopy.headline);
                   setSupportingText(aiCopy.supporting);
@@ -772,6 +807,53 @@ export default function MediaPlanReviewWorkspace() {
                 setSupportingText(cleanSupportingText(execution.campaign?.mensagemCentral || ""));
                 setCta(execution.campaign?.oferta || "Reserve agora");
               }}><RefreshCw className="mr-1.5 h-4 w-4" />Redefinir</Button></div></div>
+            {iaReview && (
+              <div className="mt-3 rounded-2xl border bg-background p-3">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <p className="text-sm font-semibold">
+                    Revisão por IA ·{" "}
+                    <span className={iaReview.problemas.length ? "text-amber-700 dark:text-amber-300" : "text-emerald-700 dark:text-emerald-300"}>
+                      {iaReview.problemas.length ? `${iaReview.problemas.length} problema(s)` : "sem problemas"}
+                    </span>
+                  </p>
+                  <div className="flex gap-2">
+                    {iaReview.reescrita && (
+                      <Button
+                        size="sm"
+                        onClick={() => {
+                          setHeadline(iaReview.reescrita!.headline);
+                          setSupportingText(iaReview.reescrita!.supportingText);
+                          setCta(iaReview.reescrita!.cta);
+                          toast({ title: "Reescrita aplicada", description: "Os campos foram atualizados; revise e salve." });
+                        }}
+                      >
+                        Aplicar reescrita
+                      </Button>
+                    )}
+                    <Button size="sm" variant="ghost" onClick={() => setIaReview(null)}>Fechar</Button>
+                  </div>
+                </div>
+                {iaReview.problemas.length > 0 && (
+                  <ul className="mt-2 space-y-1 text-sm">
+                    {iaReview.problemas.map((problema, indice) => (
+                      <li key={indice} className="flex gap-2">
+                        <span className={`mt-0.5 rounded px-1 text-[10px] uppercase ${problema.severidade === "alta" ? "bg-red-500/15 text-red-700 dark:text-red-300" : problema.severidade === "media" ? "bg-amber-500/15 text-amber-700 dark:text-amber-300" : "bg-muted text-muted-foreground"}`}>
+                          {problema.severidade}
+                        </span>
+                        <span className="text-muted-foreground">
+                          <b className="text-foreground">{problema.campo}:</b> {problema.mensagem}
+                        </span>
+                      </li>
+                    ))}
+                  </ul>
+                )}
+                {iaReview.reescrita && (
+                  <p className="mt-2 text-[11px] text-muted-foreground">
+                    Sugestão: “{iaReview.reescrita.headline}” · {iaReview.reescrita.cta}
+                  </p>
+                )}
+              </div>
+            )}
             <div className="mt-4 space-y-3">
               <label className="block"><span className="text-xs font-medium text-muted-foreground">Headline principal</span><textarea value={headline} onChange={(event) => setHeadline(event.target.value)} rows={2} className="mt-1.5 w-full rounded-xl border bg-background px-3 py-2.5 text-sm" /><span className="mt-1 block text-right text-[11px] text-muted-foreground">{headline.length}/80</span></label>
               <label className="block"><span className="text-xs font-medium text-muted-foreground">Texto de apoio</span><textarea value={supportingText} onChange={(event) => setSupportingText(event.target.value)} rows={3} className="mt-1.5 w-full rounded-xl border bg-background px-3 py-2.5 text-sm" /><span className="mt-1 block text-right text-[11px] text-muted-foreground">{supportingText.length}/140</span></label>
