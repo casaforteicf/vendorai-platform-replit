@@ -298,7 +298,7 @@ quando houver credenciais.
 2. ~~smoke~~ — **feito** em homologação (4/4);
 3. ~~`tsc` com variante única de `pg`~~ — **feito** (EXIT 0 / 0 erros);
 4. ~~registrar `last-status`~~ — **feito** (ver seção Contabo);
-5. limpar as **4 "Bruno — Retomada"** em `Novo` (manter 1, excluir 3) — operação assistida;
+5. ~~limpar as 4 "Bruno — Retomada"~~ — **feito em 03/12**: 3 arquivadas (`cb0a93d0`, `de0d2109`, `3884d5b2`), mantida `80a71906`;`reconcile-pipeline.mjs` passou a ignorar arquivados;
 6. avaliar o backlog de **207** cards parados em Aquecimento (produto/operacional, por tenant).
 
 
@@ -332,7 +332,7 @@ de QA criado e **removido** ao final.
 | Achado | Número |
 | --- | --- |
 | Negócios em Aquecimento parados 30+ dias | **207** (top: `251bd295`=100, `1d4ea673`=90, `ad0ca98d`=16) |
-| Leads com mais de uma "— Retomada" aberta | **1** (tenant `ad0ca98d`, lead `fb89b361…`: **4× "Bruno — Retomada"**) |
+| Leads com mais de uma "— Retomada" aberta | **1** (tenant `ad0ca98d`, lead `fb89b361…`: **4× "Bruno — Retomada"**) — **limpo em 03/12**: 3 mais antigas arquivadas (`archived_at`, histórico preservado), mantida a mais nova `80a71906`; duplicatas abertas agora = **0** |
 | Negócios com lead inexistente | 0 |
 | `relationship_stage` nulo em Aquecimento/Parceiros | 194 (legado, cai no default da aba) |
 | Total de negócios / em Aquecimento | 539 / 229 |
