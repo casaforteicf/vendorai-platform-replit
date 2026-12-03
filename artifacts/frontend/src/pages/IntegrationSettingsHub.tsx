@@ -982,7 +982,7 @@ export default function IntegrationSettingsHub() {
         { name: "Conversions API", state: "planned" },
         { name: "Facebook Page", state: metaAdsStatus.connected ? "available" : "planned" },
         { name: "Lead Ads", state: status?.instagram?.connected || metaAdsStatus.connected ? "connected" : "available" },
-        { name: "Catálogo", state: "planned" },
+        { name: "Catálogo", state: metaAdsStatus.connected ? "available" : "planned" },
       ],
     },
     {
