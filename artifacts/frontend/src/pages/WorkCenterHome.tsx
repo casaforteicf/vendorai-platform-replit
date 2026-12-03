@@ -14,6 +14,7 @@ import {
 } from "@workspace/api-client-react";
 import { useAuth } from "@/contexts/AuthContext";
 import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
@@ -294,12 +295,16 @@ export default function WorkCenterHome() {
   }, [attentionFilter, autoOpenSingle, loading, visibleQueue]);
 
   return <div className="vendor-product-page">
-    <div className="vendor-product-hero">
+    <div className="vendor-product-hero flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
       <div>
         <Badge variant="outline" className="vendor-product-kicker">Estação operacional</Badge>
         <h1 className="vendor-product-title">Central de Trabalho</h1>
         <p className="vendor-product-subtitle">Veja quem atender, o que fazer e até quando — sem procurar trabalho em várias telas.</p>
       </div>
+      <Button variant="outline" onClick={() => navigate("/atividades/atrasadas")}>
+        <Clock3 className="mr-2 h-4 w-4" />
+        Fila completa de atrasos
+      </Button>
     </div>
 
     <div className="vendor-kpi-grid sm:grid-cols-2 xl:grid-cols-5 mb-5">

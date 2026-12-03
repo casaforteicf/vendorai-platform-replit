@@ -32,6 +32,7 @@ const { mockDbSelect, mockDbUpdate, mockDbDelete, mockDbInsert, mockDbTransactio
         tenantsTable: table(["id", "name"]),
         usersTable: table(["id", "tenantId", "name", "email", "role", "platformRole", "userFunction", "customFunctionId", "active"]),
         activitiesTable: table(["id", "tenantId", "leadId", "dealId", "tipo", "titulo", "descricao", "status", "concluidaEm", "responsavelId", "createdAt"]),
+        leadStageDynamicQuestionsTable: table(["id", "tenantId", "leadId", "dealId", "status", "stageKey", "updatedAt"]),
         workCardsTable: table(["id", "tenantId", "pipeline", "leadId", "dealId", "metadata", "etapa", "descricao"]),
         tenantInvitesTable: table(["id"]),
         partnersTable: table(["id"]),
