@@ -413,35 +413,51 @@ async function createBudgetFromSpecObjects(tId: string, payload: {
   clientName?: string | null;
   specObjectIds?: string[];
 }) {
-  const created = await createBudget(tId, {
-    projectId: payload.projectId,
-    ambienteId: payload.ambienteId ?? null,
-    renderId: payload.renderId ?? null,
-    title: payload.title,
-    clientName: payload.clientName ?? null,
-    status: "draft",
-    discountType: "fixed",
-    discountValue: 0,
-  });
-
-  const budget = created.budget;
-  const values: unknown[] = [payload.projectId, tId];
-  let where = `project_id = $1 AND tenant_id = $2 AND status != 'archived'`;
+  const values: unknown[] = [payload.projectId, tId, ["specified", "priced", "approved", "sent-to-budget"]];
+  let where = "project_id = $1 AND tenant_id = $2 AND status = ANY($3::text[])";
   if (payload.specObjectIds?.length) {
     values.push(payload.specObjectIds);
     where += ` AND id = ANY($${values.length})`;
   }
+  if (payload.ambienteId) {
+    values.push(payload.ambienteId);
+    where += ` AND ambiente_id = $${values.length}`;
+  }
+  if (payload.renderId) {
+    values.push(payload.renderId);
+    where += ` AND render_id = $${values.length}`;
+  }
+  const specResult = await pool.query(`SELECT * FROM arch_spec_objects WHERE ${where} ORDER BY created_at ASC`, values);
+  if (!specResult.rows.length) return null;
 
-  const specResult = await pool.query(
-    `SELECT * FROM arch_spec_objects WHERE ${where} ORDER BY created_at ASC`,
-    values,
+  const existingBudget = await pool.query(
+    `SELECT * FROM arch_budgets WHERE project_id = $1 AND tenant_id = $2 AND deleted_at IS NULL
+      AND status <> ALL($3::text[]) ORDER BY created_at DESC LIMIT 1`,
+    [payload.projectId, tId, ["approved", "rejected", "archived"]],
   );
+  const created = existingBudget.rows[0]
+    ? { budget: existingBudget.rows[0] }
+    : await createBudget(tId, {
+        projectId: payload.projectId,
+        ambienteId: payload.ambienteId ?? null,
+        renderId: payload.renderId ?? null,
+        title: payload.title,
+        clientName: payload.clientName ?? null,
+        status: "draft",
+        discountType: "fixed",
+        discountValue: 0,
+      });
 
   for (const spec of specResult.rows) {
+    const existingItem = await pool.query(
+      `SELECT id FROM arch_budget_items WHERE budget_id = $1 AND spec_object_id = $2 AND tenant_id = $3 AND deleted_at IS NULL LIMIT 1`,
+      [created.budget.id, spec.id, tId],
+    );
+    if (existingItem.rows[0]) continue;
     await createBudgetItem(tId, {
-      budgetId: budget.id,
+      budgetId: created.budget.id,
       specObjectId: spec.id,
-      projectId: spec.project_id,
+      projectId: payload.projectId,
       ambienteId: spec.ambiente_id,
       renderId: spec.render_id,
       item: spec.name,
@@ -461,7 +477,7 @@ async function createBudgetFromSpecObjects(tId: string, payload: {
     });
   }
 
-  return recalculateBudget(budget.id, tId);
+  return recalculateBudget(created.budget.id, tId);
 }
 
 // ─── Router ───────────────────────────────────────────────────────────────────
@@ -505,6 +521,7 @@ archBudgetEngineRouter.post("/arch/orcamento/from-spec-objects", async (req, res
     if (!payload?.projectId) { res.status(400).json({ error: "projectId é obrigatório" }); return; }
     if (!await ownedArqProject(tid, String(payload.projectId))) { res.status(404).json({ error: "Projeto não encontrado" }); return; }
     const result = await createBudgetFromSpecObjects(tid, payload);
+    if (!result) { res.status(422).json({ error: "Não há itens de especificação prontos para o orçamento neste projeto." }); return; }
     res.status(201).json(result);
   } catch (err) {
     logger.error({ err }, "arch/orcamento/from-spec-objects error");
