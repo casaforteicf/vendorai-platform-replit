@@ -44,6 +44,16 @@ runtime (sem credenciais), presença das migrations `202612031310/1400/1500`, co
 de projetos/orçamento/drafts, fila por status e por `error_code`, e se R2/Supabase estão
 configurados. Usar antes e depois da promoção e anexar a saída.
 
+## 2.2 Smoke test read-only
+
+```bash
+ARQ_BASE_URL=https://app.appvendorai.com ARQ_TOKEN=<jwt> \
+  pnpm --filter @workspace/api-server smoke:arqdor
+```
+
+Valida `healthz`, `ai-health`, `audit-diagnostics`, conciliação de orçamento e
+candidatos a expiração — somente GETs, sem custo nem mutação. Exit 0 = tudo ok.
+
 ## 3. Fila de render
 
 1. `GET /api/arch/ai-health` com token do tenant.
