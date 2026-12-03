@@ -62,78 +62,113 @@ function tenantId(req: any): string | null {
   return req?.user?.tenantId ?? req?.tenantId ?? null;
 }
 
+function requireTenant(req: any, res: any): string | null {
+  const id = tenantId(req);
+  if (!id) {
+    res.status(403).json({ error: "Tenant ativo é obrigatório para operar o orçamento." });
+    return null;
+  }
+  return id;
+}
+
+async function ownedArqProject(tid: string, projectId: string) {
+  const id = String(projectId ?? "").trim();
+  if (!id) return null;
+  const result = await pool.query(
+    `SELECT id FROM arch_projetos WHERE id = $1 AND tenant_id = $2 LIMIT 1`,
+    [id, tid],
+  );
+  return result.rows[0] ?? null;
+}
+
+async function ownedBudget(tid: string, budgetId: string, projectId?: string) {
+  const values: unknown[] = [budgetId, tid];
+  let where = "id = $1 AND tenant_id = $2 AND deleted_at IS NULL";
+  if (projectId) {
+    values.push(projectId);
+    where += " AND project_id = $3";
+  }
+  const result = await pool.query(`SELECT id, project_id FROM arch_budgets WHERE ${where} LIMIT 1`, values);
+  return result.rows[0] ?? null;
+}
+
 // ─── Service ──────────────────────────────────────────────────────────────────
-async function recalculateBudget(budgetId: string) {
+async function recalculateBudget(budgetId: string, tId: string) {
   const budgetOwner = await pool.query(
-    `SELECT tenant_id FROM arch_budgets WHERE id = $1 LIMIT 1`,
-    [budgetId],
+    `SELECT tenant_id FROM arch_budgets WHERE id = $1 AND tenant_id = $2 AND deleted_at IS NULL LIMIT 1`,
+    [budgetId, tId],
   );
   const tenant = budgetOwner.rows[0]?.tenant_id ?? null;
+  if (!tenant) return null;
 
-  if (tenant) {
-    await pool.query(
-      `WITH composition_costs AS (
-         SELECT
-           c.id,
-           c.codigo,
-           c.tenant_id,
-           COALESCE(SUM(CASE WHEN i.tipo = 'mao_de_obra' THEN 0 ELSE ci.quantidade::numeric * COALESCE(i.preco_unitario::numeric, 0) END), 0) AS material_value,
-           COALESCE(SUM(CASE WHEN i.tipo = 'mao_de_obra' THEN ci.quantidade::numeric * COALESCE(i.preco_unitario::numeric, 0) ELSE 0 END), 0) AS labor_value
-         FROM composicoes c
-         LEFT JOIN composicao_insumos ci ON ci.composicao_id = c.id
-         LEFT JOIN insumos i ON i.id = ci.insumo_id
-        WHERE c.tenant_id::text = $2::text
-          AND c.ativo = true
-        GROUP BY c.id, c.codigo, c.tenant_id
-       )
-       UPDATE arch_budget_items abi
-          SET composition_id = COALESCE(abi.composition_id, cc.id),
-              material_value = cc.material_value,
-              labor_value = cc.labor_value,
-              unit_total = cc.material_value + cc.labor_value,
-              total_material = abi.quantity::numeric * cc.material_value,
-              total_labor = abi.quantity::numeric * cc.labor_value,
-              total = abi.quantity::numeric * (cc.material_value + cc.labor_value),
-              updated_at = now()
-         FROM composition_costs cc
-        WHERE abi.budget_id = $1
-          AND abi.tenant_id::text = $2::text
-          AND abi.deleted_at IS NULL
-          AND (
-            (abi.composition_id IS NOT NULL AND abi.composition_id = cc.id)
-            OR
-            (abi.composition_id IS NULL AND abi.composition_code IS NOT NULL AND lower(abi.composition_code) = lower(cc.codigo))
-          )`,
-      [budgetId, tenant],
-    );
-  }
+  await pool.query(
+    `WITH composition_costs AS (
+       SELECT
+         c.id,
+         c.codigo,
+         c.tenant_id,
+         COALESCE(SUM(CASE WHEN i.tipo = 'mao_de_obra' THEN 0 ELSE ci.quantidade::numeric * COALESCE(i.preco_unitario::numeric, 0) END), 0) AS material_value,
+         COALESCE(SUM(CASE WHEN i.tipo = 'mao_de_obra' THEN ci.quantidade::numeric * COALESCE(i.preco_unitario::numeric, 0) ELSE 0 END), 0) AS labor_value
+       FROM composicoes c
+       LEFT JOIN composicao_insumos ci ON ci.composicao_id = c.id
+       LEFT JOIN insumos i ON i.id = ci.insumo_id
+      WHERE c.tenant_id::text = $2::text
+        AND c.ativo = true
+      GROUP BY c.id, c.codigo, c.tenant_id
+     )
+     UPDATE arch_budget_items abi
+        SET composition_id = COALESCE(abi.composition_id, cc.id),
+            material_value = cc.material_value,
+            labor_value = cc.labor_value,
+            unit_total = cc.material_value + cc.labor_value,
+            total_material = abi.quantity::numeric * cc.material_value,
+            total_labor = abi.quantity::numeric * cc.labor_value,
+            total = abi.quantity::numeric * (cc.material_value + cc.labor_value),
+            updated_at = now()
+       FROM composition_costs cc
+      WHERE abi.budget_id = $1
+        AND abi.tenant_id::text = $2::text
+        AND abi.deleted_at IS NULL
+        AND (
+          (abi.composition_id IS NOT NULL AND abi.composition_id = cc.id)
+          OR
+          (abi.composition_id IS NULL AND abi.composition_code IS NOT NULL AND lower(abi.composition_code) = lower(cc.codigo))
+        )`,
+    [budgetId, tenant],
+  );
 
   const itemsResult = await pool.query(
-    `SELECT * FROM arch_budget_items WHERE budget_id = $1 AND deleted_at IS NULL`,
-    [budgetId],
+    `SELECT * FROM arch_budget_items WHERE budget_id = $1 AND tenant_id = $2 AND deleted_at IS NULL`,
+    [budgetId, tenant],
   );
 
   const subtotalMaterial = itemsResult.rows.reduce((s: number, r: any) => s + Number(r.total_material ?? 0), 0);
   const subtotalLabor = itemsResult.rows.reduce((s: number, r: any) => s + Number(r.total_labor ?? 0), 0);
   const subtotal = subtotalMaterial + subtotalLabor;
 
-  const budgetResult = await pool.query(`SELECT * FROM arch_budgets WHERE id = $1`, [budgetId]);
+  const budgetResult = await pool.query(
+    `SELECT * FROM arch_budgets WHERE id = $1 AND tenant_id = $2 AND deleted_at IS NULL`,
+    [budgetId, tenant],
+  );
   const budget = budgetResult.rows[0];
+  if (!budget) return null;
 
-  const discountValue = Number(budget?.discount_value ?? 0);
-  const discountTotal = budget?.discount_type === "percent"
+  const discountValue = Number(budget.discount_value ?? 0);
+  const discountTotal = budget.discount_type === "percent"
     ? subtotal * (discountValue / 100)
     : discountValue;
   const grandTotal = Math.max(0, subtotal - discountTotal);
+  const saleTotal = budget.sale_total == null ? null : Number(budget.sale_total);
 
-  const saleTotal = budget?.sale_total == null ? null : Number(budget.sale_total);
   const updated = await pool.query(
     `UPDATE arch_budgets
-     SET subtotal_material = $2, subtotal_labor = $3, subtotal = $4,
-         discount_total = $5, grand_total = $6, updated_at = now()
-     WHERE id = $1 RETURNING *`,
-    [budgetId, subtotalMaterial, subtotalLabor, subtotal, discountTotal, grandTotal],
+        SET subtotal_material = $2, subtotal_labor = $3, subtotal = $4,
+            discount_total = $5, grand_total = $6, updated_at = now()
+      WHERE id = $1 AND tenant_id = $7 AND deleted_at IS NULL
+      RETURNING *`,
+    [budgetId, subtotalMaterial, subtotalLabor, subtotal, discountTotal, grandTotal, tenant],
   );
+  if (!updated.rows[0]) return null;
 
   if (saleTotal != null && saleTotal >= 0) {
     await pool.query(
@@ -143,20 +178,22 @@ async function recalculateBudget(budgetId: string) {
             ELSE 0
           END,
           updated_at = now()
-        WHERE budget_id = $1 AND deleted_at IS NULL`,
-      [budgetId, subtotal, saleTotal],
+        WHERE budget_id = $1 AND tenant_id = $4 AND deleted_at IS NULL`,
+      [budgetId, subtotal, saleTotal, tenant],
     );
   } else {
     await pool.query(
       `UPDATE arch_budget_items SET sale_total = NULL, updated_at = now()
-        WHERE budget_id = $1 AND deleted_at IS NULL`,
-      [budgetId],
+        WHERE budget_id = $1 AND tenant_id = $2 AND deleted_at IS NULL`,
+      [budgetId, tenant],
     );
   }
 
   const refreshedItems = await pool.query(
-    `SELECT * FROM arch_budget_items WHERE budget_id = $1 AND deleted_at IS NULL ORDER BY sort_order, created_at`,
-    [budgetId],
+    `SELECT * FROM arch_budget_items
+      WHERE budget_id = $1 AND tenant_id = $2 AND deleted_at IS NULL
+      ORDER BY sort_order, created_at`,
+    [budgetId, tenant],
   );
 
   return {
@@ -165,7 +202,6 @@ async function recalculateBudget(budgetId: string) {
     totals: { subtotalMaterial, subtotalLabor, subtotal, discountTotal, grandTotal },
   };
 }
-
 async function getBudgetByProject(params: { tenantId?: string | null; projectId: string }) {
   const values: unknown[] = [params.projectId];
   let where = `project_id = $1 AND deleted_at IS NULL`;
