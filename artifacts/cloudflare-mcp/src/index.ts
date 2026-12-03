@@ -614,7 +614,7 @@ function createCloudflareMcpServer() {
   server.registerTool(
     "vendi_tenants",
     {
-      description: "Lista os tenants do VendorAI com leads ativos e atividades vencidas. Use para descobrir o tenantKey e entao chamar vendi_crm_briefing para qualquer tenant.",
+      description: "Lista os tenants do VendorAI (slug, codigo, nome). Use o slug como tenantKey em vendi_crm_briefing para obter leads e atividades de qualquer tenant.",
       inputSchema: z.object({}),
       annotations: { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false },
     },
