@@ -105,11 +105,28 @@ async function withBrowserRetry<T>(
   throw lastError;
 }
 
+
+async function waitForVendoraiHydration(page: Page) {
+  // O SPA do Vendor.ai mostra "Carregando o sistema…" enquanto o bootstrap
+  // autenticado termina. Agir nesse intervalo gera seletores obsoletos.
+  try {
+    await page.waitForFunction(
+      () => !(document.body?.innerText ?? "").includes("Carregando o sistema"),
+      undefined,
+      { timeout: 15_000 },
+    );
+  } catch {
+    // Sites externos não têm esse texto; segue normalmente.
+  }
+  await page.waitForTimeout(400);
+}
+
 async function navigateBrowserPage(page: Page, target: string, timeout = 12_000) {
   let lastError: unknown;
   for (let attempt = 1; attempt <= 2; attempt++) {
     try {
       await page.goto(target, { waitUntil: "domcontentloaded", timeout });
+      await waitForVendoraiHydration(page);
       return;
     } catch (error) {
       lastError = error;
@@ -574,6 +591,10 @@ export async function runBrowserAgent(input: BrowserAgentInput) {
     let selectorRecoveryNote = "";
     let noChangeStreak = 0;
     for (let index = 1; index <= maxSteps; index++) {
+      if (input.allowWrite) {
+        const stillLoading = await page.evaluate(() => (document.body?.innerText ?? "").includes("Carregando o sistema")).catch(() => false);
+        if (stillLoading) await waitForVendoraiHydration(page);
+      }
       const state = await withBrowserRetry(() => snapshotBrowserPage(page));
       assertBrowserPageAccessible(state);
       const planningGoal = selectorRecoveryNote
