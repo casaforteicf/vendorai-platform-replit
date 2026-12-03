@@ -293,6 +293,107 @@ router.post("/tenants/:tenantId/media-plan/gerar", async (req, res) => {
  * .campaignId) ou com origin_campaign_id gravado na captura; negócios ganhos
  * via deals.lead_id. Nenhuma tabela nova: a atribuição é uma leitura do CRM.
  */
+/**
+ * Importação de leads do Google (Lead Form / planilha exportada).
+ *
+ * O Google não tem push equivalente ao `leadgen` da Meta; o caminho barato é
+ * colar/exportar a planilha. Deduplica por telefone/e-mail, igual ao webhook,
+ * e grava a atribuição de origem para o painel.
+ */
+router.post("/tenants/:tenantId/marketing/leads/import-google", async (req, res) => {
+  const tenantId = String(req.params.tenantId);
+  if (!canAccess(req, tenantId)) {
+    res.status(403).json({ error: "Access denied to this tenant" });
+    return;
+  }
+
+  const parsed = z.object({
+    csv: z.string().max(400_000).optional(),
+    linhas: z.array(z.object({
+      nome: z.string().max(160).optional(),
+      telefone: z.string().max(40).optional(),
+      email: z.string().max(160).optional(),
+      campanha: z.string().max(120).optional(),
+      data: z.string().max(40).optional(),
+    })).max(2000).optional(),
+    campanhaPadrao: z.string().max(120).optional(),
+  }).safeParse(req.body ?? {});
+  if (!parsed.success) {
+    res.status(422).json({ error: "Dados inválidos para importação." });
+    return;
+  }
+
+  // CSV: primeira linha de cabeçalho é opcional; aceita vírgula ou ponto e vírgula.
+  const linhasDaPlanilha = parsed.data.linhas ?? (() => {
+    const texto = String(parsed.data.csv ?? "").trim();
+    if (!texto) return [];
+    const linhas = texto.split(/\r?\n/).map((l) => l.trim()).filter(Boolean);
+    if (!linhas.length) return [];
+    const separador = linhas[0].includes(";") ? ";" : ",";
+    const primeira = linhas[0].toLowerCase();
+    const temCabecalho = /nome|name|telefone|phone|e-?mail/.test(primeira);
+    return (temCabecalho ? linhas.slice(1) : linhas).map((linha) => {
+      const [nome, telefone, email, campanha, data] = linha.split(separador).map((v) => v.replace(/^"|"$/g, "").trim());
+      return { nome, telefone, email, campanha, data };
+    });
+  })();
+
+  if (!linhasDaPlanilha.length) {
+    res.status(422).json({ error: "Nenhuma linha para importar." });
+    return;
+  }
+
+  const [plano] = await db
+    .select({ conteudo: mediaPlansTable.conteudo })
+    .from(mediaPlansTable)
+    .where(eq(mediaPlansTable.tenantId, tenantId))
+    .orderBy(desc(mediaPlansTable.createdAt))
+    .limit(1);
+  const campanhas = Array.isArray((plano?.conteudo as { campanhas?: unknown[] } | null)?.campanhas)
+    ? ((plano?.conteudo as { campanhas: Array<Record<string, unknown>> }).campanhas ?? [])
+    : [];
+
+  let importados = 0;
+  let duplicados = 0;
+  let invalidos = 0;
+
+  for (const linha of linhasDaPlanilha) {
+    const telefone = (linha.telefone ?? "").replace(/[^\d+]/g, "") || null;
+    const email = (linha.email ?? "").toLowerCase().trim() || null;
+    const nome = (linha.nome ?? "").trim();
+    if (!nome && !telefone && !email) { invalidos += 1; continue; }
+
+    let existente: { id: string } | undefined;
+    if (telefone) {
+      [existente] = await db.select({ id: leadsTable.id }).from(leadsTable)
+        .where(and(eq(leadsTable.tenantId, tenantId), eq(leadsTable.telefone, telefone))).limit(1);
+    }
+    if (!existente && email) {
+      [existente] = await db.select({ id: leadsTable.id }).from(leadsTable)
+        .where(and(eq(leadsTable.tenantId, tenantId), eq(leadsTable.email, email))).limit(1);
+    }
+    if (existente) { duplicados += 1; continue; }
+
+    const nomeCampanha = (linha.campanha ?? parsed.data.campanhaPadrao ?? "").trim().toLowerCase();
+    const campanha = campanhas.find((c) => String(c["nome"] ?? "").trim().toLowerCase() === nomeCampanha);
+
+    await db.insert(leadsTable).values({
+      tenantId,
+      nome: nome || `Lead Google ${telefone ?? email}`,
+      telefone,
+      email,
+      status: "novo",
+      source: "google_lead_form",
+      originSource: "google_lead_form",
+      originCampaignId: campanha && typeof campanha["id"] === "string" ? campanha["id"] : (nomeCampanha || null),
+      originCapturedAt: linha.data ? new Date(linha.data) : new Date(),
+    });
+    importados += 1;
+  }
+
+  res.json({ importados, duplicados, invalidos, total: linhasDaPlanilha.length });
+});
+
 router.get("/tenants/:tenantId/marketing/attribution", async (req, res) => {
   const tenantId = String(req.params.tenantId);
   if (!canAccess(req, tenantId)) return res.status(403).json({ error: "Forbidden" });

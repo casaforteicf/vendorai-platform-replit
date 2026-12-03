@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
-import { BarChart3, Loader2, RefreshCw, Target } from "lucide-react";
+import { BarChart3, Loader2, RefreshCw, Target, Upload } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
@@ -35,6 +35,9 @@ export function MarketingAttributionPanel({ tenantId }: { tenantId: string }) {
   const [data, setData] = useState<AttributionResponse | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
+  const [csv, setCsv] = useState("");
+  const [importando, setImportando] = useState(false);
+  const [resultado, setResultado] = useState<{ importados: number; duplicados: number; invalidos: number } | null>(null);
 
   const load = useCallback(async () => {
     if (!tenantId) return;
@@ -56,6 +59,28 @@ export function MarketingAttributionPanel({ tenantId }: { tenantId: string }) {
   }, [tenantId]);
 
   useEffect(() => { void load(); }, [load]);
+
+  async function importarGoogle() {
+    if (!tenantId || !csv.trim() || importando) return;
+    setImportando(true);
+    setResultado(null);
+    try {
+      const resposta = await fetch(`/api/tenants/${tenantId}/marketing/leads/import-google`, {
+        method: "POST",
+        headers: { ...authHeaders(), "Content-Type": "application/json" },
+        body: JSON.stringify({ csv }),
+      });
+      const corpo = await resposta.json().catch(() => ({})) as { importados?: number; duplicados?: number; invalidos?: number; error?: string };
+      if (!resposta.ok) throw new Error(corpo.error ?? "Não foi possível importar.");
+      setResultado({ importados: corpo.importados ?? 0, duplicados: corpo.duplicados ?? 0, invalidos: corpo.invalidos ?? 0 });
+      setCsv("");
+      void load();
+    } catch (erro) {
+      setError(erro instanceof Error ? erro.message : "Não foi possível importar.");
+    } finally {
+      setImportando(false);
+    }
+  }
 
   return (
     <Card>
@@ -126,6 +151,33 @@ export function MarketingAttributionPanel({ tenantId }: { tenantId: string }) {
             </p>
           </div>
         )}
+
+        {/* Google Lead Forms não têm push: a entrada é por planilha. */}
+        <div className="mt-4 rounded-xl border bg-muted/30 p-3">
+          <p className="flex items-center gap-1.5 text-xs font-semibold"><Upload className="h-3.5 w-3.5" />Importar leads do Google</p>
+          <p className="mt-1 text-[11px] text-muted-foreground">
+            Cole o CSV exportado (nome, telefone, e-mail, campanha, data). A primeira linha de cabeçalho é opcional.
+            Duplicados por telefone/e-mail são ignorados.
+          </p>
+          <textarea
+            className="mt-2 w-full rounded-lg border bg-background px-2 py-1.5 font-mono text-[11px]"
+            rows={3}
+            placeholder={"nome,telefone,email,campanha\nMaria,47999999999,maria@exemplo.com,Aquisição de novas oportunidades"}
+            value={csv}
+            onChange={(evento) => setCsv(evento.target.value)}
+          />
+          <div className="mt-2 flex items-center gap-2">
+            <Button size="sm" onClick={() => void importarGoogle()} disabled={importando || !csv.trim()}>
+              {importando ? <Loader2 className="mr-1.5 h-3.5 w-3.5 animate-spin" /> : <Upload className="mr-1.5 h-3.5 w-3.5" />}
+              {importando ? "Importando…" : "Importar"}
+            </Button>
+            {resultado && (
+              <span className="text-[11px] text-muted-foreground">
+                {resultado.importados} importado(s) · {resultado.duplicados} duplicado(s) · {resultado.invalidos} inválido(s)
+              </span>
+            )}
+          </div>
+        </div>
       </CardContent>
     </Card>
   );
