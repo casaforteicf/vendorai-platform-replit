@@ -24,6 +24,7 @@ type Pipeline = {
   steps: Record<"texto" | "midia" | "video", { state: EtapaEstado; detail: string }>;
   nextStep: "texto" | "midia" | "video" | null;
   hasFinalVideo: boolean;
+  textoTemCopy?: boolean;
   generationId: string | null;
   tipo?: string;
 };
@@ -202,6 +203,21 @@ export default function MarketingMaterialGenerator({
         setEtapaAtual(passo);
         if (passo === "texto") {
           copy = await gerarTexto() as { headline?: string; supportingText?: string; cta?: string };
+          // Se a peça já existe, aplica a copy nova sobre ela — não gera imagem
+          // nova só porque o texto melhorou.
+          const geracaoAtual = (await carregarPipeline())?.generationId;
+          if (geracaoAtual && copy.headline) {
+            await fetch(`/api/tenants/${tenantId}/content/${geracaoAtual}/design`, {
+              method: "PATCH",
+              headers: authHeaders(true),
+              body: JSON.stringify({
+                headline: copy.headline,
+                supportingText: copy.supportingText,
+                cta: copy.cta,
+                ...(corMarca ? { brandColor: corMarca } : {}),
+              }),
+            }).catch(() => undefined);
+          }
         } else if (passo === "midia") {
           if (!copy) copy = await gerarTexto().catch(() => undefined) as { headline?: string } | undefined;
           await gerarMidia(copy);
@@ -303,11 +319,13 @@ export default function MarketingMaterialGenerator({
             ? etapaAtual === "texto" ? "Escrevendo o texto…" : etapaAtual === "midia" ? "Gerando a imagem…" : "Montando o vídeo…"
             : completo
               ? "Material completo"
-              : pipeline?.nextStep === "midia"
-                ? "Gerar a imagem"
-                : pipeline?.nextStep === "video"
-                  ? "Montar o vídeo"
-                  : "Gerar material completo"}
+              : pipeline?.nextStep === "texto" && pipeline?.textoTemCopy
+                ? "Melhorar o texto com IA"
+                : pipeline?.nextStep === "midia"
+                  ? "Gerar a imagem"
+                  : pipeline?.nextStep === "video"
+                    ? "Montar o vídeo"
+                    : "Gerar material completo"}
         </Button>
         {erro ? (
           <Button variant="outline" className="h-11" onClick={() => void executar()} disabled={rodando}>
