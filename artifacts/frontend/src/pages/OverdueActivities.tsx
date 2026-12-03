@@ -87,6 +87,7 @@ export default function OverdueActivities() {
     queryKey: ["activities-overdue", tenantId],
     enabled,
     staleTime: 15_000,
+    retry: 1,
     refetchOnWindowFocus: false,
     queryFn: async () => {
       const endpoint = `/api/tenants/${encodeURIComponent(tenantId)}/activities/overdue`;
@@ -176,19 +177,19 @@ export default function OverdueActivities() {
       <div className="vendor-kpi-grid sm:grid-cols-2 xl:grid-cols-4">
         <div className="vendor-kpi-card p-4">
           <p className="text-xs uppercase tracking-wide text-muted-foreground">Total vencido</p>
-          <p className="vendor-kpi-value">{summary.total}</p>
+          <p className="vendor-kpi-value">{isLoading || isError ? "—" : summary.total}</p>
         </div>
         <div className="vendor-kpi-card p-4">
           <p className="text-xs uppercase tracking-wide text-muted-foreground">Acima de 90 dias</p>
-          <p className="vendor-kpi-value text-destructive">{summary.acima90}</p>
+          <p className="vendor-kpi-value text-destructive">{isLoading || isError ? "—" : summary.acima90}</p>
         </div>
         <div className="vendor-kpi-card p-4">
           <p className="text-xs uppercase tracking-wide text-muted-foreground">31 a 90 dias</p>
-          <p className="vendor-kpi-value text-amber-700 dark:text-amber-300">{summary.de31a90}</p>
+          <p className="vendor-kpi-value text-amber-700 dark:text-amber-300">{isLoading || isError ? "—" : summary.de31a90}</p>
         </div>
         <div className="vendor-kpi-card p-4">
           <p className="text-xs uppercase tracking-wide text-muted-foreground">Sem responsável</p>
-          <p className="vendor-kpi-value">{summary.semResponsavel}</p>
+          <p className="vendor-kpi-value">{isLoading || isError ? "—" : summary.semResponsavel}</p>
         </div>
       </div>
 
