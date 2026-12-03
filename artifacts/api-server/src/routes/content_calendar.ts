@@ -832,6 +832,7 @@ router.post("/tenants/:tenantId/content-calendar/:id/ai-review", async (req, res
       tipo: contentCalendarItemsTable.tipo,
       canal: contentCalendarItemsTable.canal,
       temaSugerido: contentCalendarItemsTable.temaSugerido,
+      pilar: contentCalendarItemsTable.pilar,
     })
     .from(contentCalendarItemsTable)
     .where(and(eq(contentCalendarItemsTable.id, String(req.params.id)), eq(contentCalendarItemsTable.tenantId, tenantId)))
@@ -849,7 +850,40 @@ router.post("/tenants/:tenantId/content-calendar/:id/ai-review", async (req, res
     return;
   }
 
+  // Sem prova/oferece no material, exigir prova é beco sem saída. A revisão
+  // escolhe a estratégia possível: oferta+prova, oferta, prova, ou — quando não
+  // há nenhuma das duas — ângulo de objeção/educação com CTA de conversa.
+  const [planoAtual] = await db
+    .select({ conteudo: mediaPlansTable.conteudo })
+    .from(mediaPlansTable)
+    .where(eq(mediaPlansTable.tenantId, tenantId))
+    .orderBy(desc(mediaPlansTable.createdAt))
+    .limit(1);
+  const campanhasPlano = Array.isArray((planoAtual?.conteudo as { campanhas?: unknown[] } | null)?.campanhas)
+    ? ((planoAtual?.conteudo as { campanhas: Array<Record<string, unknown>> }).campanhas ?? [])
+    : [];
+  const campanha = findCampaignForItem(
+    campanhasPlano.map((entrada) => ({ ...entrada, id: String(entrada["id"] ?? ""), nome: String(entrada["nome"] ?? "") })),
+    { pilar: item.pilar, id: item.id },
+  ) as Record<string, unknown> | null;
+
+  const ofertaCampanha = String(campanha?.["oferta"] ?? "").trim();
+  const produtoCampanha = String(campanha?.["produtoServico"] ?? "").trim();
+  const textoAtual = `${headline} ${supportingText} ${cta}`;
+  const temOferta = /(\d+\s*%|r\$\s*\d|a partir de|em at[eé]|gr[aá]tis|sem juros|frete|24h|\d+x)/i.test(`${textoAtual} ${ofertaCampanha}`);
+  const temProva = /(obra|obras|cliente|clientes|avalia|case|entrega|garantia|\d+\s*(anos|obras|clientes|projetos))/i.test(textoAtual);
+  const estrategia = temOferta && temProva
+    ? "oferta com prova"
+    : temOferta
+      ? "oferta direta"
+      : temProva
+        ? "prova social"
+        : "objeção e educação";
+
   const contexto = [
+    `Estratégia escolhida para esta peça: ${estrategia}`,
+    campanha ? `Oferta declarada na campanha: ${ofertaCampanha || "(não informada)"}` : "",
+    campanha ? `Produto/serviço: ${produtoCampanha || "(não informado)"}` : "",
     `Canal: ${item.canal}`,
     `Formato: ${item.tipo}`,
     `Pauta: ${item.temaSugerido}`,
@@ -864,6 +898,8 @@ router.post("/tenants/:tenantId/content-calendar/:id/ai-review", async (req, res
     "Nunca elogie. Se não houver problema, devolva lista vazia.",
     "Devolva JSON: {\"problemas\":[{\"campo\":\"headline|apoio|cta|geral\",\"severidade\":\"alta|media|baixa\",\"mensagem\":\"...\"}],\"reescrita\":{\"headline\":\"...\",\"supportingText\":\"...\",\"cta\":\"...\"}}",
     "A reescrita deve manter o produto e o tom, corrigir os problemas e caber em: headline até 70 caracteres, apoio até 140, CTA até 4 palavras.",
+    "NUNCA invente número, preço, prazo, avaliação ou nome de cliente. Se a estratégia for 'objeção e educação', a peça deve nomear a dúvida real do comprador e fechar com CTA de conversa (ex.: 'Tire sua dúvida no WhatsApp'), sem prometer oferta inexistente.",
+    "Se houver oferta declarada na campanha, use-a na reescrita; se houver prova no texto atual, mantenha-a.",
   ].join("\n");
 
   try {
@@ -893,7 +929,7 @@ router.post("/tenants/:tenantId/content-calendar/:id/ai-review", async (req, res
     const reescrita = bruto.reescrita
       ? { headline: texto(bruto.reescrita.headline, 80), supportingText: texto(bruto.reescrita.supportingText, 160), cta: texto(bruto.reescrita.cta, 40) }
       : null;
-    res.json({ problemas, reescrita: reescrita?.headline ? reescrita : null });
+    res.json({ problemas, estrategia, reescrita: reescrita?.headline ? reescrita : null });
   } catch (erro) {
     res.status(503).json({ error: erro instanceof Error ? erro.message : "Não foi possível revisar o texto agora." });
   }
