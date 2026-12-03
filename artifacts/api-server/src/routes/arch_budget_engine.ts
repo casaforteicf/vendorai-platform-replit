@@ -469,9 +469,12 @@ const archBudgetEngineRouter = Router();
 
 archBudgetEngineRouter.get("/arch/orcamento", async (req, res, next) => {
   try {
-    const projectId = String(req.query["projectId"] ?? "");
+    const tid = requireTenant(req, res);
+    if (!tid) return;
+    const projectId = String(req.query["projectId"] ?? "").trim();
     if (!projectId) { res.status(400).json({ error: "projectId é obrigatório" }); return; }
-    const result = await getBudgetByProject({ tenantId: tenantId(req), projectId });
+    if (!await ownedArqProject(tid, projectId)) { res.status(404).json({ error: "Projeto não encontrado" }); return; }
+    const result = await getBudgetByProject({ tenantId: tid, projectId });
     res.json(result);
   } catch (err) {
     logger.error({ err }, "arch/orcamento GET error");
@@ -481,7 +484,12 @@ archBudgetEngineRouter.get("/arch/orcamento", async (req, res, next) => {
 
 archBudgetEngineRouter.post("/arch/orcamento", async (req, res, next) => {
   try {
-    const result = await createBudget(tenantId(req), req.body as BudgetPayload);
+    const tid = requireTenant(req, res);
+    if (!tid) return;
+    const payload = req.body as BudgetPayload;
+    if (!payload?.projectId) { res.status(400).json({ error: "projectId é obrigatório" }); return; }
+    if (!await ownedArqProject(tid, payload.projectId)) { res.status(404).json({ error: "Projeto não encontrado" }); return; }
+    const result = await createBudget(tid, payload);
     res.status(201).json(result);
   } catch (err) {
     logger.error({ err }, "arch/orcamento POST error");
@@ -491,7 +499,12 @@ archBudgetEngineRouter.post("/arch/orcamento", async (req, res, next) => {
 
 archBudgetEngineRouter.post("/arch/orcamento/from-spec-objects", async (req, res, next) => {
   try {
-    const result = await createBudgetFromSpecObjects(tenantId(req), req.body);
+    const tid = requireTenant(req, res);
+    if (!tid) return;
+    const payload = req.body;
+    if (!payload?.projectId) { res.status(400).json({ error: "projectId é obrigatório" }); return; }
+    if (!await ownedArqProject(tid, String(payload.projectId))) { res.status(404).json({ error: "Projeto não encontrado" }); return; }
+    const result = await createBudgetFromSpecObjects(tid, payload);
     res.status(201).json(result);
   } catch (err) {
     logger.error({ err }, "arch/orcamento/from-spec-objects error");
@@ -501,7 +514,9 @@ archBudgetEngineRouter.post("/arch/orcamento/from-spec-objects", async (req, res
 
 archBudgetEngineRouter.patch("/arch/orcamento/budget/:id", async (req, res, next) => {
   try {
-    const result = await updateBudget(req.params["id"]!, tenantId(req), req.body as Partial<BudgetPayload>);
+    const tid = requireTenant(req, res);
+    if (!tid) return;
+    const result = await updateBudget(req.params["id"]!, tid, req.body as Partial<BudgetPayload>);
     if (!result) { res.status(404).json({ error: "Orçamento não encontrado" }); return; }
     res.json(result);
   } catch (err) {
@@ -512,10 +527,15 @@ archBudgetEngineRouter.patch("/arch/orcamento/budget/:id", async (req, res, next
 
 archBudgetEngineRouter.post("/arch/orcamento/:id/items", async (req, res, next) => {
   try {
-    const item = await createBudgetItem(tenantId(req), {
+    const tid = requireTenant(req, res);
+    if (!tid) return;
+    const payload = {
       ...req.body,
       budgetId: req.params["id"]!,
-    } as BudgetItemPayload);
+    } as BudgetItemPayload;
+    if (!payload.projectId) { res.status(400).json({ error: "projectId é obrigatório" }); return; }
+    if (!await ownedBudget(tid, payload.budgetId, payload.projectId)) { res.status(404).json({ error: "Orçamento não encontrado para este projeto" }); return; }
+    const item = await createBudgetItem(tid, payload);
     res.status(201).json({ item });
   } catch (err) {
     logger.error({ err }, "arch/orcamento/:id/items POST error");
@@ -525,7 +545,9 @@ archBudgetEngineRouter.post("/arch/orcamento/:id/items", async (req, res, next) 
 
 archBudgetEngineRouter.patch("/arch/orcamento/items/:id", async (req, res, next) => {
   try {
-    const item = await updateBudgetItem(req.params["id"]!, tenantId(req), req.body as Partial<BudgetItemPayload>);
+    const tid = requireTenant(req, res);
+    if (!tid) return;
+    const item = await updateBudgetItem(req.params["id"]!, tid, req.body as Partial<BudgetItemPayload>);
     if (!item) { res.status(404).json({ error: "Item não encontrado" }); return; }
     res.json({ item });
   } catch (err) {
@@ -536,12 +558,13 @@ archBudgetEngineRouter.patch("/arch/orcamento/items/:id", async (req, res, next)
 
 archBudgetEngineRouter.delete("/arch/orcamento/items/:id", async (req, res, next) => {
   try {
-    const ok = await deleteBudgetItem(req.params["id"]!, tenantId(req));
+    const tid = requireTenant(req, res);
+    if (!tid) return;
+    const ok = await deleteBudgetItem(req.params["id"]!, tid);
     res.json({ ok });
   } catch (err) {
     logger.error({ err }, "arch/orcamento/items DELETE error");
     next(err);
   }
 });
-
 export default archBudgetEngineRouter;
