@@ -28,6 +28,7 @@ import { avaliarCopy, instrucaoCorretiva } from "../lib/copy-quality.js";
 import { resolverMaterialPipeline } from "../lib/material-pipeline.js";
 import { captureGeneratedMedia } from "../services/media-library.js";
 import { renderMarketingOverlay } from "../services/marketingCreativeFrame.js";
+import { gerarCopyDaPeca } from "../services/piece-copy.js";
 import { burnOverlayOnVideo } from "../services/marketingVideoOverlay.js";
 import { callOpenAI } from "../lib/ai-gateway.js";
 import { modeloDeCopy } from "../lib/content-generation.js";
@@ -1255,6 +1256,8 @@ router.post("/tenants/:tenantId/content-calendar/:id/apply-video-brand", async (
     .select({
       id: contentCalendarItemsTable.id,
       tipo: contentCalendarItemsTable.tipo,
+      canal: contentCalendarItemsTable.canal,
+      pilar: contentCalendarItemsTable.pilar,
       temaSugerido: contentCalendarItemsTable.temaSugerido,
       mediaPlanId: contentCalendarItemsTable.mediaPlanId,
       contentGenerationId: contentCalendarItemsTable.contentGenerationId,
@@ -1297,14 +1300,25 @@ router.post("/tenants/:tenantId/content-calendar/:id/apply-video-brand", async (
     ? req.body as Record<string, unknown>
     : {};
   const bodyText = (key: string) => typeof body[key] === "string" ? String(body[key]).trim() : "";
-  const headline = bodyText("headline").slice(0, 80) || design.headline || brief["productName"] || brief["message"] || item.temaSugerido;
-  const cta = bodyText("cta").slice(0, 60) || design.cta || brief["offer"] || "Reserve agora";
+  // Sem texto definido pelo operador, gera a copy ANTES de desenhar a peça:
+  // compor com a pauta ("Educação: ...") é o que fazia a arte parecer briefing.
+  const copyGerada = bodyText("headline") || design.headline
+    ? null
+    : await gerarCopyDaPeca({
+        tenantId,
+        item: { id: item.id, canal: item.canal, tipo: item.tipo, temaSugerido: item.temaSugerido, pilar: item.pilar },
+        calendarioId: item.id,
+      }).catch(() => null);
+
+  const headline = bodyText("headline").slice(0, 80) || design.headline || copyGerada?.headline || brief["productName"] || brief["message"] || item.temaSugerido;
+  const cta = bodyText("cta").slice(0, 60) || design.cta || copyGerada?.cta || brief["offer"] || "Reserve agora";
+  const apoio = bodyText("supportingText") || design.supportingText || copyGerada?.supportingText || "";
   const brandColor = bodyText("brandColor") || design.brandColor || tenant?.corPrimaria || "#A78BFA";
   const brandName = tenant?.nomeEmpresa?.trim() || tenant?.name?.trim() || "";
 
   try {
     const logo = tenant?.logoUrl ? await readObjectBuffer(tenant.logoUrl).catch(() => null) : null;
-    const overlay = await renderMarketingOverlay({ format: "stories", brandName, headline, cta, brandColor, logo });
+    const overlay = await renderMarketingOverlay({ format: "stories", brandName, headline, cta, brandColor, logo, kicker: copyGerada ? brief["productName"] ?? null : null });
     const source = await readObjectBuffer(videoUrl);
     const burned = await burnOverlayOnVideo(source, overlay);
 
