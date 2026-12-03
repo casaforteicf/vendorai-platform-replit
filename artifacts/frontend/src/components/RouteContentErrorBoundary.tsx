@@ -77,6 +77,9 @@ export class RouteContentErrorBoundary extends React.Component<Props, State> {
           <p className="mt-2 break-words text-xs text-destructive" data-testid="route-render-error">
             {this.state.error.message}
           </p>
+          <pre className="mt-2 max-h-40 overflow-auto whitespace-pre-wrap break-words rounded bg-muted p-2 text-[10px] text-muted-foreground">
+            {(this.state.error.stack ?? "").slice(0, 1500)}
+          </pre>
 
           <div className="mt-5 flex flex-col gap-2 sm:flex-row sm:justify-center">
             <button
