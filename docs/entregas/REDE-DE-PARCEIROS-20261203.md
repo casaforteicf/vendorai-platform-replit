@@ -2,7 +2,7 @@
 
 - **Lote:** REDE-DE-PARCEIROS
 - **Solicitante:** Marcos Reisdorfer — "a Windoor é empresa parceira da Krafht… dentro do tenant Krafht temos vários usuários em funções diferentes… o negócio vai compartilhar em várias etapas (financeiro, execução…)".
-- **Status:** em implementação — **Fase 1 concluída** (implementada e validada tecnicamente).
+- **Status:** em implementação — **Fases 1 e 2 concluídas** (implementadas e validadas tecnicamente).
 
 ## Diagnóstico que originou o lote
 
@@ -33,9 +33,27 @@ O que faltava era **superfície de uso**:
 
 **Validação:** `vite build` **EXIT 0** · `vitest representationWork` **3/3** · `node build.mjs` **EXIT 0**.
 
+## Fase 2 — seletor de etapa do destino (concluída)
+
+- **Novo endpoint** `GET /api/commercial-partnerships/:partnershipId/stages?pipeline=comercial&sourceStage=…`:
+  devolve as **etapas reais da empresa de destino** (key/label/ordem/SLA) e a **etapa sugerida** pelo
+  mapeamento automático (`resolveStageForTenant`). Autorizado para o dono do vínculo (quem envia) e para
+  o parceiro; super admin também.
+- **LeadWorkspace**: o campo de texto livre ("digite `proposta`") virou **seletor** com as etapas do destino;
+  a sugestão aparece como placeholder ("Sugerida: Orçamento") e a **última escolha fica salva por parceria**
+  (memória local), então o próximo encaminhamento já vem preenchido.
+- Regras puras em `src/lib/partnerForwardStages.ts` + **4 testes** (memória, sugestão, etapa inexistente, storage).
+
+**Validação:** `vite build` **EXIT 0** · `vitest` (partnerForwardStages + representationWork) **7/7** ·
+`node build.mjs` **EXIT 0** · testes de contrato da API **24/24** · guardas de contrato/catálogo **ok**.
+
+> Observação de infraestrutura: o `pretest` do frontend (`audit-ui-integrity`) **já falha na `main`**
+> (baseline desatualizado: httpContract 201/170, visibleError 65/56, generatedMutateAsync 24/23,
+> formButton 8/0). Não é regressão deste lote — os arquivos novos não adicionam nenhum desses achados.
+
 ## Próximas fases
 
-2. Seletor de etapa do destino + mapeamento salvo por parceria (fim do campo texto livre).
+2. ~~Seletor de etapa do destino + mapeamento~~ — **feito**;
 3. Permissões/visibilidade por etapa + encerramento automático da participação.
 4. Painel da rede (parceiros, etapas, usuários autorizados por função, comissões, tipo de vínculo).
 5. Roteamento por função com fila (round-robin) e SLA por etapa.

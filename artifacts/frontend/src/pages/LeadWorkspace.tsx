@@ -17,6 +17,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { AdminDeleteLeadButton } from "@/components/AdminDeleteLeadButton";
 import { PipelineStageFunctionAccess } from "@/components/PipelineStageFunctionAccess";
 import { describeDealError } from "@/lib/dealErrorCatalog";
+import { pickInitialTargetStage, readRememberedStage, saveRememberedStage } from "@/lib/partnerForwardStages";
 import { ArrowRight, AlertTriangle, BrainCircuit, Building2, Clock3, HandCoins, Headset, Loader2, Pencil, Sparkles, UserRound, WalletCards } from "lucide-react";
 
 const LeadDetail = lazy(() => import("@/pages/LeadDetail"));
@@ -377,6 +378,41 @@ export default function LeadWorkspace() {
   const [forwardStage, setForwardStage] = useState("");
   const [forwardBusy, setForwardBusy] = useState(false);
 
+  // Etapas do destino + sugestão de mapeamento (Fase 2 do lote REDE-DE-PARCEIROS).
+  useEffect(() => {
+    setForwardStage("");
+  }, [forwardPartnershipId]);
+
+  useEffect(() => {
+    const data = forwardStagesQuery.data;
+    if (!data || forwardStage) return;
+    const initial = pickInitialTargetStage({
+      remembered: readRememberedStage(forwardPartnershipId, typeof window === "undefined" ? null : window.localStorage),
+      suggested: data.suggestedStageKey,
+      available: data.stages,
+    });
+    if (initial) setForwardStage(initial);
+  }, [forwardStagesQuery.data, forwardPartnershipId, forwardStage]);
+
+  const forwardStagesQuery = useQuery<{
+    stages: Array<{ key: string; label: string; ordem?: number | null }>;
+    suggestedStageKey: string | null;
+    suggestedStageLabel: string | null;
+  }>({
+    queryKey: ["forward-stages", forwardPartnershipId, deal?.etapa],
+    enabled: Boolean(forwardPartnershipId && deal?.id && token),
+    staleTime: 30_000,
+    queryFn: async () => {
+      const response = await fetch(
+        `/api/commercial-partnerships/${forwardPartnershipId}/stages?pipeline=comercial&sourceStage=${encodeURIComponent(deal?.etapa ?? "")}`,
+        { headers: { Authorization: `Bearer ${token ?? ""}` } },
+      );
+      if (!response.ok) throw new Error("Não foi possível carregar as etapas da empresa de destino.");
+      return response.json();
+    },
+  });
+
+
   const [selectedPartnerUserId, setSelectedPartnerUserId] = useState("");
   const [partnerCommissionPercent, setPartnerCommissionPercent] = useState("15");
   const [commissionEditorOpen, setCommissionEditorOpen] = useState(false);
@@ -703,6 +739,7 @@ export default function LeadWorkspace() {
       const payload = await response.json().catch(() => ({}));
       if (!response.ok) throw new Error(payload.message ?? payload.error ?? "Encaminhamento recusado.");
       await qc.invalidateQueries({ queryKey: ["deal-participations", tenantId] });
+      saveRememberedStage(forwardPartnershipId, forwardStage, typeof window === "undefined" ? null : window.localStorage);
       setForwardNote("");
       setForwardStage("");
       toast({ title: "Negócio encaminhado", description: "A empresa de destino recebeu uma participação vinculada ao negócio original." });
@@ -1068,7 +1105,27 @@ export default function LeadWorkspace() {
                         ))}
                       </SelectContent>
                     </Select>
-                    <Input aria-label="Etapa no destino" placeholder="Etapa no destino (opcional, chave configurada)" value={forwardStage} onChange={(event) => setForwardStage(event.target.value)} />
+                    <Select value={forwardStage} onValueChange={setForwardStage} disabled={forwardStagesQuery.isLoading}>
+                      <SelectTrigger aria-label="Etapa no destino">
+                        <SelectValue
+                          placeholder={
+                            forwardStagesQuery.isLoading
+                              ? "Carregando etapas..."
+                              : forwardStagesQuery.data?.suggestedStageLabel
+                                ? `Sugerida: ${forwardStagesQuery.data.suggestedStageLabel}`
+                                : "Etapa no destino (opcional)"
+                          }
+                        />
+                      </SelectTrigger>
+                      <SelectContent>
+                        {(forwardStagesQuery.data?.stages ?? []).map((stage) => (
+                          <SelectItem key={stage.key} value={stage.key}>{stage.label}</SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                    <p className="text-[11px] text-muted-foreground">
+                      O mapeamento sugere a etapa equivalente pelo nome; a última escolha fica salva para esta parceria.
+                    </p>
                     <Textarea aria-label="Motivo do encaminhamento" placeholder="O que a empresa deverá fazer? Ex.: elaborar orçamento de esquadrias" value={forwardNote} onChange={(event) => setForwardNote(event.target.value)} />
                     <Button type="button" variant="outline" disabled={forwardBusy || !forwardPartnershipId || forwardNote.trim().length < 3} onClick={() => void forwardToCompany()}>
                       {forwardBusy && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
