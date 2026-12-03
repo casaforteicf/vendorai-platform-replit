@@ -74,6 +74,9 @@ export class RouteContentErrorBoundary extends React.Component<Props, State> {
           <p className="mt-2 text-sm text-muted-foreground">
             Esta página encontrou um erro de renderização. O restante do VendorAI continua disponível.
           </p>
+          <p className="mt-2 break-words text-xs text-destructive" data-testid="route-render-error">
+            {this.state.error.message}
+          </p>
 
           <div className="mt-5 flex flex-col gap-2 sm:flex-row sm:justify-center">
             <button
