@@ -46,6 +46,8 @@ import {
   DoorOpen,
   Sofa,
   Paintbrush,
+  Archive,
+  ArchiveRestore,
 } from "lucide-react";
 import { buildConceptGeometry, generateLayoutVariant, nudgeOpening } from "./conceptGeometry";
 import { type ConceptFacadePreferences } from "./ConceptVolumetry";
@@ -1231,6 +1233,7 @@ export default function ConceptPlanner({ guestMode = false, guestBrand }: {
   const [modelCategory, setModelCategory] = useState<"todos" | "terreas" | "sobrados" | "lazer">("todos");
   const [modelGalleryOpen, setModelGalleryOpen] = useState(false);
   const [projectListOpen, setProjectListOpen] = useState(false);
+  const [projectListTab, setProjectListTab] = useState<"active" | "archived">("active");
   const [publicLinkOpen, setPublicLinkOpen] = useState(false);
   const [publicLink, setPublicLink] = useState<{
     slug: string; enabled: boolean; canManage: boolean;
@@ -2108,10 +2111,11 @@ export default function ConceptPlanner({ guestMode = false, guestBrand }: {
     }
   };
 
-  const loadProjectList = async () => {
+  const loadProjectList = async (tab: "active" | "archived" = projectListTab) => {
     setProjectListState("loading");
     try {
-      const response = await fetch("/api/arch/concept-projects", { cache: "no-store" });
+      const query = tab === "archived" ? "?includeArchived=true&status=archived" : "";
+      const response = await fetch(`/api/arch/concept-projects${query}`, { cache: "no-store" });
       if (!response.ok) throw new Error();
       const rows = (await response.json()) as ConceptListItem[];
       setProjectList(Array.isArray(rows) ? rows : []);
@@ -2123,7 +2127,28 @@ export default function ConceptPlanner({ guestMode = false, guestBrand }: {
 
   const openProjectList = () => {
     setProjectListOpen(true);
-    void loadProjectList();
+    setProjectListTab("active");
+    void loadProjectList("active");
+  };
+
+  // ARQ-014: arquivamento reversível, restrito a rascunhos não enviados.
+  const setConceptArchived = async (item: ConceptListItem, archived: boolean) => {
+    setProjectListError(null);
+    try {
+      const response = await fetch(`/api/arch/concept-projects/${encodeURIComponent(item.id)}/archive`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ archived }),
+      });
+      if (!response.ok) {
+        const body = await response.json().catch(() => ({}));
+        setProjectListError((body as { error?: string }).error ?? "Não foi possível arquivar.");
+        return;
+      }
+      setProjectList((prev) => prev.filter((row) => row.id !== item.id));
+    } catch {
+      setProjectListError("Sem conexão. Tente de novo.");
+    }
   };
 
   const goToConcept = async (target: { id?: string; isNew?: boolean }) => {
@@ -11657,6 +11682,22 @@ export default function ConceptPlanner({ guestMode = false, guestBrand }: {
               </button>
             </div>
 
+            <div className="flex gap-2 border-b px-5 py-2">
+              <button
+                type="button"
+                onClick={() => { setProjectListTab("active"); void loadProjectList("active"); }}
+                className={`min-h-9 rounded-xl px-3 text-xs font-semibold ${projectListTab === "active" ? "bg-orange-500/15 text-orange-700 dark:text-orange-200" : "border text-muted-foreground"}`}
+              >
+                Ativos
+              </button>
+              <button
+                type="button"
+                onClick={() => { setProjectListTab("archived"); void loadProjectList("archived"); }}
+                className={`min-h-9 rounded-xl px-3 text-xs font-semibold ${projectListTab === "archived" ? "bg-orange-500/15 text-orange-700 dark:text-orange-200" : "border text-muted-foreground"}`}
+              >
+                Arquivados
+              </button>
+            </div>
             <div className="border-b px-5 py-3">
               <button
                 type="button"
@@ -11717,12 +11758,23 @@ export default function ConceptPlanner({ guestMode = false, guestBrand }: {
                           </div>
                           <div className="mt-3 flex items-center justify-between gap-2">
                             <span className="text-[11px] font-semibold text-muted-foreground">
-                              {item.sentToProfessional ? "Projeto enviado" : item.status === "submitted" ? "Aguardando continuidade" : "Rascunho editável"}
+                              {item.status === "archived" ? "Arquivado" : item.sentToProfessional ? "Projeto enviado" : item.status === "submitted" ? "Aguardando continuidade" : "Rascunho editável"}
                             </span>
                             <span className="text-[11px] font-bold text-orange-600 dark:text-orange-300">Abrir →</span>
                           </div>
                         </div>
                       </button>
+                      {!item.sentToProfessional && (
+                        <button
+                          type="button"
+                          onClick={() => void setConceptArchived(item, projectListTab !== "archived")}
+                          className="absolute right-14 top-3 grid h-9 w-9 shrink-0 place-items-center rounded-xl border border-white/70 bg-card/90 text-muted-foreground shadow-sm hover:text-orange-600 disabled:opacity-50"
+                          aria-label={projectListTab === "archived" ? "Restaurar projeto" : "Arquivar projeto"}
+                          title={projectListTab === "archived" ? "Restaurar" : "Arquivar"}
+                        >
+                          {projectListTab === "archived" ? <ArchiveRestore className="h-4 w-4" /> : <Archive className="h-4 w-4" />}
+                        </button>
+                      )}
                       {!item.sentToProfessional && confirmDeleteId === item.id && (
                         <div className="flex items-center justify-end gap-1 border-t bg-card px-3 py-2">
                           <button

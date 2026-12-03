@@ -1022,6 +1022,23 @@ router.get("/arch/concept-projects", authenticate, async (req, res) => {
   const userId = req.user?.sub;
   if (!tid || !userId) return res.status(401).json({ error: "Sessão inválida." });
 
+  // ARQ-014: rascunhos arquivados ficam fora da lista por padrão; o cliente
+  // pode pedir `includeArchived=true` ou filtrar por status.
+  const includeArchived = String(req.query.includeArchived ?? "").toLowerCase() === "true";
+  const statusFilter = typeof req.query.status === "string"
+    ? req.query.status.split(",").map(value => value.trim()).filter(Boolean).slice(0, 10)
+    : [];
+
+  const listConditions = [
+    eq(archConceptProjectsTable.tenantId, tid),
+    eq(archConceptProjectsTable.ownerUserId, userId),
+  ];
+  if (statusFilter.length > 0) {
+    listConditions.push(inArray(archConceptProjectsTable.status, statusFilter));
+  } else if (!includeArchived) {
+    listConditions.push(ne(archConceptProjectsTable.status, "archived"));
+  }
+
   const rows = await db
     .select({
       id: archConceptProjectsTable.id,
@@ -1038,12 +1055,7 @@ router.get("/arch/concept-projects", authenticate, async (req, res) => {
       updatedAt: archConceptProjectsTable.updatedAt,
     })
     .from(archConceptProjectsTable)
-    .where(
-      and(
-        eq(archConceptProjectsTable.tenantId, tid),
-        eq(archConceptProjectsTable.ownerUserId, userId),
-      ),
-    )
+    .where(and(...listConditions))
     .orderBy(desc(archConceptProjectsTable.updatedAt))
     .limit(200);
 
@@ -1076,6 +1088,46 @@ router.get("/arch/concept-projects", authenticate, async (req, res) => {
       updatedAt: row.updatedAt,
     };
   }));
+});
+
+// Arquivar/desarquivar rascunho (ARQ-014). Reversível e restrito ao dono.
+router.patch("/arch/concept-projects/:id/archive", authenticate, async (req, res) => {
+  const tid = tenantId(req);
+  const userId = req.user?.sub;
+  const id = String(req.params.id);
+  if (!tid || !userId) return res.status(401).json({ error: "Sessão inválida." });
+
+  const archived = req.body?.archived !== false;
+  const [row] = await db
+    .select({
+      id: archConceptProjectsTable.id,
+      status: archConceptProjectsTable.status,
+      archProjetoId: archConceptProjectsTable.archProjetoId,
+    })
+    .from(archConceptProjectsTable)
+    .where(and(
+      eq(archConceptProjectsTable.id, id),
+      eq(archConceptProjectsTable.tenantId, tid),
+      eq(archConceptProjectsTable.ownerUserId, userId),
+    ))
+    .limit(1);
+  if (!row) return res.status(404).json({ error: "Projeto não encontrado." });
+  if (archived && row.archProjetoId) {
+    return res.status(409).json({ error: "Projeto já enviado ao profissional não pode ser arquivado." });
+  }
+
+  const nextStatus = archived ? "archived" : "draft";
+  const [updated] = await db
+    .update(archConceptProjectsTable)
+    .set({ status: nextStatus, updatedAt: new Date() })
+    .where(and(
+      eq(archConceptProjectsTable.id, id),
+      eq(archConceptProjectsTable.tenantId, tid),
+      eq(archConceptProjectsTable.ownerUserId, userId),
+    ))
+    .returning({ id: archConceptProjectsTable.id, status: archConceptProjectsTable.status });
+
+  return res.json(updated);
 });
 
 // Excluir rascunho. Pré-projeto já enviado ao profissional fica protegido, porque o
