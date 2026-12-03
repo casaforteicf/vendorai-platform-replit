@@ -108,17 +108,13 @@ async function withBrowserRetry<T>(
 
 async function waitForVendoraiHydration(page: Page) {
   // O SPA do Vendor.ai mostra "Carregando o sistema…" enquanto o bootstrap
-  // autenticado termina. Agir nesse intervalo gera seletores obsoletos.
-  try {
-    await page.waitForFunction(
-      () => !(document.body?.innerText ?? "").includes("Carregando o sistema"),
-      undefined,
-      { timeout: 15_000 },
-    );
-  } catch {
-    // Sites externos não têm esse texto; segue normalmente.
+  // autenticado termina. O wrapper de Page do serviço não expõe waitForTimeout.
+  for (let attempt = 0; attempt < 30; attempt++) {
+    const loading = await page.evaluate(() => (document.body?.innerText ?? "").includes("Carregando o sistema")).catch(() => false);
+    if (!loading) break;
+    await new Promise((resolve) => setTimeout(resolve, 500));
   }
-  await page.waitForTimeout(400);
+  await new Promise((resolve) => setTimeout(resolve, 300));
 }
 
 async function navigateBrowserPage(page: Page, target: string, timeout = 12_000) {
