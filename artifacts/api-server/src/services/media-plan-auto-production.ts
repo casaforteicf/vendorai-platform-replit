@@ -172,8 +172,13 @@ export async function selectTenantImageAssetIds(tenantId: string, limit = 4): Pr
 
 function directionText(campaign: Campaign, item: { temaSugerido: string; canal: string; tipo: string; pilar: string }) {
   const channel = campaign.canais?.find((entry) => normalize(entry.canal) === normalize(item.canal));
+  // O assunto da imagem é o da CAMPANHA (produto + oferta). A pauta entra
+  // depois, como ângulo editorial — antes ela era a primeira linha e dominava
+  // o prompt, gerando foto de tema em vez de foto de anúncio.
+  const assunto = [campaign.produtoServico, campaign.oferta].filter(Boolean).join(" — ");
   return [
-    item.temaSugerido,
+    assunto || item.temaSugerido,
+    `Ângulo editorial: ${item.temaSugerido}`,
     `Campanha: ${campaign.nome}`,
     `Objetivo: ${campaign.objetivo}`,
     `Produto/serviço: ${campaign.produtoServico}`,
