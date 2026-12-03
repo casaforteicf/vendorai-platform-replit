@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { useAuth } from "@/contexts/AuthContext";
+import { MetaLeadAdsSetup } from "@/components/marketing/MetaLeadAdsSetup";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { useToast } from "@/hooks/use-toast";
@@ -1409,6 +1410,9 @@ export default function IntegrationSettingsHub() {
                     <Button className="mt-5" size="sm" variant="outline" onClick={() => revealAdvanced()}>Gerenciar</Button>
                   </div>
                 ))}
+                {compactMatches("Meta", "Facebook, Instagram, anúncios, Pixel e ativos comerciais da empresa.") && (
+                  <div className="md:col-span-2 xl:col-span-4"><MetaLeadAdsSetup tenantId={tenantId} /></div>
+                )}
                 {(["instagram", "linkedin", "tiktok"] as IntegrationKey[]).map((key) => {
                   const row = getRow(key);
                   if (!row || !compactMatches(row.label, row.description, row.usedBy)) return null;

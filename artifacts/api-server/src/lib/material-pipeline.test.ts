@@ -49,3 +49,46 @@ describe("resolverMaterialPipeline — o que falta na peça", () => {
     expect(p.nextStep).toBe("midia");
   });
 });
+
+describe("qualidade faz parte do estado", () => {
+  const geracaoComCopyRuim = {
+    result: {
+      design: {
+        headline: "Planeje suas férias com os pacotes de 2027",
+        supportingText: "Entenda as opções disponíveis e o que faz a diferença na sua escolha.",
+        cta: "Reserve agora",
+      },
+      variations: [{ imageUrl: "https://cdn/foto.png" }],
+    },
+  };
+
+  it("artefato presente com texto vazio continua pendente", () => {
+    const p = resolverMaterialPipeline({
+      tipo: "feed",
+      generation: geracaoComCopyRuim,
+      copy: {
+        headline: "Planeje suas férias com os pacotes de 2027",
+        supportingText: "Entenda as opções disponíveis e o que faz a diferença na sua escolha.",
+        cta: "Reserve agora",
+      },
+    });
+    expect(p.steps.texto.state).toBe("pendente");
+    expect(p.steps.texto.detail).toMatch(/precisa melhorar/i);
+    expect(p.nextStep).toBe("texto");
+    expect(p.textoTemCopy).toBe(true);
+  });
+
+  it("com texto bom, o passo de texto fica pronto", () => {
+    const p = resolverMaterialPipeline({
+      tipo: "feed",
+      generation: { result: { design: { headline: "Férias em família com tudo incluso em Iraí", supportingText: "Open bar, open food e recreação infantil nas diárias de julho.", cta: "Garantir meu pacote" }, variations: [{ imageUrl: "i" }] } },
+      copy: {
+        headline: "Férias em família com tudo incluso em Iraí",
+        supportingText: "Open bar, open food e recreação infantil nas diárias de julho.",
+        cta: "Garantir meu pacote",
+      },
+    });
+    expect(p.steps.texto.state).toBe("pronto");
+    expect(p.textoTemCopy).toBe(true);
+  });
+});

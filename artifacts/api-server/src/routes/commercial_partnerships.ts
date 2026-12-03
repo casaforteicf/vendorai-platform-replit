@@ -914,11 +914,21 @@ router.get("/tenants/:tenantId/representation-work", requireSameTenanOrSuperAdmi
     },
     functionName: tenantUserFunctionsTable.name,
     commission: intercompanyCommissionsTable,
+    // Rótulo/SLA da etapa vêm da configuração da pipeline de quem executa.
+    stageLabel: pipelineStagesTable.label,
+    stageSlaMinutes: pipelineStagesTable.slaMinutos,
+    originTenantName: tenantsTable.name,
   }).from(dealTenantParticipationsTable)
     .innerJoin(dealsTable, eq(dealsTable.id, dealTenantParticipationsTable.dealId))
     .leftJoin(leadsTable, eq(leadsTable.id, dealsTable.leadId))
     .leftJoin(tenantUserFunctionsTable, eq(tenantUserFunctionsTable.id, dealTenantParticipationsTable.functionId))
     .leftJoin(intercompanyCommissionsTable, eq(intercompanyCommissionsTable.participationId, dealTenantParticipationsTable.id))
+    .leftJoin(pipelineStagesTable, and(
+      eq(pipelineStagesTable.tenantId, dealTenantParticipationsTable.partnerTenantId),
+      eq(pipelineStagesTable.pipeline, dealTenantParticipationsTable.pipeline),
+      eq(pipelineStagesTable.key, dealTenantParticipationsTable.stage),
+    ))
+    .leftJoin(tenantsTable, eq(tenantsTable.id, dealTenantParticipationsTable.ownerTenantId))
     .where(and(
       eq(dealTenantParticipationsTable.partnerTenantId, tenantId),
       eq(dealTenantParticipationsTable.status, "active"),
@@ -1422,6 +1432,58 @@ router.get("/tenants/:tenantId/deal-participations", requireSameTenanOrSuperAdmi
     });
   }
   return res.json(enriched);
+});
+
+const partnershipStagesQuerySchema = z.object({
+  pipeline: z.enum(SHARED_PIPELINES).default("comercial"),
+  sourceStage: z.string().trim().min(1).max(120).optional(),
+});
+
+// Etapas do DESTINO de um vínculo, para o seletor do encaminhamento deixar de
+// depender de texto livre ("digite proposta"). Devolve também a etapa sugerida
+// pelo mapeamento automático (nome/chave equivalente) a partir da etapa atual.
+router.get("/commercial-partnerships/:partnershipId/stages", async (req, res) => {
+  const partnershipId = String(req.params.partnershipId);
+  const [partnership] = await db.select().from(tenantCommercialPartnershipsTable)
+    .where(eq(tenantCommercialPartnershipsTable.id, partnershipId)).limit(1);
+  if (!partnership) return res.status(404).json({ error: "Vínculo entre empresas não encontrado." });
+
+  const tenantId = currentTenantId(req);
+  const isOwner = tenantId === partnership.ownerTenantId;
+  const isPartner = tenantId === partnership.partnerTenantId;
+  if (!isSuperAdmin(req) && !isOwner && !isPartner) return res.status(403).json({ error: "FORBIDDEN" });
+
+  const parsed = partnershipStagesQuerySchema.safeParse(req.query ?? {});
+  if (!parsed.success) return res.status(422).json({ error: parsed.error.message });
+
+  // Quem envia precisa das etapas de quem recebe.
+  const destinationTenantId = isOwner ? partnership.partnerTenantId : partnership.ownerTenantId;
+  const stages = await db.select({
+    key: pipelineStagesTable.key,
+    label: pipelineStagesTable.label,
+    ordem: pipelineStagesTable.ordem,
+    slaMinutos: pipelineStagesTable.slaMinutos,
+  }).from(pipelineStagesTable).where(and(
+    eq(pipelineStagesTable.tenantId, destinationTenantId),
+    eq(pipelineStagesTable.pipeline, parsed.data.pipeline),
+  ));
+  const ordered = [...stages].sort((a, b) => a.ordem - b.ordem);
+
+  const suggested = parsed.data.sourceStage
+    ? await resolveStageForTenant({
+        tenantId: destinationTenantId,
+        pipeline: parsed.data.pipeline,
+        sourceStage: parsed.data.sourceStage,
+      })
+    : null;
+
+  return res.json({
+    pipeline: parsed.data.pipeline,
+    destinationTenantId,
+    stages: ordered,
+    suggestedStageKey: suggested?.key ?? null,
+    suggestedStageLabel: suggested?.label ?? null,
+  });
 });
 
 router.get("/commercial-partnerships/:partnershipId/users", async (req, res) => {
