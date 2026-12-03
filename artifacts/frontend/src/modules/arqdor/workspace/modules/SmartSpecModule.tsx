@@ -711,7 +711,7 @@ export function SmartSpecModule({
   // Analyze render
   const analyze = async () => {
     if (!selRender?.imageUrl || !selRender.projetoId) return
-    setAnalyzing(true); setError(null); setSpec(null); setItems([])
+    setAnalyzing(true); setError(null); setSpec(null); setItems([]); setCreatedBudgetId(null); setBudgetMsg(null)
     setCatalogMap({}); setExpandedItem(null); setMemorial(null)
     try {
       const r = await fetch(`${BASE}/arch/specification/analyze`, {
