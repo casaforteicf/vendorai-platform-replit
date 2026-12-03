@@ -1090,6 +1090,40 @@ router.get("/arch/concept-projects", authenticate, async (req, res) => {
   }));
 });
 
+// Candidatos a expiração/arquivamento (ARQ-014) — somente leitura.
+// Não apaga nada; serve para decidir a política com números reais.
+router.get("/arch/concept-projects/archive-candidates", authenticate, async (req, res) => {
+  const tid = tenantId(req);
+  const userId = req.user?.sub;
+  if (!tid || !userId) return res.status(401).json({ error: "Sessão inválida." });
+  const requestedDays = Number(req.query.days ?? 90);
+  const days = Number.isFinite(requestedDays) ? Math.min(3650, Math.max(7, Math.trunc(requestedDays))) : 90;
+  const cutoff = new Date(Date.now() - days * 24 * 60 * 60 * 1000);
+
+  const rows = await db
+    .select({
+      id: archConceptProjectsTable.id,
+      status: archConceptProjectsTable.status,
+      updatedAt: archConceptProjectsTable.updatedAt,
+    })
+    .from(archConceptProjectsTable)
+    .where(and(
+      eq(archConceptProjectsTable.tenantId, tid),
+      eq(archConceptProjectsTable.ownerUserId, userId),
+      ne(archConceptProjectsTable.status, "archived"),
+      sql`${archConceptProjectsTable.updatedAt} < ${cutoff}`,
+    ))
+    .orderBy(archConceptProjectsTable.updatedAt)
+    .limit(500);
+
+  return res.json({
+    days,
+    cutoff: cutoff.toISOString(),
+    count: rows.length,
+    candidates: rows.map(row => ({ id: row.id, status: row.status, updatedAt: row.updatedAt })),
+  });
+});
+
 // Arquivar/desarquivar rascunho (ARQ-014). Reversível e restrito ao dono.
 router.patch("/arch/concept-projects/:id/archive", authenticate, async (req, res) => {
   const tid = tenantId(req);
