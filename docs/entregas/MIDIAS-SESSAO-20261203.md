@@ -1,10 +1,10 @@
 # MIDIAS-SESSAO-20261203 — Biblioteca da Empresa sem "Missing or invalid authorization header"
 
 - **Lote:** MIDIAS-SESSAO-20261203
-- **Versão:** 1.0
+- **Versão:** 1.1
 - **Abertura:** 2026-12-03 15:25 (GMT-3) — relato do dono com print da tela `/midias`
 - **Módulo:** Biblioteca da Empresa (`/midias`) + sessão de autenticação do frontend
-- **Estado atual:** implementado e validado tecnicamente (build + testes no repositório). **Não** homologado, **não** publicado.
+- **Estado atual:** implementado, validado tecnicamente, aprovado pelo dono e **publicado em produção** (deploy automático de 2026-12-03 19:40 UTC). Falta apenas o teste funcional do fluxo com duas abas pelo dono.
 
 ## 1. Sintoma relatado
 
@@ -50,16 +50,25 @@ Sem alteração de contrato de API, de banco, de storage ou de schemas. Nenhuma 
 - `vitest run src/contexts/sessionNotice.test.ts` → **2 testes, 2 passed** (2026-12-03 19:36 -03).
 - `tsc -p tsconfig.json --noEmit` no checkout atual continua retornando erros **preexistentes** do lote A&B em andamento (`lib/api-client-react/dist` não construído → TS6305 + TS7006 em cascata, e `MediaLibraryV2.tsx:500` `unknown` em JSX antigo). Nenhum erro novo nos trechos alterados; `AuthContext.tsx` só aparece nas mesmas categorias TS6305/TS7006 já presentes antes.
 
-## 5. O que não foi feito
+## 5. Publicação (2026-12-03)
 
-- Homologação em navegador real (dois contextos/abas) e teste do fluxo completo de re-login — requer ambiente com usuário válido.
-- Deploy/homologação na Contabo: o commit precisa passar pelo fluxo aprovado (`deploy-frontend-auto.sh`); nada foi promovido por conta deste relatório.
-- Investigação de logs do servidor de produção: sem acesso SSH nesta sessão (`Permission denied (publickey,password)`).
+- **PR:** #4008 (`fix/midias-sessao-multiaba`) → squash merge em `main`, commit **`24f66c469`**.
+- **Validação do resultado do merge** (main `7ade538ef` + o commit do lote, em worktree limpo): `vite build` **EXIT 0** em 1m47s e `vitest` 2 testes verdes (19:24-19:25 UTC).
+- **Deploy automático do frontend** (cron da Contabo): `index.html` com `Last-Modified: 19:40:45 UTC`; entry `index-local-D4dYpmhk.js`.
+- **Confirmação no bundle publicado:**
+  - `AuthContext-local-D3Eq9uD6.js` contém `vendorai:unauthorized`, `vendorai_session_notice`, o listener de `storage` e a confirmação em `api/auth/refresh`;
+  - `MediaCenter-local-WCvT9QrJ.js` contém "Sua sessão expirou. Entre novamente para abrir a Biblioteca.".
+- `GET /api/auth/healthz` → **200** `{"status":"ok"}` após o deploy.
 
-## 6. Risco e rollback
+## 6. O que não foi feito
 
-Risco baixo: mudanças restritas ao frontend, sem alterar API/DB. Comportamento novo só dispara em `401`/remoção de token; o restante do fluxo de sessão (refresh em `/auth/me`, login, demo) permaneceu igual. Rollback: `git revert` do commit do lote e republicação do frontend anterior.
+- Teste funcional em navegador com duas abas (carregar `/midias` numa aba, sair na outra e conferir o retorno ao login + volta à Biblioteca). Precisa de um usuário real e não foi executado por agente.
+- Investigação de logs do servidor: sem acesso SSH nesta sessão (`Permission denied (publickey,password)`); a verificação foi feita pelo próprio site publicado.
 
-## 7. Próximo passo
+## 7. Risco e rollback
 
-Publicar o commit (PR para `main`), acompanhar `cat /opt/vendorai/deploy-state/last-frontend-status` e validar em `app.appvendorai.com/midias` com duas abas: (1) carregar a Biblioteca; (2) sair na segunda aba; (3) confirmar que a primeira vai para o login com o aviso de sessão e volta a `/midias` após entrar.
+Risco baixo: mudanças restritas ao frontend, sem alterar API/DB. Comportamento novo só dispara em `401`/remoção de token; o restante do fluxo de sessão (refresh em `/auth/me`, login, demo) permaneceu igual. Rollback: `ln -sfn /var/www/vendorai-app/releases/<sha-anterior> /var/www/vendorai-app/current` (release anterior ao deploy de 19:40 UTC) ou `git revert` de `24f66c469`.
+
+## 8. Próximo passo
+
+Teste do dono em `app.appvendorai.com/midias` (Ctrl+Shift+R para pegar o bundle novo): (1) abrir a Biblioteca; (2) sair na segunda aba; (3) confirmar que a primeira vai ao login com o aviso "Sua sessão expirou…" e volta a `/midias` depois de entrar. Se o erro voltar sem logout em outra aba, investigar extensão/navegador que limpe o `localStorage`.
