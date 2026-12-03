@@ -25,6 +25,7 @@ import { resolvePieceCta } from "../services/marketing-piece-cta.js";
 import { validatePieceForChannel } from "@workspace/vendor-brain/channel-playbook";
 import { ObjectStorageService } from "../lib/objectStorage.js";
 import { avaliarCopy, instrucaoCorretiva } from "../lib/copy-quality.js";
+import { resolverMaterialPipeline } from "../lib/material-pipeline.js";
 import { captureGeneratedMedia } from "../services/media-library.js";
 import { renderMarketingOverlay } from "../services/marketingCreativeFrame.js";
 import { burnOverlayOnVideo } from "../services/marketingVideoOverlay.js";
@@ -662,6 +663,59 @@ sem repetir o enunciado do briefing. Responda SOMENTE JSON válido no formato:
   PROIBIDO instruções como "tire dúvidas", "conheça", "saiba mais".
 - cta: 3 a 6 palavras, verbo de ação específico do objetivo.
 Exemplo: headline "Seu descanso em Tiradentes começa aqui"; supportingText "Hospedagem, café e spa para você voltar renovado."; cta "Garantir meu pacote".`;
+
+/**
+ * Estado do material da peça — o servidor diz o que já existe e o que falta.
+ *
+ * A tela deixou de adivinhar a ordem (e de chamar o montador de vídeo quando
+ * já havia vídeo final): cada etapa (texto, mídia, vídeo) vem com estado e
+ * detalhe. Somente leitura.
+ */
+router.get("/tenants/:tenantId/content-calendar/:id/pipeline", async (req, res) => {
+  const tenantId = String(req.params.tenantId);
+  if (!canAccess(req, tenantId)) {
+    res.status(403).json({ error: "Access denied to this tenant" });
+    return;
+  }
+
+  const [item] = await db
+    .select({
+      id: contentCalendarItemsTable.id,
+      tipo: contentCalendarItemsTable.tipo,
+      status: contentCalendarItemsTable.status,
+      contentGenerationId: contentCalendarItemsTable.contentGenerationId,
+    })
+    .from(contentCalendarItemsTable)
+    .where(and(eq(contentCalendarItemsTable.id, String(req.params.id)), eq(contentCalendarItemsTable.tenantId, tenantId)))
+    .limit(1);
+
+  if (!item) {
+    res.status(404).json({ error: "Ação do calendário não encontrada." });
+    return;
+  }
+
+  const generationId = item.contentGenerationId && !item.contentGenerationId.startsWith("producing:")
+    ? item.contentGenerationId
+    : null;
+
+  const [generation] = generationId
+    ? await db
+        .select({ id: contentGenerationsTable.id, type: contentGenerationsTable.type, result: contentGenerationsTable.result })
+        .from(contentGenerationsTable)
+        .where(and(eq(contentGenerationsTable.id, generationId), eq(contentGenerationsTable.tenantId, tenantId)))
+        .limit(1)
+    : [];
+
+  const pipeline = resolverMaterialPipeline({ tipo: item.tipo, generation: generation ?? null });
+
+  res.json({
+    itemId: item.id,
+    tipo: item.tipo,
+    status: item.status,
+    generationId,
+    ...pipeline,
+  });
+});
 
 router.post("/tenants/:tenantId/content-calendar/:id/ai-copy", async (req, res) => {
   const tenantId = String(req.params.tenantId);
