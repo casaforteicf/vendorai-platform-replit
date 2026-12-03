@@ -914,11 +914,21 @@ router.get("/tenants/:tenantId/representation-work", requireSameTenanOrSuperAdmi
     },
     functionName: tenantUserFunctionsTable.name,
     commission: intercompanyCommissionsTable,
+    // Rótulo/SLA da etapa vêm da configuração da pipeline de quem executa.
+    stageLabel: pipelineStagesTable.label,
+    stageSlaMinutes: pipelineStagesTable.slaMinutos,
+    originTenantName: tenantsTable.name,
   }).from(dealTenantParticipationsTable)
     .innerJoin(dealsTable, eq(dealsTable.id, dealTenantParticipationsTable.dealId))
     .leftJoin(leadsTable, eq(leadsTable.id, dealsTable.leadId))
     .leftJoin(tenantUserFunctionsTable, eq(tenantUserFunctionsTable.id, dealTenantParticipationsTable.functionId))
     .leftJoin(intercompanyCommissionsTable, eq(intercompanyCommissionsTable.participationId, dealTenantParticipationsTable.id))
+    .leftJoin(pipelineStagesTable, and(
+      eq(pipelineStagesTable.tenantId, dealTenantParticipationsTable.partnerTenantId),
+      eq(pipelineStagesTable.pipeline, dealTenantParticipationsTable.pipeline),
+      eq(pipelineStagesTable.key, dealTenantParticipationsTable.stage),
+    ))
+    .leftJoin(tenantsTable, eq(tenantsTable.id, dealTenantParticipationsTable.ownerTenantId))
     .where(and(
       eq(dealTenantParticipationsTable.partnerTenantId, tenantId),
       eq(dealTenantParticipationsTable.status, "active"),

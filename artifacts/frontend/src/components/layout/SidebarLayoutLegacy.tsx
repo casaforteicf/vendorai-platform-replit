@@ -174,7 +174,7 @@ export function SidebarLayout({ children, arqdorVisible = false }: { children: R
   // Plano Start (grátis) só vê o essencial pra operar e vender no Praça.ai —
   // o resto do sistema (agentes de IA, CRM avançado, ERP...) fica visível
   // só a partir de um plano pago. Super admin nunca é restringido por isso.
-  const START_PLAN_HREFS = new Set(["/", "/trabalho", "/catalogo", "/marketing/facebook-marketplace", "/varejo/produtos", "/supermercado/produtos", "/farmacia", "/farmacia/produtos", "/deals", "/pipeline-operacional", "/pipeline-relacionamento", "/base-conhecimento", "/configuracoes", "/faq"]);
+  const START_PLAN_HREFS = new Set(["/", "/trabalho", "/catalogo", "/marketing/facebook-marketplace", "/varejo/produtos", "/supermercado/produtos", "/farmacia", "/farmacia/produtos", "/deals", "/pipeline-operacional", "/pipeline-relacionamento", "/parceiros/negocios", "/base-conhecimento", "/configuracoes", "/faq"]);
   const isTenantAdmin = isEffectiveAdmin;
   // Todos os modelos comerciais entregam a experiência completa; a licença controla apenas o período ativo.
   const isStartPlan = false;
@@ -215,7 +215,7 @@ export function SidebarLayout({ children, arqdorVisible = false }: { children: R
   });
   const MODULE_TO_HREFS: Record<string, string[]> = {
     dashboard:  ["/dashboard", "/", "/trabalho"],
-    leads:      ["/leads", "/empresas", "/deals", "/pipeline-operacional", "/pipeline-relacionamento"],
+    leads:      ["/leads", "/empresas", "/deals", "/pipeline-operacional", "/pipeline-relacionamento", "/parceiros/negocios"],
     prospector: ["/app/prospector"],
     scheduler:  ["/agenda"],
     revenue:    ["/scout", "/scout/regras", "/scout/oportunidades", "/scout/pipeline", "/scout/seguros/renovacoes"],
@@ -453,6 +453,7 @@ export function SidebarLayout({ children, arqdorVisible = false }: { children: R
     { name: "Prospector",    href: "/app/prospector", icon: Search,         sellerHidden: false, section: "crm", fn: ["vendedor", "suporte", "administrador", "outro"] as UserFunction[] },
     { name: "Negócios",      href: "/deals",         icon: Briefcase,       sellerHidden: false, section: "crm", fn: ["vendedor", "entrega", "administrador", "outro"] as UserFunction[] },
     { name: "Pipelines", href: "/pipeline-operacional", icon: KanbanSquare, sellerHidden: false, section: "crm", fn: ["vendedor", "suporte", "entrega", "administrador", "outro"] as UserFunction[] },
+    { name: "Negócios de parceiros", href: "/parceiros/negocios", icon: Handshake, sellerHidden: false, section: "crm", fn: ["vendedor", "suporte", "entrega", "administrador", "outro"] as UserFunction[] },
     { name: "Conversas",     href: "/conversations", icon: MessageSquare,   sellerHidden: false, section: "crm", fn: ["vendedor", "suporte", "administrador", "outro"] as UserFunction[] },
     { name: "Agenda",        href: "/agenda",        icon: Calendar,        sellerHidden: false, section: "crm", fn: ["vendedor", "suporte", "administrador", "outro"] as UserFunction[] },
     { name: "Operação Praça.ai", href: "/entregas-praca", icon: Truck, sellerHidden: false, section: "crm", fn: ["entrega"] as UserFunction[] },
