@@ -919,8 +919,8 @@ export function useRenderStudioController() {
     }
     setEnviandoOrcamento(true); setErr(null); setOrcamentoMsg(null);
     try {
-      const data = await apiPost(`/api/arch/specification/${specificationId}/enviar-orcamento`, { itemIds: selectedIds });
-      logEvent("spec_sent_to_budget", `Especificação enviada pro orçamento · ${data.itensCriados} itens`);
+      const data = await apiPost(`/api/arch/orcamento/from-legacy-specification`, { specificationId, itemIds: selectedIds });
+      logEvent("spec_sent_to_budget", `Especificação sincronizada com o orçamento do projeto · ${data.itensCriados} itens`);
       const pendentes = Number(data.pendentes ?? 0);
       setOrcamentoMsg(
         pendentes > 0
