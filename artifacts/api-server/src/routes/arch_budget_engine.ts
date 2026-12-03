@@ -512,6 +512,53 @@ archBudgetEngineRouter.post("/arch/orcamento/from-spec-objects", async (req, res
   }
 });
 
+archBudgetEngineRouter.post("/arch/orcamento/from-legacy-specification", async (req, res, next) => {
+  try {
+    const tid = requireTenant(req, res);
+    if (!tid) return;
+    const specificationId = String(req.body?.specificationId ?? "").trim();
+    const requestedIds = Array.isArray(req.body?.itemIds) ? [...new Set(req.body.itemIds.filter((id: unknown): id is string => typeof id === "string" && id.trim()))] : [];
+    if (!specificationId || !requestedIds.length) { res.status(400).json({ error: "Especificação e itens confirmados são obrigatórios." }); return; }
+    const specResult = await pool.query(`SELECT id, tenant_id, projeto_id, render_id FROM arch_specifications WHERE id=$1 AND tenant_id=$2 LIMIT 1`, [specificationId, tid]);
+    const spec = specResult.rows[0];
+    if (!spec || !await ownedArqProject(tid, spec.projeto_id)) { res.status(404).json({ error: "Especificação ou projeto não encontrado neste tenant." }); return; }
+    const itemsResult = await pool.query(`SELECT i.*, c.nome AS catalog_name, c.fornecedor AS catalog_supplier, c.preco_base AS catalog_price, c.unidade AS catalog_unit FROM arch_spec_items i LEFT JOIN arch_catalogo c ON c.id=i.catalogo_item_id AND c.tenant_id=$2 WHERE i.specification_id=$1 AND i.id=ANY($3::text[])`, [specificationId, tid, requestedIds]);
+    const selected = itemsResult.rows;
+    if (selected.length !== requestedIds.length) { res.status(400).json({ error: "Há itens que não pertencem a esta especificação." }); return; }
+    const sendable = selected.filter((item: any) => item.status === "especificado");
+    if (!sendable.length) { res.status(422).json({ error: "Confirme a especificação antes de incluir itens no orçamento." }); return; }
+    const existingBudget = await pool.query(`SELECT * FROM arch_budgets WHERE project_id=$1 AND tenant_id=$2 AND deleted_at IS NULL AND status <> ALL($3::text[]) ORDER BY created_at DESC LIMIT 1`, [spec.projeto_id, tid, ["approved","rejected","archived"]]);
+    const ensured = existingBudget.rows[0] ? { budget: existingBudget.rows[0] } : await createBudget(tid, { projectId: spec.projeto_id, renderId: spec.render_id ?? null, title: "Orçamento do projeto", status: "draft", discountType: "fixed", discountValue: 0 });
+    let created = 0;
+    for (const source of sendable) {
+      const sourceObjectId = "legacy-spec-item:" + source.id;
+      const objectResult = await pool.query(`SELECT id FROM arch_spec_objects WHERE tenant_id=$1 AND project_id=$2 AND source_type=$3 AND source_object_id=$4 LIMIT 1`, [tid, spec.projeto_id, "legacy_ai_specification", sourceObjectId]);
+      const quantity = Number(source.quantidade ?? 1);
+      const price = Number(source.catalog_price ?? source.override_preco ?? 0);
+      const itemName = source.catalog_name ?? source.override_nome ?? source.descricao;
+      const itemDescription = [source.descricao, source.modelo, source.material, source.acabamento, source.cor].filter(Boolean).join(" · ") || null;
+      let specObjectId = objectResult.rows[0]?.id as string | undefined;
+      if (!specObjectId) {
+        specObjectId = crypto.randomUUID();
+        await pool.query(`INSERT INTO arch_spec_objects (id,tenant_id,project_id,render_id,source_object_id,source_type,name,description,category,quantity,unit,product_name,material_name,manufacturer_name,supplier_name,material_value,labor_value,total_value,notes,status,created_at,updated_at) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,0,$17,$18,$19,now(),now())`, [specObjectId, tid, spec.projeto_id, spec.render_id ?? null, sourceObjectId, "legacy_ai_specification", itemName, itemDescription, source.categoria, quantity, source.catalog_unit ?? source.unidade_quantificacao ?? "un", source.modelo ?? itemName, source.material ?? null, source.fabricante ?? null, source.catalog_supplier ?? source.override_fornecedor ?? null, price, quantity * price, "Importado da especificação " + specificationId + "; conferir preço e medidas antes de apresentar ao cliente.", "specified"]);
+      }
+      const previous = await pool.query(`SELECT id FROM arch_budget_items WHERE budget_id=$1 AND spec_object_id=$2 AND tenant_id=$3 AND deleted_at IS NULL LIMIT 1`, [ensured.budget.id, specObjectId, tid]);
+      if (!previous.rows[0]) {
+        await createBudgetItem(tid, { budgetId: ensured.budget.id, specObjectId, projectId: spec.projeto_id, renderId: spec.render_id ?? null, item: itemName, description: itemDescription, type: "product", quantity, unit: source.catalog_unit ?? source.unidade_quantificacao ?? "un", materialValue: price, laborValue: 0, supplierName: source.catalog_supplier ?? source.override_fornecedor ?? null, manufacturerName: source.fabricante ?? null, productName: source.modelo ?? itemName, materialName: source.material ?? null, catalogCode: source.sku ?? source.codigo ?? null });
+        created += 1;
+      }
+    }
+    const pending = selected.filter((item: any) => item.status === "pendente").length;
+    const references = selected.filter((item: any) => item.status === "nao_especificado").length;
+    await pool.query(`UPDATE arch_specifications SET status=$3, updated_at=now() WHERE id=$1 AND tenant_id=$2`, [specificationId, tid, pending ? "enviado_orcamento_parcial" : "enviado_orcamento"]);
+    const budgetResult = await recalculateBudget(ensured.budget.id, tid);
+    res.status(201).json({ success: true, budgetId: ensured.budget.id, itensCriados: created, pendentes: pending, referencias: references, budget: budgetResult });
+  } catch (err) {
+    logger.error({ err }, "arch/orcamento/from-legacy-specification error");
+    next(err);
+  }
+});
+
 archBudgetEngineRouter.patch("/arch/orcamento/budget/:id", async (req, res, next) => {
   try {
     const tid = requireTenant(req, res);
