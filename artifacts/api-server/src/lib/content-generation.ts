@@ -249,6 +249,16 @@ export async function generateImagesWithReference(
   }
 
   const editSize: "1024x1024" | "1024x1536" = aspectRatio === "9:16" || aspectRatio === "4:5" ? "1024x1536" : "1024x1024";
+  // Seed único por peça: as imagens do mesmo conjunto compartilham clima/paleta
+  // mesmo com cenas diferentes. Sem isso, 4 imagens de carrossel viravam 4
+  // universos visuais distintos.
+  let hash = 2166136261;
+  for (let i = 0; i < theme.length; i += 1) {
+    hash ^= theme.charCodeAt(i);
+    hash = Math.imul(hash, 16777619);
+  }
+  const seedDoConjunto = Math.abs(hash) % 2_000_000_000;
+
   const imagePromises = Array.from({ length: imageCount }, async (_, i) => {
     const variantPrompt = imageCount > 1
       ? `${editPrompt} Variation ${i + 1}: slightly different angle or perspective than other variations.`
@@ -456,6 +466,7 @@ export async function generateImagesForContent(
   const imagePromises = Array.from({ length: imageCount }, async (_, i) => {
     const fullPrompt = [
       buildScenePrompt(direction, i, formatLabel),
+      imageCount > 1 ? "Keep the same visual world, grading and palette as the other images of this set." : "",
       observationsNote,
       brandNotes ? `Brand notes: ${brandNotes}.` : "",
     ].filter(Boolean).join(" ");
