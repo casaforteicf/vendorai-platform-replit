@@ -275,7 +275,7 @@ async function updateBudget(id: string, tId: string, payload: Partial<BudgetPayl
 
   const result = await pool.query(
     `UPDATE arch_budgets SET ${sets.join(", ")}
-      WHERE id = ${values.length - 1} AND tenant_id = ${values.length}
+      WHERE id = $${values.length - 1} AND tenant_id = $${values.length}
         AND deleted_at IS NULL
       RETURNING *`,
     values,
