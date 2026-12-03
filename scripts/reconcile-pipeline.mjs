@@ -52,6 +52,7 @@ const CHECKS = [
       select tenant_id, lead_id, count(*)::int as total
       from deals
       where titulo like '%— Retomada'
+        and archived_at is null
         and etapa not in ('ganho', 'perdido', 'entregue', 'cancelado')
       group by tenant_id, lead_id
       having count(*) > 1
