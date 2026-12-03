@@ -10,6 +10,9 @@ import sharp from "sharp";
 
 export type CreativeFormat = "feed" | "stories" | "carousel";
 
+/** Preset de composição: muda hierarquia, não o conteúdo. */
+export type CreativePreset = "oferta" | "institucional";
+
 export interface MarketingFrameInput {
   source: Buffer;
   format: CreativeFormat;
@@ -22,6 +25,7 @@ export interface MarketingFrameInput {
   kicker?: string | null;
   /** Oferta em destaque no topo direito (ex.: "A partir de R$ 1.290"). */
   offer?: string | null;
+  preset?: CreativePreset | null;
 }
 
 const WIDTH = 1080;
@@ -104,6 +108,7 @@ function overlaySvg(input: MarketingOverlayInput, height: number, hasLogo: boole
   const cta = String(input.cta ?? "").trim();
   const kicker = String(input.kicker ?? "").trim();
   const offer = String(input.offer ?? "").trim();
+  const preset = resolvePreset(input);
   const margem = 72;
 
   const headlineSize = input.format === "stories" ? 80 : 70;
@@ -130,17 +135,20 @@ function overlaySvg(input: MarketingOverlayInput, height: number, hasLogo: boole
   const ctaTextSize = 38;
   const ctaTexto = cta.slice(0, 30);
   // largura = texto + respiro + espaço da seta; antes a seta caía em cima do texto
-  const ctaLarguraTexto = Math.round(ctaTexto.length * ctaTextSize * 0.54);
-  const ctaWidth = Math.min(width - margem * 2, Math.max(260, 40 + ctaLarguraTexto + 40));
+  const ctaLarguraTexto = Math.round(ctaTexto.length * ctaTextSize * 0.63);
+  const ctaWidth = Math.min(width - margem * 2, Math.max(260, 46 + ctaLarguraTexto + 46));
 
   const seloMarca = brand
-    ? `<rect x="${margem}" y="64" width="${Math.min(width - margem * 2, Math.round(brand.length * 16 + 48))}" height="52" rx="26" fill="#0B0B0B" fill-opacity="0.55" />
+    ? `<rect x="${margem}" y="64" width="${Math.min(width - margem * 2, Math.round(brand.length * 20 + 76))}" height="52" rx="26" fill="#0B0B0B" fill-opacity="0.55" />
        <text x="${margem + 24}" y="99" fill="#FFFFFF" font-family="DejaVu Sans, Liberation Sans, sans-serif" font-size="22" font-weight="700" letter-spacing="3">${escapeXml(brand.toUpperCase().slice(0, 30))}</text>`
     : "";
 
-  const seloOferta = offer
-    ? `<rect x="${width - margem - Math.min(560, Math.max(240, Math.round(offer.length * 15 + 56)))}" y="64" width="${Math.min(560, Math.max(240, Math.round(offer.length * 15 + 56)))}" height="52" rx="26" fill="${primary}" />
-       <text x="${width - margem - Math.min(560, Math.max(240, Math.round(offer.length * 15 + 56))) / 2 - 28}" y="99" text-anchor="middle" fill="${onPrimary}" font-family="DejaVu Sans, Liberation Sans, sans-serif" font-size="22" font-weight="700">${escapeXml(offer.slice(0, 40))}</text>`
+  const larguraOferta = Math.min(560, Math.max(240, Math.round(offer.length * 15 + 56)));
+  // No institucional a oferta não vira chip: ela só aparece se existir e o
+  // preset for de oferta — evita peça "promocional" quando a campanha é de marca.
+  const seloOferta = offer && preset === "oferta"
+    ? `<rect x="${width - margem - larguraOferta}" y="64" width="${larguraOferta}" height="52" rx="26" fill="${primary}" />
+       <text x="${width - margem - larguraOferta / 2}" y="99" text-anchor="middle" fill="${onPrimary}" font-family="DejaVu Sans, Liberation Sans, sans-serif" font-size="22" font-weight="700">${escapeXml(offer.slice(0, 40))}</text>`
     : "";
 
   return Buffer.from(`
@@ -169,8 +177,8 @@ function overlaySvg(input: MarketingOverlayInput, height: number, hasLogo: boole
       <rect x="${margem}" y="${fioY}" width="86" height="8" rx="4" fill="${primary}" />
       ${kickerSvg}
       ${headlineSvg}
-      <rect x="${margem}" y="${ctaY}" width="${ctaWidth}" height="${ctaHeight}" rx="${ctaHeight / 2}" fill="${primary}" />
-      <text x="${margem + 40}" y="${ctaY + 61}" fill="${onPrimary}" font-family="DejaVu Sans, Liberation Sans, sans-serif" font-size="${ctaTextSize}" font-weight="700">${escapeXml(ctaTexto)}</text>
+      <rect x="${margem}" y="${ctaY}" width="${ctaWidth}" height="${ctaHeight}" rx="${ctaHeight / 2}" fill="${preset === "oferta" ? primary : "none"}" stroke="${preset === "oferta" ? "none" : primary}" stroke-width="3" />
+      <text x="${margem + 46}" y="${ctaY + 61}" fill="${preset === "oferta" ? onPrimary : primary}" font-family="DejaVu Sans, Liberation Sans, sans-serif" font-size="${ctaTextSize}" font-weight="700">${escapeXml(ctaTexto)}</text>
     </svg>
   `);
 }
@@ -182,6 +190,12 @@ async function logoPng(logo?: Buffer | null): Promise<Buffer | null> {
   } catch {
     return null;
   }
+}
+
+/** Com oferta → preset de oferta; sem oferta → institucional (CTA discreto). */
+function resolvePreset(input: MarketingOverlayInput): CreativePreset {
+  if (input.preset === "oferta" || input.preset === "institucional") return input.preset;
+  return String(input.offer ?? "").trim() ? "oferta" : "institucional";
 }
 
 /** Overlay transparente (PNG) com gradiente, marca, headline e CTA. */
@@ -209,8 +223,12 @@ export async function renderMarketingCreative(input: MarketingFrameInput): Promi
     kicker: input.kicker,
     offer: input.offer,
   });
+  // Tratamento de foto: leve saturação/contraste + nitidez. Faz foto de celular
+  // ou banco genérico ler como imagem editorial, sem alterar a cena.
   return sharp(input.source)
     .resize(WIDTH, height, { fit: "cover", position: "attention" })
+    .modulate({ saturation: 1.06, brightness: 1.02 })
+    .sharpen({ sigma: 1.1 })
     .composite([{ input: overlay, top: 0, left: 0 }])
     .jpeg({ quality: 92 })
     .toBuffer();
