@@ -60,6 +60,26 @@ function requireTenant(req: any, res: any): string | null {
   return tid;
 }
 
+async function ownedArqProject(tid: string, projectId: string) {
+  const id = String(projectId ?? "").trim();
+  if (!id) return null;
+  const result = await pool.query(
+    `SELECT id FROM arch_projetos WHERE id = $1 AND tenant_id = $2 LIMIT 1`,
+    [id, tid],
+  );
+  return result.rows[0] ?? null;
+}
+
+async function ownedProposal(tid: string, projectId: string, proposalId: string) {
+  const result = await pool.query(
+    `SELECT id FROM arch_proposals
+      WHERE id = $1 AND project_id = $2 AND tenant_id = $3 AND deleted_at IS NULL
+      LIMIT 1`,
+    [proposalId, projectId, tid],
+  );
+  return result.rows[0] ?? null;
+}
+
 async function ownedObra(tid: string, obraId: string) {
   const result = await pool.query(
     `SELECT * FROM obras WHERE id = $1 AND tenant_id = $2 LIMIT 1`,
@@ -423,16 +443,45 @@ async function addEvent(
   );
 }
 
-async function getProductionBundle(params: { tenantId?: string | null; projectId: string }) {
-  const values: unknown[] = [params.projectId];
-  const tenantClause = params.tenantId ? ` AND tenant_id = $${(values.push(params.tenantId), values.length)}` : "";
+async function getProductionBundle(params: { tenantId: string; projectId: string }) {
+  const values = [params.projectId, params.tenantId];
 
   const [wo, so, it, qc, ev] = await Promise.all([
-    pool.query(`SELECT * FROM arch_work_orders WHERE project_id = $1${tenantClause} AND deleted_at IS NULL ORDER BY created_at DESC`, values),
-    pool.query(`SELECT * FROM arch_supplier_orders WHERE project_id = $1${tenantClause} AND deleted_at IS NULL ORDER BY created_at DESC`, values),
-    pool.query(`SELECT * FROM arch_installation_tasks WHERE project_id = $1${tenantClause} ORDER BY scheduled_date ASC NULLS LAST`, values),
-    pool.query(`SELECT * FROM arch_quality_checks WHERE project_id = $1${tenantClause} ORDER BY created_at DESC`, values),
-    pool.query(`SELECT * FROM arch_execution_events WHERE project_id = $1 ORDER BY created_at DESC LIMIT 80`, [params.projectId]),
+    pool.query(
+      `SELECT wo.* FROM arch_work_orders wo
+         INNER JOIN arch_projetos p ON p.id = wo.project_id
+        WHERE wo.project_id = $1 AND wo.tenant_id = $2 AND p.tenant_id = $2
+          AND wo.deleted_at IS NULL ORDER BY wo.created_at DESC`,
+      values,
+    ),
+    pool.query(
+      `SELECT so.* FROM arch_supplier_orders so
+         INNER JOIN arch_projetos p ON p.id = so.project_id
+        WHERE so.project_id = $1 AND so.tenant_id = $2 AND p.tenant_id = $2
+          AND so.deleted_at IS NULL ORDER BY so.created_at DESC`,
+      values,
+    ),
+    pool.query(
+      `SELECT it.* FROM arch_installation_tasks it
+         INNER JOIN arch_projetos p ON p.id = it.project_id
+        WHERE it.project_id = $1 AND it.tenant_id = $2 AND p.tenant_id = $2
+        ORDER BY it.scheduled_date ASC NULLS LAST`,
+      values,
+    ),
+    pool.query(
+      `SELECT qc.* FROM arch_quality_checks qc
+         INNER JOIN arch_projetos p ON p.id = qc.project_id
+        WHERE qc.project_id = $1 AND qc.tenant_id = $2 AND p.tenant_id = $2
+        ORDER BY qc.created_at DESC`,
+      values,
+    ),
+    pool.query(
+      `SELECT e.* FROM arch_execution_events e
+         INNER JOIN arch_projetos p ON p.id = e.project_id
+        WHERE e.project_id = $1 AND p.tenant_id = $2
+        ORDER BY e.created_at DESC LIMIT 80`,
+      values,
+    ),
   ]);
 
   return {
@@ -444,7 +493,29 @@ async function getProductionBundle(params: { tenantId?: string | null; projectId
   };
 }
 
-async function createWorkOrder(tId: string | null, payload: WorkOrderPayload) {
+async function createWorkOrder(tId: string, payload: WorkOrderPayload) {
+  const project = await ownedArqProject(tId, payload.projectId);
+  if (!project) throw new Error("Projeto não pertence ao tenant ativo.");
+
+  if (payload.proposalId) {
+    const proposal = await ownedProposal(tId, payload.projectId, payload.proposalId);
+    if (!proposal) throw new Error("Proposta não pertence ao projeto e tenant ativos.");
+  }
+
+  if (payload.proposalItemId) {
+    if (!payload.proposalId) throw new Error("proposalId é obrigatório quando proposalItemId é informado.");
+    const proposalItem = await pool.query(
+      `SELECT pi.id
+         FROM arch_proposal_items pi
+         INNER JOIN arch_proposals p ON p.id = pi.proposal_id
+        WHERE pi.id = $1 AND pi.proposal_id = $2 AND p.project_id = $3
+          AND p.tenant_id = $4 AND p.deleted_at IS NULL
+        LIMIT 1`,
+      [payload.proposalItemId, payload.proposalId, payload.projectId, tId],
+    );
+    if (!proposalItem.rows[0]) throw new Error("Item da proposta não pertence ao projeto e tenant ativos.");
+  }
+
   const id = crypto.randomUUID();
   const result = await pool.query(
     `INSERT INTO arch_work_orders (
@@ -476,8 +547,11 @@ async function createWorkOrder(tId: string | null, payload: WorkOrderPayload) {
   return result.rows[0];
 }
 
-async function updateWorkOrder(id: string, tId: string | null, payload: Partial<WorkOrderPayload>) {
-  const currentResult = await pool.query(`SELECT * FROM arch_work_orders WHERE id = $1`, [id]);
+async function updateWorkOrder(id: string, tId: string, payload: Partial<WorkOrderPayload>) {
+  const currentResult = await pool.query(
+    `SELECT * FROM arch_work_orders WHERE id = $1 AND tenant_id = $2`,
+    [id, tId],
+  );
   const current = currentResult.rows[0];
   if (!current) return null;
 
@@ -499,10 +573,13 @@ async function updateWorkOrder(id: string, tId: string | null, payload: Partial<
   }
   if (sets.length === 0) return current;
   values.push(new Date()); sets.push(`updated_at = $${values.length}`);
-  values.push(id);
-  let where = `id = $${values.length}`;
-  if (tId) { values.push(tId); where += ` AND tenant_id = $${values.length}`; }
-  const result = await pool.query(`UPDATE arch_work_orders SET ${sets.join(", ")} WHERE ${where} RETURNING *`, values);
+  values.push(id, tId);
+  const result = await pool.query(
+    `UPDATE arch_work_orders SET ${sets.join(", ")}
+      WHERE id = ${values.length - 1} AND tenant_id = ${values.length}
+      RETURNING *`,
+    values,
+  );
   if (payload.status && payload.status !== current.status) {
     await addEvent(current.project_id, id, "status-change", `Status alterado para ${payload.status}.`, "internal", {
       from: current.status, to: payload.status,
@@ -511,7 +588,20 @@ async function updateWorkOrder(id: string, tId: string | null, payload: Partial<
   return result.rows[0] ?? null;
 }
 
-async function createSupplierOrder(tId: string | null, payload: SupplierOrderPayload) {
+async function createSupplierOrder(tId: string, payload: SupplierOrderPayload) {
+  const project = await ownedArqProject(tId, payload.projectId);
+  if (!project) throw new Error("Projeto não pertence ao tenant ativo.");
+
+  if (payload.workOrderId) {
+    const workOrder = await pool.query(
+      `SELECT id FROM arch_work_orders
+        WHERE id = $1 AND project_id = $2 AND tenant_id = $3 AND deleted_at IS NULL
+        LIMIT 1`,
+      [payload.workOrderId, payload.projectId, tId],
+    );
+    if (!workOrder.rows[0]) throw new Error("Ordem não pertence ao projeto e tenant ativos.");
+  }
+
   const id = crypto.randomUUID();
   const result = await pool.query(
     `INSERT INTO arch_supplier_orders (
@@ -525,17 +615,20 @@ async function createSupplierOrder(tId: string | null, payload: SupplierOrderPay
       payload.supplierName, payload.contactName ?? null, payload.contactPhone ?? null, payload.contactEmail ?? null,
       payload.item, Number(payload.quantity ?? 1), payload.unit ?? "un",
       Number(payload.estimatedValue ?? 0), Number(payload.confirmedValue ?? 0),
-      payload.status ?? "quote-requested", payload.expectedDelivery ?? null, payload.notes ?? null,
+      payload.status ?? "not-requested", payload.expectedDelivery ?? null, payload.notes ?? null,
     ],
   );
-  await addEvent(payload.projectId, payload.workOrderId ?? null, "supplier-request", "Pedido/cotação enviado ao fornecedor.", "internal", {
+  await addEvent(payload.projectId, payload.workOrderId ?? null, "supplier-request", "Pedido ao fornecedor registrado no Vendor.ai; nenhum envio externo foi realizado.", "internal", {
     supplierName: payload.supplierName, item: payload.item,
   });
   return result.rows[0];
 }
 
-async function updateSupplierOrder(id: string, tId: string | null, payload: Partial<SupplierOrderPayload>) {
-  const currentResult = await pool.query(`SELECT * FROM arch_supplier_orders WHERE id = $1`, [id]);
+async function updateSupplierOrder(id: string, tId: string, payload: Partial<SupplierOrderPayload>) {
+  const currentResult = await pool.query(
+    `SELECT * FROM arch_supplier_orders WHERE id = $1 AND tenant_id = $2`,
+    [id, tId],
+  );
   const current = currentResult.rows[0];
   if (!current) return null;
   const allowed: Record<string, string> = {
@@ -553,10 +646,13 @@ async function updateSupplierOrder(id: string, tId: string | null, payload: Part
   }
   if (sets.length === 0) return current;
   values.push(new Date()); sets.push(`updated_at = $${values.length}`);
-  values.push(id);
-  let where = `id = $${values.length}`;
-  if (tId) { values.push(tId); where += ` AND tenant_id = $${values.length}`; }
-  const result = await pool.query(`UPDATE arch_supplier_orders SET ${sets.join(", ")} WHERE ${where} RETURNING *`, values);
+  values.push(id, tId);
+  const result = await pool.query(
+    `UPDATE arch_supplier_orders SET ${sets.join(", ")}
+      WHERE id = ${values.length - 1} AND tenant_id = ${values.length}
+      RETURNING *`,
+    values,
+  );
   if (payload.status && payload.status !== current.status) {
     await addEvent(current.project_id, current.work_order_id ?? null, "supplier-delivery", `Fornecedor atualizado para ${payload.status}.`, "internal", {
       supplierOrderId: id, from: current.status, to: payload.status,
@@ -565,11 +661,16 @@ async function updateSupplierOrder(id: string, tId: string | null, payload: Part
   return result.rows[0] ?? null;
 }
 
-async function createOrdersFromApproval(tId: string | null, payload: {
+async function createOrdersFromApproval(tId: string, payload: {
   projectId: string;
   proposalId: string;
   onlyApprovedItems?: boolean;
 }) {
+  const project = await ownedArqProject(tId, payload.projectId);
+  if (!project) throw new Error("Projeto não pertence ao tenant ativo.");
+  const proposal = await ownedProposal(tId, payload.projectId, payload.proposalId);
+  if (!proposal) throw new Error("Proposta não pertence ao projeto e tenant ativos.");
+
   let where = `proposal_id = $1`;
   if (payload.onlyApprovedItems) where += ` AND approval_status = 'approved'`;
   const proposalItems = await pool.query(
@@ -577,7 +678,12 @@ async function createOrdersFromApproval(tId: string | null, payload: {
     [payload.proposalId],
   );
   for (const item of proposalItems.rows) {
-    const exists = await pool.query(`SELECT id FROM arch_work_orders WHERE proposal_item_id = $1 AND deleted_at IS NULL LIMIT 1`, [item.id]);
+    const exists = await pool.query(
+      `SELECT id FROM arch_work_orders
+        WHERE proposal_item_id = $1 AND project_id = $2 AND tenant_id = $3
+          AND deleted_at IS NULL LIMIT 1`,
+      [item.id, payload.projectId, tId],
+    );
     if (exists.rows[0]) continue;
     await createWorkOrder(tId, {
       projectId: payload.projectId,
@@ -2122,9 +2228,12 @@ archProductionProcurementRouter.post("/arch/construction/:obraId/etapas/:etapaId
 
 archProductionProcurementRouter.get("/arch/producao", async (req, res, next) => {
   try {
-    const projectId = String(req.query["projectId"] ?? "");
+    const tid = requireTenant(req, res);
+    if (!tid) return;
+    const projectId = String(req.query["projectId"] ?? "").trim();
     if (!projectId) { res.status(400).json({ error: "projectId é obrigatório" }); return; }
-    const result = await getProductionBundle({ tenantId: tenantId(req), projectId });
+    if (!await ownedArqProject(tid, projectId)) { res.status(404).json({ error: "Projeto não encontrado" }); return; }
+    const result = await getProductionBundle({ tenantId: tid, projectId });
     res.json(result);
   } catch (err) {
     logger.error({ err }, "arch/producao GET error");
@@ -2134,7 +2243,14 @@ archProductionProcurementRouter.get("/arch/producao", async (req, res, next) => 
 
 archProductionProcurementRouter.post("/arch/producao/from-approval", async (req, res, next) => {
   try {
-    const result = await createOrdersFromApproval(tenantId(req), req.body);
+    const tid = requireTenant(req, res);
+    if (!tid) return;
+    const projectId = String(req.body?.projectId ?? "").trim();
+    const proposalId = String(req.body?.proposalId ?? "").trim();
+    if (!projectId || !proposalId) { res.status(400).json({ error: "projectId e proposalId são obrigatórios" }); return; }
+    if (!await ownedArqProject(tid, projectId)) { res.status(404).json({ error: "Projeto não encontrado" }); return; }
+    if (!await ownedProposal(tid, projectId, proposalId)) { res.status(404).json({ error: "Proposta não encontrada para este projeto" }); return; }
+    const result = await createOrdersFromApproval(tid, { ...req.body, projectId, proposalId });
     res.status(201).json(result);
   } catch (err) {
     logger.error({ err }, "arch/producao/from-approval error");
@@ -2144,7 +2260,12 @@ archProductionProcurementRouter.post("/arch/producao/from-approval", async (req,
 
 archProductionProcurementRouter.post("/arch/producao/work-orders", async (req, res, next) => {
   try {
-    const workOrder = await createWorkOrder(tenantId(req), req.body as WorkOrderPayload);
+    const tid = requireTenant(req, res);
+    if (!tid) return;
+    const payload = req.body as WorkOrderPayload;
+    if (!payload?.projectId) { res.status(400).json({ error: "projectId é obrigatório" }); return; }
+    if (!await ownedArqProject(tid, payload.projectId)) { res.status(404).json({ error: "Projeto não encontrado" }); return; }
+    const workOrder = await createWorkOrder(tid, payload);
     res.status(201).json({ workOrder });
   } catch (err) {
     logger.error({ err }, "arch/producao/work-orders POST error");
@@ -2154,7 +2275,9 @@ archProductionProcurementRouter.post("/arch/producao/work-orders", async (req, r
 
 archProductionProcurementRouter.patch("/arch/producao/work-orders/:id", async (req, res, next) => {
   try {
-    const workOrder = await updateWorkOrder(req.params["id"]!, tenantId(req), req.body as Partial<WorkOrderPayload>);
+    const tid = requireTenant(req, res);
+    if (!tid) return;
+    const workOrder = await updateWorkOrder(req.params["id"]!, tid, req.body as Partial<WorkOrderPayload>);
     if (!workOrder) { res.status(404).json({ error: "Ordem não encontrada" }); return; }
     res.json({ workOrder });
   } catch (err) {
@@ -2165,7 +2288,12 @@ archProductionProcurementRouter.patch("/arch/producao/work-orders/:id", async (r
 
 archProductionProcurementRouter.post("/arch/producao/supplier-orders", async (req, res, next) => {
   try {
-    const supplierOrder = await createSupplierOrder(tenantId(req), req.body as SupplierOrderPayload);
+    const tid = requireTenant(req, res);
+    if (!tid) return;
+    const payload = req.body as SupplierOrderPayload;
+    if (!payload?.projectId) { res.status(400).json({ error: "projectId é obrigatório" }); return; }
+    if (!await ownedArqProject(tid, payload.projectId)) { res.status(404).json({ error: "Projeto não encontrado" }); return; }
+    const supplierOrder = await createSupplierOrder(tid, payload);
     res.status(201).json({ supplierOrder });
   } catch (err) {
     logger.error({ err }, "arch/producao/supplier-orders POST error");
@@ -2175,7 +2303,9 @@ archProductionProcurementRouter.post("/arch/producao/supplier-orders", async (re
 
 archProductionProcurementRouter.patch("/arch/producao/supplier-orders/:id", async (req, res, next) => {
   try {
-    const supplierOrder = await updateSupplierOrder(req.params["id"]!, tenantId(req), req.body as Partial<SupplierOrderPayload>);
+    const tid = requireTenant(req, res);
+    if (!tid) return;
+    const supplierOrder = await updateSupplierOrder(req.params["id"]!, tid, req.body as Partial<SupplierOrderPayload>);
     if (!supplierOrder) { res.status(404).json({ error: "Pedido de fornecedor não encontrado" }); return; }
     res.json({ supplierOrder });
   } catch (err) {
