@@ -106,6 +106,16 @@ Critério de aceite: após a migração, `legacy_items == budget_items` e
 - Comentários: comentar, recarregar e confirmar autor/data; validar que outro usuário
   do tenant vê o comentário e que só autor/admin remove.
 
+## 6.1 Retenção de rascunhos (ARQ-014)
+
+- Padrão: apenas mede (`ARQDOR_DRAFT_ARCHIVE_ENABLED` ausente/false).
+- Para ativar: definir `ARQDOR_DRAFT_TTL_DAYS` (mín. 30, padrão 180) e
+  `ARQDOR_DRAFT_ARCHIVE_ENABLED=true`; o job roda diariamente às 04:30.
+- Antes de ligar, conferir `GET /arch/concept-projects/archive-candidates?days=<TTL>`
+  e o log `arqdor/draft-retention: medição`.
+- Arquivamento é reversível (status `archived`), não apaga nada e ignora projetos já
+  enviados ao profissional.
+
 ## 7. Rollback
 
 | Mudança | Rollback |
