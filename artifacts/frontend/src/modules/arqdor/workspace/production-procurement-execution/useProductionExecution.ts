@@ -186,7 +186,7 @@ export function useProductionExecution(projectId: string, proposalId?: string) {
       await load();
       return result.data || null;
     },
-    [load],
+    [load, projectId],
   );
 
   const saveSupplierOrder = useCallback(
@@ -210,7 +210,7 @@ export function useProductionExecution(projectId: string, proposalId?: string) {
       await load();
       return result.data || null;
     },
-    [load, projectId],
+    [load],
   );
 
   return {
