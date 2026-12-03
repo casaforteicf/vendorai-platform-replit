@@ -21,6 +21,8 @@ export function SupplierOrdersPanel({
   const [item, setItem] = useState("");
 
   function create() {
+    if (!projectId) return;
+
     void onCreate({
       projectId,
       workOrderId: selectedOrder?.id || null,
@@ -58,13 +60,18 @@ export function SupplierOrdersPanel({
         />
         <button
           type="button"
-          disabled={saving}
+          disabled={saving || !projectId}
+          title={!projectId ? "Selecione um projeto antes de solicitar uma cotação." : undefined}
           onClick={create}
-          className="rounded-2xl bg-muted px-5 py-3 text-sm font-semibold text-white disabled:opacity-50"
+          className="rounded-2xl bg-muted px-5 py-3 text-sm font-semibold text-white disabled:cursor-not-allowed disabled:opacity-50"
         >
           Solicitar
         </button>
       </div>
+
+      {!projectId ? (
+        <p className="mt-3 text-sm text-amber-700">Selecione um projeto para criar pedidos a fornecedores.</p>
+      ) : null}
 
       <div className="mt-5 overflow-x-auto rounded-3xl border border-[var(--arq-border)]">
         <table className="min-w-[900px] w-full text-left text-sm">
