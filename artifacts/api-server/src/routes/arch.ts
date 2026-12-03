@@ -8548,6 +8548,21 @@ router.get("/arq/projects/:id", authenticate, async (req, res) => {
   return res.json({ projeto, objects, materials, revision });
 });
 
+// GET /arq/projects/:id/write-audit — trilha das substituições de coleção.
+router.get("/arq/projects/:id/write-audit", authenticate, async (req, res) => {
+  if (rejectNonTenantActor(req, res)) return;
+  const tid = tenantId(req);
+  const id = String(req.params.id);
+  const audit = await db.execute(sql`
+    SELECT id, actor_user_id, resource, item_count, revision, created_at
+      FROM arq_project_write_audit
+     WHERE tenant_id = ${tid} AND project_id = ${id}
+     ORDER BY created_at DESC
+     LIMIT 50
+  `);
+  return res.json(audit.rows);
+});
+
 // POST /arq/projects — create project
 router.post("/arq/projects", authenticate, async (req, res) => {
   if (rejectNonTenantActor(req, res)) return;
@@ -8663,10 +8678,17 @@ router.put("/arq/projects/:id/objects", authenticate, async (req, res) => {
         SELECT xmin::text AS revision FROM arch_projetos
         WHERE id = ${id} AND tenant_id = ${tid}
       `);
+      const revision = (after.rows as Array<{ revision: string }>)[0]?.revision ?? null;
+      // ARQ-008: trilha de auditoria na MESMA transação da substituição.
+      await tx.execute(sql`
+        INSERT INTO arq_project_write_audit
+          (id, tenant_id, project_id, actor_user_id, resource, item_count, revision)
+        VALUES (${crypto.randomUUID()}, ${tid}, ${id}, ${req.user?.sub ?? "unknown"}, 'objects', ${parsed.data.length}, ${revision})
+      `);
       return {
         status: "ok" as const,
         objects: await tx.select().from(arqObjectsTable).where(eq(arqObjectsTable.projetoId, id)),
-        revision: (after.rows as Array<{ revision: string }>)[0]?.revision ?? null,
+        revision,
       };
     });
 
@@ -8736,10 +8758,16 @@ router.put("/arq/projects/:id/materials", authenticate, async (req, res) => {
         SELECT xmin::text AS revision FROM arch_projetos
         WHERE id = ${id} AND tenant_id = ${tid}
       `);
+      const revision = (after.rows as Array<{ revision: string }>)[0]?.revision ?? null;
+      await tx.execute(sql`
+        INSERT INTO arq_project_write_audit
+          (id, tenant_id, project_id, actor_user_id, resource, item_count, revision)
+        VALUES (${crypto.randomUUID()}, ${tid}, ${id}, ${req.user?.sub ?? "unknown"}, 'materials', ${parsed.data.length}, ${revision})
+      `);
       return {
         status: "ok" as const,
         materials: await tx.select().from(arqMaterialsTable).where(eq(arqMaterialsTable.projetoId, id)),
-        revision: (after.rows as Array<{ revision: string }>)[0]?.revision ?? null,
+        revision,
       };
     });
 

@@ -13,7 +13,7 @@ Nenhum comando abaixo deve ser executado em produção sem promoção aprovada.
 ## 2. Migrations
 
 Ordem: `202612031310` (fila/custos/dimensões), `202612031400` (copiloto),
-`202612031500` (storyboard/comentários).
+`202612031500` (storyboard/comentários), `202612031600` (auditoria de escrita).
 
 ```bash
 # no host, com o código do release
