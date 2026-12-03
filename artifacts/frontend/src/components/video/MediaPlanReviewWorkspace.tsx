@@ -175,6 +175,7 @@ export default function MediaPlanReviewWorkspace() {
   const [aiCopy, setAiCopy] = useState<{ headline: string; supporting: string; cta: string } | null>(null);
   const [iaReview, setIaReview] = useState<{
     problemas: Array<{ campo: string; severidade: string; mensagem: string }>;
+    estrategia?: string;
     reescrita: { headline: string; supportingText: string; cta: string } | null;
   } | null>(null);
   const [revisandoIa, setRevisandoIa] = useState(false);
@@ -305,11 +306,12 @@ export default function MediaPlanReviewWorkspace() {
       });
       const corpo = await resposta.json().catch(() => ({})) as {
         problemas?: Array<{ campo: string; severidade: string; mensagem: string }>;
+        estrategia?: string;
         reescrita?: { headline: string; supportingText: string; cta: string } | null;
         error?: string;
       };
       if (!resposta.ok) throw new Error(corpo.error ?? "Não foi possível revisar o texto agora.");
-      setIaReview({ problemas: corpo.problemas ?? [], reescrita: corpo.reescrita ?? null });
+      setIaReview({ problemas: corpo.problemas ?? [], estrategia: corpo.estrategia, reescrita: corpo.reescrita ?? null });
       if ((corpo.problemas ?? []).length === 0) {
         toast({ title: "Texto aprovado pela revisão", description: "Nenhum problema de escrita ou clareza encontrado." });
       }
@@ -811,7 +813,9 @@ export default function MediaPlanReviewWorkspace() {
               <div className="mt-3 rounded-2xl border bg-background p-3">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <p className="text-sm font-semibold">
-                    Revisão por IA ·{" "}
+                    Revisão por IA
+                    {iaReview.estrategia ? <span className="ml-1 font-normal text-muted-foreground">· estratégia: {iaReview.estrategia}</span> : null}
+                    {" · "}
                     <span className={iaReview.problemas.length ? "text-amber-700 dark:text-amber-300" : "text-emerald-700 dark:text-emerald-300"}>
                       {iaReview.problemas.length ? `${iaReview.problemas.length} problema(s)` : "sem problemas"}
                     </span>
