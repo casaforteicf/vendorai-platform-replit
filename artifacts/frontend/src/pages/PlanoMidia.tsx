@@ -56,6 +56,9 @@ type PlannedCampaign = {
   kpiPrincipal: string;
   metaPrincipal: string;
   formularioUrl?: string | null;
+  provas?: string[] | null;
+  objecoes?: string[] | null;
+  diferencial?: string | null;
   materiaisPlanejados: number;
 };
 
@@ -346,10 +349,17 @@ export default function PlanoMidia() {
     setRascunho(null);
   }
 
-  function editarCampanha(id: string, campo: "mensagemCentral" | "oferta" | "publico" | "kpiPrincipal" | "formularioUrl", valor: string) {
+  function editarCampanha(
+    id: string,
+    campo: "mensagemCentral" | "oferta" | "publico" | "kpiPrincipal" | "formularioUrl" | "diferencial" | "provas" | "objecoes",
+    valor: string,
+  ) {
+    const valorFinal: string | string[] = campo === "provas" || campo === "objecoes"
+      ? valor.split("\n").map((linha) => linha.trim()).filter(Boolean)
+      : valor;
     setRascunho((atual) => atual ? {
       ...atual,
-      campanhas: atual.campanhas.map((campanha) => campanha.id === id ? { ...campanha, [campo]: valor } : campanha),
+      campanhas: atual.campanhas.map((campanha) => campanha.id === id ? { ...campanha, [campo]: valorFinal } : campanha),
     } : atual);
   }
 
@@ -792,6 +802,39 @@ export default function PlanoMidia() {
                         <Input className="mt-1 h-9 text-sm" value={campanha.publico} onChange={(evento) => editarCampanha(campanha.id, "publico", evento.target.value)} />
                       </label>
                     </div>
+                    <div className="mt-3 grid gap-2 md:grid-cols-2">
+                      <label className="block text-[11px] font-medium text-muted-foreground">
+                        Provas reais (uma por linha)
+                        <textarea
+                          className="mt-1 w-full rounded-md border bg-background px-2 py-1.5 text-xs"
+                          rows={3}
+                          placeholder={"4,9/5 em 312 avaliações no Google\n12 anos de operação\nObra entregue em Joinville"}
+                          value={(campanha.provas ?? []).join("\n")}
+                          onChange={(evento) => editarCampanha(campanha.id, "provas", evento.target.value)}
+                        />
+                        <span className="mt-1 block text-[10px] font-normal">A copy usa uma delas — o sistema não inventa prova.</span>
+                      </label>
+                      <label className="block text-[11px] font-medium text-muted-foreground">
+                        Objeções do comprador (uma por linha)
+                        <textarea
+                          className="mt-1 w-full rounded-md border bg-background px-2 py-1.5 text-xs"
+                          rows={3}
+                          placeholder={"É caro\nNão sei se vale a pena no inverno\nJá tenho hotel preferido"}
+                          value={(campanha.objecoes ?? []).join("\n")}
+                          onChange={(evento) => editarCampanha(campanha.id, "objecoes", evento.target.value)}
+                        />
+                        <span className="mt-1 block text-[10px] font-normal">A peça responde à objeção em vez de repetir benefício.</span>
+                      </label>
+                    </div>
+                    <label className="mt-2 block text-[11px] font-medium text-muted-foreground">
+                      Diferencial concreto
+                      <Input
+                        className="mt-1 h-9 text-sm"
+                        placeholder="Ex.: única piscina termal coberta da região"
+                        value={campanha.diferencial ?? ""}
+                        onChange={(evento) => editarCampanha(campanha.id, "diferencial", evento.target.value)}
+                      />
+                    </label>
                     <label className="mt-2 block text-[11px] font-medium text-muted-foreground">
                       Formulário de lead (Meta ou Google) — opcional
                       <Input
