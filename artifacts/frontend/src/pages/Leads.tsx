@@ -18,6 +18,8 @@ import {
 import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { DataLoadError } from "@/components/DataLoadError";
+import { readApiFailure } from "@/lib/apiFailure";
 import type { ActiveWorkCard } from "@/components/ActiveLeadProcesses";
 import {
   Search,
@@ -439,7 +441,14 @@ export default function Leads() {
   const backendStatus = statusFilter !== "all" && statusFilter !== "high_risk" && statusFilter !== "quente"
     ? statusFilter : "";
   const backendSearch = search.trim();
-  const { data: leads, isLoading: leadsLoading } = useQuery<Lead[]>({
+  const {
+    data: leads,
+    isLoading: leadsLoading,
+    isError: leadsError,
+    error: leadsLoadError,
+    isFetching: leadsFetching,
+    refetch: refetchLeads,
+  } = useQuery<Lead[]>({
     queryKey: [...getListTenantLeadsQueryKey(tenantId), "crm-22", backendStatus, backendSearch],
     enabled: !!tenantId && viewMode === "ativos",
     staleTime: 30_000,
@@ -448,10 +457,12 @@ export default function Leads() {
       const params = new URLSearchParams();
       if (backendStatus) params.set("status", backendStatus);
       if (backendSearch) params.set("busca", backendSearch);
-      const response = await fetch(`/api/tenants/${encodeURIComponent(tenantId)}/leads?${params}`, {
+      const endpoint = `/api/tenants/${encodeURIComponent(tenantId)}/leads`;
+      const response = await fetch(`${endpoint}?${params}`, {
         credentials: "include",
       });
-      if (!response.ok) throw new Error("Não foi possível carregar os leads");
+      // CRM-002: falha de leitura precisa virar erro explícito, nunca lista vazia.
+      if (!response.ok) throw await readApiFailure(response, "Não foi possível carregar os leads", endpoint);
       return response.json() as Promise<Lead[]>;
     },
   });
@@ -749,7 +760,11 @@ export default function Leads() {
       <div className="vendor-product-hero flex flex-col sm:flex-row justify-between items-start sm:items-end gap-4">
         <div>
           <h1 className="vendor-product-title">Leads</h1>
-          <p className="vendor-product-subtitle">{leads?.length ?? 0} contatos cadastrados · visualize primeiro o que exige ação</p>
+          <p className="vendor-product-subtitle">
+            {leadsError
+              ? "Contatos indisponíveis no momento · falha ao carregar a lista"
+              : `${leads?.length ?? 0} contatos cadastrados · visualize primeiro o que exige ação`}
+          </p>
         </div>
 
         <div className="flex gap-2 flex-wrap">
@@ -981,7 +996,19 @@ export default function Leads() {
 
           <CardContent className="p-0">
             <div className="md:hidden divide-y">
-              {leadsLoading ? (
+              {leadsError ? (
+                <div className="p-3">
+                  <DataLoadError
+                    compact
+                    testId="leads-load-error-mobile"
+                    title="Não foi possível carregar os leads"
+                    error={leadsLoadError}
+                    fallbackMessage="A lista de leads não foi carregada. Os filtros continuam disponíveis."
+                    onRetry={() => refetchLeads()}
+                    retrying={leadsFetching}
+                  />
+                </div>
+              ) : leadsLoading ? (
                 Array.from({ length: 4 }).map((_, index) => (
                   <div key={index} className="p-4 space-y-2 animate-pulse">
                     <div className="h-4 bg-muted rounded w-3/4" />
@@ -1120,7 +1147,23 @@ export default function Leads() {
                     </TableRow>
                   </TableHeader>
                   <TableBody>
-                    {leadsLoading ? (
+                    {leadsError ? (
+                      <TableRow>
+                        <TableCell colSpan={10} className="p-0">
+                          <div className="p-3">
+                            <DataLoadError
+                              compact
+                              testId="leads-load-error"
+                              title="Não foi possível carregar os leads"
+                              error={leadsLoadError}
+                              fallbackMessage="A lista de leads não foi carregada. Os filtros continuam disponíveis."
+                              onRetry={() => refetchLeads()}
+                              retrying={leadsFetching}
+                            />
+                          </div>
+                        </TableCell>
+                      </TableRow>
+                    ) : leadsLoading ? (
                       Array.from({ length: 5 }).map((_, rowIndex) => (
                         <TableRow key={rowIndex}>
                           {Array.from({ length: 10 }).map((__, columnIndex) => (

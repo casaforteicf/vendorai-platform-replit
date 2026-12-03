@@ -30,6 +30,8 @@ import {
 import { PipelineStageFunctionAccess } from "@/components/PipelineStageFunctionAccess";
 import { PipelineStageFollowupConfig, type ConfiguracaoAcompanhamento } from "@/components/PipelineStageFollowupConfig";
 import { PipelineStageAIConfig, type PipelineAIConfig } from "@/components/PipelineStageAIConfig";
+import { DataLoadError } from "@/components/DataLoadError";
+import { readApiFailure } from "@/lib/apiFailure";
 import { MediaAssetPicker, type MediaPickerAsset } from "@/components/media/MediaAssetPicker";
 import "./pipeline-layout.css";
 
@@ -134,20 +136,31 @@ export const PIPELINE_CARD_CLASS = "pipeline-card cursor-pointer rounded-lg bord
 
 export function PipelineNav({ active }: { active: PipelineTab }) {
   const [, navigate] = useLocation();
-  const { user } = useAuth();
+  const { user, token } = useAuth();
   const tenantId = user?.tenantId ?? "";
   const isAdmin = user?.platformRole === "super_admin"
     || user?.platformRole === "tenant_admin"
     || user?.userFunction === "administrador";
   const [stagesOpen, setStagesOpen] = useState(false);
 
-  const { data: stages = [] } = useQuery<PipelineStageSummary[]>({
+  const {
+    data: stages = [],
+    isError: stagesError,
+    error: stagesLoadError,
+    isFetching: stagesFetching,
+    refetch: refetchStages,
+  } = useQuery<PipelineStageSummary[]>({
     queryKey: ["pipeline-stages", tenantId, active],
     enabled: Boolean(tenantId),
-    queryFn: () => customFetch<PipelineStageSummary[]>(
-      `/api/tenants/${tenantId}/pipeline-stages?pipeline=${encodeURIComponent(active)}`,
-      { responseType: "json" },
-    ),
+    queryFn: async () => {
+      const endpoint = `/api/tenants/${encodeURIComponent(tenantId)}/pipeline-stages`;
+      const response = await fetch(`${endpoint}?pipeline=${encodeURIComponent(active)}`, {
+        credentials: "include",
+        headers: token ? { Authorization: `Bearer ${token}` } : undefined,
+      });
+      if (!response.ok) throw await readApiFailure(response, "Não foi possível carregar a configuração de etapas", endpoint);
+      return response.json() as Promise<PipelineStageSummary[]>;
+    },
   });
 
   const orderedStages = useMemo(
@@ -175,6 +188,11 @@ export function PipelineNav({ active }: { active: PipelineTab }) {
 
       {isAdmin && tenantId && (
         <div className="pipeline-nav-admin flex items-center gap-2">
+          {stagesError && (
+            <span className="text-xs font-medium text-destructive" data-testid="pipeline-stages-status">
+              Etapas indisponíveis
+            </span>
+          )}
           <Dialog open={stagesOpen} onOpenChange={setStagesOpen}>
             <DialogTrigger asChild>
               <Button type="button" size="sm" variant="outline" className="gap-1.5">
@@ -191,11 +209,22 @@ export function PipelineNav({ active }: { active: PipelineTab }) {
                   Crie, renomeie, ordene, defina SLA, atividade padrão, responsáveis, acompanhamento inteligente e autonomia da IA por etapa — incluindo ações permitidas, aprovações, critérios, canais e cadência. Esta é a única configuração oficial das etapas da pipeline.
                 </DialogDescription>
               </DialogHeader>
-              <PipelineStageManager
-                tenantId={tenantId}
-                pipeline={active}
-                stages={orderedStages}
-              />
+              {stagesError ? (
+                <DataLoadError
+                  testId="pipeline-stages-load-error"
+                  title="Não foi possível carregar a configuração de etapas"
+                  error={stagesLoadError}
+                  fallbackMessage="Sem a configuração oficial, editar etapas pode duplicar ou sobrescrever dados. Tente novamente antes de alterar."
+                  onRetry={() => refetchStages()}
+                  retrying={stagesFetching}
+                />
+              ) : (
+                <PipelineStageManager
+                  tenantId={tenantId}
+                  pipeline={active}
+                  stages={orderedStages}
+                />
+              )}
             </DialogContent>
           </Dialog>
 

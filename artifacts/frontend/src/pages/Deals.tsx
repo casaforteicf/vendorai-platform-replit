@@ -3,7 +3,6 @@ import { useLocation } from "wouter";
 import { useAuth } from "@/contexts/AuthContext";
 import {
   customFetch,
-  useListDeals,
   getListDealsQueryKey,
   useCreateDeal,
   useUpdateDeal,
@@ -17,7 +16,6 @@ import {
   getListTenantBriefingsQueryKey,
   useListTenantUsers,
   getListTenantUsersQueryKey,
-  useListPipelineStages,
   getListPipelineStagesQueryKey,
   LeadBriefing,
   Deal,
@@ -65,6 +63,8 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import * as z from "zod";
 import { Plus, GripVertical, DollarSign, User, UserRound, TrendingUp, Link2, Copy, CheckCheck, FileUp, Loader2, Sparkles, BarChart3, RefreshCw, Users, Package, AlertTriangle, Paperclip, FileCheck, CreditCard, HandCoins, Flame, Cloud, Snowflake, FileText, Clock, CalendarDays, Pen, KanbanSquare, ArrowRight, ArrowLeft, UserMinus, Ruler, Bot, ChevronDown, ChevronUp } from "lucide-react";
 import { PipelineNav } from "@/components/PipelineNav";
+import { DataLoadError } from "@/components/DataLoadError";
+import { readApiFailure } from "@/lib/apiFailure";
 import { AdminDeleteLeadButton } from "@/components/AdminDeleteLeadButton";
 import { PartialExecutionDialog } from "@/components/PartialExecutionDialog";
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
@@ -2539,12 +2539,26 @@ export default function Deals() {
   const [savingBudgetReview, setSavingBudgetReview] = useState(false);
   const createQuoteFileRef = useRef<HTMLInputElement>(null);
 
-  const { data: allDeals = [], isLoading } = useListDeals(tenantId, undefined, {
-    query: {
-      enabled: !!tenantId,
-      queryKey: getListDealsQueryKey(tenantId),
-      staleTime: 20_000,
-      refetchOnWindowFocus: false,
+  const {
+    data: allDeals = [],
+    isLoading,
+    isError: dealsError,
+    error: dealsLoadError,
+    isFetching: dealsFetching,
+    refetch: refetchDeals,
+  } = useQuery<Deal[]>({
+    enabled: !!tenantId,
+    queryKey: getListDealsQueryKey(tenantId),
+    staleTime: 20_000,
+    refetchOnWindowFocus: false,
+    queryFn: async () => {
+      const endpoint = `/api/tenants/${encodeURIComponent(tenantId)}/deals`;
+      const response = await fetch(endpoint, {
+        credentials: "include",
+        headers: token ? { Authorization: `Bearer ${token}` } : undefined,
+      });
+      if (!response.ok) throw await readApiFailure(response, "Não foi possível carregar os negócios", endpoint);
+      return response.json() as Promise<Deal[]>;
     },
   });
 
@@ -2557,13 +2571,25 @@ export default function Deals() {
       && deal.etapa !== "parceiro";
   }), [allDeals]);
 
-  const { data: pipelineStages = [] } = useListPipelineStages(tenantId, {
-    request: { headers: { Authorization: "Bearer " + (token ?? "") } },
-    query: {
-      enabled: !!tenantId && !!token,
-      queryKey: getListPipelineStagesQueryKey(tenantId),
-      staleTime: 60_000,
-      refetchOnWindowFocus: false,
+  const {
+    data: pipelineStages = [],
+    isError: pipelineStagesError,
+    error: pipelineStagesLoadError,
+    isFetching: pipelineStagesFetching,
+    refetch: refetchPipelineStages,
+  } = useQuery<PipelineStage[]>({
+    enabled: !!tenantId && !!token,
+    queryKey: getListPipelineStagesQueryKey(tenantId),
+    staleTime: 60_000,
+    refetchOnWindowFocus: false,
+    queryFn: async () => {
+      const endpoint = `/api/tenants/${encodeURIComponent(tenantId)}/pipeline-stages`;
+      const response = await fetch(endpoint, {
+        credentials: "include",
+        headers: token ? { Authorization: `Bearer ${token}` } : undefined,
+      });
+      if (!response.ok) throw await readApiFailure(response, "Não foi possível carregar a configuração de etapas", endpoint);
+      return response.json() as Promise<PipelineStage[]>;
     },
   });
   const stagesByKey = useMemo(
@@ -3380,7 +3406,9 @@ export default function Deals() {
         <div>
           <h1 className="vendor-product-title">Negócios</h1>
           <p className="vendor-product-subtitle">
-            {deals.filter((d) => !["em_aquecimento", "parceiro", "em_execucao", "ganho", "entregue", "perdido"].includes(d.etapa)).length} negócios ativos na pipeline comercial
+            {dealsError
+              ? "Negócios indisponíveis no momento · falha ao carregar a pipeline comercial"
+              : `${deals.filter((d) => !["em_aquecimento", "parceiro", "em_execucao", "ganho", "entregue", "perdido"].includes(d.etapa)).length} negócios ativos na pipeline comercial`}
           </p>
         </div>
 
@@ -3723,8 +3751,23 @@ export default function Deals() {
 
       <PipelineNav active="comercial" />
 
+      {/* CRM-003: quando a configuração de etapas falha, o quadro continua
+          utilizável com as etapas padrão, mas o fallback precisa ser visível. */}
+      {pipelineStagesError && (
+        <DataLoadError
+          compact
+          testId="deals-stages-error"
+          title="Configuração de etapas indisponível"
+          error={pipelineStagesLoadError}
+          fallbackMessage="O quadro está usando as etapas padrão até a configuração oficial do tenant carregar."
+          onRetry={() => refetchPipelineStages()}
+          retrying={pipelineStagesFetching}
+        />
+      )}
+
       {/* ── Pipeline Clássico — Mobile column picker ────────────────────── */}
       <div className="md:hidden flex flex-col gap-3 flex-1 min-h-0">
+        {!dealsError && (
         <div className="flex gap-2 overflow-x-auto pb-1 shrink-0">
           {kanbanColumns.map((col) => {
             const count = dealsForKanbanColumn(col).length;
@@ -3746,9 +3789,19 @@ export default function Deals() {
             );
           })}
         </div>
+        )}
 
         <div className="space-y-2 overflow-y-auto flex-1 pb-6">
-          {isLoading ? (
+          {dealsError ? (
+            <DataLoadError
+              testId="deals-load-error-mobile"
+              title="Não foi possível carregar os negócios"
+              error={dealsLoadError}
+              fallbackMessage="A pipeline comercial não foi carregada. Nenhum negócio foi perdido."
+              onRetry={() => refetchDeals()}
+              retrying={dealsFetching}
+            />
+          ) : isLoading ? (
             [0, 1, 2].map((i) => (
               <div key={i} className="h-24 bg-muted animate-pulse rounded-xl" />
             ))
@@ -3874,7 +3927,16 @@ export default function Deals() {
 
       {/* ── Pipeline Clássico — Desktop Kanban ──────────────────────────── */}
       <div className="hidden md:flex md:flex-col flex-1 min-h-0">
-        {isLoading ? (
+        {dealsError ? (
+          <DataLoadError
+            testId="deals-load-error"
+            title="Não foi possível carregar os negócios"
+            error={dealsLoadError}
+            fallbackMessage="A pipeline comercial não foi carregada. Nenhum negócio foi perdido."
+            onRetry={() => refetchDeals()}
+            retrying={dealsFetching}
+          />
+        ) : isLoading ? (
           <div className="flex gap-4 overflow-x-auto pb-4">
             {kanbanColumns.map((col) => (
               <div key={col.dropId} className="w-72 shrink-0 space-y-2">

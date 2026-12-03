@@ -20,6 +20,7 @@ import "./jarvis-mobile.css";
 // Escala tipográfica fluida: precisa ser o ÚLTIMO CSS a entrar.
 import "./responsive-type-scale.css";
 import { setupApiClient } from "./lib/api";
+import { tenantSlugFromHost } from "./lib/appHost";
 import { installVisitorTelemetry } from "./lib/visitorIntelligence";
 
 function BootstrapFallback() {
@@ -288,9 +289,7 @@ function installSuperAdminVerticalNavigationBridge() {
 installSuperAdminVerticalNavigationBridge();
 
 const hostname = window.location.hostname;
-const tenantSiteMatch = hostname.match(/^([a-z0-9-]+)\.appvendorai\.com$/);
-const isAppHost = hostname === "app.appvendorai.com" || /^[a-z0-9-]+\.app\.appvendorai\.com$/.test(hostname);
-const tenantSlugForSite = isAppHost ? null : (tenantSiteMatch?.[1] ?? null);
+const tenantSlugForSite = tenantSlugFromHost(hostname);
 
 function RouteScopedStyles() {
   const [location] = useLocation();
