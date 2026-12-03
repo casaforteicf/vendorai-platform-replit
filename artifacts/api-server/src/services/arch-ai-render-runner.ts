@@ -2,6 +2,13 @@ import { randomUUID } from "node:crypto";
 import type { Logger } from "pino";
 import { pool } from "@workspace/db";
 import { generateArchRenderImage } from "../routes/arch.js";
+import {
+  claimedJobExceededAttempts,
+  decideRenderFailure,
+  maxRenderAttempts,
+  normalizeRenderAspectRatio,
+  normalizeRenderResolution,
+} from "../lib/arqdor-render-retry.js";
 
 /**
  * P1 — auditoria Arqdor 03/12/2026 (ARQ-004/019).
@@ -85,19 +92,6 @@ export interface AiRenderJobInput {
   aspectRatio?: string;
 }
 
-export function normalizedResolution(value: unknown): "2k" | "4k" {
-  return value === "2k" ? "2k" : "4k";
-}
-
-export function normalizedAspectRatio(value: unknown): "16:9" | "3:2" {
-  return value === "3:2" ? "3:2" : "16:9";
-}
-
-function maxAttempts(): number {
-  const parsed = Number.parseInt(process.env["ARQDOR_RENDER_MAX_ATTEMPTS"] ?? "3", 10);
-  return Number.isFinite(parsed) && parsed > 0 ? parsed : 3;
-}
-
 export function startArchAiRenderRunner(logger: Logger, pollMs = 2000) {
   let stopped = false;
   let busy = false;
@@ -116,7 +110,7 @@ export function startArchAiRenderRunner(logger: Logger, pollMs = 2000) {
       const tenantId = String(render.tenant_id);
       const identity = [render.id, tenantId, leaseToken];
 
-      if (Number(render.job_attempts ?? 0) > maxAttempts()) {
+      if (claimedJobExceededAttempts(Number(render.job_attempts ?? 0), maxRenderAttempts())) {
         await pool.query(FAIL_AI_RENDER_SQL, [
           ...identity,
           "O render falhou repetidamente. Verifique a configuração do provedor antes de tentar novamente.",
@@ -134,8 +128,8 @@ export function startArchAiRenderRunner(logger: Logger, pollMs = 2000) {
       heartbeat.unref?.();
 
       const input = (render.job_input ?? {}) as AiRenderJobInput;
-      const outputResolution = normalizedResolution(input.outputResolution ?? render.requested_resolution);
-      const aspectRatio = normalizedAspectRatio(input.aspectRatio ?? render.requested_aspect_ratio);
+      const outputResolution = normalizeRenderResolution(input.outputResolution ?? render.requested_resolution);
+      const aspectRatio = normalizeRenderAspectRatio(input.aspectRatio ?? render.requested_aspect_ratio);
 
       try {
         const result = await generateArchRenderImage({
@@ -165,10 +159,11 @@ export function startArchAiRenderRunner(logger: Logger, pollMs = 2000) {
       } catch (error: any) {
         const message = String(error?.message ?? "Falha ao gerar o render.").slice(0, 500);
         const attempts = Number(render.job_attempts ?? 0);
-        if (attempts >= maxAttempts()) {
-          await pool.query(FAIL_AI_RENDER_SQL, [...identity, message, "render_failed"]);
+        const decision = decideRenderFailure(attempts, maxRenderAttempts());
+        if (decision.action === "fail") {
+          await pool.query(FAIL_AI_RENDER_SQL, [...identity, message, decision.errorCode]);
         } else {
-          await pool.query(REQUEUE_AI_RENDER_SQL, [...identity, message, "render_retry"]);
+          await pool.query(REQUEUE_AI_RENDER_SQL, [...identity, message, decision.errorCode]);
         }
         logger.warn({ err: message, renderId: render.id, attempts }, "arch-ai-render: falha; job reagendado");
       }

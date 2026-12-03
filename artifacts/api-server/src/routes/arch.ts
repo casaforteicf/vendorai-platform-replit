@@ -77,6 +77,7 @@ import { authenticate, requireRole } from "../middlewares/auth.js";
 import { canActorEditArqdorProject } from "../lib/arqdor-workspace-membership.js";
 import { evaluateTenantActor, hasRevisionConflict, parseRevisionToken } from "../lib/arqdor-project-write-guards.js";
 import { describeRenderDimensions, estimateArchRenderCostUsd } from "../lib/arqdor-render-cost.js";
+import { toAbsoluteMediaUrl } from "../lib/arqdor-media-url.js";
 import {
   appendCopilotExchange,
   getCopilotSessionWithMessages,
@@ -7717,8 +7718,7 @@ export async function generateArchRenderImage(opts: {
 
       // If it's a storage path, fetch and convert to data URL
       if (originalImageUrl.startsWith("/api/storage/") || originalImageUrl.startsWith("/storage/")) {
-        const absUrl = `http://localhost:${process.env["PORT"] ?? 8080}${originalImageUrl}`;
-        const imgRes = await fetch(absUrl);
+        const imgRes = await fetch(toAbsoluteMediaUrl(originalImageUrl));
         if (!imgRes.ok) throw new Error(`Não foi possível buscar imagem: ${imgRes.status}`);
         const buf = Buffer.from(await imgRes.arrayBuffer());
         dataUrl = `data:image/png;base64,${buf.toString("base64")}`;
@@ -9370,15 +9370,14 @@ router.post("/arch/specification/analyze", authenticate, async (req, res) => {
     let imageBase64: string;
     let imageMime: string = "image/png";
     if (imageUrl.startsWith("/")) {
-      const absUrl = `http://localhost:${process.env["PORT"] ?? 8080}${imageUrl}`;
-      const imgRes = await fetch(absUrl);
+      const imgRes = await fetch(toAbsoluteMediaUrl(imageUrl));
       if (!imgRes.ok) throw new Error(`Não foi possível buscar imagem do render: ${imgRes.status}`);
       const contentType = imgRes.headers.get("content-type") ?? "image/png";
       imageMime = contentType.split(";")[0]!.trim() || "image/png";
       imageBase64 = Buffer.from(await imgRes.arrayBuffer()).toString("base64");
     } else {
-      // External URL — fetch and encode
-      const imgRes = await fetch(imageUrl);
+      // URL externa (ou relativa sem barra inicial) — sempre absoluta.
+      const imgRes = await fetch(toAbsoluteMediaUrl(imageUrl));
       if (!imgRes.ok) throw new Error(`Não foi possível buscar imagem: ${imgRes.status}`);
       const contentType = imgRes.headers.get("content-type") ?? "image/png";
       imageMime = contentType.split(";")[0]!.trim() || "image/png";

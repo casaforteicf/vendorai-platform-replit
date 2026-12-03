@@ -28,6 +28,7 @@ import {
 } from "@workspace/db";
 import { authenticate } from "../middlewares/auth.js";
 import { ObjectStorageService } from "../lib/objectStorage.js";
+import { toAbsoluteMediaUrl } from "../lib/arqdor-media-url.js";
 import {
   createZoneMask,
   createRectMask,
@@ -1532,7 +1533,7 @@ async function fetchImageAsBuffer(
   }
 
   // URL externa
-  const res = await fetch(url, { signal: AbortSignal.timeout(30_000) });
+  const res = await fetch(toAbsoluteMediaUrl(url), { signal: AbortSignal.timeout(30_000) });
   if (!res.ok) throw new Error(`Falha ao baixar imagem (${res.status}): ${url}`);
   const contentType = res.headers.get("content-type") ?? "image/png";
   return { buf: Buffer.from(await res.arrayBuffer()), mime: contentType };
