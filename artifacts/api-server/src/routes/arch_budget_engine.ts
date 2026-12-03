@@ -547,8 +547,9 @@ archBudgetEngineRouter.post("/arch/orcamento/from-legacy-specification", async (
     if (selected.length !== requestedIds.length) { res.status(400).json({ error: "Há itens que não pertencem a esta especificação." }); return; }
     const sendable = selected.filter((item: any) => item.status === "especificado");
     if (!sendable.length) { res.status(422).json({ error: "Confirme a especificação antes de incluir itens no orçamento." }); return; }
+    const projectMeta = await pool.query(`SELECT titulo, cliente_nome FROM arch_projetos WHERE id=$1 AND tenant_id=$2 LIMIT 1`, [spec.projeto_id, tid]);
     const existingBudget = await pool.query(`SELECT * FROM arch_budgets WHERE project_id=$1 AND tenant_id=$2 AND deleted_at IS NULL AND status <> ALL($3::text[]) ORDER BY created_at DESC LIMIT 1`, [spec.projeto_id, tid, ["approved","rejected","archived"]]);
-    const ensured = existingBudget.rows[0] ? { budget: existingBudget.rows[0] } : await createBudget(tid, { projectId: spec.projeto_id, renderId: spec.render_id ?? null, title: "Orçamento do projeto", status: "draft", discountType: "fixed", discountValue: 0 });
+    const ensured = existingBudget.rows[0] ? { budget: existingBudget.rows[0] } : await createBudget(tid, { projectId: spec.projeto_id, renderId: spec.render_id ?? null, title: projectMeta.rows[0]?.titulo ? `Orçamento — ${projectMeta.rows[0].titulo}` : "Orçamento do projeto", clientName: projectMeta.rows[0]?.cliente_nome ?? null, status: "draft", discountType: "fixed", discountValue: 0 });
     let created = 0;
     for (const source of sendable) {
       const sourceObjectId = "legacy-spec-item:" + source.id;
