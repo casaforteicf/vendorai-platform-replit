@@ -8,8 +8,9 @@ import {
   usersTable,
   leadsTable,
   notificationsTable,
+  activitiesTable,
 } from "@workspace/db";
-import { and, eq, isNull, or, sql } from "drizzle-orm";
+import { and, asc, eq, gte, isNull, lt, or, sql } from "drizzle-orm";
 import { decrypt, encrypt } from "../lib/crypto.js";
 import { runBrowserAgent, type BrowserAgentInput } from "../services/browser-agent.js";
 import { mergeBrowserProfiles, type BrowserProfileState } from "../services/browser-profile.js";
@@ -239,6 +240,87 @@ router.post("/internal/browser-mcp/crm-summary", async (req, res) => {
     });
   } catch {
     res.status(503).json({ error: "crm_summary_unavailable" });
+  }
+});
+
+router.post("/internal/browser-mcp/crm-briefing", async (req, res) => {
+  const parsed = z.object({
+    tenantKey: tenantKeySchema,
+    limit: z.number().int().min(1).max(25).optional().default(10),
+  }).strict().safeParse(req.body);
+  if (!parsed.success) {
+    res.status(422).json({ error: "invalid_tenant_key" });
+    return;
+  }
+  try {
+    const tenantId = await resolveTenantId(parsed.data.tenantKey);
+    if (!tenantId) {
+      res.status(404).json({ error: "tenant_not_found" });
+      return;
+    }
+    const limit = parsed.data.limit;
+    const now = new Date();
+    const pending = and(eq(activitiesTable.tenantId, tenantId), eq(activitiesTable.status, "pendente"));
+
+    const [activeLeads] = await db
+      .select({ total: sql<number>`cast(count(*) as integer)` })
+      .from(leadsTable)
+      .where(and(eq(leadsTable.tenantId, tenantId), isNull(leadsTable.excluidoEm)));
+    const [overdueTotal] = await db
+      .select({ total: sql<number>`cast(count(*) as integer)` })
+      .from(activitiesTable)
+      .where(and(pending, lt(activitiesTable.dataVencimento, now)));
+    const [upcomingTotal] = await db
+      .select({ total: sql<number>`cast(count(*) as integer)` })
+      .from(activitiesTable)
+      .where(and(pending, gte(activitiesTable.dataVencimento, now)));
+
+    const selection = {
+      id: activitiesTable.id,
+      titulo: activitiesTable.titulo,
+      vencimento: activitiesTable.dataVencimento,
+      prioridade: activitiesTable.prioridade,
+      leadId: activitiesTable.leadId,
+      leadNome: leadsTable.nome,
+      empresa: leadsTable.empresa,
+      telefone: leadsTable.telefone,
+    };
+    const overdue = await db.select(selection)
+      .from(activitiesTable)
+      .leftJoin(leadsTable, eq(leadsTable.id, activitiesTable.leadId))
+      .where(and(pending, lt(activitiesTable.dataVencimento, now)))
+      .orderBy(asc(activitiesTable.dataVencimento))
+      .limit(limit);
+    const upcoming = await db.select(selection)
+      .from(activitiesTable)
+      .leftJoin(leadsTable, eq(leadsTable.id, activitiesTable.leadId))
+      .where(and(pending, gte(activitiesTable.dataVencimento, now)))
+      .orderBy(asc(activitiesTable.dataVencimento))
+      .limit(limit);
+
+    res.json({
+      ok: true,
+      tenantId,
+      generatedAt: now.toISOString(),
+      crm: {
+        activeLeads: Number(activeLeads?.total ?? 0),
+        overdueActivities: Number(overdueTotal?.total ?? 0),
+        upcomingActivities: Number(upcomingTotal?.total ?? 0),
+      },
+      overdue,
+      upcoming,
+      nextBestActions: overdue.slice(0, 5).map((activity) => ({
+        activityId: activity.id,
+        leadId: activity.leadId,
+        lead: activity.leadNome,
+        action: activity.titulo,
+        dueAt: activity.vencimento,
+      })),
+      readOnly: true,
+      source: "vendorai-api",
+    });
+  } catch {
+    res.status(503).json({ error: "crm_briefing_unavailable" });
   }
 });
 
