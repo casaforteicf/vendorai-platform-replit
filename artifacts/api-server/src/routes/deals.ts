@@ -58,10 +58,13 @@ import { canChangeDealOwner } from "../lib/crm-deal-permissions.js";
 import { seesWholeTenantWallet } from "../lib/crm-visibility.js";
 import { captureLeadFeatureSnapshot, backfillResultadoSnapshots } from "../lib/mlFeatureStore.js";
 import { finalizeVehicleReservation } from "../services/vehicle-reservation.js";
+import { discardStalePendingStageQuestions } from "../services/stage-question-reconciliation.js";
 import { finalizeItemReservation } from "../services/item-reservation.js";
 import { z } from "zod";
 import { COMMERCIAL_STAGE_ORDER, SAAS_STAGE_ORDER, TERMINAL_DEAL_STAGES, TERMINAL_WORK_STAGES, isBackwardMove, isSentinelStage } from "../lib/pipeline-progress.js";
 import { decideDealMove, MOVABLE_PIPELINES, type MovablePipeline } from "../lib/deal-move.js";
+import { endDealParticipations } from "../lib/deal-participations.js";
+import { shouldEndParticipation } from "../lib/partnership-permissions.js";
 import { recordIntelligenceEvent, recordStageAnswers } from "../services/customer-intelligence-history.js";
 import { suggestDynamicStageQuestions } from "../services/stage-question-intelligence.js";
 import { evaluatePipelineAI } from "../services/pipeline-ai-orchestrator.js";
@@ -663,6 +666,30 @@ const transferPipelineHandler = async (req: Request, res: Response) => {
     }).where(eq(dealsTable.id, deal.id));
   }
 
+  // Transferência para outra pipeline comercial/relacionamento é mudança de
+  // etapa: perguntas pendentes da etapa anterior deixam de valer e são
+  // arquivadas (não apagadas). Execução/suporte mantêm a etapa comercial.
+  const questionStageKey =
+    parsed.data.targetPipeline === "comercial"
+      ? parsed.data.targetStage
+      : parsed.data.targetPipeline === "aquecimento"
+        ? "em_aquecimento"
+        : parsed.data.targetPipeline === "parceiros"
+          ? "parceiro"
+          : null;
+  if (questionStageKey && deal.leadId) {
+    try {
+      await discardStalePendingStageQuestions({
+        tenantId: deal.tenantId,
+        leadId: deal.leadId,
+        dealId: deal.id,
+        currentStageKey: questionStageKey,
+        log: req.log,
+      });
+    } catch (err) {
+      req.log.warn({ err, dealId: deal.id }, "deals: falha ao reconciliar perguntas na transferência (não bloqueante)");
+    }
+  }
 
   if (parsed.data.targetPipeline === "aquecimento" || parsed.data.targetPipeline === "parceiros") {
     const [movedDeal] = await db.select().from(dealsTable).where(eq(dealsTable.id, deal.id)).limit(1);
@@ -1470,6 +1497,18 @@ router.post("/deals/:id/return-to-qualified", async (req, res) => {
     return { deal, task };
   });
 
+  try {
+    await discardStalePendingStageQuestions({
+      tenantId: existing.tenantId,
+      leadId: existing.leadId,
+      dealId: result.deal.id,
+      currentStageKey: "qualificado",
+      log: req.log,
+    });
+  } catch (err) {
+    req.log.warn({ err, dealId: result.deal.id }, "deals: falha ao reconciliar perguntas na devolução para Qualificado (não bloqueante)");
+  }
+
   void recordIntelligenceEvent({
     tenantId: existing.tenantId,
     leadId: existing.leadId,
@@ -2012,6 +2051,21 @@ const patchDealHandler = async (req: Request, res: Response) => {
       ].filter(Boolean).join(" "),
       responsavelId: req.user?.sub,
     });
+
+    if (deal.leadId) {
+      try {
+        await discardStalePendingStageQuestions({
+          tenantId: existing.tenantId,
+          leadId: deal.leadId,
+          dealId: deal.id,
+          currentStageKey: deal.etapa,
+          log: req.log,
+        });
+      } catch (err) {
+        req.log.warn({ err, dealId: deal.id }, "deals: falha ao reconciliar perguntas de etapa (não bloqueante)");
+      }
+    }
+
     await ensureCommercialStageTasks(deal);
 
     void recordIntelligenceEvent({
@@ -2879,6 +2933,16 @@ const patchDealHandler = async (req: Request, res: Response) => {
 
   // Re-fetch deal atualizado para retornar estado fresco
   const [finalDeal] = await db.select().from(dealsTable).where(eq(dealsTable.id, deal.id));
+
+  // Fase 3 da rede de parceiros: negócio terminal encerra as participações
+  // ativas (histórico preservado, card some das telas de parceiro).
+  if (finalDeal && shouldEndParticipation(finalDeal.etapa)) {
+    try {
+      await endDealParticipations(finalDeal.id);
+    } catch (error) {
+      req.log?.warn({ err: error, dealId: finalDeal.id }, "deals-patch: falha ao encerrar participações de parceiros (não fatal)");
+    }
+  }
 
   res.json(finalDeal);
 };

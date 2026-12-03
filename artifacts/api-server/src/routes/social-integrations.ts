@@ -237,11 +237,20 @@ router.post("/tenants/:tenantId/social-publications/:provider", authenticate, as
     const [calendarItem] = await db.select({
       id: contentCalendarItemsTable.id,
       contentGenerationId: contentCalendarItemsTable.contentGenerationId,
+      status: contentCalendarItemsTable.status,
     }).from(contentCalendarItemsTable).where(and(
       eq(contentCalendarItemsTable.id, parsed.data.calendarItemId),
       eq(contentCalendarItemsTable.tenantId, tenantId),
     )).limit(1);
     if (!calendarItem) return res.status(404).json({ error: "calendar_item_not_found" });
+    // Publicação sempre exige aprovação explícita da peça (regra de operação).
+    const statusPeca = String((calendarItem as { status?: string | null }).status ?? "").toLowerCase();
+    if (statusPeca !== "aprovado" && statusPeca !== "publicado") {
+      return res.status(409).json({
+        error: "piece_not_approved",
+        message: "A peça precisa estar aprovada antes de ser publicada.",
+      });
+    }
     if (parsed.data.contentGenerationId && calendarItem.contentGenerationId && calendarItem.contentGenerationId !== parsed.data.contentGenerationId) {
       return res.status(409).json({ error: "calendar_generation_mismatch" });
     }

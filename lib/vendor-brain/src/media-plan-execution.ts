@@ -43,6 +43,14 @@ export interface MediaPlanCampaignShape {
   canais?: MediaPlanChannelShape[] | null;
   /** Formulário de lead (Meta instant form, Google lead form ou equivalente). */
   formularioUrl?: string | null;
+  /** Provas reais que a copy pode citar (avaliação, obra, tempo de operação). */
+  provas?: string[] | null;
+  /** Objeções que o comprador costuma trazer — a copy deve responder a elas. */
+  objecoes?: string[] | null;
+  /** Diferencial concreto frente ao concorrente. */
+  diferencial?: string | null;
+  /** Tom de voz da campanha (opcional): "acolhedor, direto, sem clichês". */
+  tomDeVoz?: string | null;
 }
 
 export interface MediaPlanCalendarItemShape {

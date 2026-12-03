@@ -47,6 +47,9 @@ type ExecutionContext = {
     produtoServico?: string;
     mensagemCentral?: string;
     oferta?: string;
+    provas?: string[] | null;
+    objecoes?: string[] | null;
+    diferencial?: string | null;
   };
   calendarItem?: {
     id: string;
@@ -537,8 +540,94 @@ export default function MediaPlanReviewWorkspace() {
         return;
       }
     }
-    toast({ title: "Ajustes salvos", description: "Headline, apoio, CTA e cor foram aplicados à peça sem consumir créditos de IA." });
+    // Re-render automático, sem custo de IA: vídeo regrava a camada, imagem
+    // recompõe a partir do original. O usuário continua livre para editar e,
+    // se quiser, usar "Aplicar texto no vídeo"/"Gerar capa com IA" manualmente.
+    try {
+      if (isVideoItem) {
+        await applyVideoBrand();
+      } else if (generationId) {
+        const indice = execution.calendarItem?.variationIdx ?? 0;
+        const resposta = await fetch(`/api/tenants/${execution.tenantId}/content/${generationId}/variations/${indice}/apply-brand-frame`, {
+          method: "POST",
+          headers: { ...authHeaders(true), "Content-Type": "application/json" },
+          body: JSON.stringify({ headline, cta }),
+        });
+        const corpo = await resposta.json().catch(() => ({})) as { imageUrl?: string };
+        if (resposta.ok && corpo.imageUrl) {
+          setGeneratedMedia({ assetId: "brand-frame", type: "image", storageUrl: corpo.imageUrl, originalFilename: "Peça com marca" });
+        }
+      }
+    } catch {
+      // Falha no re-render não invalida o texto já salvo.
+    }
+    toast({ title: "Ajustes salvos e aplicados", description: "O texto foi gravado e a peça re-renderizada sem consumir créditos de IA." });
   };
+
+  // Volta para a versão anterior do vídeo (histórico guardado no servidor).
+  const [restaurandoVersao, setRestaurandoVersao] = useState(false);
+  // Destino do CTA resolvido direto na revisão: sem isso a peça não tem para
+  // onde levar o clique e o operador precisa sair para o plano.
+  const [destinoAberto, setDestinoAberto] = useState(false);
+  const [destinoTipo, setDestinoTipo] = useState<"formulario" | "landing" | "whatsapp">("formulario");
+  const [destinoUrl, setDestinoUrl] = useState("");
+  const [salvandoDestino, setSalvandoDestino] = useState(false);
+  const desfazerUltimaAplicacao = async () => {
+    if (!execution?.calendarItem?.id || restaurandoVersao) return;
+    setRestaurandoVersao(true);
+    try {
+      const resposta = await fetch(
+        `/api/tenants/${execution.tenantId}/content-calendar/${execution.calendarItem.id}/versions/0/restore`,
+        { method: "POST", headers: authHeaders(true) },
+      );
+      const corpo = await resposta.json().catch(() => ({})) as { videoUrl?: string; error?: string };
+      if (!resposta.ok || !corpo.videoUrl) throw new Error(corpo.error || "Não foi possível voltar a versão.");
+      setGeneratedMedia({ assetId: "video-restored", type: "video", storageUrl: mediaUrl(corpo.videoUrl), originalFilename: "Vídeo restaurado" });
+      setProductionState("ready");
+      setProductionDetail("Versão anterior restaurada");
+      toast({ title: "Versão anterior restaurada", description: "O vídeo voltou para a aplicação de texto anterior." });
+    } catch (erro) {
+      toast({ title: "Não foi possível voltar", description: erro instanceof Error ? erro.message : String(erro), variant: "destructive" });
+    } finally {
+      setRestaurandoVersao(false);
+    }
+  };
+
+  async function salvarDestino() {
+    const tenantId = execution?.tenantId;
+    const planId = execution?.mediaPlanId;
+    const campanhaId = execution?.campaign?.id;
+    const valor = destinoUrl.trim();
+    if (!tenantId || !planId || !campanhaId || !valor || salvandoDestino) return;
+    setSalvandoDestino(true);
+    try {
+      const atual = await fetch(`/api/tenants/${tenantId}/media-plan`, { headers: authHeaders(), cache: "no-store" });
+      const plano = await atual.json().catch(() => ({})) as { conteudo?: { campanhas?: Array<Record<string, unknown>> } };
+      const campanhas = plano.conteudo?.campanhas ?? [];
+      if (!campanhas.length) throw new Error("Plano de mídia não encontrado.");
+      const patch = campanhas.map((campanha) =>
+        String(campanha["id"] ?? "") === String(campanhaId)
+          ? { ...campanha, formularioUrl: destinoTipo === "formulario" ? valor : null }
+          : campanha,
+      );
+      const resposta = await fetch(`/api/tenants/${tenantId}/media-plan/${planId}`, {
+        method: "PATCH",
+        headers: { ...authHeaders(true), "Content-Type": "application/json" },
+        body: JSON.stringify({ patch: { campanhas: patch } }),
+      });
+      if (!resposta.ok) {
+        const corpo = await resposta.json().catch(() => ({})) as { error?: string };
+        throw new Error(corpo.error ?? "Não foi possível salvar o destino.");
+      }
+      toast({ title: "Destino salvo", description: "O CTA da peça passa a apontar para este link." });
+      setDestinoAberto(false);
+      window.location.reload();
+    } catch (erro) {
+      toast({ title: "Destino não salvo", description: erro instanceof Error ? erro.message : String(erro), variant: "destructive" });
+    } finally {
+      setSalvandoDestino(false);
+    }
+  }
 
   const applyVideoBrand = async (): Promise<boolean> => {
     if (!execution?.calendarItem?.id || applyingVideoText) return false;
@@ -785,6 +874,9 @@ export default function MediaPlanReviewWorkspace() {
                   {applyingVideoText ? "Gravando texto…" : "Aplicar texto e finalizar"}
                 </Button>
               )}
+              <Button variant="outline" className="h-11" onClick={() => void desfazerUltimaAplicacao()} disabled={restaurandoVersao}>
+                <RefreshCw className={`mr-1.5 h-4 w-4 ${restaurandoVersao ? "animate-spin" : ""}`} />{restaurandoVersao ? "Voltando…" : "Desfazer aplicação"}
+              </Button>
               <Button variant="outline" className="h-11" onClick={openAdvanced}><Sparkles className="mr-1.5 h-4 w-4" />Nova versão</Button>
             </div>
             <p className="mt-3 text-xs text-muted-foreground">Aprovar, editar texto ou trocar mídia não consome créditos. Gerar uma nova versão pode consumir créditos de IA e exige confirmação no editor.</p>
@@ -812,7 +904,26 @@ export default function MediaPlanReviewWorkspace() {
           </section>
 
           <section ref={quickEditRef} className="rounded-3xl border bg-card p-5 shadow-sm scroll-mt-24">
-<div className="flex items-center justify-between"><h3 className="text-lg font-semibold">Ajustes rápidos</h3><div className="flex items-center gap-1.5"><Button size="sm" variant="outline" onClick={() => void generateCopyWithAi()} disabled={generatingCopy}><Sparkles className="mr-1.5 h-4 w-4" />{generatingCopy ? "Gerando…" : "Gerar texto com IA"}</Button><Button size="sm" variant="outline" onClick={() => void revisarComIa()} disabled={revisandoIa}><ShieldCheck className="mr-1.5 h-4 w-4" />{revisandoIa ? "Revisando…" : "Revisar com IA"}</Button><Button size="sm" variant="ghost" onClick={() => {
+{/* Aviso (não bloqueio): sem oferta/prova a copy sai genérica. */}
+          {(() => {
+            const campanha = execution?.campaign;
+            const provas = Array.isArray(campanha?.provas) ? campanha.provas.filter(Boolean).length : 0;
+            const temOferta = Boolean(String(campanha?.oferta ?? "").trim());
+            const faltas: string[] = [];
+            if (!temOferta) faltas.push("oferta com número");
+            if (provas === 0) faltas.push("prova real");
+            if (faltas.length === 0) return null;
+            return (
+              <div className="mb-3 rounded-2xl border border-amber-500/40 bg-amber-500/10 p-3">
+                <p className="text-sm font-semibold text-amber-800 dark:text-amber-300">Insumo incompleto: a copy tende a sair genérica</p>
+                <p className="mt-1 text-xs text-amber-800/90 dark:text-amber-200/90">
+                  Falta {faltas.join(" e ")} na campanha. Preencha em <b>Plano de mídia → Editar plano</b> (provas, objeções e diferencial).
+                  Você pode gerar mesmo assim — o aviso não bloqueia.
+                </p>
+              </div>
+            );
+          })()}
+          <div className="flex items-center justify-between"><h3 className="text-lg font-semibold">Ajustes rápidos</h3><div className="flex items-center gap-1.5"><Button size="sm" variant="outline" onClick={() => void generateCopyWithAi()} disabled={generatingCopy}><Sparkles className="mr-1.5 h-4 w-4" />{generatingCopy ? "Gerando…" : "Gerar texto com IA"}</Button><Button size="sm" variant="outline" onClick={() => void revisarComIa()} disabled={revisandoIa}><ShieldCheck className="mr-1.5 h-4 w-4" />{revisandoIa ? "Revisando…" : "Revisar com IA"}</Button><Button size="sm" variant="ghost" onClick={() => {
                 if (aiCopy) {
                   setHeadline(aiCopy.headline);
                   setSupportingText(aiCopy.supporting);
@@ -876,6 +987,28 @@ export default function MediaPlanReviewWorkspace() {
               <label className="block"><span className="text-xs font-medium text-muted-foreground">Headline principal</span><textarea value={headline} onChange={(event) => setHeadline(event.target.value)} rows={2} className="mt-1.5 w-full rounded-xl border bg-background px-3 py-2.5 text-sm" /><span className="mt-1 block text-right text-[11px] text-muted-foreground">{headline.length}/80</span></label>
               <label className="block"><span className="text-xs font-medium text-muted-foreground">Texto de apoio</span><textarea value={supportingText} onChange={(event) => setSupportingText(event.target.value)} rows={3} className="mt-1.5 w-full rounded-xl border bg-background px-3 py-2.5 text-sm" /><span className="mt-1 block text-right text-[11px] text-muted-foreground">{supportingText.length}/140</span></label>
               <label className="block"><span className="text-xs font-medium text-muted-foreground">CTA</span><input value={cta} onChange={(event) => setCta(event.target.value)} className="mt-1.5 w-full rounded-xl border bg-background px-3 py-2.5 text-sm" />
+                {destinoAberto && !ctaDestination && (
+                  <div className="mt-2 grid gap-2 rounded-xl border bg-muted/40 p-2 sm:grid-cols-[130px_1fr_auto]">
+                    <select
+                      className="h-9 rounded-md border bg-background px-2 text-xs"
+                      value={destinoTipo}
+                      onChange={(evento) => setDestinoTipo(evento.target.value as typeof destinoTipo)}
+                    >
+                      <option value="formulario">Formulário</option>
+                      <option value="landing">Landing</option>
+                      <option value="whatsapp">WhatsApp</option>
+                    </select>
+                    <input
+                      className="h-9 rounded-md border bg-background px-2 text-xs"
+                      placeholder={destinoTipo === "whatsapp" ? "https://wa.me/5547999999999" : "https://..."}
+                      value={destinoUrl}
+                      onChange={(evento) => setDestinoUrl(evento.target.value)}
+                    />
+                    <Button size="sm" className="h-9" onClick={() => void salvarDestino()} disabled={salvandoDestino || !destinoUrl.trim()}>
+                      {salvandoDestino ? "Salvando…" : "Salvar"}
+                    </Button>
+                  </div>
+                )}
                 {ctaDestination ? (
                   <span className="mt-1 flex flex-wrap items-center gap-2 text-[11px] text-muted-foreground">
                     <span>
@@ -893,7 +1026,12 @@ export default function MediaPlanReviewWorkspace() {
                     )}
                   </span>
                 ) : (
-                  <span className="mt-1 block text-[11px] text-muted-foreground">Destino não configurado: conecte WhatsApp, publique uma landing page ou informe o formulário Meta/Google no plano.</span>
+                  <span className="mt-1 block text-[11px] text-muted-foreground">
+                    Destino não configurado: conecte WhatsApp, publique uma landing page ou informe o formulário Meta/Google no plano.
+                    <button type="button" className="ml-1 underline" onClick={() => setDestinoAberto((v) => !v)}>
+                      {destinoAberto ? "fechar" : "configurar agora"}
+                    </button>
+                  </span>
                 )}
               </label>
               <div className="grid grid-cols-2 gap-3"><label><span className="text-xs font-medium text-muted-foreground">Layout</span><div className="mt-1.5 flex h-11 items-center justify-between rounded-xl border bg-background px-3 text-sm">Reels (9:16)<ChevronDown className="h-4 w-4" /></div></label><label><span className="text-xs font-medium text-muted-foreground">Cor da marca</span><div className="mt-1.5 flex h-11 items-center gap-2 rounded-xl border bg-background px-3"><input type="color" value={brandColor || "#A78BFA"} onChange={(event) => setBrandColor(event.target.value)} className="h-7 w-7 rounded border-0 p-0" /><span className="text-sm">{brandColor || "#A78BFA"}</span></div></label></div>

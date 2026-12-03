@@ -291,6 +291,27 @@ async function start() {
   });
 }
 
+// Observabilidade mínima: sem isso, uma exceção fora do ciclo de request
+// derruba o processo sem registro pesquisável. Logamos estruturado (pino) e,
+// quando SENTRY_DSN existir, o adaptador externo pode consumir estes eventos.
+process.on("unhandledRejection", (motivo) => {
+  const erro = motivo instanceof Error
+    ? { name: motivo.name, message: motivo.message, stack: motivo.stack }
+    : { message: String(motivo) };
+  logger.error({ erro, tipo: "unhandledRejection" }, "unhandled rejection");
+});
+
+process.on("uncaughtException", (erro) => {
+  logger.error(
+    { erro: { name: erro.name, message: erro.message, stack: erro.stack }, tipo: "uncaughtException" },
+    "uncaught exception",
+  );
+  // Mantém o processo vivo apenas o suficiente para o log sair; falha explícita
+  // é melhor que estado inconsistente.
+  process.exitCode = 1;
+  setTimeout(() => process.exit(1), 200).unref();
+});
+
 start().catch((err) => {
   const startupError =
     err instanceof Error

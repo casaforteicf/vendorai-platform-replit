@@ -150,10 +150,22 @@ export function buildImageDirection(input: ImageDirectionInput): ImageDirection 
 /** Prompt final de uma cena, já com marca, assunto, estilo e restrições. */
 export function buildScenePrompt(direction: ImageDirection, index: number, formatLabel: string): string {
   const scene = direction.scenes[index % direction.scenes.length]!;
+  // Direção de arte: sem isso o modelo entrega "foto bonita" sem lugar para o
+  // texto e sem clima de campanha. A peça final tem headline/chip no rodapé
+  // esquerdo, então a cena precisa de respiro ali.
+  const vertical = /9:16|story|stories|reels/i.test(formatLabel);
+  const composicao = vertical
+    ? "vertical composition, subject in the upper two thirds, clear uncluttered space in the lower third for a headline and button"
+    : "subject slightly off-centre (right side), clear uncluttered space on the lower left for a headline and button";
+  const luz = "golden-hour or soft morning light, warm and inviting, realistic skin tones";
+  const lente = vertical ? "shot on 35mm, slight wide angle, immersive" : "shot on 50mm, editorial framing";
   return [
     `Realistic editorial image for "${direction.brand}" — ${direction.subject}.`,
     `${formatLabel}. Scene: ${scene.prompt}.`,
+    `Composition: ${composicao}; ${lente}; depth of field separating subject from background.`,
+    `Lighting: ${luz}.`,
     `Style: ${direction.style}.`,
+    "Leave visual room for text: no words, letters, logos or graphic elements burned into the photo.",
     direction.avoid ? `Avoid: ${direction.avoid}.` : "",
   ].filter(Boolean).join(" ");
 }

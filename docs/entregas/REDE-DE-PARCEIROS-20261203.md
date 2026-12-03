@@ -2,7 +2,7 @@
 
 - **Lote:** REDE-DE-PARCEIROS
 - **Solicitante:** Marcos Reisdorfer — "a Windoor é empresa parceira da Krafht… dentro do tenant Krafht temos vários usuários em funções diferentes… o negócio vai compartilhar em várias etapas (financeiro, execução…)".
-- **Status:** em implementação — **Fases 1 e 2 concluídas** (implementadas e validadas tecnicamente).
+- **Status:** em implementação — **Fases 1, 2 e 3 concluídas** (implementadas e validadas tecnicamente).
 
 ## Diagnóstico que originou o lote
 
@@ -51,10 +51,32 @@ O que faltava era **superfície de uso**:
 > (baseline desatualizado: httpContract 201/170, visibleError 65/56, generatedMutateAsync 24/23,
 > formButton 8/0). Não é regressão deste lote — os arquivos novos não adicionam nenhum desses achados.
 
+## Fase 3 — permissões por etapa, encerramento automático e histórico (concluída)
+
+- **Coluna `stage_permissions` (jsonb)** em `tenant_commercial_partnerships` — aplicada por `ALTER TABLE`
+  em **produção** (`vendorai_migration_prepare`) e **homologação** (`vendorai_homolog`), com default `{}`.
+  O projeto não tem runner de migração; a alteração está registrada aqui e no schema Drizzle.
+- **API**: `POST/PATCH /tenants/:id/commercial-partnerships` aceita `stagePermissions`
+  (`{"proposta": ["view_lead","create_proposal"], ...}`).
+- **Regra única** `resolveStagePermissions` (`lib/partnership-permissions.ts`): usa a sobrescrita da etapa,
+  cai para o padrão da parceria, remove duplicatas e **nunca** delega `close_deal` ao parceiro.
+  Aplicada no `forward` (criação), no `handoff` (mudança de empresa) e na **movimentação de etapa** da
+  participação — ou seja, a visibilidade/ação do parceiro acompanha a etapa.
+- **Encerramento automático**: quando o negócio chega a etapa terminal (`ganho`, `perdido`, `entregue`,
+  `concluido`, `cancelado`), as participações ativas viram `status=ended` com `ended_at` (histórico
+  preservado). O erro não derruba o PATCH (log de aviso).
+- **Histórico na tela**: `GET /representation-work?status=all` devolve encerrados e a página ganhou o
+  botão **"Mostrar encerrados"** (cards somente leitura).
+
+**Validação:** `node build.mjs` **EXIT 0** · `vitest` (`partnership-permissions` 4 + matriz/contrato) **24/24** ·
+`vite build` **EXIT 0** · guardas de contrato/catálogo **ok**.
+
+> Pendências registradas: UI para editar `stagePermissions` entra no painel da rede (Fase 4).
+
 ## Próximas fases
 
 2. ~~Seletor de etapa do destino + mapeamento~~ — **feito**;
-3. Permissões/visibilidade por etapa + encerramento automático da participação.
+3. ~~Permissões/visibilidade por etapa + encerramento automático~~ — **feito** (UI de configuração na Fase 4);
 4. Painel da rede (parceiros, etapas, usuários autorizados por função, comissões, tipo de vínculo).
 5. Roteamento por função com fila (round-robin) e SLA por etapa.
 

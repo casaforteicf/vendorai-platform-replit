@@ -596,12 +596,14 @@ export async function callReplicateFluxUltraPro(params: {
 export async function callReplicateFlux11Pro(params: {
   prompt:       string;
   aspectRatio?: string;
+  /** Mesmo seed nas imagens do mesmo conjunto mantém o clima coerente. */
+  seed?:        number;
   logger?:      Logger;
 }): Promise<string> {
   const token = process.env["REPLICATE_API_TOKEN"];
   if (!token) throw new Error("REPLICATE_API_TOKEN not set");
 
-  const { prompt, aspectRatio = "1:1", logger } = params;
+  const { prompt, aspectRatio = "1:1", seed, logger } = params;
   const MODEL = "black-forest-labs/flux-1.1-pro";
 
   logger?.info({ model: MODEL, aspectRatio }, "Flux1Pro: creating prediction");
@@ -621,6 +623,7 @@ export async function callReplicateFlux11Pro(params: {
           aspect_ratio:      aspectRatio,
           output_format:     "jpg",
           prompt_upsampling: true,
+          ...(typeof seed === "number" ? { seed } : {}),
         },
       }),
       signal: AbortSignal.timeout(120_000),

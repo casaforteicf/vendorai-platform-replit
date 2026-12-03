@@ -42,6 +42,7 @@ vi.mock("@workspace/db", () => ({
   tenantsTable: { id: "id", name: "name", webhookEstoqueUrl: "webhookEstoqueUrl", partnerId: "partnerId", tipoFechamentoDefault: "tipoFechamentoDefault", integrationType: "integrationType" },
   partnersTable: { id: "id", name: "name", email: "email", asaasWalletId: "asaasWalletId" },
   billingEventsTable: { id: "id" },
+  leadStageDynamicQuestionsTable: { id: "id", tenantId: "tenantId", leadId: "leadId", dealId: "dealId", status: "status", stageKey: "stageKey", updatedAt: "updatedAt" },
   notificationsTable: { id: "id", tenantId: "tenantId", title: "title", message: "message", type: "type", category: "category", readAt: "readAt", createdAt: "createdAt" },
   activitiesTable: {
     id: "id",

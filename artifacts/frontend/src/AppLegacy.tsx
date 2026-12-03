@@ -41,6 +41,7 @@ const Suspended          = lazy(() => import("@/pages/Suspended"));
 const Dashboard          = lazy(() => import("@/pages/dashboard/Dashboard"));
 const TadCentralRoute = lazy(() => import("@/pages/TadCentralRoute"));
 const WorkCenterHome     = lazy(() => import("@/pages/WorkCenterHome"));
+const OverdueActivities  = lazy(() => import("@/pages/OverdueActivities"));
 const ComissoesVendedor  = lazy(() => import("@/pages/ComissoesVendedor"));
 const Leads              = lazy(() => import("@/pages/Leads"));
 const Companies          = lazy(() => import("@/pages/Companies"));
@@ -708,6 +709,7 @@ function AppRoutes() {
         <Route path="/tad"><FullscreenProtectedRoute component={TadCentralRoute} /></Route>
         <Route path="/trabalho/:id"><ProtectedRoute component={LeadWorkspace} /></Route>
         <Route path="/trabalho"><ProtectedRoute component={WorkCenterHome} /></Route>
+        <Route path="/atividades/atrasadas"><ProtectedRoute component={OverdueActivities} /></Route>
         <Route path="/leads/import-config"><ProtectedRoute component={ImportConfig} /></Route>
         <Route path="/contacts-nonleads"><ProtectedRoute component={NonLeadContacts} /></Route>
         <Route path="/leads"><ProtectedRoute component={Leads} /></Route>

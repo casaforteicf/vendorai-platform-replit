@@ -20,6 +20,7 @@ import {
   erpPagamentosTable,
 } from "@workspace/db";
 import { resolveCanonicalDealValue } from "../lib/deal-value.js";
+import { resolveStagePermissions } from "../lib/partnership-permissions.js";
 
 const router = Router();
 
@@ -119,6 +120,7 @@ const createPartnershipSchema = z.object({
   relationshipType: z.string().trim().min(2).max(80).default("representante_comercial"),
   defaultCommissionPercent: z.coerce.number().min(0).max(100).default(15),
   defaultPermissions: z.array(z.string()).max(100).default(DEFAULT_PARTNER_PERMISSIONS),
+  stagePermissions: z.record(z.string().trim().min(1).max(120), z.array(z.string()).max(100)).default({}),
   authorizedUserIds: z.array(z.string()).max(200).default([]),
   distributionMode: z.enum(["partner_queue", "manual_user", "round_robin", "least_loaded", "territory"]).default("partner_queue"),
   notes: z.string().trim().max(4000).nullable().optional(),
@@ -189,6 +191,7 @@ router.post("/tenants/:tenantId/commercial-partnerships", requireSameTenanOrSupe
       status: "active",
       defaultCommissionPercent: String(parsed.data.defaultCommissionPercent),
       defaultPermissions: [...new Set(parsed.data.defaultPermissions)],
+      stagePermissions: parsed.data.stagePermissions,
       authorizedUserIds: [...new Set(parsed.data.authorizedUserIds)],
       distributionMode: parsed.data.distributionMode,
       notes: parsed.data.notes ?? null,
@@ -205,6 +208,7 @@ router.post("/tenants/:tenantId/commercial-partnerships", requireSameTenanOrSupe
     status: "active",
     defaultCommissionPercent: String(parsed.data.defaultCommissionPercent),
     defaultPermissions: [...new Set(parsed.data.defaultPermissions)],
+    stagePermissions: parsed.data.stagePermissions,
     authorizedUserIds: [...new Set(parsed.data.authorizedUserIds)],
     distributionMode: parsed.data.distributionMode,
     notes: parsed.data.notes ?? null,
@@ -237,6 +241,7 @@ router.patch("/commercial-partnerships/:partnershipId", async (req, res) => {
     ...(parsed.data.relationshipType !== undefined ? { relationshipType: parsed.data.relationshipType } : {}),
     ...(parsed.data.defaultCommissionPercent !== undefined ? { defaultCommissionPercent: String(parsed.data.defaultCommissionPercent) } : {}),
     ...(parsed.data.defaultPermissions !== undefined ? { defaultPermissions: [...new Set(parsed.data.defaultPermissions)] } : {}),
+    ...(parsed.data.stagePermissions !== undefined ? { stagePermissions: parsed.data.stagePermissions } : {}),
     ...(parsed.data.authorizedUserIds !== undefined ? { authorizedUserIds: [...new Set(parsed.data.authorizedUserIds)] } : {}),
     ...(parsed.data.distributionMode !== undefined ? { distributionMode: parsed.data.distributionMode } : {}),
     ...(parsed.data.notes !== undefined ? { notes: parsed.data.notes } : {}),
@@ -616,8 +621,11 @@ router.post("/deals/:dealId/forward-to-company", async (req, res) => {
     stage: stage.key,
     stageEnteredAt: now,
     stageDueAt,
-    permissions: (partnership.defaultPermissions ?? DEFAULT_PARTNER_PERMISSIONS)
-      .filter((permission) => permission !== "close_deal"),
+    permissions: resolveStagePermissions(
+      partnership.defaultPermissions ?? DEFAULT_PARTNER_PERMISSIONS,
+      partnership.stagePermissions,
+      stage.key,
+    ),
     sharedByUserId: req.user?.sub ?? null,
     lastHandoffFromTenantId: senderTenantId,
     lastHandoffAt: now,
@@ -805,9 +813,11 @@ router.post("/deals/:dealId/handoff-company", async (req, res) => {
   let updatedParticipation = participation;
 
   if (destinationTenantId === participantTenantId) {
-    const permissions = participation?.permissions?.length
-      ? participation.permissions
-      : (partnership.defaultPermissions ?? DEFAULT_PARTNER_PERMISSIONS);
+    const permissions = resolveStagePermissions(
+      participation?.permissions?.length ? participation.permissions : (partnership.defaultPermissions ?? DEFAULT_PARTNER_PERMISSIONS),
+      partnership.stagePermissions,
+      targetStage.key,
+    );
 
     if (participation) {
       [updatedParticipation] = await db.update(dealTenantParticipationsTable).set({
@@ -931,7 +941,10 @@ router.get("/tenants/:tenantId/representation-work", requireSameTenanOrSuperAdmi
     .leftJoin(tenantsTable, eq(tenantsTable.id, dealTenantParticipationsTable.ownerTenantId))
     .where(and(
       eq(dealTenantParticipationsTable.partnerTenantId, tenantId),
-      eq(dealTenantParticipationsTable.status, "active"),
+      // ?status=all devolve também as participações encerradas (histórico).
+      String(req.query.status ?? "active") === "all"
+        ? undefined
+        : eq(dealTenantParticipationsTable.status, "active"),
     ));
 
   const visible = [];
@@ -1031,12 +1044,23 @@ router.patch("/representation-work/:participationId/stage", async (req, res) => 
     ? new Date(now.getTime() + targetStage.slaMinutos * 60 * 1000)
     : null;
 
+  // Permissões podem variar por etapa (Fase 3): ao mover, reaplica a regra da
+  // parceria para a etapa de destino.
+  const [stagePartnership] = participation.partnershipId
+    ? await db.select().from(tenantCommercialPartnershipsTable)
+        .where(eq(tenantCommercialPartnershipsTable.id, participation.partnershipId)).limit(1)
+    : [];
+  const stagePermissions = stagePartnership
+    ? resolveStagePermissions(stagePartnership.defaultPermissions, stagePartnership.stagePermissions, targetStage.key)
+    : participation.permissions;
+
   // A empresa parceira movimenta somente a própria posição do negócio.
   // O estágio comercial da empresa originadora permanece intacto.
   const [updatedParticipation] = await db.update(dealTenantParticipationsTable).set({
     pipeline,
     stage: targetStage.key,
     operationalUserId,
+    permissions: stagePermissions,
     stageEnteredAt: now,
     stageDueAt,
     updatedAt: now,

@@ -1,5 +1,6 @@
 import { callOpenAI } from "../lib/ai-gateway.js";
 import { collapseRepeatedSegments } from "../lib/text-sanity.js";
+import { modeloDeCopy } from "../lib/content-generation.js";
 
 /**
  * Geração de copy (headline, apoio e CTA) com IA para uma peça do Plano de Mídia.
@@ -23,6 +24,10 @@ export interface MarketingCopyCampaign {
   oferta?: string | null;
   mensagemCentral?: string | null;
   kpiPrincipal?: string | null;
+  provas?: string[] | null;
+  objecoes?: string[] | null;
+  diferencial?: string | null;
+  tomDeVoz?: string | null;
 }
 
 export interface MarketingCopyItem {
@@ -91,13 +96,17 @@ export async function generateMarketingCopy(input: {
     campaign?.oferta ? `Oferta: ${campaign.oferta}` : "",
     campaign?.mensagemCentral ? `Mensagem central: ${campaign.mensagemCentral}` : "",
     campaign?.kpiPrincipal ? `KPI principal: ${campaign.kpiPrincipal}` : "",
+    campaign?.diferencial ? `Diferencial: ${campaign.diferencial}` : "",
+    campaign?.tomDeVoz ? `Tom de voz: ${campaign.tomDeVoz}` : "",
+    campaign?.provas?.length ? `Provas reais (use uma, sem inventar): ${campaign.provas.slice(0, 3).join(" | ")}` : "",
+    campaign?.objecoes?.length ? `Objeções a responder: ${campaign.objecoes.slice(0, 3).join(" | ")}` : "",
   ].filter(Boolean).join("\n");
 
   const result = await callOpenAI(input.tenantId, "content_generator", [
     { role: "system", content: SYSTEM_PROMPT },
     { role: "user", content: context },
   ], {
-    model: "gpt-4o-mini",
+    model: modeloDeCopy(),
     temperature: input.temperature ?? 0.8,
     maxTokens: 400,
     responseFormat: { type: "json_object" },
