@@ -45,8 +45,9 @@ function renderPage() {
   );
 }
 
-function mockFetch(response: Response) {
-  vi.stubGlobal("fetch", vi.fn(async () => response));
+function mockFetch(responseFactory: () => Response) {
+  // Cada tentativa recebe uma Response nova: o corpo só pode ser lido uma vez.
+  vi.stubGlobal("fetch", vi.fn(async () => responseFactory()));
 }
 
 describe("OverdueActivities", () => {
@@ -55,7 +56,7 @@ describe("OverdueActivities", () => {
   });
 
   it("lista atrasos com dias, responsável e sinaliza lead indisponível", async () => {
-    mockFetch(new Response(JSON.stringify(overduePayload), {
+    mockFetch(() => new Response(JSON.stringify(overduePayload), {
       status: 200,
       headers: { "Content-Type": "application/json" },
     }));
@@ -72,14 +73,14 @@ describe("OverdueActivities", () => {
   });
 
   it("mostra erro explícito com HTTP e nova tentativa quando a API falha", async () => {
-    mockFetch(new Response(JSON.stringify({ error: "Falha simulada" }), {
+    mockFetch(() => new Response(JSON.stringify({ error: "Falha simulada" }), {
       status: 500,
       headers: { "Content-Type": "application/json", "x-request-id": "HML-OVERDUE-500" },
     }));
 
     renderPage();
 
-    const alert = await screen.findByTestId("overdue-activities-error");
+    const alert = await screen.findByTestId("overdue-activities-error", {}, { timeout: 5000 });
     expect(alert).toHaveTextContent("Não foi possível carregar as atividades vencidas");
     expect(alert).toHaveTextContent("Falha simulada");
     expect(alert).toHaveTextContent("HTTP 500");
