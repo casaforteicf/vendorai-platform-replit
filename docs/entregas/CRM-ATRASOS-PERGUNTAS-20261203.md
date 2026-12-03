@@ -1,6 +1,6 @@
 # CRM-ATRASOS-PERGUNTAS — fila de atrasos e reconciliação de perguntas por etapa
 
-**Identificador:** CRM-ATRASOS-PERGUNTAS · **Versão:** 1.1 · **Data:** 03/12/2026 (Europe/Berlin)
+**Identificador:** CRM-ATRASOS-PERGUNTAS · **Versão:** 1.2 · **Data:** 03/12/2026 (Europe/Berlin)
 **Origem:** auditoria CRM/pipelines/fluxos — CasaForteICF (02/12/2026): CRM-001 (atividades vencidas) e CRM-007 (perguntas de etapa antigas).
 **Branch:** `feat/crm-atrasos-perguntas-20261203` · **Base:** `origin/main` @ `c90cd919a`
 
@@ -57,10 +57,38 @@ Teste no navegador (Chromium/browserless) com `/activities/overdue`, `/leads` e 
 docker rm -f vendorai-homolog-api && docker rename vendorai-homolog-api-prev-20261203-154352 vendorai-homolog-api && docker start vendorai-homolog-api
 ```
 
+## Publicação em produção — 03/12/2026
+
+**Merge:** PR #3998 squash em `e3b8d7d19` na `main`; auto-deploy publicou homologação e produção.
+
+| Item | Valor |
+|---|---|
+| Commit integrado | `e3b8d7d19` (`feat(crm): fila de atividades vencidas e reconciliação de perguntas por etapa`) |
+| Backend em produção | `vendorai-prod-api-final` na imagem `vendorai-api:main-e3b8d7d19`; healthcheck 200 |
+| Frontend em produção | `/var/www/vendorai-app/current` → release `e3b8d7d196ec1fe1ef6f573c5d9a3d890465dbd2` |
+| Rota nova | `/atividades/atrasadas` presente no bundle |
+| Cabeçalho | `x-request-id` em `/api/auth/healthz` (200) e em rota sem token (401) |
+
+**Verificação em produção** (`https://app.appvendorai.com/atividades/atrasadas`, Chromium/browserless, APIs de leitura interceptadas — sem escrita):
+
+- Fila com 2 itens: 120 dias (responsável Ana) e 45 dias (sem responsável, lead fora da lista ativa); KPIs 2/1/1/1; badges de atraso, “Sem responsável” e “Lead arquivado/indisponível”; nenhum `pageerror`.
+- `/activities/overdue` em 500: painel com `HTTP 500`, endpoint e `código HML-OVERDUE-500` + retry; nenhuma linha enganosa.
+
+**Evidência visual:** [fila em produção](assets/crm-atrasos-20261203/fila-atrasos-producao.png) e [erro em produção](assets/crm-atrasos-20261203/fila-atrasos-erro-producao.png).
+
+**Rollback:**
+
+```bash
+# backend para a versão anterior ao merge
+DEPLOY_IMAGE=vendorai-api:main-41d5bb423 bash /opt/vendorai/deploy-backend.sh
+# frontend para o release anterior disponível
+ln -sfn /var/www/vendorai-app/releases/41c62591c9fc930916e96a3dee1c534702305d78 /var/www/vendorai-app/current
+```
+
 ## Situação
 
-**Implementado, validado tecnicamente e homologado para a fila de atrasos; reconciliação coberta por testes unitários e presente na imagem de homologação, ainda sem teste de dados em tenant real. Não integrado e não publicado em produção.**
+**Publicado e verificado em produção** (`e3b8d7d19`), com homologação prévia e rollback documentado.
 
 Pendências:
-1. Aprovação para merge e produção.
-2. Teste de dados da reconciliação em tenant de homologação (perguntas antigas devem desaparecer da etapa atual e permanecer no histórico como `descartada`).
+1. Teste de dados da reconciliação em tenant de homologação (perguntas antigas devem desaparecer da etapa atual e permanecer no histórico como `descartada`). A lógica está publicada, mas a prova com dados reais ainda não foi feita.
+2. Política de escalonamento das atividades vencidas (quem recebe, em quanto tempo) permanece uma decisão de negócio.
