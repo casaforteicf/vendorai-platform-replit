@@ -557,10 +557,12 @@ export function SmartSpecModule({
   projectId,
   onBack,
   onOpenRender,
+  onOpenBudget,
 }: {
   projectId?: string | null
   onBack?: () => void
   onOpenRender?: () => void
+  onOpenBudget?: () => void
 }) {
   const [renders,      setRenders]      = useState<GalleryRender[]>([])
   const [loadingRenders, setLoadingRenders] = useState(false)
@@ -579,6 +581,7 @@ export function SmartSpecModule({
   const [loadedSpecProjectId, setLoadedSpecProjectId] = useState<string | null>(null)
   const [sendingBudget, setSendingBudget] = useState(false)
   const [budgetMsg, setBudgetMsg] = useState<string | null>(null)
+  const [createdBudgetId, setCreatedBudgetId] = useState<string | null>(null)
   const [requestedRenderId] = useState(() => typeof window !== 'undefined' ? new URLSearchParams(window.location.search).get('render_id') : null)
   const [requestedProjectId] = useState(() => typeof window !== 'undefined' ? new URLSearchParams(window.location.search).get('project_id') : null)
   const effectiveProjectId = projectId ?? requestedProjectId
@@ -760,9 +763,10 @@ export function SmartSpecModule({
       const data = await r.json().catch(() => ({}))
       if (!r.ok) throw new Error(data.error ?? `HTTP ${r.status}`)
       const pending = Number(data.pendentes ?? 0)
+      setCreatedBudgetId(typeof data.budgetId === "string" ? data.budgetId : null)
       setBudgetMsg(pending > 0
-        ? `${data.itensCriados} item(ns) enviados ao orçamento; ${pending} pendência(s) permanecem na especificação.`
-        : `${data.itensCriados} item(ns) enviados ao orçamento.`)
+        ? `${data.itensCriados} item(ns) sincronizados com o orçamento; ${pending} pendência(s) permanecem na especificação.`
+        : `${data.itensCriados} item(ns) sincronizados com o orçamento.`)
     } catch (e: unknown) {
       setBudgetMsg(e instanceof Error ? e.message : 'Não foi possível enviar ao orçamento.')
     } finally {
@@ -1009,6 +1013,11 @@ export function SmartSpecModule({
               </button>
               {budgetMsg && (
                 <p style={{ margin:0, fontSize:9, lineHeight:1.45, color:T.textSub, textAlign:'center' }}>{budgetMsg}</p>
+              )}
+              {createdBudgetId && onOpenBudget && (
+                <button type="button" className="ss-btn" onClick={onOpenBudget} style={{ border:0, borderRadius:7, padding:'8px 12px', background:T.green, color:'#07110e', fontSize:10, fontWeight:800, cursor:'pointer' }}>
+                  Abrir orçamento do projeto
+                </button>
               )}
             </div>
           )}
