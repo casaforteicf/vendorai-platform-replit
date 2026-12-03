@@ -1,6 +1,6 @@
 # CRM-ATRASOS-PERGUNTAS — fila de atrasos e reconciliação de perguntas por etapa
 
-**Identificador:** CRM-ATRASOS-PERGUNTAS · **Versão:** 1.0 · **Data:** 03/12/2026 (Europe/Berlin)
+**Identificador:** CRM-ATRASOS-PERGUNTAS · **Versão:** 1.1 · **Data:** 03/12/2026 (Europe/Berlin)
 **Origem:** auditoria CRM/pipelines/fluxos — CasaForteICF (02/12/2026): CRM-001 (atividades vencidas) e CRM-007 (perguntas de etapa antigas).
 **Branch:** `feat/crm-atrasos-perguntas-20261203` · **Base:** `origin/main` @ `c90cd919a`
 
@@ -37,11 +37,30 @@ Fora do escopo: alterar a política de escalonamento das atividades, editar o Ba
 | Typecheck frontend | 286 erros pré-existentes da main; nenhum nos arquivos novos/alterados |
 | Typecheck API local | 659 erros pré-existentes por tipos duplicados de `drizzle/pg` no worktree; nenhum nos arquivos alterados. O gate `tsc` do `Dockerfile.deploy` roda em container limpo no deploy. |
 
+## Homologação — 03/12/2026
+
+**Frontend:** `https://homolog.appvendorai.com/atividades/atrasadas`, release `/var/www/vendorai-app/releases/crm-hml-85a3f86ed`.
+**Backend:** `vendorai-homolog-api` na imagem `vendorai-api:crm-hml-1180175e1` (contém a reconciliação); produção permaneceu na `main` (`vendorai-api:main-3d4532f3d`).
+
+Teste no navegador (Chromium/browserless) com `/activities/overdue`, `/leads` e `/users` interceptados — sem escrita:
+
+- 2 atividades: 120 dias (com responsável) e 45 dias (sem responsável, lead fora da lista ativa).
+- A página mostra total 2, acima de 90 dias 1, 31–90 dias 1, sem responsável 1; badges “120 dias de atraso”, “45 dias de atraso”, “Sem responsável” e “Lead arquivado/indisponível”; botões “Abrir lead”/“Abrir negócio”; nenhum `pageerror`.
+- Com `/activities/overdue` em 500: painel de erro com `HTTP 500`, endpoint e `código HML-OVERDUE-500` + “Tentar novamente”, sem linhas enganosas.
+- Durante o carregamento os KPIs mostram `—` (não zero).
+
+**Evidência visual:** [fila de atrasos](assets/crm-atrasos-20261203/fila-atrasos-homolog.png) e [estado de erro](assets/crm-atrasos-20261203/fila-atrasos-erro-homolog.png).
+
+**Rollback da homologação:**
+
+```bash
+docker rm -f vendorai-homolog-api && docker rename vendorai-homolog-api-prev-20261203-154352 vendorai-homolog-api && docker start vendorai-homolog-api
+```
+
 ## Situação
 
-**Implementado e validado tecnicamente; não homologado, não integrado e não publicado** até este registro.
+**Implementado, validado tecnicamente e homologado para a fila de atrasos; reconciliação coberta por testes unitários e presente na imagem de homologação, ainda sem teste de dados em tenant real. Não integrado e não publicado em produção.**
 
 Pendências:
-1. Homologar a fila e a reconciliação em `homolog.appvendorai.com`.
-2. Aprovação para merge e produção.
-3. Teste de dados da reconciliação em tenant de homologação (perguntas antigas devem desaparecer da etapa atual e permanecer no histórico como `descartada`).
+1. Aprovação para merge e produção.
+2. Teste de dados da reconciliação em tenant de homologação (perguntas antigas devem desaparecer da etapa atual e permanecer no histórico como `descartada`).
