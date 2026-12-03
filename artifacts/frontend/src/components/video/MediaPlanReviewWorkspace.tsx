@@ -47,6 +47,9 @@ type ExecutionContext = {
     produtoServico?: string;
     mensagemCentral?: string;
     oferta?: string;
+    provas?: string[] | null;
+    objecoes?: string[] | null;
+    diferencial?: string | null;
   };
   calendarItem?: {
     id: string;
@@ -833,7 +836,26 @@ export default function MediaPlanReviewWorkspace() {
           </section>
 
           <section ref={quickEditRef} className="rounded-3xl border bg-card p-5 shadow-sm scroll-mt-24">
-<div className="flex items-center justify-between"><h3 className="text-lg font-semibold">Ajustes rápidos</h3><div className="flex items-center gap-1.5"><Button size="sm" variant="outline" onClick={() => void generateCopyWithAi()} disabled={generatingCopy}><Sparkles className="mr-1.5 h-4 w-4" />{generatingCopy ? "Gerando…" : "Gerar texto com IA"}</Button><Button size="sm" variant="outline" onClick={() => void revisarComIa()} disabled={revisandoIa}><ShieldCheck className="mr-1.5 h-4 w-4" />{revisandoIa ? "Revisando…" : "Revisar com IA"}</Button><Button size="sm" variant="ghost" onClick={() => {
+{/* Aviso (não bloqueio): sem oferta/prova a copy sai genérica. */}
+          {(() => {
+            const campanha = execution?.campaign;
+            const provas = Array.isArray(campanha?.provas) ? campanha.provas.filter(Boolean).length : 0;
+            const temOferta = Boolean(String(campanha?.oferta ?? "").trim());
+            const faltas: string[] = [];
+            if (!temOferta) faltas.push("oferta com número");
+            if (provas === 0) faltas.push("prova real");
+            if (faltas.length === 0) return null;
+            return (
+              <div className="mb-3 rounded-2xl border border-amber-500/40 bg-amber-500/10 p-3">
+                <p className="text-sm font-semibold text-amber-800 dark:text-amber-300">Insumo incompleto: a copy tende a sair genérica</p>
+                <p className="mt-1 text-xs text-amber-800/90 dark:text-amber-200/90">
+                  Falta {faltas.join(" e ")} na campanha. Preencha em <b>Plano de mídia → Editar plano</b> (provas, objeções e diferencial).
+                  Você pode gerar mesmo assim — o aviso não bloqueia.
+                </p>
+              </div>
+            );
+          })()}
+          <div className="flex items-center justify-between"><h3 className="text-lg font-semibold">Ajustes rápidos</h3><div className="flex items-center gap-1.5"><Button size="sm" variant="outline" onClick={() => void generateCopyWithAi()} disabled={generatingCopy}><Sparkles className="mr-1.5 h-4 w-4" />{generatingCopy ? "Gerando…" : "Gerar texto com IA"}</Button><Button size="sm" variant="outline" onClick={() => void revisarComIa()} disabled={revisandoIa}><ShieldCheck className="mr-1.5 h-4 w-4" />{revisandoIa ? "Revisando…" : "Revisar com IA"}</Button><Button size="sm" variant="ghost" onClick={() => {
                 if (aiCopy) {
                   setHeadline(aiCopy.headline);
                   setSupportingText(aiCopy.supporting);
