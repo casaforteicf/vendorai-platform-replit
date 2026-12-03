@@ -278,6 +278,18 @@ export default function LeadWorkspace() {
       return response.json();
     },
   });
+
+  useEffect(() => {
+    const data = forwardStagesQuery.data;
+    if (!data || forwardStage) return;
+    const initial = pickInitialTargetStage({
+      remembered: readRememberedStage(forwardPartnershipId, typeof window === "undefined" ? null : window.localStorage),
+      suggested: data.suggestedStageKey,
+      available: data.stages,
+    });
+    if (initial) setForwardStage(initial);
+  }, [forwardStagesQuery.data, forwardPartnershipId, forwardStage]);
+
   const { data: partnerships = [] } = useQuery<CommercialPartnershipSnap[]>({
     queryKey: ["commercial-partnerships", tenantId],
     enabled: Boolean(tenantId && token),
@@ -382,17 +394,6 @@ export default function LeadWorkspace() {
   useEffect(() => {
     setForwardStage("");
   }, [forwardPartnershipId]);
-
-  useEffect(() => {
-    const data = forwardStagesQuery.data;
-    if (!data || forwardStage) return;
-    const initial = pickInitialTargetStage({
-      remembered: readRememberedStage(forwardPartnershipId, typeof window === "undefined" ? null : window.localStorage),
-      suggested: data.suggestedStageKey,
-      available: data.stages,
-    });
-    if (initial) setForwardStage(initial);
-  }, [forwardStagesQuery.data, forwardPartnershipId, forwardStage]);
 
   const forwardStagesQuery = useQuery<{
     stages: Array<{ key: string; label: string; ordem?: number | null }>;
