@@ -557,7 +557,8 @@ archBudgetEngineRouter.post("/arch/orcamento/from-legacy-specification", async (
       const quantity = Number(source.quantidade ?? 1);
       const price = Number(source.catalog_price ?? source.override_preco ?? 0);
       const itemName = source.catalog_name ?? source.override_nome ?? source.descricao;
-      const itemDescription = [source.descricao, source.modelo, source.material, source.acabamento, source.cor].filter(Boolean).join(" · ") || null;
+      const technicalDescription = [source.descricao, source.modelo, source.material, source.acabamento, source.cor].filter(Boolean).join(" · ");
+      const itemDescription = [technicalDescription, price > 0 ? null : "PREÇO PENDENTE DE COTAÇÃO"].filter(Boolean).join(" · ") || null;
       let specObjectId = objectResult.rows[0]?.id as string | undefined;
       if (!specObjectId) {
         specObjectId = crypto.randomUUID();
