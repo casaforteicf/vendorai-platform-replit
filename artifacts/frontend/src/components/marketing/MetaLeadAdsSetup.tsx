@@ -11,6 +11,8 @@ import { Button } from "@/components/ui/button";
  */
 export function MetaLeadAdsSetup({ tenantId }: { tenantId: string }) {
   const [token, setToken] = useState<string | null>(null);
+  const [configId, setConfigId] = useState<string | null>(null);
+  const [gerando, setGerando] = useState(false);
   const [loading, setLoading] = useState(false);
   const [copiado, setCopiado] = useState<"url" | "token" | null>(null);
 
@@ -25,8 +27,9 @@ export function MetaLeadAdsSetup({ tenantId }: { tenantId: string }) {
       if (bearer) headers.Authorization = `Bearer ${bearer}`;
       const resposta = await fetch(`/api/tenants/${encodeURIComponent(tenantId)}/agent-config`, { headers, cache: "no-store" });
       if (resposta.ok) {
-        const corpo = await resposta.json() as { metaVerifyToken?: string | null };
+        const corpo = await resposta.json() as { id?: string; metaVerifyToken?: string | null };
         setToken(corpo.metaVerifyToken?.trim() || null);
+        setConfigId(corpo.id ?? null);
       }
     } catch {
       setToken(null);
@@ -36,6 +39,30 @@ export function MetaLeadAdsSetup({ tenantId }: { tenantId: string }) {
   }, [tenantId]);
 
   useEffect(() => { void carregar(); }, [carregar]);
+
+  // Gera e salva um verify token quando o tenant ainda não tem — sem isso a
+  // Meta não consegue validar o webhook e o bloco fica travado.
+  async function gerarToken() {
+    if (!configId || gerando) return;
+    setGerando(true);
+    try {
+      const novo = `vendorai-${crypto.randomUUID().slice(0, 18)}`;
+      const headers: Record<string, string> = { "Content-Type": "application/json" };
+      const bearer = localStorage.getItem("vendorai_token");
+      if (bearer) headers.Authorization = `Bearer ${bearer}`;
+      const resposta = await fetch(`/api/agent-configs/${encodeURIComponent(configId)}`, {
+        method: "PATCH",
+        headers,
+        body: JSON.stringify({ metaVerifyToken: novo }),
+      });
+      if (!resposta.ok) throw new Error("Não foi possível salvar o token.");
+      setToken(novo);
+    } catch {
+      setToken(null);
+    } finally {
+      setGerando(false);
+    }
+  }
 
   async function copiar(valor: string, qual: "url" | "token") {
     try {
@@ -77,9 +104,14 @@ export function MetaLeadAdsSetup({ tenantId }: { tenantId: string }) {
             </Button>
           </div>
         ) : (
-          <p className="text-[11px] text-amber-700 dark:text-amber-300">
-            Sem token configurado para este tenant. Defina um no bloco Meta/WhatsApp das configurações e salve antes de verificar na Meta.
-          </p>
+          <div className="rounded-lg border border-amber-500/40 bg-amber-500/10 p-2">
+            <p className="text-[11px] text-amber-800 dark:text-amber-200">
+              Este tenant ainda não tem verify token. Gere um agora — é ele que você cola no painel da Meta.
+            </p>
+            <Button type="button" size="sm" className="mt-1.5 h-8" onClick={() => void gerarToken()} disabled={gerando || !configId}>
+              {gerando ? "Gerando…" : "Gerar verify token"}
+            </Button>
+          </div>
         )}
 
         <ol className="mt-2 list-decimal space-y-1 pl-5 text-[11px] text-muted-foreground">
