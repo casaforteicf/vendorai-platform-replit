@@ -326,18 +326,14 @@ router.post("/internal/browser-mcp/crm-briefing", async (req, res) => {
 
 router.get("/internal/browser-mcp/tenants", async (_req, res) => {
   try {
-    const rows = await db.select({
+    // RLS de leads/activities exige contexto de tenant; aqui so listamos os
+    // tenants (politica propria) e o briefing por tenant traz os numeros.
+    const tenants = await db.select({
       id: tenantsTable.id,
       slug: tenantsTable.slug,
       tenantCode: tenantsTable.tenantCode,
       name: tenantsTable.nomeEmpresa,
-      leads: sql<number>`(select count(*) from leads l where l.tenant_id = ${tenantsTable.id} and l.excluido_em is null)`,
-      overdue: sql<number>`(select count(*) from activities a where a.tenant_id = ${tenantsTable.id} and a.status = 'pendente' and a.data_vencimento < now())`,
     }).from(tenantsTable).limit(200);
-
-    const tenants = rows
-      .map((row) => ({ ...row, leads: Number(row.leads), overdue: Number(row.overdue) }))
-      .sort((a, b) => b.overdue - a.overdue || b.leads - a.leads);
 
     res.json({ ok: true, tenants, readOnly: true, source: "vendorai-api" });
   } catch {
