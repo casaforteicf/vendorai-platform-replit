@@ -612,6 +612,16 @@ function createCloudflareMcpServer() {
   );
 
   server.registerTool(
+    "vendi_tenants",
+    {
+      description: "Lista os tenants do VendorAI com leads ativos e atividades vencidas. Use para descobrir o tenantKey e entao chamar vendi_crm_briefing para qualquer tenant.",
+      inputSchema: z.object({}),
+      annotations: { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false },
+    },
+    async () => toolText(await vendorApi<unknown>("/internal/browser-mcp/tenants")),
+  );
+
+  server.registerTool(
     "browser_agent_status",
     {
       description: "Verifica se o Browser Agent próprio do VendorAI está disponível. Não usa TinyFish.",
