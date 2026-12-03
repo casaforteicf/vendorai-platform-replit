@@ -695,7 +695,6 @@ export default function MediaPlanReviewWorkspace() {
             objetivo={execution.campaign?.objetivo ?? null}
             referenceUrls={(execution.referenceMedia ?? []).map((item) => mediaUrl(item.storageUrl)).filter(Boolean)}
             corMarca={brandColor}
-            jaTemMidia={Boolean(previewUrl)}
             onConcluido={() => setMediaNonce((atual) => atual + 1)}
           />
 
@@ -878,12 +877,23 @@ export default function MediaPlanReviewWorkspace() {
               <label className="block"><span className="text-xs font-medium text-muted-foreground">Texto de apoio</span><textarea value={supportingText} onChange={(event) => setSupportingText(event.target.value)} rows={3} className="mt-1.5 w-full rounded-xl border bg-background px-3 py-2.5 text-sm" /><span className="mt-1 block text-right text-[11px] text-muted-foreground">{supportingText.length}/140</span></label>
               <label className="block"><span className="text-xs font-medium text-muted-foreground">CTA</span><input value={cta} onChange={(event) => setCta(event.target.value)} className="mt-1.5 w-full rounded-xl border bg-background px-3 py-2.5 text-sm" />
                 {ctaDestination ? (
-                  <span className="mt-1 block text-[11px] text-muted-foreground">
-                    Destino: <strong className="text-foreground">{ctaDestination.label}</strong>
-                    {ctaDestination.url ? ` · ${(() => { try { return new URL(ctaDestination.url).host; } catch { return "URL configurada"; } })()}` : ""}
+                  <span className="mt-1 flex flex-wrap items-center gap-2 text-[11px] text-muted-foreground">
+                    <span>
+                      Destino: <strong className="text-foreground">{ctaDestination.label}</strong>
+                      {ctaDestination.url ? ` · ${(() => { try { return new URL(ctaDestination.url).host; } catch { return "URL configurada"; } })()}` : ""}
+                    </span>
+                    {cta.trim().toLowerCase() !== ctaDestination.label.trim().toLowerCase() && (
+                      <button
+                        type="button"
+                        className="rounded-md border px-2 py-0.5 text-[10px] font-medium hover:bg-muted"
+                        onClick={() => setCta(ctaDestination.label)}
+                      >
+                        Usar “{ctaDestination.label}”
+                      </button>
+                    )}
                   </span>
                 ) : (
-                  <span className="mt-1 block text-[11px] text-muted-foreground">Destino não configurado: conecte WhatsApp ou publique uma landing page.</span>
+                  <span className="mt-1 block text-[11px] text-muted-foreground">Destino não configurado: conecte WhatsApp, publique uma landing page ou informe o formulário Meta/Google no plano.</span>
                 )}
               </label>
               <div className="grid grid-cols-2 gap-3"><label><span className="text-xs font-medium text-muted-foreground">Layout</span><div className="mt-1.5 flex h-11 items-center justify-between rounded-xl border bg-background px-3 text-sm">Reels (9:16)<ChevronDown className="h-4 w-4" /></div></label><label><span className="text-xs font-medium text-muted-foreground">Cor da marca</span><div className="mt-1.5 flex h-11 items-center gap-2 rounded-xl border bg-background px-3"><input type="color" value={brandColor || "#A78BFA"} onChange={(event) => setBrandColor(event.target.value)} className="h-7 w-7 rounded border-0 p-0" /><span className="text-sm">{brandColor || "#A78BFA"}</span></div></label></div>

@@ -339,6 +339,23 @@ router.post("/internal/browser-mcp/crm-briefing", async (req, res) => {
   }
 });
 
+router.get("/internal/browser-mcp/tenants", async (_req, res) => {
+  try {
+    // RLS de leads/activities exige contexto de tenant; aqui so listamos os
+    // tenants (politica propria) e o briefing por tenant traz os numeros.
+    const tenants = await db.select({
+      id: tenantsTable.id,
+      slug: tenantsTable.slug,
+      tenantCode: tenantsTable.tenantCode,
+      name: tenantsTable.nomeEmpresa,
+    }).from(tenantsTable).limit(200);
+
+    res.json({ ok: true, tenants, readOnly: true, source: "vendorai-api" });
+  } catch {
+    res.status(503).json({ error: "tenants_unavailable" });
+  }
+});
+
 router.get("/internal/browser-mcp/status", (_req, res) => {
   res.json({
     ok: true,

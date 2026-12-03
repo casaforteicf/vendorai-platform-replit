@@ -41,6 +41,8 @@ export interface MediaPlanCampaignShape {
   inicioOffsetDias?: number | null;
   fase?: string | null;
   canais?: MediaPlanChannelShape[] | null;
+  /** Formulário de lead (Meta instant form, Google lead form ou equivalente). */
+  formularioUrl?: string | null;
 }
 
 export interface MediaPlanCalendarItemShape {
