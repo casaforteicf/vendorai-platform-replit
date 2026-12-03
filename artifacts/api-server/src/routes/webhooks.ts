@@ -1,5 +1,5 @@
 import { Router, type IRouter, type Request, type Response } from "express";
-import { and, eq, isNull, lte, sql } from "drizzle-orm";
+import { and, desc, eq, isNull, lte, sql } from "drizzle-orm";
 import {
   db,
   agentConfigsTable,
@@ -18,6 +18,9 @@ import {
   erpPagamentosTable,
   erpIntegracaoEventosTable,
   instagramConnectionsTable,
+  socialPublicationsTable,
+  contentCalendarItemsTable,
+  mediaPlansTable,
   whatsappConnectionsTable,
   adCampaignsTable,
   usersTable,
@@ -3501,6 +3504,49 @@ router.post("/webhooks/meta/leadgen", async (req, res) => {
           req.log.warn({ err: erro, leadgenId }, "meta/leadgen: falha ao buscar detalhes do lead");
         }
 
+        // Mapeia ad_id -> publicação -> peça -> campanha do plano. Sem isso o
+        // lead entra atribuído ao id do anúncio e o painel de atribuição mostra
+        // um código em vez do nome da campanha.
+        let campanhaDoPlano: string | null = null;
+        if (adId) {
+          try {
+            const [publicacao] = await db
+              .select({ metadata: socialPublicationsTable.metadata })
+              .from(socialPublicationsTable)
+              .where(and(
+                eq(socialPublicationsTable.tenantId, tenantId),
+                sql`${socialPublicationsTable.metadata}->>'adId' = ${adId}`,
+              ))
+              .limit(1);
+            const calendarItemId = typeof publicacao?.metadata?.["calendarItemId"] === "string"
+              ? String(publicacao.metadata["calendarItemId"])
+              : null;
+            if (calendarItemId) {
+              const [item] = await db
+                .select({ pilar: contentCalendarItemsTable.pilar })
+                .from(contentCalendarItemsTable)
+                .where(and(eq(contentCalendarItemsTable.tenantId, tenantId), eq(contentCalendarItemsTable.id, calendarItemId)))
+                .limit(1);
+              const nomeCampanha = String(item?.pilar ?? "").split(" · ")[0]?.trim().toLowerCase();
+              if (nomeCampanha) {
+                const [plano] = await db
+                  .select({ conteudo: mediaPlansTable.conteudo })
+                  .from(mediaPlansTable)
+                  .where(eq(mediaPlansTable.tenantId, tenantId))
+                  .orderBy(desc(mediaPlansTable.createdAt))
+                  .limit(1);
+                const campanhas = Array.isArray((plano?.conteudo as { campanhas?: unknown[] } | null)?.campanhas)
+                  ? ((plano?.conteudo as { campanhas: Array<Record<string, unknown>> }).campanhas ?? [])
+                  : [];
+                const achada = campanhas.find((c) => String(c["nome"] ?? "").trim().toLowerCase() === nomeCampanha);
+                if (achada && typeof achada["id"] === "string") campanhaDoPlano = achada["id"];
+              }
+            }
+          } catch (erro) {
+            req.log.warn({ err: erro, adId }, "meta/leadgen: falha ao mapear ad_id para campanha");
+          }
+        }
+
         const telefone = campos.telefone?.replace(/[^\d+]/g, "") || null;
         const email = campos.email?.toLowerCase() || null;
 
@@ -3526,6 +3572,7 @@ router.post("/webhooks/meta/leadgen", async (req, res) => {
             .update(leadsTable)
             .set({
               adCampaignId: adId ?? formId ?? undefined,
+              ...(campanhaDoPlano ? { originCampaignId: campanhaDoPlano } : {}),
               originSource: "meta_leadgen",
               originCapturedAt: criadoEm ? new Date(criadoEm * 1000) : undefined,
             })
@@ -3544,7 +3591,7 @@ router.post("/webhooks/meta/leadgen", async (req, res) => {
             status: "novo",
             source: "meta_lead_form",
             originSource: "meta_leadgen",
-            originCampaignId: adId ?? formId,
+            originCampaignId: campanhaDoPlano ?? adId ?? formId,
             adCampaignId: adId ?? formId,
             originCapturedAt: criadoEm ? new Date(criadoEm * 1000) : new Date(),
           })
