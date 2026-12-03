@@ -543,14 +543,9 @@ function renderModule(id: ModuleId, arqState: ArqProjectState, setActive: (m: Mo
     case 'office':        return <OfficeModule/>
     case 'production':
     case 'producao':
-    case 'production-studio':
-    case 'execution':
-    case 'production-procurement': return <ProductionProcurementExecutionStudio arqState={arqState} onNavigate={m => setActive(m as ModuleId)} />
+    case 'production-studio': return <ProductionProcurementExecutionStudio arqState={arqState} onNavigate={m => setActive(m as ModuleId)} />
     case 'orcamento':
-    case 'budget':
-    case 'real-budget':
-    case 'orcamento-real':
-    case 'budget-engine': return <RealBudgetEngineStudio arqState={arqState} onNavigate={m => setActive(m as ModuleId)} />
+    case 'budget': return <RealBudgetEngineStudio arqState={arqState} onNavigate={m => setActive(m as ModuleId)} />
     case 'procurement':
     case 'compras':       return <ProcurementStudio arqState={arqState} onNavigate={m => setActive(m as ModuleId)} />
     case 'orcamento-pro': return <BudgetDisciplinesProposal />
