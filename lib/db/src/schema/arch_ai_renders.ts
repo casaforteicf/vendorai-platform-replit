@@ -86,7 +86,7 @@ export const archAiRendersTable = pgTable("arch_ai_renders", {
   costEstimateUsd:  numeric("cost_estimate_usd", { precision: 12, scale: 6 }),
   // Custo efetivamente cobrado pelo provedor, quando reportado por ele.
   costActualUsd:    numeric("cost_actual_usd", { precision: 12, scale: 6 }),
-  // Fila durável: solicitação, execução e resultado real (ver migration 202612031300).
+  // Fila durável: solicitação, execução e resultado real (ver migration 202612031310).
   requestedResolution:  varchar("requested_resolution", { length: 10 }),
   requestedAspectRatio: varchar("requested_aspect_ratio", { length: 10 }),
   nativeWidth:      integer("native_width"),

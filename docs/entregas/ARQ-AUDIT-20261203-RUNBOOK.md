@@ -12,7 +12,7 @@ Nenhum comando abaixo deve ser executado em produção sem promoção aprovada.
 
 ## 2. Migrations
 
-Ordem: `202612031300` (fila/custos/dimensões), `202612031400` (copiloto),
+Ordem: `202612031310` (fila/custos/dimensões), `202612031400` (copiloto),
 `202612031500` (storyboard/comentários).
 
 ```bash
@@ -40,7 +40,7 @@ copilot/storyboard degradam para o comportamento local.
 ## 2.1 Diagnóstico único (somente leitura)
 
 `GET /api/arch/audit-diagnostics` (super_admin) devolve: commit/release, host/banco do
-runtime (sem credenciais), presença das migrations `202612031300/1400/1500`, contagens
+runtime (sem credenciais), presença das migrations `202612031310/1400/1500`, contagens
 de projetos/orçamento/drafts, fila por status e por `error_code`, e se R2/Supabase estão
 configurados. Usar antes e depois da promoção e anexar a saída.
 
