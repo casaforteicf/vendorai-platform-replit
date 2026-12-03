@@ -2250,7 +2250,7 @@ archProductionProcurementRouter.post("/arch/producao/from-approval", async (req,
     if (!projectId || !proposalId) { res.status(400).json({ error: "projectId e proposalId são obrigatórios" }); return; }
     if (!await ownedArqProject(tid, projectId)) { res.status(404).json({ error: "Projeto não encontrado" }); return; }
     if (!await ownedProposal(tid, projectId, proposalId)) { res.status(404).json({ error: "Proposta não encontrada para este projeto" }); return; }
-    const result = await createOrdersFromApproval(tid, { ...req.body, projectId, proposalId });
+    const result = await createOrdersFromApproval(tid, { ...req.body, projectId, proposalId, onlyApprovedItems: true });
     res.status(201).json(result);
   } catch (err) {
     logger.error({ err }, "arch/producao/from-approval error");
