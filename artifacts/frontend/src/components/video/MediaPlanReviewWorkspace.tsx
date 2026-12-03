@@ -872,7 +872,11 @@ export default function MediaPlanReviewWorkspace() {
                 )}
               </label>
               <div className="grid grid-cols-2 gap-3"><label><span className="text-xs font-medium text-muted-foreground">Layout</span><div className="mt-1.5 flex h-11 items-center justify-between rounded-xl border bg-background px-3 text-sm">Reels (9:16)<ChevronDown className="h-4 w-4" /></div></label><label><span className="text-xs font-medium text-muted-foreground">Cor da marca</span><div className="mt-1.5 flex h-11 items-center gap-2 rounded-xl border bg-background px-3"><input type="color" value={brandColor || "#A78BFA"} onChange={(event) => setBrandColor(event.target.value)} className="h-7 w-7 rounded border-0 p-0" /><span className="text-sm">{brandColor || "#A78BFA"}</span></div></label></div>
-              <Button className="w-full" onClick={saveQuickEdits}>Salvar ajustes</Button>
+              <Button className="w-full" onClick={saveQuickEdits}>Salvar texto</Button>
+              <p className="mt-1.5 text-center text-[11px] text-muted-foreground">
+                Salvar guarda o texto na peça, mas não redesenha a imagem. Para aplicar no visual, use
+                “Aplicar texto no vídeo” ou “Gerar capa com IA”.
+              </p>
             </div>
           </section>
 
