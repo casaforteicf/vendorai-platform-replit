@@ -56,6 +56,10 @@ export function useRealBudgetEngine(projectId: string, projectTitle: string, cli
 
   const ensureBudget = useCallback(async () => {
     if (budget) return budget;
+    if (!projectId) {
+      setError("Selecione um projeto antes de criar um orçamento.");
+      return null;
+    }
 
     const payload: BudgetPayload = {
       projectId,
@@ -82,7 +86,10 @@ export function useRealBudgetEngine(projectId: string, projectTitle: string, cli
   }, [budget, clientName, projectId, projectTitle]);
 
   const generateFromSpecObjects = useCallback(async () => {
-    if (!projectId) return null;
+    if (!projectId) {
+      setError("Selecione um projeto antes de gerar itens pela especificação.");
+      return null;
+    }
 
     setGenerating(true);
     setError(null);
