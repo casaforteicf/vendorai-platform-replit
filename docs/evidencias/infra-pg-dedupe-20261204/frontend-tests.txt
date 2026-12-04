@@ -1,0 +1,158 @@
+
+ RUN  v4.1.8 /root/wt-dedupe/artifacts/frontend
+
+ ✓ src/lib/ab/briffing.test.ts (25 tests) 49ms
+stderr | src/pages/hotelaria/HotelDashboard.test.tsx > Painel da Hotelaria — indicadores > mostra a fonte indisponível com o motivo, mantém as demais e separa check-in de reserva prevista
+Encountered two children with the same key, `Reservas: carregando…`. Keys should be unique so that components maintain their identity across updates. Non-unique keys may cause children to be duplicated and/or omitted — the behavior is unsupported and could change in a future version.
+Encountered two children with the same key, `Quartos: carregando…`. Keys should be unique so that components maintain their identity across updates. Non-unique keys may cause children to be duplicated and/or omitted — the behavior is unsupported and could change in a future version.
+
+stderr | src/pages/hotelaria/HotelDashboard.test.tsx > Painel da Hotelaria — indicadores > mostra a fonte indisponível com o motivo, mantém as demais e separa check-in de reserva prevista
+Encountered two children with the same key, `Quartos indisponível (HTTP 500)`. Keys should be unique so that components maintain their identity across updates. Non-unique keys may cause children to be duplicated and/or omitted — the behavior is unsupported and could change in a future version.
+
+stderr | src/pages/hotelaria/HotelDashboard.test.tsx > Painel da Hotelaria — indicadores > recarrega ao tentar novamente e preserva os resultados que já estavam válidos
+Encountered two children with the same key, `Reservas: carregando…`. Keys should be unique so that components maintain their identity across updates. Non-unique keys may cause children to be duplicated and/or omitted — the behavior is unsupported and could change in a future version.
+Encountered two children with the same key, `Quartos: carregando…`. Keys should be unique so that components maintain their identity across updates. Non-unique keys may cause children to be duplicated and/or omitted — the behavior is unsupported and could change in a future version.
+
+stderr | src/pages/hotelaria/HotelDashboard.test.tsx > Painel da Hotelaria — indicadores > recarrega ao tentar novamente e preserva os resultados que já estavam válidos
+Encountered two children with the same key, `Quartos indisponível (HTTP 503)`. Keys should be unique so that components maintain their identity across updates. Non-unique keys may cause children to be duplicated and/or omitted — the behavior is unsupported and could change in a future version.
+
+stderr | src/pages/hotelaria/HotelDashboard.test.tsx > Painel da Hotelaria — indicadores > recarrega ao tentar novamente e preserva os resultados que já estavam válidos
+Encountered two children with the same key, `Quartos indisponível (HTTP 503)`. Keys should be unique so that components maintain their identity across updates. Non-unique keys may cause children to be duplicated and/or omitted — the behavior is unsupported and could change in a future version.
+
+stderr | src/pages/hotelaria/HotelDashboard.test.tsx > Painel da Hotelaria — indicadores > aponta o atalho de nova reserva para o formulário da recepção (H07)
+Encountered two children with the same key, `Reservas: carregando…`. Keys should be unique so that components maintain their identity across updates. Non-unique keys may cause children to be duplicated and/or omitted — the behavior is unsupported and could change in a future version.
+Encountered two children with the same key, `Quartos: carregando…`. Keys should be unique so that components maintain their identity across updates. Non-unique keys may cause children to be duplicated and/or omitted — the behavior is unsupported and could change in a future version.
+
+stderr | src/pages/hotelaria/HotelDashboard.test.tsx > Painel da Hotelaria — indicadores > aponta o atalho de nova reserva para o formulário da recepção (H07)
+An update to HotelDashboard inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://react.dev/link/wrap-tests-with-act
+An update to HotelDashboard inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://react.dev/link/wrap-tests-with-act
+An update to HotelDashboard inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://react.dev/link/wrap-tests-with-act
+An update to HotelDashboard inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://react.dev/link/wrap-tests-with-act
+An update to HotelDashboard inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://react.dev/link/wrap-tests-with-act
+
+ ✓ src/pages/hotelaria/HotelDashboard.test.tsx (3 tests) 1090ms
+     ✓ mostra a fonte indisponível com o motivo, mantém as demais e separa check-in de reserva prevista  466ms
+     ✓ aponta o atalho de nova reserva para o formulário da recepção (H07)  331ms
+ ✓ src/pages/hotelaria/ab/MapeamentoInsumos.test.tsx (7 tests) 1907ms
+     ✓ preenche o select com os insumos da API  504ms
+     ✓ salva o de-para com o fator informado  394ms
+ ✓ src/lib/ab/client.test.ts (9 tests) 38ms
+ ✓ src/pages/hotelaria/ab/Sobras.test.tsx (8 tests) 1935ms
+     ✓ renderiza a tela com os três insumos e o botão de registrar  464ms
+     ✓ grava via API e limpa os campos  373ms
+     ✓ mantém os campos do insumo que falhou e reporta o erro  346ms
+stderr | src/pages/hotelaria/ab/Recebimento.test.tsx > Recebimento — tela > renderiza os campos de entrada e o botão
+An update to Recebimento inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://react.dev/link/wrap-tests-with-act
+
+stderr | src/pages/hotelaria/ab/Recebimento.test.tsx > Recebimento — tela > mostra etiqueta VERDE para validade acima de 30 dias
+An update to Recebimento inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://react.dev/link/wrap-tests-with-act
+
+stderr | src/pages/hotelaria/ab/Recebimento.test.tsx > Recebimento — tela > mostra etiqueta AMARELA entre 7 e 30 dias
+An update to Recebimento inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://react.dev/link/wrap-tests-with-act
+
+stderr | src/pages/hotelaria/ab/Recebimento.test.tsx > Recebimento — tela > mostra etiqueta VERMELHA abaixo de 7 dias
+An update to Recebimento inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://react.dev/link/wrap-tests-with-act
+
+ ✓ src/pages/hotelaria/ab/Recebimento.test.tsx (8 tests) 1694ms
+     ✓ renderiza os campos de entrada e o botão  450ms
+     ✓ registra enviando quantidade numérica, temperatura e unidade  580ms
+ ✓ src/pages/hotelaria/ab/Requisicao.test.tsx (5 tests) 1284ms
+     ✓ lista as requisições e mostra o pedido pendente  559ms
+     ✓ cria a requisição com setor, insumo e quantidade  311ms
+ ✓ src/pages/hotelaria/ab/Briffing.test.tsx (7 tests) 1720ms
+     ✓ carrega as fichas técnicas da API e lista o cardápio  514ms
+ ✓ src/pages/hotelaria/hotel-dashboard-dados.test.ts (13 tests) 17ms
+ ✓ src/pages/hotelaria/ab/DashboardCMV.test.tsx (5 tests) 401ms
+ ✓ src/pages/hotelaria/ab/Escalas.test.tsx (2 tests) 1144ms
+     ✓ rotula o registro como interno e avisa que não há convite enviado (H04)  838ms
+ ✓ src/pages/hotelaria/ab/OrdensCompra.test.tsx (2 tests) 776ms
+     ✓ não promete envio ao fornecedor: rotula a ação como alteração manual de status (H03)  597ms
+ ✓ src/lib/ab/setores.test.ts (9 tests) 12ms
+ ✓ src/pages/hotelaria/hotelaria-navegacao.test.tsx (7 tests) 527ms
+
+ Test Files  14 passed (14)
+      Tests  110 passed (110)
+   Start at  12:21:33
+   Duration  17.07s (transform 2.06s, setup 2.09s, import 6.93s, tests 12.59s, environment 23.41s)
+

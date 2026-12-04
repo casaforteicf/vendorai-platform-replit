@@ -1,0 +1,27 @@
+
+ RUN  v4.1.8 /root/wt-dedupe/artifacts/api-server
+
+ ✓ src/__tests__/browser-agent-mcp-contract.test.ts (5 tests) 15ms
+ ✓ src/__tests__/ab-estoque-preditivo.test.ts (8 tests) 30ms
+ ✓ src/__tests__/ab-unidades.test.ts (14 tests) 22ms
+ ✓ src/__tests__/ab-fefo.test.ts (14 tests) 24ms
+ ✓ src/lib/tenant-key.test.ts (7 tests) 28ms
+ ✓ src/__tests__/ab-entrada-estoque.test.ts (9 tests) 12ms
+stdout | src/__tests__/ab-saida-estoque.test.ts
+[db] connection target {
+  protocol: 'postgres:',
+  username: '',
+  hostname: 'localhost',
+  port: '(default)',
+  database: 'test-placeholder',
+  hasPassword: false
+}
+[db] pool configured { max: 8 }
+
+ ✓ src/__tests__/ab-saida-estoque.test.ts (8 tests) 16ms
+
+ Test Files  7 passed (7)
+      Tests  65 passed (65)
+   Start at  12:20:37
+   Duration  9.27s (transform 5.40s, setup 0ms, import 9.15s, tests 148ms, environment 2ms)
+
