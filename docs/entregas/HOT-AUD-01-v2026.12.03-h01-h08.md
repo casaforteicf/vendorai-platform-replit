@@ -6,10 +6,10 @@
 | Nome | Correção das falhas confirmadas na auditoria da Hotelaria (03/12/2026) |
 | Versão | 1.0 |
 | Data de atualização | 2026-12-03 |
-| Estado | **Validado tecnicamente** (build + testes). Migration **não aplicada**; sem homologação nem deploy. |
+| Estado | **Publicado** (backend e frontend) em 04/12/2026, com migration aplicada e smoke test em produção. |
 | Branch | `feat/hotelaria-auditoria-h01-h08` (a partir de `32dc7f4ab`) |
 | Commit | `b57e9d8ba` (correções) + `cf867afd5`/`b14404be6` (registro) + `5f044e8e9` (merge da `main`) |
-| PR | [#4016](https://github.com/casaforteicf/vendorai-platform-replit/pull/4016) (base `main`; inclui merge da `main` e os commits da branch de origem) |
+| PR | [#4016](https://github.com/casaforteicf/vendorai-platform-replit/pull/4016) — **mergeado** (squash) em `fc7ff6d1a` |
 | Base | HEAD `32dc7f4ab` da branch `feat/ab-servicos-refeicao`, sem arrastar as 277 alterações não commitadas dessa branch |
 
 ## Objetivo
@@ -145,17 +145,13 @@ produção do frontend (Vite) não usa esse gate.
 
 ## Pendências reais
 
-1. Aplicar `20261207_ab_extras_convocacoes_idempotencia.sql` no banco da API
-   durante a promoção. Homologação não tem a tabela `ab_extras_convocacoes`
-   (nenhum tenant de hotelaria), então não há onde aplicar antes da produção.
-   Produção segue imutável até a promoção. Responsável: dono do lote.
-2. ~~Teste de concorrência em base isolada~~ — **feito em 04/12/2026** em banco
-   descartável PostgreSQL 17 (ver evidência). Falta apenas repetir com a API
-   real depois do deploy.
-3. ~~Validar as chaves reais do tenant~~ — **feito**: `aj-termas-irai-dnxi`,
-   `aj-termas-irai2`, `VAI-000050`; as chaves da auditoria não existiam. Falta
-   confirmar em runtime que a conexão listada pelo MCP é a do AJ (1 conexão
-   cadastrada no tenant).
+1. ~~Aplicar a migration~~ — **feito** em 04/12/2026 (índice criado e
+   conferido em produção).
+2. ~~Teste de concorrência em base isolada~~ — **feito** em PostgreSQL 17
+   descartável. O teste com a API real (duas requisições simultâneas de
+   convocação) ainda não foi executado porque exigiria escrita em produção.
+3. ~~Validar as chaves reais do tenant~~ — **feito**, inclusive em runtime:
+   a conexão listada pertence ao tenant `25632d04-…`.
 4. Integrar despacho real de compras (H03) com fila e recibo — decisão de
    produto pendente; por ora a ação está rotulada como manual.
 5. Rodar cenários ponta a ponta com provedores simulados (WhatsApp/e-mail,
@@ -165,13 +161,17 @@ produção do frontend (Vite) não usa esse gate.
 7. Atualizar a matriz `Matriz_Auditoria_Hotelaria.html` com o novo status dos
    registros H01–H08 depois da homologação.
 
-## Situação de merge/deploy
+## Publicação (04/12/2026)
 
-- Branch `feat/hotelaria-auditoria-h01-h08` publicada no origin.
-- PR [#4016](https://github.com/casaforteicf/vendorai-platform-replit/pull/4016)
-  aberto contra `main`. Como a branch nasceu de `32dc7f4ab` (HEAD de
-  `feat/ab-servicos-refeicao`), o PR carrega também os 5 commits já existentes
-  daquele lote (`5daaae254`, `1488dc12e`, `78df40904`, `2ed03635d`, `32dc7f4ab`);
-  só `b57e9d8ba` e `cf867afd5` são deste lote.
-- **Sem homologação, sem deploy e sem merge.** Nada foi aplicado em produção e
-  nenhuma migration foi executada.
+| Etapa | Evidência |
+|---|---|
+| Merge | PR #4016 squash → `fc7ff6d1a` na `main` |
+| Deploy backend | `deploy-20261204-123801.log`: homolog `:5000` às 12:46 e produção `:5001` às 12:47, healthcheck `{"status":"ok"}` nas duas; imagem `vendorai-api:main-fc7ff6d1a` |
+| Deploy frontend | `deploy-frontend-20261204-125701.log`: release `fc7ff6d1a` publicada em `/var/www/vendorai-app/current`; `https://app.appvendorai.com/` responde 200 e o chunk `OrdensCompra-local-*.js` contém o novo rótulo |
+| Migration | `CREATE UNIQUE INDEX ab_extras_convocacoes_prevista_uidx` aplicado às 12:48 no database `vendorai_migration_prepare` (0 linhas na tabela, sem conflito); índice conferido em `pg_indexes` |
+| Smoke H05 (produção) | `POST /api/internal/browser-mcp/connections`: `aj-termas-irai-dnxi`, `AJ TERMAS IRAI DNXI` e `VAI-000050` → **200** com `tenantId=25632d04-…` e 1 conexão; `ajirai` e `AJHOTEL` → **404** |
+| Rollback disponível | frontend: `ln -sfn /var/www/vendorai-app/releases/5805b5271… /var/www/vendorai-app/current`; backend: `DEPLOY_IMAGE=<imagem anterior> bash /opt/vendorai/deploy-backend.sh` |
+
+O PR [#4017](https://github.com/casaforteicf/vendorai-platform-replit/pull/4017)
+(deduplicação de `pg`) foi **fechado**: a `main` já trazia o override desde
+`dbe4993a2` (#3942), então a correção era redundante.
