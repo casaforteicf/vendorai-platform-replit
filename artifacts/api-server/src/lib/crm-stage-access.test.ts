@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { buildStageLeadScopeCondition, stageAccessGrants } from "./crm-stage-access.js";
 
@@ -40,6 +41,14 @@ describe("crm-stage-access — condição de visibilidade por etapa", () => {
     expect(chunks.length).toBeGreaterThan(0);
     // Uma condição por (pipeline, etapa) liberada + o exists em work_cards.
     expect(chunks.length).toBeGreaterThanOrEqual(4);
+  });
+
+  it("combina as etapas com OU (nunca E) — um card só está em uma etapa", () => {
+    // Regressão real: com `and(...)` nas etapas liberadas nenhum card satisfaz
+    // duas etapas ao mesmo tempo e a listagem volta vazia.
+    const source = readFileSync(new URL("./crm-stage-access.ts", import.meta.url), "utf8");
+    expect(source).not.toContain("and(...stageConditions)");
+    expect(source.match(/or\(\.\.\.grants\.map\(/g)?.length ?? 0).toBeGreaterThanOrEqual(2);
   });
 
   it("expõe as etapas liberadas da request", () => {

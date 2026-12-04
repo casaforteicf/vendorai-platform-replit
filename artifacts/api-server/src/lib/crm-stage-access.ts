@@ -19,7 +19,7 @@
  *  3. Leituras/mutações por ID usam `canAccessCrmRecord`, que aplica exatamente
  *     a mesma decisão (evita "aparece na lista e dá 403 ao abrir", caso #3729).
  */
-import { and, eq, sql, type SQL } from "drizzle-orm";
+import { and, eq, or, sql, type SQL } from "drizzle-orm";
 import {
   db,
   crmFunctionStageAccessTable,
@@ -206,16 +206,18 @@ export function buildStageLeadScopeCondition(
   const leadColumn = (table as { leadId?: unknown }).leadId ?? (table as { id?: unknown }).id;
   if (!leadColumn) return null;
 
-  const stageConditions = grants.map((grant) => and(
+  // Cuidado: as etapas são ALTERNATIVAS (união), nunca uma conjunção — com `and`
+  // nenhum card satisfaz duas etapas ao mesmo tempo e a lista volta vazia.
+  const stageConditions = or(...grants.map((grant) => and(
     eq(workCardsTable.pipeline, grant.pipeline),
     eq(workCardsTable.etapa, grant.stageKey),
-  ));
+  )));
 
   return sql`exists (
     select 1 from ${workCardsTable}
     where ${workCardsTable.leadId} = ${leadColumn as never}
       and ${workCardsTable.tenantId} = ${tenantId}
-      and ${and(...stageConditions)}
+      and ${stageConditions}
   )`;
 }
 
@@ -245,10 +247,10 @@ export async function leadInAuthorizedStage(
     .where(and(
       eq(workCardsTable.tenantId, user.tenantId),
       eq(workCardsTable.leadId, leadId),
-      ...grants.map((grant) => and(
+      or(...grants.map((grant) => and(
         eq(workCardsTable.pipeline, grant.pipeline),
         eq(workCardsTable.etapa, grant.stageKey),
-      )),
+      ))),
     ))
     .limit(1);
 
