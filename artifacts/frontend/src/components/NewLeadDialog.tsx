@@ -1,4 +1,4 @@
-import { useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import * as z from "zod";
@@ -42,6 +42,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { useToast } from "@/hooks/use-toast";
+import { useAuth } from "@/contexts/AuthContext";
 import { LEAD_SOURCE_OPTIONS } from "@/lib/leadRegistration";
 
 const newLeadSchema = z.object({
@@ -314,6 +315,8 @@ export function NewLeadDialog({
   const [couponLoading, setCouponLoading] = useState(false);
   const queryClient = useQueryClient();
   const { toast } = useToast();
+  const { user: currentUser } = useAuth();
+  const currentUserId = currentUser?.id;
   const createLead = useCreateLead();
   const createDeal = useCreateDeal();
 
@@ -360,12 +363,32 @@ export function NewLeadDialog({
     },
   });
 
+  // Quem não é admin também precisa escolher o responsável. A rota
+  // administrativa de usuários devolve o cadastro completo e é restrita a
+  // administradores, então usamos a rota enxuta (id, nome, elegibilidade).
+  const assignableUsersQuery = useQuery<AssignmentUser[]>({
+    queryKey: ["tenant-assignable-users", tenantId],
+    enabled: !!tenantId && open && !isAdmin,
+    queryFn: async () => {
+      const response = await fetch(`/api/tenants/${tenantId}/assignable-users`, {
+        headers: token ? { Authorization: `Bearer ${token}` } : {},
+      });
+      if (!response.ok) throw new Error("Não foi possível carregar a equipe.");
+      return response.json() as Promise<AssignmentUser[]>;
+    },
+    staleTime: 60_000,
+    refetchOnWindowFocus: false,
+  });
+
   // A atribuição manual lista TODOS os usuários ativos do tenant. O check
   // "Pode receber leads" (aba Distribuição) não esconde ninguém daqui: ele só
   // define quem entra na distribuição automática. A lista é separada em
   // "recebem automático" x "só manual" para o admin não concluir que alguém
   // "não aparece" por não estar no rodízio.
-  const tenantUsers = (usersQuery.data ?? []) as unknown as AssignmentUser[];
+  const teamQuery = isAdmin ? usersQuery : assignableUsersQuery;
+  const tenantUsers = ((isAdmin ? usersQuery.data : assignableUsersQuery.data) ?? []) as unknown as AssignmentUser[];
+  const teamLoading = teamQuery.isLoading;
+  const teamError = teamQuery.isError;
 
   const activeUsers = useMemo(
     () => tenantUsers.filter((user) => user.active !== false),
@@ -386,6 +409,16 @@ export function NewLeadDialog({
     () => tenantUsers.filter((user) => user.active === false),
     [tenantUsers],
   );
+
+  // Quem não é admin vê o campo Responsável com ele mesmo pré-selecionado —
+  // "Distribuir automaticamente" para vendedor acaba caindo nele mesmo no
+  // backend, então mostrar o próprio nome evita a impressão de campo vazio.
+  useEffect(() => {
+    if (!open || isAdmin || !currentUserId) return;
+    if (form.getValues("assignedTo") === "__auto__") {
+      form.setValue("assignedTo", currentUserId, { shouldDirty: false });
+    }
+  }, [open, isAdmin, currentUserId, form]);
 
   const { data: crmPeople = { items: [] } } = useQuery<{ items: CrmPersonOption[] }>({
     queryKey: ["crm-people", tenantId, "new-lead-partners", open],
@@ -505,7 +538,7 @@ export function NewLeadDialog({
       headers: token ? { Authorization: `Bearer ${token}` } : {},
     });
     if (!response.ok) throw new Error("Não foi possível localizar o negócio inicial.");
-    const deals = await response.json() as Array<{ id: string; createdAt?: string | null }>;
+    const deals = await response.json() as Array<{ id: string; createdAt?: string | null; etapa?: string | null }>;
     return [...deals].sort((a, b) => String(b.createdAt ?? "").localeCompare(String(a.createdAt ?? "")))[0] ?? null;
   }
 
@@ -542,6 +575,24 @@ export function NewLeadDialog({
       return null;
     }
 
+    // A etapa inicial já veio na criação do lead; se o negócio automático ficou
+    // em outra etapa (ex.: lead criado por integração), a mudança passa pelo
+    // comando único do servidor — a tela não decide transição.
+    if (autoDeal.etapa && autoDeal.etapa !== values.dealStage) {
+      const moveResponse = await fetch(`/api/deals/${autoDeal.id}/move`, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          ...(token ? { Authorization: `Bearer ${token}` } : {}),
+        },
+        body: JSON.stringify({ targetStage: values.dealStage }),
+      });
+      if (!moveResponse.ok) {
+        const data = await moveResponse.json().catch(() => ({})) as { error?: string; message?: string };
+        throw new Error(data.message || data.error || "O contato foi salvo, mas a etapa do negócio não pôde ser ajustada.");
+      }
+    }
+
     const response = await fetch(`/api/deals/${autoDeal.id}`, {
       method: "PATCH",
       headers: {
@@ -550,7 +601,6 @@ export function NewLeadDialog({
       },
       body: JSON.stringify({
         titulo: defaultDealTitle(values),
-        etapa: values.dealStage,
         valor: normalizeDealValue(values.dealValue) ?? null,
       }),
     });
@@ -913,6 +963,7 @@ export function NewLeadDialog({
     setServerDuplicate(null);
     let createdLeadId: string | undefined;
     let createdDealId: string | undefined;
+    let createdAssignedTo: string | null = null;
     try {
       const couponCode = normalizeCoupon(values.cupomCodigo);
       let coupon = couponValidation;
@@ -949,41 +1000,48 @@ export function NewLeadDialog({
       const registrationRequestId = registrationRequestIdRef.current ??
         (registrationRequestIdRef.current = crypto.randomUUID());
       // The same key is reused when an interrupted HTTP request is retried.
-      const newLead = await createLead.mutateAsync({
-        data: {
-          tenantId,
-          nome: submissionValues.nome.trim(),
-          telefone: submissionValues.telefone || null,
-          email: submissionValues.email || null,
-          empresa: submissionValues.cadastroTipo === "empresa" || submissionValues.cadastroTipo === "negocio" ? (submissionValues.empresa || null) : null,
-          objetivo: submissionValues.objetivo || null,
-          source: coupon ? "indicacao" : submissionValues.source,
-          indicadoPor: coupon?.partnerId,
-          assignedTo: submissionValues.assignedTo === "__auto__" || selectedRepresentativeFunctionId ? undefined : submissionValues.assignedTo,
-          representativeFunctionId: selectedRepresentativeFunctionId ?? undefined,
-          instagramHandle: submissionValues.instagramHandle || null,
-          profissao: submissionValues.profissao || null,
-          endereco: submissionValues.endereco || null,
-          documento: submissionValues.documento || null,
-          tipoPessoa: "fisica",
-          mercadoSegmento: submissionValues.mercadoSegmento || null,
-          metadata: {
-            registrationRequestId,
-            ...(coupon ? {
-              cupomCodigo: coupon.code,
-              descontoCupomPercentual: coupon.discountPercent,
-              cupomAplicacao: coupon.application,
-              parceiroIndicador: coupon.partnerName,
-              tipoParceiro: coupon.partnerType,
-              atribuicao: "cupom_parceiro",
-            } : {}),
-          },
+      // A etapa inicial escolhida no formulário (Aquecimento/Novo/Qualificado)
+      // vai na própria criação: o POST /api/leads abre o negócio automático já
+      // nessa etapa. Um PATCH posterior a partir de Aquecimento é bloqueado.
+      const leadCreatePayload = {
+        tenantId,
+        nome: submissionValues.nome.trim(),
+        telefone: submissionValues.telefone || null,
+        email: submissionValues.email || null,
+        empresa: submissionValues.cadastroTipo === "empresa" || submissionValues.cadastroTipo === "negocio" ? (submissionValues.empresa || null) : null,
+        objetivo: submissionValues.objetivo || null,
+        source: coupon ? "indicacao" : submissionValues.source,
+        indicadoPor: coupon?.partnerId,
+        assignedTo: submissionValues.assignedTo === "__auto__" || selectedRepresentativeFunctionId ? undefined : submissionValues.assignedTo,
+        representativeFunctionId: selectedRepresentativeFunctionId ?? undefined,
+        instagramHandle: submissionValues.instagramHandle || null,
+        profissao: submissionValues.profissao || null,
+        endereco: submissionValues.endereco || null,
+        documento: submissionValues.documento || null,
+        tipoPessoa: "fisica",
+        mercadoSegmento: submissionValues.mercadoSegmento || null,
+        metadata: {
+          registrationRequestId,
+          ...(coupon ? {
+            cupomCodigo: coupon.code,
+            descontoCupomPercentual: coupon.discountPercent,
+            cupomAplicacao: coupon.application,
+            parceiroIndicador: coupon.partnerName,
+            tipoParceiro: coupon.partnerType,
+            atribuicao: "cupom_parceiro",
+          } : {}),
         },
+      };
+      const newLead = await createLead.mutateAsync({
+        // `dealStage` não faz parte do contrato gerado do cliente HTTP, mas é
+        // lido pelo POST /api/leads para escolher a etapa do negócio inicial.
+        data: { ...leadCreatePayload, dealStage: submissionValues.dealStage } as typeof leadCreatePayload & { dealStage: string },
       });
 
       const leadId = (newLead as { id?: string }).id;
       if (!leadId) throw new Error("O contato foi criado sem identificador válido.");
       createdLeadId = leadId;
+      createdAssignedTo = (newLead as { assignedTo?: string | null }).assignedTo ?? null;
 
       // O contato já existe neste ponto. Atualiza a lista imediatamente para
       // evitar a tela ficar em "0 contatos" caso uma etapa secundária falhe.
@@ -1041,7 +1099,19 @@ export function NewLeadDialog({
 
       registrationRequestIdRef.current = null;
       closeAndReset();
-      if (dealId) onNavigate(`/trabalho/${leadId}?dealId=${encodeURIComponent(dealId)}`);
+      const assignedElsewhere = !isAdmin && !!createdAssignedTo && createdAssignedTo !== currentUserId;
+      if (assignedElsewhere) {
+        // O lead agora é de outro usuário; abrir o detalhe daria "Lead não
+        // encontrado" (escopo de acesso). Volta para a lista com o aviso.
+        const assignee = tenantUsers.find((user) => user.id === createdAssignedTo);
+        toast({
+          title: "Lead criado e atribuído",
+          description: `${assignee?.name || assignee?.email || "Outro usuário"} é o novo responsável por este lead.`,
+        });
+        onNavigate("/leads");
+      } else if (dealId) {
+        onNavigate(`/trabalho/${leadId}?dealId=${encodeURIComponent(dealId)}`);
+      }
     } catch (error: any) {
       if (createdLeadId) {
         toast({
@@ -1053,6 +1123,10 @@ export function NewLeadDialog({
         queryClient.invalidateQueries({ queryKey: getListDealsQueryKey(tenantId) });
         registrationRequestIdRef.current = null;
         closeAndReset();
+        if (!isAdmin && createdAssignedTo && createdAssignedTo !== currentUserId) {
+          onNavigate("/leads");
+          return;
+        }
         onNavigate(`/trabalho/${createdLeadId}${createdDealId ? `?dealId=${encodeURIComponent(createdDealId)}` : ""}`);
         return;
       }
@@ -1499,7 +1573,7 @@ export function NewLeadDialog({
                       </Button>
                     </div>
                     {couponValidation && couponValidation.code === normalizeCoupon(watchedCoupon) && (
-                      <div className="flex items-start gap-2 rounded-md bg-emerald-500/15/10 px-3 py-2 text-xs text-emerald-800 dark:text-emerald-300 dark:text-emerald-300 dark:text-emerald-300">
+                      <div className="flex items-start gap-2 rounded-md bg-emerald-500/15 px-3 py-2 text-xs text-emerald-800 dark:text-emerald-300  ">
                         <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0" />
                         <span>
                           Cupom válido{couponValidation.partnerName ? ` · ${couponValidation.partnerName}` : ""}.
@@ -1508,7 +1582,7 @@ export function NewLeadDialog({
                       </div>
                     )}
                     {couponError && (
-                      <div className="flex items-start gap-2 rounded-md bg-red-500/15/10 px-3 py-2 text-xs text-red-700 dark:text-red-300 dark:text-red-300 dark:text-red-300">
+                      <div className="flex items-start gap-2 rounded-md bg-red-500/15 px-3 py-2 text-xs text-red-700 dark:text-red-300  ">
                         <XCircle className="mt-0.5 h-4 w-4 shrink-0" />
                         <span>{couponError}</span>
                       </div>
@@ -1520,8 +1594,7 @@ export function NewLeadDialog({
                 )}
               />
 
-              {isAdmin && (
-                <FormField
+              <FormField
                   control={form.control}
                   name="assignedTo"
                   render={({ field }) => (
@@ -1530,11 +1603,11 @@ export function NewLeadDialog({
                       <Select
                         value={field.value}
                         onValueChange={field.onChange}
-                        disabled={usersQuery.isLoading || usersQuery.isError}
+                        disabled={teamLoading || teamError}
                       >
                         <FormControl>
                           <SelectTrigger>
-                            <SelectValue placeholder={usersQuery.isLoading ? "Carregando equipe..." : "Selecione o responsável"} />
+                            <SelectValue placeholder={teamLoading ? "Carregando equipe..." : "Selecione o responsável"} />
                           </SelectTrigger>
                         </FormControl>
                         <SelectContent className="w-[var(--radix-select-trigger-width)] min-w-[var(--radix-select-trigger-width)]">
@@ -1583,18 +1656,18 @@ export function NewLeadDialog({
                               ))}
                             </SelectGroup>
                           )}
-                          {!usersQuery.isLoading && !usersQuery.isError && activeUsers.length === 0 && representativeFunctions.length === 0 && (
+                          {!teamLoading && !teamError && activeUsers.length === 0 && representativeFunctions.length === 0 && (
                             <SelectItem value="__none_available__" disabled>Nenhum usuário ativo disponível</SelectItem>
                           )}
                         </SelectContent>
                       </Select>
-                      {usersQuery.isError && (
+                      {teamError && (
                         <p className="text-xs text-red-600 dark:text-red-300">
                           Não foi possível carregar a equipe agora.{" "}
                           <button
                             type="button"
                             className="font-semibold underline underline-offset-2"
-                            onClick={() => void usersQuery.refetch()}
+                            onClick={() => void teamQuery.refetch()}
                           >
                             Tentar novamente
                           </button>
@@ -1607,7 +1680,6 @@ export function NewLeadDialog({
                     </FormItem>
                   )}
                 />
-              )}
             </section>
             )}
 
@@ -1957,12 +2029,12 @@ export function NewLeadDialog({
             </section>
 
             {duplicate && (
-              <div className="space-y-3 rounded-lg border border-amber-500/30/30 bg-amber-500/15/10 p-4">
+              <div className="space-y-3 rounded-lg border border-amber-500/30 bg-amber-500/15 p-4">
                 <div className="flex gap-2">
-                  <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-amber-600 dark:text-amber-300 dark:text-amber-300 dark:text-amber-300" />
+                  <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-amber-600 dark:text-amber-300  " />
                   <div>
-                    <p className="text-sm font-semibold text-amber-900 dark:text-amber-200 dark:text-amber-200 dark:text-amber-300">Contato já cadastrado</p>
-                    <p className="text-xs text-amber-800 dark:text-amber-300 dark:text-amber-300 dark:text-amber-300">
+                    <p className="text-sm font-semibold text-amber-900 dark:text-amber-300  ">Contato já cadastrado</p>
+                    <p className="text-xs text-amber-800 dark:text-amber-300  ">
                       Encontramos {duplicate.lead.nome}{duplicate.lead.empresa ? ` · ${duplicate.lead.empresa}` : ""} pelo mesmo {duplicate.matchBy}.
                     </p>
                   </div>

@@ -23,21 +23,22 @@
  */
 
 :root {
-  /* Escala fluida — 390px → 1920px */
-  --vendor-type-caption: clamp(12px, 11.4px + 0.2vw, 12.8px);
-  --vendor-type-label: clamp(12px, 11.5px + 0.25vw, 13px);
-  --vendor-type-compact: clamp(12.5px, 12px + 0.25vw, 13.5px);
-  --vendor-type-body: clamp(14.5px, 13.8px + 0.3vw, 15.5px);
-  --vendor-type-title: clamp(1.5rem, 1.32rem + 0.55vw, 1.85rem);
-  --vendor-type-title-sm: clamp(1.25rem, 1.15rem + 0.35vw, 1.5rem);
+  /* Escala fluida — 390px → 1920px (ajustada +1px em 30/11/2026 a pedido
+   * do usuário: "precisa do tamanho das fontes um pouco maior"). */
+  --vendor-type-caption: clamp(13px, 12.6px + 0.1vw, 13.6px);
+  --vendor-type-label: clamp(13px, 12.7px + 0.1vw, 14px);
+  --vendor-type-compact: clamp(13.5px, 13.2px + 0.12vw, 14.5px);
+  --vendor-type-body: clamp(15.5px, 15.1px + 0.14vw, 16.5px);
+  --vendor-type-title: clamp(1.625rem, 1.45rem + 0.5vw, 2rem);
+  --vendor-type-title-sm: clamp(1.35rem, 1.25rem + 0.35vw, 1.6rem);
 
   /* Tokens usados por ui-standard.css (sobrescritos de propósito) */
   --vendor-font-caption: var(--vendor-type-caption);
   --vendor-font-body: var(--vendor-type-body);
   --vendor-font-h1: var(--vendor-type-title);
   --vendor-font-h2: var(--vendor-type-title-sm);
-  --vendor-font-h3: clamp(1.0625rem, 1rem + 0.28vw, 1.25rem);
-  --vendor-font-h4: clamp(0.9688rem, 0.93rem + 0.2vw, 1.0625rem);
+  --vendor-font-h3: clamp(1.15rem, 1.05rem + 0.3vw, 1.35rem);
+  --vendor-font-h4: clamp(1.03rem, 0.98rem + 0.22vw, 1.15rem);
 }
 
 html {
@@ -95,6 +96,27 @@ main.vendor-scrollbar {
 .settings-home-card__title,
 .settings-side-card__title {
   font-size: var(--vendor-type-compact);
+}
+
+/* `<small>` sem classe própria herda 0.8em do navegador (≈11,2px) — era o
+ * caso das telas de Comissões e de listas com subtítulo. */
+small {
+  font-size: var(--vendor-type-label);
+  line-height: 1.45;
+}
+
+/* Checkbox/radio nativos (13px em alguns módulos) com área mínima de toque. */
+input[type="checkbox"],
+input[type="radio"] {
+  min-width: 16px;
+  min-height: 16px;
+}
+
+/* Botão só de ícone (sem rótulo) com área mínima mesmo no desktop:
+ * medido 12×12px em ações inline de detalhe de lead. */
+.vendor-page-canvas :where(button, a[role="button"]):not(:has(> span)) {
+  min-width: 24px;
+  min-height: 24px;
 }
 
 /* Tabelas densas: cabeçalho sobe de 12px para o rótulo fluido, célula

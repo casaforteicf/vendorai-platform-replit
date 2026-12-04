@@ -14,6 +14,31 @@ const mocks = vi.hoisted(() => ({
 
 vi.mock("@workspace/db", () => ({
   pool: { query: mocks.poolQuery },
+  // storage.ts importa a pré-checagem de escrita do lead (lib/lead-access).
+  // As rotas exercitadas aqui não tocam essas tabelas; o stub só evita que o
+  // módulo falhe ao resolver os imports.
+  leadsTable: {
+    id: "id",
+    tenantId: "tenant_id",
+    assignedTo: "assigned_to",
+    representativeFunctionId: "representative_function_id",
+  },
+  tenantUserFunctionsTable: {
+    id: "id",
+    tenantId: "tenant_id",
+    linkedTenantId: "linked_tenant_id",
+    kind: "kind",
+    leadAssignmentEnabled: "lead_assignment_enabled",
+    permissions: "permissions",
+    representativeUserIds: "representative_user_ids",
+  },
+  db: {
+    select: () => ({
+      from: () => ({
+        where: () => ({ limit: async () => [] }),
+      }),
+    }),
+  },
 }));
 
 vi.mock("../lib/objectStorage", () => {

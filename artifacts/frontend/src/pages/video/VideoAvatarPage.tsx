@@ -888,7 +888,7 @@ export default function VideoAvatarPage() {
                             </div>
                           </div>
                         </div>
-                        <span className={cn("rounded-full px-2 py-1 text-[10px] font-medium", ready ? "bg-emerald-500/15/10 text-emerald-700 dark:text-emerald-300" : "bg-amber-500/15/10 text-amber-700 dark:text-amber-300")}>
+                        <span className={cn("rounded-full px-2 py-1 text-[10px] font-medium", ready ? "bg-emerald-500/15 text-emerald-700 dark:text-emerald-300" : "bg-amber-500/15 text-amber-700 dark:text-amber-300")}>
                           {ready ? "Pronto" : `${references}/3 capturas`}
                         </span>
                       </div>
@@ -942,7 +942,7 @@ export default function VideoAvatarPage() {
                   <div className="space-y-4 border-t p-4">
                     <div>
                       <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">Autorizações ativas</p>
-                      <div className="mt-2 flex flex-wrap gap-2">{CONSENT_OPTIONS.map((option) => <span key={option.scope} className={cn("rounded-full border px-2.5 py-1 text-[11px]", activeConsentScopes.has(option.scope) ? "bg-emerald-500/15/10 text-emerald-700 dark:text-emerald-300" : "text-muted-foreground")}>{activeConsentScopes.has(option.scope) ? "✓ " : "— "}{option.label}</span>)}</div>
+                      <div className="mt-2 flex flex-wrap gap-2">{CONSENT_OPTIONS.map((option) => <span key={option.scope} className={cn("rounded-full border px-2.5 py-1 text-[11px]", activeConsentScopes.has(option.scope) ? "bg-emerald-500/15 text-emerald-700 dark:text-emerald-300" : "text-muted-foreground")}>{activeConsentScopes.has(option.scope) ? "✓ " : "— "}{option.label}</span>)}</div>
                     </div>
 
                     <section className="rounded-xl border p-4">
@@ -1104,7 +1104,7 @@ export default function VideoAvatarPage() {
                   </div>
 
                   {videoRecording && (
-                    <div className="grid gap-4 rounded-xl border border-red-500/30/20 bg-red-500/15/5 p-4 lg:grid-cols-[360px_1fr]">
+                    <div className="grid gap-4 rounded-xl border border-red-500/30 bg-red-500/15 p-4 lg:grid-cols-[360px_1fr]">
                       <video ref={videoPreview} muted playsInline className="aspect-video w-full rounded-xl bg-black object-cover" />
                       <div><p className="text-sm font-semibold">Gravando referência · {formatDuration(videoElapsed)}</p><p className="mt-1 text-xs text-muted-foreground">Mantenha a câmera na altura dos olhos, com luz frontal e sem filtros.</p></div>
                     </div>
@@ -1134,13 +1134,13 @@ export default function VideoAvatarPage() {
                   </div>
                   <div className="grid gap-3 sm:grid-cols-2">
                     {CONSENT_OPTIONS.map((option) => (
-                      <label key={option.scope} className={cn("flex cursor-pointer gap-3 rounded-xl border p-4", consents[option.scope] && "border-emerald-500/30/40 bg-emerald-500/15/5")}>
+                      <label key={option.scope} className={cn("flex cursor-pointer gap-3 rounded-xl border p-4", consents[option.scope] && "border-emerald-500/30 bg-emerald-500/15")}>
                         <input type="checkbox" checked={consents[option.scope]} onChange={() => setConsents((current) => ({ ...current, [option.scope]: !current[option.scope] }))} className="mt-1 accent-emerald-600" />
                         <span><span className="block text-sm font-medium">{option.label}</span><span className="mt-1 block text-xs text-muted-foreground">{option.description}</span></span>
                       </label>
                     ))}
                   </div>
-                  <label className={cn("flex cursor-pointer gap-3 rounded-xl border p-4", authorizationConfirmed ? "border-emerald-500/30/40 bg-emerald-500/15/5" : "border-amber-500/30/30 bg-amber-500/15/5")}>
+                  <label className={cn("flex cursor-pointer gap-3 rounded-xl border p-4", authorizationConfirmed ? "border-emerald-500/30 bg-emerald-500/15" : "border-amber-500/30 bg-amber-500/15")}>
                     <input type="checkbox" checked={authorizationConfirmed} onChange={(event) => setAuthorizationConfirmed(event.target.checked)} className="mt-1 accent-emerald-600" />
                     <span><span className="block text-sm font-semibold">Declaro que possuo autorização para os usos selecionados</span><span className="mt-1 block text-xs text-muted-foreground">O VendorAI registra quem cadastrou, as finalidades autorizadas e o idioma base da captura.</span></span>
                   </label>
@@ -1168,7 +1168,7 @@ export default function VideoAvatarPage() {
 
               {createStep === 5 && (
                 <div className="mx-auto max-w-2xl py-6 text-center">
-                  <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-2xl bg-emerald-500/15/10 text-emerald-600 dark:text-emerald-300"><ShieldCheck className="h-8 w-8" /></div>
+                  <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-2xl bg-emerald-500/15 text-emerald-600 dark:text-emerald-300"><ShieldCheck className="h-8 w-8" /></div>
                   <h3 className="mt-4 text-xl font-bold">Tudo pronto para criar o Dublê Digital</h3>
                   <p className="mx-auto mt-2 max-w-lg text-sm text-muted-foreground">Ao concluir, foto, voz, vídeo e autorizações serão salvos na mesma Identidade Audiovisual. Não será criado um cadastro paralelo.</p>
                   <button disabled={saving || !displayName.trim() || voiceRecording || videoRecording || !authorizationConfirmed} onClick={() => void createIdentity()} className="mt-6 inline-flex items-center gap-2 rounded-xl bg-blue-500/15 px-5 py-3 text-sm font-semibold text-white hover:bg-blue-500/15 disabled:opacity-50">

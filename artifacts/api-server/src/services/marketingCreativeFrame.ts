@@ -10,6 +10,9 @@ import sharp from "sharp";
 
 export type CreativeFormat = "feed" | "stories" | "carousel";
 
+/** Preset de composição: muda hierarquia, não o conteúdo. */
+export type CreativePreset = "oferta" | "institucional";
+
 export interface MarketingFrameInput {
   source: Buffer;
   format: CreativeFormat;
@@ -18,6 +21,11 @@ export interface MarketingFrameInput {
   cta: string;
   brandColor?: string | null;
   logo?: Buffer | null;
+  /** Linha curta acima da headline (ex.: "PACOTES 2027"). */
+  kicker?: string | null;
+  /** Oferta em destaque no topo direito (ex.: "A partir de R$ 1.290"). */
+  offer?: string | null;
+  preset?: CreativePreset | null;
 }
 
 const WIDTH = 1080;
@@ -81,8 +89,16 @@ export interface MarketingOverlayInput {
   cta: string;
   brandColor?: string | null;
   logo?: Buffer | null;
+  kicker?: string | null;
+  offer?: string | null;
 }
 
+/**
+ * Composição v2 — mais "peça de agência" que "foto com texto":
+ * selo de marca no topo, oferta em chip no canto, fio de acento + kicker acima
+ * da headline, headline maior com entrelinha curta e CTA em pílula com seta.
+ * Tudo determinístico (SVG), sem depender de fonte exótica.
+ */
 function overlaySvg(input: MarketingOverlayInput, height: number, hasLogo: boolean): Buffer {
   const width = WIDTH;
   const primary = normalizeHex(input.brandColor);
@@ -90,40 +106,79 @@ function overlaySvg(input: MarketingOverlayInput, height: number, hasLogo: boole
   const brand = String(input.brandName ?? "").trim();
   const headline = String(input.headline ?? "").trim();
   const cta = String(input.cta ?? "").trim();
+  const kicker = String(input.kicker ?? "").trim();
+  const offer = String(input.offer ?? "").trim();
+  const preset = resolvePreset(input);
+  const margem = 72;
 
-  const headlineSize = input.format === "stories" ? 72 : 64;
-  const headlineLines = wrap(headline, input.format === "stories" ? 20 : 24, 3);
-  const lineHeight = Math.round(headlineSize * 1.12);
-  const headlineBlockHeight = headlineLines.length * lineHeight;
-  const baseY = height - 150 - 96 - headlineBlockHeight;
+  const headlineSize = input.format === "stories" ? 80 : 70;
+  const headlineLines = wrap(headline, input.format === "stories" ? 20 : 23, 3);
+  const lineHeight = Math.round(headlineSize * 1.06);
+  const blocoHeadline = headlineLines.length * lineHeight;
+
+  const ctaHeight = 96;
+  const ctaY = height - margem - ctaHeight;
+  const kickerSize = 30;
+  const kickerGap = kicker ? 52 : 0;
+  const headlineBaseY = ctaY - 56 - (kicker ? kickerSize + 24 : 0) - blocoHeadline + Math.round(headlineSize * 0.78);
+  const fioY = headlineBaseY - Math.round(headlineSize * 0.78) - (kicker ? kickerSize + 26 : 0);
+  const kickerY = fioY - 22;
+
   const headlineSvg = headlineLines
-    .map((line, index) => `<text x="72" y="${baseY + index * lineHeight}" fill="#FFFFFF" font-family="DejaVu Sans, Liberation Sans, sans-serif" font-size="${headlineSize}" font-weight="700">${escapeXml(line)}</text>`)
+    .map((line, index) => `<text x="${margem + 26}" y="${headlineBaseY + index * lineHeight}" fill="#FFFFFF" font-family="DejaVu Sans, Liberation Sans, sans-serif" font-size="${headlineSize}" font-weight="800" letter-spacing="-1">${escapeXml(line)}</text>`)
     .join("");
 
-  const ctaTextSize = 40;
-  const ctaWidth = pillWidth(cta, ctaTextSize, width);
-  const ctaY = height - 150;
-  const brandY = hasLogo ? 150 : 96;
+  const kickerSvg = kicker
+    ? `<text x="${margem + 26}" y="${kickerY}" fill="${primary}" font-family="DejaVu Sans, Liberation Sans, sans-serif" font-size="${kickerSize}" font-weight="700" letter-spacing="4">${escapeXml(kicker.toUpperCase().slice(0, 34))}</text>`
+    : "";
+
+  const ctaTextSize = 38;
+  const ctaTexto = cta.slice(0, 30);
+  // largura = texto + respiro + espaço da seta; antes a seta caía em cima do texto
+  const ctaLarguraTexto = Math.round(ctaTexto.length * ctaTextSize * 0.63);
+  const ctaWidth = Math.min(width - margem * 2, Math.max(260, 46 + ctaLarguraTexto + 46));
+
+  const seloMarca = brand
+    ? `<rect x="${margem}" y="64" width="${Math.min(width - margem * 2, Math.round(brand.length * 20 + 76))}" height="52" rx="26" fill="#0B0B0B" fill-opacity="0.55" />
+       <text x="${margem + 24}" y="99" fill="#FFFFFF" font-family="DejaVu Sans, Liberation Sans, sans-serif" font-size="22" font-weight="700" letter-spacing="3">${escapeXml(brand.toUpperCase().slice(0, 30))}</text>`
+    : "";
+
+  const larguraOferta = Math.min(560, Math.max(240, Math.round(offer.length * 15 + 56)));
+  // No institucional a oferta não vira chip: ela só aparece se existir e o
+  // preset for de oferta — evita peça "promocional" quando a campanha é de marca.
+  const seloOferta = offer && preset === "oferta"
+    ? `<rect x="${width - margem - larguraOferta}" y="64" width="${larguraOferta}" height="52" rx="26" fill="${primary}" />
+       <text x="${width - margem - larguraOferta / 2}" y="99" text-anchor="middle" fill="${onPrimary}" font-family="DejaVu Sans, Liberation Sans, sans-serif" font-size="22" font-weight="700">${escapeXml(offer.slice(0, 40))}</text>`
+    : "";
 
   return Buffer.from(`
     <svg width="${width}" height="${height}" xmlns="http://www.w3.org/2000/svg">
       <defs>
         <linearGradient id="fade" x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0.45" stop-color="#000000" stop-opacity="0" />
-          <stop offset="0.78" stop-color="#000000" stop-opacity="0.55" />
-          <stop offset="1" stop-color="#000000" stop-opacity="0.82" />
+          <stop offset="0.42" stop-color="#000000" stop-opacity="0" />
+          <stop offset="0.66" stop-color="#000000" stop-opacity="0.32" />
+          <stop offset="0.86" stop-color="#000000" stop-opacity="0.74" />
+          <stop offset="1" stop-color="#000000" stop-opacity="0.9" />
         </linearGradient>
+        <radialGradient id="sombraTexto" cx="0.2" cy="0.86" r="0.9">
+          <stop offset="0" stop-color="#000000" stop-opacity="0.35" />
+          <stop offset="1" stop-color="#000000" stop-opacity="0" />
+        </radialGradient>
         <linearGradient id="top" x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0" stop-color="#000000" stop-opacity="0.42" />
+          <stop offset="0" stop-color="#000000" stop-opacity="0.45" />
           <stop offset="1" stop-color="#000000" stop-opacity="0" />
         </linearGradient>
       </defs>
       <rect width="100%" height="100%" fill="url(#fade)" />
-      <rect width="100%" height="30%" fill="url(#top)" />
-      ${brand && !hasLogo ? `<text x="72" y="${brandY}" fill="#FFFFFF" font-family="DejaVu Sans, Liberation Sans, sans-serif" font-size="30" font-weight="700" letter-spacing="3">${escapeXml(brand.toUpperCase().slice(0, 42))}</text>` : ""}
+      <rect width="100%" height="26%" fill="url(#top)" />
+      <rect width="100%" height="100%" fill="url(#sombraTexto)" />
+      ${hasLogo ? "" : seloMarca}
+      ${seloOferta}
+      <rect x="${margem}" y="${fioY}" width="86" height="8" rx="4" fill="${primary}" />
+      ${kickerSvg}
       ${headlineSvg}
-      <rect x="72" y="${ctaY}" width="${ctaWidth}" height="84" rx="42" fill="${primary}" />
-      <text x="${72 + ctaWidth / 2}" y="${ctaY + 54}" text-anchor="middle" fill="${onPrimary}" font-family="DejaVu Sans, Liberation Sans, sans-serif" font-size="${ctaTextSize}" font-weight="700">${escapeXml(cta.slice(0, 34))}</text>
+      <rect x="${margem}" y="${ctaY}" width="${ctaWidth}" height="${ctaHeight}" rx="${ctaHeight / 2}" fill="${preset === "oferta" ? primary : "none"}" stroke="${preset === "oferta" ? "none" : primary}" stroke-width="3" />
+      <text x="${margem + 46}" y="${ctaY + 61}" fill="${preset === "oferta" ? onPrimary : primary}" font-family="DejaVu Sans, Liberation Sans, sans-serif" font-size="${ctaTextSize}" font-weight="700">${escapeXml(ctaTexto)}</text>
     </svg>
   `);
 }
@@ -135,6 +190,12 @@ async function logoPng(logo?: Buffer | null): Promise<Buffer | null> {
   } catch {
     return null;
   }
+}
+
+/** Com oferta → preset de oferta; sem oferta → institucional (CTA discreto). */
+function resolvePreset(input: MarketingOverlayInput): CreativePreset {
+  if (input.preset === "oferta" || input.preset === "institucional") return input.preset;
+  return String(input.offer ?? "").trim() ? "oferta" : "institucional";
 }
 
 /** Overlay transparente (PNG) com gradiente, marca, headline e CTA. */
@@ -159,9 +220,15 @@ export async function renderMarketingCreative(input: MarketingFrameInput): Promi
     cta: input.cta,
     brandColor: input.brandColor,
     logo: input.logo,
+    kicker: input.kicker,
+    offer: input.offer,
   });
+  // Tratamento de foto: leve saturação/contraste + nitidez. Faz foto de celular
+  // ou banco genérico ler como imagem editorial, sem alterar a cena.
   return sharp(input.source)
     .resize(WIDTH, height, { fit: "cover", position: "attention" })
+    .modulate({ saturation: 1.06, brightness: 1.02 })
+    .sharpen({ sigma: 1.1 })
     .composite([{ input: overlay, top: 0, left: 0 }])
     .jpeg({ quality: 92 })
     .toBuffer();

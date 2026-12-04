@@ -1,0 +1,679 @@
+/*
+ * Escala A&B — paleta semântica da tela de escalas.
+ *
+ * Regra da tela: a página inteira usa TOKENS (nada de hexadecimal solto no JSX),
+ * e cada cor tem um único significado:
+ *
+ *   --esc-accent        marca/ação  (dourado)  -> botão primário, aba ativa, "eyebrow"
+ *   --esc-work-*        trabalha   (verde)     -> célula T
+ *   --esc-off-*         folga      (neutro)    -> célula F
+ *   --esc-ok-*          concluído  (verde)     -> publicado / validação OK
+ *   --esc-info-*        informação (azul)      -> aprovado / mensagens neutras
+ *   --esc-warn-*        atenção    (âmbar)     -> avisos que não bloqueiam
+ *   --esc-danger-*      erro       (vermelho)  -> pendências que bloqueiam
+ *
+ * Todos os pares texto/fundo abaixo foram medidos com contraste >= 4.5:1
+ * (WCAG AA) nos dois temas. Não trocar valores sem medir de novo.
+ */
+
+.escala-page {
+  --esc-page: hsl(var(--background));
+  --esc-surface: hsl(var(--card));
+  --esc-surface-2: hsl(var(--muted));
+  --esc-line: hsl(var(--border));
+  --esc-line-soft: hsl(var(--border) / 0.7);
+  --esc-fg: hsl(var(--foreground));
+  --esc-muted: #5c606b;
+
+  --esc-accent: #8a5b00;
+  --esc-accent-soft: #fdf3d8;
+  --esc-accent-line: #e7c46a;
+  --esc-accent-solid: #f5b324;
+  --esc-accent-solid-hover: #e5a417;
+  --esc-on-accent: #1a1400;
+
+  --esc-work-bg: #dcf3e7;
+  --esc-work-fg: #0a5c3e;
+  --esc-work-line: #a9dcc3;
+
+  --esc-off-bg: #edeff3;
+  --esc-off-fg: #5f6470;
+  --esc-off-line: #dadde4;
+
+  --esc-ok-bg: #e7f6ee;
+  --esc-ok-fg: #0a6b44;
+  --esc-info-bg: #e9f0fe;
+  --esc-info-fg: #1d4ed8;
+  --esc-warn-bg: #fff3e0;
+  --esc-warn-fg: #8a4b00;
+  --esc-danger-bg: #fdecec;
+  --esc-danger-fg: #a51f1f;
+
+  --esc-ring: #8a5b00;
+  --esc-shadow: 0 1px 2px rgb(16 18 27 / 0.05), 0 8px 24px rgb(16 18 27 / 0.05);
+
+  background-color: var(--esc-page);
+  color: var(--esc-fg);
+}
+
+.dark .escala-page {
+  --esc-muted: #a7abb5;
+
+  --esc-accent: #ffd12a;
+  --esc-accent-soft: #2a2104;
+  --esc-accent-line: #6b5308;
+  --esc-accent-solid: #f5c21a;
+  --esc-accent-solid-hover: #ffd54a;
+  --esc-on-accent: #1a1400;
+
+  --esc-work-bg: #12382b;
+  --esc-work-fg: #8ce3b0;
+  --esc-work-line: #1d5b45;
+
+  --esc-off-bg: #26272c;
+  --esc-off-fg: #a7abb5;
+  --esc-off-line: #34363d;
+
+  --esc-ok-bg: #123528;
+  --esc-ok-fg: #86efac;
+  --esc-info-bg: #132a4a;
+  --esc-info-fg: #93c5fd;
+  --esc-warn-bg: #3b2a12;
+  --esc-warn-fg: #fbbf6b;
+  --esc-danger-bg: #3a1d1d;
+  --esc-danger-fg: #fca5a5;
+
+  --esc-ring: #ffd12a;
+  --esc-shadow: 0 1px 2px rgb(0 0 0 / 0.35), 0 12px 32px rgb(0 0 0 / 0.35);
+}
+
+/* ---------- superfícies ---------- */
+
+.esc-card {
+  background-color: var(--esc-surface);
+  border: 1px solid var(--esc-line);
+  border-radius: 14px;
+  box-shadow: var(--esc-shadow);
+}
+
+.esc-card-flat {
+  background-color: var(--esc-surface);
+  border: 1px solid var(--esc-line);
+  border-radius: 14px;
+}
+
+.esc-muted {
+  color: var(--esc-muted);
+}
+
+.esc-eyebrow {
+  color: var(--esc-accent);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+}
+
+.esc-title {
+  color: var(--esc-fg);
+  letter-spacing: -0.02em;
+}
+
+.esc-num {
+  font-variant-numeric: tabular-nums;
+}
+
+/* ---------- botões ---------- */
+
+.esc-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 38px;
+  border-radius: 10px;
+  border: 1px solid var(--esc-line);
+  background-color: var(--esc-surface);
+  color: var(--esc-fg);
+  padding: 0 12px;
+  font-size: 14px;
+  font-weight: 500;
+  cursor: pointer;
+}
+
+.esc-btn:hover {
+  background-color: var(--esc-surface-2);
+}
+
+.esc-btn:focus-visible,
+.esc-chip:focus-visible,
+.esc-tab:focus-visible,
+.esc-week:focus-visible {
+  outline: 2px solid var(--esc-ring);
+  outline-offset: 2px;
+}
+
+.esc-btn[disabled] {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.esc-btn--primary {
+  background-color: var(--esc-accent-solid);
+  border-color: var(--esc-accent-solid);
+  color: var(--esc-on-accent);
+  font-weight: 600;
+}
+
+.esc-btn--primary:hover {
+  background-color: var(--esc-accent-solid-hover);
+}
+
+.esc-btn--quiet {
+  border-color: transparent;
+  background-color: transparent;
+  color: var(--esc-muted);
+}
+
+.esc-btn--quiet:hover {
+  background-color: var(--esc-surface-2);
+  color: var(--esc-fg);
+}
+
+.esc-btn--danger {
+  border-color: transparent;
+  background-color: transparent;
+  color: var(--esc-danger-fg);
+  min-height: 32px;
+}
+
+.esc-btn--danger:hover {
+  background-color: var(--esc-danger-bg);
+}
+
+/* ---------- abas / seleção ---------- */
+
+.esc-tab {
+  min-height: 38px;
+  border-radius: 10px;
+  border: 1px solid var(--esc-line);
+  background-color: var(--esc-surface);
+  color: var(--esc-fg);
+  padding: 0 12px;
+  font-size: 14px;
+  cursor: pointer;
+}
+
+.esc-tab:hover {
+  background-color: var(--esc-surface-2);
+}
+
+.esc-tab[aria-pressed="true"] {
+  background-color: var(--esc-accent-soft);
+  border-color: var(--esc-accent-line);
+  color: var(--esc-accent);
+  font-weight: 600;
+}
+
+.esc-daybtn {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  min-height: 44px;
+  border-radius: 10px;
+  border: 1px solid var(--esc-line);
+  background-color: var(--esc-surface);
+  color: var(--esc-fg);
+  padding: 6px 4px;
+  font-size: 12px;
+  cursor: pointer;
+}
+
+.esc-daybtn:hover {
+  background-color: var(--esc-surface-2);
+}
+
+.esc-daybtn[aria-pressed="true"] {
+  background-color: var(--esc-accent-soft);
+  border-color: var(--esc-accent-line);
+  color: var(--esc-accent);
+  font-weight: 600;
+}
+
+.esc-daybtn:focus-visible {
+  outline: 2px solid var(--esc-ring);
+  outline-offset: 2px;
+}
+
+.esc-week {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-height: 36px;
+  border-radius: 10px;
+  border: 1px solid var(--esc-line);
+  background-color: var(--esc-surface);
+  color: var(--esc-fg);
+  padding: 0 10px;
+  font-size: 13px;
+  cursor: pointer;
+}
+
+.esc-week:hover {
+  background-color: var(--esc-surface-2);
+}
+
+.esc-week[aria-pressed="true"] {
+  background-color: var(--esc-accent-solid);
+  border-color: var(--esc-accent-solid);
+  color: var(--esc-on-accent);
+  font-weight: 600;
+}
+
+.esc-week[aria-pressed="true"] .esc-week-range {
+  color: var(--esc-on-accent);
+  opacity: 0.85;
+}
+
+.esc-week-range {
+  color: var(--esc-muted);
+  font-size: 11px;
+}
+
+/* ---------- badges de status ---------- */
+
+.esc-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  border-radius: 999px;
+  border: 1px solid transparent;
+  padding: 2px 10px;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.esc-badge::before {
+  content: "";
+  width: 6px;
+  height: 6px;
+  border-radius: 999px;
+  background-color: currentColor;
+}
+
+.esc-badge--draft {
+  background-color: var(--esc-off-bg);
+  border-color: var(--esc-off-line);
+  color: var(--esc-off-fg);
+}
+
+.esc-badge--approved {
+  background-color: var(--esc-info-bg);
+  color: var(--esc-info-fg);
+}
+
+.esc-badge--published {
+  background-color: var(--esc-ok-bg);
+  color: var(--esc-ok-fg);
+}
+
+.esc-badge--warn {
+  background-color: var(--esc-warn-bg);
+  color: var(--esc-warn-fg);
+}
+
+.esc-badge--error {
+  background-color: var(--esc-danger-bg);
+  color: var(--esc-danger-fg);
+}
+
+/* ---------- avisos ---------- */
+
+.esc-alert {
+  border-radius: 12px;
+  border: 1px solid transparent;
+  padding: 10px 12px;
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+.esc-alert__title {
+  display: block;
+  font-weight: 600;
+  margin-bottom: 2px;
+}
+
+.esc-alert--error {
+  background-color: var(--esc-danger-bg);
+  border-color: color-mix(in srgb, var(--esc-danger-fg) 30%, transparent);
+  color: var(--esc-danger-fg);
+}
+
+.esc-alert--warn {
+  background-color: var(--esc-warn-bg);
+  border-color: color-mix(in srgb, var(--esc-warn-fg) 30%, transparent);
+  color: var(--esc-warn-fg);
+}
+
+.esc-alert--ok {
+  background-color: var(--esc-ok-bg);
+  border-color: color-mix(in srgb, var(--esc-ok-fg) 30%, transparent);
+  color: var(--esc-ok-fg);
+}
+
+.esc-alert--info {
+  background-color: var(--esc-info-bg);
+  border-color: color-mix(in srgb, var(--esc-info-fg) 25%, transparent);
+  color: var(--esc-info-fg);
+}
+
+/* ---------- indicadores ---------- */
+
+.esc-kpi-label {
+  color: var(--esc-muted);
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.esc-kpi-value {
+  color: var(--esc-fg);
+  font-size: 24px;
+  font-weight: 600;
+  line-height: 1.2;
+  font-variant-numeric: tabular-nums;
+}
+
+/* ---------- tabela da escala ---------- */
+
+.esc-table {
+  width: 100%;
+  border-collapse: separate;
+  border-spacing: 0;
+  font-size: 13px;
+}
+
+.esc-th {
+  position: sticky;
+  top: 0;
+  z-index: 20;
+  background-color: var(--esc-surface-2);
+  color: var(--esc-fg);
+  border-bottom: 1px solid var(--esc-line);
+  border-right: 1px solid var(--esc-line);
+  padding: 10px 8px;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  text-align: center;
+}
+
+.esc-th--name {
+  left: 0;
+  z-index: 30;
+  text-align: left;
+  padding-left: 12px;
+}
+
+.esc-th--weekend {
+  background-color: color-mix(in srgb, var(--esc-surface-2) 70%, var(--esc-line));
+}
+
+.esc-th-sub {
+  display: block;
+  margin-top: 2px;
+  color: var(--esc-muted);
+  font-size: 10px;
+  font-weight: 500;
+  letter-spacing: 0.08em;
+}
+
+.esc-td {
+  border-bottom: 1px solid var(--esc-line-soft);
+  border-right: 1px solid var(--esc-line-soft);
+  padding: 8px;
+  color: var(--esc-fg);
+  text-align: center;
+}
+
+.esc-td--name {
+  position: sticky;
+  left: 0;
+  z-index: 10;
+  background-color: var(--esc-surface);
+  text-align: left;
+  padding-left: 12px;
+}
+
+.esc-row:hover .esc-td,
+.esc-row:hover .esc-td--name {
+  background-color: var(--esc-surface-2);
+}
+
+.esc-name {
+  color: var(--esc-fg);
+  font-weight: 600;
+  text-align: left;
+  cursor: pointer;
+  background: none;
+  border: 0;
+  padding: 0;
+}
+
+.esc-name:hover {
+  color: var(--esc-accent);
+  text-decoration: underline;
+}
+
+.esc-name-role {
+  color: var(--esc-muted);
+  font-size: 11px;
+}
+
+.esc-sub {
+  color: var(--esc-muted);
+  font-size: 11px;
+}
+
+.esc-foot__label {
+  position: sticky;
+  left: 0;
+  z-index: 10;
+  background-color: var(--esc-surface-2);
+  color: var(--esc-muted);
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  text-align: left;
+  padding: 8px 12px;
+  border-top: 1px solid var(--esc-line);
+}
+
+.esc-foot__value {
+  background-color: var(--esc-surface-2);
+  color: var(--esc-fg);
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+  padding: 8px;
+  border-top: 1px solid var(--esc-line);
+  border-right: 1px solid var(--esc-line-soft);
+}
+
+/* ---------- chips T / F ---------- */
+
+.esc-chip {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 38px;
+  height: 38px;
+  border-radius: 10px;
+  border: 1px solid transparent;
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background-color 150ms ease, border-color 150ms ease;
+}
+
+.esc-chip--work {
+  background-color: var(--esc-work-bg);
+  border-color: var(--esc-work-line);
+  color: var(--esc-work-fg);
+}
+
+.esc-chip--work:hover {
+  border-color: var(--esc-work-fg);
+}
+
+.esc-chip--off {
+  background-color: var(--esc-off-bg);
+  border-color: var(--esc-off-line);
+  color: var(--esc-off-fg);
+}
+
+.esc-chip--off:hover {
+  border-color: var(--esc-off-fg);
+}
+
+.esc-chip--locked {
+  cursor: not-allowed;
+  opacity: 0.85;
+}
+
+.esc-chip--wide {
+  width: 100%;
+  height: auto;
+  min-height: 52px;
+  flex-direction: column;
+  gap: 2px;
+  padding: 6px 4px;
+}
+
+.esc-chip--wide .esc-chip__label {
+  font-size: 10px;
+  font-weight: 500;
+  opacity: 0.85;
+}
+
+.esc-legend {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 14px;
+  color: var(--esc-muted);
+  font-size: 12px;
+}
+
+.esc-legend__item {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.esc-legend .esc-chip {
+  width: 24px;
+  height: 24px;
+  border-radius: 7px;
+  font-size: 11px;
+  cursor: default;
+}
+
+/* ---------- modal ---------- */
+
+.esc-scrim {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background-color: rgb(9 10 14 / 0.62);
+  padding: 16px;
+}
+
+.esc-modal {
+  background-color: var(--esc-surface);
+  border: 1px solid var(--esc-line);
+  border-radius: 16px;
+  box-shadow: 0 24px 64px rgb(0 0 0 / 0.35);
+}
+
+/* ---------- formulários ---------- */
+
+.escala-page input,
+.escala-page select,
+.escala-page textarea {
+  background-color: var(--esc-surface);
+  border: 1px solid var(--esc-line);
+  border-radius: 8px;
+  color: var(--esc-fg);
+}
+
+.escala-page input:focus-visible,
+.escala-page select:focus-visible,
+.escala-page textarea:focus-visible {
+  outline: 2px solid var(--esc-ring);
+  outline-offset: 1px;
+  border-color: var(--esc-accent-line);
+}
+
+.escala-page input::placeholder,
+.escala-page textarea::placeholder {
+  color: var(--esc-muted);
+}
+
+.escala-page option {
+  background-color: var(--esc-surface);
+  color: var(--esc-fg);
+}
+
+.esc-field-label {
+  display: block;
+  color: var(--esc-muted);
+  font-size: 12px;
+  font-weight: 500;
+}
+
+.esc-section-title {
+  color: var(--esc-fg);
+  font-size: 17px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+}
+
+.esc-section-hint {
+  color: var(--esc-muted);
+  font-size: 12px;
+  line-height: 1.5;
+}
+
+.esc-link {
+  color: var(--esc-accent);
+  font-weight: 500;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+.esc-link:hover {
+  color: var(--esc-fg);
+}
+
+/* ---------- navegação de setores ---------- */
+
+/*
+ * O HotelSectorNav (componente compartilhado) marca o setor atual com --primary
+ * (azul). Na Escala, "selecionado" é dourado; deixar o nav em azul criaria um
+ * terceiro acento só nesta tela. Escopo restrito ao nav da página.
+ */
+.escala-page nav[aria-label="Setores da Hotelaria"] a[class*="bg-primary"] {
+  background-color: var(--esc-accent-solid) !important;
+  background-image: none !important;
+  border-color: var(--esc-accent-solid) !important;
+  color: var(--esc-on-accent) !important;
+}

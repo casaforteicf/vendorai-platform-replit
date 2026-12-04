@@ -249,7 +249,7 @@ export default function PublicDeliveryRuntime() {
                   <label className="text-sm sm:col-span-2">Estilo desejado<Input value={form.style} onChange={(e) => setForm({ ...form, style: e.target.value })} /></label>
                   <label className="text-sm sm:col-span-2">Observações<Textarea value={form.notes} onChange={(e) => setForm({ ...form, notes: e.target.value })} rows={4} /></label>
                 </div>
-                {error && <p className="text-sm text-red-600 dark:text-red-300 dark:text-red-300 dark:text-red-300">{error}</p>}
+                {error && <p className="text-sm text-red-600 dark:text-red-300  ">{error}</p>}
                 <Button type="submit" className="w-full" disabled={preProjectBusy}>
                   {preProjectBusy ? <><Loader2 className="mr-2 h-4 w-4 animate-spin" />Gerando...</> : "Gerar pré-projeto"}
                 </Button>

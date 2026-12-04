@@ -1,5 +1,6 @@
 import { callOpenAI } from "../lib/ai-gateway.js";
 import { collapseRepeatedSegments } from "../lib/text-sanity.js";
+import { modeloDeCopy } from "../lib/content-generation.js";
 
 /**
  * Geração de copy (headline, apoio e CTA) com IA para uma peça do Plano de Mídia.
@@ -23,6 +24,10 @@ export interface MarketingCopyCampaign {
   oferta?: string | null;
   mensagemCentral?: string | null;
   kpiPrincipal?: string | null;
+  provas?: string[] | null;
+  objecoes?: string[] | null;
+  diferencial?: string | null;
+  tomDeVoz?: string | null;
 }
 
 export interface MarketingCopyItem {
@@ -38,14 +43,24 @@ export interface MarketingCopy {
   cta: string;
 }
 
-const SYSTEM_PROMPT = `Você é redator sênior de marketing de uma agência.
+const SYSTEM_PROMPT = `Você é redator sênior de marketing de uma agência, especialista em anúncio de resposta direta.
 Escreva copy pronta para publicação, específica para a campanha, o canal e o tema recebidos.
 Regras: português do Brasil, sem inventar preços/prazos/dados, sem emoji, sem hashtag,
 sem repetir o enunciado do briefing. Responda SOMENTE JSON válido no formato:
 {"headline": "...", "supportingText": "...", "cta": "..."}
-- headline: no máximo 70 caracteres, concreta e orientada a benefício.
-- supportingText: 1 a 2 frases (até 140 caracteres), sem repetir a headline.
-- cta: 3 a 6 palavras, verbo de ação.`;
+
+Como escrever (foco em venda, não em descrição):
+- Comece pelo produto/serviço concreto do briefing e por um benefício que o cliente sente
+  (ex.: "Pacotes 2027 no AJ Termas com lazer incluso para a família").
+- Traga o diferencial real citado no briefing (localização, estrutura, atendimento, condição).
+- Se houver oferta/CTA no briefing, use a mesma promessa no texto.
+- PROIBIDO: frases genéricas de enchimento como "Entenda as opções", "Saiba mais sobre",
+  "Descubra tudo sobre", "conheça nossas soluções", "o que faz a diferença na sua escolha".
+- Nada de clichê ("qualidade e compromisso", "satisfação garantida", "venha conferir").
+
+- headline: até 70 caracteres, com produto + benefício; verbo ou número quando existir.
+- supportingText: 1 a 2 frases (até 140 caracteres), com diferencial concreto e sem repetir a headline.
+- cta: 3 a 6 palavras no imperativo, específico da oferta (ex.: "Reserve seu pacote", "Peça o orçamento").`;
 
 function copyField(value: unknown, maxLength: number): string {
   return typeof value === "string"
@@ -81,13 +96,17 @@ export async function generateMarketingCopy(input: {
     campaign?.oferta ? `Oferta: ${campaign.oferta}` : "",
     campaign?.mensagemCentral ? `Mensagem central: ${campaign.mensagemCentral}` : "",
     campaign?.kpiPrincipal ? `KPI principal: ${campaign.kpiPrincipal}` : "",
+    campaign?.diferencial ? `Diferencial: ${campaign.diferencial}` : "",
+    campaign?.tomDeVoz ? `Tom de voz: ${campaign.tomDeVoz}` : "",
+    campaign?.provas?.length ? `Provas reais (use uma, sem inventar): ${campaign.provas.slice(0, 3).join(" | ")}` : "",
+    campaign?.objecoes?.length ? `Objeções a responder: ${campaign.objecoes.slice(0, 3).join(" | ")}` : "",
   ].filter(Boolean).join("\n");
 
   const result = await callOpenAI(input.tenantId, "content_generator", [
     { role: "system", content: SYSTEM_PROMPT },
     { role: "user", content: context },
   ], {
-    model: "gpt-4o-mini",
+    model: modeloDeCopy(),
     temperature: input.temperature ?? 0.8,
     maxTokens: 400,
     responseFormat: { type: "json_object" },

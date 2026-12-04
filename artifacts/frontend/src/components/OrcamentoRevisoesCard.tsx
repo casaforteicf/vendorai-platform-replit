@@ -56,9 +56,9 @@ type Orcamento = {
 };
 
 const ORCAMENTO_LABELS = [
-  { value: "em_analise", label: "Em análise", targetStatus: "enviada", className: "bg-blue-500/15/10 text-blue-700 dark:text-blue-300 dark:text-blue-300 dark:text-blue-300 border-blue-500/30/30" },
+  { value: "em_analise", label: "Em análise", targetStatus: "enviada", className: "bg-blue-500/15 text-blue-700 dark:text-blue-300   border-blue-500/30" },
   { value: "aprovado", label: "Aprovado", targetStatus: "aceita", className: "bg-green-50 text-green-700 border-green-200" },
-  { value: "descartado", label: "Descartado", targetStatus: "rejeitada", className: "bg-red-500/15/10 text-red-600 dark:text-red-300 dark:text-red-300 dark:text-red-300 border-red-500/30/30" },
+  { value: "descartado", label: "Descartado", targetStatus: "rejeitada", className: "bg-red-500/15 text-red-600 dark:text-red-300   border-red-500/30" },
   { value: "finalizado", label: "Finalizado", targetStatus: "expirada", className: "bg-muted/40 text-muted-foreground border-border" },
 ] as const;
 
@@ -644,7 +644,7 @@ export function OrcamentoRevisoesCard({ leadId, tenantId, dealId, onCreateBudget
                   })}
 
                   {orphanRevisions.map((revisao) => (
-                    <TableRow key={revisao.id} className="bg-amber-500/15/10/30">
+                    <TableRow key={revisao.id} className="bg-amber-500/15">
                       <TableCell>
                         <div className="pl-6">
                           <p className="text-sm font-medium">Revisão anterior</p>
@@ -653,7 +653,7 @@ export function OrcamentoRevisoesCard({ leadId, tenantId, dealId, onCreateBudget
                       </TableCell>
                       <TableCell className="text-sm whitespace-nowrap">{formatDate(revisao.dataOrcamento)}</TableCell>
                       <TableCell className="text-xs text-muted-foreground">—</TableCell>
-                      <TableCell><Badge variant="outline" className="text-[10px] border-amber-500/30/30 text-amber-700 dark:text-amber-300 dark:text-amber-300 dark:text-amber-300">Histórico</Badge></TableCell>
+                      <TableCell><Badge variant="outline" className="text-[10px] border-amber-500/30 text-amber-700 dark:text-amber-300  ">Histórico</Badge></TableCell>
                       <TableCell>
                         <p className="text-xs line-clamp-2">{revisao.observacao || "Sem alteração descrita."}</p>
                         {revisao.apresentacao && <p className="mt-1 text-[11px] text-muted-foreground">Apresentado por: {revisao.apresentacao}</p>}

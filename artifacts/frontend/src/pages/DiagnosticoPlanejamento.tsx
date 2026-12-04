@@ -87,9 +87,9 @@ function money(value: number | null | undefined) {
 }
 
 function pctTone(value: number) {
-  if (value >= 85) return "text-emerald-700 dark:text-emerald-300 dark:text-emerald-300 dark:text-emerald-300";
-  if (value >= 65) return "text-blue-700 dark:text-blue-300 dark:text-blue-300 dark:text-blue-300";
-  if (value >= 40) return "text-amber-700 dark:text-amber-300 dark:text-amber-300 dark:text-amber-300";
+  if (value >= 85) return "text-emerald-700 dark:text-emerald-300  ";
+  if (value >= 65) return "text-blue-700 dark:text-blue-300  ";
+  if (value >= 40) return "text-amber-700 dark:text-amber-300  ";
   return "text-muted-foreground";
 }
 
@@ -313,7 +313,7 @@ export default function DiagnosticoPlanejamento() {
           </section>
 
           <section className="grid gap-4 lg:grid-cols-[1.2fr_.8fr]">
-            <Card><CardHeader><CardTitle>Diagnóstico do Perfil Mestre</CardTitle></CardHeader><CardContent>{diagnostic.data?.lacunas?.length ? <div className="space-y-3">{diagnostic.data.lacunas.slice(0,8).map((item,index)=><div key={item.id} className="flex gap-3 rounded-xl border p-3"><div className="grid h-7 w-7 shrink-0 place-items-center rounded-full bg-primary/10 text-xs font-semibold text-primary">{index+1}</div><div><p className="text-sm font-semibold">{item.titulo}</p><p className="mt-1 text-sm text-muted-foreground">{item.acao}</p></div></div>)}</div> : <div className="flex gap-3 rounded-xl border p-4"><CheckCircle2 className="h-5 w-5 text-emerald-700 dark:text-emerald-300 dark:text-emerald-300 dark:text-emerald-300"/><p className="text-sm">Base essencial consistente.</p></div>}</CardContent></Card>
+            <Card><CardHeader><CardTitle>Diagnóstico do Perfil Mestre</CardTitle></CardHeader><CardContent>{diagnostic.data?.lacunas?.length ? <div className="space-y-3">{diagnostic.data.lacunas.slice(0,8).map((item,index)=><div key={item.id} className="flex gap-3 rounded-xl border p-3"><div className="grid h-7 w-7 shrink-0 place-items-center rounded-full bg-primary/10 text-xs font-semibold text-primary">{index+1}</div><div><p className="text-sm font-semibold">{item.titulo}</p><p className="mt-1 text-sm text-muted-foreground">{item.acao}</p></div></div>)}</div> : <div className="flex gap-3 rounded-xl border p-4"><CheckCircle2 className="h-5 w-5 text-emerald-700 dark:text-emerald-300  "/><p className="text-sm">Base essencial consistente.</p></div>}</CardContent></Card>
             <Card><CardHeader><CardTitle className="flex items-center gap-2"><FileText className="h-5 w-5" /> Fonte única</CardTitle></CardHeader><CardContent className="space-y-3 text-sm">{["CRM e vendas alimentam histórico real.","Agentes usam contexto aprovado.","Marketing consome público, oferta e restrições.","BI mede execução e metas."].map(text=><div key={text} className="flex gap-2"><CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-primary"/><span>{text}</span></div>)}</CardContent></Card>
           </section>
         </div>

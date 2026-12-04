@@ -15,6 +15,9 @@ type Asset = { id: string; type: string; source?: string | null };
 type Connection = { provider?: string; status?: string | null };
 type Usage = { monthlyUsed?: number; monthlyLimit?: number };
 
+type Capability = { available: boolean; status: string; reason: string | null };
+type Capabilities = Record<string, Capability>;
+
 type CheckItem = {
   id: string;
   label: string;
@@ -40,17 +43,23 @@ export function MarketingReadinessChecklist({ tenantId }: { tenantId: string }) 
 
     void (async () => {
       setLoading(true);
-      const [planResponse, assetsResponse, connectionsResponse, usageResponse] = await Promise.all([
+      const [planResponse, assetsResponse, connectionsResponse, usageResponse, capabilitiesResponse] = await Promise.all([
         fetch(`/api/tenants/${tenantId}/media-plan`, { headers: authHeaders(), cache: "no-store" }).catch(() => null),
         fetch(`/api/tenants/${tenantId}/media/assets?type=image&limit=80`, { headers: authHeaders(), cache: "no-store" }).catch(() => null),
         fetch(`/api/tenants/${tenantId}/social-connections`, { headers: authHeaders(), cache: "no-store" }).catch(() => null),
         fetch(`/api/tenants/${tenantId}/content`, { headers: authHeaders(), cache: "no-store" }).catch(() => null),
+        // Status real por executor (texto, imagem, vídeo, anúncios, canais).
+        fetch(`/api/tenants/${tenantId}/marketing/capabilities`, { headers: authHeaders(), cache: "no-store" }).catch(() => null),
       ]);
 
       const plan = planResponse?.ok ? await planResponse.json().catch(() => null) as PlanPayload | null : null;
       const assetsPayload = assetsResponse?.ok ? await assetsResponse.json().catch(() => ({})) as { assets?: Asset[] } : {};
       const connectionsPayload = connectionsResponse?.ok ? await connectionsResponse.json().catch(() => ({})) as { connections?: Connection[] } : {};
       const usage = usageResponse?.ok ? await usageResponse.json().catch(() => ({})) as Usage : {};
+      const capabilitiesPayload = capabilitiesResponse?.ok
+        ? await capabilitiesResponse.json().catch(() => ({})) as { capabilities?: Capabilities }
+        : {};
+      const capabilities = capabilitiesPayload.capabilities ?? null;
 
       if (!active) return;
 
@@ -62,6 +71,31 @@ export function MarketingReadinessChecklist({ tenantId }: { tenantId: string }) 
       const used = Number(usage.monthlyUsed ?? 0);
       const limit = Number(usage.monthlyLimit ?? 0);
       const quotaOk = !limit || used < limit;
+
+      // Cada executor com conexão real. O motivo vem do backend — a tela não
+      // inventa disponibilidade (auditoria MKT-001/002/013).
+      const capabilityItems: CheckItem[] = capabilities
+        ? ([
+            { key: "text", label: "IA de texto", href: "/configuracoes/integracoes", cta: "Configurar IA" },
+            { key: "image", label: "Imagem com IA", href: "/configuracoes/integracoes", cta: "Configurar IA" },
+            { key: "video", label: "Vídeo e Reels", href: "/configuracoes/integracoes", cta: "Configurar provedor" },
+            { key: "ads", label: "Anúncios Meta/Google", href: "/ads", cta: "Conectar conta" },
+            { key: "whatsapp", label: "WhatsApp", href: "/configuracoes/integracoes", cta: "Conectar WhatsApp" },
+            { key: "email", label: "E-mail", href: "/configuracoes/integracoes", cta: "Configurar canal" },
+          ] as const)
+            .filter((entry) => capabilities[entry.key])
+            .map((entry) => {
+              const capability = capabilities[entry.key];
+              return {
+                id: `cap_${entry.key}`,
+                label: entry.label,
+                detail: capability.available ? "Executor conectado." : (capability.reason ?? "Indisponível neste tenant."),
+                ok: capability.available,
+                href: entry.href,
+                cta: entry.cta,
+              };
+            })
+        : [];
 
       setItems([
         {
@@ -104,6 +138,7 @@ export function MarketingReadinessChecklist({ tenantId }: { tenantId: string }) 
           href: "/configuracoes",
           cta: "Ver plano",
         },
+        ...capabilityItems,
       ]);
       setLoading(false);
     })();
@@ -126,18 +161,18 @@ export function MarketingReadinessChecklist({ tenantId }: { tenantId: string }) 
   const ready = items.length - pending.length;
 
   return (
-    <Card className={pending.length > 0 ? "mb-3 border-amber-500/30/30 bg-amber-500/15/10/50" : "mb-3 border-emerald-500/30/30 bg-emerald-500/15/10/40"}>
+    <Card className={pending.length > 0 ? "mb-3 border-amber-500/30 bg-amber-500/15" : "mb-3 border-emerald-500/30 bg-emerald-500/15"}>
       <CardContent className="py-3 space-y-2">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="flex items-center gap-2">
-            <ListChecks className={`h-4 w-4 ${pending.length ? "text-amber-700 dark:text-amber-300 dark:text-amber-300 dark:text-amber-300" : "text-emerald-700 dark:text-emerald-300 dark:text-emerald-300 dark:text-emerald-300"}`} />
+            <ListChecks className={`h-4 w-4 ${pending.length ? "text-amber-700 dark:text-amber-300  " : "text-emerald-700 dark:text-emerald-300  "}`} />
             <p className="text-sm font-semibold">Marketing pronto para rodar</p>
             <Badge variant="outline" className="text-[10px]">{ready}/{items.length} itens</Badge>
           </div>
           {pending.length > 0 && <span className="text-[11px] text-muted-foreground">Resolva os itens pendentes para evitar travar a produção</span>}
         </div>
 
-        <div className="grid gap-1.5 md:grid-cols-2 xl:grid-cols-5">
+        <div className="grid gap-1.5 md:grid-cols-2 xl:grid-cols-4">
           {items.map((item) => (
             <div key={item.id} className="rounded-lg border bg-background px-2.5 py-2 text-[11px]">
               <div className="flex items-start gap-1.5">

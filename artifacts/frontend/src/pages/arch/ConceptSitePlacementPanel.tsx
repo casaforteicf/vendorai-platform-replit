@@ -464,7 +464,7 @@ export default function ConceptSitePlacementPanel({
                 key={suggestion.id}
                 type="button"
                 onClick={() => { setActiveSuggestionId(suggestion.id); applyOrigin(suggestion.origin.x, suggestion.origin.y); }}
-                className={activeSuggestionId === suggestion.id ? "w-full rounded-2xl border-2 border-orange-500/30 bg-orange-500/10 p-3 text-left shadow-sm" : "w-full rounded-2xl border bg-card p-3 text-left transition hover:border-orange-500/30 hover:bg-orange-500/10/40"}
+                className={activeSuggestionId === suggestion.id ? "w-full rounded-2xl border-2 border-orange-500/30 bg-orange-500/10 p-3 text-left shadow-sm" : "w-full rounded-2xl border bg-card p-3 text-left transition hover:border-orange-500/30 hover:bg-orange-500/10"}
               >
                 <div className="flex items-start justify-between gap-3">
                   <div>

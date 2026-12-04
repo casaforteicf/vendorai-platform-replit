@@ -8,6 +8,7 @@ import { buildJourneySteps, deriveJourneyPhase } from "@/lib/marketingJourney";
 import { deriveOperationalState, derivePieceAction, derivePieceMediaState } from "@workspace/vendor-brain/media-plan-execution";
 import {
   AlertTriangle,
+  CalendarDays,
   CheckCircle2,
   CircleDashed,
   ExternalLink,
@@ -16,6 +17,7 @@ import {
   Image as ImageIcon,
   Layers3,
   Library,
+  List,
   Loader2,
   Pencil,
   Play,
@@ -113,6 +115,13 @@ interface CalendarItem {
   contentIdPublicado?: string | null;
 }
 
+interface PublicacaoResumo {
+  id: string;
+  status: string;
+  metrics?: Record<string, number> | null;
+  metadata?: Record<string, unknown> | null;
+}
+
 interface CalendarItemDraft {
   temaSugerido: string;
   dataAgendada: string;
@@ -188,6 +197,38 @@ function campaignNameFromPilar(pilar: string) {
 function contentPillarFromPilar(pilar: string) {
   const parts = pilar.split(" · ");
   return parts.length > 1 ? parts.slice(1).join(" · ") : pilar;
+}
+
+/**
+ * Status read-only por executor, vindo de /marketing/capabilities.
+ * A disponibilidade NÃO é inferida pelo tipo da peça (auditoria MKT-001):
+ * depende de conexão/provedor real do tenant.
+ */
+type MarketingCapability = { available: boolean; status: string; reason: string | null };
+type MarketingCapabilities = Record<string, MarketingCapability>;
+
+/** Para onde cada tipo de peça é produzido (botão "Produzir" do item planejado). */
+function producerLabelFor(
+  type: string,
+  capabilities: MarketingCapabilities | null,
+): { label: string; available: boolean; reason: string | null } {
+  const pick = (label: string, key: string, fallbackReason: string) => {
+    const capability = capabilities?.[key];
+    // Sem leitura de capability, mantém o comportamento anterior em vez de
+    // travar a produção por falha de rede momentânea.
+    if (!capability) return { label, available: true, reason: null as string | null };
+    return { label, available: capability.available, reason: capability.available ? null : (capability.reason ?? fallbackReason) };
+  };
+  if (["meta_ad", "search_ad", "display_ad", "performance_max"].includes(type)) {
+    return pick("Produzir em Anúncios", "ads", "Nenhuma conta de anúncio conectada.");
+  }
+  if (["landing_page", "site"].includes(type)) return pick("Produzir a página", "landingPage", "Gerador de página indisponível.");
+  if (type === "blog") return pick("Produzir no Autopilot", "text", "Credencial de IA não configurada.");
+  if (type === "whatsapp") return pick("Produzir no conteúdo orgânico", "whatsapp", "WhatsApp não conectado.");
+  if (type === "email") return pick("Produzir no conteúdo orgânico", "email", "Canal de e-mail não configurado.");
+  if (VIDEO_TYPES.has(type)) return pick("Produzir vídeo", "video", "Nenhum provedor de vídeo configurado.");
+  if (type === "sms") return { label: "SMS ainda sem executor", available: false, reason: "SMS não tem executor nativo." };
+  return { label: "Abrir produtor", available: false, reason: "Este tipo ainda não tem produtor nativo." };
 }
 
 function calendarTypeToGenerator(type: string): "feed" | "stories" | "linkedin" | null {
@@ -355,8 +396,8 @@ function pieceActionFor(item: CalendarItem, generation?: ContentGeneration) {
 }
 
 function statusClass(tone: ReturnType<typeof derivedStatus>["tone"]) {
-  if (tone === "success") return "border-emerald-500/30/30 bg-emerald-500/15/10 text-emerald-700 dark:text-emerald-300 dark:text-emerald-300 dark:text-emerald-300";
-  if (tone === "warning") return "border-amber-500/30/30 bg-amber-500/15/10 text-amber-700 dark:text-amber-300 dark:text-amber-300 dark:text-amber-300";
+  if (tone === "success") return "border-emerald-500/30 bg-emerald-500/15 text-emerald-700 dark:text-emerald-300";
+  if (tone === "warning") return "border-amber-500/30 bg-amber-500/15 text-amber-700 dark:text-amber-300";
   if (tone === "ready") return "border-primary/30 bg-primary/5 text-primary";
   return "";
 }
@@ -397,6 +438,171 @@ function previewData(generation: ContentGeneration | undefined, variationIdx = 0
   return { imageUrls, text, hashtags };
 }
 
+/**
+ * Visão de calendário do lote atual.
+ *
+ * Os itens já carregam `dataAgendada` (e a hora vem do plano), mas a tela só
+ * oferecia lista: não dava para ver buraco de pauta nem concentração de peças
+ * no mesmo dia. Somente leitura — clicar numa peça volta para a lista com o
+ * editor aberto nela.
+ */
+function CalendarioDoLote({
+  itens,
+  onAbrir,
+  onMover,
+}: {
+  itens: CalendarItem[];
+  onAbrir: (id: string) => void;
+  onMover: (id: string, dia: string) => void;
+}) {
+  const [arrastando, setArrastando] = useState<string | null>(null);
+  const [alvo, setAlvo] = useState<string | null>(null);
+  const porDia = useMemo(() => {
+    const mapa = new Map<string, CalendarItem[]>();
+    for (const item of itens) {
+      const dia = String(item.dataAgendada ?? "").slice(0, 10);
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(dia)) continue;
+      const atual = mapa.get(dia) ?? [];
+      atual.push(item);
+      mapa.set(dia, atual);
+    }
+    return mapa;
+  }, [itens]);
+
+  const meses = useMemo(() => {
+    const chaves = [...porDia.keys()].sort();
+    if (chaves.length === 0) return [] as Array<{ ano: number; mes: number }>;
+    const primeiro = new Date(`${chaves[0]}T12:00:00`);
+    const ultimo = new Date(`${chaves[chaves.length - 1]}T12:00:00`);
+    const lista: Array<{ ano: number; mes: number }> = [];
+    const cursor = new Date(primeiro.getFullYear(), primeiro.getMonth(), 1);
+    while (cursor <= ultimo && lista.length < 6) {
+      lista.push({ ano: cursor.getFullYear(), mes: cursor.getMonth() });
+      cursor.setMonth(cursor.getMonth() + 1);
+    }
+    return lista;
+  }, [porDia]);
+
+  if (porDia.size === 0) {
+    return (
+      <p className="rounded-lg border bg-background p-4 text-sm text-muted-foreground">
+        Nenhuma ação com data definida neste lote.
+      </p>
+    );
+  }
+
+  const agora = new Date();
+  const dois = (n: number) => String(n).padStart(2, "0");
+  const chaveHoje = `${agora.getFullYear()}-${dois(agora.getMonth() + 1)}-${dois(agora.getDate())}`;
+  const SEMANA = ["dom", "seg", "ter", "qua", "qui", "sex", "sáb"];
+
+  return (
+    <div className="space-y-3">
+      {meses.map(({ ano, mes }) => {
+        const totalDias = new Date(ano, mes + 1, 0).getDate();
+        const offset = new Date(ano, mes, 1).getDay();
+        const prefixo = `${ano}-${dois(mes + 1)}`;
+        const itensDoMes = [...porDia.entries()].filter(([dia]) => dia.startsWith(prefixo));
+        const totalMes = itensDoMes.reduce((n, [, lista]) => n + lista.length, 0);
+        const nomeMes = new Date(ano, mes, 1).toLocaleDateString("pt-BR", { month: "long", year: "numeric" });
+
+        return (
+          <section key={prefixo} className="rounded-lg border bg-background p-3" aria-label={`Calendário de ${nomeMes}`}>
+            <header className="mb-2 flex flex-wrap items-center justify-between gap-2">
+              <p className="text-sm font-semibold capitalize">{nomeMes}</p>
+              <p className="text-[11px] text-muted-foreground">
+                {totalMes} peça(s) · {itensDoMes.length} dia(s) com pauta
+              </p>
+            </header>
+
+            <div className="grid grid-cols-7 gap-1 text-[10px] font-semibold uppercase tracking-wide text-muted-foreground">
+              {SEMANA.map((dia) => (
+                <div key={dia} className="px-1 py-0.5 text-center">{dia}</div>
+              ))}
+            </div>
+
+            <div className="mt-1 grid grid-cols-7 gap-1">
+              {Array.from({ length: offset }, (_, i) => <div key={`vazio-${i}`} aria-hidden="true" />)}
+              {Array.from({ length: totalDias }, (_, i) => i + 1).map((dia) => {
+                const chave = `${prefixo}-${dois(dia)}`;
+                const doDia = porDia.get(chave) ?? [];
+                const ehHoje = chave === chaveHoje;
+                return (
+                  <div
+                    key={chave}
+                    onDragOver={(evento) => {
+                      if (!arrastando) return;
+                      evento.preventDefault();
+                      evento.dataTransfer.dropEffect = "move";
+                      if (alvo !== chave) setAlvo(chave);
+                    }}
+                    onDragLeave={() => setAlvo((atual) => (atual === chave ? null : atual))}
+                    onDrop={(evento) => {
+                      evento.preventDefault();
+                      const id = evento.dataTransfer.getData("text/plain") || arrastando;
+                      setAlvo(null);
+                      setArrastando(null);
+                      if (id) onMover(id, chave);
+                    }}
+                    className={`min-h-[84px] rounded-md border p-1 ${
+                      alvo === chave
+                        ? "border-primary bg-primary/10 ring-2 ring-primary/40"
+                        : ehHoje
+                          ? "border-primary/60 ring-1 ring-primary/30"
+                          : "border-border/60"
+                    } ${doDia.length === 0 ? "bg-muted/30" : "bg-background"}`}
+                  >
+                    <div className="flex items-center justify-between px-0.5">
+                      <span className={`text-[10px] font-semibold ${ehHoje ? "text-primary" : "text-muted-foreground"}`}>{dia}</span>
+                      {doDia.length > 0 && <span className="text-[10px] text-muted-foreground">{doDia.length}</span>}
+                    </div>
+                    <div className="mt-0.5 space-y-0.5">
+                      {doDia.slice(0, 3).map((item) => {
+                        const status = derivedStatus(item);
+                        const cor = statusClass(status.tone) || "border-border/60 bg-muted/40 text-muted-foreground";
+                        return (
+                          <button
+                            key={item.id}
+                            type="button"
+                            draggable={item.status !== "publicado"}
+                            onDragStart={(evento) => {
+                              evento.dataTransfer.setData("text/plain", item.id);
+                              evento.dataTransfer.effectAllowed = "move";
+                              setArrastando(item.id);
+                            }}
+                            onDragEnd={() => {
+                              setArrastando(null);
+                              setAlvo(null);
+                            }}
+                            onClick={() => onAbrir(item.id)}
+                            title={`${item.canal} · ${item.temaSugerido}${item.status === "publicado" ? " (publicado: não reagenda)" : " — arraste para outro dia"}`}
+                            className={`block w-full truncate rounded border px-1 py-0.5 text-left text-[10px] font-medium ${cor} ${
+                              item.status === "publicado" ? "cursor-default opacity-70" : "cursor-grab active:cursor-grabbing"
+                            } ${arrastando === item.id ? "opacity-40" : ""}`}
+                          >
+                            {item.canal}
+                          </button>
+                        );
+                      })}
+                      {doDia.length > 3 && (
+                        <span className="block px-1 text-[10px] text-muted-foreground">+{doDia.length - 3}</span>
+                      )}
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          </section>
+        );
+      })}
+      <p className="text-[11px] text-muted-foreground">
+        Cor da peça = estágio. Clique para abrir o editor · arraste a peça para outro dia para reagendar
+        (peça publicada não reagenda).
+      </p>
+    </div>
+  );
+}
+
 export default function ContentProductionQueue({ tenantId }: { tenantId: string }) {
   const { toast } = useToast();
   const [, navigate] = useLocation();
@@ -413,6 +619,8 @@ export default function ContentProductionQueue({ tenantId }: { tenantId: string 
   const [editingItemId, setEditingItemId] = useState<string | null>(null);
   const [editorDraft, setEditorDraft] = useState<CalendarItemDraft | null>(null);
   const [contentFilter, setContentFilter] = useState<"all" | "ready" | "review" | "approved" | "published">("all");
+  const [visaoFila, setVisaoFila] = useState<"lista" | "calendario">("lista");
+  const [publicacoes, setPublicacoes] = useState<PublicacaoResumo[]>([]);
   const [selectedContentIds, setSelectedContentIds] = useState<string[]>([]);
   const [batchApproving, setBatchApproving] = useState(false);
   const [approvingPlan, setApprovingPlan] = useState(false);
@@ -420,6 +628,7 @@ export default function ContentProductionQueue({ tenantId }: { tenantId: string 
   const [savingPublicationMode, setSavingPublicationMode] = useState(false);
   const [generatingBatch, setGeneratingBatch] = useState(false);
   const [frameBusy, setFrameBusy] = useState<string | null>(null);
+  const [capabilities, setCapabilities] = useState<MarketingCapabilities | null>(null);
 
   const planRef = useRef<MediaPlan | null>(null);
   const calendarRef = useRef<CalendarItem[]>([]);
@@ -436,13 +645,15 @@ export default function ContentProductionQueue({ tenantId }: { tenantId: string 
     if (!tenantId) return;
     try {
       const headers = authHeaders();
-      const [planResponse, calendarResponse, contentResponse, imageResponse, videoResponse, projectsResponse] = await Promise.all([
+      const [planResponse, calendarResponse, contentResponse, imageResponse, videoResponse, projectsResponse, publicationsResponse, capabilitiesResponse] = await Promise.all([
         fetch(`/api/tenants/${tenantId}/media-plan`, { headers }),
         fetch(`/api/tenants/${tenantId}/content-calendar`, { headers }),
         fetch(`/api/tenants/${tenantId}/content`, { headers }),
         fetch(`/api/tenants/${tenantId}/media/assets?type=image&limit=150`, { headers }),
         fetch(`/api/tenants/${tenantId}/media/assets?type=video&limit=150`, { headers }),
         fetch(`/api/tenants/${tenantId}/media/projects?limit=100`, { headers }),
+        fetch(`/api/tenants/${tenantId}/social-publications`, { headers }),
+        fetch(`/api/tenants/${tenantId}/marketing/capabilities`, { headers, cache: "no-store" }),
       ]);
 
       const nextPlan = planResponse.ok ? await planResponse.json() as MediaPlan | null : null;
@@ -451,6 +662,7 @@ export default function ContentProductionQueue({ tenantId }: { tenantId: string 
       const imagePayload = imageResponse.ok ? await imageResponse.json() as { assets?: MediaAsset[] } : {};
       const videoPayload = videoResponse.ok ? await videoResponse.json() as { assets?: MediaAsset[] } : {};
       const projectPayload = projectsResponse.ok ? await projectsResponse.json() as { projects?: MediaProject[] } : {};
+      const publicationPayload = publicationsResponse.ok ? await publicationsResponse.json() as { publications?: PublicacaoResumo[] } : {};
       const nextAssets = [...(imagePayload.assets ?? []), ...(videoPayload.assets ?? [])];
       const nextCalendar = nextPlan
         ? rawCalendar.filter((item) => item.mediaPlanId === nextPlan.id)
@@ -464,6 +676,11 @@ export default function ContentProductionQueue({ tenantId }: { tenantId: string 
       setHistory(nextHistory);
       setAssets(nextAssets);
       setProjects(nextProjects);
+      setPublicacoes(publicationPayload.publications ?? []);
+      if (capabilitiesResponse.ok) {
+        const payload = await capabilitiesResponse.json() as { capabilities?: MarketingCapabilities };
+        setCapabilities(payload.capabilities ?? null);
+      }
       planRef.current = nextPlan;
       calendarRef.current = nextCalendar;
       assetsRef.current = nextAssets;
@@ -666,7 +883,7 @@ export default function ContentProductionQueue({ tenantId }: { tenantId: string 
   }, [visibleItems]);
 
   const batchEligible = useMemo(
-    () => visibleItems.filter((item) => item.status === "aprovado" && !item.contentGenerationId && DIRECT_GENERATOR_TYPES.has(item.tipo)),
+    () => visibleItems.filter((item) => (item.status === "aprovado" || item.status === "planejado") && !item.contentGenerationId && DIRECT_GENERATOR_TYPES.has(item.tipo)),
     [visibleItems],
   );
 
@@ -682,10 +899,67 @@ export default function ContentProductionQueue({ tenantId }: { tenantId: string 
     });
   }, [contentFilter, visibleItems]);
 
+  // Desempenho por peça: liga a publicação ao item do calendário (metadata.calendarItemId)
+  // ou pelo contentIdPublicado gravado no próprio item.
+  const metricasPorItem = useMemo(() => {
+    const mapa = new Map<string, Record<string, number>>();
+    for (const publicacao of publicacoes) {
+      const metricas = publicacao.metrics;
+      if (!metricas || Object.keys(metricas).length === 0) continue;
+      const chave = typeof publicacao.metadata?.calendarItemId === "string"
+        ? publicacao.metadata.calendarItemId
+        : null;
+      if (chave && !mapa.has(chave)) mapa.set(chave, metricas);
+    }
+    for (const item of calendar) {
+      const id = item.contentIdPublicado;
+      if (!id) continue;
+      const publicacao = publicacoes.find((p) => p.id === id);
+      if (publicacao?.metrics && Object.keys(publicacao.metrics).length > 0 && !mapa.has(item.id)) {
+        mapa.set(item.id, publicacao.metrics);
+      }
+    }
+    return mapa;
+  }, [publicacoes, calendar]);
+
   const approvableSelectedItems = useMemo(
     () => visibleItems.filter((item) => selectedContentIds.includes(item.id) && item.status === "gerado" && Boolean(item.contentGenerationId)),
     [selectedContentIds, visibleItems],
   );
+
+  // Abrir uma peça pelo calendário volta para a lista já com o editor dela aberto.
+  const abrirDoCalendario = useCallback((id: string) => {
+    setVisaoFila("lista");
+    setExpandedItemId(id);
+    window.setTimeout(() => {
+      document
+        .querySelector(`[data-vendorai-item-id="${id}"]`)
+        ?.scrollIntoView({ block: "center", behavior: "smooth" });
+    }, 80);
+  }, []);
+
+  // Reagendar por arrasto: otimista no servidor, com rollback em caso de falha.
+  const moverDoCalendario = useCallback(async (id: string, dia: string) => {
+    const item = calendarRef.current.find((calendarItem) => calendarItem.id === id);
+    if (!item) return;
+    if (item.status === "publicado") {
+      toast({ title: "Peça já publicada", description: "Não é possível reagendar algo que já foi publicado.", variant: "destructive" });
+      return;
+    }
+    const anterior = String(item.dataAgendada ?? "").slice(0, 10);
+    if (anterior === dia) return;
+    try {
+      await patchCalendar(id, { dataAgendada: dia });
+      const [ano, mes, d] = dia.split("-");
+      toast({ title: "Peça reagendada", description: `${item.canal} · ${item.temaSugerido.slice(0, 60)} → ${d}/${mes}/${ano}` });
+    } catch (erro) {
+      toast({
+        title: "Não foi possível reagendar",
+        description: erro instanceof Error ? erro.message : String(erro),
+        variant: "destructive",
+      });
+    }
+  }, [patchCalendar, toast]);
 
   const ownImages = assets.filter((asset) => asset.type === "image" && ["upload", "imported"].includes(asset.source));
   const ownVideos = assets.filter((asset) => asset.type === "video" && ["upload", "imported"].includes(asset.source));
@@ -769,7 +1043,9 @@ export default function ContentProductionQueue({ tenantId }: { tenantId: string 
       }
       return false;
     }
-    if (!["aprovado", "gerado"].includes(item.status)) return false;
+    // Fluxo do solicitante: gerar o material primeiro e aprovar a PEÇA depois.
+    // "planejado" passa a ser aceito; a aprovação do briefing deixa de ser pré-requisito.
+    if (!["planejado", "aprovado", "gerado"].includes(item.status)) return false;
 
     setActionBusy(item.id);
     const previousStatus = item.status;
@@ -978,6 +1254,34 @@ export default function ContentProductionQueue({ tenantId }: { tenantId: string 
   function closeItemEditor() {
     setEditingItemId(null);
     setEditorDraft(null);
+  }
+
+  // Refazer a imagem da peça em qualidade maior (custa mais que o rascunho).
+  async function refazerEmAlta(item: CalendarItem) {
+    if (!item.contentGenerationId) return;
+    const confirmado = window.confirm(
+      "Refazer a imagem em qualidade maior (FLUX Ultra)?\n\nCusta mais que o rascunho e substitui a imagem atual desta peça.",
+    );
+    if (!confirmado) return;
+    setActionBusy(item.id);
+    try {
+      const resposta = await fetch(
+        `/api/tenants/${tenantId}/content/${item.contentGenerationId}/variations/${item.variationIdx ?? 0}/generate-image`,
+        { method: "POST", headers: { ...authHeaders(), "Content-Type": "application/json" }, body: JSON.stringify({ tier: "premium" }) },
+      );
+      const corpo = await resposta.json().catch(() => null) as { error?: string } | null;
+      if (!resposta.ok) throw new Error(corpo?.error || "Falha ao refazer a imagem.");
+      toast({ title: "Imagem refeita em alta qualidade", description: "A peça foi atualizada com o motor premium." });
+      await load();
+    } catch (erro) {
+      toast({
+        title: "Não foi possível refazer",
+        description: erro instanceof Error ? erro.message : String(erro),
+        variant: "destructive",
+      });
+    } finally {
+      setActionBusy(null);
+    }
   }
 
   async function persistItemEditor(item: CalendarItem, approveAfterSave = false) {
@@ -1348,20 +1652,20 @@ export default function ContentProductionQueue({ tenantId }: { tenantId: string 
   return (
     <div className="px-4 pt-4 md:px-6 space-y-3" data-vendorai-content-queue>
       {planMismatch && (
-        <Card className="border-amber-500/30/30 bg-amber-500/15/10/50">
-          <CardContent className="py-3 text-sm text-amber-800 dark:text-amber-300 dark:text-amber-200 dark:text-amber-300">Este link pertence a uma versão anterior do plano. A fila abaixo mostra o planejamento atual.</CardContent>
+        <Card className="border-amber-500/30 bg-amber-500/15">
+          <CardContent className="py-3 text-sm text-amber-800 dark:text-amber-300">Este link pertence a uma versão anterior do plano. A fila abaixo mostra o planejamento atual.</CardContent>
         </Card>
       )}
 
       {!planApproved && (
-        <Card className="border-amber-500/30/30 bg-amber-500/15/10/60">
+        <Card className="border-amber-500/30 bg-amber-500/15">
           <CardContent className="flex flex-wrap items-center justify-between gap-3 py-3">
             <div>
               <p className="text-sm font-semibold text-amber-950 dark:text-amber-200">O Plano de Mídia ainda está em revisão</p>
-              <p className="text-xs text-amber-900 dark:text-amber-200 dark:text-amber-200 dark:text-amber-300">
+              <p className="text-xs text-amber-900 dark:text-amber-300">
                 Aprove o planejamento para liberar o botão <strong>Aprovar e liberar</strong> e a produção dos conteúdos.
               </p>
-              {planApprovalError ? <p className="mt-1 text-xs font-medium text-red-700 dark:text-red-300 dark:text-red-300 dark:text-red-300">{planApprovalError}</p> : null}
+              {planApprovalError ? <p className="mt-1 text-xs font-medium text-red-700 dark:text-red-300">{planApprovalError}</p> : null}
             </div>
             <div className="flex flex-wrap gap-2">
               <Button type="button" size="sm" onClick={() => void approvePlan()} disabled={approvingPlan}>
@@ -1471,7 +1775,7 @@ export default function ContentProductionQueue({ tenantId }: { tenantId: string 
           </div>
 
           {productionSummary.review > 0 && (
-            <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-amber-500/30/30 bg-amber-500/15/10 px-3 py-2 text-[11px] text-amber-900 dark:text-amber-200 dark:text-amber-200 dark:text-amber-300">
+            <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-amber-500/30 bg-amber-500/15 px-3 py-2 text-[11px] text-amber-900 dark:text-amber-300">
               <span>
                 <strong>{productionSummary.review} conteúdo(s) aguardando aprovação</strong> — selecione os itens e clique em “Aprovar selecionados”.
               </span>
@@ -1574,6 +1878,26 @@ export default function ContentProductionQueue({ tenantId }: { tenantId: string 
             {label} ({count})
           </Button>
         ))}
+        <div className="flex items-center gap-1 rounded-md border p-0.5">
+          <Button
+            type="button"
+            size="sm"
+            variant={visaoFila === "lista" ? "default" : "ghost"}
+            className="h-7 px-2 text-xs"
+            onClick={() => setVisaoFila("lista")}
+          >
+            <List className="mr-1 h-3 w-3" />Lista
+          </Button>
+          <Button
+            type="button"
+            size="sm"
+            variant={visaoFila === "calendario" ? "default" : "ghost"}
+            className="h-7 px-2 text-xs"
+            onClick={() => setVisaoFila("calendario")}
+          >
+            <CalendarDays className="mr-1 h-3 w-3" />Calendário
+          </Button>
+        </div>
         <div className="flex-1" />
         {approvableSelectedItems.length > 0 && (
           <Button type="button" size="sm" onClick={() => void approveSelectedContent()} disabled={batchApproving}>
@@ -1583,7 +1907,11 @@ export default function ContentProductionQueue({ tenantId }: { tenantId: string 
         )}
       </div>
 
-      <div className="space-y-2">
+      {visaoFila === "calendario" && (
+        <CalendarioDoLote itens={filteredItems} onAbrir={abrirDoCalendario} onMover={moverDoCalendario} />
+      )}
+
+      <div className={visaoFila === "calendario" ? "hidden" : "space-y-2"}>
         {filteredItems.map((item) => {
           const status = derivedStatus(item);
           const project = projectByItem.get(item.id);
@@ -1626,13 +1954,32 @@ export default function ContentProductionQueue({ tenantId }: { tenantId: string 
                     <Badge variant="outline" className={`text-[10px] ${statusClass(status.tone)}`}>{status.label}</Badge>
                     {refs.length > 0 && <span className="text-[10px] text-muted-foreground">{refs.length} ref.</span>}
                     {versionCount > 0 && <span className="text-[10px] text-muted-foreground">v{versionCount}</span>}
-                    {failureCount > 0 && <span className="text-[10px] text-amber-700 dark:text-amber-300 dark:text-amber-300 dark:text-amber-300">{failureCount} falha(s)</span>}
-                    {reviewWarning && <span className="inline-flex items-center gap-1 text-[10px] text-amber-700 dark:text-amber-300 dark:text-amber-300 dark:text-amber-300"><AlertTriangle className="h-3 w-3" />revisar alertas</span>}
+                    {failureCount > 0 && <span className="text-[10px] text-amber-700 dark:text-amber-300">{failureCount} falha(s)</span>}
+                    {reviewWarning && <span className="inline-flex items-center gap-1 text-[10px] text-amber-700 dark:text-amber-300"><AlertTriangle className="h-3 w-3" />revisar alertas</span>}
                   </div>
                   <p className="mt-1.5 text-sm font-medium">{item.temaSugerido}</p>
                   <p className="mt-0.5 text-[11px] text-muted-foreground">{campaignNameFromPilar(item.pilar)} · {new Date(`${item.dataAgendada}T12:00:00`).toLocaleDateString("pt-BR")}</p>
+                  {metricasPorItem.get(item.id) && (
+                    <p className="mt-0.5 text-[11px] font-medium text-emerald-700 dark:text-emerald-300">
+                      Desempenho: {metricasPorItem.get(item.id)!.likes ?? 0} curtida(s) · {metricasPorItem.get(item.id)!.comments ?? 0} comentário(s) · {metricasPorItem.get(item.id)!.linkClicks ?? 0} clique(s)
+                    </p>
+                  )}
                 </div>
                 <div className="flex items-center gap-1.5 flex-wrap">
+                  {item.contentGenerationId && !["reels", "tiktok", "youtube_short", "youtube_video"].includes(item.tipo) && (
+                    <Button
+                      type="button"
+                      size="sm"
+                      variant="outline"
+                      className="h-7 text-xs"
+                      disabled={actionBusy === item.id}
+                      onClick={() => void refazerEmAlta(item)}
+                      title="Refazer esta imagem no motor premium (FLUX Ultra)"
+                    >
+                      {actionBusy === item.id ? <Loader2 className="h-3 w-3 mr-1 animate-spin" /> : <Sparkles className="h-3 w-3 mr-1" />}
+                      Refazer em alta
+                    </Button>
+                  )}
                   {item.contentGenerationId && isDirect && (
                     <Button type="button" size="sm" variant="ghost" className="h-7 text-xs" onClick={() => setExpandedItemId(expanded ? null : item.id)}>
                       <Eye className="h-3 w-3 mr-1" />{expanded ? "Fechar" : "Revisar"}
@@ -1789,8 +2136,13 @@ export default function ContentProductionQueue({ tenantId }: { tenantId: string 
                   <div className="mt-4 flex items-center justify-between gap-2 flex-wrap">
                     <div className="flex items-center gap-2 text-[11px] text-muted-foreground">
                       <CircleDashed className="h-3.5 w-3.5" />
-                      {item.status === "planejado" ? "Ainda aguardando sua aprovação." : "Já aprovado; você ainda pode ajustar antes da geração."}
+                      {item.status === "planejado" ? "Gere o material para ver a peça — a aprovação é feita depois, olhando o resultado." : "Material gerado ou briefing aprovado; ajuste antes de publicar."}
                     </div>
+                    {!planApproved && (
+                      <p className="w-full text-[11px] font-medium text-amber-700 dark:text-amber-300">
+                        O Plano de Mídia ainda está em revisão: use <strong>Aprovar planejamento</strong> no aviso do topo da página para liberar a geração.
+                      </p>
+                    )}
                     <div className="flex items-center gap-2 flex-wrap">
                       <Button
                         type="button"
@@ -1812,16 +2164,53 @@ export default function ContentProductionQueue({ tenantId }: { tenantId: string 
                         {actionBusy === item.id ? <Loader2 className="h-3.5 w-3.5 mr-1 animate-spin" /> : <Save className="h-3.5 w-3.5 mr-1" />}
                         Salvar
                       </Button>
-                      {item.status === "planejado" && (
+                      {item.status === "planejado" && DIRECT_GENERATOR_TYPES.has(item.tipo) && (
                         <Button
                           type="button"
                           size="sm"
                           disabled={actionBusy === item.id || !planApproved}
+                          onClick={async () => {
+                            // Captura o rascunho antes de salvar: persistItemEditor fecha o editor.
+                            const draft = editorDraft;
+                            await persistItemEditor(item, false);
+                            await generateItem(draft
+                              ? { ...item, temaSugerido: draft.temaSugerido.trim(), canal: draft.canal.trim(), tipo: draft.tipo }
+                              : item);
+                          }}
+                          title={!planApproved ? "Aprove a direção do Plano de Mídia para gerar" : "Gera o material desta peça agora; a aprovação é feita depois, olhando a peça"}
+                        >
+                          {actionBusy === item.id ? <Loader2 className="h-3.5 w-3.5 mr-1 animate-spin" /> : <Sparkles className="h-3.5 w-3.5 mr-1" />}
+                          Gerar material
+                        </Button>
+                      )}
+                      {item.status === "planejado" && !DIRECT_GENERATOR_TYPES.has(item.tipo) && (() => {
+                        const producer = producerLabelFor(item.tipo, capabilities);
+                        return (
+                          <Button
+                            type="button"
+                            size="sm"
+                            disabled={!producer.available}
+                            title={producer.available
+                              ? `Abre o produtor deste tipo de peça (${producer.label.replace("Produzir ", "")})`
+                              : producer.reason ?? "Este tipo ainda não tem produtor nativo; o briefing fica preservado no plano"}
+                            onClick={() => openExecutor(item)}
+                          >
+                            <ExternalLink className="h-3.5 w-3.5 mr-1" />
+                            {producer.label}
+                          </Button>
+                        );
+                      })()}
+                      {item.status === "planejado" && (
+                        <Button
+                          type="button"
+                          size="sm"
+                          variant="outline"
+                          disabled={actionBusy === item.id || !planApproved}
                           onClick={() => void persistItemEditor(item, true)}
-                          title={!planApproved ? "Aprove primeiro a direção do Plano de Mídia" : undefined}
+                          title={!planApproved ? "Aprove primeiro a direção do Plano de Mídia" : "Só marca o briefing como aprovado, sem gerar o material"}
                         >
                           {actionBusy === item.id ? <Loader2 className="h-3.5 w-3.5 mr-1 animate-spin" /> : <CheckCircle2 className="h-3.5 w-3.5 mr-1" />}
-                          Aprovar e liberar
+                          Aprovar briefing
                         </Button>
                       )}
                     </div>

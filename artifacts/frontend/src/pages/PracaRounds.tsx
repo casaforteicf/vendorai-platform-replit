@@ -69,7 +69,7 @@ export default function PracaRounds() {
         <button onClick={() => void load()} disabled={loading} className="inline-flex items-center gap-2 rounded-xl border border-[#DCE4EC] bg-card px-4 py-3 text-sm font-bold"><RefreshCw className="h-4 w-4"/>Atualizar</button>
       </div>
       {notice && <div role="status" className="mb-4 rounded-xl border border-[#A9E9DE] bg-[#F0FCFA] p-3 text-sm font-semibold">{notice}</div>}
-      {error && <div role="alert" className="mb-4 rounded-xl border border-red-500/30/30 bg-red-500/15/10 p-3 text-sm text-red-800 dark:text-red-300 dark:text-red-300 dark:text-red-300">{error}</div>}
+      {error && <div role="alert" className="mb-4 rounded-xl border border-red-500/30 bg-red-500/15 p-3 text-sm text-red-800 dark:text-red-300  ">{error}</div>}
       {loading ? <div className="rounded-2xl border bg-card p-8 text-sm text-muted-foreground">Carregando oportunidades…</div>
       : items.length === 0 ? <div className="rounded-2xl border bg-card p-10 text-center"><Package className="mx-auto h-8 w-8 text-[#008878]"/><h2 className="mt-3 font-bold">Nenhuma rodada aberta para sua loja</h2><p className="mt-1 text-sm text-muted-foreground">Novas oportunidades compatíveis aparecerão aqui.</p></div>
       : <div className="grid gap-4 lg:grid-cols-2">{items.map(item => {

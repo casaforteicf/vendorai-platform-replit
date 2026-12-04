@@ -174,7 +174,7 @@ export function SidebarLayout({ children, arqdorVisible = false }: { children: R
   // Plano Start (grátis) só vê o essencial pra operar e vender no Praça.ai —
   // o resto do sistema (agentes de IA, CRM avançado, ERP...) fica visível
   // só a partir de um plano pago. Super admin nunca é restringido por isso.
-  const START_PLAN_HREFS = new Set(["/", "/trabalho", "/catalogo", "/marketing/facebook-marketplace", "/varejo/produtos", "/supermercado/produtos", "/farmacia", "/farmacia/produtos", "/deals", "/pipeline-operacional", "/pipeline-relacionamento", "/base-conhecimento", "/configuracoes", "/faq"]);
+  const START_PLAN_HREFS = new Set(["/", "/trabalho", "/catalogo", "/marketing/facebook-marketplace", "/varejo/produtos", "/supermercado/produtos", "/farmacia", "/farmacia/produtos", "/deals", "/pipeline-operacional", "/pipeline-relacionamento", "/parceiros/negocios", "/base-conhecimento", "/configuracoes", "/faq"]);
   const isTenantAdmin = isEffectiveAdmin;
   // Todos os modelos comerciais entregam a experiência completa; a licença controla apenas o período ativo.
   const isStartPlan = false;
@@ -215,7 +215,7 @@ export function SidebarLayout({ children, arqdorVisible = false }: { children: R
   });
   const MODULE_TO_HREFS: Record<string, string[]> = {
     dashboard:  ["/dashboard", "/", "/trabalho"],
-    leads:      ["/leads", "/empresas", "/deals", "/pipeline-operacional", "/pipeline-relacionamento"],
+    leads:      ["/leads", "/empresas", "/deals", "/pipeline-operacional", "/pipeline-relacionamento", "/parceiros/negocios"],
     prospector: ["/app/prospector"],
     scheduler:  ["/agenda"],
     revenue:    ["/scout", "/scout/regras", "/scout/oportunidades", "/scout/pipeline", "/scout/seguros/renovacoes"],
@@ -231,7 +231,10 @@ export function SidebarLayout({ children, arqdorVisible = false }: { children: R
     knowledge_graph: ["/vkg"],
     vendor_brain:    ["/brain"],
     content_autopilot: ["/content-autopilot"],
-    // sdr, content, campaigns, churn: sem tela própria no menu hoje —
+    // Agora que /content tem entrada de menu, o módulo desligado precisa
+    // esconder o item (antes não escondia porque não havia item nenhum).
+    content:    ["/content"],
+    // sdr, campaigns, churn: sem tela própria no menu hoje —
     // desligar não esconde nada (não são páginas, são só flags de catálogo)
   };
   const disabledHrefs = new Set(
@@ -450,6 +453,7 @@ export function SidebarLayout({ children, arqdorVisible = false }: { children: R
     { name: "Prospector",    href: "/app/prospector", icon: Search,         sellerHidden: false, section: "crm", fn: ["vendedor", "suporte", "administrador", "outro"] as UserFunction[] },
     { name: "Negócios",      href: "/deals",         icon: Briefcase,       sellerHidden: false, section: "crm", fn: ["vendedor", "entrega", "administrador", "outro"] as UserFunction[] },
     { name: "Pipelines", href: "/pipeline-operacional", icon: KanbanSquare, sellerHidden: false, section: "crm", fn: ["vendedor", "suporte", "entrega", "administrador", "outro"] as UserFunction[] },
+    { name: "Negócios de parceiros", href: "/parceiros/negocios", icon: Handshake, sellerHidden: false, section: "crm", fn: ["vendedor", "suporte", "entrega", "administrador", "outro"] as UserFunction[] },
     { name: "Conversas",     href: "/conversations", icon: MessageSquare,   sellerHidden: false, section: "crm", fn: ["vendedor", "suporte", "administrador", "outro"] as UserFunction[] },
     { name: "Agenda",        href: "/agenda",        icon: Calendar,        sellerHidden: false, section: "crm", fn: ["vendedor", "suporte", "administrador", "outro"] as UserFunction[] },
     { name: "Operação Praça.ai", href: "/entregas-praca", icon: Truck, sellerHidden: false, section: "crm", fn: ["entrega"] as UserFunction[] },
@@ -463,6 +467,11 @@ export function SidebarLayout({ children, arqdorVisible = false }: { children: R
     { name: "Cotações Praça.ai", href: "/praca/cotacoes", icon: FileCheck, sellerHidden: false, section: "crm", fn: ["vendedor", "administrador", "outro"] as UserFunction[] },
     { name: "Pedidos Praça.ai", href: "/praca/pedidos", icon: Package, sellerHidden: false, section: "crm", fn: ["vendedor", "financeiro", "entrega", "administrador", "outro"] as UserFunction[] },
     { name: "Marketplace FB", href: "/marketing/facebook-marketplace", icon: Store, sellerHidden: false, section: "crm", fn: ["vendedor", "financeiro", "administrador", "outro"] as UserFunction[] },
+    // Telas de marketing que existiam sem entrada de menu: só eram alcançadas
+    // por links cruzados (Configurações, página do Instagram, hub de conteúdo).
+    { name: "Painel de marketing", href: "/content", icon: Sparkles, sellerHidden: true, section: "crm", fn: ["administrador", "outro"] as UserFunction[] },
+    { name: "Plano de mídia", href: "/marketing/plano-de-midia", icon: Target, sellerHidden: true, section: "crm", fn: ["administrador", "outro"] as UserFunction[] },
+    { name: "Anúncios", href: "/ads", icon: Megaphone, sellerHidden: true, section: "crm", fn: ["administrador", "outro"] as UserFunction[] },
     { name: "Pacotes",       href: "/pacotes",       icon: PackagePlus,     sellerHidden: false, section: "crm", fn: ["vendedor", "financeiro", "administrador", "outro"] as UserFunction[] },
     { name: "Gestão ERP",    href: "/erp",           icon: WalletCards,     sellerHidden: false, section: "crm", fn: ["vendedor", "financeiro", "administrador", "outro"] as UserFunction[] },
     { name: "Agentes",       href: "/agents/config", icon: Bot,           sellerHidden: true,  section: "crm", fn: ["administrador"] as UserFunction[] },
@@ -537,7 +546,7 @@ export function SidebarLayout({ children, arqdorVisible = false }: { children: R
     "/conversations", "/agenda", "/propostas", "/catalogo", "/campanhas", "/campanhas-nova",
     "/agents/config", "/base-conhecimento", "/analytics", "/usuarios", "/configuracoes", "/faq",
     "/guia-implantacao", "/scout", "/scout/regras", "/scout/oportunidades", "/scout/pipeline",
-    "/praca-perguntas", "/erp", "/ads", "/marketing/plano-de-midia",
+    "/praca-perguntas", "/erp", "/ads", "/content", "/marketing/plano-de-midia",
   ];
 
   // Baldes de nicho já cobrem o que os antigos allowlists cobriam --
@@ -797,7 +806,7 @@ export function SidebarLayout({ children, arqdorVisible = false }: { children: R
     const aiKnowledgeHrefs = new Set(["/agents/config", "/vendi/operacoes", "/base-conhecimento"]);
     const reportHrefs = new Set(["/diagnostico-planejamento", "/analytics"]);
     const pracaHrefs = new Set(["/entregas-praca", "/praca-executivo", "/praca-conciliacao", "/logistica-praca"]);
-    const marketingHrefs = new Set(["/marketing/facebook-marketplace"]);
+    const marketingHrefs = new Set(["/marketing/facebook-marketplace", "/content", "/marketing/plano-de-midia", "/ads"]);
     const groupedCoreHrefs = new Set([
       ...homeHrefs,
       ...commercialHrefs,

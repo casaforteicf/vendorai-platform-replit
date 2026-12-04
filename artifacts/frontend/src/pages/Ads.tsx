@@ -13,7 +13,10 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 import { useToast } from "@/hooks/use-toast";
 import { clampDisplayText } from "@/lib/text-display";
-import { Megaphone, Plus, Loader2, Sparkles, Check, Copy, Search, HelpCircle, Trash2, RefreshCw, AlertTriangle, Eye } from "lucide-react";
+import { buildPublishChecklist } from "@/lib/publish-checklist";
+import { parseAudienceSummary } from "@/lib/audience-summary";
+import { Megaphone, Plus, Loader2, Sparkles, Check, Copy, Search, HelpCircle, Trash2, RefreshCw, AlertTriangle, Eye, Images, X } from "lucide-react";
+import { MediaAssetPicker, mediaAssetUrl } from "@/components/media/MediaAssetPicker";
 import { MarketingContextSelector, type MarketingContextValue } from "@/components/marketing/MarketingContextSelector";
 
 function LabelTip({ children, tip }: { children: React.ReactNode; tip: string }) {
@@ -145,6 +148,7 @@ interface AdCampaign {
   pausarAoInteresse: boolean;
   slaNegociacaoHoras: number;
   latestCreative: AdCreative | null;
+  creatives?: AdCreative[];
   segmentacao?: {
     origemInstagram?: { mediaId: string; variationIndex: number; contentGenerationId: string; instagramConnectionId?: string };
     instagramConnectionId?: string;
@@ -175,7 +179,27 @@ interface AdCreative {
   headlines: string[];
   descriptions: string[];
   imagens: string[];
+  videos?: string[];
   status: "rascunho" | "aprovado";
+  geradoEm?: string;
+}
+
+interface AdVariantResult {
+  id: string;
+  label: string;
+  status: string;
+  geradoEm?: string;
+  headline: string | null;
+  leads: number;
+  won: number;
+  revenue: number;
+  measured: boolean;
+}
+
+interface AdVariantsResponse {
+  variants: AdVariantResult[];
+  unattributed: { leads: number; won: number; revenue: number };
+  caveat: string | null;
 }
 
 interface ItemBusca { id: string; label: string; imagens?: string[] }
@@ -236,10 +260,10 @@ const STATUS_LABEL: Record<string, string> = {
 };
 const STATUS_COLOR: Record<string, string> = {
   rascunho: "bg-muted text-muted-foreground",
-  aguardando_conexao_plataforma: "bg-amber-500/15/10 text-amber-800 dark:text-amber-300 dark:text-amber-300 dark:text-amber-300",
+  aguardando_conexao_plataforma: "bg-amber-500/15 text-amber-800 dark:text-amber-300  ",
   ativo: "bg-green-100 text-green-800",
   pausado: "bg-muted/60 text-foreground",
-  encerrado: "bg-red-500/15/10 text-red-700 dark:text-red-300 dark:text-red-300 dark:text-red-300",
+  encerrado: "bg-red-500/15 text-red-700 dark:text-red-300  ",
 };
 
 const EMPTY_FORM = {
@@ -295,6 +319,13 @@ export default function Ads() {
   const [itemSearch, setItemSearch] = useState("");
   const [itemListaAberta, setItemListaAberta] = useState(false);
   const [expandedCreative, setExpandedCreative] = useState<Record<string, AdCreative | null>>({});
+  const [mediaCreative, setMediaCreative] = useState<AdCreative | null>(null);
+  const [mediaPickerOpen, setMediaPickerOpen] = useState(false);
+  const [variantsCampaignId, setVariantsCampaignId] = useState<string | null>(null);
+  const [videoCreative, setVideoCreative] = useState<AdCreative | null>(null);
+  const [videoPickerOpen, setVideoPickerOpen] = useState(false);
+  const [musicPickerOpen, setMusicPickerOpen] = useState(false);
+  const [videoMusic, setVideoMusic] = useState<{ mode: "auto" | "none" | "asset"; assetId?: string; label?: string }>({ mode: "auto" });
   const [reservationDecision, setReservationDecision] = useState<VehicleReservation | null>(null);
   const [decision, setDecision] = useState<"manter" | "avancar" | "perdido">("manter");
   const [justification, setJustification] = useState("");
@@ -675,6 +706,16 @@ export default function Ads() {
     onError: (e: any) => toast({ title: "Justificativa obrigatória", description: e.message, variant: "destructive" }),
   });
 
+  const variantsQuery = useQuery({
+    queryKey: ["ad-variants", tenantId, variantsCampaignId],
+    enabled: Boolean(tenantId && variantsCampaignId),
+    queryFn: async () => {
+      const r = await fetch(`/api/tenants/${tenantId}/ads/campaigns/${variantsCampaignId}/variants`, { headers: authHeaders() });
+      if (!r.ok) throw new Error((await r.json().catch(() => ({})))?.error ?? "Não foi possível carregar o resultado por versão");
+      return (await r.json()) as AdVariantsResponse;
+    },
+  });
+
   const gerarCriativo = useMutation({
     mutationFn: async (campaignId: string) => {
       const r = await fetch(`/api/tenants/${tenantId}/ads/campaigns/${campaignId}/gerar-criativo`, {
@@ -735,6 +776,71 @@ export default function Ads() {
       toast({ title: "Criativo aprovado" });
     },
     onError: (error: Error) => toast({ title: "Não foi possível aprovar o criativo", description: error.message, variant: "destructive" }),
+  });
+
+  const alterarMidiaCriativo = useMutation({
+    mutationFn: async ({ creativeId, imagens, videos }: { creativeId: string; imagens?: string[]; videos?: string[] }) => {
+      const r = await fetch(`/api/tenants/${tenantId}/ads/creatives/${creativeId}/media`, {
+        method: "PATCH", headers: authHeaders(), body: JSON.stringify({ ...(imagens ? { imagens } : {}), ...(videos ? { videos } : {}) }),
+      });
+      if (!r.ok) throw new Error((await r.json())?.error ?? "Falha ao salvar a imagem do anúncio");
+      return (await r.json()) as AdCreative;
+    },
+    onSuccess: (creative) => {
+      setExpandedCreative((prev) => ({ ...prev, [creative.campaignId]: creative }));
+      toast({ title: "Imagem do anúncio atualizada", description: "O criativo voltou para rascunho e precisa ser aprovado de novo." });
+    },
+    onError: (e: any) => toast({ title: "Não foi possível salvar a imagem", description: e.message, variant: "destructive" }),
+  });
+
+  const gerarImagemCriativo = useMutation({
+    mutationFn: async (creativeId: string) => {
+      const r = await fetch(`/api/tenants/${tenantId}/ads/creatives/${creativeId}/imagem`, {
+        method: "POST", headers: authHeaders(),
+      });
+      if (!r.ok) throw new Error((await r.json())?.error ?? "Falha ao gerar a imagem");
+      return (await r.json()) as AdCreative;
+    },
+    onSuccess: (creative) => {
+      setExpandedCreative((prev) => ({ ...prev, [creative.campaignId]: creative }));
+      toast({ title: "Imagem gerada pela IA", description: "Revise antes de aprovar o criativo." });
+    },
+    onError: (e: any) => toast({ title: "Não foi possível gerar a imagem", description: e.message, variant: "destructive" }),
+  });
+
+  const gerarVideoCriativo = useMutation({
+    mutationFn: async (creativeId: string) => {
+      const start = await fetch(`/api/tenants/${tenantId}/ads/creatives/${creativeId}/video`, {
+        method: "POST", headers: authHeaders(),
+        body: JSON.stringify({
+          musicMode: videoMusic.mode,
+          ...(videoMusic.mode === "asset" && videoMusic.assetId ? { musicAssetId: videoMusic.assetId } : {}),
+        }),
+      });
+      const started = await start.json().catch(() => ({})) as { projectId?: string; error?: string };
+      if (!start.ok || !started.projectId) throw new Error(started.error ?? "Não foi possível iniciar o vídeo.");
+
+      // O vídeo roda no Media Engine: acompanha o projeto e anexa quando sai.
+      for (let attempt = 0; attempt < 120; attempt += 1) {
+        await new Promise((resolve) => window.setTimeout(resolve, 5000));
+        const projectResponse = await fetch(`/api/tenants/${tenantId}/media/projects/${started.projectId}`, { headers: authHeaders(), cache: "no-store" });
+        if (!projectResponse.ok) continue;
+        const project = await projectResponse.json().catch(() => ({})) as { assets?: Array<{ type?: string; storageUrl?: string }> };
+        const video = (project.assets ?? []).find((asset) => asset.type === "video" && asset.storageUrl);
+        if (!video?.storageUrl) continue;
+        const save = await fetch(`/api/tenants/${tenantId}/ads/creatives/${creativeId}/media`, {
+          method: "PATCH", headers: authHeaders(), body: JSON.stringify({ videos: [video.storageUrl] }),
+        });
+        if (!save.ok) throw new Error((await save.json().catch(() => ({})))?.error ?? "Vídeo gerado, mas não foi possível anexar ao criativo.");
+        return (await save.json()) as AdCreative;
+      }
+      throw new Error("O vídeo ainda está em geração. Ele aparece aqui quando terminar (veja a Biblioteca de Mídias).");
+    },
+    onSuccess: (creative) => {
+      setExpandedCreative((prev) => ({ ...prev, [creative.campaignId]: creative }));
+      toast({ title: "Vídeo anexado ao criativo", description: "Revise o vídeo antes de aprovar o criativo." });
+    },
+    onError: (e: any) => toast({ title: "Vídeo do anúncio", description: e.message, variant: "destructive" }),
   });
 
   const publicarCampanha = useMutation({
@@ -823,12 +929,17 @@ export default function Ads() {
             <Card><CardContent className="p-3"><p className="text-xs text-muted-foreground">Gasto real</p><p className="text-xl font-bold">R$ {adsOverview.totals.spend.toFixed(2)}</p></CardContent></Card>
             <Card><CardContent className="p-3"><p className="text-xs text-muted-foreground">Leads</p><p className="text-xl font-bold">{adsOverview.totals.leads}</p></CardContent></Card>
             <Card><CardContent className="p-3"><p className="text-xs text-muted-foreground">Vendas</p><p className="text-xl font-bold">{adsOverview.totals.sales}</p></CardContent></Card>
-            <Card className={adsOverview.totals.unresolvedAlerts > 0 ? "border-amber-500/30/30 bg-amber-500/15/10" : ""}><CardContent className="p-3"><p className="text-xs text-muted-foreground">Alertas</p><p className="text-xl font-bold">{adsOverview.totals.unresolvedAlerts}</p></CardContent></Card>
+            <Card className={adsOverview.totals.unresolvedAlerts > 0 ? "border-amber-500/30 bg-amber-500/15" : ""}><CardContent className="p-3"><p className="text-xs text-muted-foreground">Alertas</p><p className="text-xl font-bold">{adsOverview.totals.unresolvedAlerts}</p></CardContent></Card>
           </div>
+          {adsOverview.totals.activeCampaigns === 0 && adsOverview.totals.spend === 0 && (
+            <p className="text-xs text-muted-foreground">
+              Ainda sem veiculação. Crie a campanha, gere o criativo, publique pausada e clique em Ativar — os números aparecem aqui depois disso.
+            </p>
+          )}
           {adsOverview.campaigns.some((item) => item.alerts.length > 0) && (
-            <Card className="border-amber-500/30/30">
+            <Card className="border-amber-500/30">
               <CardContent className="pt-4 space-y-2">
-                <h2 className="font-semibold flex items-center gap-2"><AlertTriangle className="h-4 w-4 text-amber-600 dark:text-amber-300 dark:text-amber-300 dark:text-amber-300" />Atenção necessária</h2>
+                <h2 className="font-semibold flex items-center gap-2"><AlertTriangle className="h-4 w-4 text-amber-600 dark:text-amber-300  " />Atenção necessária</h2>
                 {adsOverview.campaigns.flatMap((item) => item.alerts.map((alert) => ({ ...alert, label: item.label }))).slice(0, 8).map((alert) => (
                   <div key={alert.id} className="flex items-start justify-between gap-3 rounded-md border p-2 text-sm">
                     <div><p className="font-medium">{alert.label}</p><p className="text-xs text-muted-foreground">{alert.message}</p></div>
@@ -842,8 +953,10 @@ export default function Ads() {
       )}
 
       <Card className="bg-muted/30">
-        <CardContent className="pt-4 text-sm space-y-2">
-          <p className="font-medium">Como colocar um anúncio no ar</p>
+        <CardContent className="py-3 text-sm">
+          <details>
+            <summary className="cursor-pointer select-none font-medium">Como colocar um anúncio no ar</summary>
+            <div className="mt-3 space-y-2">
           <div className="grid gap-2 sm:grid-cols-3 py-2">
             {["1. Configurar público e oferta", "2. Gerar e aprovar", "3. Publicar pausada e ativar"].map((step) => (
               <div key={step} className="rounded-md border bg-background px-2 py-2 text-center text-xs font-medium">{step}</div>
@@ -866,6 +979,8 @@ export default function Ads() {
               </Button>
             </div>
           )}
+            </div>
+          </details>
         </CardContent>
       </Card>
 
@@ -894,7 +1009,36 @@ export default function Ads() {
                       {c.segmentacao?.audiencePlan && (
                         <div className="mt-2 rounded-md border bg-muted/30 p-2 space-y-1">
                           <p className="text-xs font-semibold">Segmentação preparada para revisão</p>
-                          <p className="text-xs text-muted-foreground">{clampDisplayText(c.segmentacao.audiencePlan.summary, 1200)}</p>
+                          {(() => {
+                            const entries = parseAudienceSummary(c.segmentacao.audiencePlan.summary).slice(0, 14);
+                            if (entries.length === 0) return null;
+                            const [primary, ...rest] = entries;
+                            return (
+                              <div className="space-y-1">
+                                <div className="grid gap-x-4 gap-y-1 sm:grid-cols-2">
+                                  {[primary, ...rest.slice(0, 5)].map((entry, index) => (
+                                    <div key={`${entry.label}-${index}`} className="min-w-0 text-xs">
+                                      {entry.label ? <span className="text-muted-foreground">{entry.label}: </span> : null}
+                                      <span className="line-clamp-2 text-foreground">{clampDisplayText(entry.value, 220)}</span>
+                                    </div>
+                                  ))}
+                                </div>
+                                {rest.length > 5 && (
+                                  <details className="text-xs text-muted-foreground">
+                                    <summary className="cursor-pointer select-none">Ver o briefing completo ({rest.length - 5})</summary>
+                                    <div className="mt-1 grid gap-x-4 gap-y-1 sm:grid-cols-2">
+                                      {rest.slice(5).map((entry, index) => (
+                                        <div key={`${entry.label}-extra-${index}`} className="min-w-0">
+                                          {entry.label ? <span className="text-muted-foreground">{entry.label}: </span> : null}
+                                          <span className="line-clamp-3 text-foreground">{clampDisplayText(entry.value, 320)}</span>
+                                        </div>
+                                      ))}
+                                    </div>
+                                  </details>
+                                )}
+                              </div>
+                            );
+                          })()}
                           {c.plataforma === "google" ? (
                             <div className="flex flex-wrap gap-1">
                               {c.segmentacao.audiencePlan.google.keywords.map((keyword) => <Badge key={keyword} variant="secondary" className="font-normal">{keyword}</Badge>)}
@@ -913,10 +1057,10 @@ export default function Ads() {
                       {c.segmentacao?.platformReview && (
                         <div className={`mt-2 rounded-md border p-2 ${
                           c.segmentacao.platformReview.status === "reprovada" || c.segmentacao.platformReview.status === "erro_pagamento" || c.segmentacao.platformReview.status === "erro_conta"
-                            ? "border-red-500/30/30 bg-red-500/15/10"
+                            ? "border-red-500/30 bg-red-500/15"
                             : c.segmentacao.platformReview.status === "aprovada" || c.segmentacao.platformReview.status === "aprovada_limitada"
                               ? "border-green-200 bg-green-50"
-                              : "border-amber-500/30/30 bg-amber-500/15/10"
+                              : "border-amber-500/30 bg-amber-500/15"
                         }`}>
                           <p className="text-xs font-semibold">
                             {c.segmentacao.platformReview.status === "em_analise" ? "Em análise pela plataforma"
@@ -984,7 +1128,7 @@ export default function Ads() {
                         <Badge variant="outline">Limite R$ {result.plannedBudget.toFixed(2)}</Badge>
                       </div>
                       {result.recommendation && (
-                        <div className="rounded-md border border-blue-500/30/30 bg-blue-500/15/10 p-2">
+                        <div className="rounded-md border border-blue-500/30 bg-blue-500/15 p-2">
                           <p className="text-xs font-semibold flex items-center gap-1"><Sparkles className="h-3.5 w-3.5" />Recomendação do VendorAI: {result.recommendation.title}</p>
                           <p className="text-xs text-muted-foreground mt-1">{result.recommendation.reason}</p>
                           {result.recommendation.requiresApproval && <p className="text-[11px] font-medium mt-1">Qualquer mudança de prazo ou orçamento exigirá sua confirmação.</p>}
@@ -1020,9 +1164,101 @@ export default function Ads() {
                         </Button>
                       ) : (
                         <div className="border rounded-lg p-3 space-y-2 bg-muted/30">
-                          {c.tipoAnuncio === "imagem" && creative.imagens[0] && (
-                            <img src={creative.imagens[0]} alt="Criativo gerado" className="rounded-md w-full max-w-xs border border-border" />
-                          )}
+                          <div className="space-y-2">
+                            <div className="flex items-center justify-between gap-2">
+                              <p className="text-xs font-medium text-muted-foreground">
+                                Imagem do anúncio{creative.imagens.length > 1 ? ` (${creative.imagens.length})` : ""}
+                              </p>
+                              <div className="flex gap-1.5">
+                                <Button size="sm" variant="outline" className="h-7 text-xs"
+                                  onClick={() => { setMediaCreative(creative); setMediaPickerOpen(true); }}>
+                                  <Images className="h-3.5 w-3.5 mr-1" /> Biblioteca
+                                </Button>
+                                <Button size="sm" variant="secondary" className="h-7 text-xs"
+                                  disabled={gerarImagemCriativo.isPending}
+                                  onClick={() => gerarImagemCriativo.mutate(creative.id)}>
+                                  {gerarImagemCriativo.isPending ? <Loader2 className="h-3.5 w-3.5 mr-1 animate-spin" /> : <Sparkles className="h-3.5 w-3.5 mr-1" />}
+                                  {creative.imagens.length ? "Gerar outra" : "Gerar com IA"}
+                                </Button>
+                              </div>
+                            </div>
+                            {creative.imagens.length === 0 ? (
+                              <p className="rounded-md border border-dashed px-3 py-2 text-xs text-muted-foreground">
+                                Sem imagem: use a Biblioteca da empresa (o que já existe) ou gere com IA. A mídia real tem prioridade.
+                              </p>
+                            ) : (
+                              <div className="flex flex-wrap gap-2">
+                                {creative.imagens.map((url) => (
+                                  <div key={url} className="relative h-24 w-24 overflow-hidden rounded-md border border-border">
+                                    <img src={mediaAssetUrl(url)} alt="Imagem do anúncio" className="h-full w-full object-cover" />
+                                    <button
+                                      type="button"
+                                      title="Remover esta imagem"
+                                      className="absolute right-1 top-1 rounded bg-black/65 px-1.5 text-[11px] leading-4 text-white"
+                                      onClick={() => alterarMidiaCriativo.mutate({ creativeId: creative.id, imagens: creative.imagens.filter((item) => item !== url) })}
+                                    >
+                                      <X className="h-3 w-3" />
+                                    </button>
+                                  </div>
+                                ))}
+                              </div>
+                            )}
+                            <div className="flex items-center justify-between gap-2 pt-1">
+                              <p className="text-xs font-medium text-muted-foreground">Vídeo do anúncio</p>
+                              <div className="flex flex-wrap gap-1.5">
+                                <select
+                                  aria-label="Trilha do vídeo"
+                                  className="h-7 rounded-md border bg-background px-1.5 text-[11px]"
+                                  value={videoMusic.mode}
+                                  onChange={(event) => {
+                                    const value = event.target.value as "auto" | "none" | "asset";
+                                    if (value === "asset") { setMusicPickerOpen(true); return; }
+                                    setVideoMusic({ mode: value });
+                                  }}
+                                >
+                                  <option value="auto">Música automática</option>
+                                  <option value="none">Sem música</option>
+                                  <option value="asset">{videoMusic.mode === "asset" && videoMusic.label ? `Trilha: ${videoMusic.label}` : "Escolher trilha…"}</option>
+                                </select>
+                                <Button size="sm" variant="outline" className="h-7 text-xs"
+                                  onClick={() => { setVideoCreative(creative); setVideoPickerOpen(true); }}>
+                                  <Images className="h-3.5 w-3.5 mr-1" /> Biblioteca
+                                </Button>
+                                <Button size="sm" variant="secondary" className="h-7 text-xs"
+                                  disabled={gerarVideoCriativo.isPending}
+                                  onClick={() => gerarVideoCriativo.mutate(creative.id)}>
+                                  {gerarVideoCriativo.isPending ? <Loader2 className="h-3.5 w-3.5 mr-1 animate-spin" /> : <Sparkles className="h-3.5 w-3.5 mr-1" />}
+                                  {gerarVideoCriativo.isPending ? "Gerando vídeo…" : (creative.videos?.length ? "Gerar outro vídeo" : "Gerar vídeo com IA")}
+                                </Button>
+                              </div>
+                            </div>
+                            {(creative.videos ?? []).length === 0 ? (
+                              <p className="rounded-md border border-dashed px-3 py-2 text-xs text-muted-foreground">
+                                Sem vídeo. Gere pelo Media Engine (com as fotos do criativo e a trilha escolhida) ou escolha um da Biblioteca. A Meta usa o vídeo no lugar da imagem quando ele existe.
+                              </p>
+                            ) : (
+                              <div className="flex flex-wrap gap-2">
+                                {(creative.videos ?? []).map((url) => (
+                                  <div key={url} className="relative w-40 overflow-hidden rounded-md border border-border">
+                                    <video src={mediaAssetUrl(url)} controls className="h-24 w-full bg-black object-cover" />
+                                    <button
+                                      type="button"
+                                      title="Remover este vídeo"
+                                      className="absolute right-1 top-1 rounded bg-black/65 px-1.5 text-[11px] leading-4 text-white"
+                                      onClick={() => alterarMidiaCriativo.mutate({ creativeId: creative.id, imagens: creative.imagens, videos: (creative.videos ?? []).filter((item) => item !== url) })}
+                                    >
+                                      <X className="h-3 w-3" />
+                                    </button>
+                                  </div>
+                                ))}
+                              </div>
+                            )}
+                            {c.tipoAnuncio === "rsa_pmax" && c.plataforma === "google" && (
+                              <p className="text-[11px] text-muted-foreground">
+                                Anúncio de pesquisa no Google entrega texto; a imagem fica como material da campanha e entra em Performance Max, Display e Meta.
+                              </p>
+                            )}
+                          </div>
                           <div>
                             <p className="text-xs font-medium text-muted-foreground mb-1">{c.tipoAnuncio === "imagem" ? "Título + texto principal" : `Títulos (${creative.headlines.length})`}</p>
                             <div className="flex flex-wrap gap-1">
@@ -1035,6 +1271,112 @@ export default function Ads() {
                               {creative.descriptions.map((d, i) => <p key={i} className="text-sm">{clampDisplayText(d, 600)}</p>)}
                             </div>
                           </div>
+                          {(() => {
+                            const variants = [...(c.creatives ?? [])].sort((a, b) =>
+                              new Date(a.geradoEm ?? 0).getTime() - new Date(b.geradoEm ?? 0).getTime());
+                            if (variants.length < 2) return null;
+                            return (
+                              <div className="space-y-1 border-t pt-2">
+                                <p className="text-xs font-medium text-muted-foreground">Variações geradas ({variants.length})</p>
+                                <div className="flex flex-wrap gap-1">
+                                  {variants.map((variant, index) => (
+                                    <Button
+                                      key={variant.id}
+                                      size="sm"
+                                      variant={variant.id === creative.id ? "default" : "outline"}
+                                      className="h-7 text-[11px]"
+                                      onClick={() => setExpandedCreative((prev) => ({ ...prev, [c.id]: variant }))}
+                                    >
+                                      V{index + 1}{variant.status === "aprovado" ? " ✓" : ""}
+                                    </Button>
+                                  ))}
+                                </div>
+                                <div className="flex flex-wrap items-center gap-2">
+                                  <p className="text-[11px] text-muted-foreground">A versão aprovada é a que vai para a plataforma.</p>
+                                  <Button
+                                    size="sm"
+                                    variant="ghost"
+                                    className="h-6 px-1.5 text-[11px]"
+                                    onClick={() => setVariantsCampaignId((current) => (current === c.id ? null : c.id))}
+                                  >
+                                    {variantsCampaignId === c.id ? "Ocultar resultado" : "Ver resultado por versão"}
+                                  </Button>
+                                </div>
+                                {variantsCampaignId === c.id && (
+                                  <div className="rounded-md border bg-background/60 p-2">
+                                    {variantsQuery.isLoading && <p className="text-[11px] text-muted-foreground">Carregando resultado…</p>}
+                                    {variantsQuery.isError && <p className="text-[11px] text-destructive">{(variantsQuery.error as Error).message}</p>}
+                                    {variantsQuery.data && (
+                                      <div className="space-y-1.5">
+                                        <table className="w-full text-[11px]">
+                                          <thead>
+                                            <tr className="text-left text-muted-foreground">
+                                              <th className="font-medium">Versão</th>
+                                              <th className="font-medium">Leads</th>
+                                              <th className="font-medium">Vendas</th>
+                                              <th className="font-medium">Receita</th>
+                                            </tr>
+                                          </thead>
+                                          <tbody>
+                                            {variantsQuery.data.variants.map((variant) => (
+                                              <tr key={variant.id} className={variant.status === "aprovado" ? "font-medium" : ""}>
+                                                <td>V{variant.label.replace(/^v/i, "")}{variant.status === "aprovado" ? " · no ar" : ""}</td>
+                                                <td>{variant.measured ? variant.leads : "—"}</td>
+                                                <td>{variant.measured ? variant.won : "—"}</td>
+                                                <td>{variant.measured ? `R$ ${variant.revenue.toFixed(2)}` : "—"}</td>
+                                              </tr>
+                                            ))}
+                                          </tbody>
+                                        </table>
+                                        {variantsQuery.data.unattributed.leads > 0 && (
+                                          <p className="text-[11px] text-muted-foreground">
+                                            {variantsQuery.data.unattributed.leads} lead(s) chegaram sem marcador de versão (link divulgado fora do anúncio).
+                                          </p>
+                                        )}
+                                        <p className="text-[11px] text-muted-foreground">
+                                          Conta leads e vendas que chegaram por página nossa com o marcador da versão (utm_content). Impressões, cliques e gasto são da campanha inteira — a plataforma não separa por versão.
+                                        </p>
+                                        {variantsQuery.data.caveat && (
+                                          <p className="text-[11px] text-amber-700 dark:text-amber-300">{variantsQuery.data.caveat}</p>
+                                        )}
+                                      </div>
+                                    )}
+                                  </div>
+                                )}
+                              </div>
+                            );
+                          })()}
+
+                          {(() => {
+                            const checklist = buildPublishChecklist({
+                              creativeApproved: creative.status === "aprovado",
+                              published: Boolean(c.externalCampaignId),
+                              active: c.status === "ativo",
+                              dailyBudget: c.orcamentoDiario,
+                            });
+                            return (
+                              <div className="rounded-md border bg-background/60 p-2">
+                                <div className="flex items-center justify-between gap-2">
+                                  <p className="text-xs font-semibold">Checklist de publicação</p>
+                                  {checklist.next && <span className="text-[11px] text-muted-foreground">Próximo: {checklist.next.label}</span>}
+                                </div>
+                                <ol className="mt-1.5 grid gap-1 sm:grid-cols-3">
+                                  {checklist.steps.map((step, index) => (
+                                    <li key={step.key} className="flex items-start gap-1.5 text-[11px]">
+                                      <span className={`mt-0.5 flex h-4 w-4 shrink-0 items-center justify-center rounded-full text-[9px] font-bold ${step.state === "done" ? "bg-emerald-600 text-white" : step.state === "current" ? "bg-primary text-primary-foreground" : "bg-muted text-muted-foreground"}`}>
+                                        {step.state === "done" ? "✓" : index + 1}
+                                      </span>
+                                      <span className="min-w-0">
+                                        <span className={step.state === "pending" ? "text-muted-foreground" : "font-medium"}>{step.label}</span>
+                                        <span className="block text-muted-foreground">{step.detail}</span>
+                                      </span>
+                                    </li>
+                                  ))}
+                                </ol>
+                              </div>
+                            );
+                          })()}
+
                           <div className="flex gap-2 pt-1">
                             {creative.status === "aprovado" ? (
                               <Badge className="bg-green-100 text-green-800"><Check className="h-3 w-3 mr-1" /> Aprovado</Badge>
@@ -1045,7 +1387,7 @@ export default function Ads() {
                               </Button>
                             )}
                             <Button size="sm" variant="ghost" onClick={() => gerarCriativo.mutate(c.id)} disabled={gerarCriativo.isPending}>
-                              Gerar de novo
+                              Nova variação
                             </Button>
                           </div>
 
@@ -1312,7 +1654,7 @@ export default function Ads() {
             </div>
 
             {form.itemTipo === "veiculo" && form.modo === "unico" && (
-              <div className="rounded-lg border bg-amber-500/15/10 p-4 space-y-3">
+              <div className="rounded-lg border bg-amber-500/15 p-4 space-y-3">
                 <h3 className="font-semibold">Veículo único</h3>
                 <div className="flex items-center gap-1.5">
                   <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={form.pausarAoInteresse} onChange={(e) => setForm((f) => ({ ...f, pausarAoInteresse: e.target.checked }))} /> Pausar o patrocínio quando o lead confirmar interesse</label>
@@ -1367,7 +1709,7 @@ export default function Ads() {
                     <SelectItem value="ISSUES_ELECTIONS_POLITICS">Política, eleição ou tema social</SelectItem>
                   </SelectContent>
                 </Select>
-                {form.specialAdCategory !== "NONE" && <p className="text-xs text-amber-700 dark:text-amber-300 dark:text-amber-300 dark:text-amber-300 mt-1">Filtros de idade, gênero e renda serão removidos para respeitar as regras da plataforma.</p>}
+                {form.specialAdCategory !== "NONE" && <p className="text-xs text-amber-700 dark:text-amber-300   mt-1">Filtros de idade, gênero e renda serão removidos para respeitar as regras da plataforma.</p>}
               </div>
               <div>
                 <LabelTip tip="O VendorAI consegue ligar contatos recebidos à campanha usando o código da própria campanha.">Como medir o resultado?</LabelTip>
@@ -1504,6 +1846,56 @@ export default function Ads() {
           </div>
         </DialogContent>
       </Dialog>
+
+      <MediaAssetPicker
+        tenantId={tenantId}
+        open={musicPickerOpen}
+        onOpenChange={setMusicPickerOpen}
+        allowedTypes={["audio"]}
+        maxSelection={1}
+        title="Escolher trilha do vídeo"
+        confirmLabel="Usar esta trilha"
+        onConfirm={(assets) => {
+          const asset = assets[0];
+          if (!asset) return;
+          setVideoMusic({ mode: "asset", assetId: asset.id, label: (asset.originalFilename || "trilha").slice(0, 24) });
+          setMusicPickerOpen(false);
+        }}
+      />
+
+      <MediaAssetPicker
+        tenantId={tenantId}
+        open={videoPickerOpen}
+        onOpenChange={setVideoPickerOpen}
+        allowedTypes={["video"]}
+        maxSelection={1}
+        title="Escolher vídeo da Biblioteca"
+        confirmLabel="Usar vídeo no anúncio"
+        onConfirm={(assets) => {
+          if (!videoCreative || !assets.length) return;
+          const urls = assets.map((asset) => asset.storageUrl).filter(Boolean);
+          if (!urls.length) return;
+          alterarMidiaCriativo.mutate({ creativeId: videoCreative.id, imagens: videoCreative.imagens, videos: [urls[0]!] });
+          setVideoPickerOpen(false);
+        }}
+      />
+
+      <MediaAssetPicker
+        tenantId={tenantId}
+        open={mediaPickerOpen}
+        onOpenChange={setMediaPickerOpen}
+        allowedTypes={["image"]}
+        maxSelection={6}
+        title="Escolher imagem da Biblioteca"
+        confirmLabel="Usar imagem no anúncio"
+        onConfirm={(assets) => {
+          if (!mediaCreative || !assets.length) return;
+          const urls = assets.map((asset) => asset.storageUrl).filter(Boolean);
+          const merged = Array.from(new Set([...urls, ...mediaCreative.imagens])).slice(0, 6);
+          alterarMidiaCriativo.mutate({ creativeId: mediaCreative.id, imagens: merged });
+          setMediaPickerOpen(false);
+        }}
+      />
     </div>
   );
 }

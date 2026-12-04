@@ -74,11 +74,11 @@ type ActiveView = "inbox" | "instagram" | "email" | "unmatched" | "app" | "praca
 function channelIcon(channel: string | null | undefined) {
   switch (channel) {
     case "whatsapp":
-      return <Phone className="h-3.5 w-3.5 text-emerald-500 dark:text-emerald-300 dark:text-emerald-300 dark:text-emerald-300" />;
+      return <Phone className="h-3.5 w-3.5 text-emerald-500 dark:text-emerald-300  " />;
     case "instagram":
       return <Instagram className="h-3.5 w-3.5 text-pink-500" />;
     case "email":
-      return <Mail className="h-3.5 w-3.5 text-blue-400 dark:text-blue-300 dark:text-blue-300 dark:text-blue-300" />;
+      return <Mail className="h-3.5 w-3.5 text-blue-400 dark:text-blue-300  " />;
     case "chat":
       return <Smartphone className="h-3.5 w-3.5 text-violet-400" />;
     default:
@@ -185,7 +185,7 @@ function ConvItem({
 
           <div className="mt-1.5 flex items-center gap-1.5">
             {isHumanLocked ? (
-              <span className="inline-flex items-center gap-1 rounded-full bg-amber-500/15/10 px-2 py-0.5 text-[10px] font-medium text-amber-700 dark:text-amber-300 dark:text-amber-300 dark:text-amber-300">
+              <span className="inline-flex items-center gap-1 rounded-full bg-amber-500/15 px-2 py-0.5 text-[10px] font-medium text-amber-700 dark:text-amber-300  ">
                 <UserCheck className="h-3 w-3" />
                 Humano
               </span>
@@ -888,12 +888,12 @@ function ChatPanel({
               </span>
 
               {isAgentDisabled ? (
-                <span className="inline-flex items-center gap-1 rounded-full bg-red-500/15/10 px-2 py-0.5 text-[10px] font-medium text-red-700 dark:text-red-300 dark:text-red-300 dark:text-red-300">
+                <span className="inline-flex items-center gap-1 rounded-full bg-red-500/15 px-2 py-0.5 text-[10px] font-medium text-red-700 dark:text-red-300  ">
                   <UserX className="h-3 w-3" />
                   Não-lead
                 </span>
               ) : isHumanLocked ? (
-                <span className="inline-flex items-center gap-1 rounded-full bg-amber-500/15/10 px-2 py-0.5 text-[10px] font-medium text-amber-700 dark:text-amber-300 dark:text-amber-300 dark:text-amber-300">
+                <span className="inline-flex items-center gap-1 rounded-full bg-amber-500/15 px-2 py-0.5 text-[10px] font-medium text-amber-700 dark:text-amber-300  ">
                   <UserCheck className="h-3 w-3" />
                   Atendimento humano
                 </span>
@@ -919,7 +919,7 @@ function ChatPanel({
                 </>
               )}
               <span className="inline-flex shrink-0 items-center gap-1">
-                <Wifi className="h-3.5 w-3.5 text-emerald-500 dark:text-emerald-300 dark:text-emerald-300 dark:text-emerald-300" />
+                <Wifi className="h-3.5 w-3.5 text-emerald-500 dark:text-emerald-300  " />
                 {conv.status === "open" ? "Aberta" : conv.status === "closed" ? "Encerrada" : conv.status}
               </span>
             </div>
@@ -944,7 +944,7 @@ function ChatPanel({
               <Button
                 variant="outline"
                 size="sm"
-                className="h-8 gap-1.5 border-amber-500/30/30 text-xs text-amber-700 dark:text-amber-300 dark:text-amber-300 dark:text-amber-300 hover:bg-amber-500/15/10"
+                className="h-8 gap-1.5 border-amber-500/30 text-xs text-amber-700 dark:text-amber-300   hover:bg-amber-500/15"
                 onClick={handleReleaseLock}
                 disabled={releasingLock}
               >
@@ -1047,7 +1047,7 @@ function ChatPanel({
                 size="sm"
                 className={`h-8 gap-1.5 text-xs ${
                   isAgentDisabled
-                    ? "text-emerald-700 dark:text-emerald-300 dark:text-emerald-300 dark:text-emerald-300 hover:bg-emerald-500/15/10"
+                    ? "text-emerald-700 dark:text-emerald-300   hover:bg-emerald-500/15"
                     : "text-muted-foreground hover:text-destructive"
                 }`}
                 onClick={handleToggleAgentDisabled}
@@ -1070,7 +1070,7 @@ function ChatPanel({
       )}
 
       {isHumanLocked && (
-        <div className="flex shrink-0 items-center gap-2 border-b border-amber-500/30/30 bg-amber-500/15/10 px-4 py-2 text-xs text-amber-700 dark:text-amber-300 dark:text-amber-300 dark:text-amber-300 md:px-5">
+        <div className="flex shrink-0 items-center gap-2 border-b border-amber-500/30 bg-amber-500/15 px-4 py-2 text-xs text-amber-700 dark:text-amber-300   md:px-5">
           <ShieldCheck className="h-4 w-4 shrink-0" />
           <span>
             A IA está pausada. Este atendimento está sob controle humano até você devolver para a IA.
@@ -1214,7 +1214,7 @@ function ChatPanel({
             )}
 
             {conv.channel === "email" && (
-              <div className="grid gap-2 rounded-xl border border-blue-500/30/30/70 bg-blue-500/15/10/40 p-3 dark:border-blue-500/30/30 dark:bg-blue-500/15/15/20 md:grid-cols-2">
+              <div className="grid gap-2 rounded-xl border border-blue-500/30 bg-blue-500/15 p-3 dark:border-blue-500/30 dark:bg-blue-500/15 md:grid-cols-2">
                 <div className="md:col-span-2">
                   <label className="mb-1 block text-[11px] font-medium text-muted-foreground">Assunto</label>
                   <Input
@@ -1676,7 +1676,7 @@ export default function Conversations() {
               <div className="flex items-center gap-2">
                 <h1 className="text-lg font-semibold tracking-tight">Caixa de entrada</h1>
                 <span className="hidden items-center gap-1 text-[11px] text-muted-foreground sm:inline-flex">
-                  <span className="h-1.5 w-1.5 rounded-full bg-emerald-500/15/15" />
+                  <span className="h-1.5 w-1.5 rounded-full bg-emerald-500/15" />
                   sincronização ativa
                 </span>
               </div>
@@ -1763,7 +1763,7 @@ export default function Conversations() {
                 : "text-muted-foreground hover:text-foreground"
             }`}
           >
-            <Mail className="h-3.5 w-3.5 text-blue-500 dark:text-blue-300 dark:text-blue-300 dark:text-blue-300" />
+            <Mail className="h-3.5 w-3.5 text-blue-500 dark:text-blue-300  " />
             E-mail
             <span className="rounded-full bg-muted px-1.5 py-0.5 text-[10px]">
               {channelCounts.email ?? 0}
@@ -1784,13 +1784,13 @@ export default function Conversations() {
                 : "text-muted-foreground hover:text-foreground"
             }`}
           >
-            <UserX className="h-3.5 w-3.5 text-amber-500 dark:text-amber-300 dark:text-amber-300 dark:text-amber-300" />
+            <UserX className="h-3.5 w-3.5 text-amber-500 dark:text-amber-300  " />
             Não classificados
             <span className="rounded-full bg-muted px-1.5 py-0.5 text-[10px]">
               {unmatchedItems.length}
             </span>
             {unmatchedUnread > 0 && (
-              <span className="rounded-full bg-amber-500/15/15 px-1.5 py-0.5 text-[10px] text-white">
+              <span className="rounded-full bg-amber-500/15 px-1.5 py-0.5 text-[10px] text-white">
                 {unmatchedUnread}
               </span>
             )}

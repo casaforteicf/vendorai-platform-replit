@@ -104,7 +104,7 @@ function CheckoutModal({
               onChange={(e) => setPhone(e.target.value)}
               className="border border-border rounded-xl px-4 py-2.5 text-sm outline-none focus:border-border"
             />
-            {errorMsg && <p className="text-xs text-red-500 dark:text-red-300 dark:text-red-300 dark:text-red-300">{errorMsg}</p>}
+            {errorMsg && <p className="text-xs text-red-500 dark:text-red-300  ">{errorMsg}</p>}
             <button
               type="submit"
               disabled={status === "loading"}
@@ -135,7 +135,7 @@ function Stars({ n }: { n: number }) {
   return (
     <div className="flex gap-0.5">
       {Array.from({ length: 5 }).map((_, i) => (
-        <Star key={i} className={`h-3.5 w-3.5 ${i < n ? "fill-yellow-400 text-amber-400 dark:text-amber-300 dark:text-amber-300 dark:text-amber-300" : "text-muted-foreground"}`} />
+        <Star key={i} className={`h-3.5 w-3.5 ${i < n ? "fill-yellow-400 text-amber-400 dark:text-amber-300  " : "text-muted-foreground"}`} />
       ))}
     </div>
   );
@@ -211,7 +211,7 @@ function TenantSite({ slug }: { slug: string }) {
   if (htmlStatus === "checking" || isLoading) {
     return (
       <div className="min-h-screen flex items-center justify-center bg-card">
-        <div className="animate-spin h-10 w-10 border-4 border-blue-500/30/30 border-t-transparent rounded-full" />
+        <div className="animate-spin h-10 w-10 border-4 border-blue-500/30 border-t-transparent rounded-full" />
       </div>
     );
   }
@@ -439,13 +439,13 @@ function TenantSite({ slug }: { slug: string }) {
                 </a>
               )}
               {businessProfile?.telefone && (
-                <a href={`tel:${businessProfile.telefone}`} className="flex items-center gap-2 text-foreground hover:text-blue-600 dark:text-blue-300 dark:text-blue-300 dark:text-blue-300 transition-colors">
+                <a href={`tel:${businessProfile.telefone}`} className="flex items-center gap-2 text-foreground hover:text-blue-600 dark:text-blue-300   transition-colors">
                   <Phone className="h-4 w-4" style={{ color: primaryColor }} />
                   <span className="font-medium text-sm">{businessProfile.telefone}</span>
                 </a>
               )}
               {businessProfile?.email && (
-                <a href={`mailto:${businessProfile.email}`} className="flex items-center gap-2 text-foreground hover:text-blue-600 dark:text-blue-300 dark:text-blue-300 dark:text-blue-300 transition-colors">
+                <a href={`mailto:${businessProfile.email}`} className="flex items-center gap-2 text-foreground hover:text-blue-600 dark:text-blue-300   transition-colors">
                   <Mail className="h-4 w-4" style={{ color: primaryColor }} />
                   <span className="font-medium text-sm">{businessProfile.email}</span>
                 </a>

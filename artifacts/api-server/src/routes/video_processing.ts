@@ -58,6 +58,50 @@ function authCheck(req: Parameters<Parameters<typeof router.post>[1]>[0], res: P
 
 // ── Helpers ───────────────────────────────────────────────────────────────────
 
+const FFMPEG_TIMEOUT_MS = 4 * 60 * 1000;
+
+/**
+ * Roda o ffmpeg com limite de tempo. Sem isso, um vídeo problemático deixava o
+ * job em "running" para sempre e a tela ficava presa em "Finalizando…".
+ */
+
+/** O arquivo tem trilha de áudio? Evita filtro de áudio em vídeo mudo. */
+async function hasAudioStream(filePath: string): Promise<boolean> {
+  try {
+    const { stdout } = await execFileAsync("ffprobe", [
+      "-v", "error",
+      "-select_streams", "a",
+      "-show_entries", "stream=codec_type",
+      "-of", "csv=p=0",
+      filePath,
+    ]);
+    return stdout.trim().length > 0;
+  } catch {
+    return false;
+  }
+}
+
+/** Cadeia de áudio padrão de entrega: 48 kHz estéreo + limiter contra clipping. */
+const DELIVERY_AUDIO_CHAIN = "aresample=48000,aformat=sample_fmts=fltp:channel_layouts=stereo,alimiter=limit=0.95";
+
+async function runFfmpeg(args: string[], opts: { maxBuffer?: number } = {}) {
+  try {
+    return await execFileAsync("ffmpeg", args, {
+      maxBuffer: opts.maxBuffer ?? 16 * 1024 * 1024,
+      timeout: FFMPEG_TIMEOUT_MS,
+      killSignal: "SIGKILL",
+    });
+  } catch (error) {
+    const killed = Boolean((error as { killed?: boolean; signal?: string }).killed)
+      || (error as { signal?: string }).signal === "SIGKILL";
+    if (killed) {
+      throw new Error("A conversão do vídeo excedeu 4 minutos e foi interrompida. Tente um trecho menor ou um vídeo com áudio.");
+    }
+    const stderr = String((error as { stderr?: string }).stderr ?? "").trim();
+    throw new Error(stderr ? `Falha ao converter o vídeo: ${stderr.slice(-300)}` : (error instanceof Error ? error.message : "Falha ao converter o vídeo"));
+  }
+}
+
 async function saveToBucket(buf: Buffer, contentType: string, name: string): Promise<string> {
   if (!PRIVATE_DIR) throw new Error("PRIVATE_OBJECT_DIR não configurado");
   const id  = randomUUID();
@@ -262,10 +306,13 @@ router.post("/tenants/:tenantId/content-studio/video/voiceover", async (req, res
   } catch (error) {
     req.log.error({ err: error, tenantId }, "content-studio: voiceover falhou");
     const message = error instanceof Error ? error.message : "Não foi possível gerar a locução com IA.";
-    const friendly = /credits|quota|429/i.test(message)
-      ? "A conta OpenAI está sem créditos ou com limite temporário. Adicione saldo e tente novamente."
-      : message;
-    res.status(502).json({ error: friendly });
+    const missingKey = /OPENAI_API_KEY|not set|invalid_api_key|401|Unauthorized/i.test(message);
+    const friendly = missingKey
+      ? "Locução por IA precisa da chave OpenAI do tenant. Conecte em Configurações → Integrações e tente novamente."
+      : /credits|quota|429/i.test(message)
+        ? "A conta OpenAI está sem créditos ou com limite temporário. Adicione saldo e tente novamente."
+        : message;
+    res.status(missingKey ? 422 : 502).json({ error: friendly });
   }
 });
 
@@ -339,23 +386,58 @@ router.post(
           aFilters.push(`atempo=${validSpeed.toFixed(4)}`);
         }
 
-        if (aFilters.length > 0 || vFilters.length > 0) {
-          if (vFilters.length > 0 && aFilters.length > 0) {
+        const captionsSrt = String((req.body as Record<string, string>)?.captionsSrt ?? "").trim();
+        if (captionsSrt) {
+          // SRT vindo do editor: queima com libass (tipografia/posição do servidor,
+          // não do navegador). O caminho é tmp gerado aqui, sem interpolação externa.
+          if (captionsSrt.length > 400_000) throw new Error("Legenda muito grande para queimar no vídeo.");
+          const captionsPath = join(tmpDir, `vp-subs-${jobId}.srt`);
+          await writeFile(captionsPath, captionsSrt, "utf8");
+          const style = [
+            "FontName=DejaVu Sans",
+            "FontSize=20",
+            "PrimaryColour=&H00FFFFFF",
+            "OutlineColour=&H00000000",
+            "BorderStyle=1",
+            "Outline=1.4",
+            "Shadow=0",
+            "Alignment=2",
+            "MarginV=64",
+          ].join(",");
+          vFilters.push(`subtitles=${captionsPath}:force_style='${style}'`);
+        }
+
+        const sourceHasAudio = await hasAudioStream(inPath);
+        // Entrega sempre em 48 kHz estéreo com limiter: som mais uniforme e
+        // sem estouro, independente do áudio que veio do navegador.
+        const audioChain = sourceHasAudio ? [...aFilters, DELIVERY_AUDIO_CHAIN] : [];
+        if (audioChain.length > 0 || vFilters.length > 0) {
+          if (vFilters.length > 0 && audioChain.length > 0) {
             ffmpegArgs.push(
               "-filter_complex",
-              `[0:v]${vFilters.join(",")}[v];[0:a]${aFilters.join(",")}[a]`,
+              `[0:v]${vFilters.join(",")}[v];[0:a]${audioChain.join(",")}[a]`,
               "-map", "[v]", "-map", "[a]"
             );
-          } else if (aFilters.length > 0) {
-            ffmpegArgs.push("-af", aFilters.join(","));
+          } else if (audioChain.length > 0) {
+            ffmpegArgs.push("-af", audioChain.join(","));
           } else if (vFilters.length > 0) {
             ffmpegArgs.push("-vf", vFilters.join(","));
           }
         }
 
-        ffmpegArgs.push("-c:v", "libx264", "-c:a", "aac", "-preset", "fast", outPath);
+        ffmpegArgs.push(
+          "-c:v", "libx264",
+          "-pix_fmt", "yuv420p",
+          "-profile:v", "high",
+          "-c:a", "aac",
+          "-b:a", "192k",
+          "-ar", "48000",
+          "-movflags", "+faststart",
+          "-preset", "fast",
+          outPath,
+        );
 
-        await execFileAsync("ffmpeg", ffmpegArgs);
+        await runFfmpeg(ffmpegArgs);
 
         const buf = await readFile(outPath);
         const objPath = await saveToBucket(buf, "video/mp4", `edited-${jobId}.mp4`);
@@ -383,6 +465,9 @@ router.post(
       } finally {
         await unlink(inPath).catch(() => {});
         await unlink(outPath).catch(() => {});
+        if (jobId) {
+          await unlink(join(tmpDir, `vp-subs-${jobId}.srt`)).catch(() => {});
+        }
       }
     })();
   }
@@ -468,7 +553,7 @@ router.post(
           }
 
           ffmpegArgs.push(outPath);
-          await execFileAsync("ffmpeg", ffmpegArgs);
+          await runFfmpeg(ffmpegArgs);
 
           const buf     = await readFile(outPath);
           const objPath = await saveToBucket(buf, "video/mp4", `clip-${jobId}-${i}.mp4`);
@@ -699,7 +784,7 @@ router.post(
       try {
         await writeFile(inPath, req.file!.buffer);
         await updateMediaJob(jobId, tenantId, { status: "running", progress: 1, total: 3 });
-        await execFileAsync("ffmpeg", ["-y", "-i", inPath, "-vn", "-ac", "1", "-ar", "16000", audioPath]);
+        await runFfmpeg(["-y", "-i", inPath, "-vn", "-ac", "1", "-ar", "16000", audioPath], { maxBuffer: 4 * 1024 * 1024 });
         const audioBuffer = await readFile(audioPath);
         await updateMediaJob(jobId, tenantId, { status: "running", progress: 2, total: 3 });
 
@@ -777,7 +862,7 @@ router.post(
       try {
         await writeFile(inPath, req.file!.buffer);
 
-        await execFileAsync("ffmpeg", ["-y", "-i", inPath, "-vn", "-ac", "1", "-ar", "16000", audioPath]);
+        await runFfmpeg(["-y", "-i", inPath, "-vn", "-ac", "1", "-ar", "16000", audioPath], { maxBuffer: 4 * 1024 * 1024 });
         const audioBuffer = await readFile(audioPath);
 
         const { words } = await transcribeAudioWithWordTimestamps(tenantId, "audio_transcription", audioBuffer, {

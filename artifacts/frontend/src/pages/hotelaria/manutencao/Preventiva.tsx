@@ -143,7 +143,7 @@ export default function Preventiva({ api, onGoEquipments }: { api: MaintenanceAp
             {plans.map((plan) => {
               const late = plan.active && plan.next_due_on < todayISO();
               return (
-                <article key={plan.id} className={`rounded-lg border p-4 ${late ? "border-red-500/30 bg-red-500/10/40" : ""}`}>
+                <article key={plan.id} className={`rounded-lg border p-4 ${late ? "border-red-500/30 bg-red-500/10" : ""}`}>
                   <div className="flex flex-wrap items-start justify-between gap-2">
                     <div className="min-w-0">
                       <p className="font-medium">{plan.title}</p>

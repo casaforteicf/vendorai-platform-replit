@@ -102,8 +102,8 @@ export default function RelatorioGanhosMes() {
         <Card>
           <CardHeader className="flex flex-row items-center justify-between pb-2 space-y-0">
             <CardTitle className="text-xs font-medium text-muted-foreground uppercase tracking-wide">Total Ganho</CardTitle>
-            <div className="p-1.5 rounded-md bg-emerald-500/15/15/10">
-              <DollarSign className="h-4 w-4 text-emerald-500 dark:text-emerald-300 dark:text-emerald-300 dark:text-emerald-300" />
+            <div className="p-1.5 rounded-md bg-emerald-500/15">
+              <DollarSign className="h-4 w-4 text-emerald-500 dark:text-emerald-300  " />
             </div>
           </CardHeader>
           <CardContent>
@@ -113,8 +113,8 @@ export default function RelatorioGanhosMes() {
         <Card>
           <CardHeader className="flex flex-row items-center justify-between pb-2 space-y-0">
             <CardTitle className="text-xs font-medium text-muted-foreground uppercase tracking-wide">Deals Fechados</CardTitle>
-            <div className="p-1.5 rounded-md bg-blue-500/15/15/10">
-              <Hash className="h-4 w-4 text-blue-500 dark:text-blue-300 dark:text-blue-300 dark:text-blue-300" />
+            <div className="p-1.5 rounded-md bg-blue-500/15">
+              <Hash className="h-4 w-4 text-blue-500 dark:text-blue-300  " />
             </div>
           </CardHeader>
           <CardContent>
@@ -135,8 +135,8 @@ export default function RelatorioGanhosMes() {
         <Card>
           <CardHeader className="flex flex-row items-center justify-between pb-2 space-y-0">
             <CardTitle className="text-xs font-medium text-muted-foreground uppercase tracking-wide">Taxa de ganho</CardTitle>
-            <div className="p-1.5 rounded-md bg-amber-500/15/15/10">
-              <Target className="h-4 w-4 text-amber-500 dark:text-amber-300 dark:text-amber-300 dark:text-amber-300" />
+            <div className="p-1.5 rounded-md bg-amber-500/15">
+              <Target className="h-4 w-4 text-amber-500 dark:text-amber-300  " />
             </div>
           </CardHeader>
           <CardContent>
@@ -189,7 +189,7 @@ export default function RelatorioGanhosMes() {
                     </div>
                     <div className="flex items-center justify-between">
                       <p className="text-xs text-muted-foreground">{d.updatedAt ? format(new Date(d.updatedAt), "dd/MM/yyyy") : "—"}</p>
-                      <span className="inline-flex items-center rounded-full px-2 py-0.5 text-xs font-medium bg-emerald-500/15/10 text-emerald-700 dark:text-emerald-300 dark:text-emerald-300 dark:text-emerald-300">Ganho</span>
+                      <span className="inline-flex items-center rounded-full px-2 py-0.5 text-xs font-medium bg-emerald-500/15 text-emerald-700 dark:text-emerald-300  ">Ganho</span>
                     </div>
                   </div>
                 ))}
@@ -216,7 +216,7 @@ export default function RelatorioGanhosMes() {
                           {d.updatedAt ? format(new Date(d.updatedAt), "dd/MM/yyyy") : "—"}
                         </td>
                         <td className="px-4 py-3">
-                          <span className="inline-flex items-center rounded-full px-2 py-0.5 text-xs font-medium bg-emerald-500/15/10 text-emerald-700 dark:text-emerald-300 dark:text-emerald-300 dark:text-emerald-300">
+                          <span className="inline-flex items-center rounded-full px-2 py-0.5 text-xs font-medium bg-emerald-500/15 text-emerald-700 dark:text-emerald-300  ">
                             Ganho
                           </span>
                         </td>

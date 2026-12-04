@@ -7,9 +7,11 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { UserRound, ArrowRight, CalendarDays, Search, X } from "lucide-react";
+import { UserRound, ArrowRight, CalendarDays, Clock, Search, X } from "lucide-react";
 import { PipelineNav, PIPELINE_CARD_CLASS, PIPELINE_COLUMN_CLASS, PIPELINE_COLUMN_HEADER_CLASS } from "@/components/PipelineNav";
 import { AdminDeleteLeadButton } from "@/components/AdminDeleteLeadButton";
+import { describeDealError } from "@/lib/dealErrorCatalog";
+import { PARTNER_STAGES, WARMING_STAGE_LABELS } from "@/lib/pipelineStages.generated";
 
 type Deal = {
   id: string;
@@ -21,6 +23,8 @@ type Deal = {
   aquecimentoTipo?: string | null;
   relationshipStage?: string | null;
   dataFechamentoPrevista?: string | null;
+  updatedAt?: string | null;
+  createdAt?: string | null;
 };
 type Lead = {
   id: string;
@@ -34,15 +38,6 @@ type User = { id: string; name?: string | null; email?: string | null };
 type NonLeadClassification = { id: string; label: string; active?: boolean };
 type PipelineStageConfig = { id: string; key: string; label: string; ordem: number; isSystem?: boolean };
 
-const PARTNER_STAGES = [
-  ["parceiro_identificado", "Parceiro identificado"],
-  ["contato", "Contato"],
-  ["qualificacao", "Qualificação"],
-  ["proposta_parceria", "Proposta de parceria"],
-  ["negociacao", "Negociação"],
-  ["parceiro_ativo", "Parceiro ativo"],
-  ["inativo", "Inativo"],
-] as const;
 
 export default function PipelineRelacionamento() {
   const { user, token } = useAuth();
@@ -56,6 +51,8 @@ export default function PipelineRelacionamento() {
   const [draggedId, setDraggedId] = useState<string | null>(null);
   const [resumingDealId, setResumingDealId] = useState<string | null>(null);
   const [warmingTab, setWarmingTab] = useState<"lead" | "cliente" | "nao_lead">("lead");
+  // Backlog: cards sem movimentação há 30+ dias ficam visíveis e acionáveis.
+  const [stalledOnly, setStalledOnly] = useState(false);
   const [searchTerm, setSearchTerm] = useState("");
   const [responsibleFilter, setResponsibleFilter] = useState("all");
   const [classificationFilter, setClassificationFilter] = useState("all");
@@ -66,7 +63,7 @@ export default function PipelineRelacionamento() {
   async function api<T>(url: string, options?: RequestInit): Promise<T> {
     const response = await fetch(url, { ...options, headers: { ...headers, ...(options?.headers ?? {}) } });
     const body = await response.json().catch(() => ({}));
-    if (!response.ok) throw new Error(body.error || `Erro ${response.status}`);
+    if (!response.ok) throw new Error(body.message || body.error || `Erro ${response.status}`);
     return body as T;
   }
 
@@ -102,43 +99,66 @@ export default function PipelineRelacionamento() {
   const warmingLabels = useMemo(() => {
     const labels = new Map(configuredStages.map((stage) => [stage.key, stage.label]));
     return {
-      lead: labels.get("aquecimento_lead") ?? "Leads em aquecimento",
-      cliente: labels.get("aquecimento_cliente") ?? "Clientes em aquecimento",
-      nao_lead: labels.get("aquecimento_nao_lead") ?? "Não Leads",
+      lead: labels.get("aquecimento_lead") ?? WARMING_STAGE_LABELS.lead,
+      cliente: labels.get("aquecimento_cliente") ?? WARMING_STAGE_LABELS.cliente,
+      nao_lead: labels.get("aquecimento_nao_lead") ?? WARMING_STAGE_LABELS.nao_lead,
     };
   }, [configuredStages]);
 
-  const patchDeal = useMutation({
-    mutationFn: ({ id, data }: { id: string; data: Record<string, unknown> }) => api(`/api/deals/${id}`, { method: "PATCH", headers: jsonHeaders, body: JSON.stringify(data) }),
+  // Toda movimentação passa pelo comando único do servidor (ele decide entre
+  // mover, retomar e transferir). A tela só informa a intenção.
+  const moveDeal = useMutation({
+    mutationFn: ({ id, data }: { id: string; data: Record<string, unknown> }) => api(`/api/deals/${id}/move`, { method: "POST", headers: jsonHeaders, body: JSON.stringify(data) }),
     onSuccess: async () => { await queryClient.invalidateQueries({ queryKey: ["relationship-deals", tenantId] }); },
-    onError: (error) => toast({ title: "Não foi possível atualizar o card", description: String(error), variant: "destructive" }),
+    onError: (error) => toast({ ...describeDealError(error, "Não foi possível mover o card"), variant: "destructive" }),
   });
 
   const resumeCommercial = useMutation({
     mutationFn: async (deal: Deal) => {
       if (!deal.leadId) throw new Error("O processo precisa estar vinculado a um cliente.");
-      const created = await api<Deal>("/api/deals", {
-        method: "POST",
-        headers: jsonHeaders,
-        body: JSON.stringify({ tenantId, leadId: deal.leadId, titulo: `${deal.titulo} — Retomada`, etapa: "novo", assignedTo: deal.assignedTo ?? null }),
-      });
-      await api(`/api/deals/${deal.id}`, {
-        method: "PATCH", headers: jsonHeaders, body: JSON.stringify({ relationshipStage: "aquecimento_retomado" }),
-      });
-      return created;
+      // O servidor decide que sair de Aquecimento para o Comercial é retomada:
+      // abre o novo processo em "Novo", encerra este card no histórico e grava
+      // a atividade de passagem, tudo em uma transação.
+      return api<{ deal: Deal; resumedDealId?: string; alreadyResumed?: boolean }>(
+        `/api/deals/${deal.id}/move`,
+        {
+          method: "POST",
+          headers: jsonHeaders,
+          body: JSON.stringify({
+            targetPipeline: "comercial",
+            responsavelId: deal.assignedTo ?? user?.id ?? undefined,
+            atividadeDescricao: "Novo ciclo comercial iniciado a partir da pipeline de Aquecimento.",
+            observacaoPassagem: "Retomada acionada pelo card de Aquecimento.",
+          }),
+        },
+      );
     },
-    onSuccess: async () => {
+    onSuccess: async (result) => {
       await queryClient.invalidateQueries({ queryKey: ["relationship-deals", tenantId] });
-      toast({ title: "Novo ciclo comercial criado", description: "O card de aquecimento foi encerrado no histórico e uma nova oportunidade entrou em Novo." });
+      toast({
+        title: result.alreadyResumed ? "Atendimento já retomado" : "Novo ciclo comercial criado",
+        description: result.alreadyResumed
+          ? "O card de aquecimento foi encerrado e o processo comercial já aberto em Novo foi preservado."
+          : "O card de aquecimento foi encerrado no histórico e uma nova oportunidade entrou em Novo.",
+      });
       navigate("/deals");
     },
-    onError: (error) => toast({ title: "Não foi possível retomar o comercial", description: String(error), variant: "destructive" }),
+    onError: (error) => toast({ ...describeDealError(error, "Não foi possível retomar o comercial"), variant: "destructive" }),
     onSettled: () => setResumingDealId(null),
   });
 
   const deals = dealsQuery.data ?? [];
   const warmingDeals = deals.filter((d) => d.etapa === "em_aquecimento" && d.relationshipStage !== "aquecimento_retomado");
   const partnerDeals = deals.filter((d) => d.etapa === "parceiro" && !["parceiro_ativo", "inativo"].includes(d.relationshipStage || "parceiro_identificado"));
+
+  const STALLED_DAYS = 30;
+  const idleDays = (deal: Deal): number => {
+    const reference = deal.updatedAt ?? deal.createdAt;
+    if (!reference) return 0;
+    const time = new Date(reference).getTime();
+    if (!Number.isFinite(time)) return 0;
+    return Math.max(0, Math.floor((Date.now() - time) / 86_400_000));
+  };
 
   const warmingKind = (deal: Deal): "lead" | "cliente" | "nao_lead" => {
     const lead = deal.leadId ? leadMap.get(deal.leadId) : undefined;
@@ -152,10 +172,12 @@ export default function PipelineRelacionamento() {
     cliente: warmingDeals.filter((deal) => warmingKind(deal) === "cliente").length,
     nao_lead: warmingDeals.filter((deal) => warmingKind(deal) === "nao_lead").length,
   };
+  const stalledCount = warmingDeals.filter((deal) => warmingKind(deal) === warmingTab && idleDays(deal) >= STALLED_DAYS).length;
 
   const normalizedSearch = searchTerm.trim().toLocaleLowerCase("pt-BR");
   const visibleWarmingDeals = warmingDeals.filter((deal) => {
     if (warmingKind(deal) !== warmingTab) return false;
+    if (stalledOnly && idleDays(deal) < STALLED_DAYS) return false;
     if (responsibleFilter !== "all" && (deal.assignedTo || "unassigned") !== responsibleFilter) return false;
     const lead = deal.leadId ? leadMap.get(deal.leadId) : undefined;
     if (warmingTab === "nao_lead" && classificationFilter !== "all" && lead?.naoLeadTipo !== classificationFilter) return false;
@@ -164,8 +186,12 @@ export default function PipelineRelacionamento() {
     return haystack.includes(normalizedSearch);
   });
 
+  const sortedWarmingDeals = stalledOnly
+    ? [...visibleWarmingDeals].sort((a, b) => idleDays(b) - idleDays(a))
+    : visibleWarmingDeals;
+
   const activeWarmingLabel = warmingLabels[warmingTab];
-  const hasActiveFilters = Boolean(searchTerm.trim()) || responsibleFilter !== "all" || classificationFilter !== "all";
+  const hasActiveFilters = Boolean(searchTerm.trim()) || responsibleFilter !== "all" || classificationFilter !== "all" || stalledOnly;
 
   const nav = (next: string) => {
     if (next === "comercial") navigate("/deals");
@@ -185,6 +211,11 @@ export default function PipelineRelacionamento() {
         <p className="mt-1 text-xs text-muted-foreground">{lead?.nome || lead?.empresa || "Sem cliente vinculado"}</p>
         {responsible && <p className="mt-2 flex items-center gap-1 text-xs text-muted-foreground"><UserRound className="h-3 w-3" />{responsible.name || responsible.email}</p>}
         {deal.dataFechamentoPrevista && <p className="mt-1 flex items-center gap-1 text-[11px] text-muted-foreground"><CalendarDays className="h-3 w-3" />{new Date(deal.dataFechamentoPrevista).toLocaleDateString("pt-BR")}</p>}
+        {idleDays(deal) >= STALLED_DAYS && (
+          <p className="mt-1 flex items-center gap-1 text-[11px] font-medium text-amber-600 dark:text-amber-400">
+            <Clock className="h-3 w-3" />há {idleDays(deal)} dias sem contato
+          </p>
+        )}
       </article>
     );
   }
@@ -226,6 +257,18 @@ export default function PipelineRelacionamento() {
                 </Badge>
               </Button>
             ))}
+            <Button
+              type="button"
+              variant={stalledOnly ? "default" : "ghost"}
+              size="sm"
+              className="ml-auto gap-2"
+              title="Mostra só os cards sem movimentação há 30 dias ou mais"
+              onClick={() => setStalledOnly((current) => !current)}
+            >
+              <Clock className="h-3.5 w-3.5" />
+              Parados 30+ dias
+              <Badge variant={stalledOnly ? "secondary" : "outline"}>{stalledCount}</Badge>
+            </Button>
           </div>
 
           <div className="flex flex-wrap items-center gap-2 rounded-xl border bg-card p-3">
@@ -285,6 +328,7 @@ export default function PipelineRelacionamento() {
                   setSearchTerm("");
                   setResponsibleFilter("all");
                   setClassificationFilter("all");
+                  setStalledOnly(false);
                 }}
               >
                 <X className="h-4 w-4" /> Limpar filtros
@@ -300,14 +344,14 @@ export default function PipelineRelacionamento() {
             onDrop={() => {
               if (
                 !draggedId ||
-                patchDeal.isPending ||
+                moveDeal.isPending ||
                 warmingTab === "nao_lead"
               )
                 return;
-              patchDeal.mutate({
+              moveDeal.mutate({
                 id: draggedId,
                 data: {
-                  etapa: "em_aquecimento",
+                  targetStage: "em_aquecimento",
                   aquecimentoTipo:
                     warmingTab === "cliente" ? "cliente" : "nao_cliente",
                   relationshipStage:
@@ -328,10 +372,10 @@ export default function PipelineRelacionamento() {
                     : "Negócios movidos do Comercial para Aquecimento aparecem aqui, preservando responsável e histórico."}
                 </p>
               </div>
-              <Badge variant="secondary">{visibleWarmingDeals.length}</Badge>
+              <Badge variant="secondary">{sortedWarmingDeals.length}</Badge>
             </div>
             <div className="flex-1 space-y-2 overflow-y-auto p-2">
-              {visibleWarmingDeals.map((deal) => {
+              {sortedWarmingDeals.map((deal) => {
                 const lead = deal.leadId ? leadMap.get(deal.leadId) : undefined;
                 const classification = lead?.naoLeadTipo
                   ? classificationsQuery.data?.find(
@@ -383,7 +427,7 @@ export default function PipelineRelacionamento() {
                   </div>
                 );
               })}
-              {!visibleWarmingDeals.length && (
+              {!sortedWarmingDeals.length && (
                 <div className="rounded-lg border border-dashed p-8 text-center text-sm text-muted-foreground">
                   Nenhum registro encontrado nesta aba com os filtros atuais.
                 </div>
@@ -397,13 +441,10 @@ export default function PipelineRelacionamento() {
             const columnDeals = partnerDeals.filter((d) => (d.relationshipStage || "parceiro_identificado") === key);
             return (
               <section key={key} className={PIPELINE_COLUMN_CLASS} onDragOver={(e) => e.preventDefault()} onDrop={() => {
-                const dragged = partnerDeals.find((deal) => deal.id === draggedId);
-                const currentIndex = partnerStages.findIndex(([stage]) => stage === (dragged?.relationshipStage || "parceiro_identificado"));
-                const targetIndex = partnerStages.findIndex(([stage]) => stage === key);
-                if (dragged && targetIndex < currentIndex) {
-                  toast({ title: "Movimento não permitido", description: "O card de parceiro só pode avançar. Etapas anteriores ficam no histórico.", variant: "destructive" });
-                } else if (draggedId && !patchDeal.isPending) {
-                  patchDeal.mutate({ id: draggedId, data: { etapa: "parceiro", relationshipStage: key } });
+                // A ordem e o bloqueio de retorno são do servidor
+                // (CARD_BACKWARD_FORBIDDEN) — a tela não decide transição.
+                if (draggedId && !moveDeal.isPending) {
+                  moveDeal.mutate({ id: draggedId, data: { relationshipStage: key } });
                 }
                 setDraggedId(null);
               }}>

@@ -4,7 +4,7 @@ import { captureGeneratedMedia } from "../services/media-library.js";
 import { buildImageDirection, buildScenePrompt, type ImageDirectionInput } from "@workspace/vendor-brain/image-direction";
 import { ObjectStorageService } from "./objectStorage.js";
 import { toFile } from "openai";
-import { callReplicateFlux11Pro } from "./arch-render-pipeline.js";
+import { callReplicateFlux11Pro, callReplicateFluxKontext } from "./arch-render-pipeline.js";
 import type {
   FeedVariation,
   StoriesVariation,
@@ -249,10 +249,40 @@ export async function generateImagesWithReference(
   }
 
   const editSize: "1024x1024" | "1024x1536" = aspectRatio === "9:16" || aspectRatio === "4:5" ? "1024x1536" : "1024x1024";
+  // Seed único por peça: as imagens do mesmo conjunto compartilham clima/paleta
+  // mesmo com cenas diferentes. Sem isso, 4 imagens de carrossel viravam 4
+  // universos visuais distintos.
+  let hash = 2166136261;
+  for (let i = 0; i < theme.length; i += 1) {
+    hash ^= theme.charCodeAt(i);
+    hash = Math.imul(hash, 16777619);
+  }
+  const seedDoConjunto = Math.abs(hash) % 2_000_000_000;
+
   const imagePromises = Array.from({ length: imageCount }, async (_, i) => {
     const variantPrompt = imageCount > 1
       ? `${editPrompt} Variation ${i + 1}: slightly different angle or perspective than other variations.`
       : editPrompt;
+
+    // Primary: FLUX Kontext (Replicate) mantém o produto/cena da referência muito
+    // melhor que o edit da OpenAI — é o caso de foto real do negócio (janela, fachada).
+    // Sem REPLICATE_API_TOKEN ou em falha, cai para o edit da OpenAI abaixo.
+    try {
+      const kontextAspect = aspectRatio === "9:16" ? "9:16" : aspectRatio === "4:5" ? "4:5" : "1:1";
+      const kontextUrl = await callReplicateFluxKontext({
+        imageDataUrl: `data:image/png;base64,${referenceBuffer.toString("base64")}`,
+        prompt: variantPrompt,
+        aspectRatio: kontextAspect,
+      });
+      return await saveImageFromUrl(tenantId, kontextUrl, "content_reference_edit", {
+        prompt: variantPrompt,
+        referenceImageUrl,
+        provider: "replicate",
+        model: "flux-kontext-pro",
+      });
+    } catch {
+      // Fallback: OpenAI image edit
+    }
 
     // Try image editing with gpt-image-1 models first
     for (const model of ["gpt-image-1", "chatgpt-image-latest"]) {
@@ -306,6 +336,75 @@ function getImageSize(model: string, aspectRatio?: string): "1024x1024" | "1024x
   return "1024x1024";
 }
 
+/**
+ * Escada de custo da imagem: rascunho (barato) → padrão → premium.
+ *
+ * O default é o mais barato — quem quer a peça final pede refazer em tier maior,
+ * em vez de pagar premium em toda geração. Ordem de tentativa por tier:
+ *   rascunho -> flux-schnell -> flux-1.1-pro -> OpenAI
+ *   padrão   -> flux-1.1-pro -> OpenAI
+ *   premium  -> flux-1.1-pro-ultra -> flux-1.1-pro -> OpenAI
+ */
+export type ImageQualityTier = "rascunho" | "padrao" | "premium";
+
+const TIER_CHAIN: Record<ImageQualityTier, string[]> = {
+  rascunho: ["black-forest-labs/flux-schnell", "black-forest-labs/flux-1.1-pro"],
+  padrao: ["black-forest-labs/flux-1.1-pro"],
+  premium: ["black-forest-labs/flux-1.1-pro-ultra", "black-forest-labs/flux-1.1-pro"],
+};
+
+export function resolveImageTier(tier?: string | null): ImageQualityTier {
+  const valor = (tier ?? process.env["VENDORAI_IMAGE_TIER"] ?? "rascunho").trim().toLowerCase();
+  if (valor === "premium" || valor === "padrao" || valor === "rascunho") return valor;
+  if (valor === "padrão" || valor === "standard") return "padrao";
+  return "rascunho";
+}
+
+async function callReplicateImageModel(slug: string, prompt: string, aspectRatio: string): Promise<string> {
+  const token = process.env["REPLICATE_API_TOKEN"];
+  if (!token) throw new Error("REPLICATE_API_TOKEN not set");
+  const headers = { Authorization: `Token ${token}` };
+  const criar = await fetch(`https://api.replicate.com/v1/models/${slug}/predictions`, {
+    method: "POST",
+    headers: { ...headers, "Content-Type": "application/json", Prefer: "wait=60" },
+    body: JSON.stringify({ input: { prompt, aspect_ratio: aspectRatio, output_format: "png", output_quality: 100 } }),
+    signal: AbortSignal.timeout(120_000),
+  });
+  if (!criar.ok) throw new Error(`replicate ${slug}: ${criar.status}`);
+  let previsao = await criar.json() as { id: string; status: string; output?: string | string[]; error?: string };
+  for (let tentativa = 0; tentativa < 40 && !["succeeded", "failed", "canceled"].includes(previsao.status); tentativa += 1) {
+    await new Promise((resolver) => setTimeout(resolver, 3000));
+    const consulta = await fetch(`https://api.replicate.com/v1/predictions/${previsao.id}`, { headers, signal: AbortSignal.timeout(30_000) });
+    previsao = await consulta.json() as typeof previsao;
+  }
+  if (previsao.status !== "succeeded") throw new Error(`replicate ${slug}: ${previsao.error ?? previsao.status}`);
+  const saida = Array.isArray(previsao.output) ? previsao.output[0] : previsao.output;
+  if (typeof saida !== "string" || !saida) throw new Error(`replicate ${slug}: sem output`);
+  return saida;
+}
+
+/**
+ * Modelo que escreve copy (gancho, legenda, CTA).
+ *
+ * Antes era `gpt-4o-mini` cravado em 8 pontos — o texto saía genérico mesmo com
+ * imagem premium. Agora o default é `gpt-4o` e o dono pode subir para o tier
+ * criativo com VENDORAI_COPY_MODEL (ex.: gpt-6-astra) sem deploy.
+ */
+export function modeloDeCopy(): string {
+  return process.env["VENDORAI_COPY_MODEL"]?.trim() || "gpt-4o";
+}
+
+/**
+ * O título da pauta chega como "Educação: como medir o vão". O rótulo do pilar
+ * é interno; se ele entra no prompt de copy, o modelo escreve aula em vez de
+ * anúncio. Aqui o rótulo sai e só o ângulo vai para a geração.
+ */
+const ROTULOS_PILAR = /^\s*(descoberta|educação|educacao|consideração|consideracao|relacionamento|qualificação|qualificacao|prova|otimização|otimizacao|intenção|intencao|conversão|conversao|remarketing|oferta|dor)\s*:\s*/i;
+
+export function temaSemRotulo(theme: string): string {
+  return theme.replace(ROTULOS_PILAR, "").trim() || theme;
+}
+
 export async function generateImagesForContent(
   profile: TenantProfile,
   tenantId: string,
@@ -318,6 +417,7 @@ export async function generateImagesForContent(
   observations?: string,
   aspectRatio?: string,
   directionInput?: ImageDirectionInput,
+  options?: { tier?: ImageQualityTier | string | null },
 ): Promise<string[]> {
   if (imageCount < 1) imageCount = 1;
   if (imageCount > 10) imageCount = 10;
@@ -366,16 +466,20 @@ export async function generateImagesForContent(
   const imagePromises = Array.from({ length: imageCount }, async (_, i) => {
     const fullPrompt = [
       buildScenePrompt(direction, i, formatLabel),
+      imageCount > 1 ? "Keep the same visual world, grading and palette as the other images of this set." : "",
       observationsNote,
       brandNotes ? `Brand notes: ${brandNotes}.` : "",
     ].filter(Boolean).join(" ");
 
-    // Primary: Flux 1.1 Pro via Replicate
-    try {
-      const outputUrl = await callReplicateFlux11Pro({ prompt: fullPrompt, aspectRatio: fluxAspectRatio });
-      return await saveImageFromUrl(tenantId, outputUrl, "content_image_generation", { prompt: fullPrompt, theme, productName, format, aspectRatio: fluxAspectRatio, provider: "replicate", imageDirection: direction.kind, visualSubject: direction.subject });
-    } catch {
-      // Fallback: OpenAI image generation
+    // Primário: escada de custo no Replicate (barato -> premium), depois OpenAI.
+    const tier = resolveImageTier(options?.tier ?? null);
+    for (const slug of TIER_CHAIN[tier]) {
+      try {
+        const outputUrl = await callReplicateImageModel(slug, fullPrompt, fluxAspectRatio);
+        return await saveImageFromUrl(tenantId, outputUrl, "content_image_generation", { prompt: fullPrompt, theme, productName, format, aspectRatio: fluxAspectRatio, provider: "replicate", model: slug, tier, imageDirection: direction.kind, visualSubject: direction.subject });
+      } catch {
+        // tenta o próximo motor da escada
+      }
     }
 
     const openai = await getOpenAIForTenant(tenantId);
@@ -412,7 +516,7 @@ export async function describeImage(imageUrl: string, tenantId: string): Promise
     tenantId,
     "media_interpretation",
     [{ role: "user", content: imgContent } as any],
-    { model: "gpt-4o-mini", maxTokens: 500 },
+    { model: modeloDeCopy(), maxTokens: 500 },
   );
   return result.content || "Imagem sem descrição disponível";
 }
@@ -492,9 +596,9 @@ export async function generateFeedContent(
   if (productName) {
     subjectLines.push(`Produto/serviço: ${productName}`);
     if (productExtra) subjectLines.push(productExtra);
-    subjectLines.push(`Tema/ângulo da publicação: ${theme}`);
+    subjectLines.push(`Tema/ângulo da publicação: ${temaSemRotulo(theme)}`);
   } else {
-    subjectLines.push(`Tema da publicação: ${theme}`);
+    subjectLines.push(`Tema da publicação: ${temaSemRotulo(theme)}`);
   }
   const subject = subjectLines.join("\n");
 
@@ -516,7 +620,7 @@ Retorne SOMENTE JSON válido no formato:
     tenantId,
     "content_generator",
     [{ role: "user", content: prompt }],
-    { model: "gpt-4o-mini", responseFormat: { type: "json_object" }, temperature: 0.85 },
+    { model: modeloDeCopy(), responseFormat: { type: "json_object" }, temperature: 0.85 },
   );
 
   const tokensUsed = textResult.inputTokens + textResult.outputTokens;
@@ -558,9 +662,9 @@ export async function generateStoriesContent(
   if (productName) {
     subjectLines.push(`Produto/serviço: ${productName}`);
     if (productExtra) subjectLines.push(productExtra);
-    subjectLines.push(`Tema: ${theme}`);
+    subjectLines.push(`Tema: ${temaSemRotulo(theme)}`);
   } else {
-    subjectLines.push(`Tema: ${theme}`);
+    subjectLines.push(`Tema: ${temaSemRotulo(theme)}`);
   }
   const subject = subjectLines.join("\n");
 
@@ -582,7 +686,7 @@ Retorne SOMENTE JSON válido no formato:
     tenantId,
     "content_generator",
     [{ role: "user", content: prompt }],
-    { model: "gpt-4o-mini", responseFormat: { type: "json_object" }, temperature: 0.85 },
+    { model: modeloDeCopy(), responseFormat: { type: "json_object" }, temperature: 0.85 },
   );
 
   const tokensUsed = textResult.inputTokens + textResult.outputTokens;
@@ -621,9 +725,9 @@ export async function generateReelsScript(
   if (productName) {
     subjectLines.push(`Produto/serviço: ${productName}`);
     if (productExtra) subjectLines.push(productExtra);
-    subjectLines.push(`Tema: ${theme}`);
+    subjectLines.push(`Tema: ${temaSemRotulo(theme)}`);
   } else {
-    subjectLines.push(`Tema: ${theme}`);
+    subjectLines.push(`Tema: ${temaSemRotulo(theme)}`);
   }
   const subject = subjectLines.join("\n");
 
@@ -647,7 +751,7 @@ Retorne SOMENTE JSON válido no formato:
     tenantId,
     "content_generator",
     [{ role: "user", content: prompt }],
-    { model: "gpt-4o-mini", responseFormat: { type: "json_object" }, temperature: 0.85 },
+    { model: modeloDeCopy(), responseFormat: { type: "json_object" }, temperature: 0.85 },
   );
 
   const tokensUsed = textResult.inputTokens + textResult.outputTokens;
@@ -682,9 +786,9 @@ export async function generateLinkedInContent(
   if (productName) {
     subjectLines.push(`Produto/serviço: ${productName}`);
     if (productExtra) subjectLines.push(productExtra);
-    subjectLines.push(`Tema/ângulo da publicação: ${theme}`);
+    subjectLines.push(`Tema/ângulo da publicação: ${temaSemRotulo(theme)}`);
   } else {
-    subjectLines.push(`Tema da publicação: ${theme}`);
+    subjectLines.push(`Tema da publicação: ${temaSemRotulo(theme)}`);
   }
   const subject = subjectLines.join("\n");
 
@@ -708,7 +812,7 @@ Retorne SOMENTE JSON válido no formato:
     tenantId,
     "content_generator",
     [{ role: "user", content: prompt }],
-    { model: "gpt-4o-mini", responseFormat: { type: "json_object" }, temperature: 0.8 },
+    { model: modeloDeCopy(), responseFormat: { type: "json_object" }, temperature: 0.8 },
   );
 
   const tokensUsed = textResult.inputTokens + textResult.outputTokens;
@@ -743,9 +847,9 @@ export async function generateYouTubeScript(
   if (productName) {
     subjectLines.push(`Produto/serviço: ${productName}`);
     if (productExtra) subjectLines.push(productExtra);
-    subjectLines.push(`Tema: ${theme}`);
+    subjectLines.push(`Tema: ${temaSemRotulo(theme)}`);
   } else {
-    subjectLines.push(`Tema: ${theme}`);
+    subjectLines.push(`Tema: ${temaSemRotulo(theme)}`);
   }
   const subject = subjectLines.join("\n");
 
@@ -769,7 +873,7 @@ Retorne SOMENTE JSON válido no formato:
     tenantId,
     "content_generator",
     [{ role: "user", content: prompt }],
-    { model: "gpt-4o-mini", responseFormat: { type: "json_object" }, temperature: 0.8 },
+    { model: modeloDeCopy(), responseFormat: { type: "json_object" }, temperature: 0.8 },
   );
 
   const tokensUsed = textResult.inputTokens + textResult.outputTokens;
@@ -843,7 +947,7 @@ Regras:
     tenantId,
     "content_generator",
     [{ role: "user", content: prompt }],
-    { model: "gpt-4o-mini", responseFormat: { type: "json_object" }, temperature: 0.85 },
+    { model: modeloDeCopy(), responseFormat: { type: "json_object" }, temperature: 0.85 },
   );
 
   const tokensUsed = textResult.inputTokens + textResult.outputTokens;
@@ -875,7 +979,7 @@ export async function improveVariationText(
 
   if (type === "feed") {
     const v = variation as FeedVariation;
-    prompt = `Você é um copywriter especialista em Instagram. Abaixo está uma legenda de Feed existente${theme ? ` sobre "${theme}"` : ""}.
+    prompt = `Você é um copywriter especialista em Instagram. Abaixo está uma legenda de Feed existente${theme ? ` sobre "${temaSemRotulo(theme)}"` : ""}.
 
 Reescreva-a tornando-a mais forte e persuasiva:
 - Melhore o hook das primeiras 2 linhas para parar o scroll
@@ -894,7 +998,7 @@ Retorne SOMENTE JSON válido no formato:
 
   } else if (type === "stories") {
     const v = variation as StoriesVariation;
-    prompt = `Você é um copywriter especialista em Instagram Stories. Abaixo está um texto de Stories existente${theme ? ` sobre "${theme}"` : ""}.
+    prompt = `Você é um copywriter especialista em Instagram Stories. Abaixo está um texto de Stories existente${theme ? ` sobre "${temaSemRotulo(theme)}"` : ""}.
 
 Reescreva tornando-o mais direto, impactante e urgente:
 - Cada tela deve ter no máximo 2-3 linhas curtas
@@ -913,7 +1017,7 @@ Retorne SOMENTE JSON válido no formato:
 
   } else if (type === "linkedin") {
     const v = variation as LinkedInVariation;
-    prompt = `Você é um copywriter especialista em LinkedIn. Abaixo está um post existente${theme ? ` sobre "${theme}"` : ""}.
+    prompt = `Você é um copywriter especialista em LinkedIn. Abaixo está um post existente${theme ? ` sobre "${temaSemRotulo(theme)}"` : ""}.
 
 Reescreva tornando-o mais forte e persuasivo, mantendo o tom profissional/consultivo (nunca informal como Instagram):
 - Melhore o hook (primeira linha) pra parar o scroll de quem toma decisão B2B
@@ -935,7 +1039,7 @@ Retorne SOMENTE JSON válido no formato:
   } else if (type === "youtube") {
     const v = variation as YouTubeVariation;
     const roteiroStr = v.roteiro.map((b) => `[${b.bloco}] ${b.conteudo}`).join("\n\n");
-    prompt = `Você é um roteirista especialista em YouTube. Abaixo está um roteiro existente${theme ? ` sobre "${theme}"` : ""}.
+    prompt = `Você é um roteirista especialista em YouTube. Abaixo está um roteiro existente${theme ? ` sobre "${temaSemRotulo(theme)}"` : ""}.
 
 Reescreva tornando o gancho mais forte e o roteiro mais claro de seguir na gravação:
 - Fortaleça os primeiros 15 segundos (motivo pra continuar assistindo)
@@ -956,7 +1060,7 @@ Retorne SOMENTE JSON válido no formato:
       `Cena ${i + 1}: [Visual: ${s.visual}] [Fala: ${s.fala}] [Duração: ${s.duracao}]`
     ).join("\n");
 
-    prompt = `Você é um roteirista especialista em Reels do Instagram${theme ? ` sobre "${theme}"` : ""}.
+    prompt = `Você é um roteirista especialista em Reels do Instagram${theme ? ` sobre "${temaSemRotulo(theme)}"` : ""}.
 
 Reescreva este roteiro tornando-o mais dinâmico e viral:
 - Torne os primeiros 3 segundos ainda mais impactantes (hook visual e verbal)
@@ -978,7 +1082,7 @@ Retorne SOMENTE JSON válido no formato:
     tenantId,
     "content_generator",
     [{ role: "user", content: prompt }],
-    { model: "gpt-4o-mini", responseFormat: { type: "json_object" }, temperature: 0.85 },
+    { model: modeloDeCopy(), responseFormat: { type: "json_object" }, temperature: 0.85 },
   );
 
   const tokensUsed = result.inputTokens + result.outputTokens;

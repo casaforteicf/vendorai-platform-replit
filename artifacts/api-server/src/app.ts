@@ -5,13 +5,16 @@ import pinoHttp from "pino-http";
 import helmet from "helmet";
 import rateLimit from "express-rate-limit";
 import { and, desc, eq } from "drizzle-orm";
+import type { SiteGeneratorConfig } from "@workspace/db";
 import { db, tenantsTable, generatedSitesTable, tenantDomainsTable } from "@workspace/db";
 import router from "./routes";
 import vendorAiSubscriptionWebhookRouter from "./routes/vendorai_subscription_webhook.js";
 import generatedSiteTouchpointRouter from "./routes/generated_site_touchpoints.js";
 import { logger } from "./lib/logger";
 import { injectGeneratedSiteTouchpointTracking } from "./lib/generated-site-attribution.js";
+import { injectInteractiveVideo, resolveInteractiveVideoInput } from "./lib/interactive-video.js";
 import { enforceTenantPath } from "./middlewares/tenant-path-guard.js";
+import { requestIdHeader } from "./middlewares/request-id.js";
 import { getPendingVerificationMetaToken } from "./services/search-console-oauth.js";
 import { startInternalCommandBootstrap } from "./services/internal-command-bootstrap.js";
 import { resolveTrustProxy } from "./lib/trust-proxy.js";
@@ -69,6 +72,11 @@ app.use(
     },
   }),
 );
+
+// Auditoria CRM 02/12/2026: toda resposta passa a carregar o id de correlação
+// do pino-http, permitindo que a UI mostre um código rastreável também em
+// falhas 4xx (antes só o corpo de erro 500 trazia correlationId).
+app.use(requestIdHeader);
 
 const configuredOrigins = new Set(
   (process.env["CORS_ALLOWED_ORIGINS"] ?? "")
@@ -134,6 +142,8 @@ app.use(
         });
     },
     credentials: true,
+    // Permite que a UI leia o id de correlação quando a API está em outra origem.
+    exposedHeaders: ["x-request-id"],
   }),
 );
 
@@ -314,7 +324,7 @@ app.use(async (req: Request, res: Response, next: NextFunction) => {
     // específico (gerado na tela de Site Generator) — cada site publicado
     // tem seu próprio endereço, então nesse caso servimos ESSE site, não
     // "o último publicado do tenant".
-    let matchedSite: { html: string; published: boolean } | undefined;
+    let matchedSite: { html: string; published: boolean; config: unknown } | undefined;
     let matchedSiteSlug: string | null = null;
 
     const identifier = subdomainFromHeader
@@ -329,6 +339,7 @@ app.use(async (req: Request, res: Response, next: NextFunction) => {
         .select({
           html: generatedSitesTable.html,
           published: generatedSitesTable.published,
+          config: generatedSitesTable.config,
           tenantId: tenantsTable.id,
           tenantName: tenantsTable.name,
           tenantStatus: tenantsTable.status,
@@ -342,7 +353,7 @@ app.use(async (req: Request, res: Response, next: NextFunction) => {
 
       if (siteMatch) {
         tenant = { id: siteMatch.tenantId, name: siteMatch.tenantName, status: siteMatch.tenantStatus };
-        matchedSite = { html: siteMatch.html, published: siteMatch.published };
+        matchedSite = { html: siteMatch.html, published: siteMatch.published, config: siteMatch.config };
         matchedSiteSlug = siteMatch.siteSlug;
       } else {
         const [found] = await db
@@ -381,7 +392,7 @@ app.use(async (req: Request, res: Response, next: NextFunction) => {
             .orderBy(desc(generatedSitesTable.updatedAt))
             .limit(1);
           if (siteMatch) {
-            matchedSite = { html: siteMatch.html, published: siteMatch.published };
+            matchedSite = { html: siteMatch.html, published: siteMatch.published, config: siteMatch.config };
             matchedSiteSlug = siteMatch.siteSlug;
           }
         }
@@ -441,13 +452,13 @@ app.use(async (req: Request, res: Response, next: NextFunction) => {
       return res.send(xml);
     }
 
-    let site: { html: string } | undefined;
+    let site: { html: string; config: unknown } | undefined;
 
     if (matchedSite) {
-      site = matchedSite.published ? { html: matchedSite.html } : undefined;
+      site = matchedSite.published ? { html: matchedSite.html, config: matchedSite.config } : undefined;
     } else {
       const [latest] = await db
-        .select({ html: generatedSitesTable.html })
+        .select({ html: generatedSitesTable.html, config: generatedSitesTable.config })
         .from(generatedSitesTable)
         .where(and(eq(generatedSitesTable.tenantId, tenant.id), eq(generatedSitesTable.published, true)))
         .orderBy(desc(generatedSitesTable.updatedAt))
@@ -492,7 +503,14 @@ app.use(async (req: Request, res: Response, next: NextFunction) => {
       matchedSiteSlug || identifier || displayAddress,
     );
 
-    return res.send(trackedHtml);
+    // Vídeo interativo: CTA cronometrado + WhatsApp dentro da página publicada.
+    // Só entra quando o site tem vídeo real do tenant no config.
+    const withInteractiveVideo = injectInteractiveVideo(
+      trackedHtml,
+      resolveInteractiveVideoInput(site.config as SiteGeneratorConfig | null),
+    );
+
+    return res.send(withInteractiveVideo);
   } catch (err) {
     logger.error({ err, hostname }, "subdomain-middleware: error resolving tenant");
     return next(err);

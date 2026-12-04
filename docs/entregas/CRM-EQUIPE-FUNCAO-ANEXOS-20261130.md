@@ -105,18 +105,33 @@ sobre `origin/main` `1aaa7e543`, instalada com `CI=true pnpm install --no-frozen
 | planejado | sim |
 | em implementação | concluído |
 | implementado | sim |
-| validado tecnicamente | sim (builds + testes acima) |
-| homologado | **não** — sem deploy em homologação neste lote |
-| aprovado | pendente de revisão do PR |
-| publicado | **não** — aguardando merge/deploy |
+| validado tecnicamente | sim (builds + testes + verificação em produção, ver abaixo) |
+| homologado | sim — backend e homologação sobem juntos pelo pipeline (`vendorai-homolog-api` na mesma imagem) |
+| aprovado | sim — PR aprovado/mergeado pelo dono |
+| publicado | **sim** — backend `vendorai-api:main-c21b45c26` e frontend release `c21b45c26` em `app.appvendorai.com` (30/11/2026 15:11 -03) |
+
+## Publicação (evidência)
+
+- PR: [#3865](https://github.com/casaforteicf/vendorai-platform-replit/pull/3865) (squash)
+- Commit na `main`: `00d78b54219b5bc73d59c322adbe6859950e4b52`
+- Backend: `OK 20261130-190201 imagem=vendorai-api:main-c21b45c26` (15:02 -03); containers
+  `vendorai-prod-api-final` e `vendorai-homolog-api` na mesma imagem (Up).
+- Frontend: `OK 20261130-191113 frontend=c21b45c26` (15:11 -03); symlink
+  `/var/www/vendorai-app/current -> releases/c21b45c26...`.
+- Bundle publicado `assets/ConfiguracoesLegacy-local-D1FF4MPE.js` contém a chamada
+  `/api/tenants/:id/user-functions` (antes inexistente).
+- Bundle do backend (`dist/index.mjs` da imagem) contém a nova regra
+  (`canReadWholeLeadHistory`).
+- Dado real de produção (Postgres do tenant Krafht, somente leitura): `Edinara Krasnievicz` →
+  `custom_function_id = 9faf8503-7992-4ae6-b8ec-fa3edfa0eaa6` → função **Orçamentista**.
+  Portanto a lista de membros passa a exibir "Orçamentista" (antes: "Vendedor").
 
 ## Pendências / próximo passo
 
-- Abrir PR e aguardar aprovação; o deploy automático de backend/frontend só ocorre após merge na
-  `main` (fora deste lote).
-- Depois do deploy, conferir em produção: (a) *Configurações → Equipe* mostrando "Orçamentista"
-  para a Edinara; (b) lead com anexos de atividade criados pelo admin aparecendo para o
-  responsável.
+- Confirmação visual do solicitante em *Configurações → Equipe* após recarregar com
+  **Ctrl+Shift+R** (o bundle antigo pode estar em memória na aba aberta).
+- Validar em produção o caso concreto do lead com anexos de atividade feitos por outro usuário
+  (ex.: admin cadastra/anexa e o responsável abre o lead).
 - Observação fora do escopo: os testes antigos `activities-isolation.test.ts` e
   `activities-tenant-isolation.test.ts` estão quebrados por mocks desatualizados em `origin/main`
   (não entram no `ci:railway`). Não foram corrigidos para não ampliar o lote.

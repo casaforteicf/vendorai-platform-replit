@@ -36,23 +36,25 @@ Causas encontradas:
 ## 2. Escala oficial (tokens fluidos)
 
 Tudo em `clamp()` — o tamanho cresce com a viewport entre 390px e 1920px.
+**Revisão v2 (30/11/2026):** o usuário pediu "fontes um pouco maior" depois de ver o resultado da v1 —
+a escala inteira subiu ~1px (corpo 14,5→15,5 no mobile e 15,5→16,5 no desktop).
 
 | Token | 390px | 1366px | 1920px | Uso |
 |---|---|---|---|---|
-| `--vendor-type-caption` | 12px | 12.6px | 12.8px | selo, legenda, metadado, `text-[9px]`/`text-[10px]` |
-| `--vendor-type-label` | 12px | 12.6px | 13px | rótulo de tabela, ajuda de campo, `text-[11px]` |
-| `--vendor-type-compact` | 12.5px | 13.2px | 13.5px | `text-xs` — base de cards e listas |
-| `--vendor-type-body` | 14.5px | 15.1px | 15.5px | corpo, `text-sm`, células de tabela, inputs |
-| `--vendor-type-title-sm` | 20px | 22px | 24px | título de seção (`--vendor-font-h2`) |
-| `--vendor-type-title` | 24px | 28px | 29.6px | título de página (`--vendor-font-h1`) |
+| `--vendor-type-caption` | 13px | 13,6px | 13,6px | selo, legenda, metadado, `text-[9px]`/`text-[10px]` |
+| `--vendor-type-label` | 13px | 14px | 14px | rótulo de tabela, ajuda de campo, `text-[11px]`, `<small>` |
+| `--vendor-type-compact` | 13,5px | 14,5px | 14,5px | `text-xs` — base de cards e listas |
+| `--vendor-type-body` | 15,5px | 16,5px | 16,5px | corpo, `text-sm`, células de tabela, inputs |
+| `--vendor-type-title-sm` | 21,5px | 25,6px | 25,6px | título de seção (`--vendor-font-h2`) |
+| `--vendor-type-title` | 26px | 32px | 32px | título de página (`--vendor-font-h1`) |
 
-**Piso absoluto: nenhum texto abaixo de 12px** (desktop e mobile). Corpo nunca abaixo de 14.5px.
+**Piso absoluto: nenhum texto abaixo de 13px** (desktop e mobile). Corpo nunca abaixo de 15,5px.
 
 ### Base rem do mobile
 
 - ≥ 641px: base do navegador 16px (padrão).
-- ≤ 640px: `html { font-size: 15px }` (era 14px).
-- ≤ 380px: `html { font-size: 14.5px }` (era 13.5px).
+- ≤ 640px: `html { font-size: 15.5px }` (era 14px na v1, 15px na v1.5).
+- ≤ 380px: `html { font-size: 15px }`.
 
 Motivo: o app usa `rem` em componentes com CSS próprio (configurações, relatórios, sidebar). Reduzir a
 base rem encolhia esses componentes sem que ninguém visse na revisão de código.
@@ -66,7 +68,7 @@ base rem encolhia esses componentes sem que ninguém visse na revisão de códig
 | Padding vertical da página | 20px (mobile) · 28px (desktop) |
 | Raio de card / controle | 16px / 12px |
 | Altura de controle | 40px (48px em toque, via `pointer: coarse`) |
-| Alvo de toque mínimo | 40×40px (antes: 13–17px em botões só de ícone) |
+| Alvo de toque mínimo | 24×24px desktop · 40×40px em toque (antes: 12–17px) |
 | Medida de linha de texto corrido | `68ch` |
 
 Regra de ouro da disposição: **a coluna de conteúdo nunca comprime o texto** — quando não couber,
@@ -75,7 +77,7 @@ reduzir a fonte.
 
 ## 4. Regras por tipo de componente
 
-- **Kanban / cards**: título do card = `--vendor-type-body` (15.1–15.5px) peso 600; metadado = `caption`;
+- **Kanban / cards**: título do card = `--vendor-type-body` (16,5px no desktop) peso 600; metadado = `caption`;
   nunca usar `text-[10px]` para nome de cliente/valor.
 - **Tabelas**: cabeçalho = `label` (12.6–13px, peso 650, `white-space: normal`); célula = `body`;
   colunas numéricas com `tabular-nums`; largura mínima por coluna em vez de `table-layout: fixed`.

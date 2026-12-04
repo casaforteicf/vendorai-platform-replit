@@ -331,7 +331,7 @@ function FeedCard({
               <div className="absolute inset-0 bg-black/0 group-hover:bg-black/40 transition-colors opacity-0 group-hover:opacity-100">
                 <button
                   onClick={() => onRemoveImage?.(idx)}
-                  className="absolute top-1.5 right-1.5 bg-black/70 hover:bg-red-500/15/15 text-white rounded-full p-0.5 transition-colors"
+                  className="absolute top-1.5 right-1.5 bg-black/70 hover:bg-red-500/15 text-white rounded-full p-0.5 transition-colors"
                   title="Remover imagem"
                 >
                   <X className="h-3.5 w-3.5" />
@@ -468,7 +468,7 @@ function StoriesCard({
               <div className="absolute inset-0 bg-black/0 group-hover:bg-black/40 transition-colors opacity-0 group-hover:opacity-100">
                 <button
                   onClick={() => onRemoveImage?.(idx)}
-                  className="absolute top-1.5 right-1.5 bg-black/70 hover:bg-red-500/15/15 text-white rounded-full p-0.5 transition-colors"
+                  className="absolute top-1.5 right-1.5 bg-black/70 hover:bg-red-500/15 text-white rounded-full p-0.5 transition-colors"
                   title="Remover imagem"
                 >
                   <X className="h-3.5 w-3.5" />
@@ -2060,7 +2060,7 @@ function HistoryItem({
 
       {expanded && (
         <div className="mt-3 space-y-3 px-1">
-          <div className="flex items-start gap-1.5 rounded-md bg-blue-500/15/10 dark:bg-blue-500/15/15/30 border border-blue-500/30/30 dark:border-blue-500/30/30 px-3 py-2 text-xs text-blue-700 dark:text-blue-300 dark:text-blue-300 dark:text-blue-300 dark:text-blue-300 dark:text-blue-300 dark:text-blue-300 dark:text-blue-300">
+          <div className="flex items-start gap-1.5 rounded-md bg-blue-500/15 dark:bg-blue-500/15 border border-blue-500/30 dark:border-blue-500/30 px-3 py-2 text-xs text-blue-700 dark:text-blue-300      ">
             <ExternalLink className="h-3.5 w-3.5 mt-0.5 shrink-0" />
             <span>
               Para publicar: copie o texto e publique manualmente no Instagram.
@@ -2425,7 +2425,7 @@ export default function Content() {
             <div
               className={cn(
                 "h-full rounded-full transition-all",
-                usagePct >= 90 ? "bg-destructive" : usagePct >= 70 ? "bg-amber-500/15/15" : "bg-primary"
+                usagePct >= 90 ? "bg-destructive" : usagePct >= 70 ? "bg-amber-500/15" : "bg-primary"
               )}
               style={{ width: `${usagePct}%` }}
             />
@@ -2723,12 +2723,12 @@ export default function Content() {
                                 Quantidade de imagens
                                 {(key === "reels" || key === "tiktok") && <span className="ml-1 text-[10px] font-normal">({key === "tiktok" ? "TikTok" : "Reels"} gera 1 thumbnail)</span>}
                                 {key === "stories" && !hasMaterial && <span className="ml-1 text-[10px] font-normal text-muted-foreground">(carrossel sequencial)</span>}
-                                {hasMaterial && <span className="ml-1 text-[10px] font-normal text-emerald-600 dark:text-emerald-300 dark:text-emerald-300 dark:text-emerald-300">(usando fotos do cliente)</span>}
+                                {hasMaterial && <span className="ml-1 text-[10px] font-normal text-emerald-600 dark:text-emerald-300  ">(usando fotos do cliente)</span>}
                               </Label>
                               {hasMaterial ? (
-                                <div className="flex items-center gap-2 rounded-md bg-emerald-500/15/10 dark:bg-emerald-500/15/15/30 border border-emerald-500/30/30 dark:border-emerald-500/30/30 px-3 py-2">
-                                  <ImageIcon className="h-3.5 w-3.5 text-emerald-600 dark:text-emerald-300 dark:text-emerald-300 dark:text-emerald-300 flex-shrink-0" />
-                                  <p className="text-xs text-emerald-700 dark:text-emerald-300 dark:text-emerald-300 dark:text-emerald-300 dark:text-emerald-400 dark:text-emerald-300 dark:text-emerald-300 dark:text-emerald-300">
+                                <div className="flex items-center gap-2 rounded-md bg-emerald-500/15 dark:bg-emerald-500/15 border border-emerald-500/30 dark:border-emerald-500/30 px-3 py-2">
+                                  <ImageIcon className="h-3.5 w-3.5 text-emerald-600 dark:text-emerald-300   flex-shrink-0" />
+                                  <p className="text-xs text-emerald-700 dark:text-emerald-300      ">
                                     {uploadedImages.filter((img) => img.purpose === "post_material" && !img.uploading).length} foto{uploadedImages.filter((img) => img.purpose === "post_material" && !img.uploading).length !== 1 ? "s" : ""} do cliente serão usadas como slides do post
                                   </p>
                                 </div>
@@ -2801,8 +2801,8 @@ export default function Content() {
                                         className={cn(
                                           "absolute bottom-0 left-0 right-0 text-[9px] text-center py-0.5 font-medium transition-colors truncate px-1",
                                           img.purpose === "style_reference"
-                                            ? "bg-blue-500/15/15/80 text-white"
-                                            : "bg-emerald-500/15/15/80 text-white"
+                                            ? "bg-blue-500/15 text-white"
+                                            : "bg-emerald-500/15 text-white"
                                         )}
                                       >
                                         {img.purpose === "style_reference" ? "Referência" : "Material"}
@@ -2827,8 +2827,8 @@ export default function Content() {
 
                           {uploadedImages.some((img) => !img.uploading) && (
                             <p className="text-[10px] text-muted-foreground leading-snug">
-                              <span className="text-blue-600 dark:text-blue-300 dark:text-blue-300 dark:text-blue-300 font-medium">Referência</span>: a IA usa como inspiração de estilo.{" "}
-                              <span className="text-emerald-600 dark:text-emerald-300 dark:text-emerald-300 dark:text-emerald-300 font-medium">Material</span>: imagem vai direto para postagem. Toque no badge para alternar.
+                              <span className="text-blue-600 dark:text-blue-300   font-medium">Referência</span>: a IA usa como inspiração de estilo.{" "}
+                              <span className="text-emerald-600 dark:text-emerald-300   font-medium">Material</span>: imagem vai direto para postagem. Toque no badge para alternar.
                             </p>
                           )}
                         </div>

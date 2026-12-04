@@ -85,6 +85,7 @@ const GRUPOS: Grupo[] = [
     itens: [
       { href: "/hotelaria/restaurante/configuracoes", nome: "Parâmetros e metas", descricao: "Adesão, gramatura, CMV" },
       { href: "/hotelaria/restaurante/horarios", nome: "Horários e regras", descricao: "Serviço, janela, bloqueios" },
+      { href: "/hotelaria/restaurante/servicos", nome: "Serviços e horários", descricao: "Renomear e horários", alias: ["/hotelaria/ab/servicos"] },
       { href: "/hotelaria/restaurante/permissoes", nome: "Permissões", descricao: "Perfis e acesso" },
       { href: "/hotelaria/restaurante/cargos", nome: "Cargos de A&B", descricao: "Funções operacionais", alias: ["/hotelaria/ab/cargos"] },
     ],

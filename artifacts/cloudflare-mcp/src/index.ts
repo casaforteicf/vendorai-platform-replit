@@ -168,7 +168,7 @@ async function deleteSaasCustomHostname(hostnameId: string) {
 
 
 async function vendorApi<T>(path: string, init: RequestInit = {}, baseOverride?: string): Promise<T> {
-  const base = (baseOverride || process.env["VENDORAI_API_BASE"] || "https://vendorai-platform-replit-production.up.railway.app").replace(/\/$/, "");
+  const base = (baseOverride || process.env["VENDORAI_API_BASE"] || "https://api.appvendorai.com/api").replace(/\/$/, "");
   const token = requiredEnv("BROWSER_MCP_ACCESS_TOKEN");
   const response = await fetch(`${base}${path}`, {
     ...init,
@@ -522,6 +522,36 @@ function createCloudflareMcpServer() {
   );
 
   server.registerTool(
+    "vendi_register_lot",
+    {
+      description: "Registra um lote imutável de build do Vendi após validar SHA e caminhos no repositório autorizado. Requer grant OAuth por operador/lote.",
+      inputSchema: z.object({
+        lot: z.string().regex(/^[A-Z][A-Z0-9]{1,15}-[0-9]{1,6}$/),
+        sha: z.string().regex(/^[a-f0-9]{40}$/),
+        dockerfile: z.string().regex(/^[A-Za-z0-9_./-]+$/).refine((v: string) => !v.startsWith("/") && !v.includes("..")),
+        context: z.string().regex(/^[A-Za-z0-9_./-]+$/).refine((v: string) => !v.startsWith("/") && !v.includes("..")),
+      }),
+      annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: false, openWorldHint: false },
+    },
+    async ({ lot, sha, dockerfile, context }) => {
+      releaseOperatorGrant("registerLot", lot);
+      const host = process.env["VENDI_CONTABO_SSH_HOST"] || (existsSync("/app/.vendi-ssh/host") ? readFileSync("/app/.vendi-ssh/host", "utf8").trim() : undefined);
+      const key = process.env["VENDI_CONTABO_SSH_KEY_PATH"] || "/app/.vendi-ssh/id_ed25519";
+      const knownHosts = process.env["VENDI_CONTABO_KNOWN_HOSTS"] || "/app/.vendi-ssh/known_hosts";
+      const user = process.env["VENDI_CONTABO_SSH_USER"] || "vendorai";
+      if (!host || !existsSync(key) || !existsSync(knownHosts)) throw new Error("Contabo SSH is not provisioned");
+      if (!/^[a-zA-Z0-9.-]+$/.test(host) || !/^[a-z_][a-z0-9_-]*$/.test(user)) throw new Error("Invalid SSH endpoint");
+      const { stdout, stderr } = await execFileAsync("ssh", [
+        "-i", key, "-o", "BatchMode=yes", "-o", "IdentitiesOnly=yes",
+        "-o", "StrictHostKeyChecking=yes", "-o", `UserKnownHostsFile=${knownHosts}`,
+        "-o", "ConnectTimeout=8", `${user}@${host}`,
+        `sudo -n /usr/local/sbin/vendi-contabo-operator registerLot ${lot} ${sha} ${dockerfile} ${context}`,
+      ], { timeout: 30000, maxBuffer: 256 * 1024 });
+      return toolText({ lot, sha, output: stdout.slice(0, 16000), warnings: stderr.slice(0, 600) });
+    },
+  );
+
+  server.registerTool(
     "request_test",
     {
       description: "Central authenticated operator: request isolated tests of an exact PR SHA.",
@@ -582,7 +612,7 @@ function createCloudflareMcpServer() {
   server.registerTool(
     "vendi_crm_summary",
     {
-      description: "Consulta somente leitura à quantidade de leads ativos do CRM na HOMOLOGAÇÃO VendorAI. Use tenantKey de homologação (ex.: krafht-homolog). Não altera produção nem utiliza Chromium.",
+      description: "Consulta somente leitura à quantidade de leads ativos do CRM de PRODUÇÃO. Use tenantKey (slug). Prefira vendi_crm_briefing para o detalhamento.",
       inputSchema: z.object({ tenantKey: z.string().min(1).max(255) }),
       annotations: { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false },
     },
@@ -590,9 +620,73 @@ function createCloudflareMcpServer() {
       const result = await vendorApi<unknown>("/internal/browser-mcp/crm-summary", {
         method: "POST",
         body: JSON.stringify({ tenantKey }),
-      }, process.env["VENDI_HOMOLOG_API_BASE"] || "http://vendorai-homolog-api:5000/api");
+      });
       return toolText(result);
     },
+  );
+
+  server.registerTool(
+    "vendi_crm_briefing",
+    {
+      description: "Briefing somente leitura do CRM de PRODUCAO: leads ativos, atividades vencidas e proximas atividades por tenant. Use tenantKey (slug/ID) e nao altera dados.",
+      inputSchema: z.object({
+        tenantKey: z.string().min(1).max(255),
+        limit: z.number().int().min(1).max(25).optional().default(10),
+      }),
+      annotations: { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false },
+    },
+    async ({ tenantKey, limit }) => toolText(await vendorApi<unknown>("/internal/browser-mcp/crm-briefing", {
+      method: "POST",
+      body: JSON.stringify({ tenantKey, limit }),
+    })),
+  );
+
+  server.registerTool(
+    "vendi_tenants",
+    {
+      description: "Lista os tenants do VendorAI (slug, codigo, nome). Use o slug como tenantKey em vendi_crm_briefing para obter leads e atividades de qualquer tenant.",
+      inputSchema: z.object({}),
+      annotations: { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false },
+    },
+    async () => toolText(await vendorApi<unknown>("/internal/browser-mcp/tenants")),
+  );
+
+  server.registerTool(
+    "vendi_crm_create_activity",
+    {
+      description: "Cria uma atividade pendente para um lead do CRM de PRODUCAO, com prazo e tipo. Escrita real; use apenas quando o usuario pedir.",
+      inputSchema: z.object({
+        tenantKey: z.string().min(1).max(255),
+        leadId: z.string().min(1).max(64),
+        titulo: z.string().min(3).max(200),
+        descricao: z.string().max(2000).optional(),
+        dueAt: z.string().datetime().optional(),
+        tipo: z.enum(["tarefa", "ligacao", "whatsapp", "reuniao", "visita"]).optional(),
+      }),
+      annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: false, openWorldHint: false },
+    },
+    async ({ tenantKey, leadId, titulo, descricao, dueAt, tipo }) => toolText(await vendorApi<unknown>("/internal/browser-mcp/crm/activity", {
+      method: "POST",
+      body: JSON.stringify({ tenantKey, leadId, titulo, descricao, dueAt, tipo }),
+    })),
+  );
+
+  server.registerTool(
+    "vendi_crm_move_stage",
+    {
+      description: "Move um negocio do CRM de PRODUCAO para outra etapa da pipeline comercial. Escrita de alto risco: exige confirm=true.",
+      inputSchema: z.object({
+        tenantKey: z.string().min(1).max(255),
+        dealId: z.string().min(1).max(64),
+        stageKey: z.string().min(1).max(64),
+        confirm: z.literal(true),
+      }),
+      annotations: { readOnlyHint: false, destructiveHint: true, idempotentHint: false, openWorldHint: false },
+    },
+    async ({ tenantKey, dealId, stageKey, confirm }) => toolText(await vendorApi<unknown>("/internal/browser-mcp/crm/stage", {
+      method: "POST",
+      body: JSON.stringify({ tenantKey, dealId, stageKey, confirm }),
+    })),
   );
 
   server.registerTool(

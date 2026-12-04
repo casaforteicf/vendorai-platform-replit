@@ -10,6 +10,7 @@ import {
   socialPublicationsTable,
   tenantsTable,
   usersTable,
+  businessProfilesTable,
   dealsTable,
   leadsTable,
   CONTENT_CALENDAR_STATUS,
@@ -23,10 +24,15 @@ import { emitMarketingFunnelEvent } from "../services/marketing-funnel-events.js
 import { resolvePieceCta } from "../services/marketing-piece-cta.js";
 import { validatePieceForChannel } from "@workspace/vendor-brain/channel-playbook";
 import { ObjectStorageService } from "../lib/objectStorage.js";
+import { avaliarCopy, instrucaoCorretiva } from "../lib/copy-quality.js";
+import { resolverMaterialPipeline } from "../lib/material-pipeline.js";
 import { captureGeneratedMedia } from "../services/media-library.js";
 import { renderMarketingOverlay } from "../services/marketingCreativeFrame.js";
+import { mediaAssetsTable } from "@workspace/db";
+import { gerarCopyDaPeca } from "../services/piece-copy.js";
 import { burnOverlayOnVideo } from "../services/marketingVideoOverlay.js";
 import { callOpenAI } from "../lib/ai-gateway.js";
+import { modeloDeCopy } from "../lib/content-generation.js";
 import {
   deriveOperationalState,
   derivePieceAction,
@@ -660,6 +666,74 @@ sem repetir o enunciado do briefing. Responda SOMENTE JSON válido no formato:
 - cta: 3 a 6 palavras, verbo de ação específico do objetivo.
 Exemplo: headline "Seu descanso em Tiradentes começa aqui"; supportingText "Hospedagem, café e spa para você voltar renovado."; cta "Garantir meu pacote".`;
 
+/**
+ * Estado do material da peça — o servidor diz o que já existe e o que falta.
+ *
+ * A tela deixou de adivinhar a ordem (e de chamar o montador de vídeo quando
+ * já havia vídeo final): cada etapa (texto, mídia, vídeo) vem com estado e
+ * detalhe. Somente leitura.
+ */
+router.get("/tenants/:tenantId/content-calendar/:id/pipeline", async (req, res) => {
+  const tenantId = String(req.params.tenantId);
+  if (!canAccess(req, tenantId)) {
+    res.status(403).json({ error: "Access denied to this tenant" });
+    return;
+  }
+
+  const [item] = await db
+    .select({
+      id: contentCalendarItemsTable.id,
+      tipo: contentCalendarItemsTable.tipo,
+      status: contentCalendarItemsTable.status,
+      temaSugerido: contentCalendarItemsTable.temaSugerido,
+      contentGenerationId: contentCalendarItemsTable.contentGenerationId,
+    })
+    .from(contentCalendarItemsTable)
+    .where(and(eq(contentCalendarItemsTable.id, String(req.params.id)), eq(contentCalendarItemsTable.tenantId, tenantId)))
+    .limit(1);
+
+  if (!item) {
+    res.status(404).json({ error: "Ação do calendário não encontrada." });
+    return;
+  }
+
+  const generationId = item.contentGenerationId && !item.contentGenerationId.startsWith("producing:")
+    ? item.contentGenerationId
+    : null;
+
+  const [generation] = generationId
+    ? await db
+        .select({ id: contentGenerationsTable.id, type: contentGenerationsTable.type, result: contentGenerationsTable.result })
+        .from(contentGenerationsTable)
+        .where(and(eq(contentGenerationsTable.id, generationId), eq(contentGenerationsTable.tenantId, tenantId)))
+        .limit(1)
+    : [];
+
+  // Texto gravado (design layer ou variação) alimenta o portão de qualidade.
+  const design = (generation?.result as { design?: Record<string, unknown> } | null)?.design ?? null;
+  const primeiraVariacao = ((generation?.result as { variations?: Array<Record<string, unknown>> } | null)?.variations ?? [])[0] ?? null;
+  const copyGravada = {
+    headline: typeof design?.["headline"] === "string" ? String(design["headline"]) : typeof primeiraVariacao?.["headline"] === "string" ? String(primeiraVariacao["headline"]) : null,
+    supportingText: typeof design?.["supportingText"] === "string" ? String(design["supportingText"]) : typeof primeiraVariacao?.["caption"] === "string" ? String(primeiraVariacao["caption"]) : null,
+    cta: typeof design?.["cta"] === "string" ? String(design["cta"]) : typeof primeiraVariacao?.["cta"] === "string" ? String(primeiraVariacao["cta"]) : null,
+  };
+
+  const pipeline = resolverMaterialPipeline({
+    tipo: item.tipo,
+    generation: generation ?? null,
+    copy: copyGravada,
+    tema: item.temaSugerido ?? null,
+  });
+
+  res.json({
+    itemId: item.id,
+    tipo: item.tipo,
+    status: item.status,
+    generationId,
+    ...pipeline,
+  });
+});
+
 router.post("/tenants/:tenantId/content-calendar/:id/ai-copy", async (req, res) => {
   const tenantId = String(req.params.tenantId);
   if (!canAccess(req, tenantId)) {
@@ -698,7 +772,28 @@ router.post("/tenants/:tenantId/content-calendar/:id/ai-copy", async (req, res) 
     { pilar: item.pilar, id: item.id },
   ) as Record<string, unknown> | null;
 
+  // Contexto REAL do negócio: sem os diferenciais do Perfil da Empresa a IA
+  // só tinha o tema e escrevia frase vazia ("entenda as opções disponíveis").
+  const [profile] = await db
+    .select({
+      nomeFantasia: businessProfilesTable.nomeFantasia,
+      vertical: businessProfilesTable.vertical,
+      diferenciais: businessProfilesTable.diferenciais,
+      publicoAlvo: businessProfilesTable.publicoAlvo,
+    })
+    .from(businessProfilesTable)
+    .where(eq(businessProfilesTable.tenantId, tenantId))
+    .limit(1);
+
+  const fatos = [
+    profile?.nomeFantasia ? `Marca anunciada: ${profile.nomeFantasia}` : "",
+    profile?.vertical ? `Segmento: ${profile.vertical}` : "",
+    profile?.publicoAlvo ? `Público do negócio: ${profile.publicoAlvo}` : "",
+    profile?.diferenciais ? `Diferenciais reais (use como FATOS, sem inventar): ${profile.diferenciais}` : "",
+  ].filter(Boolean).join("\n");
+
   const context = [
+    fatos,
     `Tema da peça: ${item.temaSugerido}`,
     `Canal: ${item.canal}`,
     `Formato: ${item.tipo}`,
@@ -718,7 +813,7 @@ router.post("/tenants/:tenantId/content-calendar/:id/ai-copy", async (req, res) 
       { role: "system", content: AI_COPY_SYSTEM_PROMPT },
       { role: "user", content: context },
     ], {
-      model: "gpt-4o-mini",
+      model: modeloDeCopy(),
       temperature: 0.8,
       maxTokens: 400,
       responseFormat: { type: "json_object" },
@@ -732,11 +827,180 @@ router.post("/tenants/:tenantId/content-calendar/:id/ai-copy", async (req, res) 
       res.status(502).json({ error: "A IA não retornou a copy completa. Tente novamente." });
       return;
     }
-    res.json({ headline, supportingText, cta });
+
+    // Portão de qualidade (lib/copy-quality): copy vazia — "entenda as opções
+    // disponíveis e o que faz a diferença" — não chega à tela. Uma segunda
+    // tentativa com instrução corretiva; se insistir, erro honesto em vez de
+    // publicar texto sem valor.
+    let copy = { headline, supportingText, cta };
+    let qualidade = avaliarCopy(copy, item.temaSugerido);
+    if (!qualidade.ok) {
+      req.log.warn(
+        { tenantId, itemId: item.id, bloqueantes: qualidade.bloqueantes },
+        "content-calendar: copy rejeitada pelo portão de qualidade; tentando novamente",
+      );
+      const retry = await callOpenAI(tenantId, "content_generator", [
+        { role: "system", content: AI_COPY_SYSTEM_PROMPT },
+        { role: "user", content: `${context}\n\n${instrucaoCorretiva(qualidade)}` },
+      ], {
+        model: modeloDeCopy(),
+        temperature: 0.8,
+        maxTokens: 400,
+        responseFormat: { type: "json_object" },
+      });
+      const rawRetry = retry.content.trim().replace(/^```(?:json)?\s*/i, "").replace(/\s*```$/i, "");
+      const parsedRetry = JSON.parse(rawRetry) as { headline?: unknown; supportingText?: unknown; cta?: unknown };
+      copy = {
+        headline: typeof parsedRetry.headline === "string" ? parsedRetry.headline.trim().slice(0, 80) : "",
+        supportingText: typeof parsedRetry.supportingText === "string" ? parsedRetry.supportingText.trim().slice(0, 140) : "",
+        cta: typeof parsedRetry.cta === "string" ? parsedRetry.cta.trim().slice(0, 60) : "",
+      };
+      qualidade = avaliarCopy(copy, item.temaSugerido);
+      if (!copy.headline || !copy.supportingText || !copy.cta || !qualidade.ok) {
+        res.status(502).json({
+          error: "A IA não produziu uma copy específica o suficiente. Revise a oferta e os diferenciais no Perfil da Empresa e tente novamente.",
+          quality: { bloqueantes: qualidade.bloqueantes, avisos: qualidade.avisos },
+        });
+        return;
+      }
+    }
+
+    res.json({ ...copy, quality: { avisos: qualidade.avisos } });
   } catch (error) {
     res.status(503).json({
       error: error instanceof Error ? error.message : "Não foi possível gerar o texto com IA.",
     });
+  }
+});
+
+/**
+ * Revisão de texto por IA: pega o que a rubrica determinística não vê — erro de
+ * digitação, promessa vaga, CTA sem verbo — e devolve problemas + uma reescrita
+ * pronta para aplicar. Recebe o texto ATUAL da tela (mesmo antes de salvar).
+ */
+router.post("/tenants/:tenantId/content-calendar/:id/ai-review", async (req, res) => {
+  const tenantId = String(req.params.tenantId);
+  if (!canAccess(req, tenantId)) {
+    res.status(403).json({ error: "Access denied to this tenant" });
+    return;
+  }
+
+  const corpo = z.object({
+    headline: z.string().max(200).optional(),
+    supportingText: z.string().max(600).optional(),
+    cta: z.string().max(120).optional(),
+  }).safeParse(req.body ?? {});
+  if (!corpo.success) {
+    res.status(422).json({ error: "Texto inválido para revisão." });
+    return;
+  }
+
+  const [item] = await db
+    .select({
+      id: contentCalendarItemsTable.id,
+      tipo: contentCalendarItemsTable.tipo,
+      canal: contentCalendarItemsTable.canal,
+      temaSugerido: contentCalendarItemsTable.temaSugerido,
+      pilar: contentCalendarItemsTable.pilar,
+    })
+    .from(contentCalendarItemsTable)
+    .where(and(eq(contentCalendarItemsTable.id, String(req.params.id)), eq(contentCalendarItemsTable.tenantId, tenantId)))
+    .limit(1);
+  if (!item) {
+    res.status(404).json({ error: "Peça não encontrada." });
+    return;
+  }
+
+  const headline = (corpo.data.headline ?? "").trim();
+  const supportingText = (corpo.data.supportingText ?? "").trim();
+  const cta = (corpo.data.cta ?? "").trim();
+  if (!headline && !supportingText && !cta) {
+    res.status(422).json({ error: "Nada para revisar: a peça está sem texto." });
+    return;
+  }
+
+  // Sem prova/oferece no material, exigir prova é beco sem saída. A revisão
+  // escolhe a estratégia possível: oferta+prova, oferta, prova, ou — quando não
+  // há nenhuma das duas — ângulo de objeção/educação com CTA de conversa.
+  const [planoAtual] = await db
+    .select({ conteudo: mediaPlansTable.conteudo })
+    .from(mediaPlansTable)
+    .where(eq(mediaPlansTable.tenantId, tenantId))
+    .orderBy(desc(mediaPlansTable.createdAt))
+    .limit(1);
+  const campanhasPlano = Array.isArray((planoAtual?.conteudo as { campanhas?: unknown[] } | null)?.campanhas)
+    ? ((planoAtual?.conteudo as { campanhas: Array<Record<string, unknown>> }).campanhas ?? [])
+    : [];
+  const campanha = findCampaignForItem(
+    campanhasPlano.map((entrada) => ({ ...entrada, id: String(entrada["id"] ?? ""), nome: String(entrada["nome"] ?? "") })),
+    { pilar: item.pilar, id: item.id },
+  ) as Record<string, unknown> | null;
+
+  const ofertaCampanha = String(campanha?.["oferta"] ?? "").trim();
+  const produtoCampanha = String(campanha?.["produtoServico"] ?? "").trim();
+  const textoAtual = `${headline} ${supportingText} ${cta}`;
+  const temOferta = /(\d+\s*%|r\$\s*\d|a partir de|em at[eé]|gr[aá]tis|sem juros|frete|24h|\d+x)/i.test(`${textoAtual} ${ofertaCampanha}`);
+  const temProva = /(obra|obras|cliente|clientes|avalia|case|entrega|garantia|\d+\s*(anos|obras|clientes|projetos))/i.test(textoAtual);
+  const estrategia = temOferta && temProva
+    ? "oferta com prova"
+    : temOferta
+      ? "oferta direta"
+      : temProva
+        ? "prova social"
+        : "objeção e educação";
+
+  const contexto = [
+    `Estratégia escolhida para esta peça: ${estrategia}`,
+    campanha ? `Oferta declarada na campanha: ${ofertaCampanha || "(não informada)"}` : "",
+    campanha ? `Produto/serviço: ${produtoCampanha || "(não informado)"}` : "",
+    `Canal: ${item.canal}`,
+    `Formato: ${item.tipo}`,
+    `Pauta: ${item.temaSugerido}`,
+    `Headline atual: ${headline || "(vazia)"}`,
+    `Texto de apoio atual: ${supportingText || "(vazio)"}`,
+    `CTA atual: ${cta || "(vazio)"}`,
+  ].join("\n");
+
+  const sistema = [
+    "Você é revisor de copy de anúncio no Brasil. Seja específico e curto.",
+    "Aponte SOMENTE problemas reais: erro de ortografia/gramática, promessa vaga, ausência de oferta, ausência de prova, CTA sem verbo de ação, texto longo demais.",
+    "Nunca elogie. Se não houver problema, devolva lista vazia.",
+    "Devolva JSON: {\"problemas\":[{\"campo\":\"headline|apoio|cta|geral\",\"severidade\":\"alta|media|baixa\",\"mensagem\":\"...\"}],\"reescrita\":{\"headline\":\"...\",\"supportingText\":\"...\",\"cta\":\"...\"}}",
+    "A reescrita deve manter o produto e o tom, corrigir os problemas e caber em: headline até 70 caracteres, apoio até 140, CTA até 4 palavras.",
+    "NUNCA invente número, preço, prazo, avaliação ou nome de cliente. Se a estratégia for 'objeção e educação', a peça deve nomear a dúvida real do comprador e fechar com CTA de conversa (ex.: 'Tire sua dúvida no WhatsApp'), sem prometer oferta inexistente.",
+    "Se houver oferta declarada na campanha, use-a na reescrita; se houver prova no texto atual, mantenha-a.",
+  ].join("\n");
+
+  try {
+    const resultado = await callOpenAI(tenantId, "content_generator", [
+      { role: "system", content: sistema },
+      { role: "user", content: contexto },
+    ], {
+      model: modeloDeCopy(),
+      temperature: 0.2,
+      maxTokens: 700,
+      responseFormat: { type: "json_object" },
+    });
+    const limpo = resultado.content.trim().replace(/^```(?:json)?\s*/i, "").replace(/\s*```$/i, "");
+    const bruto = JSON.parse(limpo) as {
+      problemas?: Array<{ campo?: unknown; severidade?: unknown; mensagem?: unknown }>;
+      reescrita?: { headline?: unknown; supportingText?: unknown; cta?: unknown };
+    };
+    const problemas = (Array.isArray(bruto.problemas) ? bruto.problemas : [])
+      .map((entrada) => ({
+        campo: ["headline", "apoio", "cta", "geral"].includes(String(entrada?.campo)) ? String(entrada.campo) : "geral",
+        severidade: ["alta", "media", "baixa"].includes(String(entrada?.severidade)) ? String(entrada.severidade) : "media",
+        mensagem: String(entrada?.mensagem ?? "").trim().slice(0, 240),
+      }))
+      .filter((entrada) => entrada.mensagem)
+      .slice(0, 6);
+    const texto = (valor: unknown, max: number) => typeof valor === "string" ? valor.trim().slice(0, max) : "";
+    const reescrita = bruto.reescrita
+      ? { headline: texto(bruto.reescrita.headline, 80), supportingText: texto(bruto.reescrita.supportingText, 160), cta: texto(bruto.reescrita.cta, 40) }
+      : null;
+    res.json({ problemas, estrategia, reescrita: reescrita?.headline ? reescrita : null });
+  } catch (erro) {
+    res.status(503).json({ error: erro instanceof Error ? erro.message : "Não foi possível revisar o texto agora." });
   }
 });
 
@@ -978,6 +1242,98 @@ async function readObjectBuffer(url: string): Promise<Buffer> {
  * Grava o design (headline/CTA/logo/cor) no MP4 final. Diferente da prévia da
  * revisão, aqui o texto fica queimado no arquivo publicado.
  */
+/** Lista as versões guardadas da peça (última aplicação primeiro). */
+router.get("/tenants/:tenantId/content-calendar/:id/versions", async (req, res) => {
+  const tenantId = String(req.params.tenantId);
+  if (!canAccess(req, tenantId)) {
+    res.status(403).json({ error: "Access denied to this tenant" });
+    return;
+  }
+  const [item] = await db
+    .select({ contentGenerationId: contentCalendarItemsTable.contentGenerationId })
+    .from(contentCalendarItemsTable)
+    .where(and(eq(contentCalendarItemsTable.id, String(req.params.id)), eq(contentCalendarItemsTable.tenantId, tenantId)))
+    .limit(1);
+  if (!item?.contentGenerationId) { res.json({ versions: [] }); return; }
+
+  const [generation] = await db
+    .select({ result: contentGenerationsTable.result })
+    .from(contentGenerationsTable)
+    .where(and(eq(contentGenerationsTable.id, item.contentGenerationId), eq(contentGenerationsTable.tenantId, tenantId)))
+    .limit(1);
+
+  const result = (generation?.result ?? {}) as Record<string, unknown>;
+  const versions = Array.isArray(result["versions"]) ? result["versions"] : [];
+  res.json({ versions });
+});
+
+/** Volta para uma versão anterior do vídeo (padrão: a imediatamente anterior). */
+router.post("/tenants/:tenantId/content-calendar/:id/versions/:index/restore", async (req, res) => {
+  const tenantId = String(req.params.tenantId);
+  if (!canAccess(req, tenantId)) {
+    res.status(403).json({ error: "Access denied to this tenant" });
+    return;
+  }
+  if (!(await canReleaseMarketingBatch(req, tenantId))) {
+    res.status(403).json({ error: "Permissão de Marketing necessária.", code: "MARKETING_BATCH_PERMISSION_REQUIRED" });
+    return;
+  }
+
+  const indice = Number.parseInt(String(req.params.index), 10);
+  if (!Number.isInteger(indice) || indice < 0) { res.status(422).json({ error: "Índice inválido." }); return; }
+
+  const [item] = await db
+    .select({ id: contentCalendarItemsTable.id, contentGenerationId: contentCalendarItemsTable.contentGenerationId })
+    .from(contentCalendarItemsTable)
+    .where(and(eq(contentCalendarItemsTable.id, String(req.params.id)), eq(contentCalendarItemsTable.tenantId, tenantId)))
+    .limit(1);
+  if (!item?.contentGenerationId) { res.status(404).json({ error: "Peça sem geração." }); return; }
+
+  const [generation] = await db
+    .select({ id: contentGenerationsTable.id, result: contentGenerationsTable.result })
+    .from(contentGenerationsTable)
+    .where(and(eq(contentGenerationsTable.id, item.contentGenerationId), eq(contentGenerationsTable.tenantId, tenantId)))
+    .limit(1);
+  if (!generation) { res.status(404).json({ error: "Geração não encontrada." }); return; }
+
+  const result = (generation.result ?? {}) as Record<string, unknown>;
+  const versions = Array.isArray(result["versions"]) ? result["versions"] as Array<Record<string, unknown>> : [];
+  const alvoVersao = versions[indice];
+  if (!alvoVersao || typeof alvoVersao["videoUrl"] !== "string") {
+    res.status(404).json({ error: "Versão não encontrada." });
+    return;
+  }
+
+  const variations = Array.isArray(result["variations"]) ? result["variations"] as Array<Record<string, unknown>> : [];
+  const automation = result["automation"] && typeof result["automation"] === "object" && !Array.isArray(result["automation"])
+    ? result["automation"] as Record<string, unknown>
+    : {};
+  const design = result["design"] && typeof result["design"] === "object" ? result["design"] as Record<string, unknown> : {};
+
+  const restauratadaVariation = { ...(variations[0] ?? {}), videoUrl: alvoVersao["videoUrl"], textOverlay: true };
+  await db.update(contentGenerationsTable).set({
+    result: {
+      ...result,
+      versions: versions.filter((_, i) => i !== indice),
+      design: {
+        ...design,
+        headline: String(alvoVersao["headline"] ?? design["headline"] ?? ""),
+        cta: String(alvoVersao["cta"] ?? design["cta"] ?? ""),
+      },
+      variations: [restauratadaVariation, ...variations.slice(1)],
+      automation: {
+        ...automation,
+        videoUrl: alvoVersao["videoUrl"],
+        textOverlay: true,
+        updatedAt: new Date().toISOString(),
+      },
+    } as never,
+    updatedAt: new Date(),
+  }).where(eq(contentGenerationsTable.id, generation.id));
+
+  res.json({ videoUrl: alvoVersao["videoUrl"], headline: alvoVersao["headline"] ?? null });
+});
+
 router.post("/tenants/:tenantId/content-calendar/:id/apply-video-brand", async (req, res) => {
   const tenantId = String(req.params.tenantId);
   if (!canAccess(req, tenantId)) {
@@ -993,6 +1349,8 @@ router.post("/tenants/:tenantId/content-calendar/:id/apply-video-brand", async (
     .select({
       id: contentCalendarItemsTable.id,
       tipo: contentCalendarItemsTable.tipo,
+      canal: contentCalendarItemsTable.canal,
+      pilar: contentCalendarItemsTable.pilar,
       temaSugerido: contentCalendarItemsTable.temaSugerido,
       mediaPlanId: contentCalendarItemsTable.mediaPlanId,
       contentGenerationId: contentCalendarItemsTable.contentGenerationId,
@@ -1019,6 +1377,27 @@ router.post("/tenants/:tenantId/content-calendar/:id/apply-video-brand", async (
   const variation = variations[0] ?? {};
   const videoUrl = String(automation["videoUrl"] ?? variation["videoUrl"] ?? "").trim();
   if (!videoUrl) { res.status(422).json({ error: "O vídeo final ainda não existe. Monte o vídeo antes de aplicar o texto." }); return; }
+  // Fonte limpa: depois do primeiro burn, `videoUrl` aponta para o vídeo COM
+  // texto. Sem guardar o original, cada "aplicar texto" queimava por cima do
+  // anterior e as letras ficavam sobrepostas.
+  // Auto-cura: peças que já sofreram burn duplo não têm `sourceVideoUrl`.
+  // Nesse caso procuramos o vídeo original capturado para esta peça (asset que
+  // não é overlay) e usamos ele como fonte, em vez de sobrepor de novo.
+  let fonteLimpa = String(automation["sourceVideoUrl"] ?? "").trim();
+  if (!fonteLimpa) {
+    const [original] = await db
+      .select({ url: mediaAssetsTable.storageUrl })
+      .from(mediaAssetsTable)
+      .where(and(
+        eq(mediaAssetsTable.tenantId, tenantId),
+        eq(mediaAssetsTable.type, "video"),
+        sql`${mediaAssetsTable.metadata}->>'calendarItemId' = ${item.id}`,
+        sql`coalesce(${mediaAssetsTable.metadata}->>'source', '') <> 'deterministic_video_overlay'`,
+      ))
+      .orderBy(mediaAssetsTable.createdAt)
+      .limit(1);
+    fonteLimpa = original?.url || videoUrl;
+  }
 
   const [tenant] = await db
     .select({ name: tenantsTable.name, nomeEmpresa: tenantsTable.nomeEmpresa, corPrimaria: tenantsTable.corPrimaria, logoUrl: tenantsTable.logoUrl })
@@ -1035,15 +1414,26 @@ router.post("/tenants/:tenantId/content-calendar/:id/apply-video-brand", async (
     ? req.body as Record<string, unknown>
     : {};
   const bodyText = (key: string) => typeof body[key] === "string" ? String(body[key]).trim() : "";
-  const headline = bodyText("headline").slice(0, 80) || design.headline || brief["productName"] || brief["message"] || item.temaSugerido;
-  const cta = bodyText("cta").slice(0, 60) || design.cta || brief["offer"] || "Reserve agora";
+  // Sem texto definido pelo operador, gera a copy ANTES de desenhar a peça:
+  // compor com a pauta ("Educação: ...") é o que fazia a arte parecer briefing.
+  const copyGerada = bodyText("headline") || design.headline
+    ? null
+    : await gerarCopyDaPeca({
+        tenantId,
+        item: { id: item.id, canal: item.canal, tipo: item.tipo, temaSugerido: item.temaSugerido, pilar: item.pilar },
+        calendarioId: item.id,
+      }).catch(() => null);
+
+  const headline = bodyText("headline").slice(0, 80) || design.headline || copyGerada?.headline || brief["productName"] || brief["message"] || item.temaSugerido;
+  const cta = bodyText("cta").slice(0, 60) || design.cta || copyGerada?.cta || brief["offer"] || "Reserve agora";
+  const apoio = bodyText("supportingText") || design.supportingText || copyGerada?.supportingText || "";
   const brandColor = bodyText("brandColor") || design.brandColor || tenant?.corPrimaria || "#A78BFA";
   const brandName = tenant?.nomeEmpresa?.trim() || tenant?.name?.trim() || "";
 
   try {
     const logo = tenant?.logoUrl ? await readObjectBuffer(tenant.logoUrl).catch(() => null) : null;
-    const overlay = await renderMarketingOverlay({ format: "stories", brandName, headline, cta, brandColor, logo });
-    const source = await readObjectBuffer(videoUrl);
+    const overlay = await renderMarketingOverlay({ format: "stories", brandName, headline, cta, brandColor, logo, kicker: copyGerada ? brief["productName"] ?? null : null });
+    const source = await readObjectBuffer(fonteLimpa);
     const burned = await burnOverlayOnVideo(source, overlay);
 
     const [project] = await db
@@ -1075,13 +1465,28 @@ router.post("/tenants/:tenantId/content-calendar/:id/apply-video-brand", async (
       },
     });
 
+    // Histórico: guarda a versão anterior antes de sobrescrever, para permitir
+    // voltar atrás sem gerar de novo (e sem perder uma peça aprovada).
+    const versoesAnteriores = Array.isArray(result["versions"])
+      ? (result["versions"] as Array<Record<string, unknown>>)
+      : [];
+    const versaoAtual = {
+      at: new Date().toISOString(),
+      videoUrl,
+      headline: String((result["design"] as Record<string, unknown> | undefined)?.["headline"] ?? ""),
+      cta: String((result["design"] as Record<string, unknown> | undefined)?.["cta"] ?? ""),
+    };
+    const versions = [versaoAtual, ...versoesAnteriores].slice(0, 5);
+
     const nextVariation = { ...variation, videoUrl: captured.storageUrl, textOverlay: true };
     await db.update(contentGenerationsTable).set({
       result: {
         ...result,
+        versions,
         variations: variations.length > 0 ? [nextVariation, ...variations.slice(1)] : [nextVariation],
         automation: {
           ...automation,
+          sourceVideoUrl: fonteLimpa,
           videoUrl: captured.storageUrl,
           textOverlay: true,
           textOverlayAt: new Date().toISOString(),

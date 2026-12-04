@@ -6,6 +6,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
+import { Textarea } from "@/components/ui/textarea";
 import {
   ArrowRight,
   CheckCircle2,
@@ -13,9 +14,12 @@ import {
   FileText,
   History,
   Loader2,
+  Pencil,
+  Save,
   RefreshCw,
   Sparkles,
   Target,
+  X,
 } from "lucide-react";
 import "./PlanoMidia.responsive.css";
 
@@ -51,6 +55,11 @@ type PlannedCampaign = {
   canais: CampaignChannel[];
   kpiPrincipal: string;
   metaPrincipal: string;
+  formularioUrl?: string | null;
+  provas?: string[] | null;
+  objecoes?: string[] | null;
+  diferencial?: string | null;
+  tomDeVoz?: string | null;
   materiaisPlanejados: number;
 };
 
@@ -58,6 +67,7 @@ type MediaPlan = {
   id: string;
   conteudo: {
     diagnostico?: string;
+    pilaresConteudo?: string[];
     periodoDias?: number;
     statusPlanejamento?: "gerado" | "em_revisao" | "aprovado";
     campanhas?: PlannedCampaign[];
@@ -182,6 +192,13 @@ export default function PlanoMidia() {
   const [creatingCampaigns, setCreatingCampaigns] = useState(false);
   const [campaignsGenerated, setCampaignsGenerated] = useState(false);
   const [wizardStep, setWizardStep] = useState(0);
+  const [editando, setEditando] = useState(false);
+  const [salvandoPlano, setSalvandoPlano] = useState(false);
+  const [rascunho, setRascunho] = useState<{
+    diagnostico: string;
+    pilares: string;
+    campanhas: PlannedCampaign[];
+  } | null>(null);
 
   const campaigns = plan?.conteudo.campanhas ?? [];
   const approved = plan?.conteudo.statusPlanejamento === "aprovado";
@@ -315,6 +332,91 @@ export default function PlanoMidia() {
       toast({ title: "Não foi possível gerar a proposta", description: error instanceof Error ? error.message : String(error), variant: "destructive" });
     } finally {
       setGenerating(false);
+    }
+  }
+
+  function abrirEdicao() {
+    if (!plan) return;
+    setRascunho({
+      diagnostico: plan.conteudo.diagnostico ?? "",
+      pilares: (plan.conteudo.pilaresConteudo ?? []).join("\n"),
+      campanhas: JSON.parse(JSON.stringify(plan.conteudo.campanhas ?? [])) as PlannedCampaign[],
+    });
+    setEditando(true);
+  }
+
+  function cancelarEdicao() {
+    setEditando(false);
+    setRascunho(null);
+  }
+
+  function editarCampanha(
+    id: string,
+    campo: "mensagemCentral" | "oferta" | "publico" | "kpiPrincipal" | "formularioUrl" | "diferencial" | "provas" | "objecoes" | "tomDeVoz",
+    valor: string,
+  ) {
+    const valorFinal: string | string[] = campo === "provas" || campo === "objecoes"
+      ? valor.split("\n").map((linha) => linha.trim()).filter(Boolean)
+      : valor;
+    setRascunho((atual) => atual ? {
+      ...atual,
+      campanhas: atual.campanhas.map((campanha) => campanha.id === id ? { ...campanha, [campo]: valorFinal } : campanha),
+    } : atual);
+  }
+
+  function editarCanal(campanhaId: string, indice: number, quantidade: number) {
+    setRascunho((atual) => atual ? {
+      ...atual,
+      campanhas: atual.campanhas.map((campanha) => campanha.id === campanhaId
+        ? {
+            ...campanha,
+            canais: campanha.canais.map((canal, i) => i === indice ? { ...canal, quantidadeMateriais: quantidade } : canal),
+          }
+        : campanha),
+    } : atual);
+  }
+
+  async function salvarEdicao() {
+    if (!plan || !rascunho || !tenantId) return;
+    const pilares = rascunho.pilares.split("\n").map((linha) => linha.trim()).filter(Boolean);
+    if (pilares.length === 0) {
+      toast({ title: "Informe pelo menos um pilar", description: "Os pilares variam o gancho de cada peça do calendário.", variant: "destructive" });
+      return;
+    }
+    setSalvandoPlano(true);
+    try {
+      const response = await fetch(`/api/tenants/${tenantId}/media-plan/${plan.id}`, {
+        method: "PATCH",
+        headers: { ...authHeaders(), "Content-Type": "application/json" },
+        body: JSON.stringify({
+          patch: {
+            diagnostico: rascunho.diagnostico.trim(),
+            pilaresConteudo: pilares,
+            campanhas: rascunho.campanhas,
+          },
+        }),
+      });
+      const body = await response.json().catch(() => null) as { error?: string } | MediaPlan | null;
+      if (!response.ok) {
+        throw new Error((body as { error?: string } | null)?.error || "Falha ao salvar o planejamento.");
+      }
+      setPlan(body as MediaPlan);
+      setEditando(false);
+      setRascunho(null);
+      toast({
+        title: "Planejamento atualizado",
+        description: approved
+          ? "A versão foi incrementada e o plano voltou para revisão — aprove de novo para liberar a produção."
+          : "As alterações já valem para o próximo lote de conteúdo.",
+      });
+    } catch (erro) {
+      toast({
+        title: "Não foi possível salvar",
+        description: erro instanceof Error ? erro.message : String(erro),
+        variant: "destructive",
+      });
+    } finally {
+      setSalvandoPlano(false);
     }
   }
 
@@ -631,10 +733,159 @@ export default function PlanoMidia() {
                 <CardTitle className="text-base flex items-center gap-2"><FileText className="h-4 w-4 text-primary" />2. Proposta da IA</CardTitle>
                 <p className="mt-1 text-xs text-muted-foreground">{showingPrevious ? "Você está vendo o planejamento anterior." : "Proposta criada a partir das informações preenchidas acima."}</p>
               </div>
-              <Badge className={approved ? "bg-emerald-500/15/15" : ""}>{approved ? "Planejamento aprovado" : "Aguardando aprovação"}</Badge>
+              <div className="flex items-center gap-2">
+                {!showingPrevious && (
+                  <Button
+                    type="button"
+                    size="sm"
+                    variant="outline"
+                    className="h-7 text-xs"
+                    onClick={() => (editando ? cancelarEdicao() : abrirEdicao())}
+                  >
+                    {editando ? <X className="mr-1 h-3 w-3" /> : <Pencil className="mr-1 h-3 w-3" />}
+                    {editando ? "Fechar edição" : "Editar plano"}
+                  </Button>
+                )}
+                <Badge className={approved ? "bg-emerald-500/15" : ""}>{approved ? "Planejamento aprovado" : "Aguardando aprovação"}</Badge>
+              </div>
             </div>
           </CardHeader>
           <CardContent className="space-y-4">
+            {editando && rascunho && (
+              <div className="space-y-3 rounded-xl border border-primary/30 bg-primary/[0.03] p-4">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <p className="text-sm font-semibold">Editar planejamento</p>
+                  <div className="flex gap-2">
+                    <Button type="button" size="sm" onClick={() => void salvarEdicao()} disabled={salvandoPlano}>
+                      {salvandoPlano ? <Loader2 className="mr-1.5 h-3.5 w-3.5 animate-spin" /> : <Save className="mr-1.5 h-3.5 w-3.5" />}
+                      Salvar alterações
+                    </Button>
+                    <Button type="button" size="sm" variant="outline" onClick={cancelarEdicao} disabled={salvandoPlano}>Cancelar</Button>
+                  </div>
+                </div>
+
+                <label className="block text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+                  Direção recomendada
+                  <Textarea
+                    className="mt-1 min-h-24 text-sm font-normal normal-case tracking-normal"
+                    value={rascunho.diagnostico}
+                    onChange={(evento) => setRascunho((atual) => atual ? { ...atual, diagnostico: evento.target.value } : atual)}
+                  />
+                </label>
+
+                <label className="block text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+                  Pilares de conteúdo (um por linha)
+                  <Textarea
+                    className="mt-1 min-h-24 text-sm font-normal normal-case tracking-normal"
+                    value={rascunho.pilares}
+                    onChange={(evento) => setRascunho((atual) => atual ? { ...atual, pilares: evento.target.value } : atual)}
+                    placeholder={"Educação: explicar critérios de compra\nProva: obras entregues\nOferta: orçamento em 24h"}
+                  />
+                  <span className="mt-1 block text-[11px] font-normal normal-case tracking-normal text-muted-foreground">
+                    O calendário usa esses pilares para variar o gancho de cada peça, em vez de repetir a primeira frase em todas.
+                  </span>
+                </label>
+
+                {rascunho.campanhas.map((campanha) => (
+                  <div key={campanha.id} className="rounded-lg border bg-background p-3">
+                    <p className="text-xs font-semibold">{campanha.nome}</p>
+                    <div className="mt-2 grid gap-2 sm:grid-cols-3">
+                      <label className="text-[11px] font-medium text-muted-foreground">
+                        Mensagem central
+                        <Input className="mt-1 h-9 text-sm" value={campanha.mensagemCentral} onChange={(evento) => editarCampanha(campanha.id, "mensagemCentral", evento.target.value)} />
+                      </label>
+                      <label className="text-[11px] font-medium text-muted-foreground">
+                        Oferta
+                        <Input className="mt-1 h-9 text-sm" value={campanha.oferta} onChange={(evento) => editarCampanha(campanha.id, "oferta", evento.target.value)} />
+                      </label>
+                      <label className="text-[11px] font-medium text-muted-foreground">
+                        Público
+                        <Input className="mt-1 h-9 text-sm" value={campanha.publico} onChange={(evento) => editarCampanha(campanha.id, "publico", evento.target.value)} />
+                      </label>
+                    </div>
+                    <div className="mt-3 grid gap-2 md:grid-cols-2">
+                      <label className="block text-[11px] font-medium text-muted-foreground">
+                        Provas reais (uma por linha)
+                        <textarea
+                          className="mt-1 w-full rounded-md border bg-background px-2 py-1.5 text-xs"
+                          rows={3}
+                          placeholder={"4,9/5 em 312 avaliações no Google\n12 anos de operação\nObra entregue em Joinville"}
+                          value={(campanha.provas ?? []).join("\n")}
+                          onChange={(evento) => editarCampanha(campanha.id, "provas", evento.target.value)}
+                        />
+                        <span className="mt-1 block text-[10px] font-normal">A copy usa uma delas — o sistema não inventa prova.</span>
+                      </label>
+                      <label className="block text-[11px] font-medium text-muted-foreground">
+                        Objeções do comprador (uma por linha)
+                        <textarea
+                          className="mt-1 w-full rounded-md border bg-background px-2 py-1.5 text-xs"
+                          rows={3}
+                          placeholder={"É caro\nNão sei se vale a pena no inverno\nJá tenho hotel preferido"}
+                          value={(campanha.objecoes ?? []).join("\n")}
+                          onChange={(evento) => editarCampanha(campanha.id, "objecoes", evento.target.value)}
+                        />
+                        <span className="mt-1 block text-[10px] font-normal">A peça responde à objeção em vez de repetir benefício.</span>
+                      </label>
+                    </div>
+                    <label className="mt-2 block text-[11px] font-medium text-muted-foreground">
+                      Tom de voz (opcional — pode variar por campanha)
+                      <Input
+                        className="mt-1 h-9 text-sm"
+                        placeholder="Ex.: acolhedor, direto, sem clichês de hotel"
+                        value={campanha.tomDeVoz ?? ""}
+                        onChange={(evento) => editarCampanha(campanha.id, "tomDeVoz", evento.target.value)}
+                      />
+                      <span className="mt-1 block text-[10px] font-normal">
+                        Vazio = voz neutra. Preencha depois, quando quiser, sem bloquear nada.
+                      </span>
+                    </label>
+                    <label className="mt-2 block text-[11px] font-medium text-muted-foreground">
+                      Diferencial concreto
+                      <Input
+                        className="mt-1 h-9 text-sm"
+                        placeholder="Ex.: única piscina termal coberta da região"
+                        value={campanha.diferencial ?? ""}
+                        onChange={(evento) => editarCampanha(campanha.id, "diferencial", evento.target.value)}
+                      />
+                    </label>
+                    <label className="mt-2 block text-[11px] font-medium text-muted-foreground">
+                      Formulário de lead (Meta ou Google) — opcional
+                      <Input
+                        className="mt-1 h-9 text-sm"
+                        placeholder="https://www.facebook.com/lead-forms/… ou https://forms.gle/…"
+                        value={campanha.formularioUrl ?? ""}
+                        onChange={(evento) => editarCampanha(campanha.id, "formularioUrl", evento.target.value)}
+                      />
+                      <span className="mt-1 block text-[10px] font-normal text-muted-foreground">
+                        Com este link, o CTA da peça vira “Receber proposta” apontando para o formulário, em vez de WhatsApp/landing.
+                      </span>
+                    </label>
+                    <div className="mt-2 flex flex-wrap gap-2">
+                      {campanha.canais.map((canal, indice) => (
+                        <label key={`${campanha.id}-${canal.canal}`} className="text-[11px] font-medium text-muted-foreground">
+                          {canal.canal}
+                          <Input
+                            type="number"
+                            min={0}
+                            max={90}
+                            className="mt-1 h-8 w-20 text-sm"
+                            value={canal.quantidadeMateriais}
+                            onChange={(evento) => editarCanal(campanha.id, indice, Math.max(0, Math.min(90, Number(evento.target.value) || 0)))}
+                          />
+                        </label>
+                      ))}
+                    </div>
+                  </div>
+                ))}
+
+                {approved && (
+                  <p className="text-[11px] text-amber-700 dark:text-amber-300">
+                    Este plano está aprovado. Salvar gera nova versão e volta para revisão.
+                  </p>
+                )}
+              </div>
+            )}
+
             {plan.conteudo.diagnostico && (
               <div className="rounded-xl border bg-muted/20 p-4">
                 <p className="text-xs font-semibold">Direção recomendada</p>
@@ -692,7 +943,7 @@ export default function PlanoMidia() {
                     <Button onClick={approvePlanning} disabled={approving || campaigns.length === 0}>
                       {approving ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <CheckCircle2 className="mr-2 h-4 w-4" />}Aprovar planejamento
                     </Button>
-                  ) : <Badge className="bg-emerald-500/15/15"><CheckCircle2 className="mr-1 h-3.5 w-3.5" />Direção aprovada</Badge>}
+                  ) : <Badge className="bg-emerald-500/15"><CheckCircle2 className="mr-1 h-3.5 w-3.5" />Direção aprovada</Badge>}
                   <Button variant="outline" onClick={generateProposal} disabled={generating}><RefreshCw className="mr-2 h-4 w-4" />Gerar novamente com os campos atuais</Button>
                 </div>
               </div>

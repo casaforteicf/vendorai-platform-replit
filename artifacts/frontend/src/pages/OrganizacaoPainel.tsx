@@ -267,16 +267,16 @@ export default function OrganizacaoPainel() {
                   <Card>
                     <CardContent className="p-4">
                       <div className="flex items-center gap-2 mb-1">
-                        <DollarSign className="h-4 w-4 text-emerald-500 dark:text-emerald-300 dark:text-emerald-300 dark:text-emerald-300" />
+                        <DollarSign className="h-4 w-4 text-emerald-500 dark:text-emerald-300  " />
                         <span className="text-xs text-muted-foreground">MRR Total</span>
                       </div>
-                      <p className="text-xl font-bold text-emerald-600 dark:text-emerald-300 dark:text-emerald-300 dark:text-emerald-300">{fmt(totais.mrrTotal)}</p>
+                      <p className="text-xl font-bold text-emerald-600 dark:text-emerald-300  ">{fmt(totais.mrrTotal)}</p>
                     </CardContent>
                   </Card>
                   <Card>
                     <CardContent className="p-4">
                       <div className="flex items-center gap-2 mb-1">
-                        <Users className="h-4 w-4 text-blue-500 dark:text-blue-300 dark:text-blue-300 dark:text-blue-300" />
+                        <Users className="h-4 w-4 text-blue-500 dark:text-blue-300  " />
                         <span className="text-xs text-muted-foreground">Total de Leads</span>
                       </div>
                       <p className="text-xl font-bold">{fmtN(totais.totalLeads)}</p>
@@ -295,7 +295,7 @@ export default function OrganizacaoPainel() {
                   <Card>
                     <CardContent className="p-4">
                       <div className="flex items-center gap-2 mb-1">
-                        <MessageSquare className="h-4 w-4 text-blue-500 dark:text-blue-300 dark:text-blue-300 dark:text-blue-300" />
+                        <MessageSquare className="h-4 w-4 text-blue-500 dark:text-blue-300  " />
                         <span className="text-xs text-muted-foreground">Msgs (30d)</span>
                       </div>
                       <p className="text-xl font-bold">{fmtN(totais.totalMensagens30d)}</p>
@@ -358,7 +358,7 @@ export default function OrganizacaoPainel() {
                               <Button
                                 variant="ghost"
                                 size="icon"
-                                className="h-7 w-7 text-muted-foreground hover:text-red-500 dark:text-red-300 dark:text-red-300 dark:text-red-300"
+                                className="h-7 w-7 text-muted-foreground hover:text-red-500 dark:text-red-300  "
                                 onClick={() => unlinkTenant(loja.tenantId)}
                                 title="Desvincular loja"
                               >

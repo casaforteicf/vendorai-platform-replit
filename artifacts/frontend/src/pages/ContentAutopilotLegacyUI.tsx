@@ -363,7 +363,7 @@ export default function ContentAutopilot() {
                   </Button>
                 </div>
                 {websiteConnection?.replacedPlatformDefault ? (
-                  <p className="text-xs text-amber-700 dark:text-amber-300 dark:text-amber-300 dark:text-amber-300">
+                  <p className="text-xs text-amber-700 dark:text-amber-300  ">
                     O endereço padrão da VendorAI foi ignorado porque este tenant já possui um site próprio cadastrado. O site do cliente passa a ser a referência.
                   </p>
                 ) : null}
@@ -415,7 +415,7 @@ export default function ContentAutopilot() {
                 </Button>
               </div>
               {!dataForSeoConfigured && (
-                <p className="text-xs text-amber-600 dark:text-amber-300 dark:text-amber-300 dark:text-amber-300">
+                <p className="text-xs text-amber-600 dark:text-amber-300  ">
                   Pesquisa de keywords indisponível até as credenciais DataForSEO serem configuradas pela plataforma.
                 </p>
               )}

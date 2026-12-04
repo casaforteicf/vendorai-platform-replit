@@ -25,7 +25,7 @@ import {
   percentualParaFracao,
 } from "../lib/ab/parametros.js";
 
-const SERVICOS = ["cafe_manha", "almoco", "jantar", "refeitorio"] as const;
+const SERVICOS = ["cafe_manha", "almoco", "jantar", "refeitorio", "lanche_manha", "lanche_tarde"] as const;
 
 export type ResultadoBriefingAutomatico = {
   datas: string[];

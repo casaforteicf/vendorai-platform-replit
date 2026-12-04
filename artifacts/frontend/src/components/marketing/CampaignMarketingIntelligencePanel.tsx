@@ -242,7 +242,7 @@ export function CampaignMarketingIntelligencePanel({
           {pack.warnings?.length > 0 && (
             <div className="space-y-1">
               {pack.warnings.map((warning) => (
-                <p key={warning} className="flex items-start gap-1.5 text-[11px] text-amber-700 dark:text-amber-300 dark:text-amber-300 dark:text-amber-300">
+                <p key={warning} className="flex items-start gap-1.5 text-[11px] text-amber-700 dark:text-amber-300  ">
                   <AlertTriangle className="h-3 w-3 mt-0.5 shrink-0" /> {warning}
                 </p>
               ))}

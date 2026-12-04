@@ -1,6 +1,7 @@
+import { userOwnsDealForLead } from "../lib/lead-scope-access.js";
 import { Router, type IRouter } from "express";
 import { requestCanAccessLockedObject, syncProtectedObjectsForLead } from "../lib/attachment-folder-access.js";
-import { and, eq, lt, isNotNull, isNull, notExists } from "drizzle-orm";
+import { and, asc, eq, gte, lt, isNotNull, isNull, notExists, sql } from "drizzle-orm";
 import {
   db,
   activitiesTable,
@@ -23,6 +24,47 @@ import { buildUserFunctionFilter } from "../middlewares/auth.js";
 import { seesWholeTenantWallet } from "../lib/crm-visibility.js";
 
 const router: IRouter = Router();
+
+router.get("/crm/briefing", async (req, res) => {
+  const tenantId = req.user?.tenantId;
+  if (!tenantId) {
+    res.status(401).json({ error: "tenant_required" });
+    return;
+  }
+  try {
+    const now = new Date();
+    const [active] = await db.select({ total: sql<number>`cast(count(*) as integer)` }).from(leadsTable)
+      .where(and(eq(leadsTable.tenantId, tenantId), isNull(leadsTable.excluidoEm)));
+    const pending = and(eq(activitiesTable.tenantId, tenantId), eq(activitiesTable.status, "pendente"));
+    const [overdueTotal] = await db.select({ total: sql<number>`cast(count(*) as integer)` }).from(activitiesTable)
+      .where(and(pending, lt(activitiesTable.dataVencimento, now)));
+    const [upcomingTotal] = await db.select({ total: sql<number>`cast(count(*) as integer)` }).from(activitiesTable)
+      .where(and(pending, gte(activitiesTable.dataVencimento, now)));
+    const overdue = await db.select({
+      id: activitiesTable.id,
+      titulo: activitiesTable.titulo,
+      vencimento: activitiesTable.dataVencimento,
+      leadId: activitiesTable.leadId,
+      leadNome: leadsTable.nome,
+    }).from(activitiesTable)
+      .leftJoin(leadsTable, eq(leadsTable.id, activitiesTable.leadId))
+      .where(and(pending, lt(activitiesTable.dataVencimento, now)))
+      .orderBy(asc(activitiesTable.dataVencimento))
+      .limit(5);
+    res.json({
+      ok: true,
+      crm: {
+        activeLeads: Number(active?.total ?? 0),
+        overdueActivities: Number(overdueTotal?.total ?? 0),
+        upcomingActivities: Number(upcomingTotal?.total ?? 0),
+      },
+      overdue,
+      readOnly: true,
+    });
+  } catch {
+    res.status(503).json({ error: "crm_briefing_unavailable" });
+  }
+});
 
 router.post("/activities", async (req, res) => {
   const parsed = insertActivitySchema.safeParse(req.body);
@@ -439,7 +481,13 @@ router.get("/tenants/:tenantId/activities", async (req, res) => {
       return;
     }
 
-    canReadWholeLeadHistory = Boolean(userId) && lead.assignedTo === userId;
+    // Quem responde por um NEGÓCIO do lead também lê o histórico (mesma regra
+    // de GET /leads/:id) — senão a aba de arquivos mostrava
+    // "Atividades: Access denied to this lead" para o responsável do negócio.
+    canReadWholeLeadHistory = Boolean(userId) && (
+      lead.assignedTo === userId
+      || (userId ? await userOwnsDealForLead(userId, tenantId, leadId) : false)
+    );
     if (!canReadWholeLeadHistory) {
       res.status(403).json({ error: "Access denied to this lead" });
       return;

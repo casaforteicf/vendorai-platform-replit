@@ -151,7 +151,7 @@ export default function Checklist({ api }: { api: MaintenanceApi }) {
               const run = runFor(template.id);
               const done = run?.items.filter((item) => item.status && item.status !== "pending").length ?? 0;
               return (
-                <article key={template.id} className={`rounded-lg border p-4 ${run?.status === "done" ? "border-emerald-500/30 bg-emerald-500/10/30" : ""}`}>
+                <article key={template.id} className={`rounded-lg border p-4 ${run?.status === "done" ? "border-emerald-500/30 bg-emerald-500/10" : ""}`}>
                   <div className="flex flex-wrap items-start justify-between gap-2">
                     <div>
                       <p className="font-medium">{template.title}</p>

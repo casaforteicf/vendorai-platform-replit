@@ -41,6 +41,7 @@ const Suspended          = lazy(() => import("@/pages/Suspended"));
 const Dashboard          = lazy(() => import("@/pages/dashboard/Dashboard"));
 const TadCentralRoute = lazy(() => import("@/pages/TadCentralRoute"));
 const WorkCenterHome     = lazy(() => import("@/pages/WorkCenterHome"));
+const OverdueActivities  = lazy(() => import("@/pages/OverdueActivities"));
 const ComissoesVendedor  = lazy(() => import("@/pages/ComissoesVendedor"));
 const Leads              = lazy(() => import("@/pages/Leads"));
 const Companies          = lazy(() => import("@/pages/Companies"));
@@ -113,6 +114,7 @@ const RestaurantIngredientes = lazy(() => import("@/pages/hotelaria/ab/Ingredien
 const RestaurantImportar = lazy(() => import("@/pages/hotelaria/ab/Importar"));
 const RestaurantOcupacao = lazy(() => import("@/pages/hotelaria/ab/Ocupacao"));
 const BriffingPrint = lazy(() => import("@/pages/hotelaria/ab/BriffingPrint"));
+const BriefingCozimento = lazy(() => import("@/pages/hotelaria/ab/BriefingCozimento"));
 const HotelReceitas = lazy(() => import("@/pages/hotelaria/HotelReceitas"));
 const HotelTarifas = lazy(() => import("@/pages/hotelaria/HotelTarifas"));
 const HotelRecepcao = lazy(() => import("@/pages/hotelaria/HotelRecepcao"));
@@ -130,6 +132,7 @@ const AbImportarReceitaPdf = lazy(() => import("@/pages/hotelaria/ab/ImportarRec
 const AbImportarOcupacaoImagem = lazy(() => import("@/pages/hotelaria/ab/ImportarOcupacaoImagem"));
 const AbPlanejamentoMensal = lazy(() => import("@/pages/hotelaria/ab/PlanejamentoMensal"));
 const AbRevisaoDemanda = lazy(() => import("@/pages/hotelaria/ab/RevisaoDemanda"));
+const AbServicosHorarios = lazy(() => import("@/pages/hotelaria/ab/ServicosHorarios"));
 const AbOrdensCompra = lazy(() => import("@/pages/hotelaria/ab/OrdensCompra"));
 const AbSobras = lazy(() => import("@/pages/hotelaria/ab/Sobras"));
 const AbFichaTecnica = lazy(() => import("@/pages/hotelaria/ab/FichaTecnica"));
@@ -186,6 +189,7 @@ const VKGDemo = lazy(() => import("@/modules/vkg/VKGDemoView").then(m => ({ defa
 const VendorBrainDash = lazy(() => import("@/modules/vendor-brain/VendorBrainDashboard").then(m => ({ default: m.VendorBrainDashboard })));
 
 // Partner Hub — FASE 20
+const ParceirosNegocios = lazy(() => import("@/pages/ParceirosNegocios"));
 const PartnerHub = lazy(() => import("@/pages/partner-hub/PartnerHubPage").then(m => ({ default: m.PartnerHubPage })));
 const PartnerDetail = lazy(() => import("@/pages/partner-hub/PartnerDetailPage").then(m => ({ default: m.PartnerDetailPage })));
 const EcosystemHub = lazy(() => import("@/pages/ecosystem-hub/EcosystemHubPage").then(m => ({ default: m.EcosystemHubPage })));
@@ -705,6 +709,7 @@ function AppRoutes() {
         <Route path="/tad"><FullscreenProtectedRoute component={TadCentralRoute} /></Route>
         <Route path="/trabalho/:id"><ProtectedRoute component={LeadWorkspace} /></Route>
         <Route path="/trabalho"><ProtectedRoute component={WorkCenterHome} /></Route>
+        <Route path="/atividades/atrasadas"><ProtectedRoute component={OverdueActivities} /></Route>
         <Route path="/leads/import-config"><ProtectedRoute component={ImportConfig} /></Route>
         <Route path="/contacts-nonleads"><ProtectedRoute component={NonLeadContacts} /></Route>
         <Route path="/leads"><ProtectedRoute component={Leads} /></Route>
@@ -723,6 +728,7 @@ function AppRoutes() {
         <Route path="/pipeline-operacional"><ProtectedRoute component={PipelineOperacional} /></Route>
         <Route path="/pipeline-relacionamento/:tab"><ProtectedRoute component={PipelineRelacionamento} /></Route>
         <Route path="/pipeline-relacionamento"><ProtectedRoute component={PipelineRelacionamento} /></Route>
+        <Route path="/parceiros/negocios"><ProtectedRoute component={ParceirosNegocios} /></Route>
         <Route path="/comissoes"><ProtectedRoute component={ComissoesVendedor} /></Route>
         <Route path="/conversations"><ProtectedRoute component={Conversations} /></Route>
         <Route path="/conversas"><ProtectedRoute component={Conversations} /></Route>
@@ -765,6 +771,7 @@ function AppRoutes() {
         <Route path="/hotelaria/restaurante/importar">{() => <ProtectedRoute component={RestaurantImportar} />}</Route>
         <Route path="/hotelaria/restaurante/ocupacao">{() => <ProtectedRoute component={RestaurantOcupacao} />}</Route>
         <Route path="/hotelaria/restaurante/briffing/imprimir">{() => <ProtectedRoute component={BriffingPrint} />}</Route>
+        <Route path="/hotelaria/restaurante/briffing/cozimento">{() => <ProtectedRoute component={BriefingCozimento} />}</Route>
         <Route path="/hotelaria/restaurante/cardapios">{() => <ProtectedRoute component={AbCardapios} />}</Route>
         <Route path="/hotelaria/restaurante/cardapios-modelos">{() => <ProtectedRoute component={AbCardapiosModelos} />}</Route>
         <Route path="/hotelaria/restaurante/cardapios-matriz">{() => <ProtectedRoute component={AbMatrizCardapio} />}</Route>
@@ -772,6 +779,8 @@ function AppRoutes() {
         <Route path="/hotelaria/restaurante/ocupacao/importar-imagem">{() => <ProtectedRoute component={AbImportarOcupacaoImagem} />}</Route>
         <Route path="/hotelaria/restaurante/planejamento-mensal">{() => <ProtectedRoute component={AbPlanejamentoMensal} />}</Route>
         <Route path="/hotelaria/restaurante/revisao-demanda">{() => <ProtectedRoute component={AbRevisaoDemanda} />}</Route>
+        <Route path="/hotelaria/restaurante/servicos">{() => <ProtectedRoute component={AbServicosHorarios} />}</Route>
+        <Route path="/hotelaria/ab/servicos">{() => <ProtectedRoute component={AbServicosHorarios} />}</Route>
         <Route path="/hotelaria/restaurante/briffing">{() => <ProtectedRoute component={AbBriffing} />}</Route>
         <Route path="/hotelaria/restaurante/sobras">{() => <ProtectedRoute component={AbSobras} />}</Route>
         <Route path="/hotelaria/restaurante/compras">{() => <ProtectedRoute component={AbOrdensCompra} />}</Route>

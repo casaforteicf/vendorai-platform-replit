@@ -146,13 +146,13 @@ function ProfileDialog({
 
             <div>
               <div className="flex items-center gap-2 mb-3">
-                <Radar className="h-4 w-4 text-emerald-600 dark:text-emerald-300 dark:text-emerald-300 dark:text-emerald-300" />
+                <Radar className="h-4 w-4 text-emerald-600 dark:text-emerald-300  " />
                 <h3 className="font-semibold text-sm">Revenue Scout</h3>
               </div>
               <div className="space-y-1.5">
                 {profile.revenueScout.signals.slice(0, 5).map((signal) => (
                   <div key={signal} className="flex items-center gap-2 text-sm text-muted-foreground">
-                    <Target className="h-3.5 w-3.5 text-emerald-600 dark:text-emerald-300 dark:text-emerald-300 dark:text-emerald-300 shrink-0" />
+                    <Target className="h-3.5 w-3.5 text-emerald-600 dark:text-emerald-300   shrink-0" />
                     <span>{signal}</span>
                   </div>
                 ))}

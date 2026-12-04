@@ -165,7 +165,7 @@ export default function RelatosTecnicos() {
                 key={relato.id}
                 className={cn(
                   "border transition-shadow hover:shadow-md",
-                  relato.status === "confirmado_bug" && "border-red-500/30 bg-red-500/10/30",
+                  relato.status === "confirmado_bug" && "border-red-500/30 bg-red-500/10",
                   relato.status === "pendente_revisao" && "border-amber-500/30"
                 )}
               >

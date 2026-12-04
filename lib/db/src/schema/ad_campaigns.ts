@@ -139,6 +139,8 @@ export const adCreativesTable = pgTable("ad_creatives", {
   headlines: jsonb("headlines").$type<string[]>().notNull().default([]),
   descriptions: jsonb("descriptions").$type<string[]>().notNull().default([]),
   imagens: jsonb("imagens").$type<string[]>().notNull().default([]),
+  // Vídeo do anúncio (Meta não usa imagem quando há vídeo aprovado).
+  videos: jsonb("videos").$type<string[]>().notNull().default([]),
   status: adCriativoStatusEnum("status").notNull().default("rascunho"),
   geradoEm: timestamp("gerado_em").notNull().defaultNow(),
   aprovadoPorId: text("aprovado_por_id").references(() => usersTable.id, { onDelete: "set null" }),

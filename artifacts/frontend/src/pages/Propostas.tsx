@@ -187,11 +187,11 @@ type BudgetIntegrityReport = {
 
 const STATUS_CONFIG: Record<string, { label: string; className: string }> = {
   rascunho:  { label: "Rascunho",  className: "bg-muted/40 text-muted-foreground border-border" },
-  enviada:   { label: "Enviada",   className: "bg-blue-500/15/10 text-blue-700 dark:text-blue-300 dark:text-blue-300 dark:text-blue-300 border-blue-500/30/30" },
+  enviada:   { label: "Enviada",   className: "bg-blue-500/15 text-blue-700 dark:text-blue-300   border-blue-500/30" },
   pendente:  { label: "Pendente",  className: "bg-violet-100 text-violet-700 border-violet-200" },
-  aceita:    { label: "Aceita",    className: "bg-emerald-500/15/10 text-emerald-700 dark:text-emerald-300 dark:text-emerald-300 dark:text-emerald-300 border-emerald-500/30/30" },
-  rejeitada: { label: "Rejeitada", className: "bg-red-500/15/10 text-red-600 dark:text-red-300 dark:text-red-300 dark:text-red-300 border-red-500/30/30" },
-  expirada:  { label: "Expirada",  className: "bg-orange-500/15/10 text-orange-700 dark:text-orange-300 dark:text-orange-300 dark:text-orange-300 border-orange-500/30/30" },
+  aceita:    { label: "Aceita",    className: "bg-emerald-500/15 text-emerald-700 dark:text-emerald-300   border-emerald-500/30" },
+  rejeitada: { label: "Rejeitada", className: "bg-red-500/15 text-red-600 dark:text-red-300   border-red-500/30" },
+  expirada:  { label: "Expirada",  className: "bg-orange-500/15 text-orange-700 dark:text-orange-300   border-orange-500/30" },
 };
 
 function fmtDate(iso: string | null | undefined) {
@@ -495,7 +495,7 @@ function ProductInteractionsDialog({
                 <Card key={review.id}><CardContent className="space-y-3 pt-5">
                   <div className="flex flex-wrap items-center gap-2">
                     <span className="font-bold">{review.nota} / 10</span>
-                    {review.compraVerificada && <Badge className="bg-emerald-500/15/15">Compra verificada</Badge>}
+                    {review.compraVerificada && <Badge className="bg-emerald-500/15">Compra verificada</Badge>}
                     <Badge variant="outline">{review.status}</Badge>
                   </div>
                   {review.comentario && <p className="text-sm">{review.comentario}</p>}
@@ -1192,7 +1192,7 @@ export function CatalogoModal({
             </div>
           ) : !tenantId ? (
             <div className="flex flex-col items-center gap-3 py-12 text-center">
-              <AlertTriangle className="h-10 w-10 text-amber-500 dark:text-amber-300 dark:text-amber-300 dark:text-amber-300/80" />
+              <AlertTriangle className="h-10 w-10 text-amber-500 dark:text-amber-300  /80" />
               <p className="text-sm font-medium">Não foi possível identificar a empresa atual</p>
               <p className="max-w-xl text-xs text-muted-foreground">
                 O catálogo não será tratado como vazio sem um tenant válido. Recarregue a sessão ou selecione uma empresa real.
@@ -1210,14 +1210,14 @@ export function CatalogoModal({
               <button
                 onClick={() => setShowOnlyPending((v) => !v)}
                 className={`w-full mb-3 flex items-center justify-between rounded-lg border px-3 py-2 text-sm transition-colors ${
-                  showOnlyPending ? "border-amber-500/30/30 bg-amber-500/15/10" : "border-amber-500/30/30 bg-amber-500/15/10 hover:bg-amber-500/15/10"
+                  showOnlyPending ? "border-amber-500/30 bg-amber-500/15" : "border-amber-500/30 bg-amber-500/15 hover:bg-amber-500/15"
                 }`}
               >
-                <span className="flex items-center gap-2 text-amber-800 dark:text-amber-300 dark:text-amber-300 dark:text-amber-300">
+                <span className="flex items-center gap-2 text-amber-800 dark:text-amber-300  ">
                   <Sparkles className="h-4 w-4" />
                   {pendentesRevisao.length} produto{pendentesRevisao.length > 1 ? "s" : ""} criado{pendentesRevisao.length > 1 ? "s" : ""} automaticamente pelo sync de estoque, aguardando revisão
                 </span>
-                <span className="text-xs text-amber-700 dark:text-amber-300 dark:text-amber-300 dark:text-amber-300 underline underline-offset-2">
+                <span className="text-xs text-amber-700 dark:text-amber-300   underline underline-offset-2">
                   {showOnlyPending ? "Ver todos" : "Ver pendentes"}
                 </span>
               </button>
@@ -1247,7 +1247,7 @@ export function CatalogoModal({
                   const isPending = (p as any).statusRevisao === "pendente_revisao";
                   const avisos: string[] = (p as any).avisosRevisao ?? [];
                   return (
-                  <TableRow key={p.id} className={isPending ? "bg-amber-500/15/10/50" : undefined}>
+                  <TableRow key={p.id} className={isPending ? "bg-amber-500/15" : undefined}>
                                         <TableCell>
                       <Checkbox
                         checked={selectedIds.has(p.id)}
@@ -1276,14 +1276,14 @@ export function CatalogoModal({
                       <div className="flex items-center gap-1.5">
                         {p.nome}
                         {isPending && (
-                          <Badge variant="outline" className="bg-amber-500/15/10 text-amber-800 dark:text-amber-300 dark:text-amber-300 dark:text-amber-300 border-amber-500/30/30 text-[10px] px-1.5 py-0">
+                          <Badge variant="outline" className="bg-amber-500/15 text-amber-800 dark:text-amber-300   border-amber-500/30 text-[10px] px-1.5 py-0">
                             Pendente
                           </Badge>
                         )}
                       </div>
                       {p.sku && <div className="text-xs text-muted-foreground">SKU: {p.sku}</div>}
                       {avisos.length > 0 && (
-                        <div className="text-xs text-amber-700 dark:text-amber-300 dark:text-amber-300 dark:text-amber-300 mt-0.5" title={avisos.join(" · ")}>
+                        <div className="text-xs text-amber-700 dark:text-amber-300   mt-0.5" title={avisos.join(" · ")}>
                           ⚠ {avisos[0]}{avisos.length > 1 ? ` (+${avisos.length - 1})` : ""}
                         </div>
                       )}
@@ -1310,7 +1310,7 @@ export function CatalogoModal({
                       )}
                     </TableCell>
                     <TableCell>
-                      <Badge variant="outline" className={p.ativo ? "bg-emerald-500/15/10 text-emerald-700 dark:text-emerald-300 dark:text-emerald-300 dark:text-emerald-300 border-emerald-500/30/30" : "bg-muted/40 text-muted-foreground border-border"}>
+                      <Badge variant="outline" className={p.ativo ? "bg-emerald-500/15 text-emerald-700 dark:text-emerald-300   border-emerald-500/30" : "bg-muted/40 text-muted-foreground border-border"}>
                         {p.ativo ? "Sim" : "Não"}
                       </Badge>
                     </TableCell>
@@ -1514,7 +1514,7 @@ export function CatalogoModal({
                 <FormItem>
                   <FormLabel>Preço final ao cliente (R$)</FormLabel>
                   <FormControl>
-                    <Input type="number" step="0.01" min="0" value={Number.isFinite(precoFinalCalculado) ? precoFinalCalculado.toFixed(2) : "0.00"} readOnly className="bg-emerald-500/15/10 font-semibold" />
+                    <Input type="number" step="0.01" min="0" value={Number.isFinite(precoFinalCalculado) ? precoFinalCalculado.toFixed(2) : "0.00"} readOnly className="bg-emerald-500/15 font-semibold" />
                   </FormControl>
                   <p className="text-xs text-muted-foreground">Calculado automaticamente pela composição de custo abaixo.</p>
                   <FormMessage />
@@ -1667,9 +1667,9 @@ export function CatalogoModal({
                   )} />
                 ))}
               </div>
-              <div className="rounded-md bg-emerald-500/15/10 border border-emerald-500/30/30 p-3 flex items-center justify-between gap-3">
-                <span className="text-sm text-emerald-800 dark:text-emerald-300 dark:text-emerald-300 dark:text-emerald-300">Preço final ao cliente</span>
-                <strong className="text-lg text-emerald-900 dark:text-emerald-200 dark:text-emerald-200 dark:text-emerald-300">{fmtCurrency(precoFinalCalculado)}</strong>
+              <div className="rounded-md bg-emerald-500/15 border border-emerald-500/30 p-3 flex items-center justify-between gap-3">
+                <span className="text-sm text-emerald-800 dark:text-emerald-300  ">Preço final ao cliente</span>
+                <strong className="text-lg text-emerald-900 dark:text-emerald-300  ">{fmtCurrency(precoFinalCalculado)}</strong>
               </div>
               <div className="grid grid-cols-2 gap-3">
                 <FormField control={form.control} name="rendimentoPorUnidade" render={({ field }) => (
@@ -2167,9 +2167,9 @@ export function CatalogoModal({
             </p>
             <div className="flex flex-wrap gap-2 text-xs">
               <Badge variant="outline">{pdfPreview?.products.length ?? 0} identificados</Badge>
-              <Badge variant="outline" className="border-emerald-500/30/30 bg-emerald-500/15/10 text-emerald-700 dark:text-emerald-300 dark:text-emerald-300 dark:text-emerald-300">{pdfPreview?.importableCount ?? 0} prontos</Badge>
-              {(pdfPreview?.duplicateCount ?? 0) > 0 && <Badge variant="outline" className="border-amber-500/30/30 bg-amber-500/15/10 text-amber-700 dark:text-amber-300 dark:text-amber-300 dark:text-amber-300">{pdfPreview?.duplicateCount} já existentes</Badge>}
-              {(pdfPreview?.reviewCount ?? 0) > 0 && <Badge variant="outline" className="border-orange-500/30/30 bg-orange-500/15/10 text-orange-700 dark:text-orange-300 dark:text-orange-300 dark:text-orange-300">{pdfPreview?.reviewCount} pedem revisão</Badge>}
+              <Badge variant="outline" className="border-emerald-500/30 bg-emerald-500/15 text-emerald-700 dark:text-emerald-300  ">{pdfPreview?.importableCount ?? 0} prontos</Badge>
+              {(pdfPreview?.duplicateCount ?? 0) > 0 && <Badge variant="outline" className="border-amber-500/30 bg-amber-500/15 text-amber-700 dark:text-amber-300  ">{pdfPreview?.duplicateCount} já existentes</Badge>}
+              {(pdfPreview?.reviewCount ?? 0) > 0 && <Badge variant="outline" className="border-orange-500/30 bg-orange-500/15 text-orange-700 dark:text-orange-300  ">{pdfPreview?.reviewCount} pedem revisão</Badge>}
             </div>
             <p className="text-xs text-muted-foreground">
               O PDF foi convertido para o padrão oficial do Vendor.ai. Produtos já existentes e itens sem preço confiável ficam fora da importação automática para evitar duplicidade ou cadastro incorreto.
@@ -2189,22 +2189,22 @@ export function CatalogoModal({
               </TableHeader>
               <TableBody>
                 {(pdfPreview?.products ?? []).map((product, index) => (
-                  <TableRow key={`${product.sku || product.nome}-${index}`} className={product.duplicate || product.precoBase == null ? "bg-amber-500/15/10/40" : undefined}>
+                  <TableRow key={`${product.sku || product.nome}-${index}`} className={product.duplicate || product.precoBase == null ? "bg-amber-500/15" : undefined}>
                     <TableCell>
                       <div className="font-medium">{product.nome}</div>
                       {(product.marca || product.cor) && <div className="text-xs text-muted-foreground">{[product.marca, product.cor].filter(Boolean).join(" · ")}</div>}
                     </TableCell>
                     <TableCell className="text-xs text-muted-foreground">{product.sku || "—"}</TableCell>
                     <TableCell className="text-xs">{product.categoria}</TableCell>
-                    <TableCell className="font-mono text-xs">{product.precoBase == null ? <span className="text-amber-700 dark:text-amber-300 dark:text-amber-300 dark:text-amber-300">revisar</span> : fmtCurrency(String(product.precoBase))}</TableCell>
+                    <TableCell className="font-mono text-xs">{product.precoBase == null ? <span className="text-amber-700 dark:text-amber-300  ">revisar</span> : fmtCurrency(String(product.precoBase))}</TableCell>
                     <TableCell className="text-xs">{Math.round(product.confianca * 100)}%</TableCell>
                     <TableCell className="max-w-[340px] text-xs">
                       {product.duplicate ? (
-                        <span className="text-amber-700 dark:text-amber-300 dark:text-amber-300 dark:text-amber-300">Já existe: {product.duplicate.nome}</span>
+                        <span className="text-amber-700 dark:text-amber-300  ">Já existe: {product.duplicate.nome}</span>
                       ) : product.avisos.length > 0 ? (
-                        <span className="text-amber-700 dark:text-amber-300 dark:text-amber-300 dark:text-amber-300">{product.avisos.join(" · ")}</span>
+                        <span className="text-amber-700 dark:text-amber-300  ">{product.avisos.join(" · ")}</span>
                       ) : (
-                        <span className="text-emerald-700 dark:text-emerald-300 dark:text-emerald-300 dark:text-emerald-300">Pronto para importar</span>
+                        <span className="text-emerald-700 dark:text-emerald-300  ">Pronto para importar</span>
                       )}
                     </TableCell>
                   </TableRow>
@@ -2284,15 +2284,15 @@ export function CatalogoModal({
             <DialogTitle>Resultado da importação</DialogTitle>
           </DialogHeader>
           <div className="space-y-3">
-            <div className="flex items-center gap-3 p-3 rounded-lg bg-emerald-500/15/10 border border-emerald-500/30/30">
-              <CheckCircle2 className="h-5 w-5 text-emerald-600 dark:text-emerald-300 dark:text-emerald-300 dark:text-emerald-300 shrink-0" />
-              <span className="text-sm text-emerald-800 dark:text-emerald-300 dark:text-emerald-300 dark:text-emerald-300 font-medium">
+            <div className="flex items-center gap-3 p-3 rounded-lg bg-emerald-500/15 border border-emerald-500/30">
+              <CheckCircle2 className="h-5 w-5 text-emerald-600 dark:text-emerald-300   shrink-0" />
+              <span className="text-sm text-emerald-800 dark:text-emerald-300   font-medium">
                 {importResult?.imported ?? 0} produto{(importResult?.imported ?? 0) !== 1 ? "s" : ""} importado{(importResult?.imported ?? 0) !== 1 ? "s" : ""} com sucesso
               </span>
             </div>
             {(importResult?.errors?.length ?? 0) > 0 && (
               <div className="space-y-1">
-                <div className="flex items-center gap-2 text-sm text-amber-700 dark:text-amber-300 dark:text-amber-300 dark:text-amber-300">
+                <div className="flex items-center gap-2 text-sm text-amber-700 dark:text-amber-300  ">
                   <AlertTriangle className="h-4 w-4" />
                   <span>{importResult!.errors.length} linha{importResult!.errors.length !== 1 ? "s" : ""} ignorada{importResult!.errors.length !== 1 ? "s" : ""}:</span>
                 </div>
@@ -6252,7 +6252,7 @@ function newFreeItem(): FreeItem {
                                       <TableCell className="text-right">{row.fisico.toFixed(2)}%</TableCell>
                                       <TableCell className="text-right">{row.fisicoAcumulado.toFixed(2)}%</TableCell>
                                       <TableCell className="text-right">{fmtCurrency(row.bruto)}</TableCell>
-                                      <TableCell className="text-right text-amber-700 dark:text-amber-300 dark:text-amber-300 dark:text-amber-300">-{fmtCurrency(row.amortizacao)}</TableCell>
+                                      <TableCell className="text-right text-amber-700 dark:text-amber-300  ">-{fmtCurrency(row.amortizacao)}</TableCell>
                                       <TableCell className="text-right font-semibold">{fmtCurrency(row.liquido)}</TableCell>
                                       <TableCell className="text-right">{fmtCurrency(row.saldoEntrada)}</TableCell>
                                     </TableRow>
@@ -6725,7 +6725,7 @@ function newFreeItem(): FreeItem {
                       const arr = form.getValues("paymentCompositions") || [];
                       form.setValue("paymentCompositions", arr.filter((_, i) => i !== idx));
                     }}>
-                    <Trash2 className="h-4 w-4 text-red-500 dark:text-red-300 dark:text-red-300 dark:text-red-300" />
+                    <Trash2 className="h-4 w-4 text-red-500 dark:text-red-300  " />
                   </Button>
                 </div>
               ))}
@@ -6757,7 +6757,7 @@ function newFreeItem(): FreeItem {
                   <div className="flex items-center gap-2">
                     {integrityReport?.blockers
                       ? <AlertTriangle className="h-4 w-4 text-destructive" />
-                      : <CheckCircle2 className="h-4 w-4 text-emerald-600 dark:text-emerald-300 dark:text-emerald-300 dark:text-emerald-300" />}
+                      : <CheckCircle2 className="h-4 w-4 text-emerald-600 dark:text-emerald-300  " />}
                     <div>
                       <p className="text-sm font-semibold">
                         {integrityReport?.validatorLabel
@@ -6790,7 +6790,7 @@ function newFreeItem(): FreeItem {
                         className="flex w-full items-start gap-2 rounded-md border px-2.5 py-2 text-left text-xs transition-colors hover:bg-muted/60"
                         title="Ir para o campo que precisa ser corrigido"
                       >
-                        <span className={issue.severity === "blocker" ? "font-semibold text-destructive" : "font-semibold text-amber-700 dark:text-amber-300 dark:text-amber-300 dark:text-amber-300"}>
+                        <span className={issue.severity === "blocker" ? "font-semibold text-destructive" : "font-semibold text-amber-700 dark:text-amber-300  "}>
                           {issue.severity === "blocker" ? "Erro" : "Alerta"}
                         </span>
                         <span className="min-w-0 flex-1 text-foreground">{issue.message}</span>
@@ -6801,7 +6801,7 @@ function newFreeItem(): FreeItem {
                 )}
 
                 {integrityReport && integrityReport.blockers === 0 && integrityReport.warnings === 0 && (
-                  <p className="text-xs text-emerald-700 dark:text-emerald-300 dark:text-emerald-300 dark:text-emerald-300">Orçamento consistente e pronto para concluir.</p>
+                  <p className="text-xs text-emerald-700 dark:text-emerald-300  ">Orçamento consistente e pronto para concluir.</p>
                 )}
               </div>
             )}
@@ -7188,7 +7188,7 @@ function PropostaViewer({
             <Badge variant="outline" className={`text-xs ${statusCfg.className}`}>{statusCfg.label}</Badge>
           </div>
           <div className="flex items-center gap-1.5">
-            <Button variant="outline" size="sm" onClick={handleWhatsApp} className="text-emerald-700 dark:text-emerald-300 dark:text-emerald-300 dark:text-emerald-300 border-emerald-500/30/30 hover:bg-emerald-500/15/10 hidden sm:inline-flex">
+            <Button variant="outline" size="sm" onClick={handleWhatsApp} className="text-emerald-700 dark:text-emerald-300   border-emerald-500/30 hover:bg-emerald-500/15 hidden sm:inline-flex">
               <MessageCircle className="h-4 w-4 mr-1.5" /> WhatsApp
             </Button>
             <Button variant="outline" size="sm" onClick={handleEmail} className="hidden sm:inline-flex">
@@ -7205,7 +7205,7 @@ function PropostaViewer({
                 </Button>
               </DropdownMenuTrigger>
               <DropdownMenuContent align="end">
-                <DropdownMenuItem onClick={handleWhatsApp}><MessageCircle className="h-4 w-4 mr-2 text-emerald-600 dark:text-emerald-300 dark:text-emerald-300 dark:text-emerald-300" />Enviar WhatsApp</DropdownMenuItem>
+                <DropdownMenuItem onClick={handleWhatsApp}><MessageCircle className="h-4 w-4 mr-2 text-emerald-600 dark:text-emerald-300  " />Enviar WhatsApp</DropdownMenuItem>
                 <DropdownMenuItem onClick={handleEmail}><Mail className="h-4 w-4 mr-2" />Enviar E-mail</DropdownMenuItem>
                 <DropdownMenuSeparator />
                 <DropdownMenuItem onClick={handleDownloadPdf}><Download className="h-4 w-4 mr-2" />Baixar PDF</DropdownMenuItem>
@@ -7726,8 +7726,8 @@ export default function Propostas() {
                             <DropdownMenuItem onClick={(e) => { e.stopPropagation(); setViewProposta(p); }}><Printer className="h-4 w-4 mr-2" />Visualizar modelo</DropdownMenuItem>
                             {canSend && <DropdownMenuItem onClick={() => changeStatus(p, "enviada")} disabled={statusUpdatingPropostaId !== null}>{statusUpdatingPropostaId === p.id ? <Loader2 className="h-4 w-4 mr-2 animate-spin" /> : <Send className="h-4 w-4 mr-2" />}{statusUpdatingPropostaId === p.id ? "Atualizando..." : "Enviar proposta"}</DropdownMenuItem>}
                             {canPendente && <DropdownMenuItem onClick={() => changeStatus(p, "pendente")} disabled={statusUpdatingPropostaId !== null}>{statusUpdatingPropostaId === p.id ? <Loader2 className="h-4 w-4 mr-2 animate-spin" /> : <Clock className="h-4 w-4 mr-2 text-violet-600" />}{statusUpdatingPropostaId === p.id ? "Atualizando..." : "Marcar pendente"}</DropdownMenuItem>}
-                            {canAccept && <DropdownMenuItem onClick={() => changeStatus(p, "aceita")} disabled={statusUpdatingPropostaId !== null}>{statusUpdatingPropostaId === p.id ? <Loader2 className="h-4 w-4 mr-2 animate-spin" /> : <CheckCircle2 className="h-4 w-4 mr-2 text-emerald-600 dark:text-emerald-300 dark:text-emerald-300 dark:text-emerald-300" />}{statusUpdatingPropostaId === p.id ? "Atualizando..." : "Marcar aceita"}</DropdownMenuItem>}
-                            {canReject && <DropdownMenuItem onClick={() => changeStatus(p, "rejeitada")} disabled={statusUpdatingPropostaId !== null}>{statusUpdatingPropostaId === p.id ? <Loader2 className="h-4 w-4 mr-2 animate-spin" /> : <XCircle className="h-4 w-4 mr-2 text-red-500 dark:text-red-300 dark:text-red-300 dark:text-red-300" />}{statusUpdatingPropostaId === p.id ? "Atualizando..." : "Marcar rejeitada"}</DropdownMenuItem>}
+                            {canAccept && <DropdownMenuItem onClick={() => changeStatus(p, "aceita")} disabled={statusUpdatingPropostaId !== null}>{statusUpdatingPropostaId === p.id ? <Loader2 className="h-4 w-4 mr-2 animate-spin" /> : <CheckCircle2 className="h-4 w-4 mr-2 text-emerald-600 dark:text-emerald-300  " />}{statusUpdatingPropostaId === p.id ? "Atualizando..." : "Marcar aceita"}</DropdownMenuItem>}
+                            {canReject && <DropdownMenuItem onClick={() => changeStatus(p, "rejeitada")} disabled={statusUpdatingPropostaId !== null}>{statusUpdatingPropostaId === p.id ? <Loader2 className="h-4 w-4 mr-2 animate-spin" /> : <XCircle className="h-4 w-4 mr-2 text-red-500 dark:text-red-300  " />}{statusUpdatingPropostaId === p.id ? "Atualizando..." : "Marcar rejeitada"}</DropdownMenuItem>}
                             {canDelete && (<><DropdownMenuSeparator /><DropdownMenuItem className="text-destructive focus:text-destructive" onClick={() => setDeleteTarget(p)}><Trash2 className="h-4 w-4 mr-2" />Excluir</DropdownMenuItem></>)}
                           </DropdownMenuContent>
                         </DropdownMenu>
@@ -7818,13 +7818,13 @@ export default function Propostas() {
                             )}
                             {canAccept && (
                               <DropdownMenuItem onClick={() => changeStatus(p, "aceita")} disabled={statusUpdatingPropostaId !== null}>
-                                {statusUpdatingPropostaId === p.id ? <Loader2 className="h-4 w-4 mr-2 animate-spin" /> : <CheckCircle2 className="h-4 w-4 mr-2 text-emerald-600 dark:text-emerald-300 dark:text-emerald-300 dark:text-emerald-300" />}
+                                {statusUpdatingPropostaId === p.id ? <Loader2 className="h-4 w-4 mr-2 animate-spin" /> : <CheckCircle2 className="h-4 w-4 mr-2 text-emerald-600 dark:text-emerald-300  " />}
                                 {statusUpdatingPropostaId === p.id ? "Atualizando..." : "Marcar aceita"}
                               </DropdownMenuItem>
                             )}
                             {canReject && (
                               <DropdownMenuItem onClick={() => changeStatus(p, "rejeitada")} disabled={statusUpdatingPropostaId !== null}>
-                                {statusUpdatingPropostaId === p.id ? <Loader2 className="h-4 w-4 mr-2 animate-spin" /> : <XCircle className="h-4 w-4 mr-2 text-red-500 dark:text-red-300 dark:text-red-300 dark:text-red-300" />}
+                                {statusUpdatingPropostaId === p.id ? <Loader2 className="h-4 w-4 mr-2 animate-spin" /> : <XCircle className="h-4 w-4 mr-2 text-red-500 dark:text-red-300  " />}
                                 {statusUpdatingPropostaId === p.id ? "Atualizando..." : "Marcar rejeitada"}
                               </DropdownMenuItem>
                             )}

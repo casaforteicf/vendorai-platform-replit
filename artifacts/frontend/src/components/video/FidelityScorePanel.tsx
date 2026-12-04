@@ -91,9 +91,9 @@ function authHeaders(): Record<string, string> {
 
 function scoreTone(score: number | null | undefined) {
   if (typeof score !== "number") return "border-white/10 bg-card/[0.02] text-muted-foreground";
-  if (score >= 80) return "border-emerald-500/30/30 bg-emerald-500/15/10 text-emerald-200 dark:text-emerald-300";
-  if (score >= 60) return "border-amber-500/30/30 bg-amber-500/15/10 text-amber-200 dark:text-amber-300";
-  return "border-red-500/30/30 bg-red-500/15/10 text-red-200 dark:text-red-300";
+  if (score >= 80) return "border-emerald-500/30 bg-emerald-500/15 text-emerald-200 dark:text-emerald-300";
+  if (score >= 60) return "border-amber-500/30 bg-amber-500/15 text-amber-200 dark:text-amber-300";
+  return "border-red-500/30 bg-red-500/15 text-red-200 dark:text-red-300";
 }
 
 function confidenceLabel(value: Confidence | undefined) {
@@ -103,8 +103,8 @@ function confidenceLabel(value: Confidence | undefined) {
 }
 
 function confidenceTone(value: Confidence | undefined) {
-  if (value === "validated") return "border-emerald-500/30/30 bg-emerald-500/15/10 text-emerald-200 dark:text-emerald-300";
-  if (value === "provisional") return "border-amber-500/30/30 bg-amber-500/15/10 text-amber-200 dark:text-amber-300";
+  if (value === "validated") return "border-emerald-500/30 bg-emerald-500/15 text-emerald-200 dark:text-emerald-300";
+  if (value === "provisional") return "border-amber-500/30 bg-amber-500/15 text-amber-200 dark:text-amber-300";
   return "border-white/10 bg-card/[0.03] text-muted-foreground";
 }
 
@@ -183,7 +183,7 @@ export default function FidelityScorePanel({ tenantId, identityId }: Props) {
         </button>
       </div>
 
-      {error && <div className="rounded-lg border border-red-500/30/20 bg-red-500/15/5 px-3 py-2 text-[11px] text-red-200 dark:text-red-300">{error}</div>}
+      {error && <div className="rounded-lg border border-red-500/30 bg-red-500/15 px-3 py-2 text-[11px] text-red-200 dark:text-red-300">{error}</div>}
 
       {typeof score === "number" ? (
         <>
@@ -231,11 +231,11 @@ export default function FidelityScorePanel({ tenantId, identityId }: Props) {
             </div>
           )}
 
-          {deep?.recommendations?.length ? <div className="rounded-lg border border-amber-500/30/20 bg-amber-500/15/5 p-3"><p className="text-[10px] font-semibold uppercase tracking-wide text-amber-200 dark:text-amber-300">Como melhorar a fidelidade</p><div className="mt-2 space-y-1">{deep.recommendations.slice(0, 4).map((item, index) => <p key={`${item}-${index}`} className="text-[11px] text-amber-100 dark:text-amber-300/80">• {item}</p>)}</div></div> : null}
+          {deep?.recommendations?.length ? <div className="rounded-lg border border-amber-500/30 bg-amber-500/15 p-3"><p className="text-[10px] font-semibold uppercase tracking-wide text-amber-200 dark:text-amber-300">Como melhorar a fidelidade</p><div className="mt-2 space-y-1">{deep.recommendations.slice(0, 4).map((item, index) => <p key={`${item}-${index}`} className="text-[11px] text-amber-100 dark:text-amber-300/80">• {item}</p>)}</div></div> : null}
 
           {pendingChecks.length > 0 && <div className="rounded-lg border border-white/10 bg-black/10 px-3 py-2 text-[11px] text-muted-foreground"><span className="font-medium text-muted-foreground">Ainda pendente:</span> {pendingChecks.map((item) => PENDING_LABELS[item] ?? item).join(", ")}.</div>}
 
-          <div className="flex items-start gap-2 rounded-lg border border-emerald-500/30/15 bg-emerald-500/15/5 px-3 py-2"><ShieldCheck className="mt-0.5 h-3.5 w-3.5 shrink-0 text-emerald-300 dark:text-emerald-300" /><p className="text-[10px] text-muted-foreground">A leitura profunda só utiliza referências autorizadas e sinais visíveis de apresentação. O VendorAI não usa este score para autenticar identidade civil nem para inferir atributos sensíveis.</p></div>
+          <div className="flex items-start gap-2 rounded-lg border border-emerald-500/30 bg-emerald-500/15 px-3 py-2"><ShieldCheck className="mt-0.5 h-3.5 w-3.5 shrink-0 text-emerald-300 dark:text-emerald-300" /><p className="text-[10px] text-muted-foreground">A leitura profunda só utiliza referências autorizadas e sinais visíveis de apresentação. O VendorAI não usa este score para autenticar identidade civil nem para inferir atributos sensíveis.</p></div>
         </>
       ) : (
         <div className="rounded-xl border border-dashed border-white/10 bg-black/10 px-4 py-5 text-center">

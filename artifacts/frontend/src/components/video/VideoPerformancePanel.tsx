@@ -116,10 +116,10 @@ function statusLabel(status: string) {
 }
 
 function statusClass(status: string) {
-  if (status === "published") return "border-emerald-500/30/25 bg-emerald-500/15/10 text-emerald-700 dark:text-emerald-300 dark:text-emerald-300 dark:text-emerald-300";
-  if (status === "failed") return "border-red-500/30/25 bg-red-500/15/10 text-red-700 dark:text-red-300 dark:text-red-300 dark:text-red-300";
-  if (status === "scheduled") return "border-blue-500/30/25 bg-blue-500/15/10 text-blue-700 dark:text-blue-300 dark:text-blue-300 dark:text-blue-300";
-  return "border-amber-500/30/25 bg-amber-500/15/10 text-amber-700 dark:text-amber-300 dark:text-amber-300 dark:text-amber-300";
+  if (status === "published") return "border-emerald-500/30 bg-emerald-500/15 text-emerald-700 dark:text-emerald-300  ";
+  if (status === "failed") return "border-red-500/30 bg-red-500/15 text-red-700 dark:text-red-300  ";
+  if (status === "scheduled") return "border-blue-500/30 bg-blue-500/15 text-blue-700 dark:text-blue-300  ";
+  return "border-amber-500/30 bg-amber-500/15 text-amber-700 dark:text-amber-300  ";
 }
 
 export default function VideoPerformancePanel() {
@@ -295,9 +295,9 @@ export default function VideoPerformancePanel() {
 
               {learning ? (
                 <div className="mt-4 space-y-3 text-xs">
-                  {Array.isArray(learning.temasQueFuncionam) && learning.temasQueFuncionam.length > 0 && <div className="rounded-xl border border-emerald-500/30/20 bg-emerald-500/15/[0.04] p-3"><p className="flex items-center gap-1.5 font-semibold text-emerald-700 dark:text-emerald-300 dark:text-emerald-300 dark:text-emerald-300"><CheckCircle2 className="h-3.5 w-3.5" />Abordagens que funcionam</p><p className="mt-1.5 leading-relaxed text-muted-foreground">{learning.temasQueFuncionam.join(" · ")}</p></div>}
+                  {Array.isArray(learning.temasQueFuncionam) && learning.temasQueFuncionam.length > 0 && <div className="rounded-xl border border-emerald-500/30 bg-emerald-500/[0.04] p-3"><p className="flex items-center gap-1.5 font-semibold text-emerald-700 dark:text-emerald-300  "><CheckCircle2 className="h-3.5 w-3.5" />Abordagens que funcionam</p><p className="mt-1.5 leading-relaxed text-muted-foreground">{learning.temasQueFuncionam.join(" · ")}</p></div>}
                   {learning.formatoQueMaisEngaja && <div><p className="font-semibold text-foreground">Formato com melhor resposta</p><p className="mt-1 leading-relaxed text-muted-foreground">{learning.formatoQueMaisEngaja}</p></div>}
-                  {Array.isArray(learning.temasQueNaoFuncionam) && learning.temasQueNaoFuncionam.length > 0 && <div className="rounded-xl border border-amber-500/30/20 bg-amber-500/15/[0.04] p-3"><p className="flex items-center gap-1.5 font-semibold text-amber-700 dark:text-amber-300 dark:text-amber-300 dark:text-amber-300"><AlertTriangle className="h-3.5 w-3.5" />Vale reformular</p><p className="mt-1.5 leading-relaxed text-muted-foreground">{learning.temasQueNaoFuncionam.join(" · ")}</p></div>}
+                  {Array.isArray(learning.temasQueNaoFuncionam) && learning.temasQueNaoFuncionam.length > 0 && <div className="rounded-xl border border-amber-500/30 bg-amber-500/[0.04] p-3"><p className="flex items-center gap-1.5 font-semibold text-amber-700 dark:text-amber-300  "><AlertTriangle className="h-3.5 w-3.5" />Vale reformular</p><p className="mt-1.5 leading-relaxed text-muted-foreground">{learning.temasQueNaoFuncionam.join(" · ")}</p></div>}
                   {learning.observacoes && <div><p className="font-semibold text-foreground">Próximo aprendizado acionável</p><p className="mt-1 leading-relaxed text-muted-foreground">{learning.observacoes}</p></div>}
                   <p className="border-t border-border pt-3 text-[11px] text-muted-foreground">Base: {insight?.baseadoEmPosts ?? 0} publicações com métricas{insight?.atualizadoEm ? ` · atualizado ${new Date(insight.atualizadoEm).toLocaleString("pt-BR")}` : ""}.</p>
                 </div>

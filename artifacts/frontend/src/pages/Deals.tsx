@@ -3,7 +3,6 @@ import { useLocation } from "wouter";
 import { useAuth } from "@/contexts/AuthContext";
 import {
   customFetch,
-  useListDeals,
   getListDealsQueryKey,
   useCreateDeal,
   useUpdateDeal,
@@ -17,7 +16,6 @@ import {
   getListTenantBriefingsQueryKey,
   useListTenantUsers,
   getListTenantUsersQueryKey,
-  useListPipelineStages,
   getListPipelineStagesQueryKey,
   LeadBriefing,
   Deal,
@@ -65,6 +63,8 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import * as z from "zod";
 import { Plus, GripVertical, DollarSign, User, UserRound, TrendingUp, Link2, Copy, CheckCheck, FileUp, Loader2, Sparkles, BarChart3, RefreshCw, Users, Package, AlertTriangle, Paperclip, FileCheck, CreditCard, HandCoins, Flame, Cloud, Snowflake, FileText, Clock, CalendarDays, Pen, KanbanSquare, ArrowRight, ArrowLeft, UserMinus, Ruler, Bot, ChevronDown, ChevronUp } from "lucide-react";
 import { PipelineNav } from "@/components/PipelineNav";
+import { DataLoadError } from "@/components/DataLoadError";
+import { readApiFailure } from "@/lib/apiFailure";
 import { AdminDeleteLeadButton } from "@/components/AdminDeleteLeadButton";
 import { PartialExecutionDialog } from "@/components/PartialExecutionDialog";
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
@@ -92,13 +92,13 @@ const ContractGeneratorModal = lazy(() => import("@/components/ContractGenerator
 
 const ETAPAS: { value: string; label: string; color: string; bg: string }[] = [
   { value: "novo",                label: "Novo",        color: "text-muted-foreground",   bg: "bg-muted/40" },
-  { value: "qualificado",         label: "Qualificado", color: "text-blue-600 dark:text-blue-300 dark:text-blue-300 dark:text-blue-300",    bg: "bg-blue-500/15/10" },
+  { value: "qualificado",         label: "Qualificado", color: "text-blue-600 dark:text-blue-300  ",    bg: "bg-blue-500/15" },
   { value: "proposta",            label: "Orçamento",   color: "text-violet-600",  bg: "bg-violet-100" },
-  { value: "negociacao",          label: "Negociação",  color: "text-amber-600 dark:text-amber-300 dark:text-amber-300 dark:text-amber-300",   bg: "bg-amber-500/15/10" },
+  { value: "negociacao",          label: "Negociação",  color: "text-amber-600 dark:text-amber-300  ",   bg: "bg-amber-500/15" },
   { value: "conferencia_estoque", label: "Fechamento",  color: "text-indigo-600",  bg: "bg-indigo-100" },
   { value: "contrato",            label: "Contrato",    color: "text-sky-600",     bg: "bg-sky-100" },
-  { value: "ganho",               label: "Pedido",      color: "text-emerald-600 dark:text-emerald-300 dark:text-emerald-300 dark:text-emerald-300", bg: "bg-emerald-500/15/10" },
-  { value: "perdido",             label: "Perdido",     color: "text-red-600 dark:text-red-300 dark:text-red-300 dark:text-red-300",     bg: "bg-red-500/15/10" },
+  { value: "ganho",               label: "Pedido",      color: "text-emerald-600 dark:text-emerald-300  ", bg: "bg-emerald-500/15" },
+  { value: "perdido",             label: "Perdido",     color: "text-red-600 dark:text-red-300  ",     bg: "bg-red-500/15" },
 ];
 
 const ETAPA_PROBABILIDADE: Record<string, number> = {
@@ -133,13 +133,13 @@ interface KanbanColumnDef {
 
 const KANBAN_COLUMNS: KanbanColumnDef[] = [
   { dropId: "novo", label: "Novo", color: "text-muted-foreground", bg: "bg-muted/40", order: 1, isSpecial: false, onDrop: { etapa: "novo" } },
-  { dropId: "qualificado", label: "Qualificado", color: "text-blue-600 dark:text-blue-300 dark:text-blue-300 dark:text-blue-300", bg: "bg-blue-500/15/10", order: 2, isSpecial: false, onDrop: { etapa: "qualificado" } },
+  { dropId: "qualificado", label: "Qualificado", color: "text-blue-600 dark:text-blue-300  ", bg: "bg-blue-500/15", order: 2, isSpecial: false, onDrop: { etapa: "qualificado" } },
   { dropId: "proposta", label: "Orçamento", color: "text-violet-600", bg: "bg-violet-100", order: 3, isSpecial: false, onDrop: { etapa: "proposta" } },
-  { dropId: "negociacao", label: "Negociação", color: "text-amber-600 dark:text-amber-300 dark:text-amber-300 dark:text-amber-300", bg: "bg-amber-500/15/10", order: 4, isSpecial: false, onDrop: { etapa: "negociacao" } },
+  { dropId: "negociacao", label: "Negociação", color: "text-amber-600 dark:text-amber-300  ", bg: "bg-amber-500/15", order: 4, isSpecial: false, onDrop: { etapa: "negociacao" } },
   { dropId: "conferencia_estoque", label: "Fechamento", color: "text-indigo-600", bg: "bg-indigo-100", order: 5, isSpecial: false, onDrop: { etapa: "conferencia_estoque" } },
   { dropId: "contrato", label: "Contrato", color: "text-sky-600", bg: "bg-sky-100", order: 6, isSpecial: false, onDrop: { etapa: "contrato" } },
-  { dropId: "ganho", label: "Pedido", color: "text-emerald-600 dark:text-emerald-300 dark:text-emerald-300 dark:text-emerald-300", bg: "bg-emerald-500/15/10", order: 7, isSpecial: false, onDrop: { etapa: "ganho" } },
-  { dropId: "perdido", label: "Perdido", color: "text-red-600 dark:text-red-300 dark:text-red-300 dark:text-red-300", bg: "bg-red-500/15/10", order: -1, isSpecial: true, onDrop: { etapa: "perdido" } },
+  { dropId: "ganho", label: "Pedido", color: "text-emerald-600 dark:text-emerald-300  ", bg: "bg-emerald-500/15", order: 7, isSpecial: false, onDrop: { etapa: "ganho" } },
+  { dropId: "perdido", label: "Perdido", color: "text-red-600 dark:text-red-300  ", bg: "bg-red-500/15", order: -1, isSpecial: true, onDrop: { etapa: "perdido" } },
 ];
 
 /** Map deals to their visual column ID (handles the two aquecimento virtual splits). */
@@ -174,11 +174,11 @@ const TERMINAL_ETAPAS = new Set<string>(["ganho", "entregue", "perdido"]);
 
 const ETAPAS_SAAS: { value: DealEtapaSaas; label: string; color: string; bg: string; icon: React.ElementType }[] = [
   { value: "lead_qualificado",  label: "Lead Qualificado",  color: "text-muted-foreground",   bg: "bg-muted/40",    icon: User },
-  { value: "demo_agendada",     label: "Demo Agendada",     color: "text-blue-600 dark:text-blue-300 dark:text-blue-300 dark:text-blue-300",    bg: "bg-blue-500/15/10",     icon: BarChart3 },
+  { value: "demo_agendada",     label: "Demo Agendada",     color: "text-blue-600 dark:text-blue-300  ",    bg: "bg-blue-500/15",     icon: BarChart3 },
   { value: "trial_ativo",       label: "Trial Ativo",       color: "text-cyan-600",    bg: "bg-cyan-50",     icon: RefreshCw },
   { value: "proposta_enviada",  label: "Orçamento Enviado", color: "text-violet-600",  bg: "bg-violet-50",   icon: Package },
-  { value: "fechamento",        label: "Fechamento",        color: "text-amber-600 dark:text-amber-300 dark:text-amber-300 dark:text-amber-300",   bg: "bg-amber-500/15/10",    icon: TrendingUp },
-  { value: "onboarding",        label: "Onboarding",        color: "text-emerald-600 dark:text-emerald-300 dark:text-emerald-300 dark:text-emerald-300", bg: "bg-emerald-500/15/10",  icon: Users },
+  { value: "fechamento",        label: "Fechamento",        color: "text-amber-600 dark:text-amber-300  ",   bg: "bg-amber-500/15",    icon: TrendingUp },
+  { value: "onboarding",        label: "Onboarding",        color: "text-emerald-600 dark:text-emerald-300  ", bg: "bg-emerald-500/15",  icon: Users },
   { value: "expansao",          label: "Expansão",          color: "text-indigo-600",  bg: "bg-indigo-50",   icon: Sparkles },
 ];
 
@@ -327,7 +327,7 @@ function MotivosPerdaDialog({
     <Dialog open={open} onOpenChange={(v) => !v && handleCancel()}>
       <DialogContent className="max-w-md">
         <DialogHeader>
-          <DialogTitle className="flex items-center gap-2 text-red-600 dark:text-red-300 dark:text-red-300 dark:text-red-300">
+          <DialogTitle className="flex items-center gap-2 text-red-600 dark:text-red-300  ">
             <AlertTriangle className="h-5 w-5" />
             Motivo da perda
           </DialogTitle>
@@ -372,7 +372,7 @@ function MotivosPerdaDialog({
             <Button
               type="button"
               size="sm"
-              className="bg-red-500/15/15 hover:bg-red-500/15/15 text-white"
+              className="bg-red-500/15 hover:bg-red-500/15 text-white"
               onClick={handleConfirm}
               disabled={!lostReason}
             >
@@ -431,9 +431,9 @@ type PlanoAcompanhamentoCard = {
 
 function propostaLabel(status: string): { text: string; className: string } {
   if (status === "aceita")    return { text: "Aprovado",    className: "bg-green-100 text-green-700 border-green-200" };
-  if (status === "rejeitada") return { text: "Descartado",  className: "bg-red-500/15/10 text-red-600 dark:text-red-300 dark:text-red-300 dark:text-red-300 border-red-500/30/30" };
+  if (status === "rejeitada") return { text: "Descartado",  className: "bg-red-500/15 text-red-600 dark:text-red-300   border-red-500/30" };
   if (status === "expirada")  return { text: "Finalizado",  className: "bg-muted/40 text-muted-foreground border-border" };
-  return                             { text: "Em Análise",  className: "bg-blue-500/15/10 text-blue-700 dark:text-blue-300 dark:text-blue-300 dark:text-blue-300 border-blue-500/30/30" };
+  return                             { text: "Em Análise",  className: "bg-blue-500/15 text-blue-700 dark:text-blue-300   border-blue-500/30" };
 }
 
 function DealCard({
@@ -493,9 +493,9 @@ function DealCard({
         overlay
           ? "shadow-2xl rotate-1 cursor-grabbing border-border"
           : isSlaLate
-            ? "cursor-grab active:cursor-grabbing border-red-500/30/30 bg-red-500/15/10/50 shadow-[0_0_10px_rgba(239,68,68,0.35)] hover:shadow-[0_0_16px_rgba(239,68,68,0.55)] transition-all"
+            ? "cursor-grab active:cursor-grabbing border-red-500/30 bg-red-500/15 shadow-[0_0_10px_rgba(239,68,68,0.35)] hover:shadow-[0_0_16px_rgba(239,68,68,0.55)] transition-all"
             : isOverdue
-            ? "cursor-grab active:cursor-grabbing border-amber-500/30/30 bg-amber-500/15/10/40 shadow-[0_0_10px_rgba(234,179,8,0.35)] hover:shadow-[0_0_16px_rgba(234,179,8,0.55)] transition-all"
+            ? "cursor-grab active:cursor-grabbing border-amber-500/30 bg-amber-500/15 shadow-[0_0_10px_rgba(234,179,8,0.35)] hover:shadow-[0_0_16px_rgba(234,179,8,0.55)] transition-all"
             : "cursor-grab active:cursor-grabbing border-border hover:border-primary/40 hover:shadow-sm transition-all"
       }`}
       onClick={onClick}
@@ -503,17 +503,17 @@ function DealCard({
     >
       {/* Tempo na etapa estourado — SLA configurado pelo admin */}
       {isSlaLate && (
-        <div className="flex items-center gap-1 rounded-full px-2 py-0.5 bg-red-500/15/10 border border-red-500/30/30 w-fit">
-          <AlertTriangle className="h-3 w-3 text-red-700 dark:text-red-300 dark:text-red-300 dark:text-red-300" />
-          <span className="text-[10px] font-bold text-red-800 dark:text-red-300 dark:text-red-300 dark:text-red-300 uppercase tracking-wide">Tempo esgotado</span>
+        <div className="flex items-center gap-1 rounded-full px-2 py-0.5 bg-red-500/15 border border-red-500/30 w-fit">
+          <AlertTriangle className="h-3 w-3 text-red-700 dark:text-red-300  " />
+          <span className="text-[10px] font-bold text-red-800 dark:text-red-300   uppercase tracking-wide">Tempo esgotado</span>
         </div>
       )}
 
       {/* Atrasado badge */}
       {isOverdue && (
-        <div className="flex items-center gap-1 rounded-full px-2 py-0.5 bg-amber-500/15/10 border border-amber-500/30/30 w-fit">
-          <AlertTriangle className="h-3 w-3 text-amber-700 dark:text-amber-300 dark:text-amber-300 dark:text-amber-300" />
-          <span className="text-[10px] font-bold text-amber-800 dark:text-amber-300 dark:text-amber-300 dark:text-amber-300 uppercase tracking-wide">Atrasado</span>
+        <div className="flex items-center gap-1 rounded-full px-2 py-0.5 bg-amber-500/15 border border-amber-500/30 w-fit">
+          <AlertTriangle className="h-3 w-3 text-amber-700 dark:text-amber-300  " />
+          <span className="text-[10px] font-bold text-amber-800 dark:text-amber-300   uppercase tracking-wide">Atrasado</span>
         </div>
       )}
 
@@ -547,7 +547,7 @@ function DealCard({
 
       {/* Prazo */}
       {deadline && (
-        <div className={`flex items-center gap-1.5 text-xs pl-6 ${isOverdue ? "text-amber-700 dark:text-amber-300 dark:text-amber-300 dark:text-amber-300 font-semibold" : "text-muted-foreground"}`}>
+        <div className={`flex items-center gap-1.5 text-xs pl-6 ${isOverdue ? "text-amber-700 dark:text-amber-300   font-semibold" : "text-muted-foreground"}`}>
           <Clock className="h-3 w-3 shrink-0" />
           <span>Prazo: {deadline.toLocaleDateString("pt-BR")}</span>
         </div>
@@ -604,7 +604,7 @@ function DealCard({
       {/* Motivo de perda */}
       {deal.lostReason && (
         <div className="pl-6 space-y-1">
-          <span className="inline-flex items-center rounded-full px-2 py-0.5 text-[10px] font-semibold bg-red-500/15/10 text-red-600 dark:text-red-300 dark:text-red-300 dark:text-red-300 border border-red-500/30/30">
+          <span className="inline-flex items-center rounded-full px-2 py-0.5 text-[10px] font-semibold bg-red-500/15 text-red-600 dark:text-red-300   border border-red-500/30">
             {MOTIVOS_PERDA.find((m) => m.value === deal.lostReason)?.label ?? deal.lostReason}
           </span>
           {deal.lostReasonDetail && (
@@ -629,9 +629,9 @@ function DealCard({
         const lbl = propostaLabel(proposta.status);
         const orcVal = proposta.valorTotal ? parseFloat(proposta.valorTotal) : null;
         return (
-          <div className="pl-1 pt-1 border-t border-border/50 flex items-center gap-1.5">
+          <div className="pl-1 pt-1 border-t border-border/50 flex flex-wrap items-center gap-x-1.5 gap-y-1">
             <FileText className="h-3 w-3 shrink-0 text-muted-foreground/60" />
-            <span className="text-[11px] text-muted-foreground truncate flex-1">{proposta.titulo}</span>
+            <span className="text-[11px] text-muted-foreground truncate flex-1 min-w-[6.5rem]">{proposta.titulo}</span>
             {orcVal != null && !isNaN(orcVal) && (
               <span className="text-[11px] font-mono font-semibold text-foreground shrink-0">
                 {orcVal.toLocaleString("pt-BR", { style: "currency", currency: "BRL" })}
@@ -681,7 +681,7 @@ function DealCard({
             type="button"
             variant="ghost"
             size="sm"
-            className="w-full h-7 px-2 text-[10px] gap-1 text-blue-700 dark:text-blue-300 dark:text-blue-300 dark:text-blue-300 hover:text-blue-800 dark:text-blue-300 dark:text-blue-300 dark:text-blue-300 hover:bg-blue-500/15/10"
+            className="w-full h-auto min-h-7 px-2 py-1 text-[11px] leading-snug whitespace-normal text-center gap-1 text-blue-700 dark:text-blue-300 hover:text-blue-800 hover:bg-blue-500/15"
             onClick={onReturnToQualified}
             data-testid={`deal-return-qualified-${deal.id}`}
           >
@@ -703,7 +703,7 @@ function DealCard({
               type="button"
               variant="ghost"
               size="sm"
-              className="h-7 px-2 text-[10px] gap-1 text-emerald-700 dark:text-emerald-300 dark:text-emerald-300 dark:text-emerald-300 hover:text-emerald-800 dark:text-emerald-300 dark:text-emerald-300 dark:text-emerald-300 hover:bg-emerald-500/15/10"
+              className="h-7 px-2 text-[10px] gap-1 text-emerald-700 dark:text-emerald-300   hover:text-emerald-800 dark:text-emerald-300   hover:bg-emerald-500/15"
               onClick={onAdvance}
               data-testid={`deal-advance-${deal.id}`}
             >
@@ -728,7 +728,7 @@ function DealCard({
               type="button"
               variant="ghost"
               size="icon"
-              className="h-7 w-7 text-red-600 dark:text-red-300 dark:text-red-300 dark:text-red-300 hover:text-red-700 dark:text-red-300 dark:text-red-300 dark:text-red-300 hover:bg-red-500/15/10"
+              className="h-7 w-7 text-red-600 dark:text-red-300   hover:text-red-700 dark:text-red-300   hover:bg-red-500/15"
               onClick={onRemove}
               title="Retirar da pipeline"
               data-testid={`deal-remove-${deal.id}`}
@@ -828,7 +828,7 @@ function DealFollowupPreview({ deal }: { deal: Deal }) {
             </div>
           ) : error ? (
             <div>
-              <p className="text-[11px] text-red-600 dark:text-red-300 dark:text-red-300 dark:text-red-300">{error}</p>
+              <p className="text-[11px] text-red-600 dark:text-red-300  ">{error}</p>
               <button type="button" className="mt-1 text-[10px] font-medium text-primary underline" onClick={() => { setPlano(null); void loadPreview(); }}>
                 Tentar novamente
               </button>
@@ -860,7 +860,7 @@ function DealFollowupPreview({ deal }: { deal: Deal }) {
                 {plano.canaisAlternativos.slice(0, 3).map((canal) => (
                   <span key={canal} className="rounded bg-background px-1.5 py-0.5 text-[9px] text-muted-foreground">Plano B: {canalLabel[canal] ?? canal}</span>
                 ))}
-                {plano.requerHumano && <span className="rounded bg-amber-500/15/10 px-1.5 py-0.5 text-[9px] font-semibold text-amber-700 dark:text-amber-300 dark:text-amber-300 dark:text-amber-300">Requer humano</span>}
+                {plano.requerHumano && <span className="rounded bg-amber-500/15 px-1.5 py-0.5 text-[9px] font-semibold text-amber-700 dark:text-amber-300  ">Requer humano</span>}
               </div>
               {plano.motivo && <p className="text-[10px] leading-relaxed text-muted-foreground"><strong>Por quê:</strong> {plano.motivo}</p>}
               <div className="flex items-center justify-between border-t pt-1.5 text-[9px] text-muted-foreground">
@@ -923,7 +923,7 @@ function BriefingBadge({
 
   if (t === "hot") {
     return (
-      <span className="inline-flex items-center gap-0.5 rounded-full px-1.5 py-0.5 text-[10px] font-semibold bg-red-500/15/10 text-red-600 dark:text-red-300 dark:text-red-300 dark:text-red-300 border border-red-500/30/30">
+      <span className="inline-flex items-center gap-0.5 rounded-full px-1.5 py-0.5 text-[10px] font-semibold bg-red-500/15 text-red-600 dark:text-red-300   border border-red-500/30">
         <Flame className="h-3 w-3" />
         Hot
       </span>
@@ -931,7 +931,7 @@ function BriefingBadge({
   }
   if (t === "warm") {
     return (
-      <span className="inline-flex items-center gap-0.5 rounded-full px-1.5 py-0.5 text-[10px] font-semibold bg-amber-500/15/10 text-amber-600 dark:text-amber-300 dark:text-amber-300 dark:text-amber-300 border border-amber-500/30/30">
+      <span className="inline-flex items-center gap-0.5 rounded-full px-1.5 py-0.5 text-[10px] font-semibold bg-amber-500/15 text-amber-600 dark:text-amber-300   border border-amber-500/30">
         <Cloud className="h-3 w-3" />
         Warm
       </span>
@@ -957,10 +957,10 @@ function ClosureStatusBadge({
   if (!status || status === "na") return null;
 
   const configs: Record<string, { text: string; className: string }> = {
-    pending: { text: "Gerando...", className: "bg-amber-500/15/10 text-amber-700 dark:text-amber-300 dark:text-amber-300 dark:text-amber-300 border-amber-500/30/30" },
-    sent:    { text: "Enviado",   className: "bg-blue-500/15/10 text-blue-700 dark:text-blue-300 dark:text-blue-300 dark:text-blue-300 border-blue-500/30/30" },
-    signed:  { text: "Assinado",  className: "bg-emerald-500/15/10 text-emerald-700 dark:text-emerald-300 dark:text-emerald-300 dark:text-emerald-300 border-emerald-500/30/30" },
-    failed:  { text: "Erro",      className: "bg-red-500/15/10 text-red-700 dark:text-red-300 dark:text-red-300 dark:text-red-300 border-red-500/30/30" },
+    pending: { text: "Gerando...", className: "bg-amber-500/15 text-amber-700 dark:text-amber-300   border-amber-500/30" },
+    sent:    { text: "Enviado",   className: "bg-blue-500/15 text-blue-700 dark:text-blue-300   border-blue-500/30" },
+    signed:  { text: "Assinado",  className: "bg-emerald-500/15 text-emerald-700 dark:text-emerald-300   border-emerald-500/30" },
+    failed:  { text: "Erro",      className: "bg-red-500/15 text-red-700 dark:text-red-300   border-red-500/30" },
     skipped: { text: "Ignorado",  className: "bg-muted/40 text-muted-foreground border-border" },
   };
 
@@ -1064,13 +1064,13 @@ function KanbanColumn({
             {deals.length}
           </span>
           {overdueCount > 0 && (
-            <span className="inline-flex items-center gap-0.5 text-[10px] font-bold text-amber-700 dark:text-amber-300 dark:text-amber-300 dark:text-amber-300 bg-amber-500/15/10 border border-amber-500/30/30 rounded-full px-1.5 py-0.5">
+            <span className="inline-flex items-center gap-0.5 text-[10px] font-bold text-amber-700 dark:text-amber-300   bg-amber-500/15 border border-amber-500/30 rounded-full px-1.5 py-0.5">
               <AlertTriangle className="h-2.5 w-2.5" />
               {overdueCount}
             </span>
           )}
           {slaOverdueCount > 0 && (
-            <span className="inline-flex items-center gap-0.5 text-[10px] font-bold text-red-700 dark:text-red-300 dark:text-red-300 dark:text-red-300 bg-red-500/15/10 border border-red-500/30/30 rounded-full px-1.5 py-0.5">
+            <span className="inline-flex items-center gap-0.5 text-[10px] font-bold text-red-700 dark:text-red-300   bg-red-500/15 border border-red-500/30 rounded-full px-1.5 py-0.5">
               <AlertTriangle className="h-2.5 w-2.5" />
               {slaOverdueCount}
             </span>
@@ -1216,8 +1216,8 @@ function SaasDealCard({
         )}
         {deal.probChurn != null && deal.probChurn > 0 && (
           <span className={`inline-flex items-center gap-1 text-[10px] font-semibold rounded-full px-1.5 py-0.5 ml-auto ${
-            deal.probChurn >= 70 ? "bg-red-500/15/10 text-red-700 dark:text-red-300 dark:text-red-300 dark:text-red-300" :
-            deal.probChurn >= 40 ? "bg-amber-500/15/10 text-amber-700 dark:text-amber-300 dark:text-amber-300 dark:text-amber-300" :
+            deal.probChurn >= 70 ? "bg-red-500/15 text-red-700 dark:text-red-300  " :
+            deal.probChurn >= 40 ? "bg-amber-500/15 text-amber-700 dark:text-amber-300  " :
             "bg-muted/40 text-muted-foreground"
           }`}>
             <AlertTriangle className="h-2.5 w-2.5" />
@@ -2280,7 +2280,7 @@ function EditDealSheet({
               href={`/api/storage/objects${quoteFileUrl.replace(/^\/objects/, "")}`}
               target="_blank"
               rel="noopener noreferrer"
-              className="flex items-center gap-2 text-xs text-blue-600 dark:text-blue-300 dark:text-blue-300 dark:text-blue-300 hover:text-blue-800 dark:text-blue-300 dark:text-blue-300 dark:text-blue-300 hover:underline truncate"
+              className="flex items-center gap-2 text-xs text-blue-600 dark:text-blue-300   hover:text-blue-800 dark:text-blue-300   hover:underline truncate"
             >
               <FileUp className="h-3.5 w-3.5 shrink-0" />
               <span className="truncate">
@@ -2302,10 +2302,10 @@ function EditDealSheet({
                 <div className="flex items-center justify-between text-xs">
                   <span className="text-muted-foreground">Contrato</span>
                   <span className={`inline-flex items-center rounded-full px-2 py-0.5 text-[10px] font-semibold border ${
-                    deal.contractStatus === "pending" ? "bg-amber-500/15/10 text-amber-700 dark:text-amber-300 dark:text-amber-300 dark:text-amber-300 border-amber-500/30/30" :
-                    deal.contractStatus === "sent"    ? "bg-blue-500/15/10 text-blue-700 dark:text-blue-300 dark:text-blue-300 dark:text-blue-300 border-blue-500/30/30" :
-                    deal.contractStatus === "signed"  ? "bg-emerald-500/15/10 text-emerald-700 dark:text-emerald-300 dark:text-emerald-300 dark:text-emerald-300 border-emerald-500/30/30" :
-                    deal.contractStatus === "failed"  ? "bg-red-500/15/10 text-red-700 dark:text-red-300 dark:text-red-300 dark:text-red-300 border-red-500/30/30" :
+                    deal.contractStatus === "pending" ? "bg-amber-500/15 text-amber-700 dark:text-amber-300   border-amber-500/30" :
+                    deal.contractStatus === "sent"    ? "bg-blue-500/15 text-blue-700 dark:text-blue-300   border-blue-500/30" :
+                    deal.contractStatus === "signed"  ? "bg-emerald-500/15 text-emerald-700 dark:text-emerald-300   border-emerald-500/30" :
+                    deal.contractStatus === "failed"  ? "bg-red-500/15 text-red-700 dark:text-red-300   border-red-500/30" :
                     "bg-muted/40 text-muted-foreground border-border"
                   }`}>
                     {deal.contractStatus === "pending" && "Gerando..."}
@@ -2318,7 +2318,7 @@ function EditDealSheet({
                 </div>
               )}
               {deal.contractError && (
-                <p className="text-[10px] text-red-600 dark:text-red-300 dark:text-red-300 dark:text-red-300 bg-red-500/15/10 rounded px-2 py-1 border border-red-500/30/30">
+                <p className="text-[10px] text-red-600 dark:text-red-300   bg-red-500/15 rounded px-2 py-1 border border-red-500/30">
                   Erro contrato: {deal.contractError}
                 </p>
               )}
@@ -2326,10 +2326,10 @@ function EditDealSheet({
                 <div className="flex items-center justify-between text-xs">
                   <span className="text-muted-foreground">Onboarding</span>
                   <span className={`inline-flex items-center rounded-full px-2 py-0.5 text-[10px] font-semibold border ${
-                    deal.onboardingStatus === "pending" ? "bg-amber-500/15/10 text-amber-700 dark:text-amber-300 dark:text-amber-300 dark:text-amber-300 border-amber-500/30/30" :
-                    deal.onboardingStatus === "sent"    ? "bg-blue-500/15/10 text-blue-700 dark:text-blue-300 dark:text-blue-300 dark:text-blue-300 border-blue-500/30/30" :
-                    deal.onboardingStatus === "completed" ? "bg-emerald-500/15/10 text-emerald-700 dark:text-emerald-300 dark:text-emerald-300 dark:text-emerald-300 border-emerald-500/30/30" :
-                    deal.onboardingStatus === "failed"  ? "bg-red-500/15/10 text-red-700 dark:text-red-300 dark:text-red-300 dark:text-red-300 border-red-500/30/30" :
+                    deal.onboardingStatus === "pending" ? "bg-amber-500/15 text-amber-700 dark:text-amber-300   border-amber-500/30" :
+                    deal.onboardingStatus === "sent"    ? "bg-blue-500/15 text-blue-700 dark:text-blue-300   border-blue-500/30" :
+                    deal.onboardingStatus === "completed" ? "bg-emerald-500/15 text-emerald-700 dark:text-emerald-300   border-emerald-500/30" :
+                    deal.onboardingStatus === "failed"  ? "bg-red-500/15 text-red-700 dark:text-red-300   border-red-500/30" :
                     "bg-muted/40 text-muted-foreground border-border"
                   }`}>
                     {deal.onboardingStatus === "pending" && "Pendente"}
@@ -2341,7 +2341,7 @@ function EditDealSheet({
                 </div>
               )}
               {deal.onboardingError && (
-                <p className="text-[10px] text-red-600 dark:text-red-300 dark:text-red-300 dark:text-red-300 bg-red-500/15/10 rounded px-2 py-1 border border-red-500/30/30">
+                <p className="text-[10px] text-red-600 dark:text-red-300   bg-red-500/15 rounded px-2 py-1 border border-red-500/30">
                   Erro onboarding: {deal.onboardingError}
                 </p>
               )}
@@ -2349,9 +2349,9 @@ function EditDealSheet({
                 <div className="flex items-center justify-between text-xs">
                   <span className="text-muted-foreground">Cobrança</span>
                   <span className={`inline-flex items-center rounded-full px-2 py-0.5 text-[10px] font-semibold border ${
-                    deal.chargeStatus === "manual_paid" ? "bg-emerald-500/15/10 text-emerald-700 dark:text-emerald-300 dark:text-emerald-300 dark:text-emerald-300 border-emerald-500/30/30" :
-                    deal.chargeStatus === "PENDING" || deal.chargeStatus === "RECEIVED" ? "bg-emerald-500/15/10 text-emerald-700 dark:text-emerald-300 dark:text-emerald-300 dark:text-emerald-300 border-emerald-500/30/30" :
-                    deal.chargeStatus === "OVERDUE" ? "bg-red-500/15/10 text-red-700 dark:text-red-300 dark:text-red-300 dark:text-red-300 border-red-500/30/30" :
+                    deal.chargeStatus === "manual_paid" ? "bg-emerald-500/15 text-emerald-700 dark:text-emerald-300   border-emerald-500/30" :
+                    deal.chargeStatus === "PENDING" || deal.chargeStatus === "RECEIVED" ? "bg-emerald-500/15 text-emerald-700 dark:text-emerald-300   border-emerald-500/30" :
+                    deal.chargeStatus === "OVERDUE" ? "bg-red-500/15 text-red-700 dark:text-red-300   border-red-500/30" :
                     "bg-muted/40 text-muted-foreground border-border"
                   }`}>
                     {deal.chargeStatus === "manual_paid" && "Pago manualmente"}
@@ -2364,7 +2364,7 @@ function EditDealSheet({
                 </div>
               )}
               {deal.chargeLink && (
-                <a href={deal.chargeLink} target="_blank" rel="noopener noreferrer" className="flex items-center gap-1.5 text-[11px] text-blue-600 dark:text-blue-300 dark:text-blue-300 dark:text-blue-300 hover:text-blue-800 dark:text-blue-300 dark:text-blue-300 dark:text-blue-300 hover:underline">
+                <a href={deal.chargeLink} target="_blank" rel="noopener noreferrer" className="flex items-center gap-1.5 text-[11px] text-blue-600 dark:text-blue-300   hover:text-blue-800 dark:text-blue-300   hover:underline">
                   <CreditCard className="h-3 w-3" /> Link de pagamento
                 </a>
               )}
@@ -2373,7 +2373,7 @@ function EditDealSheet({
                   type="button"
                   size="sm"
                   variant="outline"
-                  className="w-full text-xs border-red-500/30/30 text-red-700 dark:text-red-300 dark:text-red-300 dark:text-red-300 hover:bg-red-500/15/10 gap-1.5"
+                  className="w-full text-xs border-red-500/30 text-red-700 dark:text-red-300   hover:bg-red-500/15 gap-1.5"
                   onClick={() => {
                     updateDeal.mutate(
                       { id: deal.id, data: { contractStatus: "pending" } },
@@ -2398,24 +2398,24 @@ function EditDealSheet({
 
         {/* ── Loss reason section (perdido) ─────────────────── */}
         {deal?.etapa === "perdido" && deal?.lostReason && (
-          <div className="mt-4 rounded-lg border border-red-500/30/30 bg-red-500/15/10 p-3 space-y-2">
-            <p className="text-xs font-medium text-red-700 dark:text-red-300 dark:text-red-300 dark:text-red-300 flex items-center gap-1.5">
+          <div className="mt-4 rounded-lg border border-red-500/30 bg-red-500/15 p-3 space-y-2">
+            <p className="text-xs font-medium text-red-700 dark:text-red-300   flex items-center gap-1.5">
               <AlertTriangle className="h-3.5 w-3.5" />
               Motivo da perda
             </p>
             <div className="space-y-1.5">
               <div className="flex items-center gap-1.5 text-xs">
-                <span className="inline-flex items-center rounded-full px-2 py-0.5 text-[10px] font-semibold bg-red-500/15/10 text-red-700 dark:text-red-300 dark:text-red-300 dark:text-red-300 border border-red-500/30/30">
+                <span className="inline-flex items-center rounded-full px-2 py-0.5 text-[10px] font-semibold bg-red-500/15 text-red-700 dark:text-red-300   border border-red-500/30">
                   {MOTIVOS_PERDA.find((m) => m.value === deal.lostReason)?.label ?? deal.lostReason}
                 </span>
                 {deal.lostAt && (
-                  <span className="text-[10px] text-red-500 dark:text-red-300 dark:text-red-300 dark:text-red-300">
+                  <span className="text-[10px] text-red-500 dark:text-red-300  ">
                     {new Date(deal.lostAt).toLocaleDateString("pt-BR")}
                   </span>
                 )}
               </div>
               {deal.lostReasonDetail && (
-                <p className="text-[11px] text-red-700 dark:text-red-300 dark:text-red-300 dark:text-red-300 bg-card/60 rounded px-2 py-1 border border-red-500/30/30">
+                <p className="text-[11px] text-red-700 dark:text-red-300   bg-card/60 rounded px-2 py-1 border border-red-500/30">
                   {deal.lostReasonDetail}
                 </p>
               )}
@@ -2424,19 +2424,19 @@ function EditDealSheet({
         )}
 
         {deal?.etapa === "ganho" && tenantSlug && (
-          <div className="mt-4 rounded-lg border border-emerald-500/30/30 bg-emerald-500/15/10 p-3 space-y-2">
-            <p className="text-xs font-medium text-emerald-800 dark:text-emerald-300 dark:text-emerald-300 dark:text-emerald-300 flex items-center gap-1.5">
+          <div className="mt-4 rounded-lg border border-emerald-500/30 bg-emerald-500/15 p-3 space-y-2">
+            <p className="text-xs font-medium text-emerald-800 dark:text-emerald-300   flex items-center gap-1.5">
               <Link2 className="h-3.5 w-3.5" />
               Link do questionário para o cliente
             </p>
-            <p className="text-[11px] text-emerald-700 dark:text-emerald-300 dark:text-emerald-300 dark:text-emerald-300 break-all font-mono bg-card/70 rounded px-2 py-1 border border-emerald-500/30/30">
+            <p className="text-[11px] text-emerald-700 dark:text-emerald-300   break-all font-mono bg-card/70 rounded px-2 py-1 border border-emerald-500/30">
               {`${window.location.origin}/questionario/${tenantSlug}`}
             </p>
             <Button
               type="button"
               size="sm"
               variant="outline"
-              className="w-full border-emerald-500/30/30 text-emerald-700 dark:text-emerald-300 dark:text-emerald-300 dark:text-emerald-300 hover:bg-emerald-500/15/10 text-xs gap-1.5"
+              className="w-full border-emerald-500/30 text-emerald-700 dark:text-emerald-300   hover:bg-emerald-500/15 text-xs gap-1.5"
               onClick={() => {
                 navigator.clipboard.writeText(`${window.location.origin}/questionario/${tenantSlug}`);
                 setCopied(true);
@@ -2539,12 +2539,26 @@ export default function Deals() {
   const [savingBudgetReview, setSavingBudgetReview] = useState(false);
   const createQuoteFileRef = useRef<HTMLInputElement>(null);
 
-  const { data: allDeals = [], isLoading } = useListDeals(tenantId, undefined, {
-    query: {
-      enabled: !!tenantId,
-      queryKey: getListDealsQueryKey(tenantId),
-      staleTime: 20_000,
-      refetchOnWindowFocus: false,
+  const {
+    data: allDeals = [],
+    isLoading,
+    isError: dealsError,
+    error: dealsLoadError,
+    isFetching: dealsFetching,
+    refetch: refetchDeals,
+  } = useQuery<Deal[]>({
+    enabled: !!tenantId,
+    queryKey: getListDealsQueryKey(tenantId),
+    staleTime: 20_000,
+    refetchOnWindowFocus: false,
+    queryFn: async () => {
+      const endpoint = `/api/tenants/${encodeURIComponent(tenantId)}/deals`;
+      const response = await fetch(endpoint, {
+        credentials: "include",
+        headers: token ? { Authorization: `Bearer ${token}` } : undefined,
+      });
+      if (!response.ok) throw await readApiFailure(response, "Não foi possível carregar os negócios", endpoint);
+      return response.json() as Promise<Deal[]>;
     },
   });
 
@@ -2557,13 +2571,25 @@ export default function Deals() {
       && deal.etapa !== "parceiro";
   }), [allDeals]);
 
-  const { data: pipelineStages = [] } = useListPipelineStages(tenantId, {
-    request: { headers: { Authorization: "Bearer " + (token ?? "") } },
-    query: {
-      enabled: !!tenantId && !!token,
-      queryKey: getListPipelineStagesQueryKey(tenantId),
-      staleTime: 60_000,
-      refetchOnWindowFocus: false,
+  const {
+    data: pipelineStages = [],
+    isError: pipelineStagesError,
+    error: pipelineStagesLoadError,
+    isFetching: pipelineStagesFetching,
+    refetch: refetchPipelineStages,
+  } = useQuery<PipelineStage[]>({
+    enabled: !!tenantId && !!token,
+    queryKey: getListPipelineStagesQueryKey(tenantId),
+    staleTime: 60_000,
+    refetchOnWindowFocus: false,
+    queryFn: async () => {
+      const endpoint = `/api/tenants/${encodeURIComponent(tenantId)}/pipeline-stages`;
+      const response = await fetch(endpoint, {
+        credentials: "include",
+        headers: token ? { Authorization: `Bearer ${token}` } : undefined,
+      });
+      if (!response.ok) throw await readApiFailure(response, "Não foi possível carregar a configuração de etapas", endpoint);
+      return response.json() as Promise<PipelineStage[]>;
     },
   });
   const stagesByKey = useMemo(
@@ -3380,7 +3406,9 @@ export default function Deals() {
         <div>
           <h1 className="vendor-product-title">Negócios</h1>
           <p className="vendor-product-subtitle">
-            {deals.filter((d) => !["em_aquecimento", "parceiro", "em_execucao", "ganho", "entregue", "perdido"].includes(d.etapa)).length} negócios ativos na pipeline comercial
+            {dealsError
+              ? "Negócios indisponíveis no momento · falha ao carregar a pipeline comercial"
+              : `${deals.filter((d) => !["em_aquecimento", "parceiro", "em_execucao", "ganho", "entregue", "perdido"].includes(d.etapa)).length} negócios ativos na pipeline comercial`}
           </p>
         </div>
 
@@ -3469,15 +3497,15 @@ export default function Deals() {
                       <div className={cn(
                         "rounded px-2 py-1.5 text-[11px]",
                         createExtractedInfo.confianca >= 0.7
-                          ? "bg-emerald-500/15/10 text-emerald-700 dark:text-emerald-300 dark:text-emerald-300 dark:text-emerald-300 border border-emerald-500/30/30"
-                          : "bg-amber-500/15/10 text-amber-800 dark:text-amber-300 dark:text-amber-300 dark:text-amber-300 border border-amber-500/30/30"
+                          ? "bg-emerald-500/15 text-emerald-700 dark:text-emerald-300   border border-emerald-500/30"
+                          : "bg-amber-500/15 text-amber-800 dark:text-amber-300   border border-amber-500/30"
                       )}>
                         Confiança da leitura: {Math.round(createExtractedInfo.confianca * 100)}%
                         {createExtractedInfo.confianca < 0.7 && " — revise os dados antes de continuar."}
                       </div>
                     )}
                     {(!createExtractedInfo.cliente || !createExtractedInfo.clienteTelefone || !createExtractedInfo.clienteCidade) && (
-                      <div className="rounded border border-amber-500/30/30 bg-amber-500/15/10 px-2 py-1.5 text-[11px] text-amber-800 dark:text-amber-300 dark:text-amber-300 dark:text-amber-300">
+                      <div className="rounded border border-amber-500/30 bg-amber-500/15 px-2 py-1.5 text-[11px] text-amber-800 dark:text-amber-300  ">
                         Conferir:
                         {!createExtractedInfo.cliente && " nome do cliente;"}
                         {!createExtractedInfo.clienteTelefone && " telefone;"}
@@ -3723,8 +3751,23 @@ export default function Deals() {
 
       <PipelineNav active="comercial" />
 
+      {/* CRM-003: quando a configuração de etapas falha, o quadro continua
+          utilizável com as etapas padrão, mas o fallback precisa ser visível. */}
+      {pipelineStagesError && (
+        <DataLoadError
+          compact
+          testId="deals-stages-error"
+          title="Configuração de etapas indisponível"
+          error={pipelineStagesLoadError}
+          fallbackMessage="O quadro está usando as etapas padrão até a configuração oficial do tenant carregar."
+          onRetry={() => refetchPipelineStages()}
+          retrying={pipelineStagesFetching}
+        />
+      )}
+
       {/* ── Pipeline Clássico — Mobile column picker ────────────────────── */}
       <div className="md:hidden flex flex-col gap-3 flex-1 min-h-0">
+        {!dealsError && (
         <div className="flex gap-2 overflow-x-auto pb-1 shrink-0">
           {kanbanColumns.map((col) => {
             const count = dealsForKanbanColumn(col).length;
@@ -3746,9 +3789,19 @@ export default function Deals() {
             );
           })}
         </div>
+        )}
 
         <div className="space-y-2 overflow-y-auto flex-1 pb-6">
-          {isLoading ? (
+          {dealsError ? (
+            <DataLoadError
+              testId="deals-load-error-mobile"
+              title="Não foi possível carregar os negócios"
+              error={dealsLoadError}
+              fallbackMessage="A pipeline comercial não foi carregada. Nenhum negócio foi perdido."
+              onRetry={() => refetchDeals()}
+              retrying={dealsFetching}
+            />
+          ) : isLoading ? (
             [0, 1, 2].map((i) => (
               <div key={i} className="h-24 bg-muted animate-pulse rounded-xl" />
             ))
@@ -3768,12 +3821,12 @@ export default function Deals() {
               return (
               <div key={deal.id} className={[
                 "border rounded-xl p-4 space-y-2",
-                slaLate ? "bg-red-500/15/10/50 border-red-500/30/30 shadow-[0_0_10px_rgba(239,68,68,0.35)]" : "bg-card border-border",
+                slaLate ? "bg-red-500/15 border-red-500/30 shadow-[0_0_10px_rgba(239,68,68,0.35)]" : "bg-card border-border",
               ].join(" ")}>
                 {slaLate && (
-                  <div className="flex items-center gap-1 rounded-full px-2 py-0.5 bg-red-500/15/10 border border-red-500/30/30 w-fit">
-                    <AlertTriangle className="h-3 w-3 text-red-700 dark:text-red-300 dark:text-red-300 dark:text-red-300" />
-                    <span className="text-[10px] font-bold text-red-800 dark:text-red-300 dark:text-red-300 dark:text-red-300 uppercase tracking-wide">Tempo esgotado</span>
+                  <div className="flex items-center gap-1 rounded-full px-2 py-0.5 bg-red-500/15 border border-red-500/30 w-fit">
+                    <AlertTriangle className="h-3 w-3 text-red-700 dark:text-red-300  " />
+                    <span className="text-[10px] font-bold text-red-800 dark:text-red-300   uppercase tracking-wide">Tempo esgotado</span>
                   </div>
                 )}
                 <div className="flex items-start justify-between gap-2">
@@ -3796,7 +3849,7 @@ export default function Deals() {
                   <div className={[
                     "flex items-center gap-1.5 text-xs",
                     new Date(deal.dataFechamentoPrevista) < new Date() && !TERMINAL_ETAPAS.has(deal.etapa ?? "")
-                      ? "text-amber-600 dark:text-amber-300 dark:text-amber-300 dark:text-amber-300 font-semibold"
+                      ? "text-amber-600 dark:text-amber-300   font-semibold"
                       : "text-muted-foreground",
                   ].join(" ")}>
                     <Clock className="h-3 w-3 shrink-0" />
@@ -3817,7 +3870,7 @@ export default function Deals() {
                     <Button
                       variant="outline"
                       size="sm"
-                      className="h-8 text-xs gap-1 text-blue-700 dark:text-blue-300 dark:text-blue-300 dark:text-blue-300 border-blue-500/30/30 hover:bg-blue-500/15/10"
+                      className="h-8 text-xs gap-1 text-blue-700 dark:text-blue-300   border-blue-500/30 hover:bg-blue-500/15"
                       onClick={() => openReturnToQualified(deal)}
                     >
                       <ArrowLeft className="h-3.5 w-3.5" />
@@ -3827,7 +3880,7 @@ export default function Deals() {
                   <Button
                     variant="ghost"
                     size="icon"
-                    className="h-8 w-8 text-red-600 dark:text-red-300 dark:text-red-300 dark:text-red-300 hover:bg-red-500/15/10"
+                    className="h-8 w-8 text-red-600 dark:text-red-300   hover:bg-red-500/15"
                     title="Retirar da pipeline"
                     onClick={() => openRemoveFromPipeline(deal)}
                   >
@@ -3874,7 +3927,16 @@ export default function Deals() {
 
       {/* ── Pipeline Clássico — Desktop Kanban ──────────────────────────── */}
       <div className="hidden md:flex md:flex-col flex-1 min-h-0">
-        {isLoading ? (
+        {dealsError ? (
+          <DataLoadError
+            testId="deals-load-error"
+            title="Não foi possível carregar os negócios"
+            error={dealsLoadError}
+            fallbackMessage="A pipeline comercial não foi carregada. Nenhum negócio foi perdido."
+            onRetry={() => refetchDeals()}
+            retrying={dealsFetching}
+          />
+        ) : isLoading ? (
           <div className="flex gap-4 overflow-x-auto pb-4">
             {kanbanColumns.map((col) => (
               <div key={col.dropId} className="w-72 shrink-0 space-y-2">
@@ -3947,7 +4009,7 @@ export default function Deals() {
         <DialogContent className="max-w-lg">
           <DialogHeader>
             <DialogTitle className="flex items-center gap-2">
-              <ArrowLeft className="h-5 w-5 text-blue-600 dark:text-blue-300 dark:text-blue-300 dark:text-blue-300" />
+              <ArrowLeft className="h-5 w-5 text-blue-600 dark:text-blue-300  " />
               Voltar para Qualificado
             </DialogTitle>
           </DialogHeader>
@@ -4001,7 +4063,7 @@ export default function Deals() {
                 />
               </div>
             </div>
-            <div className="rounded-md border border-blue-500/30/30 bg-blue-500/15/10 p-3 text-xs text-blue-800 dark:text-blue-300 dark:text-blue-300 dark:text-blue-300">
+            <div className="rounded-md border border-blue-500/30 bg-blue-500/15 p-3 text-xs text-blue-800 dark:text-blue-300  ">
               Enquanto esta tarefa estiver pendente, o negócio não poderá avançar novamente de Qualificado para Orçamento.
             </div>
             <div className="flex justify-end gap-2">

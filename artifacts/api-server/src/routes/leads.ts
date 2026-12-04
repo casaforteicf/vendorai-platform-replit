@@ -49,7 +49,7 @@ import { findLeadByDedup, storePhone } from "../lib/dedup.js";
 import { buildUserFunctionFilter, requireAdminOrUserFunction, type UserFunction } from "../middlewares/auth.js";
 import { seesWholeTenantWallet } from "../lib/crm-visibility.js";
 import { callOpenAI } from "../lib/ai-gateway.js";
-import { pickNextLeadResponsibility } from "../lib/round-robin.js";
+import { canReceiveLeads, pickNextLeadResponsibility } from "../lib/round-robin.js";
 import { geocodeAddressWithTimeout } from "../lib/geocoding.js";
 import { recordResponsavelChange } from "../lib/leadResponsavelHistorico.js";
 import { captureLeadFeatureSnapshot } from "../lib/mlFeatureStore.js";
@@ -59,6 +59,7 @@ import { reserveUniqueItem } from "../services/item-reservation.js";
 import { recordAdCampaignEvent } from "../services/adCampaignIntelligence.js";
 import { signAttachmentFolderUnlockToken } from "../lib/jwt.js";
 import { leadRegistrationMetadata, normalizeInstagramHandle, normalizeLeadEmail, normalizeLeadName } from "../lib/lead-registration-standard.js";
+import { decideLeadReadAccess, decideLeadWriteAccess, findRepresentativeLeadAccess } from "../lib/lead-access.js";
 import { ObjectStorageService, ObjectNotFoundError } from "../lib/objectStorage.js";
 import { attachmentUnlockCookieName,
   isAttachmentFolderSchemaMissingError, requestCanAccessLockedObject, syncProtectedObjectsForLead } from "../lib/attachment-folder-access.js";
@@ -185,30 +186,6 @@ async function validateRepresentativeFunction(tenantId: string, functionId: stri
   return representativeFunction;
 }
 
-async function findRepresentativeLeadAccess(req: any, targetTenantId: string, functionId?: string | null) {
-  const sourceTenantId = req.user?.tenantId;
-  if (!sourceTenantId || sourceTenantId === targetTenantId) return null;
-
-  const conditions = [
-    eq(tenantUserFunctionsTable.tenantId, targetTenantId),
-    eq(tenantUserFunctionsTable.linkedTenantId, sourceTenantId),
-    eq(tenantUserFunctionsTable.kind, "external_company"),
-  ];
-  if (functionId) conditions.push(eq(tenantUserFunctionsTable.id, functionId));
-
-  const [link] = await db
-    .select()
-    .from(tenantUserFunctionsTable)
-    .where(and(...conditions))
-    .limit(1);
-
-  if (!link || link.leadAssignmentEnabled === false || !Array.isArray(link.permissions) || !link.permissions.includes("leads")) return null;
-
-  const allowedUsers = Array.isArray(link.representativeUserIds) ? link.representativeUserIds : [];
-  if (allowedUsers.length > 0 && req.user?.sub && !allowedUsers.includes(req.user.sub)) return null;
-  return link;
-}
-
 router.get("/leads", async (req, res) => {
   const conditions: ReturnType<typeof eq>[] = [];
   if (req.user?.platformRole !== "super_admin") {
@@ -259,6 +236,18 @@ router.post("/leads", async (req, res) => {
   }
 
   const data = parsed.data;
+
+  // Etapa inicial do negócio automático criado junto com o lead. O formulário
+  // de novo lead permite começar em Aquecimento, Novo ou Qualificado; sem
+  // escolha explícita mantemos Aquecimento (importações e integrações).
+  const requestedDealStage = typeof rawBody.dealStage === "string" ? rawBody.dealStage.trim() : "";
+  if (requestedDealStage && !["em_aquecimento", "novo", "qualificado"].includes(requestedDealStage)) {
+    res.status(422).json({ error: "Etapa inicial inválida para o negócio do lead." });
+    return;
+  }
+  const initialDealStage: "em_aquecimento" | "novo" | "qualificado" =
+    requestedDealStage === "novo" || requestedDealStage === "qualificado" ? requestedDealStage : "em_aquecimento";
+
   // Idempotência de cadastro manual: chave única por solicitação, associada ao autor e ao conteúdo.
   let registrationRequestId: string | null;
   try {
@@ -346,9 +335,11 @@ router.post("/leads", async (req, res) => {
   }
 
   // Resolve assignedTo:
-  // 1. If creator is a seller → assign to themselves
-  // 2. If admin/no explicit assignedTo → round-robin to next active vendedor
-  // 3. If admin set assignedTo explicitly → use that value
+  // 1. Explicito no formulário → usa o escolhido (vale para qualquer usuário
+  //    que cadastra lead; antes só o admin conseguia escolher e o vendedor era
+  //    forçado a ficar com o lead, o que impedia recepção/apoio de atribuir).
+  // 2. Vendedor sem escolha explícita → o lead fica com ele mesmo.
+  // 3. Sem escolha → distribuição automática (segmento/território/rodízio).
   const isAdminCreator = req.user?.platformRole === "super_admin" || req.user?.platformRole === "tenant_admin";
   const isSellerCreator = !isAdminCreator && (req.user?.platformRole === "tenant_seller" || (req.user?.userFunction as string) === "vendedor" || (req.user?.userFunction as string) === "representante_comercial");
   let resolvedAssignedTo: string | null;
@@ -356,10 +347,10 @@ router.post("/leads", async (req, res) => {
   let geocoded: { lat: number; lng: number } | null = null;
   if (resolvedRepresentativeFunctionId) {
     resolvedAssignedTo = null;
-  } else if (isSellerCreator) {
-    resolvedAssignedTo = req.user?.sub ?? null;
   } else if (data.assignedTo) {
     resolvedAssignedTo = data.assignedTo;
+  } else if (isSellerCreator) {
+    resolvedAssignedTo = req.user?.sub ?? null;
   } else {
     // A distribuição automática usa um único pool lógico: usuários internos
     // e empresas/equipes externas comerciais configuradas disputam o lead
@@ -385,11 +376,25 @@ router.post("/leads", async (req, res) => {
 
   // CRM-05: impedir atribuição a ID arbitrário, inclusive de outro tenant.
   if (resolvedAssignedTo) {
-    const [assignee] = await db.select({ id: usersTable.id }).from(usersTable)
+    const [assignee] = await db.select({
+      id: usersTable.id,
+      platformRole: usersTable.platformRole,
+      userFunction: usersTable.userFunction,
+      leadAssignmentEnabled: usersTable.leadAssignmentEnabled,
+    }).from(usersTable)
       .where(and(eq(usersTable.id, resolvedAssignedTo), eq(usersTable.tenantId, data.tenantId), eq(usersTable.active, true)))
       .limit(1);
     if (!assignee) {
       res.status(422).json({ error: "Responsável não pertence à equipe deste tenant." });
+      return;
+    }
+
+    // Quem não é admin só pode direcionar o lead para alguém habilitado a
+    // receber lead (evita jogar cadastro em financeiro/entrega/suporte).
+    if (!isAdminCreator && assignee.id !== req.user?.sub && !canReceiveLeads(assignee)) {
+      res.status(422).json({
+        error: "Escolha um responsável habilitado a receber leads (aba Distribuição do usuário).",
+      });
       return;
     }
   }
@@ -479,13 +484,14 @@ router.post("/leads", async (req, res) => {
     });
   }
 
-  // Auto-create deal in pipeline (aquecimento) unless lead is pipeline-exempt
+  // Cria o negócio automático na etapa inicial escolhida (padrão: Aquecimento)
+  // a menos que o lead seja isento de pipeline.
   if (!lead.pipelineExempt) {
     await tx.insert(dealsTable).values({
       tenantId: lead.tenantId,
       leadId: lead.id,
       titulo: lead.nome,
-      etapa: "em_aquecimento",
+      etapa: initialDealStage,
       assignedTo: resolvedAssignedTo,
     });
   }
@@ -1394,17 +1400,10 @@ router.get("/leads/:id", async (req, res) => {
     return;
   }
 
-  if (!representativeAccess && !sharedDealAccess) {
-    // A leitura por ID deve respeitar a mesma carteira da listagem, para
-    // todas as funções humanas (não apenas a função "vendedor"). A regra é
-    // compartilhada com `buildUserFunctionFilter`; manter duas definições de
-    // administrador fazia o lead aparecer na lista e o detalhe responder 403.
-    if (!seesWholeTenantWallet(req.user) && lead.assignedTo !== req.user?.sub) {
-      res.status(403).json({ error: "Access denied to this lead" });
-      return;
-    }
-  }
-
+  // Leitura do detalhe dentro da empresa é colaborativa (política de
+  // 02/12/2026, decisão do dono): a carteira limita a LISTA, não o acesso ao
+  // lead por link. Entre empresas a regra continua acima (empresa representante
+  // ou negócio compartilhado).
   res.json(await sanitizeProtectedLeadAttachments(req, lead));
 });
 
@@ -1438,27 +1437,43 @@ router.patch("/leads/:id", async (req, res) => {
     return;
   }
 
+  // Regra única (lib/lead-access): mesma decisão usada pela pré-checagem de
+  // upload de anexo. A mensagem diz o motivo e o que fazer — antes era um
+  // "Access denied to this lead" em inglês, sem contexto.
+  // Payload que só grava `discoveryData` é o caminho dos anexos do lead:
+  // dentro do tenant é colaborativo (qualquer usuário pode anexar). Qualquer
+  // outro campo continua sujeito à carteira.
+  const payloadKeys = Object.keys(parsed.data ?? {});
+  const attachmentsOnlyPayload = payloadKeys.length === 1 && payloadKeys[0] === "discoveryData";
+
+  const writeDecision = await decideLeadWriteAccess(req, {
+    id: existing.id,
+    tenantId: existing.tenantId,
+    assignedTo: existing.assignedTo,
+    representativeFunctionId: existing.representativeFunctionId,
+  }, { scope: attachmentsOnlyPayload ? "attachments" : "lead" });
+  if (!writeDecision.ok) {
+    req.log?.warn(
+      {
+        userId: req.user?.sub,
+        leadId: existing.id,
+        leadTenantId: existing.tenantId,
+        tokenTenantId: req.user?.tenantId,
+        platformRole: req.user?.platformRole,
+        userFunction: req.user?.userFunction,
+        reason: writeDecision.code,
+      },
+      "leads: escrita negada pela regra de carteira",
+    );
+    res.status(writeDecision.status).json({ error: writeDecision.message, code: writeDecision.code });
+    return;
+  }
+
   const isOwnTenant2 = req.user?.platformRole === "super_admin" || existing.tenantId === req.user?.tenantId;
   const representativeAccess2 = isOwnTenant2
     ? null
     : await findRepresentativeLeadAccess(req, existing.tenantId, existing.representativeFunctionId);
-
-  if (!isOwnTenant2 && (!representativeAccess2 || existing.representativeFunctionId !== representativeAccess2.id)) {
-    res.status(403).json({ error: "Access denied to this lead" });
-    return;
-  }
-
   const isAdmin2 = req.user?.platformRole === "super_admin" || req.user?.platformRole === "tenant_admin";
-
-  if (!representativeAccess2) {
-    // Alinhar mutação à regra de carteira da listagem (que também inclui a
-    // função "administrador"). Reatribuição e representação continuam restritas
-    // a `isAdmin2`, que é a regra de gestão do tenant.
-    if (!seesWholeTenantWallet(req.user) && existing.assignedTo !== req.user?.sub) {
-      res.status(403).json({ error: "Access denied to this lead" });
-      return;
-    }
-  }
 
   if (parsed.data.representativeFunctionId !== undefined) {
     if (!isOwnTenant2 || !isAdmin2) {

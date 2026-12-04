@@ -14,6 +14,7 @@ import {
 } from "@workspace/api-client-react";
 import { useAuth } from "@/contexts/AuthContext";
 import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
@@ -294,12 +295,16 @@ export default function WorkCenterHome() {
   }, [attentionFilter, autoOpenSingle, loading, visibleQueue]);
 
   return <div className="vendor-product-page">
-    <div className="vendor-product-hero">
+    <div className="vendor-product-hero flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
       <div>
         <Badge variant="outline" className="vendor-product-kicker">Estação operacional</Badge>
         <h1 className="vendor-product-title">Central de Trabalho</h1>
         <p className="vendor-product-subtitle">Veja quem atender, o que fazer e até quando — sem procurar trabalho em várias telas.</p>
       </div>
+      <Button variant="outline" onClick={() => navigate("/atividades/atrasadas")}>
+        <Clock3 className="mr-2 h-4 w-4" />
+        Fila completa de atrasos
+      </Button>
     </div>
 
     <div className="vendor-kpi-grid sm:grid-cols-2 xl:grid-cols-5 mb-5">
@@ -375,7 +380,7 @@ export default function WorkCenterHome() {
                 <h2 className="truncate font-semibold">{item.leadName}</h2>
                 <p className="truncate text-sm text-muted-foreground">{subtitle}</p>
                 {showDealContext ? <p className="mt-1 truncate text-xs text-muted-foreground">Negócio: {item.dealTitle}</p> : null}
-                {item.dataIssue ? <Badge variant="outline" className="mt-2 text-amber-700 dark:text-amber-300 dark:text-amber-300 dark:text-amber-300">Cadastro incompleto</Badge> : null}
+                {item.dataIssue ? <Badge variant="outline" className="mt-2 text-amber-700 dark:text-amber-300  ">Cadastro incompleto</Badge> : null}
               </div>
               <div className="flex shrink-0 flex-col items-end gap-1.5">
                 <Badge variant={isTerminal ? "outline" : "secondary"}>{stageLabel.get(item.stage) ?? FALLBACK_LABELS[item.stage] ?? "Sem negócio"}</Badge>
@@ -383,15 +388,15 @@ export default function WorkCenterHome() {
               </div>
             </div>
             <div className="mt-4 space-y-2 text-sm">
-              <p className={"flex items-center gap-2 " + (!ownerName ? "font-medium text-amber-700 dark:text-amber-300 dark:text-amber-300 dark:text-amber-300" : "")}>
+              <p className={"flex items-center gap-2 " + (!ownerName ? "font-medium text-amber-700 dark:text-amber-300  " : "")}>
                 <UserRound className="h-4 w-4 text-muted-foreground" />
                 <span>{ownerName ?? "Responsável não definido"}</span>
               </p>
-              <p className={"flex items-center gap-2 " + (!item.nextActivity ? "font-medium text-amber-700 dark:text-amber-300 dark:text-amber-300 dark:text-amber-300" : "")}>
+              <p className={"flex items-center gap-2 " + (!item.nextActivity ? "font-medium text-amber-700 dark:text-amber-300  " : "")}>
                 <CalendarClock className="h-4 w-4 text-muted-foreground" />
                 <span className="truncate">{item.nextActivity?.titulo ?? "Próxima ação não definida"}</span>
               </p>
-              <p className={"flex items-center gap-2 " + (isOverdue ? "font-medium text-destructive" : !item.nextActivity?.dataVencimento ? "font-medium text-amber-700 dark:text-amber-300 dark:text-amber-300 dark:text-amber-300" : "text-muted-foreground")}>
+              <p className={"flex items-center gap-2 " + (isOverdue ? "font-medium text-destructive" : !item.nextActivity?.dataVencimento ? "font-medium text-amber-700 dark:text-amber-300  " : "text-muted-foreground")}>
                 <Clock3 className="h-4 w-4" />
                 <span>{item.nextActivity?.dataVencimento ? `${isOverdue ? "Vencida" : "Prazo"} · ${formatDeadline(item.nextActivity.dataVencimento)}` : "Prazo não definido"}</span>
                 <ChevronRight className="ml-auto h-4 w-4 transition group-hover:translate-x-1" />

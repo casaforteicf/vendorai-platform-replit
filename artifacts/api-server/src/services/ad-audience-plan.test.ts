@@ -48,3 +48,24 @@ describe("plano de segmentação do anúncio", () => {
     expect(repairStoredAudiencePlan(plain)).toBe(plain);
   });
 });
+
+describe("higiene das palavras-chave do anúncio", () => {
+  it("não deixa rótulo de plano vazar como termo de pesquisa", () => {
+    const plan = buildAdsAudiencePlan({
+      marketingContext: {
+        campaignName: "Aquisição de novas oportunidades",
+        productNames: ["esquadrias de pvc"],
+        audienceSegment: "novos clientes",
+        audienceNiche: "Google Search · Extensões/ativos 5: esquadrias de pvc para intenção de alta conversão",
+        campaignGoal: "Aquisição de novas oportunidades",
+      },
+    } as any);
+
+    expect(plan?.google.keywords.length).toBeGreaterThan(0);
+    for (const keyword of plan!.google.keywords) {
+      expect(keyword).not.toContain(":");
+      expect(keyword).not.toContain("·");
+    }
+    expect(plan!.google.keywords.some((keyword) => keyword.includes("esquadrias de pvc"))).toBe(true);
+  });
+});

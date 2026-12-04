@@ -120,7 +120,17 @@ export default function ContentHub() {
   const [plannerPlan, setPlannerPlan] = useState<PlannerPlan | null>(null);
   const [plannerLoading, setPlannerLoading] = useState(false);
   const [plannerError, setPlannerError] = useState<string | null>(null);
-  const [journeyStats, setJourneyStats] = useState<{ total: number; produced: number; published: number; learned: boolean } | null>(null);
+  // Cada fonte da jornada falha de forma independente. Guardar o estado da
+  // fonte permite mostrar "indisponível" em vez de fingir zero (auditoria
+  // MKT-006/017): 5xx/403 nunca viram "0 produzidas".
+  type JourneySourceState = "loading" | "ok" | "error";
+  const [journeyStats, setJourneyStats] = useState<{
+    total: number;
+    produced: number;
+    published: number;
+    learned: boolean;
+    sources: { calendar: JourneySourceState; publications: JourneySourceState; insights: JourneySourceState };
+  } | null>(null);
 
   const plannerCampaigns = plannerPlan?.conteudo.campanhas ?? [];
   const selectedPlannerCampaign = useMemo(() => {
@@ -227,17 +237,30 @@ export default function ContentHub() {
     if (!tenantId) { setJourneyStats(null); return; }
     let cancelled = false;
     const loadStats = async () => {
-      const [calendarResult, publicationsResult, insightsResult] = await Promise.allSettled([
-        fetch(`/api/tenants/${tenantId}/content-calendar`, { headers: authHeaders(), cache: "no-store" }).then((r) => (r.ok ? r.json() : [])),
-        fetch(`/api/tenants/${tenantId}/social-publications`, { headers: authHeaders(), cache: "no-store" }).then((r) => (r.ok ? r.json() : {})),
-        fetch(`/api/tenants/${tenantId}/content-performance/insights`, { headers: authHeaders(), cache: "no-store" }).then((r) => (r.ok ? r.json() : {})),
+      // Diferencia "200 vazio" de "erro HTTP": resposta não-OK é falha de
+      // fonte, não ausência de dados.
+      const fetchJson = async (url: string): Promise<{ state: "ok" | "error"; value: unknown; status?: number }> => {
+        try {
+          const response = await fetch(url, { headers: authHeaders(), cache: "no-store" });
+          if (!response.ok) return { state: "error", value: null, status: response.status };
+          return { state: "ok", value: await response.json() };
+        } catch {
+          return { state: "error", value: null };
+        }
+      };
+      const [calendarResult, publicationsResult, insightsResult] = await Promise.all([
+        fetchJson(`/api/tenants/${tenantId}/content-calendar`),
+        fetchJson(`/api/tenants/${tenantId}/social-publications`),
+        fetchJson(`/api/tenants/${tenantId}/content-performance/insights`),
       ]);
       if (cancelled) return;
-      const calendar = calendarResult.status === "fulfilled" && Array.isArray(calendarResult.value) ? calendarResult.value as Array<{ status?: string }> : [];
-      const publications = publicationsResult.status === "fulfilled" && Array.isArray((publicationsResult.value as { publications?: unknown[] })?.publications)
+      const calendar = calendarResult.state === "ok" && Array.isArray(calendarResult.value)
+        ? calendarResult.value as Array<{ status?: string }>
+        : [];
+      const publications = publicationsResult.state === "ok" && Array.isArray((publicationsResult.value as { publications?: unknown[] })?.publications)
         ? ((publicationsResult.value as { publications: Array<{ status?: string }> }).publications)
         : [];
-      const insights = insightsResult.status === "fulfilled" ? insightsResult.value as { baseadoEmPosts?: number } : null;
+      const insights = insightsResult.state === "ok" ? insightsResult.value as { baseadoEmPosts?: number } : null;
       const produced = calendar.filter((item) => ["gerado", "processando", "aprovado", "publicado"].includes(String(item.status))).length;
       const published = calendar.filter((item) => item.status === "publicado").length
         + publications.filter((item) => item.status === "published").length;
@@ -246,6 +269,11 @@ export default function ContentHub() {
         produced,
         published,
         learned: Number(insights?.baseadoEmPosts ?? 0) > 0,
+        sources: {
+          calendar: calendarResult.state,
+          publications: publicationsResult.state,
+          insights: insightsResult.state,
+        },
       });
     };
     void loadStats();
@@ -323,6 +351,15 @@ export default function ContentHub() {
   const journeyTotal = journeyStats?.total ?? 0;
   const journeyProduced = journeyStats?.produced ?? 0;
   const journeyPublished = journeyStats?.published ?? 0;
+  // Fontes que falharam: a tela precisa dizer "indisponível" e não "zero".
+  const unavailableSources = ([
+    ["Calendário editorial", journeyStats?.sources.calendar],
+    ["Publicações", journeyStats?.sources.publications],
+    ["Insights de resultado", journeyStats?.sources.insights],
+  ] as Array<[string, "loading" | "ok" | "error" | undefined]>)
+    .filter(([, state]) => state === "error")
+    .map(([label]) => label);
+  const calendarUnavailable = journeyStats?.sources.calendar === "error";
   const overviewAction = currentJourneyStep === 1
     ? { title: "Crie o planejamento de marketing", description: "Defina o objetivo, o público, a oferta, os canais, o período e o orçamento para a IA preparar a estratégia.", label: "Começar planejamento", tab: "planejamento" as const }
     : currentJourneyStep === 2
@@ -330,7 +367,14 @@ export default function ContentHub() {
       : currentJourneyStep === 3
         ? { title: "Prepare as campanhas e os conteúdos", description: `O planejamento está aprovado. Organize a execução das ${plannerCampaigns.length || "suas"} campanhas e produza as ${journeyTotal || "peças"} ações do lote atual.`, label: "Continuar execução", tab: "campanhas" as const }
         : currentJourneyStep === 4
-          ? { title: "Revise, aprove e publique", description: `${journeyProduced} de ${journeyTotal || "—"} ações do lote já foram produzidas e ${journeyPublished} publicada(s). Revise as peças pendentes e publique as aprovadas.`, label: "Revisar e publicar", tab: "conteudos" as const }
+          ? {
+              title: "Revise, aprove e publique",
+              description: calendarUnavailable
+                ? "Não foi possível ler o calendário de produção agora. Recarregue antes de concluir quantas peças já foram produzidas."
+                : `${journeyProduced} de ${journeyTotal || "—"} ações do lote já foram produzidas e ${journeyPublished} publicada(s). Revise as peças pendentes e publique as aprovadas.`,
+              label: "Revisar e publicar",
+              tab: "conteudos" as const,
+            }
           : { title: "Use os resultados no próximo ciclo", description: `${journeyPublished} publicação(ões) já alimentam o aprendizado. Compare campanhas e ajuste o próximo planejamento.`, label: "Ver resultados", tab: "resultados" as const };
 
   return (
@@ -369,7 +413,7 @@ export default function ContentHub() {
             ) : (
               <div className="space-y-4">
                 {plannerError && (
-                  <div className="flex items-start gap-3 rounded-xl border border-amber-500/30/30/30 bg-amber-500/15/15/10 p-4 text-amber-900 dark:text-amber-200 dark:text-amber-200 dark:text-amber-300 dark:text-amber-200 dark:text-amber-300 dark:text-amber-300 dark:text-amber-300">
+                  <div className="flex items-start gap-3 rounded-xl border border-amber-500/30 bg-amber-500/15 p-4 text-amber-900 dark:text-amber-300      ">
                     <AlertCircle className="mt-0.5 h-5 w-5 shrink-0" />
                     <div><p className="font-semibold">Não foi possível carregar a situação atual.</p><p className="text-sm">{plannerError}</p></div>
                   </div>
@@ -411,17 +455,17 @@ export default function ContentHub() {
                             type="button"
                             onClick={() => handleTabChange(step.tab)}
                             className={`rounded-xl border p-3 text-left transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${
-                              current ? "border-primary bg-primary/5" : completed ? "border-emerald-500/30/30 bg-emerald-500/15/15/10/60" : "bg-background hover:border-primary/40"
+                              current ? "border-primary bg-primary/5" : completed ? "border-emerald-500/30 bg-emerald-500/15" : "bg-background hover:border-primary/40"
                             }`}
                           >
                             <div className="mb-2 flex items-center justify-between">
                               <span className="text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">Etapa {step.n}</span>
-                              {completed ? <Check className="h-4 w-4 text-emerald-600 dark:text-emerald-300 dark:text-emerald-300 dark:text-emerald-300" /> : current ? <Clock3 className="h-4 w-4 text-primary" /> : <Circle className="h-4 w-4 text-muted-foreground/40" />}
+                              {completed ? <Check className="h-4 w-4 text-emerald-600 dark:text-emerald-300  " /> : current ? <Clock3 className="h-4 w-4 text-primary" /> : <Circle className="h-4 w-4 text-muted-foreground/40" />}
                             </div>
                             <p className="text-sm font-semibold">{step.title}</p>
                             <p className="mt-1 text-[11px] leading-4 text-muted-foreground">{step.text}</p>
                             <p className={`mt-3 text-[10px] font-semibold ${
-                              current ? "text-primary" : completed ? "text-emerald-700 dark:text-emerald-300 dark:text-emerald-300 dark:text-emerald-300 dark:text-emerald-300 dark:text-emerald-300 dark:text-emerald-300 dark:text-emerald-300" : "text-muted-foreground"
+                              current ? "text-primary" : completed ? "text-emerald-700 dark:text-emerald-300      " : "text-muted-foreground"
                             }`}>{completed ? "Concluída" : current ? "Agora" : "Próxima"}</p>
                           </button>
                         );
@@ -449,7 +493,13 @@ export default function ContentHub() {
                     <CardContent className="p-4">
                       <p className="text-xs text-muted-foreground">Conteúdos e aprovações</p>
                       <p className="mt-1 font-semibold">
-                        {!plannerApproved ? "Aguardando planejamento" : journeyTotal > 0 ? `${journeyProduced}/${journeyTotal} produzidas` : "Prontos para preparar"}
+                        {!plannerApproved
+                          ? "Aguardando planejamento"
+                          : calendarUnavailable
+                            ? "Indisponível agora"
+                            : journeyTotal > 0
+                              ? `${journeyProduced}/${journeyTotal} produzidas`
+                              : "Prontos para preparar"}
                       </p>
                       <Button variant="link" className="mt-1 h-auto p-0 text-xs" onClick={() => handleTabChange("conteudos")}>Ver fila de produção</Button>
                     </CardContent>
@@ -465,6 +515,11 @@ export default function ContentHub() {
                     </CardContent>
                   </Card>
                 </div>
+                {unavailableSources.length > 0 && (
+                  <p className="mt-3 rounded-lg border border-amber-500/40 bg-amber-500/10 px-3 py-2 text-xs text-amber-900 dark:text-amber-200" role="status">
+                    Fonte indisponível: {unavailableSources.join(", ")}. Os números desta visão podem estar incompletos — isto é falha de leitura, não ausência de produção.
+                  </p>
+                )}
               </div>
             )}
           </TabsContent>
@@ -479,14 +534,14 @@ export default function ContentHub() {
                 {plannerLoading ? (
                   <Card><CardContent className="py-4 flex items-center gap-2 text-sm text-muted-foreground"><Loader2 className="h-4 w-4 animate-spin" />Carregando campanhas…</CardContent></Card>
                 ) : plannerError ? (
-                  <Card className="border-amber-500/30/30/30 bg-amber-500/15/15/10/50"><CardContent className="py-4 text-sm text-amber-800 dark:text-amber-300 dark:text-amber-300 dark:text-amber-300 dark:text-amber-200 dark:text-amber-300 dark:text-amber-300 dark:text-amber-300">{plannerError}</CardContent></Card>
+                  <Card className="border-amber-500/30 bg-amber-500/15"><CardContent className="py-4 text-sm text-amber-800 dark:text-amber-300      ">{plannerError}</CardContent></Card>
                 ) : selectedPlannerCampaign ? (
                   <Card className="border-primary/25 bg-primary/[0.03]">
                     <CardContent className="py-4 space-y-3">
                       <div className="flex items-start justify-between gap-3 flex-wrap">
                         <div>
                           <div className="flex items-center gap-2 flex-wrap">
-                            <Badge className={plannerApproved ? "bg-emerald-500/15/15" : ""}>{plannerApproved ? "Campanha pronta" : "Em revisão"}</Badge>
+                            <Badge className={plannerApproved ? "bg-emerald-500/15" : ""}>{plannerApproved ? "Campanha pronta" : "Em revisão"}</Badge>
                             <span className="text-xs text-muted-foreground">{plannerPlan?.conteudo.periodoDias ?? 30} dias</span>
                           </div>
                           <p className="mt-2 font-semibold">{selectedPlannerCampaign.nome}</p>
@@ -515,7 +570,7 @@ export default function ContentHub() {
                         <Button size="sm" variant="outline" disabled={!plannerApproved || !executorAvailability.messaging} onClick={() => setLocation(plannerUrl({ tab: "campanhas", view: "organicas" }))}><MessageCircle className="h-3.5 w-3.5 mr-1"/>WhatsApp / E-mail</Button>
                       </div>
 
-                      {plannerApproved && <div className="flex items-center gap-1.5 text-[11px] text-emerald-700 dark:text-emerald-300 dark:text-emerald-300 dark:text-emerald-300 dark:text-emerald-300 dark:text-emerald-300 dark:text-emerald-300 dark:text-emerald-300"><CheckCircle2 className="h-3.5 w-3.5"/>Tudo produzido aqui permanece vinculado a esta campanha.</div>}
+                      {plannerApproved && <div className="flex items-center gap-1.5 text-[11px] text-emerald-700 dark:text-emerald-300      "><CheckCircle2 className="h-3.5 w-3.5"/>Tudo produzido aqui permanece vinculado a esta campanha.</div>}
                     </CardContent>
                   </Card>
                 ) : (
@@ -566,7 +621,7 @@ export default function ContentHub() {
                                 <p className="font-semibold truncate">{campaign.nome}</p>
                                 <p className="mt-1 text-xs text-muted-foreground line-clamp-2">{campaign.objetivo}</p>
                               </div>
-                              <Badge className={plannerApproved ? "bg-emerald-500/15/15 shrink-0" : "shrink-0"}>{plannerApproved ? "Pronta" : "Em revisão"}</Badge>
+                              <Badge className={plannerApproved ? "bg-emerald-500/15 shrink-0" : "shrink-0"}>{plannerApproved ? "Pronta" : "Em revisão"}</Badge>
                             </div>
                             <div className="mt-4 grid gap-2 text-xs">
                               <div><span className="text-muted-foreground">Público: </span><span className="font-medium">{campaign.publico}</span></div>

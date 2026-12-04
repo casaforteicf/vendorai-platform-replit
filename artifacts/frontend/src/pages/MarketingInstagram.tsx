@@ -302,10 +302,10 @@ export default function MarketingInstagram() {
                   };
 
   const nextActionClass = nextAction.tone === "ready"
-    ? "border-emerald-500/30/30 bg-emerald-500/15/10/40"
+    ? "border-emerald-500/30 bg-emerald-500/15"
     : nextAction.tone === "attention"
-      ? "border-blue-500/30/30 bg-blue-500/15/10/40"
-      : "border-amber-500/30/30 bg-amber-500/15/10/50";
+      ? "border-blue-500/30 bg-blue-500/15"
+      : "border-amber-500/30 bg-amber-500/15";
 
   return (
     <div className="mx-auto w-full max-w-4xl space-y-4 px-3 pb-28 pt-4 sm:px-4 md:p-6 md:pb-8">
@@ -334,11 +334,11 @@ export default function MarketingInstagram() {
         <CardContent className="flex flex-col gap-3 p-4 sm:flex-row sm:items-center sm:justify-between">
           <div className="flex min-w-0 items-start gap-3">
             {nextAction.tone === "ready" ? (
-              <CheckCircle2 className="mt-0.5 h-5 w-5 shrink-0 text-emerald-600 dark:text-emerald-300 dark:text-emerald-300 dark:text-emerald-300" />
+              <CheckCircle2 className="mt-0.5 h-5 w-5 shrink-0 text-emerald-600 dark:text-emerald-300  " />
             ) : nextAction.tone === "attention" ? (
-              <Sparkles className="mt-0.5 h-5 w-5 shrink-0 text-blue-600 dark:text-blue-300 dark:text-blue-300 dark:text-blue-300" />
+              <Sparkles className="mt-0.5 h-5 w-5 shrink-0 text-blue-600 dark:text-blue-300  " />
             ) : (
-              <AlertTriangle className="mt-0.5 h-5 w-5 shrink-0 text-amber-600 dark:text-amber-300 dark:text-amber-300 dark:text-amber-300" />
+              <AlertTriangle className="mt-0.5 h-5 w-5 shrink-0 text-amber-600 dark:text-amber-300  " />
             )}
             <div>
               <p className="text-xs font-medium uppercase tracking-wide text-muted-foreground">Próximo passo</p>
@@ -354,36 +354,36 @@ export default function MarketingInstagram() {
       </Card>
 
       <div className="grid gap-2 sm:grid-cols-3">
-        <div className={`rounded-lg border p-3 ${connectionError ? "border-amber-500/30/30" : connected ? "border-emerald-500/30/30" : ""}`}>
+        <div className={`rounded-lg border p-3 ${connectionError ? "border-amber-500/30" : connected ? "border-emerald-500/30" : ""}`}>
           <div className="flex items-center gap-2 text-sm font-medium">
-            {connected && !connectionError ? <CheckCircle2 className="h-4 w-4 text-emerald-600 dark:text-emerald-300 dark:text-emerald-300 dark:text-emerald-300" /> : <AlertTriangle className="h-4 w-4 text-amber-600 dark:text-amber-300 dark:text-amber-300 dark:text-amber-300" />}
+            {connected && !connectionError ? <CheckCircle2 className="h-4 w-4 text-emerald-600 dark:text-emerald-300  " /> : <AlertTriangle className="h-4 w-4 text-amber-600 dark:text-amber-300  " />}
             1. Canal
           </div>
           <p className="mt-1 text-xs text-muted-foreground">{connectionError ? "Não foi possível verificar" : connected ? "Instagram conectado" : "Conexão pendente"}</p>
         </div>
-        <div className={`rounded-lg border p-3 ${websiteError ? "border-amber-500/30/30" : conversionUrl ? "border-emerald-500/30/30" : ""}`}>
+        <div className={`rounded-lg border p-3 ${websiteError ? "border-amber-500/30" : conversionUrl ? "border-emerald-500/30" : ""}`}>
           <div className="flex items-center gap-2 text-sm font-medium">
-            {conversionUrl && !websiteError ? <CheckCircle2 className="h-4 w-4 text-emerald-600 dark:text-emerald-300 dark:text-emerald-300 dark:text-emerald-300" /> : <AlertTriangle className="h-4 w-4 text-amber-600 dark:text-amber-300 dark:text-amber-300 dark:text-amber-300" />}
+            {conversionUrl && !websiteError ? <CheckCircle2 className="h-4 w-4 text-emerald-600 dark:text-emerald-300  " /> : <AlertTriangle className="h-4 w-4 text-amber-600 dark:text-amber-300  " />}
             2. Conversão
           </div>
           <p className="mt-1 text-xs text-muted-foreground">{websiteError ? "Não foi possível verificar" : conversionUrl ? "Destino configurado" : "Destino pendente"}</p>
         </div>
-        <div className={`rounded-lg border p-3 ${calendarError ? "border-amber-500/30/30" : upcoming.length > 0 ? "border-emerald-500/30/30" : ""}`}>
+        <div className={`rounded-lg border p-3 ${calendarError ? "border-amber-500/30" : upcoming.length > 0 ? "border-emerald-500/30" : ""}`}>
           <div className="flex items-center gap-2 text-sm font-medium">
-            {!calendarError && upcoming.length > 0 ? <CheckCircle2 className="h-4 w-4 text-emerald-600 dark:text-emerald-300 dark:text-emerald-300 dark:text-emerald-300" /> : <Clock3 className="h-4 w-4 text-muted-foreground" />}
+            {!calendarError && upcoming.length > 0 ? <CheckCircle2 className="h-4 w-4 text-emerald-600 dark:text-emerald-300  " /> : <Clock3 className="h-4 w-4 text-muted-foreground" />}
             3. Conteúdo
           </div>
           <p className="mt-1 text-xs text-muted-foreground">{calendarError ? "Fila indisponível" : upcoming.length > 0 ? "Fila programada" : "Sem publicação próxima"}</p>
         </div>
       </div>
 
-      <Card className={connectionError ? "border-amber-500/30/30" : connected ? "border-emerald-500/30/30" : "border-amber-500/30/30"}>
+      <Card className={connectionError ? "border-amber-500/30" : connected ? "border-emerald-500/30" : "border-amber-500/30"}>
         <CardContent className="flex flex-col gap-3 p-4 sm:flex-row sm:items-center sm:justify-between">
           <div className="flex min-w-0 items-start gap-3">
             {connected && !connectionError ? (
-              <CheckCircle2 className="mt-0.5 h-5 w-5 shrink-0 text-emerald-600 dark:text-emerald-300 dark:text-emerald-300 dark:text-emerald-300" />
+              <CheckCircle2 className="mt-0.5 h-5 w-5 shrink-0 text-emerald-600 dark:text-emerald-300  " />
             ) : (
-              <AlertTriangle className="mt-0.5 h-5 w-5 shrink-0 text-amber-600 dark:text-amber-300 dark:text-amber-300 dark:text-amber-300" />
+              <AlertTriangle className="mt-0.5 h-5 w-5 shrink-0 text-amber-600 dark:text-amber-300  " />
             )}
             <div className="min-w-0">
               <div className="flex flex-wrap items-center gap-2">
@@ -417,13 +417,13 @@ export default function MarketingInstagram() {
         </CardContent>
       </Card>
 
-      <Card className={websiteError ? "border-amber-500/30/30 bg-amber-500/15/10/50" : conversionUrl ? "border-blue-500/30/30 bg-blue-500/15/10/40" : "border-amber-500/30/30 bg-amber-500/15/10/50"}>
+      <Card className={websiteError ? "border-amber-500/30 bg-amber-500/15" : conversionUrl ? "border-blue-500/30 bg-blue-500/15" : "border-amber-500/30 bg-amber-500/15"}>
         <CardContent className="flex flex-col gap-3 p-4 sm:flex-row sm:items-center sm:justify-between">
           <div className="flex min-w-0 items-start gap-3">
             {conversionUrl && !websiteError ? (
-              <CheckCircle2 className="mt-0.5 h-5 w-5 shrink-0 text-blue-600 dark:text-blue-300 dark:text-blue-300 dark:text-blue-300" />
+              <CheckCircle2 className="mt-0.5 h-5 w-5 shrink-0 text-blue-600 dark:text-blue-300  " />
             ) : (
-              <AlertTriangle className="mt-0.5 h-5 w-5 shrink-0 text-amber-600 dark:text-amber-300 dark:text-amber-300 dark:text-amber-300" />
+              <AlertTriangle className="mt-0.5 h-5 w-5 shrink-0 text-amber-600 dark:text-amber-300  " />
             )}
             <div className="min-w-0">
               <div className="flex flex-wrap items-center gap-2">
@@ -505,7 +505,7 @@ export default function MarketingInstagram() {
           {calendarLoading ? (
             <p role="status" className="rounded-lg border p-4 text-sm text-muted-foreground">Carregando publicações agendadas...</p>
           ) : calendarError ? (
-            <div className="flex flex-col gap-3 rounded-lg border border-amber-500/30/30 bg-amber-500/15/10/40 p-4 sm:flex-row sm:items-center sm:justify-between">
+            <div className="flex flex-col gap-3 rounded-lg border border-amber-500/30 bg-amber-500/15 p-4 sm:flex-row sm:items-center sm:justify-between">
               <div>
                 <p className="text-sm font-medium">Não foi possível carregar a fila agora.</p>
                 <p className="mt-1 text-xs text-muted-foreground">O sistema não vai mostrar zero publicações quando a API estiver indisponível.</p>
@@ -552,7 +552,7 @@ export default function MarketingInstagram() {
       {libraryPending ? (
         <p role="status" className="rounded-lg border p-4 text-sm text-muted-foreground">Carregando rascunhos da biblioteca...</p>
       ) : libraryError ? (
-        <p role="alert" className="rounded-lg border border-amber-500/30/30 p-4 text-sm text-muted-foreground">Não foi possível consultar os rascunhos da biblioteca. Tente novamente após restabelecer a conexão.</p>
+        <p role="alert" className="rounded-lg border border-amber-500/30 p-4 text-sm text-muted-foreground">Não foi possível consultar os rascunhos da biblioteca. Tente novamente após restabelecer a conexão.</p>
       ) : (
         <InstagramGridPreview tenantId={tenantId} draftOptions={draftOptions} />
       )}

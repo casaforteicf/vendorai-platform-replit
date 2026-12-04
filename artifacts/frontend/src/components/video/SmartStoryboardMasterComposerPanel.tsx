@@ -666,10 +666,10 @@ export default function SmartStoryboardMasterComposerPanel() {
           <div className="mt-2 flex flex-wrap gap-3 text-[10px] text-muted-foreground"><span>{manifest.scenes.length} cenas</span><span>•</span><span>{totalSceneDuration.toFixed(1)}s brutos</span><span>•</span><span>Design {manifest.designScore}/100</span></div>
         </div>
 
-        {!ready && !loading && <div className="mt-3 flex items-start gap-2 rounded-xl border border-amber-500/30/25 bg-amber-500/15/[0.06] p-3 text-xs text-amber-800 dark:text-amber-300 dark:text-amber-200 dark:text-amber-300"><TriangleAlert className="mt-0.5 h-4 w-4 shrink-0" />Alguma prancheta do storyboard não está disponível. Atualize as cenas antes de gerar o Master.</div>}
+        {!ready && !loading && <div className="mt-3 flex items-start gap-2 rounded-xl border border-amber-500/30 bg-amber-500/[0.06] p-3 text-xs text-amber-800 dark:text-amber-300  "><TriangleAlert className="mt-0.5 h-4 w-4 shrink-0" />Alguma prancheta do storyboard não está disponível. Atualize as cenas antes de gerar o Master.</div>}
 
         {result && (
-          <div className="mt-4 rounded-2xl border border-emerald-500/30/25 bg-emerald-500/15/[0.06] p-4">
+          <div className="mt-4 rounded-2xl border border-emerald-500/30 bg-emerald-500/[0.06] p-4">
             <div className="flex items-start gap-3"><CheckCircle2 className="mt-0.5 h-5 w-5 shrink-0 text-emerald-600 dark:text-emerald-300" /><div className="min-w-0 flex-1"><p className="font-semibold text-foreground">Master visual criado e salvo</p><p className="mt-1 text-xs text-muted-foreground">{result.duration.toFixed(1)}s · uma única versão do storyboard. A etapa seguinte usa o estúdio audiovisual existente para locução, música, jingle/SFX, ducking e normalização final.</p><div className="mt-3 flex flex-wrap gap-2"><button type="button" onClick={() => navigate(`/content-studio/video/edicao?mediaAssetId=${encodeURIComponent(result.assetId)}&from=smart-storyboard-master`)} className="inline-flex h-9 items-center gap-2 rounded-xl bg-emerald-500/15 px-3 text-xs font-semibold text-white hover:bg-emerald-500/15"><Music2 className="h-3.5 w-3.5" />Finalizar áudio · locução + música + SFX</button><button type="button" onClick={() => navigate("/midias")} className="inline-flex h-9 items-center gap-2 rounded-xl border border-border px-3 text-xs font-medium text-muted-foreground hover:text-foreground"><Library className="h-3.5 w-3.5" />Biblioteca</button></div></div></div>
           </div>
         )}

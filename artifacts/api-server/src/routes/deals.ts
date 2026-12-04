@@ -1,8 +1,8 @@
-import { Router, type IRouter } from "express";
+import { Router, type IRouter, type Request, type Response } from "express";
 import { randomUUID, createHash } from "node:crypto";
 import { canAllocateQuantity, remainingQuantity, quantityUnits } from "../lib/crm-partial-execution.js";
 import { userMatchesStageResponsibleFunctions } from "../lib/stage-responsible.js";
-import { and, desc, eq, inArray, isNotNull, isNull, notExists, sql } from "drizzle-orm";
+import { and, desc, eq, inArray, isNotNull, isNull, ne, notExists, sql } from "drizzle-orm";
 import multer from "multer";
 import {
   db,
@@ -58,9 +58,13 @@ import { canChangeDealOwner } from "../lib/crm-deal-permissions.js";
 import { seesWholeTenantWallet } from "../lib/crm-visibility.js";
 import { captureLeadFeatureSnapshot, backfillResultadoSnapshots } from "../lib/mlFeatureStore.js";
 import { finalizeVehicleReservation } from "../services/vehicle-reservation.js";
+import { discardStalePendingStageQuestions } from "../services/stage-question-reconciliation.js";
 import { finalizeItemReservation } from "../services/item-reservation.js";
 import { z } from "zod";
-import { COMMERCIAL_STAGE_ORDER, SAAS_STAGE_ORDER, TERMINAL_DEAL_STAGES, TERMINAL_WORK_STAGES, isBackwardMove } from "../lib/pipeline-progress.js";
+import { COMMERCIAL_STAGE_ORDER, SAAS_STAGE_ORDER, TERMINAL_DEAL_STAGES, TERMINAL_WORK_STAGES, isBackwardMove, isSentinelStage } from "../lib/pipeline-progress.js";
+import { decideDealMove, MOVABLE_PIPELINES, type MovablePipeline } from "../lib/deal-move.js";
+import { endDealParticipations } from "../lib/deal-participations.js";
+import { shouldEndParticipation } from "../lib/partnership-permissions.js";
 import { recordIntelligenceEvent, recordStageAnswers } from "../services/customer-intelligence-history.js";
 import { suggestDynamicStageQuestions } from "../services/stage-question-intelligence.js";
 import { evaluatePipelineAI } from "../services/pipeline-ai-orchestrator.js";
@@ -416,9 +420,6 @@ router.post("/deals", async (req, res) => {
   res.status(201).json(deal);
 });
 
-const MOVABLE_PIPELINES = ["comercial", "aquecimento", "parceiros", "execucao", "suporte"] as const;
-type MovablePipeline = (typeof MOVABLE_PIPELINES)[number];
-
 const transferDealPipelineSchema = z.object({
   targetPipeline: z.enum(MOVABLE_PIPELINES),
   targetStage: z.string().trim().min(1).max(120),
@@ -437,7 +438,7 @@ function currentDealPipeline(deal: typeof dealsTable.$inferSelect): { pipeline: 
   return { pipeline: "comercial", stage: deal.etapa };
 }
 
-router.post("/deals/:id/transfer-pipeline", async (req, res) => {
+const transferPipelineHandler = async (req: Request, res: Response) => {
   const parsed = transferDealPipelineSchema.safeParse(req.body);
   if (!parsed.success) {
     res.status(422).json({ error: parsed.error.message });
@@ -665,6 +666,30 @@ router.post("/deals/:id/transfer-pipeline", async (req, res) => {
     }).where(eq(dealsTable.id, deal.id));
   }
 
+  // Transferência para outra pipeline comercial/relacionamento é mudança de
+  // etapa: perguntas pendentes da etapa anterior deixam de valer e são
+  // arquivadas (não apagadas). Execução/suporte mantêm a etapa comercial.
+  const questionStageKey =
+    parsed.data.targetPipeline === "comercial"
+      ? parsed.data.targetStage
+      : parsed.data.targetPipeline === "aquecimento"
+        ? "em_aquecimento"
+        : parsed.data.targetPipeline === "parceiros"
+          ? "parceiro"
+          : null;
+  if (questionStageKey && deal.leadId) {
+    try {
+      await discardStalePendingStageQuestions({
+        tenantId: deal.tenantId,
+        leadId: deal.leadId,
+        dealId: deal.id,
+        currentStageKey: questionStageKey,
+        log: req.log,
+      });
+    } catch (err) {
+      req.log.warn({ err, dealId: deal.id }, "deals: falha ao reconciliar perguntas na transferência (não bloqueante)");
+    }
+  }
 
   if (parsed.data.targetPipeline === "aquecimento" || parsed.data.targetPipeline === "parceiros") {
     const [movedDeal] = await db.select().from(dealsTable).where(eq(dealsTable.id, deal.id)).limit(1);
@@ -693,7 +718,8 @@ router.post("/deals/:id/transfer-pipeline", async (req, res) => {
     },
     workCard: destinationCard,
   });
-});
+};
+router.post("/deals/:id/transfer-pipeline", transferPipelineHandler);
 
 // CRM V4: independent partial execution batches, linked to original proposal items.
 // Keep the commercial proposal immutable. Each batch is a work card with an
@@ -1101,7 +1127,7 @@ const dealHandoffSchema = z.object({
   observacaoPassagem: z.string().trim().max(2000).optional(),
 });
 
-router.post("/deals/:id/resume-commercial", async (req, res) => {
+const resumeCommercialHandler = async (req: Request, res: Response) => {
   const parsed = dealHandoffSchema.safeParse(req.body);
   if (!parsed.success) {
     res.status(422).json({ error: parsed.error.message });
@@ -1194,6 +1220,37 @@ router.post("/deals/:id/resume-commercial", async (req, res) => {
     }
   }
 
+  // Repara retomadas parciais do fluxo antigo do cliente: o processo comercial
+  // em Novo já foi criado, mas o PATCH que encerraria este card falhou. Nesse
+  // caso reaproveita o processo existente e fecha o Aquecimento, em vez de
+  // criar mais uma oportunidade duplicada a cada clique.
+  const resumedTitle = `${existing.titulo} — Retomada`;
+  const [partialResumption] = await db
+    .select()
+    .from(dealsTable)
+    .where(and(
+      eq(dealsTable.tenantId, existing.tenantId),
+      eq(dealsTable.leadId, existing.leadId),
+      eq(dealsTable.titulo, resumedTitle),
+      ne(dealsTable.id, existing.id),
+    ))
+    .orderBy(desc(dealsTable.createdAt))
+    .limit(1);
+
+  const partialResumptionOpen = Boolean(
+    partialResumption
+    && !["em_aquecimento", "parceiro", "ganho", "perdido", "entregue", "concluido", "cancelado"].includes(partialResumption.etapa)
+  );
+
+  if (partialResumption && partialResumptionOpen) {
+    await db
+      .update(dealsTable)
+      .set({ relationshipStage: "aquecimento_retomado", updatedAt: new Date() })
+      .where(eq(dealsTable.id, existing.id));
+    res.json({ deal: partialResumption, resumedDealId: existing.id, alreadyResumed: true });
+    return;
+  }
+
   const handoff = parsed.data;
   const createdDeal = await db.transaction(async (tx) => {
     const [created] = await tx
@@ -1248,7 +1305,8 @@ router.post("/deals/:id/resume-commercial", async (req, res) => {
   });
 
   res.status(201).json({ deal: createdDeal, resumedDealId: existing.id, alreadyResumed: false });
-});
+};
+router.post("/deals/:id/resume-commercial", resumeCommercialHandler);
 
 router.post("/deals/:id/ai/evaluate", async (req, res) => {
   const dealId = String(req.params.id);
@@ -1439,6 +1497,18 @@ router.post("/deals/:id/return-to-qualified", async (req, res) => {
     return { deal, task };
   });
 
+  try {
+    await discardStalePendingStageQuestions({
+      tenantId: existing.tenantId,
+      leadId: existing.leadId,
+      dealId: result.deal.id,
+      currentStageKey: "qualificado",
+      log: req.log,
+    });
+  } catch (err) {
+    req.log.warn({ err, dealId: result.deal.id }, "deals: falha ao reconciliar perguntas na devolução para Qualificado (não bloqueante)");
+  }
+
   void recordIntelligenceEvent({
     tenantId: existing.tenantId,
     leadId: existing.leadId,
@@ -1462,7 +1532,7 @@ router.post("/deals/:id/return-to-qualified", async (req, res) => {
   res.json(result);
 });
 
-router.patch("/deals/:id", async (req, res) => {
+const patchDealHandler = async (req: Request, res: Response) => {
   if (!req.body || typeof req.body !== "object" || Array.isArray(req.body)) {
     return res.status(400).json({ error: "Informe os dados do negócio em um objeto JSON válido.", code: "INVALID_DEAL_PAYLOAD" });
   }
@@ -1659,6 +1729,21 @@ router.patch("/deals/:id", async (req, res) => {
       return;
     }
   }
+
+  // Sentinelas (histórico/transferência) não são etapas configuráveis. Elas
+  // existem em `lib/pipeline-stages.json` justamente para o servidor recusar
+  // esse uso: retomada e transferência têm comandos próprios.
+  if (isSentinelStage(parsed.data.relationshipStage)) {
+    const isResume = parsed.data.relationshipStage === "aquecimento_retomado";
+    res.status(422).json({
+      error: isResume ? "USE_RESUME_COMMERCIAL_ENDPOINT" : "STAGE_IS_SENTINEL",
+      message: isResume
+        ? "Use a ação \"Retomar comercial\" para encerrar o Aquecimento e abrir um novo processo no Comercial."
+        : "Esse estado é interno (histórico/transferência) e não pode ser usado como etapa.",
+    });
+    return;
+  }
+
   const relationshipPipeline =
     existing.etapa === "parceiro"
       ? "parceiros"
@@ -1966,6 +2051,21 @@ router.patch("/deals/:id", async (req, res) => {
       ].filter(Boolean).join(" "),
       responsavelId: req.user?.sub,
     });
+
+    if (deal.leadId) {
+      try {
+        await discardStalePendingStageQuestions({
+          tenantId: existing.tenantId,
+          leadId: deal.leadId,
+          dealId: deal.id,
+          currentStageKey: deal.etapa,
+          log: req.log,
+        });
+      } catch (err) {
+        req.log.warn({ err, dealId: deal.id }, "deals: falha ao reconciliar perguntas de etapa (não bloqueante)");
+      }
+    }
+
     await ensureCommercialStageTasks(deal);
 
     void recordIntelligenceEvent({
@@ -2834,7 +2934,98 @@ router.patch("/deals/:id", async (req, res) => {
   // Re-fetch deal atualizado para retornar estado fresco
   const [finalDeal] = await db.select().from(dealsTable).where(eq(dealsTable.id, deal.id));
 
+  // Fase 3 da rede de parceiros: negócio terminal encerra as participações
+  // ativas (histórico preservado, card some das telas de parceiro).
+  if (finalDeal && shouldEndParticipation(finalDeal.etapa)) {
+    try {
+      await endDealParticipations(finalDeal.id);
+    } catch (error) {
+      req.log?.warn({ err: error, dealId: finalDeal.id }, "deals-patch: falha ao encerrar participações de parceiros (não fatal)");
+    }
+  }
+
   res.json(finalDeal);
+};
+router.patch("/deals/:id", patchDealHandler);
+
+// ─── Comando único de movimentação ────────────────────────────────────────────
+// O cliente informa apenas a INTENÇÃO (etapa/pipeline de destino); o servidor
+// decide e executa entre mover, retomar ou transferir. Telas não devem replicar
+// essa regra: é a origem dos erros INVALID_TENANT_STAGE e CARD_BACKWARD_FORBIDDEN.
+// A ação executada volta no header `X-Deal-Action`.
+const moveDealSchema = z.object({
+  targetStage: z.string().trim().min(1).max(120).optional(),
+  targetPipeline: z.enum(MOVABLE_PIPELINES).optional(),
+  relationshipStage: z.string().trim().min(1).max(120).optional(),
+  aquecimentoTipo: z.string().trim().min(1).max(60).optional(),
+  responsavelId: z.string().min(1).optional(),
+  atividadeTitulo: z.string().trim().min(3).max(200).optional(),
+  atividadeDescricao: z.string().trim().max(2000).optional(),
+  dataVencimento: z.coerce.date().optional(),
+  observacaoPassagem: z.string().trim().max(2000).optional(),
+  justificativa: z.string().trim().max(2000).optional(),
+  handoff: z.unknown().optional(),
+});
+
+router.post("/deals/:id/move", async (req, res) => {
+  const parsed = moveDealSchema.safeParse(req.body ?? {});
+  if (!parsed.success) {
+    res.status(422).json({ error: parsed.error.message, code: "INVALID_MOVE_REQUEST" });
+    return;
+  }
+
+  const dealId = String(req.params.id);
+  const [deal] = await db.select().from(dealsTable).where(eq(dealsTable.id, dealId)).limit(1);
+  if (!deal) {
+    res.status(404).json({ error: "Deal not found", code: "DEAL_NOT_FOUND" });
+    return;
+  }
+  if (req.user?.platformRole !== "super_admin" && deal.tenantId !== req.user?.tenantId) {
+    res.status(403).json({ error: "Access denied to this tenant", code: "TENANT_FORBIDDEN" });
+    return;
+  }
+
+  const target = parsed.data;
+  const current = currentDealPipeline(deal);
+  const decision = decideDealMove({ pipeline: current.pipeline, stage: current.stage }, target);
+
+  if (decision.action === "invalid") {
+    res.status(422).json({ error: decision.message, code: decision.code });
+    return;
+  }
+
+  res.setHeader("X-Deal-Action", decision.action);
+  req.params.id = dealId;
+
+  if (decision.action === "resume") {
+    const handoffTitulo = target.atividadeTitulo ?? `Retomada comercial — ${deal.titulo}`.slice(0, 200);
+    req.body = {
+      responsavelId: target.responsavelId ?? deal.assignedTo ?? req.user?.sub,
+      atividadeTitulo: handoffTitulo,
+      atividadeDescricao: target.atividadeDescricao,
+      dataVencimento: target.dataVencimento,
+      observacaoPassagem: target.observacaoPassagem,
+    };
+    return resumeCommercialHandler(req, res);
+  }
+
+  if (decision.action === "transfer") {
+    req.body = {
+      targetPipeline: decision.targetPipeline,
+      targetStage: decision.targetStage,
+      responsavelId: target.responsavelId,
+      justificativa: target.justificativa,
+    };
+    return transferPipelineHandler(req, res);
+  }
+
+  req.body = {
+    etapa: target.targetStage,
+    relationshipStage: target.relationshipStage,
+    aquecimentoTipo: target.aquecimentoTipo,
+    handoff: target.handoff,
+  };
+  return patchDealHandler(req, res);
 });
 
 // ─── Quote extraction ─────────────────────────────────────────────────────────

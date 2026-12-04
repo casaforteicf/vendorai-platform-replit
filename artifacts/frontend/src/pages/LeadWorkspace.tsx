@@ -16,6 +16,9 @@ import { Textarea } from "@/components/ui/textarea";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { AdminDeleteLeadButton } from "@/components/AdminDeleteLeadButton";
 import { PipelineStageFunctionAccess } from "@/components/PipelineStageFunctionAccess";
+const VendiLeadPanel = lazy(() => import("@/components/VendiLeadPanel").then((m) => ({ default: m.VendiLeadPanel })));
+import { describeDealError } from "@/lib/dealErrorCatalog";
+import { pickInitialTargetStage, readRememberedStage, saveRememberedStage } from "@/lib/partnerForwardStages";
 import { ArrowRight, AlertTriangle, BrainCircuit, Building2, Clock3, HandCoins, Headset, Loader2, Pencil, Sparkles, UserRound, WalletCards } from "lucide-react";
 
 const LeadDetail = lazy(() => import("@/pages/LeadDetail"));
@@ -64,13 +67,13 @@ const pipelineDisplayLabel: Record<string, string> = {
 
 const pipelineDotClass: Record<string, string> = {
   novo: "bg-muted",
-  qualificado: "bg-blue-500/15/15",
+  qualificado: "bg-blue-500/15",
   proposta: "bg-violet-600",
-  negociacao: "bg-amber-500/15/15",
+  negociacao: "bg-amber-500/15",
   conferencia_estoque: "bg-indigo-600",
   contrato: "bg-sky-600",
-  ganho: "bg-emerald-500/15/15",
-  perdido: "bg-red-500/15/15",
+  ganho: "bg-emerald-500/15",
+  perdido: "bg-red-500/15",
 };
 
 const hiddenFromCommercialFlow = new Set(["em_aquecimento", "em_execucao", "entregue", "parceiro"]);
@@ -258,7 +261,7 @@ export default function LeadWorkspace() {
   const requestedStage = search.get("targetStage");
   const request = { headers: { Authorization: "Bearer " + token } };
   const enabled = Boolean(tenantId && token && id);
-  const { data: lead, isLoading: leadLoading } = useGetLead(id, { query: { enabled: Boolean(id), queryKey: getGetLeadQueryKey(id), staleTime: 20_000, refetchOnWindowFocus: false } });
+  const { data: lead, isLoading: leadLoading, error: leadError } = useGetLead(id, { query: { enabled: Boolean(id), queryKey: getGetLeadQueryKey(id), staleTime: 20_000, refetchOnWindowFocus: false } });
   const { data: deals = [], isLoading: dealsLoading } = useListDeals(tenantId, { leadId: id }, { request, query: { enabled, queryKey: getListDealsQueryKey(tenantId, { leadId: id }), staleTime: 20_000, refetchOnWindowFocus: false } });
   const { data: activities = [] } = useListActivities(tenantId, { leadId: id }, { request, query: { enabled, queryKey: getListActivitiesQueryKey(tenantId, { leadId: id }), staleTime: 15_000, refetchOnWindowFocus: false } });
   const { data: users = [] } = useListTenantUsers(tenantId, { request, query: { enabled, queryKey: getListTenantUsersQueryKey(tenantId), staleTime: 60_000, refetchOnWindowFocus: false } });
@@ -276,6 +279,7 @@ export default function LeadWorkspace() {
       return response.json();
     },
   });
+
   const { data: partnerships = [] } = useQuery<CommercialPartnershipSnap[]>({
     queryKey: ["commercial-partnerships", tenantId],
     enabled: Boolean(tenantId && token),
@@ -341,6 +345,7 @@ export default function LeadWorkspace() {
   const nextPendingOverdue = Boolean(nextPending?.dataVencimento && new Date(nextPending.dataVencimento).getTime() < Date.now());
   const displayUser = (uid?: string | null) => users.find((u) => u.id === uid)?.name ?? users.find((u) => u.id === uid)?.email ?? "Não definido";
   const [open, setOpen] = useState(Boolean(requestedStage));
+  const [vendiOpen, setVendiOpen] = useState(false);
   const [nextStage, setNextStage] = useState(initialNext);
   const [owner, setOwner] = useState(deal?.assignedTo ?? "");
   const [title, setTitle] = useState(guidance[initialNext]?.[1] ?? "Dar continuidade ao atendimento");
@@ -375,6 +380,43 @@ export default function LeadWorkspace() {
   const [forwardNote, setForwardNote] = useState("");
   const [forwardStage, setForwardStage] = useState("");
   const [forwardBusy, setForwardBusy] = useState(false);
+
+  // Etapas do destino + sugestão de mapeamento (Fase 2 do lote REDE-DE-PARCEIROS).
+  useEffect(() => {
+    setForwardStage("");
+  }, [forwardPartnershipId]);
+
+  const forwardStagesQuery = useQuery<{
+    stages: Array<{ key: string; label: string; ordem?: number | null }>;
+    suggestedStageKey: string | null;
+    suggestedStageLabel: string | null;
+  }>({
+    queryKey: ["forward-stages", forwardPartnershipId, deal?.etapa],
+    enabled: Boolean(forwardPartnershipId && deal?.id && token),
+    staleTime: 30_000,
+    queryFn: async () => {
+      const response = await fetch(
+        `/api/commercial-partnerships/${forwardPartnershipId}/stages?pipeline=comercial&sourceStage=${encodeURIComponent(deal?.etapa ?? "")}`,
+        { headers: { Authorization: `Bearer ${token ?? ""}` } },
+      );
+      if (!response.ok) throw new Error("Não foi possível carregar as etapas da empresa de destino.");
+      return response.json();
+    },
+  });
+
+  useEffect(() => {
+    const data = forwardStagesQuery.data;
+    if (!data || forwardStage) return;
+    const initial = pickInitialTargetStage({
+      remembered: readRememberedStage(forwardPartnershipId, typeof window === "undefined" ? null : window.localStorage),
+      suggested: data.suggestedStageKey,
+      available: data.stages,
+    });
+    if (initial) setForwardStage(initial);
+  }, [forwardStagesQuery.data, forwardPartnershipId, forwardStage]);
+
+
+
 
   const [selectedPartnerUserId, setSelectedPartnerUserId] = useState("");
   const [partnerCommissionPercent, setPartnerCommissionPercent] = useState("15");
@@ -536,10 +578,15 @@ export default function LeadWorkspace() {
     const warmingDeal = deals.find((item) => item.etapa === "em_aquecimento");
     try {
       if (warmingDeal) {
-        const response = await fetch(`/api/deals/${warmingDeal.id}`, {
-          method: "PATCH",
+        // Sair do Aquecimento é retomada: o servidor encerra este card no
+        // histórico e abre o processo comercial em "Novo", numa transação.
+        const response = await fetch(`/api/deals/${warmingDeal.id}/move`, {
+          method: "POST",
           headers: { "Content-Type": "application/json", Authorization: "Bearer " + token },
-          body: JSON.stringify({ etapa: "novo", assignedTo: warmingDeal.assignedTo ?? lead.assignedTo ?? undefined }),
+          body: JSON.stringify({
+            targetStage: "novo",
+            responsavelId: warmingDeal.assignedTo ?? lead.assignedTo ?? undefined,
+          }),
         });
         const payload = await response.json().catch(() => ({}));
         if (!response.ok) throw new Error(payload.error ?? payload.message ?? "Falha ao iniciar atendimento");
@@ -697,6 +744,7 @@ export default function LeadWorkspace() {
       const payload = await response.json().catch(() => ({}));
       if (!response.ok) throw new Error(payload.message ?? payload.error ?? "Encaminhamento recusado.");
       await qc.invalidateQueries({ queryKey: ["deal-participations", tenantId] });
+      saveRememberedStage(forwardPartnershipId, forwardStage, typeof window === "undefined" ? null : window.localStorage);
       setForwardNote("");
       setForwardStage("");
       toast({ title: "Negócio encaminhado", description: "A empresa de destino recebeu uma participação vinculada ao negócio original." });
@@ -886,7 +934,9 @@ export default function LeadWorkspace() {
         return;
       }
 
-      const response = await fetch("/api/deals/" + deal.id, { method: "PATCH", headers: { "Content-Type": "application/json", Authorization: "Bearer " + token }, body: JSON.stringify({ etapa: nextStage, handoff: { responsavelId: owner, atividadeTitulo: title.trim(), atividadeDescricao: description.trim() || undefined, dataVencimento: due ? new Date(due).toISOString() : undefined, observacaoPassagem: note.trim() || undefined } }) });
+      // Comando único: o servidor decide a transição (avanço, aprovação de
+      // fechamento etc.). A tela informa apenas a etapa de destino e o handoff.
+      const response = await fetch("/api/deals/" + deal.id + "/move", { method: "POST", headers: { "Content-Type": "application/json", Authorization: "Bearer " + token }, body: JSON.stringify({ targetStage: nextStage, handoff: { responsavelId: owner, atividadeTitulo: title.trim(), atividadeDescricao: description.trim() || undefined, dataVencimento: due ? new Date(due).toISOString() : undefined, observacaoPassagem: note.trim() || undefined } }) });
       const result = await response.json().catch(() => ({}));
       if (response.status === 202 && result.pendingApproval) {
         toast({ title: "Movimentação enviada para aprovação." });
@@ -902,14 +952,34 @@ export default function LeadWorkspace() {
       toast({ title: "Etapa avançada", description: "Próxima atividade atribuída a " + displayUser(owner) + "." });
       if (search.get("from") === "pipeline") navigate("/deals");
     } catch (e) {
-      toast({ title: "Erro ao avançar", description: e instanceof Error ? e.message : "Tente novamente.", variant: "destructive" });
+      toast({ ...describeDealError(e, "Erro ao avançar"), variant: "destructive" });
     } finally {
       setSaving(false);
     }
   }
 
   if (leadLoading || dealsLoading) return <div className="flex min-h-[50vh] items-center justify-center"><Loader2 className="h-7 w-7 animate-spin" aria-label="Carregando" /></div>;
-  if (!lead) return <Card><CardContent className="p-8 text-center">Lead não encontrado.</CardContent></Card>;
+  if (!lead) {
+    const accessDenied = (leadError as { status?: number } | null)?.status === 403;
+    return (
+      <Card>
+        <CardContent className="flex flex-col items-center gap-3 p-8 text-center">
+          <p className="text-base font-semibold">
+            {accessDenied ? "Este lead é de outro responsável" : "Lead não encontrado"}
+          </p>
+          <p className="max-w-md text-sm text-muted-foreground">
+            {accessDenied
+              ? "Seu acesso mostra apenas os leads sob sua responsabilidade. Peça a transferência do lead ou fale com um administrador da empresa."
+              : "O contato pode ter sido removido ou o link está incorreto."}
+          </p>
+          <div className="flex flex-wrap items-center justify-center gap-2">
+            <Button variant="outline" onClick={() => navigate("/trabalho")}>Voltar à Central de Trabalho</Button>
+            <Button variant="ghost" onClick={() => navigate("/leads")}>Ver Leads</Button>
+          </div>
+        </CardContent>
+      </Card>
+    );
+  }
 
   return <div className="space-y-4">
     <Card className="border-border/70 shadow-sm">
@@ -961,11 +1031,15 @@ export default function LeadWorkspace() {
                 {nextPending ? <>
                   <span>· Próxima atividade: {nextPending.titulo}</span>
                   <span className={`inline-flex items-center gap-1 ${nextPendingOverdue ? "font-medium text-destructive" : ""}`}><Clock3 className="h-3.5 w-3.5" />{formatDeadline(nextPending.dataVencimento)}</span>
-                </> : <span className="font-medium text-amber-700 dark:text-amber-300 dark:text-amber-300 dark:text-amber-300">· Próxima atividade não definida</span>}
+                </> : <span className="font-medium text-amber-700 dark:text-amber-300  ">· Próxima atividade não definida</span>}
               </div>
             </div>
           </div>
           <div className="flex shrink-0 items-center gap-2">
+            <Button variant="outline" className="shrink-0" type="button" onClick={() => setVendiOpen(true)} data-testid="vendi-panel-button">
+              <Sparkles className="mr-2 h-4 w-4" />
+              Vendi
+            </Button>
             {deal
               ? <Button className="shrink-0" type="button" onClick={showAdvance} data-testid="advance-attendance-button">Avançar atendimento <ArrowRight className="ml-2 h-4 w-4" /></Button>
               : <Button className="shrink-0" disabled={createDeal.isPending} onClick={startAttendance}>{createDeal.isPending && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}Iniciar atendimento</Button>}
@@ -1039,7 +1113,27 @@ export default function LeadWorkspace() {
                         ))}
                       </SelectContent>
                     </Select>
-                    <Input aria-label="Etapa no destino" placeholder="Etapa no destino (opcional, chave configurada)" value={forwardStage} onChange={(event) => setForwardStage(event.target.value)} />
+                    <Select value={forwardStage} onValueChange={setForwardStage} disabled={forwardStagesQuery.isLoading}>
+                      <SelectTrigger aria-label="Etapa no destino">
+                        <SelectValue
+                          placeholder={
+                            forwardStagesQuery.isLoading
+                              ? "Carregando etapas..."
+                              : forwardStagesQuery.data?.suggestedStageLabel
+                                ? `Sugerida: ${forwardStagesQuery.data.suggestedStageLabel}`
+                                : "Etapa no destino (opcional)"
+                          }
+                        />
+                      </SelectTrigger>
+                      <SelectContent>
+                        {(forwardStagesQuery.data?.stages ?? []).map((stage) => (
+                          <SelectItem key={stage.key} value={stage.key}>{stage.label}</SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                    <p className="text-[11px] text-muted-foreground">
+                      O mapeamento sugere a etapa equivalente pelo nome; a última escolha fica salva para esta parceria.
+                    </p>
                     <Textarea aria-label="Motivo do encaminhamento" placeholder="O que a empresa deverá fazer? Ex.: elaborar orçamento de esquadrias" value={forwardNote} onChange={(event) => setForwardNote(event.target.value)} />
                     <Button type="button" variant="outline" disabled={forwardBusy || !forwardPartnershipId || forwardNote.trim().length < 3} onClick={() => void forwardToCompany()}>
                       {forwardBusy && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
@@ -1351,7 +1445,7 @@ export default function LeadWorkspace() {
           </div>
 
           {pending.length > 0 && (
-            <div className="flex items-start gap-2 rounded-lg border border-amber-500/30/30 bg-amber-500/15/10 p-3 text-sm text-amber-800 dark:text-amber-300 dark:text-amber-300 dark:text-amber-300">
+            <div className="flex items-start gap-2 rounded-lg border border-amber-500/30 bg-amber-500/15 p-3 text-sm text-amber-800 dark:text-amber-300  ">
               <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" />
               <span>Há {pending.length} atividade(s) pendente(s){overduePendingCount > 0 ? `, sendo ${overduePendingCount} vencida(s)` : ""}. Elas serão preservadas no histórico.</span>
             </div>
@@ -1536,6 +1630,18 @@ export default function LeadWorkspace() {
         </DialogFooter>
       </DialogContent>
     </Dialog>
+
+    {vendiOpen && (
+      <Suspense fallback={null}>
+        <VendiLeadPanel
+          open={vendiOpen}
+          onOpenChange={setVendiOpen}
+          leadId={lead.id}
+          dealId={deal?.id}
+          onAdvance={showAdvance}
+        />
+      </Suspense>
+    )}
   </div>;
 }
 

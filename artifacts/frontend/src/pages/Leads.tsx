@@ -18,6 +18,8 @@ import {
 import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { DataLoadError } from "@/components/DataLoadError";
+import { readApiFailure } from "@/lib/apiFailure";
 import type { ActiveWorkCard } from "@/components/ActiveLeadProcesses";
 import {
   Search,
@@ -85,12 +87,12 @@ const LEAD_STATUSES = [
 ];
 
 const STATUS_STYLES: Record<string, string> = {
-  novo: "bg-blue-500/15/10 text-blue-700 dark:text-blue-300 dark:text-blue-300 dark:text-blue-300 border-blue-500/30/30",
-  qualificado: "bg-emerald-500/15/10 text-emerald-700 dark:text-emerald-300 dark:text-emerald-300 dark:text-emerald-300 border-emerald-500/30/30",
+  novo: "bg-blue-500/15 text-blue-700 dark:text-blue-300   border-blue-500/30",
+  qualificado: "bg-emerald-500/15 text-emerald-700 dark:text-emerald-300   border-emerald-500/30",
   nao_qualificado: "bg-muted/40 text-muted-foreground border-border",
   convertido: "bg-violet-100 text-violet-700 border-violet-200",
-  perdido: "bg-red-500/15/10 text-red-600 dark:text-red-300 dark:text-red-300 dark:text-red-300 border-red-500/30/30",
-  quente: "bg-amber-500/15/10 text-amber-700 dark:text-amber-300 dark:text-amber-300 dark:text-amber-300 border-amber-500/30/30",
+  perdido: "bg-red-500/15 text-red-600 dark:text-red-300   border-red-500/30",
+  quente: "bg-amber-500/15 text-amber-700 dark:text-amber-300   border-amber-500/30",
 };
 
 const NO_SEGMENT = "__sem_segmento__";
@@ -142,14 +144,14 @@ function BriefingBadge({ briefing }: { briefing: { needThermometer?: string | nu
 
   if (t === "hot") {
     return (
-      <span className="inline-flex items-center gap-0.5 rounded-full px-1.5 py-0.5 text-[10px] font-semibold bg-red-500/15/10 text-red-600 dark:text-red-300 dark:text-red-300 dark:text-red-300 border border-red-500/30/30">
+      <span className="inline-flex items-center gap-0.5 rounded-full px-1.5 py-0.5 text-[10px] font-semibold bg-red-500/15 text-red-600 dark:text-red-300   border border-red-500/30">
         <Flame className="h-3 w-3" /> Hot
       </span>
     );
   }
   if (t === "warm") {
     return (
-      <span className="inline-flex items-center gap-0.5 rounded-full px-1.5 py-0.5 text-[10px] font-semibold bg-amber-500/15/10 text-amber-600 dark:text-amber-300 dark:text-amber-300 dark:text-amber-300 border border-amber-500/30/30">
+      <span className="inline-flex items-center gap-0.5 rounded-full px-1.5 py-0.5 text-[10px] font-semibold bg-amber-500/15 text-amber-600 dark:text-amber-300   border border-amber-500/30">
         <Cloud className="h-3 w-3" /> Warm
       </span>
     );
@@ -167,11 +169,11 @@ function churnBadge(risk: number | null | undefined, reasons?: unknown[] | null)
   let badge: React.ReactNode;
 
   if (risk > 70) {
-    badge = <Badge className="bg-red-500/15/10 text-red-700 dark:text-red-300 dark:text-red-300 dark:text-red-300 border-red-500/30/30 hover:bg-red-500/15/10 font-mono text-xs">{risk}%</Badge>;
+    badge = <Badge className="bg-red-500/15 text-red-700 dark:text-red-300   border-red-500/30 hover:bg-red-500/15 font-mono text-xs">{risk}%</Badge>;
   } else if (risk >= 30) {
-    badge = <Badge className="bg-amber-500/15/10 text-amber-700 dark:text-amber-300 dark:text-amber-300 dark:text-amber-300 border-amber-500/30/30 hover:bg-amber-500/15/10 font-mono text-xs">{risk}%</Badge>;
+    badge = <Badge className="bg-amber-500/15 text-amber-700 dark:text-amber-300   border-amber-500/30 hover:bg-amber-500/15 font-mono text-xs">{risk}%</Badge>;
   } else {
-    badge = <Badge className="bg-emerald-500/15/10 text-emerald-700 dark:text-emerald-300 dark:text-emerald-300 dark:text-emerald-300 border-emerald-500/30/30 hover:bg-emerald-500/15/10 font-mono text-xs">{risk}%</Badge>;
+    badge = <Badge className="bg-emerald-500/15 text-emerald-700 dark:text-emerald-300   border-emerald-500/30 hover:bg-emerald-500/15 font-mono text-xs">{risk}%</Badge>;
   }
 
   if (!firstReason) return badge;
@@ -439,7 +441,14 @@ export default function Leads() {
   const backendStatus = statusFilter !== "all" && statusFilter !== "high_risk" && statusFilter !== "quente"
     ? statusFilter : "";
   const backendSearch = search.trim();
-  const { data: leads, isLoading: leadsLoading } = useQuery<Lead[]>({
+  const {
+    data: leads,
+    isLoading: leadsLoading,
+    isError: leadsError,
+    error: leadsLoadError,
+    isFetching: leadsFetching,
+    refetch: refetchLeads,
+  } = useQuery<Lead[]>({
     queryKey: [...getListTenantLeadsQueryKey(tenantId), "crm-22", backendStatus, backendSearch],
     enabled: !!tenantId && viewMode === "ativos",
     staleTime: 30_000,
@@ -448,10 +457,12 @@ export default function Leads() {
       const params = new URLSearchParams();
       if (backendStatus) params.set("status", backendStatus);
       if (backendSearch) params.set("busca", backendSearch);
-      const response = await fetch(`/api/tenants/${encodeURIComponent(tenantId)}/leads?${params}`, {
+      const endpoint = `/api/tenants/${encodeURIComponent(tenantId)}/leads`;
+      const response = await fetch(`${endpoint}?${params}`, {
         credentials: "include",
       });
-      if (!response.ok) throw new Error("Não foi possível carregar os leads");
+      // CRM-002: falha de leitura precisa virar erro explícito, nunca lista vazia.
+      if (!response.ok) throw await readApiFailure(response, "Não foi possível carregar os leads", endpoint);
       return response.json() as Promise<Lead[]>;
     },
   });
@@ -749,7 +760,11 @@ export default function Leads() {
       <div className="vendor-product-hero flex flex-col sm:flex-row justify-between items-start sm:items-end gap-4">
         <div>
           <h1 className="vendor-product-title">Leads</h1>
-          <p className="vendor-product-subtitle">{leads?.length ?? 0} contatos cadastrados · visualize primeiro o que exige ação</p>
+          <p className="vendor-product-subtitle">
+            {leadsError
+              ? "Contatos indisponíveis no momento · falha ao carregar a lista"
+              : `${leads?.length ?? 0} contatos cadastrados · visualize primeiro o que exige ação`}
+          </p>
         </div>
 
         <div className="flex gap-2 flex-wrap">
@@ -805,7 +820,7 @@ export default function Leads() {
 
                   {parsedRows.length > 0 && (
                     <div className="space-y-2">
-                      <p className="text-sm font-medium text-emerald-700 dark:text-emerald-300 dark:text-emerald-300 dark:text-emerald-300">{parsedRows.length} lead(s) detectado(s) — prévia (primeiros 5):</p>
+                      <p className="text-sm font-medium text-emerald-700 dark:text-emerald-300  ">{parsedRows.length} lead(s) detectado(s) — prévia (primeiros 5):</p>
                       {(() => {
                         const extraKeys = Array.from(new Set(parsedRows.flatMap((row) => Object.keys(row.camposExtras))));
                         return extraKeys.length > 0 ? (
@@ -850,16 +865,16 @@ export default function Leads() {
                 </div>
               ) : (
                 <div className="space-y-4 py-2">
-                  <div className="flex items-center gap-3 p-4 bg-emerald-500/15/10 rounded-lg border border-emerald-500/30/30">
-                    <CheckCircle2 className="h-6 w-6 text-emerald-600 dark:text-emerald-300 dark:text-emerald-300 dark:text-emerald-300 shrink-0" />
+                  <div className="flex items-center gap-3 p-4 bg-emerald-500/15 rounded-lg border border-emerald-500/30">
+                    <CheckCircle2 className="h-6 w-6 text-emerald-600 dark:text-emerald-300   shrink-0" />
                     <div>
-                      <p className="font-semibold text-emerald-800 dark:text-emerald-300 dark:text-emerald-300 dark:text-emerald-300">{importResult.imported} lead(s) importado(s)</p>
-                      {importResult.errors.length > 0 && <p className="text-xs text-emerald-700 dark:text-emerald-300 dark:text-emerald-300 dark:text-emerald-300">{importResult.errors.length} linha(s) com erro ignorada(s)</p>}
+                      <p className="font-semibold text-emerald-800 dark:text-emerald-300  ">{importResult.imported} lead(s) importado(s)</p>
+                      {importResult.errors.length > 0 && <p className="text-xs text-emerald-700 dark:text-emerald-300  ">{importResult.errors.length} linha(s) com erro ignorada(s)</p>}
                     </div>
                   </div>
                   {importResult.errors.length > 0 && (
                     <div className="space-y-1">
-                      <p className="text-sm font-medium flex items-center gap-1.5 text-red-600 dark:text-red-300 dark:text-red-300 dark:text-red-300"><XCircle className="h-4 w-4" /> Erros:</p>
+                      <p className="text-sm font-medium flex items-center gap-1.5 text-red-600 dark:text-red-300  "><XCircle className="h-4 w-4" /> Erros:</p>
                       {importResult.errors.map((error) => (
                         <p key={error.row} className="text-xs text-muted-foreground">Linha {error.row}: {error.message}</p>
                       ))}
@@ -981,7 +996,19 @@ export default function Leads() {
 
           <CardContent className="p-0">
             <div className="md:hidden divide-y">
-              {leadsLoading ? (
+              {leadsError ? (
+                <div className="p-3">
+                  <DataLoadError
+                    compact
+                    testId="leads-load-error-mobile"
+                    title="Não foi possível carregar os leads"
+                    error={leadsLoadError}
+                    fallbackMessage="A lista de leads não foi carregada. Os filtros continuam disponíveis."
+                    onRetry={() => refetchLeads()}
+                    retrying={leadsFetching}
+                  />
+                </div>
+              ) : leadsLoading ? (
                 Array.from({ length: 4 }).map((_, index) => (
                   <div key={index} className="p-4 space-y-2 animate-pulse">
                     <div className="h-4 bg-muted rounded w-3/4" />
@@ -1005,7 +1032,7 @@ export default function Leads() {
                     >
                       <div className="flex-1 min-w-0 space-y-1.5">
                         <div className="flex items-center gap-1.5">
-                          {isHighRisk && <AlertTriangle className="h-3.5 w-3.5 text-red-500 dark:text-red-300 dark:text-red-300 dark:text-red-300 shrink-0" />}
+                          {isHighRisk && <AlertTriangle className="h-3.5 w-3.5 text-red-500 dark:text-red-300   shrink-0" />}
                           <p className="font-medium text-sm truncate">{lead.nome}</p>
                         </div>
                         {lead.empresa && <p className="text-xs text-muted-foreground truncate">{lead.empresa}</p>}
@@ -1041,7 +1068,7 @@ export default function Leads() {
                             />
                           </Suspense>
                           {leadValorMap.get(lead.id) && (
-                            <Badge className="bg-emerald-500/15/10 text-emerald-700 dark:text-emerald-300 dark:text-emerald-300 dark:text-emerald-300 border-emerald-500/30/30 text-xs font-mono">{formatCurrency(leadValorMap.get(lead.id))}</Badge>
+                            <Badge className="bg-emerald-500/15 text-emerald-700 dark:text-emerald-300   border-emerald-500/30 text-xs font-mono">{formatCurrency(leadValorMap.get(lead.id))}</Badge>
                           )}
                         </div>
                       </div>
@@ -1120,7 +1147,23 @@ export default function Leads() {
                     </TableRow>
                   </TableHeader>
                   <TableBody>
-                    {leadsLoading ? (
+                    {leadsError ? (
+                      <TableRow>
+                        <TableCell colSpan={10} className="p-0">
+                          <div className="p-3">
+                            <DataLoadError
+                              compact
+                              testId="leads-load-error"
+                              title="Não foi possível carregar os leads"
+                              error={leadsLoadError}
+                              fallbackMessage="A lista de leads não foi carregada. Os filtros continuam disponíveis."
+                              onRetry={() => refetchLeads()}
+                              retrying={leadsFetching}
+                            />
+                          </div>
+                        </TableCell>
+                      </TableRow>
+                    ) : leadsLoading ? (
                       Array.from({ length: 5 }).map((_, rowIndex) => (
                         <TableRow key={rowIndex}>
                           {Array.from({ length: 10 }).map((__, columnIndex) => (
@@ -1147,7 +1190,7 @@ export default function Leads() {
                           >
                             <TableCell className="font-medium">
                               <span className="flex items-center gap-1.5">
-                                {isHighRisk && <AlertTriangle className="h-3.5 w-3.5 text-red-500 dark:text-red-300 dark:text-red-300 dark:text-red-300 shrink-0" />}
+                                {isHighRisk && <AlertTriangle className="h-3.5 w-3.5 text-red-500 dark:text-red-300   shrink-0" />}
                                 {lead.nome}
                               </span>
                             </TableCell>
@@ -1184,7 +1227,7 @@ export default function Leads() {
                                 )}
                               </span>
                             </TableCell>
-                            <TableCell className="text-right font-mono text-sm text-emerald-700 dark:text-emerald-300 dark:text-emerald-300 dark:text-emerald-300">{formatCurrency(leadValorMap.get(lead.id)) || "—"}</TableCell>
+                            <TableCell className="text-right font-mono text-sm text-emerald-700 dark:text-emerald-300  ">{formatCurrency(leadValorMap.get(lead.id)) || "—"}</TableCell>
                             <TableCell>
                               <span className="flex items-center gap-1">
                                 <BriefingBadge briefing={briefingMap.get(lead.id)} />

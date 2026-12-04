@@ -55,8 +55,8 @@ function statusLabel(status: string) {
 }
 
 function statusClass(status: string) {
-  if (status === "ready") return "border-emerald-500/30/25 bg-emerald-500/15/10 text-emerald-700 dark:text-emerald-300 dark:text-emerald-300 dark:text-emerald-300";
-  if (status === "processing") return "border-amber-500/30/25 bg-amber-500/15/10 text-amber-700 dark:text-amber-300 dark:text-amber-300 dark:text-amber-300";
+  if (status === "ready") return "border-emerald-500/30 bg-emerald-500/15 text-emerald-700 dark:text-emerald-300  ";
+  if (status === "processing") return "border-amber-500/30 bg-amber-500/15 text-amber-700 dark:text-amber-300  ";
   return "border-border bg-muted text-muted-foreground";
 }
 

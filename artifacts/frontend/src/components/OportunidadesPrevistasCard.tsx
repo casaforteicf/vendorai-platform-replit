@@ -48,9 +48,9 @@ interface LeadBehaviorResponse {
 }
 
 function intentStyle(tier?: BehaviorIntent["tier"]) {
-  if (tier === "muito_alto") return "bg-red-500/15/10 text-red-700 dark:text-red-300 dark:text-red-300 dark:text-red-300 border-red-500/30/30";
-  if (tier === "alto") return "bg-orange-500/15/10 text-orange-700 dark:text-orange-300 dark:text-orange-300 dark:text-orange-300 border-orange-500/30/30";
-  if (tier === "medio") return "bg-amber-500/15/10 text-amber-700 dark:text-amber-300 dark:text-amber-300 dark:text-amber-300 border-amber-500/30/30";
+  if (tier === "muito_alto") return "bg-red-500/15 text-red-700 dark:text-red-300   border-red-500/30";
+  if (tier === "alto") return "bg-orange-500/15 text-orange-700 dark:text-orange-300   border-orange-500/30";
+  if (tier === "medio") return "bg-amber-500/15 text-amber-700 dark:text-amber-300   border-amber-500/30";
   return "bg-muted/40 text-foreground border-border";
 }
 

@@ -18,9 +18,9 @@ import { useToast } from "@/hooks/use-toast";
 const NIVEIS = ["bronze", "prata", "ouro", "diamante"] as const;
 const NIVEL_LABELS: Record<string,string> = { bronze:"Bronze", prata:"Prata", ouro:"Ouro", diamante:"Diamante" };
 const NIVEL_COLORS: Record<string,string> = {
-  bronze:"bg-amber-500/15/15/10 text-amber-700 dark:text-amber-300 dark:text-amber-300 dark:text-amber-300",
+  bronze:"bg-amber-500/15 text-amber-700 dark:text-amber-300  ",
   prata:"bg-muted/10 text-muted-foreground",
-  ouro:"bg-amber-500/15/15/10 text-amber-700 dark:text-amber-300 dark:text-amber-300 dark:text-amber-300",
+  ouro:"bg-amber-500/15 text-amber-700 dark:text-amber-300  ",
   diamante:"bg-cyan-400/10 text-cyan-700",
 };
 const NIVEL_ICONS: Record<string, React.ReactNode> = {

@@ -518,15 +518,23 @@ export default function VideoAudioStudioPanel() {
   };
 
   const pollFinalJob = async (jobId: string): Promise<string> => {
-    for (let attempt = 0; attempt < 180; attempt += 1) {
+    const startedAt = performance.now();
+    // O backend mata a conversão em 4 min (SIGKILL). Aqui esperamos um pouco
+    // mais e mostramos o tempo decorrido, para o usuário nunca ficar no escuro.
+    for (let attempt = 0; attempt < 120; attempt += 1) {
       await new Promise((resolve) => window.setTimeout(resolve, 2500));
+      const elapsedSeconds = Math.round((performance.now() - startedAt) / 1000);
       const response = await fetch(`/api/tenants/${tenantId}/content-studio/video/job/${jobId}`, { headers: authHeaders() });
       const data = await response.json().catch(() => ({})) as JobPayload;
       if (data.status === "done" && data.videoUrl) return mediaUrl(data.videoUrl);
       if (data.status === "error") throw new Error(data.error ?? "Falha ao converter o vídeo final");
-      setProgressText("Convertendo para MP4 e salvando na Biblioteca…");
+      setProgressText(
+        elapsedSeconds < 45
+          ? `Convertendo para MP4 e salvando na Biblioteca… (${elapsedSeconds}s)`
+          : `Conversão em andamento (${elapsedSeconds}s). Se passar de 4 min, o servidor interrompe e mostra o motivo.`,
+      );
     }
-    throw new Error("A finalização excedeu o tempo esperado");
+    throw new Error("A finalização excedeu o tempo esperado. Tente novamente com um trecho menor.");
   };
 
   const findResultAssetId = async (videoUrl: string): Promise<string> => {
@@ -780,8 +788,8 @@ export default function VideoAudioStudioPanel() {
                 <p className="mt-1 text-xs text-muted-foreground">{resultUrl ? "Prévia da nova versão final." : "Vídeo original da Biblioteca."}</p>
               </div>
               {resultUrl && (
-                <div className="rounded-xl border border-emerald-500/30/30 bg-emerald-500/15/5 p-3">
-                  <div className="flex items-center gap-2 text-sm font-semibold text-emerald-700 dark:text-emerald-300 dark:text-emerald-300 dark:text-emerald-300"><CheckCircle2 className="h-4 w-4" /> Vídeo com áudio pronto</div>
+                <div className="rounded-xl border border-emerald-500/30 bg-emerald-500/15 p-3">
+                  <div className="flex items-center gap-2 text-sm font-semibold text-emerald-700 dark:text-emerald-300  "><CheckCircle2 className="h-4 w-4" /> Vídeo com áudio pronto</div>
                   <p className="mt-1 text-xs text-muted-foreground">A versão final já foi salva na Biblioteca de Mídias.</p>
                   <div className="mt-3 flex flex-wrap gap-2">
                     {resultAssetId && (
@@ -849,7 +857,7 @@ export default function VideoAudioStudioPanel() {
                     <div className="mt-3 rounded-lg bg-muted/35 p-3">
                       <div className="flex items-center justify-between gap-2">
                         <span className="text-xs font-semibold">Locução IA (OpenAI)</span>
-                        <span className="rounded-full bg-emerald-500/15/10 px-2 py-0.5 text-[10px] text-emerald-700 dark:text-emerald-300 dark:text-emerald-300 dark:text-emerald-300">Disponível</span>
+                        <span className="rounded-full bg-emerald-500/15 px-2 py-0.5 text-[10px] text-emerald-700 dark:text-emerald-300  ">Disponível</span>
                       </div>
                       <p className="mt-1 text-[11px] text-muted-foreground">Gere a locução a partir do roteiro, sem precisar de voz autorizada.</p>
                       <select value={ttsVoice} onChange={(event) => setTtsVoice(event.target.value)} className="mt-2 w-full rounded-lg border bg-background px-2 py-2 text-xs">
@@ -869,7 +877,7 @@ export default function VideoAudioStudioPanel() {
                   <div className="mt-3 rounded-lg bg-muted/35 p-3">
                     <div className="flex items-center justify-between gap-2">
                       <span className="text-xs font-semibold">Gerar locução IA</span>
-                      <span className="rounded-full bg-emerald-500/15/10 px-2 py-0.5 text-[10px] text-emerald-700 dark:text-emerald-300 dark:text-emerald-300 dark:text-emerald-300">Voz IA disponível</span>
+                      <span className="rounded-full bg-emerald-500/15 px-2 py-0.5 text-[10px] text-emerald-700 dark:text-emerald-300  ">Voz IA disponível</span>
                     </div>
                     <div className="mt-2 grid gap-2 sm:grid-cols-2">
                       <select value={identityId} onChange={(event) => setIdentityId(event.target.value)} className="rounded-lg border bg-background px-2 py-2 text-xs">
@@ -919,12 +927,13 @@ export default function VideoAudioStudioPanel() {
                       </select>
                       <button
                         type="button"
+                        title="Base instrumental sintetizada no servidor (sem IA). Para música real use Gerar IA no editor — exige provedor de música configurado."
                         onClick={() => void generateInstrumentalTrack()}
                         disabled={trackGenerating}
                         className="inline-flex items-center gap-1.5 rounded-lg border px-2 py-2 text-[11px] font-medium hover:bg-muted disabled:opacity-50"
                       >
                         {trackGenerating ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Music2 className="h-3.5 w-3.5" />}
-                        {trackGenerating ? "Gerando…" : "Gerar trilha instrumental"}
+                        {trackGenerating ? "Gerando…" : "Gerar base instrumental"}
                       </button>
                     </div>
                     {trackError && <p className="text-[11px] text-destructive">{trackError}</p>}

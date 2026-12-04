@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { useAuth } from "@/contexts/AuthContext";
+import { MetaLeadAdsSetup } from "@/components/marketing/MetaLeadAdsSetup";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { useToast } from "@/hooks/use-toast";
@@ -959,10 +960,10 @@ export default function IntegrationSettingsHub() {
         { name: "Google Ads", state: status?.googleAds?.pendingAccountSelection ? "attention" : status?.googleAds?.connected ? "connected" : "available", action: "google-ads" as IntegrationKey },
         { name: "Search Console", state: status?.searchConsole?.verified ? "connected" : status?.searchConsole?.connected ? "attention" : "available", action: "search-console" as IntegrationKey },
         { name: "YouTube", state: socialConnections.some((connection) => connection.provider === "youtube" && connection.connected) ? "connected" : "planned" },
-        { name: "GA4", state: "planned" },
-        { name: "Tag Manager", state: "planned" },
-        { name: "Drive", state: "planned" },
-        { name: "Business Profile", state: "planned" },
+        { name: "GA4", state: status?.tracking?.ga4 ? "connected" : "available" },
+        { name: "Tag Manager", state: status?.tracking?.gtm ? "connected" : "available" },
+        { name: "Drive", state: status?.google?.connected ? "available" : "planned" },
+        { name: "Business Profile", state: status?.google?.connected ? "available" : "planned" },
       ],
     },
     {
@@ -980,8 +981,8 @@ export default function IntegrationSettingsHub() {
         { name: "Meta Pixel", state: status?.tracking?.metaPixel ? "connected" : "planned" },
         { name: "Conversions API", state: "planned" },
         { name: "Facebook Page", state: metaAdsStatus.connected ? "available" : "planned" },
-        { name: "Lead Ads", state: "planned" },
-        { name: "Catálogo", state: "planned" },
+        { name: "Lead Ads", state: status?.instagram?.connected || metaAdsStatus.connected ? "connected" : "available" },
+        { name: "Catálogo", state: metaAdsStatus.connected ? "available" : "planned" },
       ],
     },
     {
@@ -1288,7 +1289,7 @@ export default function IntegrationSettingsHub() {
       </div>
 
       {emailAvailability.resend?.configured === false && (
-        <div className="rounded-xl border border-amber-500/30/30 bg-amber-500/15/10 p-4 text-amber-950 dark:text-amber-200 dark:text-amber-200 dark:text-amber-300">
+        <div className="rounded-xl border border-amber-500/30 bg-amber-500/15 p-4 text-amber-950 dark:text-amber-300  ">
           <p className="text-sm font-semibold">E-mail transacional precisa de atenção</p>
           <p className="mt-1 text-xs">A infraestrutura de envio ainda não está totalmente operacional. A configuração técnica fica restrita ao Superadmin.</p>
         </div>
@@ -1365,7 +1366,7 @@ export default function IntegrationSettingsHub() {
                           <h3 className="font-semibold">{row.label}</h3>
                           <p className="mt-1 line-clamp-2 text-xs text-muted-foreground">{row.description}</p>
                         </div>
-                        <span className={row.connected ? "rounded-full bg-emerald-500/15/10 px-2 py-1 text-[11px] font-semibold text-emerald-700 dark:text-emerald-300 dark:text-emerald-300 dark:text-emerald-300" : row.attention ? "rounded-full bg-amber-500/15/10 px-2 py-1 text-[11px] font-semibold text-amber-700 dark:text-amber-300 dark:text-amber-300 dark:text-amber-300" : "rounded-full bg-muted px-2 py-1 text-[11px] font-semibold text-muted-foreground"}>
+                        <span className={row.connected ? "rounded-full bg-emerald-500/15 px-2 py-1 text-[11px] font-semibold text-emerald-700 dark:text-emerald-300  " : row.attention ? "rounded-full bg-amber-500/15 px-2 py-1 text-[11px] font-semibold text-amber-700 dark:text-amber-300  " : "rounded-full bg-muted px-2 py-1 text-[11px] font-semibold text-muted-foreground"}>
                           {row.connected ? "Conectado" : row.attention ? "Atenção" : "Desconectado"}
                         </span>
                       </div>
@@ -1409,6 +1410,9 @@ export default function IntegrationSettingsHub() {
                     <Button className="mt-5" size="sm" variant="outline" onClick={() => revealAdvanced()}>Gerenciar</Button>
                   </div>
                 ))}
+                {compactMatches("Meta", "Facebook, Instagram, anúncios, Pixel e ativos comerciais da empresa.") && (
+                  <div className="md:col-span-2 xl:col-span-4"><MetaLeadAdsSetup tenantId={tenantId} /></div>
+                )}
                 {(["instagram", "linkedin", "tiktok"] as IntegrationKey[]).map((key) => {
                   const row = getRow(key);
                   if (!row || !compactMatches(row.label, row.description, row.usedBy)) return null;
@@ -1416,7 +1420,7 @@ export default function IntegrationSettingsHub() {
                     <div key={row.key} className="rounded-xl border bg-card p-4 shadow-sm">
                       <div className="flex items-start justify-between gap-3">
                         <div><h3 className="font-semibold">{row.label}</h3><p className="mt-1 text-xs text-muted-foreground">{row.description}</p></div>
-                        <span className={row.connected ? "rounded-full bg-emerald-500/15/10 px-2 py-1 text-[11px] font-semibold text-emerald-700 dark:text-emerald-300 dark:text-emerald-300 dark:text-emerald-300" : row.attention ? "rounded-full bg-amber-500/15/10 px-2 py-1 text-[11px] font-semibold text-amber-700 dark:text-amber-300 dark:text-amber-300 dark:text-amber-300" : "rounded-full bg-muted px-2 py-1 text-[11px] font-semibold text-muted-foreground"}>
+                        <span className={row.connected ? "rounded-full bg-emerald-500/15 px-2 py-1 text-[11px] font-semibold text-emerald-700 dark:text-emerald-300  " : row.attention ? "rounded-full bg-amber-500/15 px-2 py-1 text-[11px] font-semibold text-amber-700 dark:text-amber-300  " : "rounded-full bg-muted px-2 py-1 text-[11px] font-semibold text-muted-foreground"}>
                           {row.connected ? "Conectado" : row.attention ? "Atenção" : "Desconectado"}
                         </span>
                       </div>
@@ -1498,7 +1502,7 @@ export default function IntegrationSettingsHub() {
                   <button key={String(name)} type="button" onClick={() => revealAdvanced("tracking")} className="rounded-xl border bg-card p-4 text-left transition hover:bg-muted/30">
                     <div className="flex items-start justify-between gap-3">
                       <h3 className="text-sm font-semibold">{String(name)}</h3>
-                      <span className={configured ? "rounded-full bg-emerald-500/15/10 px-2 py-1 text-[11px] font-semibold text-emerald-700 dark:text-emerald-300 dark:text-emerald-300 dark:text-emerald-300" : "rounded-full bg-rose-50 px-2 py-1 text-[11px] font-semibold text-rose-700"}>{configured ? "Configurado" : "Não configurado"}</span>
+                      <span className={configured ? "rounded-full bg-emerald-500/15 px-2 py-1 text-[11px] font-semibold text-emerald-700 dark:text-emerald-300  " : "rounded-full bg-rose-50 px-2 py-1 text-[11px] font-semibold text-rose-700"}>{configured ? "Configurado" : "Não configurado"}</span>
                     </div>
                     <p className="mt-3 text-xs text-muted-foreground">Clique para configurar.</p>
                   </button>
@@ -1532,7 +1536,7 @@ export default function IntegrationSettingsHub() {
           </div>
           <div className="rounded-2xl border bg-card p-4">
             <h2 className="font-semibold">Status da plataforma</h2>
-            <p className="mt-2 text-sm text-emerald-700 dark:text-emerald-300 dark:text-emerald-300 dark:text-emerald-300">● Central operacional</p>
+            <p className="mt-2 text-sm text-emerald-700 dark:text-emerald-300  ">● Central operacional</p>
             <p className="mt-1 text-xs text-muted-foreground">Última verificação: {lastHealthCheckAt}</p>
           </div>
         </aside>
@@ -1562,7 +1566,7 @@ export default function IntegrationSettingsHub() {
                   <div key={service.name} className="flex items-center justify-between gap-3 rounded-lg border px-3 py-2">
                     <div>
                       <p className="text-sm font-medium">{service.name}</p>
-                      <p className={service.state === "connected" ? "text-[11px] text-emerald-600 dark:text-emerald-300 dark:text-emerald-300 dark:text-emerald-300" : service.state === "attention" ? "text-[11px] text-amber-600 dark:text-amber-300 dark:text-amber-300 dark:text-amber-300" : "text-[11px] text-muted-foreground"}>
+                      <p className={service.state === "connected" ? "text-[11px] text-emerald-600 dark:text-emerald-300  " : service.state === "attention" ? "text-[11px] text-amber-600 dark:text-amber-300  " : "text-[11px] text-muted-foreground"}>
                         {service.state === "connected" ? "Conectado" : service.state === "attention" ? "Atenção necessária" : service.state === "available" ? "Disponível para conectar" : "Preparado para próxima etapa"}
                       </p>
                     </div>
@@ -1625,7 +1629,7 @@ export default function IntegrationSettingsHub() {
             <Input className="mt-3" value={trackingDraft.metaPixelId} onChange={(e) => setTrackingDraft((v) => ({ ...v, metaPixelId: e.target.value }))} placeholder="ID numérico do Pixel" />
             <p className="mt-2 text-[11px] text-muted-foreground">{status?.tracking?.metaPixel ? "Configurado" : "Informe o ID do Pixel Meta."}</p>
             {status?.tracking?.metaPixel && metaAdsStatus.connected && (
-              <p className="mt-2 text-[11px] text-emerald-600 dark:text-emerald-300 dark:text-emerald-300 dark:text-emerald-300">CAPI: infraestrutura disponível via conexão Meta Ads; envio depende de consentimento e ativação controlada.</p>
+              <p className="mt-2 text-[11px] text-emerald-600 dark:text-emerald-300  ">CAPI: infraestrutura disponível via conexão Meta Ads; envio depende de consentimento e ativação controlada.</p>
             )}
           </div>
 
@@ -1654,7 +1658,7 @@ export default function IntegrationSettingsHub() {
               {Object.entries(trackingHealth.configured || {}).map(([key, configured]) => (
                 <div key={key} className="rounded-lg border px-3 py-2 text-xs">
                   <span className="font-medium">{key}</span>
-                  <span className={configured ? "ml-2 text-emerald-600 dark:text-emerald-300 dark:text-emerald-300 dark:text-emerald-300" : "ml-2 text-muted-foreground"}>
+                  <span className={configured ? "ml-2 text-emerald-600 dark:text-emerald-300  " : "ml-2 text-muted-foreground"}>
                     {configured ? (trackingHealth.installedOnVendorSite?.[key] ? "Configurado · site pronto" : "Configurado · aguardando site") : "Não configurado"}
                   </span>
                 </div>
@@ -1662,7 +1666,7 @@ export default function IntegrationSettingsHub() {
             </div>
             <div className="mt-3 rounded-lg border px-3 py-2 text-xs">
               <span className="font-medium">Meta Conversions API</span>
-              <span className={trackingHealth.metaCapi?.ready ? "ml-2 text-emerald-600 dark:text-emerald-300 dark:text-emerald-300 dark:text-emerald-300" : "ml-2 text-amber-600 dark:text-amber-300 dark:text-amber-300 dark:text-amber-300"}>
+              <span className={trackingHealth.metaCapi?.ready ? "ml-2 text-emerald-600 dark:text-emerald-300  " : "ml-2 text-amber-600 dark:text-amber-300  "}>
                 {trackingHealth.metaCapi?.ready ? "Pronta para envio com consentimento" : "Pré-requisitos incompletos ou ativação controlada ainda não liberada"}
               </span>
             </div>
@@ -1701,7 +1705,7 @@ export default function IntegrationSettingsHub() {
         )}
 
         {trackingDraft.gtmContainerId.trim() && (trackingDraft.metaPixelId.trim() || trackingDraft.linkedinInsightTagId.trim() || trackingDraft.tiktokPixelId.trim()) && (
-          <div className="mt-4 rounded-lg border border-amber-500/30/30/60 bg-amber-500/15/10/50 p-3 text-xs text-amber-900 dark:text-amber-200 dark:text-amber-200 dark:text-amber-300">
+          <div className="mt-4 rounded-lg border border-amber-500/30 bg-amber-500/15 p-3 text-xs text-amber-900 dark:text-amber-300  ">
             Atenção a duplicidade: se estes pixels já estiverem instalados dentro do GTM, não cadastre também o mesmo pixel diretamente aqui.
           </div>
         )}
@@ -1735,7 +1739,7 @@ export default function IntegrationSettingsHub() {
                   <p className="mt-1 text-xs text-muted-foreground">{row.description}</p>
                   {row.usedBy && <p className="mt-2 text-[11px] text-muted-foreground"><span className="font-medium">Usado por:</span> {row.usedBy}</p>}
                 </div>
-                <span className={row.connected ? "text-xs font-semibold text-emerald-600 dark:text-emerald-300 dark:text-emerald-300 dark:text-emerald-300" : row.attention ? "text-xs font-semibold text-amber-600 dark:text-amber-300 dark:text-amber-300 dark:text-amber-300" : "text-xs font-semibold text-muted-foreground"}>
+                <span className={row.connected ? "text-xs font-semibold text-emerald-600 dark:text-emerald-300  " : row.attention ? "text-xs font-semibold text-amber-600 dark:text-amber-300  " : "text-xs font-semibold text-muted-foreground"}>
                   {row.connected ? "Conectado" : row.attention ? "Atenção" : "Desconectado"}
                 </span>
               </div>
@@ -1893,7 +1897,7 @@ export default function IntegrationSettingsHub() {
                 <div className="mt-3 rounded-lg border bg-muted/30 p-3">
                   <p className="text-xs font-semibold">Como integrar</p>
                   {row.attention && row.detail && (
-                    <p className="mt-2 rounded-md border border-amber-500/30/30/60 bg-amber-500/15/10/60 px-2.5 py-2 text-xs text-amber-900 dark:text-amber-200 dark:text-amber-200 dark:text-amber-300">
+                    <p className="mt-2 rounded-md border border-amber-500/30 bg-amber-500/15 px-2.5 py-2 text-xs text-amber-900 dark:text-amber-300  ">
                       Antes de continuar: {row.detail}
                     </p>
                   )}
@@ -1937,7 +1941,7 @@ export default function IntegrationSettingsHub() {
                     <h3 className="font-semibold">{item.name}</h3>
                     <p className="mt-1 text-xs text-muted-foreground">{(item.capabilities || []).slice(0, 5).join(" · ") || item.category}</p>
                   </div>
-                  <span className={healthy ? "text-xs font-semibold text-emerald-600 dark:text-emerald-300 dark:text-emerald-300 dark:text-emerald-300" : configured ? "text-xs font-semibold text-amber-600 dark:text-amber-300 dark:text-amber-300 dark:text-amber-300" : "text-xs font-semibold text-muted-foreground"}>
+                  <span className={healthy ? "text-xs font-semibold text-emerald-600 dark:text-emerald-300  " : configured ? "text-xs font-semibold text-amber-600 dark:text-amber-300  " : "text-xs font-semibold text-muted-foreground"}>
                     {healthy ? "Conectado" : configured ? "Revisar" : "Disponível"}
                   </span>
                 </div>
@@ -2050,7 +2054,7 @@ export default function IntegrationSettingsHub() {
                         {connection.kind.toUpperCase()} {connection.baseUrl ? `· ${connection.baseUrl}` : "· webhook de entrada"}
                       </p>
                     </div>
-                    <span className={connection.status === "connected" ? "text-xs font-semibold text-emerald-600 dark:text-emerald-300 dark:text-emerald-300 dark:text-emerald-300" : connection.status === "error" ? "text-xs font-semibold text-red-600 dark:text-red-300 dark:text-red-300 dark:text-red-300" : "text-xs font-semibold text-amber-600 dark:text-amber-300 dark:text-amber-300 dark:text-amber-300"}>
+                    <span className={connection.status === "connected" ? "text-xs font-semibold text-emerald-600 dark:text-emerald-300  " : connection.status === "error" ? "text-xs font-semibold text-red-600 dark:text-red-300  " : "text-xs font-semibold text-amber-600 dark:text-amber-300  "}>
                       {connection.status === "connected" ? "Conectado" : connection.status === "error" ? "Erro" : "Atenção"}
                     </span>
                   </div>

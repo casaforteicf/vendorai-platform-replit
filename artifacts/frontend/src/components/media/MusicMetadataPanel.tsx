@@ -314,7 +314,7 @@ export default function MusicMetadataPanel({
         <button
           type="button"
           onClick={() => setBrandOfficial((current) => !current)}
-          className={`mt-3 flex w-full items-center gap-3 rounded-lg border p-3 text-left ${brandOfficial ? "border-emerald-500/30/30 bg-emerald-500/15/10" : "bg-muted/20"}`}
+          className={`mt-3 flex w-full items-center gap-3 rounded-lg border p-3 text-left ${brandOfficial ? "border-emerald-500/30 bg-emerald-500/15" : "bg-muted/20"}`}
         >
           <BadgeCheck className={`h-4 w-4 ${brandOfficial ? "text-emerald-600 dark:text-emerald-300" : "text-muted-foreground"}`} />
           <span className="min-w-0 flex-1">

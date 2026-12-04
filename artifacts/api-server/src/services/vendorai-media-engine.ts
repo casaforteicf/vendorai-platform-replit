@@ -89,7 +89,9 @@ export async function refreshVendorAiWorkerCapabilities(): Promise<void> {
   vendorAiMediaEngineCapabilities.capabilities.voice_synthesize = voiceReady ? "ready" : "building";
   vendorAiMediaEngineCapabilities.capabilities.avatar_lipsync = lipSyncReady ? "ready" : "building";
   vendorAiMediaEngineCapabilities.capabilities.video_batch = voiceReady && lipSyncReady ? "ready" : "building";
-  vendorAiMediaEngineCapabilities.capabilities.music_generate = musicReady ? "ready" : "building";
+  // Música real também está disponível via Replicate (sem worker próprio).
+  const replicateMusicReady = mediaProviderAvailable("replicate", "music_standard");
+  vendorAiMediaEngineCapabilities.capabilities.music_generate = musicReady || replicateMusicReady ? "ready" : "building";
 }
 
 void refreshVendorAiWorkerCapabilities();

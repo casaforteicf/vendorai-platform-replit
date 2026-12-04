@@ -16,6 +16,7 @@ import {
   Plus,
   RefreshCw,
   Scissors,
+  ShieldCheck,
   Sparkles,
   Subtitles,
   Video,
@@ -23,6 +24,8 @@ import {
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { useToast } from "@/hooks/use-toast";
+import MarketingMaterialGenerator from "@/components/marketing/MarketingMaterialGenerator";
+import { avaliarMaterial, inferirContexto } from "@/lib/material-review";
 
 const MEDIA_PLAN_EXECUTION_KEY = "vendorai_media_plan_execution_v1";
 const DESIGN_PLAN_KEY = "vendorai_graphic_design_plan_v1";
@@ -44,6 +47,9 @@ type ExecutionContext = {
     produtoServico?: string;
     mensagemCentral?: string;
     oferta?: string;
+    provas?: string[] | null;
+    objecoes?: string[] | null;
+    diferencial?: string | null;
   };
   calendarItem?: {
     id: string;
@@ -150,15 +156,15 @@ function firstSentence(value: string, max = 110) {
   return `${sentence.slice(0, max).trim()}…`;
 }
 
-function scoreFor(headline: string, support: string, cta: string, hasMedia: boolean) {
-  let score = 58;
-  if (headline.length >= 18 && headline.length <= 70) score += 14;
-  else if (headline.length <= 95) score += 7;
-  if (support.length >= 25 && support.length <= 140) score += 8;
-  if (cta.length >= 4 && cta.length <= 40) score += 7;
-  if (hasMedia) score += 10;
-  return Math.max(45, Math.min(96, score));
-}
+/**
+ * Avalia o material por conteúdo, não por tamanho.
+ *
+ * Antes o score só olhava comprimento de headline/CTA e existência de mídia:
+ * qualquer peça com texto e foto chegava a 96 e o painel dizia "nenhum ajuste
+ * crítico" — inclusive com CTA quebrado ("Reserve agorai") e headline genérica.
+ * Agora o score nasce das verificações abaixo e cada ponto forte citado é um
+ * teste que realmente passou.
+ */
 
 export default function MediaPlanReviewWorkspace() {
   const [, navigate] = useLocation();
@@ -171,10 +177,19 @@ export default function MediaPlanReviewWorkspace() {
   const [supportingText, setSupportingText] = useState("");
   const [cta, setCta] = useState("");
   const [aiCopy, setAiCopy] = useState<{ headline: string; supporting: string; cta: string } | null>(null);
+  const [iaReview, setIaReview] = useState<{
+    problemas: Array<{ campo: string; severidade: string; mensagem: string }>;
+    estrategia?: string;
+    reescrita: { headline: string; supportingText: string; cta: string } | null;
+  } | null>(null);
+  const [revisandoIa, setRevisandoIa] = useState(false);
   const [ctaDestination, setCtaDestination] = useState<{ label: string; destination: string; url: string | null } | null>(null);
   const [channelIssues, setChannelIssues] = useState<Array<{ code: string; message: string }>>([]);
   const [brandColor, setBrandColor] = useState("");
   const [advancedOpen, setAdvancedOpen] = useState(false);
+  // Visual gerado por IA sob demanda (imagem/capa) e gatilho de recarga da mídia.
+  const [generatingVisual, setGeneratingVisual] = useState(false);
+  const [mediaNonce, setMediaNonce] = useState(0);
   const [approving, setApproving] = useState(false);
   const [buildingVideo, setBuildingVideo] = useState(false);
   const [applyingVideoText, setApplyingVideoText] = useState(false);
@@ -280,6 +295,36 @@ export default function MediaPlanReviewWorkspace() {
       .catch(() => { if (!cancelled) setBrandColor((current) => current || "#A78BFA"); });
     return () => { cancelled = true; };
   }, [execution?.tenantId]);
+
+  // Revisão de texto por IA: pega o que a rubrica não vê (ortografia, promessa vaga).
+  async function revisarComIa() {
+    const tenantId = execution?.tenantId;
+    const itemId = execution?.calendarItem?.id;
+    if (!tenantId || !itemId || revisandoIa) return;
+    setRevisandoIa(true);
+    try {
+      const resposta = await fetch(`/api/tenants/${tenantId}/content-calendar/${itemId}/ai-review`, {
+        method: "POST",
+        headers: { ...authHeaders(), "Content-Type": "application/json" },
+        body: JSON.stringify({ headline, supportingText, cta }),
+      });
+      const corpo = await resposta.json().catch(() => ({})) as {
+        problemas?: Array<{ campo: string; severidade: string; mensagem: string }>;
+        estrategia?: string;
+        reescrita?: { headline: string; supportingText: string; cta: string } | null;
+        error?: string;
+      };
+      if (!resposta.ok) throw new Error(corpo.error ?? "Não foi possível revisar o texto agora.");
+      setIaReview({ problemas: corpo.problemas ?? [], estrategia: corpo.estrategia, reescrita: corpo.reescrita ?? null });
+      if ((corpo.problemas ?? []).length === 0) {
+        toast({ title: "Texto aprovado pela revisão", description: "Nenhum problema de escrita ou clareza encontrado." });
+      }
+    } catch (erro) {
+      toast({ title: "Revisão indisponível", description: erro instanceof Error ? erro.message : String(erro), variant: "destructive" });
+    } finally {
+      setRevisandoIa(false);
+    }
+  }
 
   async function generateCopyWithAi() {
     const tenantId = execution?.tenantId;
@@ -388,16 +433,26 @@ export default function MediaPlanReviewWorkspace() {
     void loadGeneratedMedia();
     const timer = window.setInterval(() => void loadGeneratedMedia(), 4000);
     return () => { active = false; window.clearInterval(timer); };
-  }, [execution?.tenantId, execution?.calendarItem?.id]);
+  }, [execution?.tenantId, execution?.calendarItem?.id, mediaNonce]);
 
   const currentItem = useMemo(() => calendar.find((item) => item.id === execution?.calendarItem?.id), [calendar, execution?.calendarItem?.id]);
   const media = generatedMedia ? [generatedMedia, ...(execution?.referenceMedia ?? [])] : (execution?.referenceMedia ?? []);
   const mainMedia = media[0];
+  const contentId = String(execution?.calendarItem?.contentGenerationId ?? "");
   const previewUrl = mediaUrl(mainMedia?.storageUrl);
   const itemTipo = String(currentItem?.tipo ?? execution?.calendarItem?.tipo ?? "").toLowerCase();
   const isVideoItem = ["reels", "tiktok", "youtube_short", "youtube_video"].includes(itemTipo);
   const hasFinalVideo = generatedMedia?.type === "video";
-  const score = storedDesign?.plan?.overallScore ?? scoreFor(headline, supportingText, cta, Boolean(previewUrl));
+  // Vocabulário da avaliação vem do segmento real do negócio — uma peça de
+  // hotelaria não pode ser cobrada por "obra entregue" (03/12/2026).
+  const contextoNegocio = inferirContexto(
+    execution?.campaign?.nome,
+    execution?.campaign?.produtoServico,
+    execution?.calendarItem?.temaSugerido,
+    execution?.calendarItem?.tipo,
+    headline,
+  );
+  const score = avaliarMaterial({ headline, support: supportingText, cta, hasMedia: Boolean(previewUrl) }, contextoNegocio).score;
   const sortedItems = useMemo(() => [...calendar].sort((a, b) => String(a.dataAgendada ?? "").localeCompare(String(b.dataAgendada ?? ""))), [calendar]);
   const currentIndex = Math.max(0, sortedItems.findIndex((item) => item.id === execution?.calendarItem?.id));
   const batchPosition = sortedItems.length > 0 ? currentIndex + 1 : 1;
@@ -418,6 +473,34 @@ export default function MediaPlanReviewWorkspace() {
       end: `0:${String(index === 0 ? 4 : index * 5 + 5).padStart(2, "0")}`,
     }));
   }, [storedDesign, score, headline, cta, execution?.campaign?.produtoServico]);
+
+  const generateAiVisual = async () => {
+    if (!execution || !contentId || generatingVisual) return;
+    setGeneratingVisual(true);
+    try {
+      const base = `/api/tenants/${execution.tenantId}/content/${contentId}/variations/0`;
+      const response = await fetch(isVideoItem ? `${base}/reel-cover/generate` : `${base}/regenerate-image`, {
+        method: "POST",
+        headers: authHeaders(true),
+        body: JSON.stringify(isVideoItem ? {} : { imageCount: 1 }),
+      });
+      const payload = await response.json().catch(() => ({})) as { error?: string };
+      if (!response.ok) throw new Error(payload.error ?? "Não foi possível gerar o visual com IA.");
+      toast({
+        title: isVideoItem ? "Capa gerada com IA" : "Imagem gerada com IA",
+        description: "A peça foi atualizada com o novo visual.",
+      });
+      setMediaNonce((value) => value + 1);
+    } catch (error) {
+      toast({
+        title: "Falha ao gerar visual com IA",
+        description: error instanceof Error ? error.message : "Tente novamente.",
+        variant: "destructive",
+      });
+    } finally {
+      setGeneratingVisual(false);
+    }
+  };
 
   const saveQuickEdits = async () => {
     if (!execution) return;
@@ -457,8 +540,94 @@ export default function MediaPlanReviewWorkspace() {
         return;
       }
     }
-    toast({ title: "Ajustes salvos", description: "Headline, apoio, CTA e cor foram aplicados à peça sem consumir créditos de IA." });
+    // Re-render automático, sem custo de IA: vídeo regrava a camada, imagem
+    // recompõe a partir do original. O usuário continua livre para editar e,
+    // se quiser, usar "Aplicar texto no vídeo"/"Gerar capa com IA" manualmente.
+    try {
+      if (isVideoItem) {
+        await applyVideoBrand();
+      } else if (generationId) {
+        const indice = execution.calendarItem?.variationIdx ?? 0;
+        const resposta = await fetch(`/api/tenants/${execution.tenantId}/content/${generationId}/variations/${indice}/apply-brand-frame`, {
+          method: "POST",
+          headers: { ...authHeaders(true), "Content-Type": "application/json" },
+          body: JSON.stringify({ headline, cta }),
+        });
+        const corpo = await resposta.json().catch(() => ({})) as { imageUrl?: string };
+        if (resposta.ok && corpo.imageUrl) {
+          setGeneratedMedia({ assetId: "brand-frame", type: "image", storageUrl: corpo.imageUrl, originalFilename: "Peça com marca" });
+        }
+      }
+    } catch {
+      // Falha no re-render não invalida o texto já salvo.
+    }
+    toast({ title: "Ajustes salvos e aplicados", description: "O texto foi gravado e a peça re-renderizada sem consumir créditos de IA." });
   };
+
+  // Volta para a versão anterior do vídeo (histórico guardado no servidor).
+  const [restaurandoVersao, setRestaurandoVersao] = useState(false);
+  // Destino do CTA resolvido direto na revisão: sem isso a peça não tem para
+  // onde levar o clique e o operador precisa sair para o plano.
+  const [destinoAberto, setDestinoAberto] = useState(false);
+  const [destinoTipo, setDestinoTipo] = useState<"formulario" | "landing" | "whatsapp">("formulario");
+  const [destinoUrl, setDestinoUrl] = useState("");
+  const [salvandoDestino, setSalvandoDestino] = useState(false);
+  const desfazerUltimaAplicacao = async () => {
+    if (!execution?.calendarItem?.id || restaurandoVersao) return;
+    setRestaurandoVersao(true);
+    try {
+      const resposta = await fetch(
+        `/api/tenants/${execution.tenantId}/content-calendar/${execution.calendarItem.id}/versions/0/restore`,
+        { method: "POST", headers: authHeaders(true) },
+      );
+      const corpo = await resposta.json().catch(() => ({})) as { videoUrl?: string; error?: string };
+      if (!resposta.ok || !corpo.videoUrl) throw new Error(corpo.error || "Não foi possível voltar a versão.");
+      setGeneratedMedia({ assetId: "video-restored", type: "video", storageUrl: mediaUrl(corpo.videoUrl), originalFilename: "Vídeo restaurado" });
+      setProductionState("ready");
+      setProductionDetail("Versão anterior restaurada");
+      toast({ title: "Versão anterior restaurada", description: "O vídeo voltou para a aplicação de texto anterior." });
+    } catch (erro) {
+      toast({ title: "Não foi possível voltar", description: erro instanceof Error ? erro.message : String(erro), variant: "destructive" });
+    } finally {
+      setRestaurandoVersao(false);
+    }
+  };
+
+  async function salvarDestino() {
+    const tenantId = execution?.tenantId;
+    const planId = execution?.mediaPlanId;
+    const campanhaId = execution?.campaign?.id;
+    const valor = destinoUrl.trim();
+    if (!tenantId || !planId || !campanhaId || !valor || salvandoDestino) return;
+    setSalvandoDestino(true);
+    try {
+      const atual = await fetch(`/api/tenants/${tenantId}/media-plan`, { headers: authHeaders(), cache: "no-store" });
+      const plano = await atual.json().catch(() => ({})) as { conteudo?: { campanhas?: Array<Record<string, unknown>> } };
+      const campanhas = plano.conteudo?.campanhas ?? [];
+      if (!campanhas.length) throw new Error("Plano de mídia não encontrado.");
+      const patch = campanhas.map((campanha) =>
+        String(campanha["id"] ?? "") === String(campanhaId)
+          ? { ...campanha, formularioUrl: destinoTipo === "formulario" ? valor : null }
+          : campanha,
+      );
+      const resposta = await fetch(`/api/tenants/${tenantId}/media-plan/${planId}`, {
+        method: "PATCH",
+        headers: { ...authHeaders(true), "Content-Type": "application/json" },
+        body: JSON.stringify({ patch: { campanhas: patch } }),
+      });
+      if (!resposta.ok) {
+        const corpo = await resposta.json().catch(() => ({})) as { error?: string };
+        throw new Error(corpo.error ?? "Não foi possível salvar o destino.");
+      }
+      toast({ title: "Destino salvo", description: "O CTA da peça passa a apontar para este link." });
+      setDestinoAberto(false);
+      window.location.reload();
+    } catch (erro) {
+      toast({ title: "Destino não salvo", description: erro instanceof Error ? erro.message : String(erro), variant: "destructive" });
+    } finally {
+      setSalvandoDestino(false);
+    }
+  }
 
   const applyVideoBrand = async (): Promise<boolean> => {
     if (!execution?.calendarItem?.id || applyingVideoText) return false;
@@ -559,17 +728,12 @@ export default function MediaPlanReviewWorkspace() {
     navigate(`${window.location.pathname}?${params.toString()}`);
   };
 
-  const strongPoints = [
-    headline.length <= 80 ? "Headline com boa leitura" : "Estrutura visual definida",
-    cta.trim() ? "CTA definido" : "Formato definido",
-    "Cores da marca aplicadas",
-    "Safe area preservada",
-  ];
+  const avaliacao = avaliarMaterial({ headline, support: supportingText, cta, hasMedia: Boolean(previewUrl) }, contextoNegocio);
+  const strongPoints = avaliacao.fortes;
   const suggestions = [
-    headline.length > 70 ? "Encurtar a headline para leitura mais rápida" : null,
+    ...avaliacao.sugestoes,
     isVideoItem && !hasFinalVideo ? "Aguardar a montagem do vídeo (fotos do negócio) antes de aprovar" : null,
-    !previewUrl ? productionState === "processing" ? "Aguardar a IA concluir a mídia principal" : "Gerar a mídia principal com IA antes da aprovação" : null,
-    supportingText.length > 140 ? "Reduzir o texto de apoio" : null,
+    !previewUrl && productionState === "processing" ? "Aguardar a IA concluir a mídia principal" : null,
   ].filter(Boolean) as string[];
 
   if (!execution?.calendarItem) {
@@ -610,6 +774,19 @@ export default function MediaPlanReviewWorkspace() {
             </div>
           </section>
 
+          <MarketingMaterialGenerator
+            tenantId={execution.tenantId}
+            itemId={String(execution.calendarItem.id)}
+            mediaPlanId={execution.mediaPlanId ?? null}
+            campaignId={execution.campaign?.id ?? null}
+            tipo={itemTipo || "feed"}
+            tema={String(execution.calendarItem.temaSugerido ?? "")}
+            objetivo={execution.campaign?.objetivo ?? null}
+            referenceUrls={(execution.referenceMedia ?? []).map((item) => mediaUrl(item.storageUrl)).filter(Boolean)}
+            corMarca={brandColor}
+            onConcluido={() => setMediaNonce((atual) => atual + 1)}
+          />
+
           <section className="rounded-3xl border bg-card p-4 shadow-sm sm:p-5">
             <div className="mx-auto max-w-[430px]">
               <div className="relative aspect-[9/16] overflow-hidden rounded-[28px] border bg-muted shadow-xl">
@@ -633,7 +810,21 @@ export default function MediaPlanReviewWorkspace() {
             </div>
 
             <div className="mt-4 rounded-2xl border bg-background p-3">
-              <div className="flex items-center justify-between"><p className="text-sm font-semibold">Mídia utilizada</p><span className="text-xs text-muted-foreground">{media.length} item(ns)</span></div>
+              <div className="flex items-center justify-between gap-2"><p className="text-sm font-semibold">Mídia utilizada</p>
+                <div className="flex items-center gap-2">
+                  <span className="text-xs text-muted-foreground">{media.length} item(ns)</span>
+                  <button
+                    type="button"
+                    onClick={() => void generateAiVisual()}
+                    disabled={generatingVisual || !contentId}
+                    title={contentId ? "Cria um visual novo com IA para esta peça" : "Gere a peça antes de criar o visual com IA"}
+                    className="inline-flex items-center gap-1 rounded-lg border bg-background px-2 py-1 text-[11px] font-medium hover:bg-muted disabled:opacity-50"
+                  >
+                    {generatingVisual ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Sparkles className="h-3.5 w-3.5" />}
+                    {isVideoItem ? "Gerar capa com IA" : "Gerar imagem com IA"}
+                  </button>
+                </div>
+              </div>
               <div className="mt-3 flex gap-2 overflow-x-auto">
                 {media.slice(0, 4).map((item) => <div key={item.assetId} className="h-20 w-20 shrink-0 overflow-hidden rounded-xl border bg-muted">{item.type === "video" ? <video src={mediaUrl(item.storageUrl)} muted className="h-full w-full object-cover" /> : <img src={mediaUrl(item.storageUrl)} alt="" className="h-full w-full object-cover" />}</div>)}
                 {productionState === "processing" ? (
@@ -683,6 +874,9 @@ export default function MediaPlanReviewWorkspace() {
                   {applyingVideoText ? "Gravando texto…" : "Aplicar texto e finalizar"}
                 </Button>
               )}
+              <Button variant="outline" className="h-11" onClick={() => void desfazerUltimaAplicacao()} disabled={restaurandoVersao}>
+                <RefreshCw className={`mr-1.5 h-4 w-4 ${restaurandoVersao ? "animate-spin" : ""}`} />{restaurandoVersao ? "Voltando…" : "Desfazer aplicação"}
+              </Button>
               <Button variant="outline" className="h-11" onClick={openAdvanced}><Sparkles className="mr-1.5 h-4 w-4" />Nova versão</Button>
             </div>
             <p className="mt-3 text-xs text-muted-foreground">Aprovar, editar texto ou trocar mídia não consome créditos. Gerar uma nova versão pode consumir créditos de IA e exige confirmação no editor.</p>
@@ -710,7 +904,26 @@ export default function MediaPlanReviewWorkspace() {
           </section>
 
           <section ref={quickEditRef} className="rounded-3xl border bg-card p-5 shadow-sm scroll-mt-24">
-<div className="flex items-center justify-between"><h3 className="text-lg font-semibold">Ajustes rápidos</h3><div className="flex items-center gap-1.5"><Button size="sm" variant="outline" onClick={() => void generateCopyWithAi()} disabled={generatingCopy}><Sparkles className="mr-1.5 h-4 w-4" />{generatingCopy ? "Gerando…" : "Gerar texto com IA"}</Button><Button size="sm" variant="ghost" onClick={() => {
+{/* Aviso (não bloqueio): sem oferta/prova a copy sai genérica. */}
+          {(() => {
+            const campanha = execution?.campaign;
+            const provas = Array.isArray(campanha?.provas) ? campanha.provas.filter(Boolean).length : 0;
+            const temOferta = Boolean(String(campanha?.oferta ?? "").trim());
+            const faltas: string[] = [];
+            if (!temOferta) faltas.push("oferta com número");
+            if (provas === 0) faltas.push("prova real");
+            if (faltas.length === 0) return null;
+            return (
+              <div className="mb-3 rounded-2xl border border-amber-500/40 bg-amber-500/10 p-3">
+                <p className="text-sm font-semibold text-amber-800 dark:text-amber-300">Insumo incompleto: a copy tende a sair genérica</p>
+                <p className="mt-1 text-xs text-amber-800/90 dark:text-amber-200/90">
+                  Falta {faltas.join(" e ")} na campanha. Preencha em <b>Plano de mídia → Editar plano</b> (provas, objeções e diferencial).
+                  Você pode gerar mesmo assim — o aviso não bloqueia.
+                </p>
+              </div>
+            );
+          })()}
+          <div className="flex items-center justify-between"><h3 className="text-lg font-semibold">Ajustes rápidos</h3><div className="flex items-center gap-1.5"><Button size="sm" variant="outline" onClick={() => void generateCopyWithAi()} disabled={generatingCopy}><Sparkles className="mr-1.5 h-4 w-4" />{generatingCopy ? "Gerando…" : "Gerar texto com IA"}</Button><Button size="sm" variant="outline" onClick={() => void revisarComIa()} disabled={revisandoIa}><ShieldCheck className="mr-1.5 h-4 w-4" />{revisandoIa ? "Revisando…" : "Revisar com IA"}</Button><Button size="sm" variant="ghost" onClick={() => {
                 if (aiCopy) {
                   setHeadline(aiCopy.headline);
                   setSupportingText(aiCopy.supporting);
@@ -721,29 +934,126 @@ export default function MediaPlanReviewWorkspace() {
                 setSupportingText(cleanSupportingText(execution.campaign?.mensagemCentral || ""));
                 setCta(execution.campaign?.oferta || "Reserve agora");
               }}><RefreshCw className="mr-1.5 h-4 w-4" />Redefinir</Button></div></div>
+            {iaReview && (
+              <div className="mt-3 rounded-2xl border bg-background p-3">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <p className="text-sm font-semibold">
+                    Revisão por IA
+                    {iaReview.estrategia ? <span className="ml-1 font-normal text-muted-foreground">· estratégia: {iaReview.estrategia}</span> : null}
+                    {" · "}
+                    <span className={iaReview.problemas.length ? "text-amber-700 dark:text-amber-300" : "text-emerald-700 dark:text-emerald-300"}>
+                      {iaReview.problemas.length ? `${iaReview.problemas.length} problema(s)` : "sem problemas"}
+                    </span>
+                  </p>
+                  <div className="flex gap-2">
+                    {iaReview.reescrita && (
+                      <Button
+                        size="sm"
+                        onClick={() => {
+                          setHeadline(iaReview.reescrita!.headline);
+                          setSupportingText(iaReview.reescrita!.supportingText);
+                          setCta(iaReview.reescrita!.cta);
+                          toast({ title: "Reescrita aplicada", description: "Os campos foram atualizados; revise e salve." });
+                        }}
+                      >
+                        Aplicar reescrita
+                      </Button>
+                    )}
+                    <Button size="sm" variant="ghost" onClick={() => setIaReview(null)}>Fechar</Button>
+                  </div>
+                </div>
+                {iaReview.problemas.length > 0 && (
+                  <ul className="mt-2 space-y-1 text-sm">
+                    {iaReview.problemas.map((problema, indice) => (
+                      <li key={indice} className="flex gap-2">
+                        <span className={`mt-0.5 rounded px-1 text-[10px] uppercase ${problema.severidade === "alta" ? "bg-red-500/15 text-red-700 dark:text-red-300" : problema.severidade === "media" ? "bg-amber-500/15 text-amber-700 dark:text-amber-300" : "bg-muted text-muted-foreground"}`}>
+                          {problema.severidade}
+                        </span>
+                        <span className="text-muted-foreground">
+                          <b className="text-foreground">{problema.campo}:</b> {problema.mensagem}
+                        </span>
+                      </li>
+                    ))}
+                  </ul>
+                )}
+                {iaReview.reescrita && (
+                  <p className="mt-2 text-[11px] text-muted-foreground">
+                    Sugestão: “{iaReview.reescrita.headline}” · {iaReview.reescrita.cta}
+                  </p>
+                )}
+              </div>
+            )}
             <div className="mt-4 space-y-3">
               <label className="block"><span className="text-xs font-medium text-muted-foreground">Headline principal</span><textarea value={headline} onChange={(event) => setHeadline(event.target.value)} rows={2} className="mt-1.5 w-full rounded-xl border bg-background px-3 py-2.5 text-sm" /><span className="mt-1 block text-right text-[11px] text-muted-foreground">{headline.length}/80</span></label>
               <label className="block"><span className="text-xs font-medium text-muted-foreground">Texto de apoio</span><textarea value={supportingText} onChange={(event) => setSupportingText(event.target.value)} rows={3} className="mt-1.5 w-full rounded-xl border bg-background px-3 py-2.5 text-sm" /><span className="mt-1 block text-right text-[11px] text-muted-foreground">{supportingText.length}/140</span></label>
               <label className="block"><span className="text-xs font-medium text-muted-foreground">CTA</span><input value={cta} onChange={(event) => setCta(event.target.value)} className="mt-1.5 w-full rounded-xl border bg-background px-3 py-2.5 text-sm" />
+                {destinoAberto && !ctaDestination && (
+                  <div className="mt-2 grid gap-2 rounded-xl border bg-muted/40 p-2 sm:grid-cols-[130px_1fr_auto]">
+                    <select
+                      className="h-9 rounded-md border bg-background px-2 text-xs"
+                      value={destinoTipo}
+                      onChange={(evento) => setDestinoTipo(evento.target.value as typeof destinoTipo)}
+                    >
+                      <option value="formulario">Formulário</option>
+                      <option value="landing">Landing</option>
+                      <option value="whatsapp">WhatsApp</option>
+                    </select>
+                    <input
+                      className="h-9 rounded-md border bg-background px-2 text-xs"
+                      placeholder={destinoTipo === "whatsapp" ? "https://wa.me/5547999999999" : "https://..."}
+                      value={destinoUrl}
+                      onChange={(evento) => setDestinoUrl(evento.target.value)}
+                    />
+                    <Button size="sm" className="h-9" onClick={() => void salvarDestino()} disabled={salvandoDestino || !destinoUrl.trim()}>
+                      {salvandoDestino ? "Salvando…" : "Salvar"}
+                    </Button>
+                  </div>
+                )}
                 {ctaDestination ? (
-                  <span className="mt-1 block text-[11px] text-muted-foreground">
-                    Destino: <strong className="text-foreground">{ctaDestination.label}</strong>
-                    {ctaDestination.url ? ` · ${(() => { try { return new URL(ctaDestination.url).host; } catch { return "URL configurada"; } })()}` : ""}
+                  <span className="mt-1 flex flex-wrap items-center gap-2 text-[11px] text-muted-foreground">
+                    <span>
+                      Destino: <strong className="text-foreground">{ctaDestination.label}</strong>
+                      {ctaDestination.url ? ` · ${(() => { try { return new URL(ctaDestination.url).host; } catch { return "URL configurada"; } })()}` : ""}
+                    </span>
+                    {cta.trim().toLowerCase() !== ctaDestination.label.trim().toLowerCase() && (
+                      <button
+                        type="button"
+                        className="rounded-md border px-2 py-0.5 text-[10px] font-medium hover:bg-muted"
+                        onClick={() => setCta(ctaDestination.label)}
+                      >
+                        Usar “{ctaDestination.label}”
+                      </button>
+                    )}
                   </span>
                 ) : (
-                  <span className="mt-1 block text-[11px] text-muted-foreground">Destino não configurado: conecte WhatsApp ou publique uma landing page.</span>
+                  <span className="mt-1 block text-[11px] text-muted-foreground">
+                    Destino não configurado: conecte WhatsApp, publique uma landing page ou informe o formulário Meta/Google no plano.
+                    <button type="button" className="ml-1 underline" onClick={() => setDestinoAberto((v) => !v)}>
+                      {destinoAberto ? "fechar" : "configurar agora"}
+                    </button>
+                  </span>
                 )}
               </label>
               <div className="grid grid-cols-2 gap-3"><label><span className="text-xs font-medium text-muted-foreground">Layout</span><div className="mt-1.5 flex h-11 items-center justify-between rounded-xl border bg-background px-3 text-sm">Reels (9:16)<ChevronDown className="h-4 w-4" /></div></label><label><span className="text-xs font-medium text-muted-foreground">Cor da marca</span><div className="mt-1.5 flex h-11 items-center gap-2 rounded-xl border bg-background px-3"><input type="color" value={brandColor || "#A78BFA"} onChange={(event) => setBrandColor(event.target.value)} className="h-7 w-7 rounded border-0 p-0" /><span className="text-sm">{brandColor || "#A78BFA"}</span></div></label></div>
-              <Button className="w-full" onClick={saveQuickEdits}>Salvar ajustes</Button>
+              <Button className="w-full" onClick={saveQuickEdits}>Salvar texto</Button>
+              <p className="mt-1.5 text-center text-[11px] text-muted-foreground">
+                Salvar guarda o texto na peça, mas não redesenha a imagem. Para aplicar no visual, use
+                “Aplicar texto no vídeo” ou “Gerar capa com IA”.
+              </p>
             </div>
           </section>
 
           <section className="rounded-3xl border bg-card p-5 shadow-sm">
             <div className="flex items-center justify-between"><h3 className="text-lg font-semibold">Cenas do vídeo</h3><button type="button" onClick={openAdvanced} className="text-sm font-medium text-primary">Ver todas →</button></div>
-            <div className="mt-4 grid grid-cols-2 gap-2 sm:grid-cols-4">{scenes.map((scene, index) => <button type="button" key={`${scene.title}-${index}`} onClick={openAdvanced} className="text-left"><div className="relative aspect-[4/5] overflow-hidden rounded-xl border bg-muted">{previewUrl ? (mainMedia?.type === "video"
-                    ? <video src={previewUrl} muted playsInline preload="metadata" className="h-full w-full object-cover opacity-80" />
-                    : <img src={previewUrl} alt="" className="h-full w-full object-cover opacity-80" />) : <div className="h-full w-full" style={{ background: `linear-gradient(145deg, ${brandColor}, #111)` }} />}<div className="absolute inset-0 bg-black/25" /><span className="absolute bottom-2 right-2 rounded-full bg-card px-2 py-1 text-[10px] font-bold text-foreground">{scene.score}</span><span className="absolute inset-x-2 bottom-9 line-clamp-3 text-[10px] font-semibold uppercase leading-tight text-white">{scene.title}</span></div><p className="mt-1 text-xs font-medium">Cena {index + 1}</p><p className="text-[10px] text-muted-foreground">{scene.start} – {scene.end}</p></button>)}</div>
+            <div className="mt-4 grid grid-cols-2 gap-2 sm:grid-cols-4">{scenes.map((scene, index) => <button type="button" key={`${scene.title}-${index}`} onClick={openAdvanced} className="text-left"><div className="relative aspect-[4/5] overflow-hidden rounded-xl border bg-muted">{(() => {
+                  // Cada cena usa uma mídia diferente (rotação), em vez de repetir a primeira.
+                  const sceneItem = media.length > 0 ? media[index % media.length] : null;
+                  const sceneUrl = mediaUrl(sceneItem?.storageUrl);
+                  if (!sceneUrl) return <div className="h-full w-full" style={{ background: `linear-gradient(145deg, ${brandColor}, #111)` }} />;
+                  return sceneItem?.type === "video"
+                    ? <video src={sceneUrl} muted playsInline preload="metadata" className="h-full w-full object-cover opacity-80" />
+                    : <img src={sceneUrl} alt="" className="h-full w-full object-cover opacity-80" />;
+                })()}<div className="absolute inset-0 bg-black/25" /><span className="absolute bottom-2 right-2 rounded-full bg-card px-2 py-1 text-[10px] font-bold text-foreground">{scene.score}</span><span className="absolute inset-x-2 bottom-9 line-clamp-3 text-[10px] font-semibold uppercase leading-tight text-white">{scene.title}</span></div><p className="mt-1 text-xs font-medium">Cena {index + 1}</p><p className="text-[10px] text-muted-foreground">{scene.start} – {scene.end}</p></button>)}</div>
           </section>
 
           <section className="rounded-3xl border bg-card shadow-sm">

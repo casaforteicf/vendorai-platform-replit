@@ -1,4 +1,4 @@
-export type ReleaseOperation = "build" | "homologate" | "rollback" | "preflight" | "publish";
+export type ReleaseOperation = "build" | "homologate" | "rollback" | "preflight" | "publish" | "registerLot";
 
 type ReleaseGrant = {
   lots?: string[];
@@ -25,7 +25,9 @@ export function authorizeReleaseOperation(input: {
     throw new Error("RELEASE_OPERATOR_POLICY_INVALID");
   }
 
-  const grant = policies[input.client];
+  // "\*" e um grant explicito para instalacoes de dono unico (ex.: ChatGPT do
+  // proprietario). Sem ele, cada client OAuth precisaria de uma entrada propria.
+  const grant = policies[input.client] ?? policies["*"];
   if (!grant
     || !Array.isArray(grant.actions)
     || !grant.actions.includes(input.operation)

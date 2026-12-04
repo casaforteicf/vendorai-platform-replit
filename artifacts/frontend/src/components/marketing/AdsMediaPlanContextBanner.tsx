@@ -106,7 +106,7 @@ export function AdsMediaPlanContextBanner({ pathname }: { pathname: string }) {
               <p className="mt-2 font-semibold">{campaign?.nome || briefing?.campaignName || plan?.conteudo?.nomeCampanha || "Campanha de mídia paga"}</p>
               <p className="mt-1 text-sm text-muted-foreground">{campaign?.objetivo || briefing?.marketingContext?.campaignGoal || "Direção estratégica preservada do planejamento aprovado."}</p>
             </div>
-            <div className="flex items-center gap-1.5 text-xs text-emerald-700 dark:text-emerald-300 dark:text-emerald-300 dark:text-emerald-300">
+            <div className="flex items-center gap-1.5 text-xs text-emerald-700 dark:text-emerald-300  ">
               <ShieldCheck className="h-4 w-4" />
               Orçamento protegido por teto rígido
             </div>

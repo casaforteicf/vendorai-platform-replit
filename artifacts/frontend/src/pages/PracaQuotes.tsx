@@ -81,7 +81,7 @@ export default function PracaQuotes() {
       </div>
       <div className="mb-5 rounded-xl border border-[#B9EDE4] bg-[#F0FCFA] p-4 text-sm leading-6 text-[#175C57]"><strong>Privacidade:</strong> você recebe um lead anônimo no CRM. Nome, telefone e e-mail do comprador só são liberados depois que o pagamento é confirmado. Não inclua contatos nas observações.</div>
       {notice && <div role="status" className="mb-4 rounded-xl border border-[#A9E9DE] bg-[#F0FCFA] p-3 text-sm font-semibold">{notice}</div>}
-      {error && <div role="alert" className="mb-4 rounded-xl border border-red-500/30/30 bg-red-500/15/10 p-3 text-sm text-red-800 dark:text-red-300 dark:text-red-300 dark:text-red-300">{error}</div>}
+      {error && <div role="alert" className="mb-4 rounded-xl border border-red-500/30 bg-red-500/15 p-3 text-sm text-red-800 dark:text-red-300  ">{error}</div>}
       {loading ? <div className="rounded-2xl border bg-card p-8 text-sm text-muted-foreground">Carregando cotações…</div>
       : items.length === 0 ? <div className="rounded-2xl border bg-card p-10 text-center"><Package className="mx-auto h-8 w-8 text-[#008878]"/><h2 className="mt-3 font-bold">Nenhuma cotação aberta</h2><p className="mt-1 text-sm text-muted-foreground">Solicitações compatíveis com sua loja aparecerão aqui.</p></div>
       : <div className="grid gap-4 lg:grid-cols-2">{items.map((quote) => {
