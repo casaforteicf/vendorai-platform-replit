@@ -1,0 +1,61 @@
+# E2E em base isolada + RLS — 04/12/2026
+
+## Ambiente
+- PostgreSQL 17 (pgvector) em container `vendorai-audit-db` (127.0.0.1:55432), schema
+  restaurado do dump `--schema-only` do banco de produção (`vendorai_migration_prepare`,
+  732 tabelas). Role `vendorai_app` criada para as policies; 1105 policies e 702 tabelas
+  com RLS.
+- API isolada: container `vendorai-audit-api` em 127.0.0.1:5020, imagem
+  `vendorai-api:main-7ad5b79ae` (sha256:079d2530dd06…), JWT próprio, sem providers externos.
+- Seed: 2 tenants (`hotel-audit`, `hotel-vizinho`) e 3 usuários (admin, membro, admin do
+  vizinho). Tokens assinados com o segredo da instância isolada.
+
+## Fluxo de estadia
+1. `POST /hotelaria/hospedagem/quartos` → 201 (quarto 101, ativo, limpo).
+2. `POST /hotelaria/hospedagem/hospedes` → 201.
+3. `POST /hotelaria/hospedagem/reservas` (2 noites, R$ 250) → 201, status `reserved`,
+   total `500.00`, conta (folio) criada com as diárias.
+4. `POST /reservas/:id/checkin` → 200, status `checked_in`.
+5. `GET /hospedagem/previsao-refeicoes` → 200, `checked_in_guests: 2` no dia.
+6. `GET /ab/demanda?dataInicio&dataFim` → 200; sem ocupação importada retorna
+   `ocupacao: null` e `sem_dados` por serviço (comportamento esperado, sem zero falso).
+
+## Manutenção
+- Quarto 102 criado → 201.
+- `POST /quartos/102/operacao {action: maintenance}` → 200, status `maintenance`.
+- `GET /hospedagem/disponibilidade` → 200, quarto 102 **ausente** da lista.
+- `POST /quartos/102/operacao {action: release}` → 200, status `active`.
+
+## Extras e escala
+- `POST /ab/extras` → 201.
+- `POST /ab/extras/convocacoes` (1ª) → 201 com id `d4072869-…`.
+- `POST /ab/extras/convocacoes` (2ª, mesmo extra/data/serviço) → **mesmo id**, sem criar
+  segunda linha; lista tem 1 convocação. Idempotência confirmada na API isolada.
+- `GET /ab/equipe/dimensionamento` → 200; responde `disponivel:false` com motivo
+  "Nenhuma produtividade por função cadastrada" (parametrização ausente no seed).
+
+## Segurança (perfis e tenant)
+| Cenário | Resultado |
+|---|---|
+| Membro lê quartos do próprio tenant | 200 |
+| Membro tenta criar quarto | **403 Forbidden** |
+| Token com `actorType: ai` lê quartos | **403 Forbidden** |
+| Token do tenant vizinho na rota do tenant A | **403 TENANT_SCOPE_MISMATCH** |
+
+## RLS (catálogo e runtime, produção)
+- `app_security.rls_coverage`: **511** tabelas; **204 sem `vendorai_tenant_guard`**,
+  **196 sem `vendorai_tenant_access`**, **20 sem RLS**. O mesmo número aparece na base
+  isolada (dado real de produção, não artefato da cópia).
+- `pnpm audit:rls:strict` **falha** nesse estado (gate do próprio repositório).
+- Runtime: conexão como `vendorai_app_login` (sem BYPASSRLS, sem superuser), com
+  `app_security.set_tenant_context('probe-…', false)` e consulta a 8 tabelas sensíveis
+  (`ab_extras`, `ab_ordens_compra`, `ab_extras_convocacoes`, `hotel_reservations`,
+  `hotel_rooms`, `hotel_folios`, `ab_fichas_tecnicas`, `ab_estoque_saldos`):
+  **0 linhas visíveis em todas**, em transação com ROLLBACK.
+
+## Não executado nesta rodada
+- Compra → cotação → despacho → recebimento → estoque → CMV: exige seed de fornecedor e
+  pedido semanal; os endpoints de leitura (`/ab/ordens-compra`, `/ab/estoque/saldos`,
+  `/ab/dashboard/cmv`, `/ab/fichas-tecnicas`, `/ab/alertas`) responderam 200.
+- Vendi/LLM (provedor, modelo ativo, trilha de execução) — sem credenciais.
+- Cobertura individual dos 916 registros e larguras de tela — não executado.
