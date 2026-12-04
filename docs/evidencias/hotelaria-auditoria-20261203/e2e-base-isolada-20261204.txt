@@ -59,3 +59,41 @@
   `/ab/dashboard/cmv`, `/ab/fichas-tecnicas`, `/ab/alertas`) responderam 200.
 - Vendi/LLM (provedor, modelo ativo, trilha de execução) — sem credenciais.
 - Cobertura individual dos 916 registros e larguras de tela — não executado.
+
+## Complemento: compra → recebimento → estoque → CMV (04/12/2026, 2ª rodada)
+
+Ambiente recriado (container `vendorai-audit-db` com schema de produção restaurado + API
+isolada `vendorai-audit-api` na porta 5020).
+
+| Etapa | Resultado |
+|---|---|
+| Fornecedor | `POST /api/fornecedores` → 201 |
+| Insumo | `insumos` semeado direto (a rota `/insumos` é restrita à vertical de construção civil) |
+| Ordem de compra manual | `POST /ab/ordens-compra` → 201, status `sugerida` |
+| Aprovação | `PATCH status=aprovada` → 200 |
+| Pendente de entrega | `PATCH status=pendente_entrega` → 200 (a ação que a UI rotula como manual) |
+| Recebimento sem local | 201 registrado, **não aplicado**: `motivo_nao_aplicado = "Nenhum local de estoque ativo no hotel…"` — falha não perde a evidência |
+| Local de estoque | semeado (`CENTRAL`, tipo `central`) |
+| Recebimento com local | 201, `estoque_aplicado_em` preenchido |
+| Saldo A&B | `GET /ab/estoque/saldos` → 5 un no local CENTRAL, valor estimado 25 |
+| Posições | `GET /ab/estoque/posicoes` → 1 insumo com saldo |
+| Ordem | passou a `recebida` automaticamente após o recebimento |
+| CMV | `GET /ab/dashboard/cmv` → 2 recebimentos, `semCusto: 2` (a tabela de recebimentos não grava valor) |
+
+### Cotação → despacho (sem provedor configurado)
+
+Pedido semanal e cotação semeados (`reviewed` / `selected`) e a rota de envio chamada:
+
+| Canal | Resultado | Estado final |
+|---|---|---|
+| e-mail | **502** `Supplier dispatch failed` + `deliveryId` | cotação volta a `selected`; entrega `failed` com `RESEND_API_KEY não configurada no backend` |
+| WhatsApp | **502** idem | entrega `failed` com `WhatsApp não conectado…` |
+
+Ou seja: o despacho **não** marca a cotação como enviada quando o canal falha e mantém o
+registro da tentativa. O caminho de sucesso depende de credencial de provedor (ou de um
+provedor simulado com URL configurável, que o código não expõe hoje).
+
+### Limite
+
+O sucesso real do despacho (e-mail/WhatsApp) não foi exercitado: exige provedor ou ponto
+de injeção de transporte, que não existe no código atual.
