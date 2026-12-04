@@ -1,4 +1,4 @@
-import { Router, type IRouter } from "express";
+import { Router, type IRouter, type Response } from "express";
 import { z } from "zod";
 import {
   db,
@@ -9,12 +9,15 @@ import {
   leadsTable,
   notificationsTable,
   activitiesTable,
+  dealsTable,
+  pipelineStagesTable,
 } from "@workspace/db";
 import { and, asc, eq, gte, isNull, lt, or, sql } from "drizzle-orm";
 import { decrypt, encrypt } from "../lib/crypto.js";
 import { runBrowserAgent, type BrowserAgentInput } from "../services/browser-agent.js";
 import { mergeBrowserProfiles, type BrowserProfileState } from "../services/browser-profile.js";
 import { signToken } from "../lib/jwt.js";
+import { resolverTenantPorChave, type TenantLinha } from "../lib/tenant-key.js";
 
 import { createLiveBrowserSession, getLiveBrowserHandoff, startLiveBrowserMission } from "../services/browser-live-session.js";
 
@@ -75,11 +78,8 @@ router.post("/internal/browser-mcp/homolog-bootstrap", async (req, res) => {
     return;
   }
 
-  const tenantId = await resolveTenantId(parsed.data.tenantKey);
-  if (!tenantId) {
-    res.status(404).json({ error: "tenant_not_found" });
-    return;
-  }
+  const tenantId = await tenantIdDaChave(res, parsed.data.tenantKey);
+  if (!tenantId) return;
 
   const principalSelect = {
     id: usersTable.id,
@@ -174,38 +174,70 @@ type BrowserMcpConnection = Pick<
 >;
 
 
+const tenantKeySelection = {
+  id: tenantsTable.id,
+  slug: tenantsTable.slug,
+  subdomainSlug: tenantsTable.subdomainSlug,
+  tenantCode: tenantsTable.tenantCode,
+};
+
 /**
- * Resolve o tenant por identificador canônico (id, slug, subdomínio, código).
- * ARQ-015: o Browser Agent também recebe o nome comercial; aceitamos nome
- * apenas quando ele é único no banco — nome ambíguo NUNCA escolhe um tenant
- * arbitrário (evita atravessar tenant por homônimo).
+ * Resolve a chave informada pelo MCP para o UUID interno do tenant.
+ *
+ * A busca exata ignora maiúsculas/minúsculas; a segunda etapa compara a forma
+ * canônica (sem separadores) e só aceita um candidato único. Chave inexistente
+ * ou ambígua falha de forma explícita, sem escolher tenant no escuro.
  */
-async function resolveTenantId(tenantKey: string): Promise<string | undefined> {
-  const normalizedKey = tenantKey.trim();
-  if (!normalizedKey) return undefined;
+async function resolverTenant(chave: string) {
+  const resultado = await resolverTenantPorChave(
+    chave,
+    async (normalizada): Promise<TenantLinha | null> => {
+      const minuscula = normalizada.toLowerCase();
+      const [linha] = await db
+        .select(tenantKeySelection)
+        .from(tenantsTable)
+        .where(
+          or(
+            sql`lower(${tenantsTable.id}) = ${minuscula}`,
+            sql`lower(${tenantsTable.slug}) = ${minuscula}`,
+            sql`lower(${tenantsTable.subdomainSlug}) = ${minuscula}`,
+            sql`lower(${tenantsTable.tenantCode}) = ${minuscula}`,
+          ),
+        )
+        .limit(1);
+      return linha ?? null;
+    },
+    async (): Promise<TenantLinha[]> => db.select(tenantKeySelection).from(tenantsTable),
+  );
+  if (resultado.ok || resultado.motivo === "vazio") return resultado;
 
-  const [tenant] = await db
+  // ARQ-015: o Browser Agent também recebe o nome comercial. Só aceita
+  // quando existe exatamente um tenant com aquele nome (sem diferenciar
+  // maiúsculas/espaços); homônimo falha como ambíguo.
+  const normalizada = chave.trim();
+  if (!normalizada) return resultado;
+  const porNome = await db
     .select({ id: tenantsTable.id })
     .from(tenantsTable)
-    .where(
-      or(
-        eq(tenantsTable.id, normalizedKey),
-        eq(tenantsTable.slug, normalizedKey),
-        eq(tenantsTable.subdomainSlug, normalizedKey),
-        eq(tenantsTable.tenantCode, normalizedKey),
-      ),
-    )
-    .limit(1);
-  if (tenant?.id) return tenant.id;
-
-  // Fallback por nome de exibição, somente se houver exatamente um match.
-  const byName = await db
-    .select({ id: tenantsTable.id })
-    .from(tenantsTable)
-    .where(sql`lower(trim(${tenantsTable.name})) = lower(trim(${normalizedKey}))`)
+    .where(sql`lower(trim(${tenantsTable.name})) = lower(trim(${normalizada}))`)
     .limit(2);
-  if (byName.length === 1) return byName[0]?.id;
-  return undefined;
+  if (porNome.length === 1) return { ok: true as const, tenantId: porNome[0]!.id };
+  if (porNome.length > 1) return { ok: false as const, motivo: "ambiguo" as const };
+  return resultado;
+}
+
+function responderChaveDeTenantInvalida(res: Response, motivo: string) {
+  if (motivo === "ambiguo") return res.status(409).json({ error: "tenant_ambiguous" });
+  return res.status(404).json({ error: "tenant_not_found" });
+}
+
+async function tenantIdDaChave(res: Response, chave: string): Promise<string | null> {
+  const resultado = await resolverTenant(chave);
+  if (!resultado.ok) {
+    responderChaveDeTenantInvalida(res, resultado.motivo);
+    return null;
+  }
+  return resultado.tenantId;
 }
 
 function safeConnection(connection: BrowserMcpConnection) {
@@ -235,11 +267,8 @@ router.post("/internal/browser-mcp/crm-summary", async (req, res) => {
     return;
   }
   try {
-    const tenantId = await resolveTenantId(parsed.data.tenantKey);
-    if (!tenantId) {
-      res.status(404).json({ error: "tenant_not_found" });
-      return;
-    }
+    const tenantId = await tenantIdDaChave(res, parsed.data.tenantKey);
+    if (!tenantId) return;
 
     const [summary] = await db
       .select({ totalLeads: sql<number>`cast(count(*) as integer)` })
@@ -356,6 +385,77 @@ router.get("/internal/browser-mcp/tenants", async (_req, res) => {
   }
 });
 
+router.post("/internal/browser-mcp/crm/activity", async (req, res) => {
+  const parsed = z.object({
+    tenantKey: tenantKeySchema,
+    leadId: z.string().min(1).max(64),
+    titulo: z.string().min(3).max(200),
+    descricao: z.string().max(2000).optional(),
+    dueAt: z.string().datetime().optional(),
+    tipo: z.enum(["tarefa", "ligacao", "whatsapp", "reuniao", "visita"]).default("tarefa"),
+  }).strict().safeParse(req.body);
+  if (!parsed.success) {
+    res.status(422).json({ error: "invalid_activity", details: parsed.error.flatten() });
+    return;
+  }
+  try {
+    const tenantId = await resolveTenantId(parsed.data.tenantKey);
+    if (!tenantId) return res.status(404).json({ error: "tenant_not_found" });
+    const [lead] = await db.select({ id: leadsTable.id }).from(leadsTable)
+      .where(and(eq(leadsTable.id, parsed.data.leadId), eq(leadsTable.tenantId, tenantId), isNull(leadsTable.excluidoEm)));
+    if (!lead) return res.status(404).json({ error: "lead_not_found" });
+    const dueAt = parsed.data.dueAt ? new Date(parsed.data.dueAt) : new Date(Date.now() + 60 * 60 * 1000);
+    const [activity] = await db.transaction(async (tx) => {
+      await tx.execute(sql`select set_config('app.current_tenant_id', ${tenantId}, true)`);
+      return tx.insert(activitiesTable).values({
+        tenantId,
+        leadId: parsed.data.leadId,
+        tipo: parsed.data.tipo,
+        titulo: parsed.data.titulo,
+        descricao: parsed.data.descricao ?? null,
+        status: "pendente",
+        prioridade: "normal",
+        dataVencimento: dueAt,
+      }).returning();
+    });
+    console.info(JSON.stringify({ type: "vendi_crm_activity", tenantId, leadId: parsed.data.leadId, activityId: activity?.id, timestamp: new Date().toISOString() }));
+    res.status(201).json({ ok: true, activity: { id: activity?.id, titulo: activity?.titulo, dataVencimento: activity?.dataVencimento, status: activity?.status } });
+  } catch {
+    res.status(503).json({ error: "activity_unavailable" });
+  }
+});
+
+router.post("/internal/browser-mcp/crm/stage", async (req, res) => {
+  const parsed = z.object({
+    tenantKey: tenantKeySchema,
+    dealId: z.string().min(1).max(64),
+    stageKey: z.string().min(1).max(64),
+    confirm: z.literal(true),
+  }).strict().safeParse(req.body);
+  if (!parsed.success) {
+    res.status(422).json({ error: "invalid_stage_change", details: parsed.error.flatten() });
+    return;
+  }
+  try {
+    const tenantId = await resolveTenantId(parsed.data.tenantKey);
+    if (!tenantId) return res.status(404).json({ error: "tenant_not_found" });
+    const [stage] = await db.select({ key: pipelineStagesTable.key }).from(pipelineStagesTable)
+      .where(and(eq(pipelineStagesTable.tenantId, tenantId), eq(pipelineStagesTable.key, parsed.data.stageKey), eq(pipelineStagesTable.pipeline, "comercial")));
+    if (!stage) return res.status(422).json({ error: "stage_not_found" });
+    const [deal] = await db.select({ id: dealsTable.id, etapa: dealsTable.etapa }).from(dealsTable)
+      .where(and(eq(dealsTable.id, parsed.data.dealId), eq(dealsTable.tenantId, tenantId)));
+    if (!deal) return res.status(404).json({ error: "deal_not_found" });
+    await db.transaction(async (tx) => {
+      await tx.execute(sql`select set_config('app.current_tenant_id', ${tenantId}, true)`);
+      await tx.update(dealsTable).set({ etapa: parsed.data.stageKey, updatedAt: new Date() }).where(eq(dealsTable.id, parsed.data.dealId));
+    });
+    console.info(JSON.stringify({ type: "vendi_crm_stage", tenantId, dealId: parsed.data.dealId, from: deal.etapa, to: parsed.data.stageKey, timestamp: new Date().toISOString() }));
+    res.json({ ok: true, dealId: parsed.data.dealId, from: deal.etapa, to: parsed.data.stageKey });
+  } catch {
+    res.status(503).json({ error: "stage_change_unavailable" });
+  }
+});
+
 router.get("/internal/browser-mcp/status", (_req, res) => {
   res.json({
     ok: true,
@@ -376,11 +476,8 @@ router.post("/internal/browser-mcp/connections", async (req, res) => {
     return;
   }
 
-  const tenantId = await resolveTenantId(parsed.data.tenantKey);
-  if (!tenantId) {
-    res.status(404).json({ error: "tenant_not_found" });
-    return;
-  }
+  const tenantId = await tenantIdDaChave(res, parsed.data.tenantKey);
+  if (!tenantId) return;
 
   const rows = await db
     .select(browserMcpConnectionSelection)
@@ -406,11 +503,8 @@ router.post("/internal/browser-mcp/run", async (req, res) => {
     return;
   }
 
-  const tenantId = await resolveTenantId(parsed.data.tenantKey);
-  if (!tenantId) {
-    res.status(404).json({ error: "tenant_not_found" });
-    return;
-  }
+  const tenantId = await tenantIdDaChave(res, parsed.data.tenantKey);
+  if (!tenantId) return;
 
   const [tenantAutonomy] = await db
     .select({ autonomyEnabledAt: tenantsTable.autonomyEnabledAt })

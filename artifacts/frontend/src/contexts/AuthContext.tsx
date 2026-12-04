@@ -1,4 +1,4 @@
-import { createContext, useContext, useEffect, useRef, useState, ReactNode } from "react";
+import { createContext, useCallback, useContext, useEffect, useRef, useState, ReactNode } from "react";
 import {
   useGetMe,
   getGetMeQueryKey,
@@ -45,6 +45,28 @@ const DEMO_SESSION_KEY = "vendorai_demo_session";
 const DEMO_EXPIRES_KEY = "vendorai_demo_expires_at";
 const DEMO_EMAIL = "demo@demo.com";
 const TRANSIENT_SESSION_STATUSES = new Set([408, 425, 429, 500, 502, 503, 504]);
+const SESSION_NOTICE_KEY = "vendorai_session_notice";
+const POST_LOGIN_PATH_KEY = "vendorai_post_login_path";
+// Evento disparado quando a API responde 401 numa rota que depende do token.
+// A sessão é encerrada de forma controlada (com aviso e retorno ao login) em vez
+// de deixar a tela aberta acumulando erros crus do backend.
+const UNAUTHORIZED_EVENT = "vendorai:unauthorized";
+// Rotas de autenticação tratam o próprio 401 (senha errada, token inválido na
+// confirmação etc.) e não devem disparar o encerramento global de sessão.
+const SELF_MANAGED_AUTH_PATH = /^\/api\/auth\/(me|login|demo-login|refresh|change-password|google|homolog-login)(\/|$)/;
+
+export const SESSION_EXPIRED_NOTICE = "Sua sessão expirou. Entre novamente para continuar de onde parou.";
+
+/** Lê (e limpa) o aviso de sessão encerrada para mostrar na tela de login. */
+export function consumeSessionNotice(): string | null {
+  try {
+    const notice = sessionStorage.getItem(SESSION_NOTICE_KEY);
+    if (notice) sessionStorage.removeItem(SESSION_NOTICE_KEY);
+    return notice;
+  } catch {
+    return null;
+  }
+}
 
 function decodeTokenEmail(token: string): string | null {
   try {
@@ -145,7 +167,104 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [sessionRecoveryError, setSessionRecoveryError] = useState<string | null>(null);
   const [location, setLocation] = useLocation();
   const passwordRedirectedUserRef = useRef<string | null>(null);
+  const tokenRef = useRef<string | null>(token);
+  const sessionExpiredRef = useRef(false);
   const { locale, syncLocale } = useI18n();
+
+  tokenRef.current = token;
+
+  // Encerra a sessão de forma controlada. Diferente de logout(), preserva o
+  // caminho atual para o usuário voltar ao mesmo ponto depois de entrar e deixa
+  // um aviso legível na tela de login. Usado quando a sessão morre "sozinha"
+  // (token removido em outra aba, expirado ou recusado pela API).
+  const expireSession = useCallback((notice: string) => {
+    const currentPath = `${window.location.pathname}${window.location.search}`;
+    const onLogin = currentPath.startsWith("/login");
+    try {
+      if (!onLogin) sessionStorage.setItem(POST_LOGIN_PATH_KEY, currentPath);
+      sessionStorage.setItem(SESSION_NOTICE_KEY, notice);
+    } catch {
+      // Storage indisponível não impede encerrar a sessão local.
+    }
+    localStorage.removeItem(TOKEN_KEY);
+    localStorage.removeItem(USER_CACHE_KEY);
+    localStorage.removeItem(DEMO_EXPIRES_KEY);
+    localStorage.removeItem(OVERRIDE_KEY);
+    sessionStorage.removeItem(DEMO_SESSION_KEY);
+    setToken(null);
+    setRawUser(null);
+    setTenantOverrideState(null);
+    passwordRedirectedUserRef.current = null;
+    if (!onLogin) setLocation("/login");
+  }, [setLocation]);
+
+  // A sessão é compartilhada entre abas pelo localStorage. Sem esta escuta, uma
+  // aba aberta continua "logada" na memória enquanto outra aba (ou o logout de
+  // outra janela) já apagou o token — as requisições seguintes saem sem
+  // Authorization e voltam 401 "Missing or invalid authorization header".
+  useEffect(() => {
+    const onStorage = (event: StorageEvent) => {
+      if (event.key !== null && event.key !== TOKEN_KEY) return;
+      let stored: string | null = null;
+      try {
+        stored = localStorage.getItem(TOKEN_KEY);
+      } catch {
+        return;
+      }
+      if (!stored) {
+        if (tokenRef.current) expireSession(SESSION_EXPIRED_NOTICE);
+        return;
+      }
+      if (stored !== tokenRef.current) {
+        // Outra aba renovou/trocou a sessão: esta aba passa a usar a mesma.
+        sessionExpiredRef.current = false;
+        setToken(stored);
+        setRawUser(null);
+      }
+    };
+    window.addEventListener("storage", onStorage);
+    return () => window.removeEventListener("storage", onStorage);
+  }, [expireSession]);
+
+  useEffect(() => {
+    const onUnauthorized = () => {
+      if (sessionExpiredRef.current) return;
+      sessionExpiredRef.current = true;
+
+      const currentToken = localStorage.getItem(TOKEN_KEY);
+      if (!currentToken) {
+        expireSession(SESSION_EXPIRED_NOTICE);
+        return;
+      }
+
+      // Um 401 isolado não é prova de sessão morta (bundle trocado no meio de um
+      // deploy, requisição antiga em voo). Confirma no backend: se o token ainda
+      // vale, renova e segue; só encerra quando o próprio refresh também recusa.
+      void fetch("/api/auth/refresh", {
+        method: "POST",
+        headers: { Authorization: `Bearer ${currentToken}`, "Content-Type": "application/json" },
+      })
+        .then(async (response) => {
+          if (response.ok) {
+            const refreshed = await response.json().catch(() => null) as { token?: string } | null;
+            if (refreshed?.token) localStorage.setItem(TOKEN_KEY, refreshed.token);
+            sessionExpiredRef.current = false;
+            return;
+          }
+          if (response.status === 401) {
+            expireSession(SESSION_EXPIRED_NOTICE);
+            return;
+          }
+          sessionExpiredRef.current = false;
+        })
+        .catch(() => {
+          // Falha de rede/proxy: mantém a sessão e tenta de novo na próxima chamada.
+          sessionExpiredRef.current = false;
+        });
+    };
+    window.addEventListener(UNAUTHORIZED_EVENT, onUnauthorized);
+    return () => window.removeEventListener(UNAUTHORIZED_EVENT, onUnauthorized);
+  }, [expireSession]);
 
   // Some feature screens still use native fetch() instead of the generated API
   // client. Ensure all same-origin /api requests inherit the current session token
@@ -175,7 +294,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
             }
           }
 
-          return originalFetch(input, { ...init, headers });
+          const response = await originalFetch(input, { ...init, headers });
+          if (response.status === 401 && !SELF_MANAGED_AUTH_PATH.test(url.pathname)) {
+            window.dispatchEvent(new Event(UNAUTHORIZED_EVENT));
+          }
+          return response;
         }
       } catch {
         // Preserve the original request behavior if URL/header normalization fails.
@@ -418,6 +541,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   ]);
 
   const login = (newToken: string, newUser: User, options?: { isDemo?: boolean }) => {
+    sessionExpiredRef.current = false;
     localStorage.setItem(TOKEN_KEY, newToken);
     persistCachedUser(newUser);
     if (options?.isDemo) {
@@ -440,6 +564,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   };
 
   const logout = () => {
+    sessionExpiredRef.current = true;
     localStorage.removeItem(TOKEN_KEY);
     localStorage.removeItem(USER_CACHE_KEY);
     localStorage.removeItem(DEMO_EXPIRES_KEY);

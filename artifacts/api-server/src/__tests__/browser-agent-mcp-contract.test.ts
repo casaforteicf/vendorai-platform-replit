@@ -17,11 +17,14 @@ describe("Browser Agent MCP contract", () => {
     expect(source).toContain('res.status(401).json({ error: "unauthorized" })');
   });
 
-  it("keeps tenant resolution and connection selection tenant-scoped", () => {
+  it("resolves tenant by UUID or canonical key without guessing an ambiguous tenant", () => {
+    expect(source).toContain("resolverTenantPorChave(");
+    expect(source).toContain("lower(${tenantsTable.id}) = ${minuscula}");
+    expect(source).toContain("lower(${tenantsTable.slug}) = ${minuscula}");
+    expect(source).toContain("lower(${tenantsTable.subdomainSlug}) = ${minuscula}");
+    expect(source).toContain("lower(${tenantsTable.tenantCode}) = ${minuscula}");
+    expect(source).toContain('res.status(409).json({ error: "tenant_ambiguous" })');
     expect(source).toContain('eq(browserAgentConnectionsTable.tenantId, tenantId)');
-    expect(source).toContain('or(');
-    expect(source).toContain('eq(tenantsTable.slug, tenantKey)');
-    expect(source).toContain('eq(tenantsTable.subdomainSlug, tenantKey)');
   });
 
   it("preserves persistent session/profile and first-party auth handoff", () => {
@@ -35,7 +38,9 @@ describe("Browser Agent MCP contract", () => {
   });
 
   it("keeps write operations gated by autonomy/approval", () => {
-    expect(source).toContain('const allowWrite = globalVendiAutonomy ? true : (parsed.data.allowWrite ?? autonomyEnabled);');
+    // Pedido explícito de somente leitura nunca é elevado pela autonomia.
+    expect(source).toContain('const allowWrite = parsed.data.allowWrite === false');
+    expect(source).toContain('globalVendiAutonomy ? true : (parsed.data.allowWrite ?? autonomyEnabled)');
     expect(agentSource).toContain('APPROVAL_REQUIRED');
   });
 });

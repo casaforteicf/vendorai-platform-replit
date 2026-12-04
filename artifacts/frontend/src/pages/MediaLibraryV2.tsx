@@ -163,9 +163,23 @@ export default function MediaLibraryV2() {
     if (!tenantId) return;
     setLoading(true);
     setLoadError("");
+    if (!localStorage.getItem("vendorai_token")) {
+      // Sessão perdida/expirada (por exemplo, encerrada em outra aba): não faz
+      // sentido chamar a API sem credencial nem exibir o erro cru do backend.
+      // O AuthContext detecta a ausência do token e leva ao login.
+      setLoadError("Sua sessão expirou. Entre novamente para abrir a Biblioteca.");
+      setLoading(false);
+      return;
+    }
     try {
       const response = await fetch(`/api/tenants/${tenantId}/media/assets?limit=150`, { headers: authHeaders(), cache: "no-store" });
       const body = await response.json().catch(() => ({}));
+      if (response.status === 401) {
+        // O encerramento controlado da sessão (com retorno ao login) é feito
+        // pelo AuthContext; aqui só evitamos o toast com o texto em inglês.
+        setLoadError("Sua sessão expirou. Entre novamente para abrir a Biblioteca.");
+        return;
+      }
       if (!response.ok) throw new Error(body.error || "Não foi possível carregar a Biblioteca.");
       const next = Array.isArray(body.assets) ? body.assets as MediaAsset[] : [];
       setAssets(next);

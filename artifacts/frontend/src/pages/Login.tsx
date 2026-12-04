@@ -3,7 +3,7 @@ import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import * as z from "zod";
 import { useLogin, useDemoLogin } from "@workspace/api-client-react";
-import { useAuth } from "@/contexts/AuthContext";
+import { consumeSessionNotice, useAuth } from "@/contexts/AuthContext";
 import { useI18n } from "@/i18n";
 import { Button } from "@/components/ui/button";
 import {
@@ -418,6 +418,9 @@ export default function Login() {
   const [showPassword, setShowPassword] = useState(false);
   const [activeIndex, setActiveIndex] = useState(0);
   const [homologLoginError, setHomologLoginError] = useState<string | null>(null);
+  // Aviso gravado pelo AuthContext quando a sessão cai (expirou ou foi encerrada
+  // em outra aba). Explica por que o usuário voltou para o login.
+  const [sessionNotice] = useState(() => consumeSessionNotice());
   const homologAutoLoginAttempted = useRef(false);
   const copy = locale === "pt-BR" ? PT_COPY : ES_COPY;
   const tour = locale === "pt-BR" ? PT_TOUR : ES_TOUR;
@@ -594,6 +597,15 @@ export default function Login() {
               {copy.subtitle}
             </p>
           </div>
+
+          {sessionNotice ? (
+            <div
+              role="status"
+              className="mt-6 rounded-xl border border-amber-500/30 bg-amber-500/10 px-4 py-3 text-[13px] leading-5 text-amber-900 dark:text-amber-200"
+            >
+              {sessionNotice}
+            </div>
+          ) : null}
 
           <Form {...form}>
             <form onSubmit={form.handleSubmit(onSubmit)} className="mt-9 space-y-5">
