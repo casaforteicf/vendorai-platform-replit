@@ -1,0 +1,89 @@
+# HOT-AUD-04 — Readiness do RLS nas 20 tabelas abertas
+
+| Campo | Valor |
+|---|---|
+| Identificador | HOT-AUD-04 |
+| Versão | 1.0 |
+| Data de atualização | 2026-12-04 |
+| Estado | **Diagnóstico concluído; nenhuma policy alterada.** Migration em rascunho, bloqueada por refatoração de código. |
+
+## Objetivo
+
+Preparar o lote de RLS das 20 tabelas que hoje rodam sem Row Level Security, com o
+critério combinado: validar em base isolada antes de tocar em produção.
+
+## O que foi verificado (somente leitura, produção)
+
+As 20 tabelas têm `tenant_id`, **sem linhas nulas** e volume baixo (0 a 10 linhas):
+
+`arch_concept_restore_audit`, `arch_spec_object_change_audit`, `arq_copilot_messages`,
+`arq_copilot_sessions`, `arq_project_write_audit`, `arq_render_comments`,
+`arq_render_storyboards`, `arqdor_partner_developments`, `arqdor_partner_lot_invites`,
+`arqdor_partner_lot_revisions`, `arqdor_partner_lots`, `arqdor_workspace_member_audit`,
+`arqdor_workspace_members`, `crm_deal_companies`, `crm_deal_people`,
+`obra_etapa_fase_dependencias`, `pipeline_stage_event_runs`, `sales_objection_events`,
+`tenant_expansion_recommendations`, `tenant_video_generation_limits`.
+
+## Bloqueio encontrado
+
+**Nenhum** dos acessos encontrados a essas tabelas define `app.tenant_id` antes da
+consulta. Todos filtram `tenant_id` manualmente em SQL (`pool.query`, `client.query`,
+`db.execute`), o que funciona **apenas enquanto a RLS está desligada**.
+
+Sites de acesso localizados por tabela (grep em `artifacts/api-server/src`, sem testes):
+
+| Tabela | Sites com SQL direto | Com `set_config('app.tenant_id')` |
+|---|---|---|
+| `arq_copilot_sessions` | 6 | 0 |
+| `arq_copilot_messages` | 4 | 0 |
+| `arq_render_comments` | 4 | 0 |
+| `arqdor_partner_developments` | 3 | 0 |
+| `arqdor_partner_lot_invites` | 3 | 0 |
+| `arqdor_partner_lots` | 3 | 0 |
+| `arq_project_write_audit` | 3 | 0 |
+| `arch_spec_object_change_audit` | 2 | 0 |
+| `arq_render_storyboards` | 2 | 0 |
+| `arqdor_workspace_members` | 2 | 0 |
+| `arqdor_partner_lot_revisions` | 1 | 0 |
+| `sales_objection_events` | 1 | 0 |
+| `tenant_video_generation_limits` | 1 | 0 |
+| `crm_deal_companies`, `crm_deal_people`, `obra_etapa_fase_dependencias`, `pipeline_stage_event_runs`, `tenant_expansion_recommendations`, `arch_concept_restore_audit`, `arqdor_workspace_member_audit` | 0 no grep literal | — (provavelmente via schema Drizzle; precisa auditoria própria) |
+
+Ligar a RLS hoje faria essas consultas devolverem **zero linhas sem erro**. Exemplos de
+impacto concreto:
+
+- `tenant_video_generation_limits` (`vendorai-media-engine.ts`): o `SELECT` falharia em
+  silêncio e o código cairia nos limites padrão — **os limites do tenant deixariam de ser
+  aplicados**;
+- `sales_objection_events` (`jobs/objectionsExtraction.ts`): o recálculo de métricas não
+  atualizaria nada, sem erro visível;
+- comentários e sessões do copiloto Arqdor: leitura/escrita vazias.
+
+## Plano de execução (próximo lote)
+
+1. **Helper único** `withTenantClient(tenantId, fn)` em `artifacts/api-server/src/lib/`
+   (abre transação, `set_config('app.tenant_id', …, true)`, executa, commita/rollback).
+2. Refatorar por módulo, na ordem de menor risco:
+   - `arq_render_comments` e `arq_copilot_*` (Arqdor colaboração);
+   - `arqdor_partner_*` e `workspace_*` (market/parceiros);
+   - `sales_objection_events` (job) e `tenant_video_generation_limits` (media engine);
+   - tabelas acessadas por schema Drizzle: auditar cada query e envolver no helper.
+3. Aplicar o rascunho
+   [`20261208_rls_tabelas_abertas.DRAFT.sql`](assets/rls/20261208_rls_tabelas_abertas.DRAFT.sql)
+   em base isolada, com a API rodando como `vendorai_app_login`:
+   - leitura do próprio tenant funciona;
+   - leitura com outro tenant devolve 0 linhas;
+   - escrita do próprio tenant funciona;
+   - `pnpm audit:rls:strict` passa a reconhecer as 20.
+4. Só então promover a migration e o código no mesmo release.
+
+## O que NÃO foi feito
+
+- Nenhuma policy criada, alterada ou removida em produção.
+- Migration não promovida para `lib/db/migrations` (o pipeline aplicaria no próximo deploy).
+- Refatoração de código não iniciada.
+
+## Evidência
+
+Consultas somente leitura em `vendorai_migration_prepare` (04/12/2026) e grep no código
+em `origin/main` (`979815939`).
