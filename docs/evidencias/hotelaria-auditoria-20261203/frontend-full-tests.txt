@@ -1,0 +1,362 @@
+
+ RUN  v4.1.8 /root/wt-hotel/artifacts/frontend
+
+ ✓ src/pages/hotelaria/ab/Sobras.test.tsx (8 tests) 1812ms
+     ✓ renderiza a tela com os três insumos e o botão de registrar  390ms
+     ✓ grava via API e limpa os campos  303ms
+     ✓ mantém os campos do insumo que falhou e reporta o erro  379ms
+ ✓ src/modules/arqdor/workspace/modules/useSavedVariations.test.ts (66 tests) 2548ms
+ ✓ src/pages/hotelaria/ab/MapeamentoInsumos.test.tsx (7 tests) 1886ms
+     ✓ preenche o select com os insumos da API  466ms
+     ✓ salva o de-para com o fator informado  440ms
+ ✓ src/pages/hotelaria/ab/Briffing.test.tsx (7 tests) 1588ms
+     ✓ carrega as fichas técnicas da API e lista o cardápio  521ms
+stderr | src/pages/hotelaria/ab/Recebimento.test.tsx > Recebimento — tela > renderiza os campos de entrada e o botão
+An update to Recebimento inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://react.dev/link/wrap-tests-with-act
+
+stderr | src/pages/hotelaria/ab/Recebimento.test.tsx > Recebimento — tela > mostra etiqueta VERDE para validade acima de 30 dias
+An update to Recebimento inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://react.dev/link/wrap-tests-with-act
+
+stderr | src/pages/hotelaria/ab/Recebimento.test.tsx > Recebimento — tela > mostra etiqueta AMARELA entre 7 e 30 dias
+An update to Recebimento inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://react.dev/link/wrap-tests-with-act
+
+stderr | src/pages/hotelaria/ab/Recebimento.test.tsx > Recebimento — tela > mostra etiqueta VERMELHA abaixo de 7 dias
+An update to Recebimento inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://react.dev/link/wrap-tests-with-act
+
+ ✓ src/pages/hotelaria/ab/Recebimento.test.tsx (8 tests) 1751ms
+     ✓ renderiza os campos de entrada e o botão  440ms
+     ✓ registra enviando quantidade numérica, temperatura e unidade  512ms
+ ✓ src/modules/arqdor/workspace/modules/VariationCard.test.tsx (12 tests) 855ms
+ ✓ src/components/StageQuestionsPanel.test.tsx (6 tests) 1383ms
+     ✓ opens the latest server data for the same stage id  532ms
+     ✓ discards questions, follow-up settings and pending new text on cancel  345ms
+ ✓ src/pages/hotelaria/ab/Requisicao.test.tsx (5 tests) 1315ms
+     ✓ lista as requisições e mostra o pedido pendente  544ms
+     ✓ cria a requisição com setor, insumo e quantidade  381ms
+stderr | src/pages/hotelaria/HotelDashboard.test.tsx > Painel da Hotelaria — indicadores > mostra a fonte indisponível com o motivo, mantém as demais e separa check-in de reserva prevista
+Encountered two children with the same key, `Reservas: carregando…`. Keys should be unique so that components maintain their identity across updates. Non-unique keys may cause children to be duplicated and/or omitted — the behavior is unsupported and could change in a future version.
+Encountered two children with the same key, `Quartos: carregando…`. Keys should be unique so that components maintain their identity across updates. Non-unique keys may cause children to be duplicated and/or omitted — the behavior is unsupported and could change in a future version.
+
+stderr | src/pages/hotelaria/HotelDashboard.test.tsx > Painel da Hotelaria — indicadores > mostra a fonte indisponível com o motivo, mantém as demais e separa check-in de reserva prevista
+Encountered two children with the same key, `Quartos indisponível (HTTP 500)`. Keys should be unique so that components maintain their identity across updates. Non-unique keys may cause children to be duplicated and/or omitted — the behavior is unsupported and could change in a future version.
+
+ ✓ src/pages/hotelaria/ab/Escalas.test.tsx (2 tests) 1298ms
+     ✓ rotula o registro como interno e avisa que não há convite enviado (H04)  1020ms
+stderr | src/pages/hotelaria/HotelDashboard.test.tsx > Painel da Hotelaria — indicadores > recarrega ao tentar novamente e preserva os resultados que já estavam válidos
+Encountered two children with the same key, `Reservas: carregando…`. Keys should be unique so that components maintain their identity across updates. Non-unique keys may cause children to be duplicated and/or omitted — the behavior is unsupported and could change in a future version.
+Encountered two children with the same key, `Quartos: carregando…`. Keys should be unique so that components maintain their identity across updates. Non-unique keys may cause children to be duplicated and/or omitted — the behavior is unsupported and could change in a future version.
+
+stderr | src/pages/hotelaria/HotelDashboard.test.tsx > Painel da Hotelaria — indicadores > recarrega ao tentar novamente e preserva os resultados que já estavam válidos
+Encountered two children with the same key, `Quartos indisponível (HTTP 503)`. Keys should be unique so that components maintain their identity across updates. Non-unique keys may cause children to be duplicated and/or omitted — the behavior is unsupported and could change in a future version.
+
+ ❯ src/pages/arch/conceptClientBriefTemplates.test.ts (11 tests | 1 failed) 18014ms
+     ✓ lote 15 × 30 (caso dos 24 erros): três opções, todas sem erro e dentro do lote  8151ms
+     × a primeira opção é a mais próxima do pedido 7687ms
+     ✓ lote estreito de 10 m só oferece o que cabe  2152ms
+     ✓ bloqueia quando os ambientes úteis ultrapassam a área total desejada 5ms
+     ✓ leva as metragens solicitadas para os ambientes preparados para a IA 3ms
+     ✓ marca pavimento flexível quando o cliente deixa a IA decidir 1ms
+   ✓ redistribui metragens para aproximar o programa da área total 6ms
+   ✓ preserva dimensões fixadas pelo cliente ao rebalancear 1ms
+     ✓ gera relações recomendadas coerentes com o briefing 1ms
+     ✓ bloqueia relações contraditórias entre o mesmo par 1ms
+     ✓ bloqueia relação que aponta para ambiente removido 1ms
+stderr | src/pages/hotelaria/HotelDashboard.test.tsx > Painel da Hotelaria — indicadores > recarrega ao tentar novamente e preserva os resultados que já estavam válidos
+Encountered two children with the same key, `Quartos indisponível (HTTP 503)`. Keys should be unique so that components maintain their identity across updates. Non-unique keys may cause children to be duplicated and/or omitted — the behavior is unsupported and could change in a future version.
+
+stderr | src/pages/hotelaria/HotelDashboard.test.tsx > Painel da Hotelaria — indicadores > aponta o atalho de nova reserva para o formulário da recepção (H07)
+Encountered two children with the same key, `Reservas: carregando…`. Keys should be unique so that components maintain their identity across updates. Non-unique keys may cause children to be duplicated and/or omitted — the behavior is unsupported and could change in a future version.
+Encountered two children with the same key, `Quartos: carregando…`. Keys should be unique so that components maintain their identity across updates. Non-unique keys may cause children to be duplicated and/or omitted — the behavior is unsupported and could change in a future version.
+
+stderr | src/pages/hotelaria/HotelDashboard.test.tsx > Painel da Hotelaria — indicadores > aponta o atalho de nova reserva para o formulário da recepção (H07)
+An update to HotelDashboard inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://react.dev/link/wrap-tests-with-act
+An update to HotelDashboard inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://react.dev/link/wrap-tests-with-act
+An update to HotelDashboard inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://react.dev/link/wrap-tests-with-act
+An update to HotelDashboard inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://react.dev/link/wrap-tests-with-act
+An update to HotelDashboard inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://react.dev/link/wrap-tests-with-act
+
+ ✓ src/pages/hotelaria/HotelDashboard.test.tsx (3 tests) 1049ms
+     ✓ mostra a fonte indisponível com o motivo, mantém as demais e separa check-in de reserva prevista  493ms
+ ✓ src/lib/arqdorRecoveryPackage.test.ts (3 tests) 728ms
+     ✓ blocks wrong passphrase, modified payload and different tenant  364ms
+ ✓ src/pages/app-runtime/SchemaRuntimeRenderer.test.tsx (3 tests) 955ms
+     ✓ uses bottom navigation only when the app has five destinations or fewer  672ms
+ ✓ src/components/CompleteBudgetPrint.test.tsx (2 tests) 719ms
+     ✓ carrega o documento autenticado e libera impressão só após carregar o iframe  620ms
+ ✓ src/pages/hotelaria/hotelaria-navegacao.test.tsx (7 tests) 1677ms
+     ✓ não deixa a rota pai capturar a filha (H06)  779ms
+     ✓ marca com aria-current apenas o item atual do menu  432ms
+ ✓ src/lib/escala-xlsx.test.ts (8 tests) 1108ms
+ ✓ src/pages/hotelaria/ab/OrdensCompra.test.tsx (2 tests) 1581ms
+     ✓ não promete envio ao fornecedor: rotula a ação como alteração manual de status (H03)  1317ms
+ ✓ src/pages/arch/conceptIterativeSearch.test.ts (4 tests) 964ms
+     ✓ executa múltiplas gerações dentro do limite configurado  370ms
+     ✓ mantém score recomendado não pior que a primeira geração útil quando há refinamento  418ms
+ ✓ src/pages/app-runtime/MobilePresetBlocks.test.tsx (4 tests) 811ms
+     ✓ filters catalog items by search without changing the source data  484ms
+ ✓ src/pages/PortalObra.integration.test.tsx (4 tests) 1316ms
+     ✓ lands on Diário when a new token is opened for an obra whose tab was previously saved  668ms
+ ✓ src/lib/arqdorSavedRecoveryVerifier.test.ts (3 tests) 871ms
+     ✓ reads and verifies the exact encrypted draft  407ms
+     ✓ rejects different local changes  433ms
+ ✓ src/components/ui/dialog.test.tsx (2 tests) 890ms
+     ✓ adds a hidden fallback description when callers omit one  752ms
+ ✓ src/lib/arqdorVerifiedConflictFile.test.ts (2 tests) 404ms
+ ✓ src/pages/arch/ConceptPlan2D.mobile.test.tsx (2 tests) 491ms
+     ✓ captura e libera o ponteiro durante edição para não perder arraste touch  435ms
+ ✓ src/pages/arch/conceptMultiObjectiveOptimizer.test.ts (4 tests) 312ms
+ ✓ src/pages/hotelaria/ab/DashboardCMV.test.tsx (5 tests) 451ms
+ ✓ src/lib/arqdorVerifiedRecoveryExport.test.ts (2 tests) 275ms
+ ✓ src/modules/arqdor/workspace/modules/PendingSyncBadge.test.tsx (8 tests) 432ms
+ ✓ src/pages/arch/render-studio/RenderStudioThreeLoader.test.ts (6 tests) 404ms
+ ✓ src/pages/arch/conceptAutoRepair.test.ts (6 tests) 205ms
+ ✓ src/pages/arch/conceptExplainableEvaluation.test.ts (2 tests) 156ms
+ ✓ src/pages/arch/conceptArchitecturalSearch.test.ts (4 tests) 196ms
+ ✓ src/pages/arch/conceptTemplates.test.ts (84 tests) 98ms
+ ✓ src/modules/arqdor/shared/furniture-field-coordination.test.ts (4 tests) 44ms
+ ✓ src/pages/arch/conceptRoofPlan.test.ts (4 tests) 38ms
+ ✓ src/lib/escala-ab.test.ts (15 tests) 79ms
+ ✓ src/lib/arqdorEncryptedDraft.test.ts (3 tests) 32ms
+ ✓ src/pages/arch/conceptBimElementModel.test.ts (5 tests) 18ms
+ ✓ src/components/layout/ContextSwitcher.test.tsx (2 tests) 27ms
+ ✓ src/lib/escala-print.test.ts (6 tests) 68ms
+ ✓ src/modules/arqdor/shared/dxf-reference-import.test.ts (5 tests) 19ms
+ ✓ src/modules/arqdor/workspace/smart-render-engine/render-glass.test.ts (4 tests) 11ms
+ ✓ src/pages/arch/render-studio/arqdorOrthogonalUnion.test.ts (7 tests) 50ms
+ ✓ src/modules/arqdor/workspace/smart-render-engine/render-rough-metal.test.ts (2 tests) 15ms
+ ✓ src/lib/unifiedExperienceCatalog.test.ts (5 tests) 16ms
+ ✓ src/modules/arqdor/shared/furniture-library-search.test.ts (2 tests) 44ms
+ ✓ src/lib/ab/client.test.ts (9 tests) 109ms
+ ✓ src/pages/arch/conceptWallSolids.test.ts (9 tests) 69ms
+ ✓ src/modules/arqdor/shared/universal-import-contract.test.ts (5 tests) 40ms
+ ✓ src/modules/arqdor/shared/parametric-cabinet-core.test.ts (4 tests) 65ms
+ ✓ src/pages/arch/render-studio/RenderStudioParametricWebgl.test.ts (7 tests) 51ms
+ ✓ src/modules/arqdor/workspace/smart-render-engine/render-progressive.test.ts (3 tests) 54ms
+ ✓ src/pages/arch/conceptCirculation.test.ts (4 tests) 58ms
+ ✓ src/modules/arqdor/workspace/smart-render-engine/render-geometry-export.test.ts (5 tests) 43ms
+ ✓ src/modules/arqdor/workspace/smart-render-engine/render-webgpu-preview.test.ts (10 tests) 47ms
+ ✓ src/modules/arqdor/workspace/smart-render-engine/render-material-maps.test.ts (6 tests) 12ms
+ ✓ src/modules/arqdor/workspace/smart-render-engine/render-postprocess.test.ts (4 tests) 12ms
+ ✓ src/pages/arch/conceptFurniturePlacement.test.ts (4 tests) 166ms
+ ✓ src/pages/arch/conceptWallUnion.test.ts (6 tests) 61ms
+ ✓ src/pages/arch/conceptWallNetworkInspection.test.ts (6 tests) 20ms
+ ✓ src/modules/arqdor/copilot/engines/question-engine.test.ts (6 tests) 76ms
+ ✓ src/modules/arqdor/workspace/smart-render-engine/render-scene-adapter.test.ts (7 tests) 15ms
+ ✓ src/lib/ui20ServiceRoutes.test.ts (22 tests) 31ms
+ ✓ src/pages/arch/conceptSitePlacement.test.ts (5 tests) 86ms
+ ✓ src/pages/arch/conceptAcceptanceGate.test.ts (4 tests) 100ms
+ ✓ src/modules/arqdor/workspace/smart-render-engine/render-texture.test.ts (8 tests) 30ms
+ ✓ src/modules/arqdor/shared/furniture-finish-assemblies.test.ts (3 tests) 24ms
+ ✓ src/lib/conceptAutosaveRevisionGate.test.ts (5 tests) 25ms
+ ✓ src/pages/arch/conceptWallUnionPipeline.test.ts (2 tests) 24ms
+ ✓ src/modules/arqdor/workspace/smart-render-engine/render-diffuse-path.test.ts (8 tests) 26ms
+ ✓ src/modules/arqdor/copilot/engines/suggestion-engine.test.ts (6 tests) 15ms
+ ✓ src/pages/arch/conceptErgonomics.test.ts (5 tests) 68ms
+ ✓ src/pages/arch/conceptWallUnionSelection.test.ts (4 tests) 36ms
+ ✓ src/pages/arch/conceptWallPreflight.test.ts (16 tests) 51ms
+ ✓ src/lib/ab/briffing.test.ts (25 tests) 45ms
+ ✓ src/modules/arqdor/workspace/smart-render-engine/render-area-light.test.ts (4 tests) 28ms
+ ✓ src/modules/arqdor/workspace/smart-render-engine/render-capture-coordinator.test.ts (4 tests) 18ms
+ ✓ src/modules/arqdor/shared/furniture-part-labels.test.ts (4 tests) 30ms
+ ✓ src/pages/arch/conceptClimatePerformance.test.ts (4 tests) 20ms
+ ✓ src/pages/arch/catalogs/conceptModelCatalog.test.ts (3 tests) 26ms
+ ✓ src/modules/arqdor/shared/specialty-panels.test.ts (3 tests) 14ms
+ ✓ src/lib/contentAutopilotBlogUrl.test.ts (3 tests) 23ms
+ ✓ src/pages/arch/conceptPatternLibrary.test.ts (5 tests) 12ms
+ ✓ src/pages/arch/conceptConstructability.test.ts (4 tests) 16ms
+ ✓ src/lib/arqdorRevisionAutosave.test.ts (9 tests) 31ms
+ ✓ src/pages/arch/conceptBuildabilityCost.test.ts (4 tests) 22ms
+ ✓ src/pages/arch/conceptPrivacyAcoustic.test.ts (4 tests) 28ms
+ ✓ src/pages/arch/conceptNavigation.test.ts (5 tests) 18ms
+ ✓ src/lib/adaptiveModuleLauncher.test.ts (15 tests) 30ms
+ ✓ src/modules/arqdor/shared/furniture-layers-details.test.ts (4 tests) 22ms
+ ✓ src/lib/arqdorLocalDrafts.test.ts (3 tests) 13ms
+ ✓ src/pages/arch/conceptAcceptance.test.ts (7 tests) 18ms
+ ✓ src/pages/arch/conceptWallJunctions.test.ts (5 tests) 10ms
+ ✓ src/modules/arqdor/copilot/engines/task-engine.test.ts (11 tests) 20ms
+ ✓ src/pages/arch/conceptSiteExterior.test.ts (2 tests) 50ms
+ ✓ src/pages/arch/conceptWallBoxMesh.test.ts (3 tests) 24ms
+ ✓ src/modules/arqdor/shared/furniture-batch-editor.test.ts (3 tests) 10ms
+ ✓ src/pages/hotelaria/hotel-dashboard-dados.test.ts (13 tests) 19ms
+ ✓ src/lib/text-display.test.ts (3 tests) 48ms
+ ✓ src/pages/arch/conceptWorkflow.test.ts (2 tests) 21ms
+ ✓ src/modules/arqdor/shared/furniture-technical-dossier.test.ts (3 tests) 22ms
+ ✓ src/modules/arqdor/shared/furniture-business-handoff.test.ts (3 tests) 15ms
+ ✓ src/lib/jarvis-artifacts.test.ts (2 tests) 30ms
+ ✓ src/modules/arqdor/shared/furniture-engineering-core.test.ts (5 tests) 21ms
+ ✓ src/modules/arqdor/shared/sketch-subobjects-2d.test.ts (4 tests) 11ms
+ ✓ src/lib/construction-csv.test.ts (6 tests) 15ms
+ ✓ src/pages/arch/conceptFacadeContract.test.ts (2 tests) 13ms
+ ✓ src/modules/arqdor/workspace/design-studio/interior-environment.test.ts (3 tests) 18ms
+ ✓ src/pages/arch/conceptWallMeshPipeline.test.ts (4 tests) 12ms
+ ✓ src/modules/arqdor/workspace/smart-render-engine/render-cpu-tiles.test.ts (3 tests) 17ms
+ ✓ src/pages/arch/conceptParametricEditing.test.ts (4 tests) 11ms
+ ✓ src/lib/arqdorDraftRecovery.test.ts (4 tests) 20ms
+ ✓ src/pages/arch/conceptRender.test.ts (5 tests) 52ms
+ ✓ src/pages/arch/conceptGeometry.test.ts (7 tests) 18ms
+ ✓ src/lib/arqdorConflictCompare.test.ts (3 tests) 13ms
+ ✓ src/components/measure/convertSurveyToArqdor.test.ts (5 tests) 21ms
+ ✓ src/lib/ab/setores.test.ts (9 tests) 18ms
+ ✓ src/pages/arch/conceptBimElementPreflight.test.ts (8 tests) 40ms
+ ✓ src/pages/arch/arqdor-geometry-invariants.test.ts (10 tests) 33ms
+ ✓ src/pages/arch/conceptWallNetwork.test.ts (4 tests) 19ms
+ ✓ src/lib/arqdorConditionalUpload.test.ts (5 tests) 18ms
+ ✓ src/lib/financialRelationships.test.ts (4 tests) 12ms
+ ✓ src/lib/site-preview-document.test.ts (7 tests) 26ms
+ ✓ src/modules/arqdor/shared/furniture-import-reconstruction.test.ts (4 tests) 24ms
+ ✓ src/modules/arqdor/shared/organic-furniture-planning.test.ts (5 tests) 16ms
+ ✓ src/components/measure/photoTabLock.test.ts (2 tests) 14ms
+ ✓ src/pages/arch/conceptWallDiagnostics.test.ts (3 tests) 22ms
+ ✓ src/pages/arch/conceptJourney.test.ts (7 tests) 13ms
+ ✓ src/modules/arqdor/shared/furniture-universal-room.test.ts (3 tests) 11ms
+ ✓ src/modules/arqdor/shared/partner-lot-domain.test.ts (4 tests) 24ms
+ ✓ src/modules/arqdor/workspace/smart-render-engine/render-diffuse-preview.test.ts (4 tests) 13ms
+ ✓ src/lib/team-function-label.test.ts (4 tests) 10ms
+ ✓ src/modules/arqdor/workspace/smart-render-engine/render-cpu-preview.test.ts (4 tests) 40ms
+ ✓ src/lib/ui20ServiceVisibility.test.ts (7 tests) 18ms
+ ✓ src/modules/arqdor/copilot/engines/workflow-engine.test.ts (6 tests) 30ms
+ ✓ src/lib/pipeline-board.test.ts (3 tests) 26ms
+ ✓ src/lib/arqdorEncryptedRecovery.test.ts (3 tests) 14ms
+ ✓ src/modules/arqdor/shared/furniture-revision-lamination.test.ts (3 tests) 14ms
+ ✓ src/lib/arqdorIndexedDraftStore.test.ts (3 tests) 26ms
+ ✓ src/modules/arqdor/shared/wave03-regressions.test.ts (9 tests) 23ms
+ ✓ src/lib/projectContinuity.test.ts (3 tests) 10ms
+ ✓ src/lib/arqdorRecoveryReview.test.ts (3 tests) 27ms
+ ✓ src/modules/arqdor/workspace/smart-render-engine/render-bvh.test.ts (4 tests) 14ms
+ ✓ src/lib/portalTabStorage.test.ts (4 tests) 24ms
+ ✓ src/lib/workCenterSales.test.ts (3 tests) 43ms
+ ✓ src/modules/arqdor/shared/furniture-model-approval.test.ts (3 tests) 17ms
+ ✓ src/pages/arch/conceptIntent.test.ts (4 tests) 14ms
+ ✓ src/modules/arqdor/shared/furniture-execution-draft.test.ts (3 tests) 12ms
+ ✓ src/modules/arqdor/workspace/smart-render-engine/render-specular.test.ts (2 tests) 19ms
+ ✓ src/modules/arqdor/workspace/smart-render-engine/render-direct-light.test.ts (5 tests) 15ms
+ ✓ src/modules/arqdor/shared/furniture-template-instancing.test.ts (2 tests) 11ms
+ ✓ src/lib/arqdorDraftReconciliation.test.ts (8 tests) 14ms
+ ✓ src/lib/unifiedLegacySessionAdapter.test.ts (4 tests) 9ms
+ ✓ src/lib/marketingJourney.test.ts (7 tests) 15ms
+ ✓ src/modules/arqdor/shared/furniture-orthographic-views.test.ts (2 tests) 13ms
+ ✓ src/modules/arqdor/hooks/renderStudioPersistentAdapter.test.ts (3 tests) 30ms
+ ✓ src/modules/arqdor/shared/furniture-revision-quality.test.ts (4 tests) 14ms
+ ✓ src/modules/arqdor/workspace/smart-render-engine/render-gpu-capabilities.test.ts (3 tests) 7ms
+ ✓ src/pages/arch/conceptClientBriefVision.test.ts (4 tests) 26ms
+ ✓ src/lib/verticalAgentPolicy.test.ts (3 tests) 11ms
+ ✓ src/pages/arch/conceptWallWebGLGeometry.test.ts (2 tests) 18ms
+ ✓ src/lib/arqdorRecoveryHandoff.test.ts (3 tests) 11ms
+ ✓ src/pages/arch/conceptWallDiagnosticPresentation.test.ts (2 tests) 16ms
+ ✓ src/pages/arch/conceptWallTopologyDiagnostics.test.ts (2 tests) 19ms
+ ✓ src/modules/arqdor/shared/furniture-placement-2d.test.ts (3 tests) 20ms
+ ✓ src/modules/arqdor/workspace/modules/portrait-prompt.test.ts (3 tests) 16ms
+ ✓ src/lib/preprojectJourney.test.ts (3 tests) 14ms
+ ✓ src/lib/marketplaceCasaCatalog.test.ts (4 tests) 12ms
+ ✓ src/components/BudgetQuantityInput.test.ts (4 tests) 17ms
+ ✓ src/components/app-builder/__tests__/value-agent-standard.test.ts (3 tests) 21ms
+ ✓ src/modules/arqdor/workspace/modules/arch-prompt-variations-contract.test.ts (5 tests) 24ms
+ ✓ src/pages/Propostas.import-retry.test.ts (2 tests) 16ms
+ ✓ src/lib/arqdorConflictBackupGate.test.ts (3 tests) 11ms
+ ✓ src/pages/Propostas.tenant-groups.test.ts (3 tests) 17ms
+ ✓ src/lib/unifiedContextsApi.test.ts (4 tests) 12ms
+ ✓ src/pages/arch/conceptKontextSummary.test.ts (2 tests) 33ms
+ ✓ src/components/app-builder/__tests__/product-model-standard.test.ts (3 tests) 8ms
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  src/pages/arch/conceptClientBriefTemplates.test.ts > opções das Necessidades a partir dos modelos desenhados > a primeira opção é a mais próxima do pedido
+Error: Test timed out in 5000ms.
+If this is a long-running test, pass a timeout value as the last argument or configure it globally with "testTimeout".
+ ❯ src/pages/arch/conceptClientBriefTemplates.test.ts:37:3
+     35|   }, 15000);
+     36|
+     37|   it("a primeira opção é a mais próxima do pedido", () => {
+       |   ^
+     38|     const [first] = buildClientBriefAlternatives(brief, 15, 30);
+     39|     const bedrooms = first.rooms.filter((room) => room.kind === "suite…
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯
+
+
+ Test Files  1 failed | 176 passed (177)
+      Tests  1 failed | 1009 passed (1010)
+   Start at  20:55:40
+   Duration  187.44s (transform 14.25s, setup 28.81s, import 36.81s, tests 52.48s, environment 355.92s)
+

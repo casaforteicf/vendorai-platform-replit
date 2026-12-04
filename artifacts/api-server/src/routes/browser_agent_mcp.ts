@@ -1,4 +1,4 @@
-import { Router, type IRouter } from "express";
+import { Router, type IRouter, type Response } from "express";
 import { z } from "zod";
 import {
   db,
@@ -17,6 +17,7 @@ import { decrypt, encrypt } from "../lib/crypto.js";
 import { runBrowserAgent, type BrowserAgentInput } from "../services/browser-agent.js";
 import { mergeBrowserProfiles, type BrowserProfileState } from "../services/browser-profile.js";
 import { signToken } from "../lib/jwt.js";
+import { resolverTenantPorChave, type TenantLinha } from "../lib/tenant-key.js";
 
 import { createLiveBrowserSession, getLiveBrowserHandoff, startLiveBrowserMission } from "../services/browser-live-session.js";
 
@@ -77,11 +78,8 @@ router.post("/internal/browser-mcp/homolog-bootstrap", async (req, res) => {
     return;
   }
 
-  const tenantId = await resolveTenantId(parsed.data.tenantKey);
-  if (!tenantId) {
-    res.status(404).json({ error: "tenant_not_found" });
-    return;
-  }
+  const tenantId = await tenantIdDaChave(res, parsed.data.tenantKey);
+  if (!tenantId) return;
 
   const principalSelect = {
     id: usersTable.id,
@@ -176,23 +174,55 @@ type BrowserMcpConnection = Pick<
 >;
 
 
-async function resolveTenantId(tenantKey: string): Promise<string | undefined> {
-  const normalizedKey = tenantKey.trim();
-  if (!normalizedKey) return undefined;
+const tenantKeySelection = {
+  id: tenantsTable.id,
+  slug: tenantsTable.slug,
+  subdomainSlug: tenantsTable.subdomainSlug,
+  tenantCode: tenantsTable.tenantCode,
+};
 
-  const [tenant] = await db
-    .select({ id: tenantsTable.id })
-    .from(tenantsTable)
-    .where(
-      or(
-        eq(tenantsTable.id, normalizedKey),
-        eq(tenantsTable.slug, normalizedKey),
-        eq(tenantsTable.subdomainSlug, normalizedKey),
-        eq(tenantsTable.tenantCode, normalizedKey),
-      ),
-    )
-    .limit(1);
-  return tenant?.id;
+/**
+ * Resolve a chave informada pelo MCP para o UUID interno do tenant.
+ *
+ * A busca exata ignora maiúsculas/minúsculas; a segunda etapa compara a forma
+ * canônica (sem separadores) e só aceita um candidato único. Chave inexistente
+ * ou ambígua falha de forma explícita, sem escolher tenant no escuro.
+ */
+async function resolverTenant(chave: string) {
+  return resolverTenantPorChave(
+    chave,
+    async (normalizada): Promise<TenantLinha | null> => {
+      const minuscula = normalizada.toLowerCase();
+      const [linha] = await db
+        .select(tenantKeySelection)
+        .from(tenantsTable)
+        .where(
+          or(
+            sql`lower(${tenantsTable.id}) = ${minuscula}`,
+            sql`lower(${tenantsTable.slug}) = ${minuscula}`,
+            sql`lower(${tenantsTable.subdomainSlug}) = ${minuscula}`,
+            sql`lower(${tenantsTable.tenantCode}) = ${minuscula}`,
+          ),
+        )
+        .limit(1);
+      return linha ?? null;
+    },
+    async (): Promise<TenantLinha[]> => db.select(tenantKeySelection).from(tenantsTable),
+  );
+}
+
+function responderChaveDeTenantInvalida(res: Response, motivo: string) {
+  if (motivo === "ambiguo") return res.status(409).json({ error: "tenant_ambiguous" });
+  return res.status(404).json({ error: "tenant_not_found" });
+}
+
+async function tenantIdDaChave(res: Response, chave: string): Promise<string | null> {
+  const resultado = await resolverTenant(chave);
+  if (!resultado.ok) {
+    responderChaveDeTenantInvalida(res, resultado.motivo);
+    return null;
+  }
+  return resultado.tenantId;
 }
 
 function safeConnection(connection: BrowserMcpConnection) {
@@ -222,11 +252,8 @@ router.post("/internal/browser-mcp/crm-summary", async (req, res) => {
     return;
   }
   try {
-    const tenantId = await resolveTenantId(parsed.data.tenantKey);
-    if (!tenantId) {
-      res.status(404).json({ error: "tenant_not_found" });
-      return;
-    }
+    const tenantId = await tenantIdDaChave(res, parsed.data.tenantKey);
+    if (!tenantId) return;
 
     const [summary] = await db
       .select({ totalLeads: sql<number>`cast(count(*) as integer)` })
@@ -434,11 +461,8 @@ router.post("/internal/browser-mcp/connections", async (req, res) => {
     return;
   }
 
-  const tenantId = await resolveTenantId(parsed.data.tenantKey);
-  if (!tenantId) {
-    res.status(404).json({ error: "tenant_not_found" });
-    return;
-  }
+  const tenantId = await tenantIdDaChave(res, parsed.data.tenantKey);
+  if (!tenantId) return;
 
   const rows = await db
     .select(browserMcpConnectionSelection)
@@ -464,11 +488,8 @@ router.post("/internal/browser-mcp/run", async (req, res) => {
     return;
   }
 
-  const tenantId = await resolveTenantId(parsed.data.tenantKey);
-  if (!tenantId) {
-    res.status(404).json({ error: "tenant_not_found" });
-    return;
-  }
+  const tenantId = await tenantIdDaChave(res, parsed.data.tenantKey);
+  if (!tenantId) return;
 
   const [tenantAutonomy] = await db
     .select({ autonomyEnabledAt: tenantsTable.autonomyEnabledAt })

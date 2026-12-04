@@ -1,5 +1,5 @@
 import { Router, type IRouter } from "express";
-import { and, asc, desc, eq, gte, lte, sql } from "drizzle-orm";
+import { and, asc, desc, eq, gte, isNull, lte, sql } from "drizzle-orm";
 import { z } from "zod/v4";
 import {
   abBriffingPrevisoesTable,
@@ -185,6 +185,30 @@ router.post("/tenants/:tenantId/ab/extras/convocacoes", async (req, res) => {
       });
       if (calculo.pendencias.length > 0) return { erro: calculo.pendencias[0]!, status: 422 as const };
 
+      // H08: idempotência por conteúdo. Repetir a mesma convocação (mesmo
+      // extra, data e serviço ainda prevista) devolve a existente em vez de
+      // criar uma segunda linha; duas requisições concorrentes são contidas
+      // pelo índice único parcial da migration de idempotência.
+      const [existente] = await tx.select().from(abExtrasConvocacoesTable)
+        .where(and(
+          eq(abExtrasConvocacoesTable.tenantId, tenantId),
+          eq(abExtrasConvocacoesTable.extraId, extra.id),
+          eq(abExtrasConvocacoesTable.data, entrada.data.data),
+          eq(abExtrasConvocacoesTable.status, "prevista"),
+          entrada.data.servico
+            ? eq(abExtrasConvocacoesTable.servico, entrada.data.servico)
+            : isNull(abExtrasConvocacoesTable.servico),
+        ))
+        .limit(1);
+      if (existente) {
+        return {
+          convocacao: existente,
+          custo: Number(existente.valor),
+          criado: false,
+          comunicacao: { enviada: false, canal: null, motivo: "registro_interno" },
+        };
+      }
+
       const [convocacao] = await tx.insert(abExtrasConvocacoesTable).values({
         tenantId,
         extraId: extra.id,
@@ -196,7 +220,12 @@ router.post("/tenants/:tenantId/ab/extras/convocacoes", async (req, res) => {
         status: "prevista",
         createdBy: req.user?.sub ?? null,
       }).returning();
-      return { convocacao: convocacao!, custo: calculo.custo };
+      return {
+        convocacao: convocacao!,
+        custo: calculo.custo,
+        criado: true,
+        comunicacao: { enviada: false, canal: null, motivo: "registro_interno" },
+      };
     });
     if ("erro" in resultado) return res.status(resultado.status).json({ error: resultado.erro });
     return res.status(201).json(resultado);

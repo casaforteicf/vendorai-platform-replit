@@ -94,18 +94,37 @@ const GRUPOS: Grupo[] = [
 
 const TODOS = GRUPOS.flatMap((grupo) => grupo.itens);
 
+function correspondeExato(item: Item, local: string): boolean {
+  return local === item.href || Boolean(item.alias?.includes(local));
+}
+
 function ativo(item: Item, local: string): boolean {
-  if (local === item.href) return true;
-  if (item.alias?.includes(local)) return true;
+  if (correspondeExato(item, local)) return true;
   return local.startsWith(item.href + "/");
+}
+
+/**
+ * Item atual da navegação.
+ *
+ * Caminho exato e alias vêm antes do prefixo, e entre prefixos vence o mais
+ * específico (href mais longo). Sem isso, uma rota pai declarada antes na
+ * lista capturava a filha — por exemplo, `/ocupacao` rotulava a página
+ * `/ocupacao/importar-imagem` como "Ocupação" (achado H06 da auditoria).
+ */
+function itemAtual(itens: Item[], local: string): Item | undefined {
+  const exatos = itens.filter((item) => correspondeExato(item, local));
+  if (exatos.length > 0) return exatos[0];
+  return itens
+    .filter((item) => ativo(item, local))
+    .sort((a, b) => b.href.length - a.href.length)[0];
 }
 
 export default function RestaurantModulesNav() {
   const [location] = useLocation();
   const [aberto, setAberto] = useState<string | null>(null);
   const navRef = useRef<HTMLDivElement>(null);
+  const paginaAtual = itemAtual(TODOS, location);
   const grupoAtual = GRUPOS.find((grupo) => grupo.itens.some((item) => ativo(item, location)));
-  const paginaAtual = TODOS.find((item) => ativo(item, location));
 
   // Fecha ao navegar, ao clicar fora e com Esc. Sem isso, dois <details>
   // podiam ficar abertos ao mesmo tempo e sobrepor o conteúdo.
@@ -162,12 +181,12 @@ export default function RestaurantModulesNav() {
                       key={item.href}
                       href={item.href}
                       role="menuitem"
-                      aria-current={ativo(item, location) ? "page" : undefined}
+                      aria-current={paginaAtual?.href === item.href ? "page" : undefined}
                       onClick={() => setAberto(null)}
-                      className={`rounded-md px-3 py-2 text-sm ${ativo(item, location) ? "bg-primary text-primary-foreground" : "hover:bg-muted"}`}
+                      className={`rounded-md px-3 py-2 text-sm ${paginaAtual?.href === item.href ? "bg-primary text-primary-foreground" : "hover:bg-muted"}`}
                     >
                       <span className="block font-medium">{item.nome}</span>
-                      <span className={`block text-xs ${ativo(item, location) ? "text-primary-foreground/80" : "text-muted-foreground"}`}>{item.descricao}</span>
+                      <span className={`block text-xs ${paginaAtual?.href === item.href ? "text-primary-foreground/80" : "text-muted-foreground"}`}>{item.descricao}</span>
                     </Link>
                   ))}
                 </div>
