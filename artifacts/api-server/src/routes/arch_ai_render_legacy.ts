@@ -29,6 +29,7 @@ import {
 import { authenticate } from "../middlewares/auth.js";
 import { ObjectStorageService } from "../lib/objectStorage.js";
 import { toAbsoluteMediaUrl } from "../lib/arqdor-media-url.js";
+import { estimateArchRenderCostUsd } from "../lib/arqdor-render-cost.js";
 import {
   createZoneMask,
   createRectMask,
@@ -1387,6 +1388,7 @@ export async function processRenderJob(params: RenderJobParams): Promise<void> {
     // pixel a pixel igual à versão pai.
     const finalResultBuf = compositedFlag ? resultBuf : await enhanceFinalRender(resultBuf);
     const finalMeta = await sharp(finalResultBuf).metadata();
+    const nativeMeta = await sharp(resultBuf).metadata();
     const [renderContext] = await db
       .select({
         projectId: archAiRendersTable.projectId,
@@ -1477,6 +1479,16 @@ export async function processRenderJob(params: RenderJobParams): Promise<void> {
         motor,
         prompt,
         erroMsg:         null,
+        // Dimensões reais (nativa x final) e custo estimado também no caminho legado.
+        nativeWidth:  nativeMeta.width ?? null,
+        nativeHeight: nativeMeta.height ?? null,
+        finalWidth:   finalMeta.width ?? null,
+        finalHeight:  finalMeta.height ?? null,
+        upscaled: Boolean(
+          nativeMeta.width && nativeMeta.height && finalMeta.width && finalMeta.height &&
+          (finalMeta.width > nativeMeta.width || finalMeta.height > nativeMeta.height),
+        ),
+        costEstimateUsd: estimateArchRenderCostUsd(motor ?? "gpt-image-1", "4k").toFixed(6),
         concluidoEm:     new Date(),
       })
       .where(ownedRender);
