@@ -27,7 +27,14 @@ CREATE INDEX IF NOT EXISTS crm_function_stage_access_stage_idx
 -- Defense in depth: mesmo isolamento RLS das demais tabelas do CRM.
 ALTER TABLE crm_function_stage_access ENABLE ROW LEVEL SECURITY;
 
+-- A role vendorai_app existe em produção; em bancos de homologação/replicação
+-- ela pode não existir. Sem a role, as policies ficam para o pipeline
+-- privilegiado criar depois (o dono da tabela já ignora RLS).
 DO $policy$ BEGIN
+  IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'vendorai_app') THEN
+    RAISE NOTICE 'role vendorai_app ausente; policy vendorai_tenant_access ignorada';
+    RETURN;
+  END IF;
   CREATE POLICY vendorai_tenant_access
     ON crm_function_stage_access
     AS PERMISSIVE
@@ -44,6 +51,10 @@ DO $policy$ BEGIN
 EXCEPTION WHEN duplicate_object THEN NULL; END $policy$;
 
 DO $policy$ BEGIN
+  IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'vendorai_app') THEN
+    RAISE NOTICE 'role vendorai_app ausente; policy vendorai_tenant_guard ignorada';
+    RETURN;
+  END IF;
   CREATE POLICY vendorai_tenant_guard
     ON crm_function_stage_access
     AS RESTRICTIVE
