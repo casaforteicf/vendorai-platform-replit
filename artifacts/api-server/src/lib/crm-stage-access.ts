@@ -24,6 +24,7 @@ import {
   db,
   crmFunctionStageAccessTable,
   tenantUserFunctionsTable,
+  usersTable,
   workCardsTable,
 } from "@workspace/db";
 import { seesWholeTenantWallet } from "./crm-visibility.js";
@@ -84,10 +85,44 @@ export function invalidateStageAccessCache(tenantId: string, functionId?: string
 
 async function resolveFunctionIdFor(
   tenantId: string,
-  customFunctionId: string | null | undefined,
+  user: { sub?: string | null; customFunctionId?: string | null; userFunction?: string | null },
+): Promise<string | null> {
+  // O JWT não carrega `customFunctionId` (ver lib/jwt.ts): a função efetiva do
+  // usuário precisa vir da tabela `users`, senão funções custom (ex.: Projetista)
+  // nunca casariam e a liberação por etapa ficaria inerte.
+  let customFunctionId = user.customFunctionId ?? null;
+  let userFunction = user.userFunction ?? null;
+
+  if (user.sub) {
+    const key = `${tenantId}:user:${user.sub}`;
+    const cached = readCache(functionIdCache, key);
+    if (cached !== undefined) return cached;
+
+    const [row] = await db
+      .select({
+        customFunctionId: usersTable.customFunctionId,
+        userFunction: usersTable.userFunction,
+      })
+      .from(usersTable)
+      .where(eq(usersTable.id, user.sub))
+      .limit(1);
+
+    if (row) {
+      customFunctionId = row.customFunctionId ?? null;
+      userFunction = (row.userFunction as string | null) ?? userFunction;
+    }
+
+    const resolved = customFunctionId ?? await functionIdBySystemKey(tenantId, userFunction);
+    return writeCache(functionIdCache, key, resolved);
+  }
+
+  return customFunctionId ?? await functionIdBySystemKey(tenantId, userFunction);
+}
+
+async function functionIdBySystemKey(
+  tenantId: string,
   userFunction: string | null | undefined,
 ): Promise<string | null> {
-  if (customFunctionId) return customFunctionId;
   if (!userFunction) return null;
 
   const key = `${tenantId}:builtin:${userFunction}`;
@@ -137,11 +172,11 @@ export async function primeStageAccess(req: Express.Request): Promise<void> {
   if (seesWholeTenantWallet(user) || req.crmStageAccess) return;
 
   try {
-    const functionId = await resolveFunctionIdFor(
-      user.tenantId,
-      (user as { customFunctionId?: string | null }).customFunctionId ?? null,
-      user.userFunction ?? null,
-    );
+    const functionId = await resolveFunctionIdFor(user.tenantId, {
+      sub: user.sub,
+      customFunctionId: (user as { customFunctionId?: string | null }).customFunctionId ?? null,
+      userFunction: user.userFunction ?? null,
+    });
     const grants = await stageGrantsForFunction(user.tenantId, functionId);
     req.crmStageAccess = { tenantId: user.tenantId, functionId, grants };
   } catch (error) {
