@@ -1,6 +1,7 @@
 import { Router, type IRouter } from "express";
 import { and, asc, eq } from "drizzle-orm";
 import bcrypt from "bcryptjs";
+import { z } from "zod";
 import {
   db,
   usersTable,
@@ -9,11 +10,14 @@ import {
   archPromptVariationsTable,
   tenantUserFunctionsTable,
   tenantsTable,
+  pipelineStagesTable,
+  crmFunctionStageAccessTable,
   createTenantUserFunctionSchema,
 } from "@workspace/db";
 import { requireRole } from "../middlewares/auth.js";
 import { geocodeAddressWithTimeout } from "../lib/geocoding.js";
 import { sendWelcomeEmail } from "../lib/email.js";
+import { invalidateStageAccessCache } from "../lib/crm-stage-access.js";
 
 const router: IRouter = Router();
 
@@ -485,6 +489,127 @@ router.patch(
       }
       throw err;
     }
+  },
+);
+
+// ── CRM-ACESSO-ETAPAS: liberação de etapas por função ─────────────────────────
+// O admin do tenant marca em quais (pipeline, etapa) a função enxerga e trabalha
+// todos os leads daquele estágio — além dos leads atribuídos a ela. Sem linhas,
+// vale a regra histórica (somente atribuídos).
+
+const stageAccessGrantsSchema = z.object({
+  grants: z.array(z.object({
+    pipeline: z.string().trim().min(1).max(60),
+    stageKey: z.string().trim().min(1).max(120),
+  })).max(200).default([]),
+});
+
+function normalizeStageGrants(grants: Array<{ pipeline: string; stageKey: string }>) {
+  const seen = new Set<string>();
+  const unique: Array<{ pipeline: string; stageKey: string }> = [];
+  for (const grant of grants) {
+    const key = `${grant.pipeline}::${grant.stageKey}`;
+    if (seen.has(key)) continue;
+    seen.add(key);
+    unique.push({ pipeline: grant.pipeline, stageKey: grant.stageKey });
+  }
+  return unique.sort((a, b) => a.pipeline.localeCompare(b.pipeline) || a.stageKey.localeCompare(b.stageKey));
+}
+
+router.get(
+  "/tenants/:tenantId/user-functions/:functionId/stage-access",
+  requireRole("super_admin", "tenant_admin"),
+  async (req, res) => {
+    // tenant-audit: reviewed requireRole and canManageTenant enforce authenticated same-tenant/Super Admin access before queries.
+    const tenantId = String(req.params["tenantId"]);
+    const functionId = String(req.params["functionId"]);
+
+    if (!canManageTenant(req, tenantId)) {
+      res.status(403).json({ error: "Access denied to this tenant" });
+      return;
+    }
+
+    const existing = await findTenantUserFunction(functionId, tenantId);
+    if (!existing) {
+      res.status(404).json({ error: "Função não encontrada." });
+      return;
+    }
+
+    const rows = await db
+      .select({ pipeline: crmFunctionStageAccessTable.pipeline, stageKey: crmFunctionStageAccessTable.stageKey })
+      .from(crmFunctionStageAccessTable)
+      .where(and(
+        eq(crmFunctionStageAccessTable.tenantId, tenantId),
+        eq(crmFunctionStageAccessTable.functionId, functionId),
+      ));
+
+    res.json({ grants: normalizeStageGrants(rows) });
+  },
+);
+
+router.put(
+  "/tenants/:tenantId/user-functions/:functionId/stage-access",
+  requireRole("super_admin", "tenant_admin"),
+  async (req, res) => {
+    // tenant-audit: reviewed requireRole and canManageTenant enforce authenticated same-tenant/Super Admin access before queries.
+    const tenantId = String(req.params["tenantId"]);
+    const functionId = String(req.params["functionId"]);
+
+    if (!canManageTenant(req, tenantId)) {
+      res.status(403).json({ error: "Access denied to this tenant" });
+      return;
+    }
+
+    const parsed = stageAccessGrantsSchema.safeParse(req.body);
+    if (!parsed.success) {
+      res.status(422).json({ error: parsed.error.message });
+      return;
+    }
+
+    const existing = await findTenantUserFunction(functionId, tenantId);
+    if (!existing) {
+      res.status(404).json({ error: "Função não encontrada." });
+      return;
+    }
+
+    const grants = normalizeStageGrants(parsed.data.grants);
+
+    if (grants.length > 0) {
+      const stages = await db
+        .select({ pipeline: pipelineStagesTable.pipeline, key: pipelineStagesTable.key })
+        .from(pipelineStagesTable)
+        .where(eq(pipelineStagesTable.tenantId, tenantId));
+      const valid = new Set(stages.map((stage) => `${stage.pipeline}::${stage.key}`));
+      const invalid = grants.filter((grant) => !valid.has(`${grant.pipeline}::${grant.stageKey}`));
+      if (invalid.length > 0) {
+        res.status(422).json({
+          error: "Etapa inexistente na configuração deste tenant.",
+          invalid,
+        });
+        return;
+      }
+    }
+
+    await db.transaction(async (tx) => {
+      await tx
+        .delete(crmFunctionStageAccessTable)
+        .where(and(
+          eq(crmFunctionStageAccessTable.tenantId, tenantId),
+          eq(crmFunctionStageAccessTable.functionId, functionId),
+        ));
+      if (grants.length > 0) {
+        await tx.insert(crmFunctionStageAccessTable).values(grants.map((grant) => ({
+          tenantId,
+          functionId,
+          pipeline: grant.pipeline,
+          stageKey: grant.stageKey,
+          createdBy: req.user?.sub ?? null,
+        })));
+      }
+    });
+
+    invalidateStageAccessCache(tenantId, functionId);
+    res.json({ grants });
   },
 );
 

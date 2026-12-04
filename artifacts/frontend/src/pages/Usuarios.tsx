@@ -10,6 +10,7 @@ import {
   useCreateUser,
   useUpdateUser,
   useDeleteUser,
+  useListPipelineStages,
   UserFunction,
 } from "@workspace/api-client-react";
 import { Card, CardContent, CardHeader } from "@/components/ui/card";
@@ -501,6 +502,11 @@ export default function Usuarios() {
   const [newFunctionTenantSearch, setNewFunctionTenantSearch] = useState("");
   const [newFunctionRepresentativeUserIds, setNewFunctionRepresentativeUserIds] = useState<string[]>([]);
   const [newFunctionLeadAccessScope, setNewFunctionLeadAccessScope] = useState<"assigned" | "territory" | "all_authorized">("assigned");
+  const pipelineStagesQuery = useListPipelineStages(tenantId, {
+    query: { enabled: Boolean(tenantId) },
+  });
+  const [stageAccessGrants, setStageAccessGrants] = useState<Array<{ pipeline: string; stageKey: string }>>([]);
+  const [stageAccessLoading, setStageAccessLoading] = useState(false);
   const [creatingFunction, setCreatingFunction] = useState(false);
   const [partnershipDialogOpen, setPartnershipDialogOpen] = useState(false);
   const [partnershipSearch, setPartnershipSearch] = useState("");
@@ -728,6 +734,81 @@ export default function Usuarios() {
     setDialogOpen(true);
   }
 
+  type PipelineStageOption = { pipeline: string; key: string; label: string; ordem: number };
+
+  const pipelineStageOptions = useMemo<PipelineStageOption[]>(() => {
+    const rows = (pipelineStagesQuery.data ?? []) as Array<{ pipeline?: string; key?: string; label?: string; ordem?: number }>;
+    return rows
+      .filter((row) => typeof row.pipeline === "string" && typeof row.key === "string")
+      .map((row) => ({
+        pipeline: String(row.pipeline),
+        key: String(row.key),
+        label: String(row.label ?? row.key),
+        ordem: Number(row.ordem ?? 0),
+      }))
+      .sort((a, b) => a.pipeline.localeCompare(b.pipeline) || a.ordem - b.ordem);
+  }, [pipelineStagesQuery.data]);
+
+  const PIPELINE_LABELS: Record<string, string> = {
+    comercial: "Comercial",
+    execucao: "Execução",
+    suporte: "Assistência",
+    parceiros: "Parceiros",
+    scout: "Prospecção",
+    relacionamento: "Relacionamento",
+  };
+
+  const stageGroups = useMemo(() => {
+    const groups = new Map<string, PipelineStageOption[]>();
+    for (const stage of pipelineStageOptions) {
+      const current = groups.get(stage.pipeline) ?? [];
+      current.push(stage);
+      groups.set(stage.pipeline, current);
+    }
+    return [...groups.entries()].map(([pipeline, stages]) => ({
+      pipeline,
+      label: PIPELINE_LABELS[pipeline] ?? pipeline,
+      stages,
+    }));
+  }, [pipelineStageOptions]);
+
+  const stageAccessKey = (pipeline: string, stageKey: string) => `${pipeline}::${stageKey}`;
+  const stageAccessSet = useMemo(
+    () => new Set(stageAccessGrants.map((grant) => stageAccessKey(grant.pipeline, grant.stageKey))),
+    [stageAccessGrants],
+  );
+
+  function toggleStageAccess(pipeline: string, stageKey: string, checked: boolean) {
+    setStageAccessGrants((current) => checked
+      ? [...current.filter((grant) => !(grant.pipeline === pipeline && grant.stageKey === stageKey)), { pipeline, stageKey }]
+      : current.filter((grant) => !(grant.pipeline === pipeline && grant.stageKey === stageKey)));
+  }
+
+  function togglePipelineAccess(pipeline: string, stages: PipelineStageOption[], checked: boolean) {
+    setStageAccessGrants((current) => {
+      const withoutPipeline = current.filter((grant) => grant.pipeline !== pipeline);
+      return checked
+        ? [...withoutPipeline, ...stages.map((stage) => ({ pipeline, stageKey: stage.key }))]
+        : withoutPipeline;
+    });
+  }
+
+  async function loadStageAccess(functionId: string) {
+    setStageAccessGrants([]);
+    setStageAccessLoading(true);
+    try {
+      const response = await customFetch<{ grants?: Array<{ pipeline: string; stageKey: string }> }>(
+        `/api/tenants/${tenantId}/user-functions/${functionId}/stage-access`,
+        { responseType: "json" },
+      );
+      setStageAccessGrants(Array.isArray(response?.grants) ? response.grants : []);
+    } catch {
+      setStageAccessGrants([]);
+    } finally {
+      setStageAccessLoading(false);
+    }
+  }
+
   function openNewFunctionDialog() {
     setEditingFunction(null);
     setEditingStandardFunction(null);
@@ -739,6 +820,7 @@ export default function Usuarios() {
     setNewFunctionTenantSearch("");
     setNewFunctionRepresentativeUserIds([]);
     setNewFunctionLeadAccessScope("assigned");
+    setStageAccessGrants([]);
     setFunctionDialogOpen(true);
   }
 
@@ -757,6 +839,7 @@ export default function Usuarios() {
     setNewFunctionTenantSearch(customFunction.linkedTenantCode ?? "");
     setNewFunctionRepresentativeUserIds(customFunction.representativeUserIds ?? []);
     setNewFunctionLeadAccessScope(customFunction.leadAccessScope ?? "assigned");
+    void loadStageAccess(customFunction.id);
     setFunctionDialogOpen(true);
   }
 
@@ -772,6 +855,8 @@ export default function Usuarios() {
     setNewFunctionTenantSearch("");
     setNewFunctionRepresentativeUserIds([]);
     setNewFunctionLeadAccessScope("assigned");
+    if (override?.id) void loadStageAccess(override.id);
+    else setStageAccessGrants([]);
     setFunctionDialogOpen(true);
   }
 
@@ -836,6 +921,22 @@ export default function Usuarios() {
           responseType: "json",
         },
       );
+      // CRM-ACESSO-ETAPAS: grava as etapas liberadas para a função.
+      try {
+        await customFetch(`/api/tenants/${tenantId}/user-functions/${saved.id}/stage-access`, {
+          method: "PUT",
+          body: JSON.stringify({ grants: stageAccessGrants }),
+          responseType: "json",
+        });
+        void queryClient.invalidateQueries({ queryKey: ["work-cards", tenantId] });
+        void queryClient.invalidateQueries({ queryKey: ["leads", tenantId] });
+      } catch (error) {
+        toast({
+          title: "A função foi salva, mas as etapas liberadas não",
+          description: error instanceof Error ? error.message : "Tente novamente.",
+          variant: "destructive",
+        });
+      }
       queryClient.setQueryData<TenantUserFunction[]>(userFunctionsQueryKey, (current = []) =>
         [...current.filter((item) => item.id !== saved.id), saved].sort((a, b) => a.name.localeCompare(b.name, locale)),
       );
@@ -2049,6 +2150,63 @@ export default function Usuarios() {
                   );
                 })}
               </div>
+            </div>
+
+            <div className="space-y-3 rounded-lg border p-4">
+              <div>
+                <Label className="text-base">Acesso aos leads por etapa</Label>
+                <p className="text-sm text-muted-foreground mt-1">
+                  Por padrão a função vê só os leads atribuídos a ela. Marque etapas para ela ver e trabalhar todos os leads que estão nelas.
+                </p>
+              </div>
+              {stageAccessLoading ? (
+                <div className="flex items-center gap-2 text-sm text-muted-foreground">
+                  <Loader2 className="h-4 w-4 animate-spin" /> Carregando etapas…
+                </div>
+              ) : (
+                <div className="space-y-3">
+                  <p className="text-xs font-medium text-muted-foreground">
+                    {stageAccessGrants.length === 0
+                      ? "Nenhuma etapa liberada — somente leads atribuídos."
+                      : `${stageAccessGrants.length} etapa(s) liberada(s).`}
+                  </p>
+                  {stageGroups.map((group) => {
+                    const allChecked = group.stages.length > 0
+                      && group.stages.every((stage) => stageAccessSet.has(stageAccessKey(group.pipeline, stage.key)));
+                    return (
+                      <div key={group.pipeline} className="rounded-md border px-3 py-2.5">
+                        <div className="flex items-center justify-between gap-3">
+                          <span className="text-sm font-semibold">{group.label}</span>
+                          <label className="flex cursor-pointer items-center gap-2 text-xs text-muted-foreground">
+                            <Checkbox
+                              checked={allChecked}
+                              onCheckedChange={(value) => togglePipelineAccess(group.pipeline, group.stages, value === true)}
+                            />
+                            todas
+                          </label>
+                        </div>
+                        <div className="mt-2 grid gap-2 sm:grid-cols-2">
+                          {group.stages.map((stage) => (
+                            <label
+                              key={`${group.pipeline}-${stage.key}`}
+                              className="flex cursor-pointer items-center gap-2 rounded-md border px-2 py-1.5 hover:bg-muted/50"
+                            >
+                              <Checkbox
+                                checked={stageAccessSet.has(stageAccessKey(group.pipeline, stage.key))}
+                                onCheckedChange={(value) => toggleStageAccess(group.pipeline, stage.key, value === true)}
+                              />
+                              <span className="text-sm">{stage.label}</span>
+                            </label>
+                          ))}
+                        </div>
+                      </div>
+                    );
+                  })}
+                  {stageGroups.length === 0 && (
+                    <p className="text-sm text-muted-foreground">Nenhuma etapa configurada neste tenant.</p>
+                  )}
+                </div>
+              )}
             </div>
           </div>
           <DialogFooter>

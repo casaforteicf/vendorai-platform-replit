@@ -47,7 +47,7 @@ import {
 } from "@workspace/db";
 import { findLeadByDedup, storePhone } from "../lib/dedup.js";
 import { buildUserFunctionFilter, requireAdminOrUserFunction, type UserFunction } from "../middlewares/auth.js";
-import { seesWholeTenantWallet } from "../lib/crm-visibility.js";
+import { canAccessCrmRecord } from "../lib/crm-stage-access.js";
 import { callOpenAI } from "../lib/ai-gateway.js";
 import { canReceiveLeads, pickNextLeadResponsibility } from "../lib/round-robin.js";
 import { geocodeAddressWithTimeout } from "../lib/geocoding.js";
@@ -1701,7 +1701,7 @@ router.get("/leads/:id/responsavel-historico", async (req, res) => {
   // CRM-05/06: o histórico segue a mesma restrição de carteira dos detalhes do lead.
   // Perfis não administrativos do tenant proprietário não podem consultar
   // mudanças de responsabilidade de leads de outros vendedores.
-  if (!seesWholeTenantWallet(req.user) && existing.assignedTo !== req.user?.sub) {
+  if (!(await canAccessCrmRecord(req, { leadId: existing.id, assignedTo: existing.assignedTo }))) {
     res.status(403).json({ error: "Access denied to this lead" });
     return;
   }
