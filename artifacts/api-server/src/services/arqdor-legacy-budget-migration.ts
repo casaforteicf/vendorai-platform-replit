@@ -128,7 +128,9 @@ export async function legacyBudgetReconciliation(tenantId: string) {
             (SELECT count(*)::int FROM arch_budget_items bi WHERE bi.budget_id = b.id AND bi.deleted_at IS NULL) AS budget_items
        FROM arch_projetos p
        LEFT JOIN arch_budgets b
-         ON b.tenant_id = p.tenant_id AND b.project_id = p.id AND b.deleted_at IS NULL
+         -- arch_budgets usa uuid; arch_projetos usa text. Cast explícito evita
+         -- "operator does not exist: uuid = text" no runtime (achado do E2E).
+         ON b.tenant_id::text = p.tenant_id AND b.project_id::text = p.id AND b.deleted_at IS NULL
         AND b.notes LIKE $2
       WHERE p.tenant_id = $1
         AND EXISTS (SELECT 1 FROM arch_orcamento_itens i WHERE i.projeto_id = p.id)
