@@ -127,6 +127,28 @@ de `suporte` passou a incluir `deliveries` para novos usuários.
 | Fernanda (Suporte) | **3 leads** | **200, 3 cards** |
 | Daniel (Projetista) | **4 leads** | 200 |
 
+## 5.2. Fechamento do caso (2026-12-04, noite)
+
+- **Configuração pendente aplicada**: `execucao/aguardando_liberacao_das_medidas`
+  (“Aguardando Liberação das Medidas”) passou a ter `{builtin:suporte}` em
+  `responsaveis_funcoes` (eram 8 cards parados na etapa).
+- **Cards operacionais liberados por etapa**: `restrictedToOwnWork` (vendedor,
+  representante, entrega, suporte) filtrava os cards por `responsavelId = eu`,
+  então o Suporte via os leads mas o board vinha vazio. Agora a listagem e todos
+  os guards por card usam `responsavelId = eu` **ou** card numa etapa liberada
+  (`canTouchWorkCard`).
+- **500 no board**: o filtro novo usava `or(...)` sem import em `entregas.ts`;
+  corrigido no mesmo dia.
+
+**Validação final (sessões reais, API somente leitura):**
+
+| Usuário | `/leads` | `/work-cards?pipeline=suporte` | `/work-cards?pipeline=execucao` |
+| --- | --- | --- | --- |
+| Fernanda (Suporte) | 11 | 3 | **8** |
+| Daniel (Projetista) | 4 | 3 | 12 |
+
+Zero erros 500 no container após o deploy.
+
 ## 6. Rollback
 
 - `TRUNCATE crm_function_stage_access` → volta ao comportamento anterior **sem deploy**.
