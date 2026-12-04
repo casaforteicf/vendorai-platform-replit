@@ -1,0 +1,78 @@
+# Validação em banco real — HOT-AUD-01 (04/12/2026)
+
+Ambiente: host com os containers de produção/homologação.
+- Banco efetivamente usado pela API de produção: container `vendorai-prod-db`,
+  database **`vendorai_migration_prepare`** (é o `APP_DATABASE_URL` do container
+  `vendorai-prod-api-final`). O database `vendorai_prod` não tem tabelas de
+  aplicação — não é o usado pela API.
+- Homologação: `vendorai-homolog-db`, database `vendorai_homolog` (7 tenants,
+  nenhum de hotelaria; sem a tabela `ab_extras_convocacoes`).
+
+## Tenant AJ Thermas Iraí (prod)
+
+| Campo | Valor |
+|---|---|
+| id | 25632d04-dfba-4d51-a43a-554426b12096 |
+| slug | aj-termas-irai-dnxi |
+| subdomain_slug | aj-termas-irai2 |
+| tenant_code | VAI-000050 |
+| name | Aj termas irai |
+
+As chaves usadas na auditoria (`ajirai`, `AJHOTEL`) **não existem** nesse
+cadastro. O 404 observado estava correto; o achado H05 permanece como melhoria
+de robustez (maiúsculas, separadores, ambiguidade), não como falha de dados.
+
+## Resolução pela consulta usada no MCP (somente leitura)
+
+| Chave consultada | Resultado |
+|---|---|
+| aj-termas-irai-dnxi | 25632d04-… ✅ |
+| AJ-TERMAS-IRAI-DNXI (maiúsculas) | 25632d04-… ✅ |
+| aj-termas-irai2 (subdomínio) | 25632d04-… ✅ |
+| VAI-000050 (código) | 25632d04-… ✅ |
+| 25632d04-dfba-4d51-a43a-554426b12096 (UUID) | 25632d04-… ✅ |
+| AJ HOTEL / ajhotel | sem match → 404 ✅ |
+| ajirai | sem match → 404 ✅ |
+
+## Tabelas e duplicidade
+
+- `ab_` no schema public: **45** tabelas; `hotel_`: **41** tabelas.
+  Corrige a afirmação do relatório de auditoria de "0 tabelas ab_/hotel_":
+  aquela consulta foi feita no projeto Supabase, não no banco da API.
+- `ab_extras_convocacoes`: **0 linhas** → nenhuma duplicata `prevista`
+  existente. Índice `ab_extras_convocacoes_prevista_uidx` ainda não existe.
+- `browser_agent_connections`: **1** conexão para o tenant AJ.
+
+## Migration em banco descartável (PostgreSQL 17)
+
+Banco `auditoria_hotel_tmp` criado no container de homologação, DDL da tabela
+replicada e migration aplicada com sucesso:
+
+```
+CREATE UNIQUE INDEX ab_extras_convocacoes_prevista_uidx
+  ON public.ab_extras_convocacoes USING btree
+  (tenant_id, extra_id, data, COALESCE(servico, ''::text))
+  WHERE (status = 'prevista'::text)
+```
+
+Teste de concorrência (duas sessões, mesma chave, commit):
+
+```
+sessao1 exit=1: ERROR: duplicate key value violates unique constraint
+               "ab_extras_convocacoes_prevista_uidx"
+sessao2 exit=0: INSERT 0 1
+linhas gravadas: 1
+```
+
+Casos de borda:
+
+- mesmo extra/data com serviço diferente → permitido (2 linhas);
+- serviço nulo repetido → bloqueado pelo índice;
+- após a convocação virar `confirmada`, nova `prevista` é permitida.
+
+## O que NÃO foi feito
+
+- Migration **não aplicada** em homologação (tabela ausente) nem em produção
+  (produção imutável até a promoção).
+- Nenhuma escrita em produção: todas as consultas ao banco de produção foram
+  `SELECT`.

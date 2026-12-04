@@ -81,13 +81,50 @@ o install (sem alteração commitada).
 Evidência: saídas dos comandos acima registradas em
 `docs/evidencias/hotelaria-auditoria-20261203/`.
 
+### Validação em banco real (04/12/2026)
+
+Executada no host dos containers, somente com `SELECT` no banco de produção.
+
+- **Banco correto identificado:** a API de produção usa o container
+  `vendorai-prod-db`, database `vendorai_migration_prepare` (valor do
+  `APP_DATABASE_URL` de `vendorai-prod-api-final`). O database `vendorai_prod`
+  não tem tabelas de aplicação. A consulta anterior do relatório, feita no
+  projeto Supabase, não é a fonte da API.
+- **Tenant do AJ Thermas Iraí:** `slug=aj-termas-irai-dnxi`,
+  `subdomain_slug=aj-termas-irai2`, `tenant_code=VAI-000050`,
+  `id=25632d04-dfba-4d51-a43a-554426b12096`.
+- **H05 reclassificado:** as chaves testadas na auditoria (`ajirai`,
+  `AJHOTEL`) não existem nesse cadastro — o 404 estava correto. O que faltava
+  era robustez de comparação, coberta pelo novo resolvedor. Consulta real
+  confirma resolução por UUID, slug (maiúsculas/minúsculas), subdomínio, código
+  e forma canônica; `AJ HOTEL` e `ajirai` continuam sem match.
+- **Correção do relatório de auditoria:** o banco da API tem **45 tabelas
+  `ab_` e 41 `hotel_`** no schema `public`, não zero. A afirmação anterior veio
+  de consulta ao Supabase.
+- **Duplicidade:** `ab_extras_convocacoes` tem 0 linhas; não há convocação
+  `prevista` duplicada, então o índice único pode ser criado sem conflito.
+  O tenant AJ tem 1 conexão em `browser_agent_connections`.
+- **Migration validada em banco descartável (PostgreSQL 17):** o DDL foi
+  aplicado e o índice criado; duas sessões concorrentes inserindo a mesma chave
+  resultaram em **1 linha** e uma violação de unicidade. Serviço diferente,
+  serviço nulo e transição para `confirmada` foram exercitados.
+
+Detalhe em `docs/evidencias/hotelaria-auditoria-20261203/validacao-banco-real.txt`.
+
 ### Limite declarado da validação de tipos
 
-O `tsc` global está vermelho **antes** deste lote por duplicidade de
-`drizzle-orm` no lockfile. Não corrigi o lockfile nem as dependências: é dívida
-de infraestrutura fora do escopo e mexe em todos os pacotes. A prova usada foi
-comparação do conjunto de erros antes/depois (idêntico) e ausência de erros nos
-arquivos tocados. O gate de build (`build.mjs`) passou.
+O `tsc` da API estava vermelho **antes** deste lote por duplicidade de
+`drizzle-orm` no lockfile (duas cópias com `pg@8.20.0` e `pg@8.23.1`). Não
+corrigi o lockfile neste lote: é dívida de infraestrutura que mexe em todos os
+pacotes e foi tratada em branch separada (`fix/pnpm-pg-dedupe-20261204`, com
+`pg` fixado em 8.23.1 — nela o `tsc` da API passa com **0 erros**). A prova
+usada aqui foi comparação do conjunto de erros antes/depois (idêntico) e
+ausência de erros nos arquivos tocados. O gate de build (`build.mjs`) passou.
+
+No frontend, boa parte dos erros de `tsc` é `TS6305` (libs `dist` não
+construídas) — o fluxo `tsc --build` esbarra em um teste pré-existente de
+`lib/vendor-brain` (`TS2790` em `arqdor-concept-adapter.test.ts`). O build de
+produção do frontend (Vite) não usa esse gate.
 
 ## Impacto e dependências
 
@@ -107,12 +144,17 @@ arquivos tocados. O gate de build (`build.mjs`) passou.
 
 ## Pendências reais
 
-1. Aplicar `20261207_ab_extras_convocacoes_idempotencia.sql` em homologação e,
-   depois, em produção (processo de release). Responsável: dono do lote.
-2. Executar o teste de concorrência real (duas requisições simultâneas com o
-   índice aplicado) em base isolada. Sem banco nesta sessão, ficou bloqueado.
-3. Validar em produção as chaves reais `ajirai`/`AJHOTEL` (ou as oficiais do
-   AJ Thermas Iraí) e confirmar que as conexões listadas pertencem ao tenant.
+1. Aplicar `20261207_ab_extras_convocacoes_idempotencia.sql` no banco da API
+   durante a promoção. Homologação não tem a tabela `ab_extras_convocacoes`
+   (nenhum tenant de hotelaria), então não há onde aplicar antes da produção.
+   Produção segue imutável até a promoção. Responsável: dono do lote.
+2. ~~Teste de concorrência em base isolada~~ — **feito em 04/12/2026** em banco
+   descartável PostgreSQL 17 (ver evidência). Falta apenas repetir com a API
+   real depois do deploy.
+3. ~~Validar as chaves reais do tenant~~ — **feito**: `aj-termas-irai-dnxi`,
+   `aj-termas-irai2`, `VAI-000050`; as chaves da auditoria não existiam. Falta
+   confirmar em runtime que a conexão listada pelo MCP é a do AJ (1 conexão
+   cadastrada no tenant).
 4. Integrar despacho real de compras (H03) com fila e recibo — decisão de
    produto pendente; por ora a ação está rotulada como manual.
 5. Rodar cenários ponta a ponta com provedores simulados (WhatsApp/e-mail,
