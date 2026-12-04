@@ -97,6 +97,36 @@ O projetista não tinha nenhum lead atribuído; a liberação passou a expor a f
 da Assistência. As etapas da Execução estão sem cards hoje — entram sozinhas
 quando houver card nelas.
 
+## 5.1. Correções pós-publicação (2026-12-04, tarde)
+
+Três defeitos que impediam a configuração do admin de valer na prática:
+
+1. **O popover "Funções responsáveis" da etapa não salvava.** `persistFunctions`
+   referenciava uma variável `next` que só existe no fluxo do agente de IA; o clique
+   lançava `ReferenceError`, caía no `catch` (apenas `console.error`) e revertia a
+   seleção. Corrigido no componente `PipelineStageFunctionAccess`.
+2. **A configuração de etapa não dava visibilidade.** A regra olhava só
+   `crm_function_stage_access`. Agora a visibilidade é a **união**: carteira própria
+   ∪ etapas liberadas explicitamente ∪ **etapas em que a função é responsável**
+   (`pipeline_stages.responsaveis_funcoes`), o que faz a configuração do editor de
+   etapas valer para **todos os usuários daquela função**. Etapa **sem** funções
+   configuradas continua não liberando nada. Cache invalidado ao salvar a etapa.
+3. **`($2)::text[]` no filtro SQL** recebia o array JS como parâmetro escalar
+   (`malformed array literal`), derrubando a resolução de todos os usuários por um
+   ciclo. Agora usa `array[$1, $2, …]::text[]`.
+
+Ajustes de dados (sem código): `users.permissions` de **Daniel (Projetista)** e
+**Fernanda (Suporte)** sincronizadas com a função — faltava `deliveries`, que é o
+módulo das pipelines operacionais (Assistência/Execução). `DEFAULT_MODULES_BY_FUNCTION`
+de `suporte` passou a incluir `deliveries` para novos usuários.
+
+**Validação com sessões reais (API, somente leitura):**
+
+| Usuário | `/leads` | `/work-cards?pipeline=suporte` |
+| --- | --- | --- |
+| Fernanda (Suporte) | **3 leads** | **200, 3 cards** |
+| Daniel (Projetista) | **4 leads** | 200 |
+
 ## 6. Rollback
 
 - `TRUNCATE crm_function_stage_access` → volta ao comportamento anterior **sem deploy**.
