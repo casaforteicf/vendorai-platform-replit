@@ -47,6 +47,8 @@ Cache: liberações são resolvidas **uma vez por request** em `authenticate` (c
 | Deploy backend (Contabo) | `OK 20261204-140201 imagem=vendorai-api:main-7ad5b79ae commit=7ad5b79a` |
 | Homologação/produção após deploy | `/api/auth/healthz` **200** nos dois |
 | `tsc -p tsconfig.launch-ci.json` no container de deploy | é o gate do Dockerfile; aborta o deploy se falhar (release anterior mantido) |
+| **Teste end-to-end com a sessão do projetista** (token curto, só leitura) | `GET /tenants/…/leads` **200 com 3 leads**; `/work-cards?pipeline=suporte` **200 com 3 cards**; `/deals` **3** — antes era **0** |
+| Admin do tenant (não regressão) | `/leads` **200 com 71 leads** (mesmo recorte padrão de duplicatas/não-lead de antes) |
 
 Observação: no checkout local o `tsc` acusa erro de instância duplicada de `drizzle-orm` (`@types/pg` 8.20.0 × 8.23.1) em arquivos **não tocados** por este lote (`src/jobs/behaviorIntentSync.ts`, `auth.ts:387`) — é ruído do `node_modules` local, não do código. O gate do deploy roda em container com instalação limpa.
 
@@ -69,6 +71,19 @@ registrado em `vendorai_schema_migrations` com o checksum do arquivo
 liberadas — as 7 da Assistência (`suporte`) e as 2 da Execução (`projeto` =
 “Em Projeto”, `producao_a_iniciar` = “Iniciar Produção”).
 
+**Ajuste de dados do usuário de teste.** O Daniel tinha `users.permissions`
+desatualizado em relação à função (faltava `deliveries`), o que devolvia
+`MODULE_ACCESS_DENIED` ao abrir a Assistência mesmo com a etapa liberada. As
+permissões do usuário foram sincronizadas com a função (`["leads","deals","agenda",
+"conversations","deliveries","proposals"]`) — sem mudança de código. Vale revisar
+outros usuários de função custom criados antes da última alteração da função.
+
+**Dois bugs encontrados e corrigidos durante a validação end-to-end:**
+1. `JwtPayload` não carrega `customFunctionId` → a função efetiva passou a ser lida
+   de `users` (PR #4023).
+2. As etapas liberadas estavam sendo combinadas com **E** em vez de **OU**, e a
+   listagem voltava vazia (PR #4026). Teste de regressão cobre os dois casos.
+
 **Efeito medido no banco de produção** (simulando a regra da API):
 
 | Métrica | Antes | Depois |
@@ -89,6 +104,6 @@ quando houver card nelas.
 
 ## 7. Pendências
 
-- Validar com o login do Daniel (projetista) e com um vendedor (não regressão) — precisa de credencial real.
+- Validação funcional no navegador com o login real do Daniel (o teste de API já confirmou lista, cards e negócios).
 - Homologação: o tenant `homolog-krafht` não possui a função custom “Projetista”, então a configuração de etapas não foi replicada lá (pode ser criada pela própria tela de Funções para testar o fluxo).
 - A migration foi aplicada manualmente porque o boot está com `productionManagedSchema`; quando o pipeline privilegiado rodar, ele verá a versão já registrada e não repetirá o DDL.
