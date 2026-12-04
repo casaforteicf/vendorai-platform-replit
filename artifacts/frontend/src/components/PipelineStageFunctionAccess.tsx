@@ -170,10 +170,9 @@ export function PipelineStageFunctionAccess({
     const previous = savedSelected;
     setSaving(true);
     try {
-      const selectedOption = next ? agents.find((agent) => agent.agentKey === next) : null;
-      if (selectedOption && !selectedOption.ativo) {
-        await customFetch(`/api/agent-configs/${selectedOption.agentKey}/activate`, { method: "POST", responseType: "json" });
-      }
+      // Sem `next`/agente aqui: este fluxo só grava as funções humanas.
+      // (Referenciar `next` fora de escopo lançava ReferenceError no clique,
+      // o catch revertia a seleção e nada era enviado à API.)
       await customFetch(`/api/tenants/${tenantId}/pipeline-stages/${stageId}`, {
         method: "PATCH",
         body: JSON.stringify({ responsaveisFuncoes: selected }),

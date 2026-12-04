@@ -1,20 +1,19 @@
 /**
  * CRM-ACESSO-ETAPAS — liberação de visibilidade do CRM por função e etapa.
  *
- * Regra: todo usuário vê os registros atribuídos a ele. Além disso, quando o
- * admin do tenant libera etapas para a função dele (tabela
- * `crm_function_stage_access`), ele passa a ver e trabalhar todos os leads cujo
- * card operacional está naquelas `(pipeline, etapa)`.
- *
- * A liberação é explícita: não derivamos de
- * `pipeline_stages.responsaveis_funcoes` (aquilo define quem pode ser
- * responsável pela etapa, não quem enxerga a fila).
+ * Regra (união das fontes):
+ *   1. registros atribuídos ao próprio usuário (regra histórica);
+ *   2. etapas liberadas explicitamente para a função em
+ *      `crm_function_stage_access` (tela Usuários → Funções);
+ *   3. etapas em que a função é **responsável** (`pipeline_stages.responsaveis_funcoes`):
+ *      quem executa a etapa enxerga a fila dela — é o que o admin configura no
+ *      editor de etapas e passa a valer para todos os usuários daquela função.
  *
  * Desenho:
- *  1. `authenticate` chama `primeStageAccess(req)` (assíncrono, com cache curto
- *     por tenant+função). O resultado fica em `req.crmStageAccess`.
+ *  1. `authenticate` chama `primeStageAccess(req)` (assíncrono, cache curto por
+ *     usuário). O resultado fica em `req.crmStageAccess`.
  *  2. `buildUserFunctionFilter` continua síncrono: quando há liberação, acrescenta
- *     um `exists (select 1 from work_cards ...)` — a mesma regra vale para
+ *     um `exists (select 1 from work_cards …)` — a mesma regra vale para
  *     listagem, contagens e buscas.
  *  3. Leituras/mutações por ID usam `canAccessCrmRecord`, que aplica exatamente
  *     a mesma decisão (evita "aparece na lista e dá 403 ao abrir", caso #3729).
@@ -23,6 +22,7 @@ import { and, eq, or, sql, type SQL } from "drizzle-orm";
 import {
   db,
   crmFunctionStageAccessTable,
+  pipelineStagesTable,
   tenantUserFunctionsTable,
   usersTable,
   workCardsTable,
@@ -45,12 +45,13 @@ declare global {
   }
 }
 
-const GRANTS_TTL_MS = 60_000;
+const ACCESS_TTL_MS = 60_000;
 
 type CacheEntry<T> = { value: T; expiresAt: number };
 
-const grantsCache = new Map<string, CacheEntry<StageGrant[]>>();
-const functionIdCache = new Map<string, CacheEntry<string | null>>();
+type ResolvedAccess = { functionId: string | null; grants: StageGrant[] };
+
+const accessCache = new Map<string, CacheEntry<ResolvedAccess>>();
 const checkedLeads = new WeakMap<object, Map<string, boolean>>();
 
 function readCache<T>(cache: Map<string, CacheEntry<T>>, key: string): T | undefined {
@@ -64,40 +65,86 @@ function readCache<T>(cache: Map<string, CacheEntry<T>>, key: string): T | undef
 }
 
 function writeCache<T>(cache: Map<string, CacheEntry<T>>, key: string, value: T): T {
-  cache.set(key, { value, expiresAt: Date.now() + GRANTS_TTL_MS });
+  cache.set(key, { value, expiresAt: Date.now() + ACCESS_TTL_MS });
   return value;
 }
 
-/** Limpa o cache de uma função (ou do tenant inteiro) após configurar etapas. */
-export function invalidateStageAccessCache(tenantId: string, functionId?: string | null): void {
+/**
+ * Limpa o cache de liberações do tenant. Chamado quando o admin altera as
+ * funções responsáveis de uma etapa ou as etapas liberadas de uma função, para
+ * que a mudança valha imediatamente para todos os usuários.
+ */
+export function invalidateStageAccessCache(tenantId: string, _functionId?: string | null): void {
   const prefix = `${tenantId}:`;
-  for (const key of [...grantsCache.keys()]) {
-    if (!key.startsWith(prefix)) continue;
-    if (functionId && key !== `${tenantId}:${functionId}`) continue;
-    grantsCache.delete(key);
-  }
-  if (!functionId) {
-    for (const key of [...functionIdCache.keys()]) {
-      if (key.startsWith(prefix)) functionIdCache.delete(key);
-    }
+  for (const key of [...accessCache.keys()]) {
+    if (key.startsWith(prefix)) accessCache.delete(key);
   }
 }
 
-async function resolveFunctionIdFor(
+function grantKey(grant: StageGrant): string {
+  return `${grant.pipeline}::${grant.stageKey}`;
+}
+
+function mergeGrants(...lists: StageGrant[][]): StageGrant[] {
+  const seen = new Map<string, StageGrant>();
+  for (const list of lists) {
+    for (const grant of list) seen.set(grantKey(grant), grant);
+  }
+  return [...seen.values()].sort(
+    (a, b) => a.pipeline.localeCompare(b.pipeline) || a.stageKey.localeCompare(b.stageKey),
+  );
+}
+
+async function functionIdBySystemKey(
   tenantId: string,
-  user: { sub?: string | null; customFunctionId?: string | null; userFunction?: string | null },
+  userFunction: string | null | undefined,
 ): Promise<string | null> {
-  // O JWT não carrega `customFunctionId` (ver lib/jwt.ts): a função efetiva do
-  // usuário precisa vir da tabela `users`, senão funções custom (ex.: Projetista)
-  // nunca casariam e a liberação por etapa ficaria inerte.
-  let customFunctionId = user.customFunctionId ?? null;
+  if (!userFunction) return null;
+  const [row] = await db
+    .select({ id: tenantUserFunctionsTable.id })
+    .from(tenantUserFunctionsTable)
+    .where(and(
+      eq(tenantUserFunctionsTable.tenantId, tenantId),
+      sql`${tenantUserFunctionsTable.systemKey} = ${userFunction}`,
+    ))
+    .limit(1);
+  return row?.id ?? null;
+}
+
+async function explicitGrants(tenantId: string, functionId: string | null): Promise<StageGrant[]> {
+  if (!functionId) return [];
+  return db
+    .select({ pipeline: crmFunctionStageAccessTable.pipeline, stageKey: crmFunctionStageAccessTable.stageKey })
+    .from(crmFunctionStageAccessTable)
+    .where(and(
+      eq(crmFunctionStageAccessTable.tenantId, tenantId),
+      eq(crmFunctionStageAccessTable.functionId, functionId),
+    ));
+}
+
+/**
+ * Etapas em que a função do usuário é responsável. Etapa SEM funções
+ * configuradas não libera nada (não usar "vazio = todos" aqui).
+ */
+async function stageDerivedGrants(tenantId: string, refs: string[]): Promise<StageGrant[]> {
+  if (refs.length === 0) return [];
+  return db
+    .select({ pipeline: pipelineStagesTable.pipeline, stageKey: pipelineStagesTable.key })
+    .from(pipelineStagesTable)
+    .where(and(
+      eq(pipelineStagesTable.tenantId, tenantId),
+      sql`${pipelineStagesTable.responsaveisFuncoes} && ${refs}::text[]`,
+    ));
+}
+
+async function resolveAccessFor(
+  tenantId: string,
+  user: { sub?: string | null; userFunction?: string | null },
+): Promise<ResolvedAccess> {
   let userFunction = user.userFunction ?? null;
+  let customFunctionId: string | null = null;
 
   if (user.sub) {
-    const key = `${tenantId}:user:${user.sub}`;
-    const cached = readCache(functionIdCache, key);
-    if (cached !== undefined) return cached;
-
     const [row] = await db
       .select({
         customFunctionId: usersTable.customFunctionId,
@@ -111,56 +158,24 @@ async function resolveFunctionIdFor(
       customFunctionId = row.customFunctionId ?? null;
       userFunction = (row.userFunction as string | null) ?? userFunction;
     }
-
-    const resolved = customFunctionId ?? await functionIdBySystemKey(tenantId, userFunction);
-    return writeCache(functionIdCache, key, resolved);
   }
 
-  return customFunctionId ?? await functionIdBySystemKey(tenantId, userFunction);
-}
+  const functionId = customFunctionId ?? await functionIdBySystemKey(tenantId, userFunction);
 
-async function functionIdBySystemKey(
-  tenantId: string,
-  userFunction: string | null | undefined,
-): Promise<string | null> {
-  if (!userFunction) return null;
+  const refs: string[] = [];
+  if (userFunction) refs.push(`builtin:${userFunction}`);
+  if (functionId) refs.push(`custom:${functionId}`);
 
-  const key = `${tenantId}:builtin:${userFunction}`;
-  const cached = readCache(functionIdCache, key);
-  if (cached !== undefined) return cached;
+  const [explicit, derived] = await Promise.all([
+    explicitGrants(tenantId, functionId),
+    stageDerivedGrants(tenantId, refs),
+  ]);
 
-  const [row] = await db
-    .select({ id: tenantUserFunctionsTable.id })
-    .from(tenantUserFunctionsTable)
-    .where(and(
-      eq(tenantUserFunctionsTable.tenantId, tenantId),
-      sql`${tenantUserFunctionsTable.systemKey} = ${userFunction}`,
-    ))
-    .limit(1);
-
-  return writeCache(functionIdCache, key, row?.id ?? null);
-}
-
-async function stageGrantsForFunction(tenantId: string, functionId: string | null): Promise<StageGrant[]> {
-  if (!functionId) return [];
-
-  const key = `${tenantId}:${functionId}`;
-  const cached = readCache(grantsCache, key);
-  if (cached) return cached;
-
-  const rows = await db
-    .select({ pipeline: crmFunctionStageAccessTable.pipeline, stageKey: crmFunctionStageAccessTable.stageKey })
-    .from(crmFunctionStageAccessTable)
-    .where(and(
-      eq(crmFunctionStageAccessTable.tenantId, tenantId),
-      eq(crmFunctionStageAccessTable.functionId, functionId),
-    ));
-
-  return writeCache(grantsCache, key, rows);
+  return { functionId, grants: mergeGrants(explicit, derived) };
 }
 
 /**
- * Resolve (e memoriza na request) o contexto de acesso por etapa do usuário.
+ * Resolve (e memoriza na request) as etapas liberadas para o usuário.
  * Nunca lança: qualquer falha mantém o comportamento histórico (só atribuídos).
  */
 export async function primeStageAccess(req: Express.Request): Promise<void> {
@@ -171,14 +186,20 @@ export async function primeStageAccess(req: Express.Request): Promise<void> {
   }
   if (seesWholeTenantWallet(user) || req.crmStageAccess) return;
 
+  const cacheKey = `${user.tenantId}:user:${user.sub ?? "anon"}`;
+  const cached = readCache(accessCache, cacheKey);
+  if (cached) {
+    req.crmStageAccess = { tenantId: user.tenantId, functionId: cached.functionId, grants: cached.grants };
+    return;
+  }
+
   try {
-    const functionId = await resolveFunctionIdFor(user.tenantId, {
+    const resolved = await resolveAccessFor(user.tenantId, {
       sub: user.sub,
-      customFunctionId: (user as { customFunctionId?: string | null }).customFunctionId ?? null,
       userFunction: user.userFunction ?? null,
     });
-    const grants = await stageGrantsForFunction(user.tenantId, functionId);
-    req.crmStageAccess = { tenantId: user.tenantId, functionId, grants };
+    writeCache(accessCache, cacheKey, resolved);
+    req.crmStageAccess = { tenantId: user.tenantId, functionId: resolved.functionId, grants: resolved.grants };
   } catch (error) {
     const logger = (req as unknown as { log?: { warn?: (obj: unknown, msg: string) => void } }).log;
     logger?.warn?.({ err: error }, "crm-stage-access: falha ao resolver liberação por etapa");
