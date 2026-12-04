@@ -88,7 +88,7 @@ export const DEFAULT_MODULES_BY_FUNCTION: Record<UserFunction, UserModuleKey[]> 
   vendedor: ["dashboard", "leads", "prospector", "deals", "conversations", "agenda", "proposals", "catalog"],
   representante_comercial: ["dashboard", "leads", "prospector", "deals", "conversations", "agenda", "proposals", "catalog"],
   financeiro: ["dashboard", "deals", "proposals", "catalog", "erp", "analytics"],
-  suporte: ["dashboard", "leads", "prospector", "conversations", "agenda", "knowledge"],
+  suporte: ["dashboard", "leads", "prospector", "conversations", "agenda", "knowledge", "deliveries"],
   entrega: ["dashboard", "deals", "deliveries", "proposals"],
   outro: ["dashboard", "leads", "prospector", "deals", "conversations", "agenda", "proposals", "catalog", "erp", "analytics", "revenue_scout"],
 };
