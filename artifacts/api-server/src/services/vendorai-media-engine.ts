@@ -9,6 +9,7 @@ import { generateVendorAiMusic } from "./vendorai-music-engine.js";
 import { generateVendorAiLipSync } from "./vendorai-lipsync-engine.js";
 import { prepareGuidedVideoAudio } from "./guided-video-audio-director.js";
 import { mediaProviderAvailable } from "./media-provider-router.js";
+import { withTenantClient } from "../lib/tenant-context";
 
 export type VendorAiMediaCapability =
   | "video_edit"
@@ -220,7 +221,7 @@ async function assertVideoGenerationWithinTenantLimits(input: {
   tenantId: string;
   context: Record<string, unknown>;
 }): Promise<void> {
-  const limitResult = await pool.query(
+  const limitResult = await withTenantClient(input.tenantId, (client) => client.query(
     `SELECT monthly_video_jobs_limit,
             monthly_premium_video_jobs_limit,
             max_concurrent_video_jobs,
@@ -230,7 +231,7 @@ async function assertVideoGenerationWithinTenantLimits(input: {
       WHERE tenant_id = $1
       LIMIT 1`,
     [input.tenantId],
-  ).catch(() => ({ rows: [] as any[] }));
+  )).catch(() => ({ rows: [] as any[] }));
 
   const row = limitResult.rows[0] as Record<string, unknown> | undefined;
   const enabled = row ? row["enabled"] !== false : true;
