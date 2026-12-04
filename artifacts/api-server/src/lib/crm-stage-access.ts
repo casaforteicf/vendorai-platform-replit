@@ -245,6 +245,30 @@ export function buildStageLeadScopeCondition(
 }
 
 /**
+ * Condição SQL direta em `work_cards` (o card já carrega pipeline/etapa).
+ * Usada para liberar a fila operacional de quem executa a etapa, sem afrouxar
+ * a regra de carteira dos demais registros.
+ */
+export function buildWorkCardStageScopeCondition(req: Express.Request): SQL | null {
+  const grants = stageAccessGrants(req);
+  if (!grants.length) return null;
+  return or(...grants.map((grant) => and(
+    eq(workCardsTable.pipeline, grant.pipeline),
+    eq(workCardsTable.etapa, grant.stageKey),
+  ))) ?? null;
+}
+
+/** `true` quando o card está numa etapa liberada para a função do usuário. */
+export function workCardInAuthorizedStage(
+  req: Express.Request,
+  card: { pipeline?: string | null; etapa?: string | null },
+): boolean {
+  const grants = stageAccessGrants(req);
+  if (!grants.length || !card.pipeline || !card.etapa) return false;
+  return grants.some((grant) => grant.pipeline === card.pipeline && grant.stageKey === card.etapa);
+}
+
+/**
  * `true` apenas quando o lead está numa etapa liberada para a função do usuário.
  * Não considera carteira própria nem admin — use com critério.
  */

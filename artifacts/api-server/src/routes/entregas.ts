@@ -35,6 +35,7 @@ import {
   type EntregaItem,
 } from "@workspace/db";
 import { buildUserFunctionFilter } from "../middlewares/auth.js";
+import { buildWorkCardStageScopeCondition, workCardInAuthorizedStage } from "../lib/crm-stage-access.js";
 import { checkTurnoCapacity, dispatchPendingEntregas, pickNextMotorista } from "../lib/entregas.js";
 import { triggerDeliveryFeedbackRequest } from "../services/post-venda.js";
 import { sendAgentAttachments, sendDirectWhatsAppMessage } from "../services/omnichannel.js";
@@ -272,6 +273,16 @@ function restrictedToOwnWork(req: Request) {
   if (isAdmin(req)) return false;
   const fn = req.user?.userFunction as string | undefined;
   return req.user?.platformRole === "tenant_seller" || fn === "vendedor" || fn === "representante_comercial" || fn === "entrega" || fn === "suporte";
+}
+
+/**
+ * CRM-ACESSO-ETAPAS: quem executa uma etapa também opera os cards dela, mesmo
+ * quando a função é restrita à própria carteira (ex.: Suporte na Assistência).
+ */
+function canTouchWorkCard(req: Request, card: { pipeline?: string | null; etapa?: string | null; responsavelId?: string | null }) {
+  if (!restrictedToOwnWork(req)) return true;
+  if (!card.responsavelId || card.responsavelId === req.user?.sub) return true;
+  return workCardInAuthorizedStage(req, card);
 }
 
 function workCode(prefix: "PED" | "ENT" | "AST" | "OP") {
@@ -1593,7 +1604,12 @@ router.get("/tenants/:tenantId/work-cards", async (req, res) => {
   if (leadId) conditions.push(eq(workCardsTable.leadId, leadId));
   if (dealId) conditions.push(eq(workCardsTable.dealId, dealId));
   if (entregaId) conditions.push(eq(workCardsTable.entregaId, entregaId));
-  if (restrictedToOwnWork(req) && req.user?.sub) conditions.push(eq(workCardsTable.responsavelId, req.user.sub));
+  if (restrictedToOwnWork(req) && req.user?.sub) {
+    const stageScope = buildWorkCardStageScopeCondition(req);
+    conditions.push(stageScope
+      ? or(eq(workCardsTable.responsavelId, req.user.sub), stageScope)!
+      : eq(workCardsTable.responsavelId, req.user.sub));
+  }
 
   const storedCards = await db.select().from(workCardsTable)
     .where(and(...conditions))
@@ -1641,7 +1657,12 @@ router.get("/tenants/:tenantId/leads-overview-context", async (req, res) => {
 
   const dealConditions = [eq(dealsTable.tenantId, tenantId), ...buildUserFunctionFilter(req, dealsTable)];
   const workConditions = [eq(workCardsTable.tenantId, tenantId)];
-  if (restrictedToOwnWork(req) && req.user?.sub) workConditions.push(eq(workCardsTable.responsavelId, req.user.sub));
+  if (restrictedToOwnWork(req) && req.user?.sub) {
+    const stageScopeWork = buildWorkCardStageScopeCondition(req);
+    workConditions.push(stageScopeWork
+      ? or(eq(workCardsTable.responsavelId, req.user.sub), stageScopeWork)!
+      : eq(workCardsTable.responsavelId, req.user.sub));
+  }
 
   const [deals, workCards, proposals, users] = await Promise.all([
     db.select({
@@ -2120,7 +2141,7 @@ router.get("/work-cards/:id", async (req, res) => {
     res.status(403).json({ error: "Access denied to this tenant" });
     return;
   }
-  if (restrictedToOwnWork(req) && card.responsavelId && card.responsavelId !== req.user?.sub) {
+  if (!canTouchWorkCard(req, card)) {
     res.status(403).json({ error: "Este card pertence a outro responsável" });
     return;
   }
@@ -2142,7 +2163,7 @@ router.patch("/work-cards/:id", async (req, res) => {
     res.status(403).json({ error: "Access denied to this tenant" });
     return;
   }
-  if (restrictedToOwnWork(req) && existing.responsavelId && existing.responsavelId !== req.user?.sub) {
+  if (!canTouchWorkCard(req, existing)) {
     res.status(403).json({ error: "Este card pertence a outro responsável" });
     return;
   }
@@ -2432,7 +2453,7 @@ router.post("/work-cards/:id/stage-form/complete", async (req, res) => {
     res.status(403).json({ error: "Access denied to this tenant" });
     return;
   }
-  if (restrictedToOwnWork(req) && card.responsavelId && card.responsavelId !== req.user?.sub) {
+  if (!canTouchWorkCard(req, card)) {
     res.status(403).json({ error: "Este card pertence a outro responsável" });
     return;
   }
@@ -2510,7 +2531,7 @@ router.post("/work-cards/:id/delivery-acceptance/confirm", async (req, res) => {
     res.status(403).json({ error: "Access denied to this tenant" });
     return;
   }
-  if (restrictedToOwnWork(req) && card.responsavelId && card.responsavelId !== req.user?.sub) {
+  if (!canTouchWorkCard(req, card)) {
     res.status(403).json({ error: "Este card pertence a outro responsável" });
     return;
   }
@@ -2971,7 +2992,7 @@ router.post("/work-cards/:id/support-order/update", async (req, res) => {
   const [card] = await db.select().from(workCardsTable).where(eq(workCardsTable.id, String(req.params.id))).limit(1);
   if (!card || card.pipeline !== "suporte") { res.status(404).json({ error: "Assistência não encontrada" }); return; }
   if (!canAccessTenant(req, card.tenantId)) { res.status(403).json({ error: "Access denied to this tenant" }); return; }
-  if (restrictedToOwnWork(req) && card.responsavelId && card.responsavelId !== req.user?.sub) { res.status(403).json({ error: "Este card pertence a outro responsável" }); return; }
+  if (!canTouchWorkCard(req, card)) { res.status(403).json({ error: "Este card pertence a outro responsável" }); return; }
 
   const now = new Date();
   const metadata = (card.metadata ?? {}) as Record<string, unknown>;
@@ -3049,7 +3070,7 @@ router.post("/work-cards/:id/support-order/finalize", async (req, res) => {
   const [card] = await db.select().from(workCardsTable).where(eq(workCardsTable.id, String(req.params.id))).limit(1);
   if (!card || card.pipeline !== "suporte") { res.status(404).json({ error: "Assistência não encontrada" }); return; }
   if (!canAccessTenant(req, card.tenantId)) { res.status(403).json({ error: "Access denied to this tenant" }); return; }
-  if (restrictedToOwnWork(req) && card.responsavelId && card.responsavelId !== req.user?.sub) { res.status(403).json({ error: "Este card pertence a outro responsável" }); return; }
+  if (!canTouchWorkCard(req, card)) { res.status(403).json({ error: "Este card pertence a outro responsável" }); return; }
 
   const now = new Date();
   const metadata = (card.metadata ?? {}) as Record<string, unknown>;
@@ -3154,7 +3175,7 @@ router.post("/work-cards/:id/support-report/draft", async (req, res) => {
   const [card] = await db.select().from(workCardsTable).where(eq(workCardsTable.id, String(req.params.id))).limit(1);
   if (!card || card.pipeline !== "suporte") { res.status(404).json({ error: "Assistência não encontrada" }); return; }
   if (!canAccessTenant(req, card.tenantId)) { res.status(403).json({ error: "Access denied to this tenant" }); return; }
-  if (restrictedToOwnWork(req) && card.responsavelId && card.responsavelId !== req.user?.sub) { res.status(403).json({ error: "Este card pertence a outro responsável" }); return; }
+  if (!canTouchWorkCard(req, card)) { res.status(403).json({ error: "Este card pertence a outro responsável" }); return; }
   try {
     const draft = await generateSupportReportDraft(card.tenantId, card.id, req.log);
     res.json({ draft });
@@ -3170,7 +3191,7 @@ router.post("/work-cards/:id/support-report/confirm", async (req, res) => {
   const [card] = await db.select().from(workCardsTable).where(eq(workCardsTable.id, String(req.params.id))).limit(1);
   if (!card || card.pipeline !== "suporte") { res.status(404).json({ error: "Assistência não encontrada" }); return; }
   if (!canAccessTenant(req, card.tenantId)) { res.status(403).json({ error: "Access denied to this tenant" }); return; }
-  if (restrictedToOwnWork(req) && card.responsavelId && card.responsavelId !== req.user?.sub) { res.status(403).json({ error: "Este card pertence a outro responsável" }); return; }
+  if (!canTouchWorkCard(req, card)) { res.status(403).json({ error: "Este card pertence a outro responsável" }); return; }
 
   const solved = parsed.data.situacaoFinal === "resolvido";
   const now = new Date();
@@ -3323,7 +3344,7 @@ router.get("/work-cards/:id/installation", async (req, res) => {
   const [card] = await db.select().from(workCardsTable).where(eq(workCardsTable.id, String(req.params.id))).limit(1);
   if (!card) { res.status(404).json({ error: "Card operacional não encontrado" }); return; }
   if (!canAccessTenant(req, card.tenantId)) { res.status(403).json({ error: "Access denied to this tenant" }); return; }
-  if (restrictedToOwnWork(req) && card.responsavelId && card.responsavelId !== req.user?.sub) { res.status(403).json({ error: "Este card pertence a outro responsável" }); return; }
+  if (!canTouchWorkCard(req, card)) { res.status(403).json({ error: "Este card pertence a outro responsável" }); return; }
   if (card.pipeline !== "execucao") { res.status(422).json({ error: "Instalação disponível apenas na pipeline de execução" }); return; }
   if (!["instalacao_a_iniciar", "instalacao_em_andamento", "instalacao_finalizada"].includes(card.etapa)) {
     res.status(409).json({ error: "INSTALLATION_NOT_STARTED", message: "O checklist detalhado é criado quando o pedido entra na etapa de instalação." });
@@ -3507,7 +3528,7 @@ router.post("/installation-visits/:visitId/accept", async (req, res) => {
     eq(workCardsTable.tenantId, visit.tenantId),
   )).limit(1);
   if (!card) { res.status(404).json({ error: "Card operacional não encontrado" }); return; }
-  if (restrictedToOwnWork(req) && card.responsavelId && card.responsavelId !== req.user?.sub) {
+  if (!canTouchWorkCard(req, card)) {
     res.status(403).json({ error: "Este card pertence a outro responsável" }); return;
   }
   if (!["instalacao_finalizada", "entrega_obra", "pos_venda", "concluido"].includes(card.etapa)) {
@@ -3735,7 +3756,7 @@ router.get("/work-cards/:id/attachments", async (req, res) => {
     res.status(403).json({ error: "Access denied to this tenant" });
     return;
   }
-  if (restrictedToOwnWork(req) && card.responsavelId && card.responsavelId !== req.user?.sub) {
+  if (!canTouchWorkCard(req, card)) {
     res.status(403).json({ error: "Este card pertence a outro responsável" });
     return;
   }
@@ -3762,7 +3783,7 @@ router.post("/work-cards/:id/attachments", async (req, res) => {
     res.status(403).json({ error: "Access denied to this tenant" });
     return;
   }
-  if (restrictedToOwnWork(req) && card.responsavelId && card.responsavelId !== req.user?.sub) {
+  if (!canTouchWorkCard(req, card)) {
     res.status(403).json({ error: "Este card pertence a outro responsável" });
     return;
   }
