@@ -8,8 +8,8 @@
 | Data de atualização | 2026-12-03 |
 | Estado | **Validado tecnicamente** (build + testes). Migration **não aplicada**; sem homologação nem deploy. |
 | Branch | `feat/hotelaria-auditoria-h01-h08` (a partir de `32dc7f4ab`) |
-| Commit | `b57e9d8ba` — `fix(hotelaria): corrige achados H01-H08 da auditoria` |
-| PR | [#4016](https://github.com/casaforteicf/vendorai-platform-replit/pull/4016) (base `main`; inclui os 5 commits já existentes da branch de origem) |
+| Commit | `b57e9d8ba` (correções) + `cf867afd5`/`b14404be6` (registro) + `5f044e8e9` (merge da `main`) |
+| PR | [#4016](https://github.com/casaforteicf/vendorai-platform-replit/pull/4016) (base `main`; inclui merge da `main` e os commits da branch de origem) |
 | Base | HEAD `32dc7f4ab` da branch `feat/ab-servicos-refeicao`, sem arrastar as 277 alterações não commitadas dessa branch |
 
 ## Objetivo
@@ -113,13 +113,14 @@ Detalhe em `docs/evidencias/hotelaria-auditoria-20261203/validacao-banco-real.tx
 
 ### Limite declarado da validação de tipos
 
-O `tsc` da API estava vermelho **antes** deste lote por duplicidade de
-`drizzle-orm` no lockfile (duas cópias com `pg@8.20.0` e `pg@8.23.1`). Não
-corrigi o lockfile neste lote: é dívida de infraestrutura que mexe em todos os
-pacotes e foi tratada em branch separada (`fix/pnpm-pg-dedupe-20261204`, com
-`pg` fixado em 8.23.1 — nela o `tsc` da API passa com **0 erros**). A prova
-usada aqui foi comparação do conjunto de erros antes/depois (idêntico) e
-ausência de erros nos arquivos tocados. O gate de build (`build.mjs`) passou.
+O `tsc` da API estava vermelho na base deste lote por duplicidade de
+`drizzle-orm` (duas cópias com `pg@8.20.0` e `pg@8.23.1`). A `main` **já**
+corrigiu isso em `dbe4993a2` (#3942, `pnpm.overrides pg=8.23.1`); a branch
+estava apenas desatualizada. Depois de integrar a `main` (commit `5f044e8e9`),
+o `tsc` da API passou com **0 erros** e o build de produção do frontend (Vite)
+completou — então o gate está verde de verdade, não só "sem erros nos arquivos
+tocados". A prova anterior por comparação de conjunto de erros fica como
+histórico da branch isolada.
 
 No frontend, boa parte dos erros de `tsc` é `TS6305` (libs `dist` não
 construídas) — o fluxo `tsc --build` esbarra em um teste pré-existente de
