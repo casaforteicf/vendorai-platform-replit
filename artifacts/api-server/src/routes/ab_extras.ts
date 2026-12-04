@@ -228,7 +228,9 @@ router.post("/tenants/:tenantId/ab/extras/convocacoes", async (req, res) => {
       };
     });
     if ("erro" in resultado) return res.status(resultado.status).json({ error: resultado.erro });
-    return res.status(201).json(resultado);
+    // 201 só quando a convocação foi criada; repetição idempotente devolve a
+    // existente com 200 para o cliente distinguir os dois casos.
+    return res.status(resultado.criado ? 201 : 200).json(resultado);
   } catch (error) {
     console.error("[ab-extras] convocar", error);
     return res.status(500).json({ error: "Não foi possível registrar a convocação" });
