@@ -25,7 +25,19 @@ Print em `2026-12-03 15:25 -03` (`app.appvendorai.com/midias`):
    Ou seja: o texto do print só aparece quando a requisição chega **sem** o header `Authorization`. Token inválido/expirado produz outra mensagem — não era esse o caso.
 3. Bundle publicado confere com o código do repositório: `MediaCenter-local-poN6ipwk.js` (deploy de `2026-12-03 18:20 UTC`) contém `function ge(t=!1){const s=localStorage.getItem("vendorai_token")??"";return{...s?{Authorization:...}`. Não há build antigo nem chave de token diferente em produção.
 4. `ProtectedRoute` (`AppLegacy.tsx:398`) só renderiza a página com `token` **e** `user` em estado: `if (isLoading || !token || !user) return <Spinner/>`. Logo, no momento da montagem o token existia em memória.
-5. Conclusão: o token existia no estado do React, mas **já não estava no `localStorage`** quando a Biblioteca chamou a API (a função lê o token em tempo de chamada). O `AuthContext` não escutava mudanças de `vendorai_token` vindas de outra aba. Cenários que produzem exatamente isso: logout (ou expiração confirmada) em outra aba do mesmo navegador, `/midias` aberto em nova aba durante limpeza de sessão, limpeza de dados do site com a aba aberta. O print mostra nove abas do mesmo app abertas, o que torna o caso multiaba o mais provável.
+5. **Confirmação nos logs de produção (2026-12-04, via SSH).** `/var/log/nginx/vendorai-app-prod-access.log.1`, IP do dono `187.108.20.36`, tenant `25632d04-…`:
+
+   | horário (UTC) | evento |
+   | --- | --- |
+   | 18:03 e 18:18 | `GET /api/auth/me` → **200** (sessão válida) |
+   | 18:25:05 – 18:25:28 | `GET …/media/assets` → **200** (Biblioteca carregando) |
+   | **18:26:04** | **17 requisições `/api/*` no mesmo segundo → 401 em todas** |
+   | 18:27 – 18:34 | 401 contínuos (2-4/min, polling) |
+   | 18:35:24 | nova rajada de 17 × 401 (reload da página) |
+
+   Antes de 18:26 **não existe um único 401** para aquele IP, e não houve `POST /api/auth/logout` nem `/auth/refresh`. A mensagem devolvida foi `Missing or invalid authorization header` (e não `Invalid or expired token`). Também foi verificado com `nginx -T`: **não existe `proxy_set_header Authorization`** em nenhum `location /api/` — o proxy não removia o header.
+
+6. Conclusão: o token existia no estado do React, mas **já não estava no `localStorage`** quando a Biblioteca chamou a API (a função lê o token em tempo de chamada) — ele sumiu entre 18:25:28 e 18:26:04. O `AuthContext` não escutava mudanças de `vendorai_token` vindas de outra aba. Cenários que produzem exatamente isso: logout (ou expiração confirmada) em outra aba do mesmo navegador, `/midias` aberto em nova aba durante limpeza de sessão, limpeza de dados do site com a aba aberta. O print mostra nove abas do mesmo app abertas, o que torna o caso multiaba o mais provável.
 
 Lacunas confirmadas no código (antes deste lote):
 
