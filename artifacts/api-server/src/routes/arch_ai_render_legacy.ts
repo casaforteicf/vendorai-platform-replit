@@ -1440,7 +1440,7 @@ export async function processRenderJob(params: RenderJobParams): Promise<void> {
     const creditDebit = await debitVendorCredits({
       tenantId: tid,
       credits: finalCreditAuthorization.walletRequired,
-      commercialKey: "vendor.arqdor",
+      commercialKey: "arqdor.ai",
       referenceId: creditReferenceId,
       reason: "render_premium",
       metadata: { renderId, mode, ambiente, renderProfile, motor },
@@ -1448,7 +1448,7 @@ export async function processRenderJob(params: RenderJobParams): Promise<void> {
 
     await recordCommercialUsage({
       tenantId: tid,
-      commercialKey: "vendor.arqdor",
+      commercialKey: "arqdor.ai",
       metricKey: "render_premium",
       quantity: 1,
       success: true,
