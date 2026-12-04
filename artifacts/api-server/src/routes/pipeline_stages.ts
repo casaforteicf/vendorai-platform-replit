@@ -17,6 +17,7 @@ import { z } from "zod/v4";
 import { logger } from "../lib/logger.js";
 import { pipelineStages } from "../lib/pipeline-progress.js";
 import { planejarAcompanhamento } from "../services/orquestradorAcompanhamento.js";
+import { invalidateStageAccessCache } from "../lib/crm-stage-access.js";
 
 const router: IRouter = Router();
 
@@ -583,6 +584,10 @@ router.patch("/tenants/:tenantId/pipeline-stages/:id", async (req, res) => {
     .returning();
 
   if (!updated) return res.status(404).json({ error: "Etapa não encontrada." });
+  // CRM-ACESSO-ETAPAS: mudar as funções responsáveis muda quem enxerga a fila
+  // desta etapa. Sem invalidar, o cache de 60s de cada usuário seguraria a
+  // configuração antiga.
+  if (responsaveisFuncoes !== undefined) invalidateStageAccessCache(tenantId);
   return res.json(updated);
 });
 
