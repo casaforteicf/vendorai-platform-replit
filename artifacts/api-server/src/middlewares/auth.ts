@@ -12,8 +12,9 @@ import {
   workCardsTable,
   scoutOportunidadesTable,
 } from "@workspace/db";
-import { eq, and } from "drizzle-orm";
+import { eq, and, or } from "drizzle-orm";
 import { seesWholeTenantWallet } from "../lib/crm-visibility.js";
+import { buildStageLeadScopeCondition, primeStageAccess } from "../lib/crm-stage-access.js";
 
 declare global {
   namespace Express {
@@ -210,7 +211,7 @@ export const enforceAccessScope: RequestHandler = (req, res, next) => {
   next();
 };
 
-export const authenticate: RequestHandler = (req, res, next) => {
+export const authenticate: RequestHandler = async (req, res, next) => {
   const authHeader = req.headers["authorization"];
   if (!authHeader?.startsWith("Bearer ")) {
     res.status(401).json({ error: "Missing or invalid authorization header" });
@@ -236,6 +237,10 @@ export const authenticate: RequestHandler = (req, res, next) => {
       });
       return;
     }
+    // CRM-ACESSO-ETAPAS: resolve as etapas liberadas para a função do usuário
+    // (cache curto, sem bloquear o login se falhar). `buildUserFunctionFilter`
+    // e `canAccessCrmRecord` dependem deste contexto na mesma request.
+    await primeStageAccess(req);
     next();
   } catch {
     res.status(401).json({ error: "Invalid or expired token" });
@@ -546,7 +551,14 @@ export function buildUserFunctionFilter(req: Express.Request, table: { tenantId:
   // atribuídos ao próprio usuário. Superadmin e atores internos continuam
   // como exceções técnicas da plataforma.
   if (!isAdmin && userId) {
-    conditions.push(eq(table.assignedTo, userId));
+    // CRM-ACESSO-ETAPAS: além da carteira própria, o usuário vê os leads cujos
+    // cards operacionais estão nas etapas liberadas para a função dele.
+    const stageScope = buildStageLeadScopeCondition(req, table as never);
+    if (stageScope) {
+      conditions.push(or(eq(table.assignedTo, userId), stageScope)!);
+    } else {
+      conditions.push(eq(table.assignedTo, userId));
+    }
   }
 
   return conditions;

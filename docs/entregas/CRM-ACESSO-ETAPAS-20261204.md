@@ -1,0 +1,65 @@
+# CRM-ACESSO-ETAPAS-20261204 — liberar leads por função e etapa (configurável pelo admin)
+
+- **Lote:** CRM-ACESSO-ETAPAS-20261204
+- **Versão:** 1.0
+- **Módulo:** CRM (leads/negócios) + pipelines operacionais (Assistência/Execução) + tela de Funções
+- **Spec:** `docs/superpowers/specs/2026-12-04-crm-acesso-por-etapa-design.md`
+- **Origem:** pedido do dono (2026-12-03): a função **Projetista** precisa acessar todos os leads da pipeline **Assistência** e da pipeline **Execução** nas etapas **“Em Projeto”** e **“Iniciar Produção”**, com a liberação configurada pelo **admin do tenant** dentro do CRM.
+
+## 1. O que mudou
+
+Até aqui a visibilidade do CRM era binária: admin via tudo; qualquer outra função via apenas `assigned_to = eu`. A liberação agora é **explícita por função e etapa**:
+
+- Nova tabela `crm_function_stage_access (tenant_id, function_id, pipeline, stage_key)`.
+- O admin do tenant marca, na tela **Usuários → Funções**, quais etapas a função enxerga.
+- Quem tem etapa liberada passa a ver **todos** os leads/cards daquela `(pipeline, etapa)` — na lista de leads, no Kanban, nas listas de negócios e nos cards operacionais — além da própria carteira.
+- Sem nenhuma etapa marcada: **comportamento idêntico ao anterior**.
+- Continua **sem** poder assumir/transferir responsável (regra de transferência inalterada).
+
+## 2. Arquitetura
+
+| Peça | Arquivo |
+| --- | --- |
+| Tabela + índices + RLS | `lib/db/migrations/202612041200_crm_function_stage_access.sql` (aplicada no boot da API) |
+| Espelho Drizzle | `lib/db/src/schema/crm_function_stage_access.ts` |
+| Resolução/regra | `artifacts/api-server/src/lib/crm-stage-access.ts` (`primeStageAccess`, `buildStageLeadScopeCondition`, `canAccessCrmRecord`, `leadInAuthorizedStage`) |
+| Listagens | `middlewares/auth.ts#buildUserFunctionFilter` passa a acrescentar `exists (select 1 from work_cards …)` quando há liberação |
+| Detail/mutação | `routes/deals.ts` (vendedor/entrega) e `routes/leads.ts` (histórico) usam `canAccessCrmRecord`/`leadInAuthorizedStage` |
+| Config (API) | `routes/users.ts`: `GET/PUT /tenants/:tenantId/user-functions/:functionId/stage-access` |
+| Config (UI) | `pages/Usuarios.tsx`: seção “Acesso aos leads por etapa” no diálogo de função |
+
+Cache: liberações são resolvidas **uma vez por request** em `authenticate` (cache 60 s por tenant+função, invalidado no PUT). A condição SQL usa o índice já existente `ix_work_cards_tenant_pipeline_etapa`.
+
+## 3. Decisões registradas
+
+1. **Não reutilizamos `pipeline_stages.responsaveis_funcoes`** — aquilo define quem pode ser responsável pela etapa; misturar mudaria a atribuição automática dos cards.
+2. **`tenant_user_functions.lead_access_scope` não foi tocado** (segue servindo o fluxo de empresa externa/representação).
+3. **Detalhe do lead continua colaborativo dentro do tenant** (política de 02/12/2026): a carteira limita a lista. O foco do lote é a **lista** e os cards.
+4. Funções nativas também são cobertas: ao editar uma função padrão, a tela já cria a linha de override em `tenant_user_functions` e a liberação é gravada nela.
+
+## 4. Validação executada
+
+| Checagem | Resultado |
+| --- | --- |
+| `node build.mjs` (gate real, esbuild) | **EXIT 0** (6,5 s) |
+| `vitest` `crm-stage-access.test.ts` + `crm-visibility.contract.test.ts` | **8 testes, 8 passed** |
+| `vite build` do frontend | **EXIT 0**, `✓ built in 1m 20s` |
+| `tsc -p tsconfig.launch-ci.json` no container de deploy | é o gate do Dockerfile; aborta o deploy se falhar (release anterior mantido) |
+
+Observação: no checkout local o `tsc` acusa erro de instância duplicada de `drizzle-orm` (`@types/pg` 8.20.0 × 8.23.1) em arquivos **não tocados** por este lote (`src/jobs/behaviorIntentSync.ts`, `auth.ts:387`) — é ruído do `node_modules` local, não do código. O gate do deploy roda em container com instalação limpa.
+
+## 5. Configuração aplicada (Krafht)
+
+Função **Projetista** (`custom:76acf35a-ffd7-4fd8-810a-c3777d4508e6`) na Krafht esquadrias de PVC:
+
+- **Assistência** (`suporte`): as 7 etapas.
+- **Execução** (`execucao`): `projeto` (“Em Projeto”) e `producao_a_iniciar` (“Iniciar Produção”).
+
+## 6. Rollback
+
+- `TRUNCATE crm_function_stage_access` → volta ao comportamento anterior **sem deploy**.
+- `git revert` do commit do lote remove a regra nova (a tabela pode ficar, inócua).
+
+## 7. Pendências
+
+- Validar com o login do Daniel (projetista) e com um vendedor (não regressão) — precisa de credencial real.

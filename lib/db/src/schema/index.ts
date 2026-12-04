@@ -12,6 +12,7 @@ export * from "./agent_configs";
 export * from "./funis";
 export * from "./deals";
 export * from "./pipeline_stages";
+export * from "./crm_function_stage_access";
 export * from "./operational_checklists";
 export * from "./activities";
 export * from "./propostas";
