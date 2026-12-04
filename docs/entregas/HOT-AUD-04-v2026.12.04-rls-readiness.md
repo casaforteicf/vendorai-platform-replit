@@ -87,3 +87,47 @@ impacto concreto:
 
 Consultas somente leitura em `vendorai_migration_prepare` (04/12/2026) e grep no código
 em `origin/main` (`979815939`).
+
+---
+
+## Piloto aplicado (04/12/2026): colaboração Arqdor
+
+Implementado o primeiro grupo do plano:
+
+- Helper `artifacts/api-server/src/lib/tenant-context.ts` (`withTenantClient`), que abre
+  transação e fixa `app.tenant_id` + `app.is_super_admin` via
+  `app_security.set_tenant_context`.
+- Refatorados **todos** os acessos de:
+  - `routes/arch_render_collab.ts` (comentários e storyboard do Render Studio);
+  - `services/arqdor-copilot-sessions.ts` (sessões, mensagens e histórico do copiloto).
+  Nenhuma consulta usa mais `pool.query` sem contexto nesses arquivos.
+- Migration `lib/db/migrations/20261209_rls_arq_colaboracao.sql`: liga RLS e cria
+  `vendorai_tenant_access`/`vendorai_tenant_guard` em `arq_render_comments`,
+  `arq_copilot_sessions` e `arq_copilot_messages`.
+
+### Validação em base isolada (PostgreSQL 17, schema de produção)
+
+Com `vendorai_app_login` (sem BYPASSRLS, membro de `vendorai_app`):
+
+| Cenário | Resultado |
+|---|---|
+| Sem contexto de tenant | **0 linhas** nas três tabelas |
+| Contexto do tenant A | vê apenas as linhas de A (`s-a`, `segredo A`) |
+| INSERT no próprio tenant | **ok** |
+| INSERT com `tenant_id` de outro tenant | **bloqueado**: `new row violates row-level security policy` |
+| `app.is_super_admin = true` | vê todas as linhas |
+
+`tsc -p tsconfig.launch-ci.json --noEmit` = 0 erros; `node build.mjs` = EXIT 0.
+
+### Achado novo e importante: dono das tabelas
+
+No banco de produção, **609 tabelas pertencem a `vendorai_app_login`** (o próprio runtime) e
+122 a `vendorai_prod`; nenhuma está com `FORCE ROW LEVEL SECURITY`. Em tabela cujo dono é o
+runtime, a RLS **é ignorada** (owner bypass). Ou seja, nas 609 tabelas a "segunda camada" não
+existe hoje, mesmo onde há policies — vale inclusive para `arch_projetos`/`arch_ai_renders`,
+que retornam todas as linhas do banco ao runtime mesmo com policy canônica.
+
+As três tabelas do piloto pertencem a `vendorai_prod`, então a RLS vale de fato. Para as
+demais, o lote precisa decidir entre mudar o dono das tabelas para um papel de migração ou
+aplicar `FORCE ROW LEVEL SECURITY` — as duas opções exigem a refatoração de contexto em todos
+os acessos (o piloto é o padrão a repetir).
