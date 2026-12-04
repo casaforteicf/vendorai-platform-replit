@@ -1,7 +1,7 @@
 import {Router,type Request,type Response} from "express";
 import {randomUUID} from "node:crypto";
 import {z} from "zod";
-import {pool} from "@workspace/db";
+import {withTenantClient} from "../lib/tenant-context";
 
 /** Protected Arqdor partner lot routes.
  * Mount under the existing authenticated router ONLY, never under publicRouter.
@@ -59,13 +59,13 @@ arqdorPartnerLotsRouter.post("/arqdor/partner-lots/developments",async(req:Reque
  if(!parsed.success)return res.status(400).json({error:"Dados inválidos",details:parsed.error.flatten()});
  try{
   const id=randomUUID();
-  await pool.query(`INSERT INTO arqdor_partner_developments(id,tenant_id,name,partner_name)
-   VALUES($1,$2,$3,$4)`,[id,t,parsed.data.name,parsed.data.partnerName??null]);
+  await withTenantClient(t,(client)=>client.query(`INSERT INTO arqdor_partner_developments(id,tenant_id,name,partner_name)
+   VALUES($1,$2,$3,$4)`,[id,t,parsed.data.name,parsed.data.partnerName??null]));
   return res.status(201).json({id,tenantId:t,name:parsed.data.name,status:"draft"});
  }catch(e){req.log?.error(e,"partner development create");return res.status(500).json({error:"Falha no cadastro do empreendimento"});}
 });
 arqdorPartnerLotsRouter.get("/arqdor/partner-lots/developments",async(req:Request,res:Response)=>{
- try{const r=await pool.query(`SELECT id,name,partner_name,status,created_at FROM arqdor_partner_developments WHERE tenant_id=$1 ORDER BY created_at DESC LIMIT 200`,[tenant(req)!]);return res.json({items:r.rows});}
+ try{const r=await withTenantClient(tenant(req)!,(client)=>client.query(`SELECT id,name,partner_name,status,created_at FROM arqdor_partner_developments WHERE tenant_id=$1 ORDER BY created_at DESC LIMIT 200`,[tenant(req)!]));return res.json({items:r.rows});}
  catch(e){req.log?.error(e,"partner development list");return res.status(500).json({error:"Falha ao consultar empreendimentos"});}
 });
 arqdorPartnerLotsRouter.post("/arqdor/partner-lots",async(req:Request,res:Response)=>{
@@ -76,24 +76,24 @@ arqdorPartnerLotsRouter.post("/arqdor/partner-lots",async(req:Request,res:Respon
  const geom=areaAndPerimeter(d.coordinates);
  if(geom.areaM2<=.001||!Number.isFinite(geom.perimeterM))return res.status(400).json({error:"Polígono degenerado"});
  const id=randomUUID();
- const client=await pool.connect();
  try{
-  await client.query("BEGIN");
-  const found=await client.query("SELECT 1 FROM arqdor_partner_developments WHERE tenant_id=$1 AND id=$2 FOR UPDATE",[t,d.developmentId]);
-  if(!found.rows.length){await client.query("ROLLBACK");return res.status(404).json({error:"Empreendimento não encontrado"});}
-  await client.query(`INSERT INTO arqdor_partner_lots(id,tenant_id,development_id,block,lot_number) VALUES($1,$2,$3,$4,$5)`,[id,t,d.developmentId,d.block,d.lotNumber]);
-  await client.query(`INSERT INTO arqdor_partner_lot_revisions(tenant_id,lot_id,revision,geometry_json,crs,area_m2,perimeter_m,survey_source,survey_date,rules_json)
-   VALUES($1,$2,1,$3,$4,$5,$6,$7,$8,$9)`,[t,id,JSON.stringify(d.coordinates),d.crs,geom.areaM2,geom.perimeterM,d.surveySource,d.surveyDate??null,JSON.stringify(d.rules??{})]);
-  await client.query("COMMIT");
+  const criado=await withTenantClient(t,async(client)=>{
+   const found=await client.query("SELECT 1 FROM arqdor_partner_developments WHERE tenant_id=$1 AND id=$2 FOR UPDATE",[t,d.developmentId]);
+   if(!found.rows.length)return false;
+   await client.query(`INSERT INTO arqdor_partner_lots(id,tenant_id,development_id,block,lot_number) VALUES($1,$2,$3,$4,$5)`,[id,t,d.developmentId,d.block,d.lotNumber]);
+   await client.query(`INSERT INTO arqdor_partner_lot_revisions(tenant_id,lot_id,revision,geometry_json,crs,area_m2,perimeter_m,survey_source,survey_date,rules_json)
+    VALUES($1,$2,1,$3,$4,$5,$6,$7,$8,$9)`,[t,id,JSON.stringify(d.coordinates),d.crs,geom.areaM2,geom.perimeterM,d.surveySource,d.surveyDate??null,JSON.stringify(d.rules??{})]);
+   return true;
+  });
+  if(!criado)return res.status(404).json({error:"Empreendimento não encontrado"});
   return res.status(201).json({id,tenantId:t,revision:1,availability:"unavailable",...geom});
- }catch(e){await client.query("ROLLBACK");req.log?.error(e,"partner lot create");return res.status(500).json({error:"Falha ao cadastrar lote"});}
- finally{client.release();}
+ }catch(e){req.log?.error(e,"partner lot create");return res.status(500).json({error:"Falha ao cadastrar lote"});}
 });
 arqdorPartnerLotsRouter.get("/arqdor/partner-lots",async(req:Request,res:Response)=>{
- try{const r=await pool.query(`SELECT l.id,l.development_id,l.block,l.lot_number,l.technical_revision,l.availability,
+ try{const r=await withTenantClient(tenant(req)!,(client)=>client.query(`SELECT l.id,l.development_id,l.block,l.lot_number,l.technical_revision,l.availability,
  r.area_m2,r.perimeter_m,r.crs,r.survey_source FROM arqdor_partner_lots l
  JOIN arqdor_partner_lot_revisions r ON r.tenant_id=l.tenant_id AND r.lot_id=l.id AND r.revision=l.technical_revision
- WHERE l.tenant_id=$1 ORDER BY l.created_at DESC LIMIT 200`,[tenant(req)!]);return res.json({items:r.rows});}
+ WHERE l.tenant_id=$1 ORDER BY l.created_at DESC LIMIT 200`,[tenant(req)!]));return res.json({items:r.rows});}
  catch(e){req.log?.error(e,"partner lots list");return res.status(500).json({error:"Falha ao consultar lotes"});}
 });
 export default arqdorPartnerLotsRouter;
