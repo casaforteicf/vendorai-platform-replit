@@ -20,7 +20,7 @@ pnpm install --no-frozen-lockfile
 
 echo "=== BUILD FRONTEND (vite, sem postbuild) ==="
 cd "$SRC/artifacts/frontend"
-pnpm exec vite build --config vite.config.ts
+VITE_MULTI08_PROJECT_ACL=true pnpm exec vite build --config vite.config.ts
 
 DIST="$SRC/artifacts/frontend/dist/public"
 if [ ! -f "$DIST/index.html" ]; then
