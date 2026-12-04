@@ -1,7 +1,7 @@
 import crypto from "node:crypto";
 import { Router } from "express";
-import { pool } from "@workspace/db";
 import { logger } from "../lib/logger";
+import { withTenantClient } from "../lib/tenant-context";
 
 /**
  * P1 — auditoria Arqdor 03/12/2026 (ARQ-018).
@@ -25,11 +25,13 @@ function humanTenantActor(req: any): boolean {
 }
 
 async function projectBelongsToTenant(projectId: string, tenantId: string): Promise<boolean> {
-  const found = await pool.query(
-    `SELECT 1 FROM arch_projetos WHERE id = $1 AND tenant_id = $2 LIMIT 1`,
-    [projectId, tenantId],
-  );
-  return Boolean(found.rowCount);
+  return withTenantClient(tenantId, async (client) => {
+    const found = await client.query(
+      `SELECT 1 FROM arch_projetos WHERE id = $1 AND tenant_id = $2 LIMIT 1`,
+      [projectId, tenantId],
+    );
+    return Boolean(found.rowCount);
+  });
 }
 
 router.get("/arch/render-studio/collab", async (req, res) => {
@@ -42,21 +44,22 @@ router.get("/arch/render-studio/collab", async (req, res) => {
     if (!(await projectBelongsToTenant(projectId, tid))) {
       return res.status(404).json({ error: "Projeto não encontrado." });
     }
-    const [storyboard, comments] = await Promise.all([
-      pool.query(
+    const [storyboard, comments] = await withTenantClient(tid, async (client) => {
+      const storyboard = await client.query(
         `SELECT version_ids FROM arq_render_storyboards
           WHERE tenant_id = $1 AND project_id = $2 LIMIT 1`,
         [tid, projectId],
-      ),
-      pool.query(
+      );
+      const comments = await client.query(
         `SELECT id, render_id, author_name, text, created_at
            FROM arq_render_comments
           WHERE tenant_id = $1 AND project_id = $2
           ORDER BY created_at ASC
           LIMIT 500`,
         [tid, projectId],
-      ),
-    ]);
+      );
+      return [storyboard, comments] as const;
+    });
 
     const grouped: Record<string, unknown[]> = {};
     for (const row of comments.rows) {
@@ -93,7 +96,7 @@ router.put("/arch/render-studio/storyboard", async (req, res) => {
     if (!(await projectBelongsToTenant(projectId, tid))) {
       return res.status(404).json({ error: "Projeto não encontrado." });
     }
-    await pool.query(
+    await withTenantClient(tid, (client) => client.query(
       `INSERT INTO arq_render_storyboards (id, tenant_id, project_id, version_ids, updated_by, updated_at)
        VALUES ($1, $2, $3, $4::jsonb, $5, now())
        ON CONFLICT (tenant_id, project_id)
@@ -101,7 +104,7 @@ router.put("/arch/render-studio/storyboard", async (req, res) => {
                      updated_by = EXCLUDED.updated_by,
                      updated_at = now()`,
       [crypto.randomUUID(), tid, projectId, JSON.stringify(versionIds), req.user?.sub ?? null],
-    );
+    ));
     return res.json({ ok: true, versionIds });
   } catch (error) {
     logger.error({ err: error }, "arch/render-studio/storyboard PUT error");
@@ -124,26 +127,29 @@ router.post("/arch/render-studio/comments", async (req, res) => {
     if (!(await projectBelongsToTenant(projectId, tid))) {
       return res.status(404).json({ error: "Projeto não encontrado." });
     }
-    const render = await pool.query(
-      `SELECT 1 FROM arch_ai_renders WHERE id = $1 AND tenant_id = $2 LIMIT 1`,
-      [renderId, tid],
-    );
-    if (!render.rowCount) return res.status(404).json({ error: "Render não encontrado." });
+    const row = await withTenantClient(tid, async (client) => {
+      const render = await client.query(
+        `SELECT 1 FROM arch_ai_renders WHERE id = $1 AND tenant_id = $2 LIMIT 1`,
+        [renderId, tid],
+      );
+      if (!render.rowCount) return null;
 
-    const author = await pool.query(
-      `SELECT name, email FROM users WHERE id = $1 AND tenant_id = $2 LIMIT 1`,
-      [userId, tid],
-    );
-    const authorName = String(author.rows[0]?.name ?? author.rows[0]?.email ?? "Usuário").slice(0, 120);
+      const author = await client.query(
+        `SELECT name, email FROM users WHERE id = $1 AND tenant_id = $2 LIMIT 1`,
+        [userId, tid],
+      );
+      const authorName = String(author.rows[0]?.name ?? author.rows[0]?.email ?? "Usuário").slice(0, 120);
 
-    const inserted = await pool.query(
-      `INSERT INTO arq_render_comments
-         (id, tenant_id, project_id, render_id, author_user_id, author_name, text)
-       VALUES ($1, $2, $3, $4, $5, $6, $7)
-       RETURNING id, text, author_name, created_at`,
-      [crypto.randomUUID(), tid, projectId, renderId, userId, authorName, text],
-    );
-    const row = inserted.rows[0];
+      const inserted = await client.query(
+        `INSERT INTO arq_render_comments
+           (id, tenant_id, project_id, render_id, author_user_id, author_name, text)
+         VALUES ($1, $2, $3, $4, $5, $6, $7)
+         RETURNING id, text, author_name, created_at`,
+        [crypto.randomUUID(), tid, projectId, renderId, userId, authorName, text],
+      );
+      return inserted.rows[0];
+    });
+    if (!row) return res.status(404).json({ error: "Render não encontrado." });
     return res.status(201).json({
       id: row.id,
       text: row.text,
@@ -162,16 +168,19 @@ router.delete("/arch/render-studio/comments/:id", async (req, res) => {
   if (!tid || !userId || !humanTenantActor(req)) return res.status(403).json({ error: "Acesso negado." });
 
   try {
-    const comment = await pool.query(
-      `SELECT author_user_id FROM arq_render_comments WHERE id = $1 AND tenant_id = $2 LIMIT 1`,
-      [String(req.params.id), tid],
-    );
-    if (!comment.rowCount) return res.status(404).json({ error: "Comentário não encontrado." });
-    const isAdmin = req.user?.platformRole === "tenant_admin" || req.user?.platformRole === "super_admin";
-    if (comment.rows[0].author_user_id !== userId && !isAdmin) {
-      return res.status(403).json({ error: "Só o autor ou um administrador pode remover o comentário." });
-    }
-    await pool.query(`DELETE FROM arq_render_comments WHERE id = $1 AND tenant_id = $2`, [String(req.params.id), tid]);
+    const resultado = await withTenantClient(tid, async (client) => {
+      const comment = await client.query(
+        `SELECT author_user_id FROM arq_render_comments WHERE id = $1 AND tenant_id = $2 LIMIT 1`,
+        [String(req.params.id), tid],
+      );
+      if (!comment.rowCount) return "nao_encontrado" as const;
+      const isAdmin = req.user?.platformRole === "tenant_admin" || req.user?.platformRole === "super_admin";
+      if (comment.rows[0].author_user_id !== userId && !isAdmin) return "sem_permissao" as const;
+      await client.query(`DELETE FROM arq_render_comments WHERE id = $1 AND tenant_id = $2`, [String(req.params.id), tid]);
+      return "ok" as const;
+    });
+    if (resultado === "nao_encontrado") return res.status(404).json({ error: "Comentário não encontrado." });
+    if (resultado === "sem_permissao") return res.status(403).json({ error: "Só o autor ou um administrador pode remover o comentário." });
     return res.json({ ok: true });
   } catch (error) {
     logger.error({ err: error }, "arch/render-studio/comments DELETE error");

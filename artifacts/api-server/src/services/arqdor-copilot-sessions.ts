@@ -1,5 +1,5 @@
 import crypto from "node:crypto";
-import { pool } from "@workspace/db";
+import { withTenantClient } from "../lib/tenant-context";
 
 /**
  * P2 — auditoria Arqdor 03/12/2026 (ARQ-010).
@@ -39,18 +39,18 @@ export async function getOrCreateCopilotSession(input: {
   title?: string | null;
 }): Promise<CopilotSessionRow | null> {
   if (input.sessionId) {
-    const found = await pool.query<CopilotSessionRow>(
+    const found = await withTenantClient(input.tenantId, (client) => client.query<CopilotSessionRow>(
       `SELECT * FROM arq_copilot_sessions
         WHERE id = $1 AND tenant_id = $2 AND user_id = $3
         LIMIT 1`,
       [input.sessionId, input.tenantId, input.userId],
-    );
+    ));
     if (found.rows[0]) return found.rows[0];
     // Sessão citada não existe mais (limpeza/rollback): cria uma nova em vez
     // de travar a conversa. O vínculo tenant+usuário continua obrigatório.
   }
 
-  const inserted = await pool.query<CopilotSessionRow>(
+  const inserted = await withTenantClient(input.tenantId, (client) => client.query<CopilotSessionRow>(
     `INSERT INTO arq_copilot_sessions (id, tenant_id, project_id, user_id, title)
      VALUES ($1, $2, $3, $4, $5)
      RETURNING *`,
@@ -61,7 +61,7 @@ export async function getOrCreateCopilotSession(input: {
       input.userId,
       (input.title ?? "Conversa").slice(0, 200),
     ],
-  );
+  ));
   return inserted.rows[0] ?? null;
 }
 
@@ -79,19 +79,14 @@ export async function appendCopilotExchange(input: {
     costUsd?: number | null;
   };
 }): Promise<boolean> {
-  const client = await pool.connect();
-  try {
-    await client.query("BEGIN");
+  return withTenantClient(input.tenantId, async (client) => {
     const owned = await client.query(
       `SELECT id FROM arq_copilot_sessions
         WHERE id = $1 AND tenant_id = $2 AND user_id = $3
         FOR UPDATE`,
       [input.sessionId, input.tenantId, input.userId],
     );
-    if (!owned.rowCount) {
-      await client.query("ROLLBACK");
-      return false;
-    }
+    if (!owned.rowCount) return false;
 
     await client.query(
       `INSERT INTO arq_copilot_messages (id, session_id, tenant_id, role, content)
@@ -113,14 +108,8 @@ export async function appendCopilotExchange(input: {
       `UPDATE arq_copilot_sessions SET updated_at = now() WHERE id = $1`,
       [input.sessionId],
     );
-    await client.query("COMMIT");
     return true;
-  } catch (error) {
-    await client.query("ROLLBACK").catch(() => undefined);
-    throw error;
-  } finally {
-    client.release();
-  }
+  });
 }
 
 export async function listCopilotSessions(
@@ -128,14 +117,14 @@ export async function listCopilotSessions(
   userId: string,
   projectId?: string | null,
 ): Promise<CopilotSessionRow[]> {
-  const result = await pool.query<CopilotSessionRow>(
+  const result = await withTenantClient(tenantId, (client) => client.query<CopilotSessionRow>(
     `SELECT * FROM arq_copilot_sessions
       WHERE tenant_id = $1 AND user_id = $2
         AND ($3::text IS NULL OR project_id = $3)
       ORDER BY updated_at DESC
       LIMIT 20`,
     [tenantId, userId, projectId ?? null],
-  );
+  ));
   return result.rows;
 }
 
@@ -144,24 +133,26 @@ export async function getCopilotSessionWithMessages(
   userId: string,
   sessionId: string,
 ): Promise<{ session: CopilotSessionRow; messages: CopilotMessageRow[] } | null> {
-  const session = await pool.query<CopilotSessionRow>(
-    `SELECT * FROM arq_copilot_sessions
-      WHERE id = $1 AND tenant_id = $2 AND user_id = $3
-      LIMIT 1`,
-    [sessionId, tenantId, userId],
-  );
-  if (!session.rows[0]) return null;
+  return withTenantClient(tenantId, async (client) => {
+    const session = await client.query<CopilotSessionRow>(
+      `SELECT * FROM arq_copilot_sessions
+        WHERE id = $1 AND tenant_id = $2 AND user_id = $3
+        LIMIT 1`,
+      [sessionId, tenantId, userId],
+    );
+    if (!session.rows[0]) return null;
 
-  const messages = await pool.query<CopilotMessageRow>(
-    `SELECT id, session_id, role, content, provider, model,
-            input_tokens, output_tokens, cost_usd, created_at
-       FROM arq_copilot_messages
-      WHERE session_id = $1 AND tenant_id = $2
-      ORDER BY created_at ASC, id ASC
-      LIMIT 200`,
-    [sessionId, tenantId],
-  );
-  return { session: session.rows[0], messages: messages.rows };
+    const messages = await client.query<CopilotMessageRow>(
+      `SELECT id, session_id, role, content, provider, model,
+              input_tokens, output_tokens, cost_usd, created_at
+         FROM arq_copilot_messages
+        WHERE session_id = $1 AND tenant_id = $2
+        ORDER BY created_at ASC, id ASC
+        LIMIT 200`,
+      [sessionId, tenantId],
+    );
+    return { session: session.rows[0], messages: messages.rows };
+  });
 }
 
 /** Últimas N mensagens para alimentar o orquestrador com continuidade real. */
@@ -170,7 +161,7 @@ export async function recentCopilotHistory(
   tenantId: string,
   limit = 8,
 ): Promise<Array<{ role: "user" | "assistant"; content: string }>> {
-  const result = await pool.query<{ role: "user" | "assistant"; content: string }>(
+  const result = await withTenantClient(tenantId, (client) => client.query<{ role: "user" | "assistant"; content: string }>(
     `SELECT role, content FROM (
        SELECT role, content, created_at, id
          FROM arq_copilot_messages
@@ -180,6 +171,6 @@ export async function recentCopilotHistory(
      ) recent
      ORDER BY created_at ASC, id ASC`,
     [sessionId, tenantId, limit],
-  );
+  ));
   return result.rows;
 }
