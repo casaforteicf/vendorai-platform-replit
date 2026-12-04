@@ -112,7 +112,7 @@ export async function startArqdorRenderVideo(input: {
   const creditDebit = await debitVendorCredits({
     tenantId: input.tenantId,
     credits: creditAuthorization.walletRequired,
-    commercialKey: "vendor.arqdor",
+    commercialKey: "arqdor.ai",
     referenceId: creditReferenceId,
     reason: "arqdor_render_video",
     metadata: { renderId: input.renderId, jobId, durationSeconds: 5, metricKey: "video" },
@@ -157,7 +157,7 @@ export async function startArqdorRenderVideo(input: {
 
       await recordCommercialUsage({
         tenantId: input.tenantId,
-        commercialKey: "vendor.arqdor",
+        commercialKey: "arqdor.ai",
         metricKey: "video",
         quantity: 1,
         success: true,
@@ -189,7 +189,7 @@ export async function startArqdorRenderVideo(input: {
 
       await recordCommercialUsage({
         tenantId: input.tenantId,
-        commercialKey: "vendor.arqdor",
+        commercialKey: "arqdor.ai",
         metricKey: "video",
         quantity: 1,
         success: false,
@@ -205,7 +205,7 @@ export async function startArqdorRenderVideo(input: {
         await refundVendorCredits({
           tenantId: input.tenantId,
           credits: reservedVendorCredits,
-          commercialKey: "vendor.arqdor",
+          commercialKey: "arqdor.ai",
           referenceId: creditReferenceId,
           metadata: { renderId: input.renderId, jobId, providerFailure: true },
         }).catch(() => null);

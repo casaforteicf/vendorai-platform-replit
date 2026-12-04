@@ -176,7 +176,7 @@ router.post("/render/quick", uploadFields, async (req, res) => {
   const reservation = await debitVendorCredits({
     tenantId,
     credits: authorization.walletRequired,
-    commercialKey: "vendor.arqdor",
+    commercialKey: "arqdor.ai",
     referenceId: `usage-reservation:${commercialRequestId}`,
     reason: "usage_reservation",
     metadata: { metricKey: "render", operation: "render_quick" },
@@ -238,7 +238,7 @@ router.post("/render/quick", uploadFields, async (req, res) => {
     await recordCommercialUsage({
       tenantId,
       userId: req.user?.sub ?? null,
-      commercialKey: "vendor.arqdor",
+      commercialKey: "arqdor.ai",
       metricKey: "render",
       quantity: 1,
       success: true,
@@ -258,7 +258,7 @@ router.post("/render/quick", uploadFields, async (req, res) => {
     await recordCommercialUsage({
       tenantId,
       userId: req.user?.sub ?? null,
-      commercialKey: "vendor.arqdor",
+      commercialKey: "arqdor.ai",
       metricKey: "render",
       quantity: 1,
       success: false,
@@ -276,7 +276,7 @@ router.post("/render/quick", uploadFields, async (req, res) => {
       await refundVendorCredits({
         tenantId,
         credits: reservedVendorCredits,
-        commercialKey: "vendor.arqdor",
+        commercialKey: "arqdor.ai",
         referenceId: `usage-reservation:${commercialRequestId}`,
         metadata: { metricKey: "render", operation: "render_quick", providerFailure: true },
       }).catch(() => null);
