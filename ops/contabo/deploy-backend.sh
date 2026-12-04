@@ -204,6 +204,7 @@ rebuild_container(){
   ARGS+=( -e "GIT_COMMIT_SHA=${SHA_SHORT:-unknown}" )
   ARGS+=( -e "ARQDOR_DRAFT_ARCHIVE_ENABLED=true" )
   ARGS+=( -e "ARQDOR_DRAFT_TTL_DAYS=180" )
+  ARGS+=( -e "ARQDOR_PROJECT_ACL_ENABLED=true" )
   local p; for p in $PORTS;  do ARGS+=( -p "$p" ); done
   local m; for m in $MOUNTS; do ARGS+=( -v "$m" ); done
 
