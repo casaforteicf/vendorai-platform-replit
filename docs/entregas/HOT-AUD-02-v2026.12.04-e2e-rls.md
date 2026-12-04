@@ -19,7 +19,7 @@ produção como ambiente de teste.
 
 | Pendência | Situação | Evidência |
 |---|---|---|
-| 1 · Fluxos ponta a ponta em base isolada | **Parcial**: estadia (reserva → check-in → ocupação → previsão de refeições → demanda), manutenção (bloqueio → indisponibilidade → desbloqueio) e extras (convocação → idempotência → dimensionamento). Compra → cotação → despacho → recebimento → estoque → CMV **não** executado (falta seed de fornecedor/pedido semanal). | `docs/evidencias/hotelaria-auditoria-20261203/e2e-base-isolada-20261204.txt` |
+| 1 · Fluxos ponta a ponta em base isolada | **Parcial (2ª rodada)**: estadia, manutenção e extras, mais compra → aprovação → pendente de entrega → recebimento → estoque → CMV e cotação → despacho com falha de canal (502, cotação preservada, entrega `failed`). Falta apenas o **sucesso** do despacho, que exige provedor real ou injeção de transporte. | `docs/evidencias/hotelaria-auditoria-20261203/e2e-base-isolada-20261204.txt` |
 | 3 · Segurança e RLS | **Parcial**: perfil membro, ator `ai` e tenant vizinho exercitados (403 nos três casos de escrita/isolamento). RLS auditada por catálogo e por runtime com tenant aleatório. O gate `audit:rls:strict` **falha em produção** (204 tabelas sem `vendorai_tenant_guard`, 196 sem `vendorai_tenant_access`, 20 sem RLS) — achado novo, não corrigido aqui. | mesma evidência |
 | 5 · Cobertura individual | **Não executado**: 916 registros da matriz continuam sem evidência individual; larguras de tela não medidas. | — |
 | 6 · Matriz atualizada | **Feito**: `docs/entregas/assets/Matriz_Auditoria_Hotelaria_atualizada_20261204.html` com seção "Correções aplicadas" e contagem revisada; linhas originais preservadas. | arquivo no repositório |
@@ -50,8 +50,8 @@ produção como ambiente de teste.
 
 ## Pendências que permanecem
 
-1. Fluxo de compras completo (fornecedor → pedido semanal → cotação → despacho → recibo →
-   estoque → CMV) em base isolada, com canal simulado.
+1. Despacho com **sucesso** (e-mail/WhatsApp) em base isolada: hoje só o caminho de falha é
+exercitável, porque o código não expõe injeção de transporte.
 2. Vendi/LLM: provedor, modelo ativo e trilha de uma execução autorizada.
 3. Cobertura individual dos 916 registros e validação responsiva (1440/768/390).
 4. Padronização de policies RLS (achado novo acima).
