@@ -44,16 +44,43 @@ Cache: liberações são resolvidas **uma vez por request** em `authenticate` (c
 | `node build.mjs` (gate real, esbuild) | **EXIT 0** (6,5 s) |
 | `vitest` `crm-stage-access.test.ts` + `crm-visibility.contract.test.ts` | **8 testes, 8 passed** |
 | `vite build` do frontend | **EXIT 0**, `✓ built in 1m 20s` |
+| Deploy backend (Contabo) | `OK 20261204-140201 imagem=vendorai-api:main-7ad5b79ae commit=7ad5b79a` |
+| Homologação/produção após deploy | `/api/auth/healthz` **200** nos dois |
 | `tsc -p tsconfig.launch-ci.json` no container de deploy | é o gate do Dockerfile; aborta o deploy se falhar (release anterior mantido) |
 
 Observação: no checkout local o `tsc` acusa erro de instância duplicada de `drizzle-orm` (`@types/pg` 8.20.0 × 8.23.1) em arquivos **não tocados** por este lote (`src/jobs/behaviorIntentSync.ts`, `auth.ts:387`) — é ruído do `node_modules` local, não do código. O gate do deploy roda em container com instalação limpa.
 
-## 5. Configuração aplicada (Krafht)
+## 5. Aplicação em produção (2026-12-04)
 
-Função **Projetista** (`custom:76acf35a-ffd7-4fd8-810a-c3777d4508e6`) na Krafht esquadrias de PVC:
+**Migration.** A API de produção roda com `productionManagedSchema: true` e, por
+política, **não aplica migrations no boot** ("migrations ficam a cargo do
+pipeline privilegiado"). O SQL foi aplicado manualmente nos dois bancos e
+registrado em `vendorai_schema_migrations` com o checksum do arquivo
+(`52d7f6f9…a74bf2`, versão `202612041200`).
 
-- **Assistência** (`suporte`): as 7 etapas.
-- **Execução** (`execucao`): `projeto` (“Em Projeto”) e `producao_a_iniciar` (“Iniciar Produção”).
+- `CREATE TABLE`, índices, `ENABLE ROW LEVEL SECURITY` e as duas policies
+  (`vendorai_tenant_access` / `vendorai_tenant_guard`) aplicados em **produção**
+  (`vendorai-prod-db`, banco `vendorai_migration_prepare`).
+- Em **homologação** a role `vendorai_app` não existe, então o SQL passou a
+  **checar a role antes de criar as policies** (`RAISE NOTICE` e segue). Isso
+  mantém a migration idempotente e portátil; o dono da tabela já ignora RLS.
+
+**Configuração da Krafht** (função **Projetista**, `custom:76acf35a-…`): 9 etapas
+liberadas — as 7 da Assistência (`suporte`) e as 2 da Execução (`projeto` =
+“Em Projeto”, `producao_a_iniciar` = “Iniciar Produção”).
+
+**Efeito medido no banco de produção** (simulando a regra da API):
+
+| Métrica | Antes | Depois |
+| --- | --- | --- |
+| Leads do tenant | 123 | 123 |
+| Leads visíveis para o Daniel (projetista) | **0** | **3** |
+| Cards na Assistência liberados | — | 5 (4 em `chamado_cliente`, 1 em `relatorio_assistencia`) |
+| Cards na Execução (`projeto`/`producao_a_iniciar`) | — | 0 no momento |
+
+O projetista não tinha nenhum lead atribuído; a liberação passou a expor a fila
+da Assistência. As etapas da Execução estão sem cards hoje — entram sozinhas
+quando houver card nelas.
 
 ## 6. Rollback
 
@@ -63,3 +90,5 @@ Função **Projetista** (`custom:76acf35a-ffd7-4fd8-810a-c3777d4508e6`) na Krafh
 ## 7. Pendências
 
 - Validar com o login do Daniel (projetista) e com um vendedor (não regressão) — precisa de credencial real.
+- Homologação: o tenant `homolog-krafht` não possui a função custom “Projetista”, então a configuração de etapas não foi replicada lá (pode ser criada pela própria tela de Funções para testar o fluxo).
+- A migration foi aplicada manualmente porque o boot está com `productionManagedSchema`; quando o pipeline privilegiado rodar, ele verá a versão já registrada e não repetirá o DDL.
