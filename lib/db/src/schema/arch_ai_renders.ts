@@ -84,6 +84,20 @@ export const archAiRendersTable = pgTable("arch_ai_renders", {
   motor:            varchar("motor", { length: 50 }),
   // Estimativa em USD por geração; nullable para motores/execuções sem medição.
   costEstimateUsd:  numeric("cost_estimate_usd", { precision: 12, scale: 6 }),
+  // Custo efetivamente cobrado pelo provedor, quando reportado por ele.
+  costActualUsd:    numeric("cost_actual_usd", { precision: 12, scale: 6 }),
+  // Fila durável: solicitação, execução e resultado real (ver migration 202612031310).
+  requestedResolution:  varchar("requested_resolution", { length: 10 }),
+  requestedAspectRatio: varchar("requested_aspect_ratio", { length: 10 }),
+  nativeWidth:      integer("native_width"),
+  nativeHeight:     integer("native_height"),
+  finalWidth:       integer("final_width"),
+  finalHeight:      integer("final_height"),
+  upscaled:         boolean("upscaled").notNull().default(false),
+  errorCode:        varchar("error_code", { length: 60 }),
+  queuedAt:         timestamp("queued_at", { withTimezone: true }).notNull().defaultNow(),
+  startedAt:        timestamp("started_at", { withTimezone: true }),
+  finishedAt:       timestamp("finished_at", { withTimezone: true }),
   retentativas:     varchar("retentativas", { length: 5 }).default("0"),
   // Aprovação real vem do usuário autenticado, nunca do nome enviado pelo body.
   approvedBy:       text("approved_by"),

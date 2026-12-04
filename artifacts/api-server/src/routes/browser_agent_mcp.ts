@@ -189,7 +189,7 @@ const tenantKeySelection = {
  * ou ambígua falha de forma explícita, sem escolher tenant no escuro.
  */
 async function resolverTenant(chave: string) {
-  return resolverTenantPorChave(
+  const resultado = await resolverTenantPorChave(
     chave,
     async (normalizada): Promise<TenantLinha | null> => {
       const minuscula = normalizada.toLowerCase();
@@ -209,6 +209,21 @@ async function resolverTenant(chave: string) {
     },
     async (): Promise<TenantLinha[]> => db.select(tenantKeySelection).from(tenantsTable),
   );
+  if (resultado.ok || resultado.motivo === "vazio") return resultado;
+
+  // ARQ-015: o Browser Agent também recebe o nome comercial. Só aceita
+  // quando existe exatamente um tenant com aquele nome (sem diferenciar
+  // maiúsculas/espaços); homônimo falha como ambíguo.
+  const normalizada = chave.trim();
+  if (!normalizada) return resultado;
+  const porNome = await db
+    .select({ id: tenantsTable.id })
+    .from(tenantsTable)
+    .where(sql`lower(trim(${tenantsTable.name})) = lower(trim(${normalizada}))`)
+    .limit(2);
+  if (porNome.length === 1) return { ok: true as const, tenantId: porNome[0]!.id };
+  if (porNome.length > 1) return { ok: false as const, motivo: "ambiguo" as const };
+  return resultado;
 }
 
 function responderChaveDeTenantInvalida(res: Response, motivo: string) {

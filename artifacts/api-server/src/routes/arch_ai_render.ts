@@ -489,6 +489,33 @@ archAiRenderRouter.get("/arch/ai-health", authenticate, async (req: Request, res
   const fidelityLogs = logs.filter((row) => row.feature === "intelligence_analysis");
   const fidelityLatest = fidelityLogs[0] ?? null;
 
+  // ARQ-007/013: fila de render e falhas classificadas por error_code.
+  // Leitura somente; se a migration da fila ainda não foi aplicada, degrada.
+  let renderQueue: unknown = null;
+  try {
+    const byStatus = await pool.query(
+      `SELECT status, COALESCE(error_code, 'uncategorized') AS error_code,
+              count(*)::int AS total, max(created_at) AS last_at
+         FROM arch_ai_renders
+        WHERE tenant_id = $1
+        GROUP BY status, COALESCE(error_code, 'uncategorized')
+        ORDER BY total DESC`,
+      [tid],
+    );
+    const recentFailures = await pool.query(
+      `SELECT id, COALESCE(error_code, 'uncategorized') AS error_code,
+              left(COALESCE(erro_msg, ''), 200) AS message, created_at
+         FROM arch_ai_renders
+        WHERE tenant_id = $1 AND status = 'erro'
+        ORDER BY created_at DESC
+        LIMIT 10`,
+      [tid],
+    );
+    renderQueue = { by_status: byStatus.rows, recent_failures: recentFailures.rows };
+  } catch {
+    renderQueue = null;
+  }
+
   return res.json({
     success: true,
     observed_window_hours: 24,
@@ -512,6 +539,7 @@ archAiRenderRouter.get("/arch/ai-health", authenticate, async (req: Request, res
         state: "local",
       },
     },
+    render_queue: renderQueue,
   });
 });
 

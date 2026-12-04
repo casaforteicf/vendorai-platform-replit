@@ -5,6 +5,7 @@ import { join } from "node:path";
 import { promisify } from "node:util";
 import { pool } from "@workspace/db";
 import { ObjectStorageService } from "../lib/objectStorage.js";
+import { toAbsoluteMediaUrl } from "../lib/arqdor-media-url.js";
 import { bufferToDataUrl } from "../lib/arch-render-pipeline.js";
 import { generateVeoVideo } from "./media-provider-execution.js";
 import { captureGeneratedMedia } from "./media-library.js";
@@ -41,7 +42,7 @@ async function renderImageBuffer(url: string): Promise<{ buffer: Buffer; mime: s
     if (!buffer.length) throw new Error("Não foi possível carregar o render salvo");
     return { buffer, mime: metadata[0].contentType ?? "image/png" };
   }
-  const response = await fetch(url, { signal: AbortSignal.timeout(30_000) });
+  const response = await fetch(toAbsoluteMediaUrl(url), { signal: AbortSignal.timeout(30_000) });
   if (!response.ok) throw new Error(`Falha ao carregar render (${response.status})`);
   return {
     buffer: Buffer.from(await response.arrayBuffer()),

@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type KeyboardEvent } from "react";
 import type { RenderStudioSelectionRect as SelectionRect, RenderStudioStep as Step } from "./renderStudioModel";
-import { renderApiPost as apiPost } from "./renderStudioApi";
+import { renderApiGet, renderApiPost as apiPost } from "./renderStudioApi";
 import { RENDER_STUDIO_THEME as D, renderStudioInputStyle as inputStyle } from "./renderStudioTheme";
 
 type CopilotMessage = { role: "user" | "assistant"; content: string; timestamp: Date };
@@ -24,12 +24,39 @@ export function RenderStudioCopilot({ projectId, step, selections, onTestAction 
   const [history, setHistory] = useState<CopilotMessage[]>([]);
   const [busy, setBusy] = useState(false);
   const [pendingActions, setPendingActions] = useState<string[]>([]);
+  const [sessionId, setSessionId] = useState<string | null>(null);
   const abortRef = useRef<AbortController | null>(null);
   const messagesEndRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     if (messagesEndRef.current) messagesEndRef.current.scrollIntoView({ behavior: "smooth" });
   }, [history]);
+
+  // ARQ-010: retoma a conversa persistida do projeto ao abrir o painel.
+  useEffect(() => {
+    let cancelled = false;
+    setSessionId(null);
+    setHistory([]);
+    if (!projectId) return;
+    (async () => {
+      try {
+        const list = await renderApiGet(`/api/arch/copilot/sessions?projectId=${encodeURIComponent(projectId)}`);
+        const first = list?.sessions?.[0];
+        if (!first || cancelled) return;
+        const detail = await renderApiGet(`/api/arch/copilot/sessions/${encodeURIComponent(first.id)}`);
+        if (cancelled) return;
+        setSessionId(first.id);
+        setHistory((detail?.messages ?? []).map((m: any) => ({
+          role: m.role,
+          content: String(m.content ?? ""),
+          timestamp: new Date(m.created_at ?? Date.now()),
+        })));
+      } catch {
+        // Sem sessão persistida: segue com conversa local.
+      }
+    })();
+    return () => { cancelled = true; };
+  }, [projectId]);
 
   async function sendMessage(overrideMsg?: string) {
     const msg = (overrideMsg ?? input).trim();
@@ -43,8 +70,10 @@ export function RenderStudioCopilot({ projectId, step, selections, onTestAction 
       const apiHistory = [...history.slice(-8), userMsg].map(m => ({ role: m.role, content: m.content }));
       const data = await apiPost("/api/arch/copilot/chat", {
         message: msg, projectId: projectId ?? undefined,
+        sessionId: sessionId ?? undefined,
         history: apiHistory.slice(0, -1),
       });
+      if (data.session_id) setSessionId(data.session_id);
       const reply: string = data.reply ?? data.message ?? data.content ?? data.resposta ?? "Sem resposta.";
       const actionMatch = reply.match(/ACTIONS:\s*\[([^\]]+)\]/i);
       if (actionMatch) {

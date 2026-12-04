@@ -27,6 +27,7 @@ import { runContentAutopilotJob } from "../services/contentAutopilotJob.js";
 import { runAppointmentReminders } from "./appointmentReminders.js";
 import { runReviewRequests } from "./reviewRequests.js";
 import { runTokenGuardian } from "./tokenGuardian.js";
+import { archiveStaleArqdorDrafts } from "../services/arqdor-draft-retention.js";
 import { runAdsReviewSync } from "./adsReviewSync.js";
 import { runAdsWasteGuard } from "./adsWasteGuard.js";
 import { pollPendingRenders } from "../services/blenderService.js";
@@ -1740,6 +1741,14 @@ export function startScheduler(log: Logger): void {
   cron.schedule("0 8 5 * *", () => {
     runMonthlyBilling(log).catch((err) => {
       log.error({ err }, "scheduler/billing: unhandled error");
+    });
+  });
+
+  // ARQ-014: retenção de rascunhos de pré-projeto — diariamente às 04:30.
+  // Opt-in por ARQDOR_DRAFT_ARCHIVE_ENABLED; sem a flag apenas mede.
+  cron.schedule("30 4 * * *", () => {
+    archiveStaleArqdorDrafts(log).catch((err) => {
+      log.error({ err }, "scheduler/arqdor-draft-retention: unhandled error");
     });
   });
 

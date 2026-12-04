@@ -40,8 +40,6 @@ const ProjectHomeV2 = lazy(() => import('./project-experience/ApprovedProjectsHo
 const SmartProjectModule = lazy(() => import('./modules/SmartProjectModule'))
 const SmartSpecModule = lazy(() => import('./modules/SmartSpecModule').then((m) => ({ default: m.SmartSpecModule })))
 const SpecificationStudio = lazy(() => import('./specification-studio/SpecificationStudio'))
-const ProductionStudio = lazy(() => import('./production-studio/ProductionStudio'))
-const ExecutiveBudgetStudio = lazy(() => import('./executive-budget-studio/ExecutiveBudgetStudio'))
 const ProcurementStudio = lazy(() => import('./procurement-studio/ProcurementStudio'))
 const MarketplaceEnterprise = lazy(() => import('./marketplace-enterprise/MarketplaceEnterprise'))
 const OperationsCenter = lazy(() => import('./operations-center/OperationsCenter'))
@@ -545,9 +543,9 @@ function renderModule(id: ModuleId, arqState: ArqProjectState, setActive: (m: Mo
     case 'office':        return <OfficeModule/>
     case 'production':
     case 'producao':
-    case 'production-studio': return <ProductionStudio arqState={arqState} onNavigate={m => setActive(m as ModuleId)} />
+    case 'production-studio': return <ProductionProcurementExecutionStudio arqState={arqState} onNavigate={m => setActive(m as ModuleId)} />
     case 'orcamento':
-    case 'budget':        return <ExecutiveBudgetStudio arqState={arqState} onNavigate={m => setActive(m as ModuleId)} />
+    case 'budget':        return <RealBudgetEngineStudio arqState={arqState} onNavigate={m => setActive(m as ModuleId)} />
     case 'procurement':
     case 'compras':       return <ProcurementStudio arqState={arqState} onNavigate={m => setActive(m as ModuleId)} />
     case 'orcamento-pro': return <BudgetDisciplinesProposal />

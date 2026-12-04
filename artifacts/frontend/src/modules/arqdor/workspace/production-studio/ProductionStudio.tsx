@@ -40,6 +40,10 @@ function Header({
 
   return (
     <header className="rounded-[34px] border border-border bg-card p-5 shadow-sm">
+      <div role="status" className="mb-4 rounded-2xl border border-amber-300 bg-amber-50 px-4 py-3 text-sm text-amber-900">
+        <strong>Demonstração:</strong> esta tela usa ordens de exemplo (productionData.ts) e não emite nem grava produção.
+        As OPs persistidas ficam no fluxo de execução de produção/compras.
+      </div>
       <div className="flex flex-col gap-4 xl:flex-row xl:items-center xl:justify-between">
         <div>
           <p className="text-xs font-semibold uppercase tracking-wide text-violet-600">Production Studio Enterprise</p>

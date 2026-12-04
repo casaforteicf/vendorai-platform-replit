@@ -11,11 +11,12 @@ function getToken(): string | null {
   return localStorage.getItem('vendorai_token')
 }
 
-function authHeaders() {
+function authHeaders(extra: Record<string, string> = {}) {
   const tok = getToken()
   return {
     'Content-Type': 'application/json',
     ...(tok ? { Authorization: `Bearer ${tok}` } : {}),
+    ...extra,
   }
 }
 
@@ -62,6 +63,8 @@ export function useArqProject(): ArqProjectState {
   const [materials,       setMaterials]      = useState<ProjectMaterial[]>([])
   const [projects,        setProjects]       = useState<ArqProjectMeta[]>([])
   const [projectsLoading, setProjectsLoading] = useState(false)
+  // Revisão otimista (xmin) devolvida pela API para evitar sobrescrita silenciosa.
+  const revisionRef = useRef<string | null>(null)
 
   const saveTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
 
@@ -90,6 +93,7 @@ export function useArqProject(): ArqProjectState {
       const res = await fetch(`${BASE}/arq/projects/${id}`, { headers: authHeaders() })
       if (!res.ok) throw new Error('Não foi possível carregar o projeto.')
       const data = await res.json()
+      revisionRef.current = typeof data.revision === 'string' ? data.revision : null
       setProjectMeta(data.projeto as ArqProjectMeta)
       setProjectId(id)
       setObjects(
@@ -169,7 +173,7 @@ export function useArqProject(): ArqProjectState {
     try {
       const response = await fetch(`${BASE}/arq/projects/${projectId}/objects`, {
         method: 'PUT',
-        headers: authHeaders(),
+        headers: authHeaders(revisionRef.current ? { 'If-Match': `W/"${revisionRef.current}"` } : {}),
         body: JSON.stringify(objs.map(o => ({
           objectClientId:  o.id,
           name:            o.name,
@@ -186,7 +190,11 @@ export function useArqProject(): ArqProjectState {
           locked:          o.locked,
         }))),
       })
+      if (response.status === 409) {
+        throw new Error('O projeto foi alterado em outra sessão. Recarregue antes de salvar novamente.')
+      }
       if (!response.ok) throw new Error('Não foi possível salvar os objetos do projeto.')
+      revisionRef.current = response.headers.get('X-Project-Revision') ?? revisionRef.current
       setObjects(objs)
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Não foi possível salvar os objetos do projeto.')
@@ -201,7 +209,7 @@ export function useArqProject(): ArqProjectState {
     try {
       const response = await fetch(`${BASE}/arq/projects/${projectId}/materials`, {
         method: 'PUT',
-        headers: authHeaders(),
+        headers: authHeaders(revisionRef.current ? { 'If-Match': `W/"${revisionRef.current}"` } : {}),
         body: JSON.stringify(mats.map(m => ({
           materialClientId: m.id,
           name:             m.name,
@@ -213,7 +221,11 @@ export function useArqProject(): ArqProjectState {
           usedByObjects:    m.usedByObjects,
         }))),
       })
+      if (response.status === 409) {
+        throw new Error('O projeto foi alterado em outra sessão. Recarregue antes de salvar novamente.')
+      }
       if (!response.ok) throw new Error('Não foi possível salvar os materiais do projeto.')
+      revisionRef.current = response.headers.get('X-Project-Revision') ?? revisionRef.current
       setMaterials(mats)
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Não foi possível salvar os materiais do projeto.')
