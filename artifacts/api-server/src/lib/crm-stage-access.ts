@@ -133,7 +133,9 @@ async function stageDerivedGrants(tenantId: string, refs: string[]): Promise<Sta
     .from(pipelineStagesTable)
     .where(and(
       eq(pipelineStagesTable.tenantId, tenantId),
-      sql`${pipelineStagesTable.responsaveisFuncoes} && ${refs}::text[]`,
+      // `array[...]` (e não `${refs}::text[]`) porque o driver envia um array JS
+      // como parâmetro escalar; o cast falhava com "malformed array literal".
+      sql`${pipelineStagesTable.responsaveisFuncoes} && array[${sql.join(refs.map((ref) => sql`${ref}`), sql`, `)}]::text[]`,
     ));
 }
 
