@@ -1,5 +1,6 @@
 import type { PoolClient } from "pg";
-import { pool } from "@workspace/db";
+import { db, pool } from "@workspace/db";
+import { sql } from "drizzle-orm";
 
 /**
  * Executa um bloco em transação com o tenant fixado para a RLS.
@@ -33,4 +34,22 @@ export async function withTenantClient<T>(
   } finally {
     client.release();
   }
+}
+
+type DbTx = Parameters<Parameters<typeof db.transaction>[0]>[0];
+
+/**
+ * Versão para Drizzle: abre transação e fixa o contexto do tenant no mesmo
+ * client. Usar quando a consulta é feita com `tx.select/insert/update`.
+ */
+export async function withTenantTx<T>(
+  tenantId: string,
+  fn: (tx: DbTx) => Promise<T>,
+  options: { isSuperAdmin?: boolean } = {},
+): Promise<T> {
+  return db.transaction(async (tx) => {
+    await tx.execute(sql`select set_config('app.tenant_id', ${tenantId}, true)`);
+    await tx.execute(sql`select set_config('app.is_super_admin', ${options.isSuperAdmin ? "true" : "false"}, true)`);
+    return fn(tx);
+  });
 }

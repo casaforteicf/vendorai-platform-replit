@@ -3,6 +3,7 @@ import { and, eq, sql } from "drizzle-orm";
 import { db, arqdorWorkspaceMembersTable, arqdorWorkspaceMemberAuditTable, arqdorWorkspaceProjectsTable, usersTable } from "@workspace/db";
 import { authenticate, requireRole } from "../middlewares/auth.js";
 import { resolveBackfillOwner, selectBackfillCandidates } from "../lib/arqdor-membership-backfill.js";
+import { withTenantTx } from "../lib/tenant-context.js";
 
 /**
  * MULTI-07 management pilot. OFF by default.
@@ -25,14 +26,14 @@ router.get("/arqdor/projects/membership-coverage", authenticate, requireRole("su
     return res.status(403).json({ error: "Acesso negado." });
   }
   try {
-    const [projects, members] = await Promise.all([
-      db.select({ id: arqdorWorkspaceProjectsTable.id, updatedAt: arqdorWorkspaceProjectsTable.updatedAt })
+    const [projects, members] = await withTenantTx(tenantId, (tx) => Promise.all([
+      tx.select({ id: arqdorWorkspaceProjectsTable.id, updatedAt: arqdorWorkspaceProjectsTable.updatedAt })
         .from(arqdorWorkspaceProjectsTable)
         .where(eq(arqdorWorkspaceProjectsTable.tenantId, tenantId)),
-      db.select({ projectId: arqdorWorkspaceMembersTable.projectId, permission: arqdorWorkspaceMembersTable.permission })
+      tx.select({ projectId: arqdorWorkspaceMembersTable.projectId, permission: arqdorWorkspaceMembersTable.permission })
         .from(arqdorWorkspaceMembersTable)
         .where(eq(arqdorWorkspaceMembersTable.tenantId, tenantId)),
-    ]);
+    ]));
     const withMembers = new Set(members.map(row => row.projectId));
     const withoutMembers = projects.filter(row => !withMembers.has(row.id));
     const owners = new Set(members.filter(row => row.permission === "owner").map(row => row.projectId));
@@ -68,12 +69,12 @@ router.post("/arqdor/projects/membership-backfill", authenticate, requireRole("s
     // Sem userId, só resolve automaticamente quando existe exatamente UM
     // tenant_admin ativo no tenant. Caso contrário, exige escolha explícita.
     if (!userId) {
-      const admins = await db.select({ id: usersTable.id }).from(usersTable)
+      const admins = await withTenantTx(tenantId, (tx) => tx.select({ id: usersTable.id }).from(usersTable)
         .where(and(
           eq(usersTable.tenantId, tenantId),
           eq(usersTable.active, true),
           eq(usersTable.platformRole, "tenant_admin"),
-        ));
+        )));
       const resolution = resolveBackfillOwner(null, admins.map(row => row.id));
       if (!resolution.ok) {
         return res.status(422).json({
@@ -87,12 +88,12 @@ router.post("/arqdor/projects/membership-backfill", authenticate, requireRole("s
       userId = resolution.userId;
     }
 
-    const [target] = await db.select({ id: usersTable.id }).from(usersTable)
+    const [target] = await withTenantTx(tenantId, (tx) => tx.select({ id: usersTable.id }).from(usersTable)
       .where(and(eq(usersTable.id, userId), eq(usersTable.tenantId, tenantId), eq(usersTable.active, true)))
-      .limit(1);
+      .limit(1));
     if (!target) return res.status(422).json({ error: "Usuário inválido ou inativo neste tenant." });
 
-    const result = await db.transaction(async tx => {
+    const result = await withTenantTx(tenantId, async tx => {
       const projects = await tx.select({ id: arqdorWorkspaceProjectsTable.id })
         .from(arqdorWorkspaceProjectsTable)
         .where(eq(arqdorWorkspaceProjectsTable.tenantId, tenantId));
@@ -142,12 +143,17 @@ router.get("/arqdor/projects/:id/members", async (req, res) => {
   const tenantId = req.user!.tenantId, projectId = String(req.params.id || "");
   if (!projectId.trim()) return res.status(400).json({ error: "Projeto inválido." });
   try {
-    const [project] = await db.select({ id: arqdorWorkspaceProjectsTable.id }).from(arqdorWorkspaceProjectsTable)
-      .where(and(eq(arqdorWorkspaceProjectsTable.tenantId, tenantId), eq(arqdorWorkspaceProjectsTable.id, projectId))).limit(1);
-    if (!project) return res.status(404).json({ error: "Projeto não encontrado." });
-    const members = await db.select({ userId: arqdorWorkspaceMembersTable.userId, permission: arqdorWorkspaceMembersTable.permission })
-      .from(arqdorWorkspaceMembersTable)
-      .where(and(eq(arqdorWorkspaceMembersTable.tenantId, tenantId), eq(arqdorWorkspaceMembersTable.projectId, projectId)));
+    const consulta = await withTenantTx(tenantId, async (tx) => {
+      const [project] = await tx.select({ id: arqdorWorkspaceProjectsTable.id }).from(arqdorWorkspaceProjectsTable)
+        .where(and(eq(arqdorWorkspaceProjectsTable.tenantId, tenantId), eq(arqdorWorkspaceProjectsTable.id, projectId))).limit(1);
+      if (!project) return null;
+      const members = await tx.select({ userId: arqdorWorkspaceMembersTable.userId, permission: arqdorWorkspaceMembersTable.permission })
+        .from(arqdorWorkspaceMembersTable)
+        .where(and(eq(arqdorWorkspaceMembersTable.tenantId, tenantId), eq(arqdorWorkspaceMembersTable.projectId, projectId)));
+      return { members };
+    });
+    if (!consulta) return res.status(404).json({ error: "Projeto não encontrado." });
+    const members = consulta.members;
     res.setHeader("Cache-Control", "no-store");
     return res.json({ projectId, members });
   } catch { return res.status(503).json({ error: "Não foi possível consultar colaboradores." }); }
@@ -158,7 +164,7 @@ router.put("/arqdor/projects/:id/members/:userId", async (req, res) => {
   if (!projectId.trim() || !userId.trim() || !["editor", "viewer"].includes(permission))
     return res.status(400).json({ error: "Usuário ou permissão inválidos." });
   try {
-    const result = await db.transaction(async tx => {
+    const result = await withTenantTx(tenantId, async tx => {
       const [project] = await tx.select({ id: arqdorWorkspaceProjectsTable.id }).from(arqdorWorkspaceProjectsTable)
         .where(and(eq(arqdorWorkspaceProjectsTable.tenantId, tenantId), eq(arqdorWorkspaceProjectsTable.id, projectId))).for("update");
       if (!project) return "not-found" as const;
@@ -192,7 +198,7 @@ router.delete("/arqdor/projects/:id/members/:userId", async (req, res) => {
   if (!projectId.trim() || !userId.trim()) return res.status(400).json({ error: "Projeto ou usuário inválido." });
   try {
     // Atomic guard: owners can never be deleted by this route, including under concurrency.
-    const removed = await db.transaction(async tx => {
+    const removed = await withTenantTx(tenantId, async tx => {
       const [project] = await tx.select({ id: arqdorWorkspaceProjectsTable.id }).from(arqdorWorkspaceProjectsTable)
         .where(and(eq(arqdorWorkspaceProjectsTable.tenantId, tenantId), eq(arqdorWorkspaceProjectsTable.id, projectId))).for("update");
       if (!project) return [];

@@ -1,6 +1,7 @@
 import { Router, type Request, type Response, type IRouter } from "express";
 import { and, eq, ilike, sql, desc, sum, ne, gte, lte, inArray, or } from "drizzle-orm";
 import multer from "multer";
+import { withTenantTx } from "../lib/tenant-context";
 import sharp from "sharp";
 import {
   db,
@@ -9077,7 +9078,7 @@ router.get("/arqdor/projects/:id/snapshot", authenticate, async (req, res) => {
       (actor.actorType && actor.actorType !== "human"))
     return res.status(403).json({ error: "Acesso negado." });
   try {
-    const [row] = await db.select({
+    const [row] = await withTenantTx(tid, (tx) => tx.select({
       id: arqdorWorkspaceProjectsTable.id,
       contextBlob: arqdorWorkspaceProjectsTable.contextBlob,
       revision: sql<string>`xmin::text`,
@@ -9091,7 +9092,7 @@ router.get("/arqdor/projects/:id/snapshot", authenticate, async (req, res) => {
         AND m.user_id = ${actor.sub}
         AND m.permission IN ('owner', 'editor', 'viewer') AND u.active = TRUE
       )`,
-    )).limit(1);
+    )).limit(1));
     res.setHeader("Cache-Control", "no-store");
     if (!row) return res.status(404).json({ error: "Projeto indisponível ou sem acesso." });
     return res.json(row);
@@ -9153,7 +9154,7 @@ router.put("/arqdor/projects/:id/member-conditional", authenticate, async (req, 
   try {
     // Atomic membership check in the UPDATE statement; a revoked editor cannot
     // save using an earlier /edit-access=true result.
-    const [saved] = await db.transaction(async tx => {
+    const [saved] = await withTenantTx(tid, async tx => {
       const [locked] = await tx.select({ id: arqdorWorkspaceProjectsTable.id })
         .from(arqdorWorkspaceProjectsTable)
         .where(and(eq(arqdorWorkspaceProjectsTable.tenantId, tid), eq(arqdorWorkspaceProjectsTable.id, id)))
