@@ -8554,13 +8554,13 @@ router.get("/arq/projects/:id/write-audit", authenticate, async (req, res) => {
   if (rejectNonTenantActor(req, res)) return;
   const tid = tenantId(req);
   const id = String(req.params.id);
-  const audit = await db.execute(sql`
+  const audit = await withTenantTx(tid, (tx) => tx.execute(sql`
     SELECT id, actor_user_id, resource, item_count, revision, created_at
       FROM arq_project_write_audit
      WHERE tenant_id = ${tid} AND project_id = ${id}
      ORDER BY created_at DESC
      LIMIT 50
-  `);
+  `));
   return res.json(audit.rows);
 });
 
@@ -8652,7 +8652,7 @@ router.put("/arq/projects/:id/objects", authenticate, async (req, res) => {
   try {
     // P0 (ARQ-008): troca atômica da coleção + CAS por xmin. Uma falha no meio
     // do INSERT desfaz o DELETE; duas sessões concorrentes não se sobrescrevem.
-    const outcome = await db.transaction(async (tx) => {
+    const outcome = await withTenantTx(tid, async (tx) => {
       const locked = await tx.execute(sql`
         SELECT xmin::text AS revision FROM arch_projetos
         WHERE id = ${id} AND tenant_id = ${tid}
@@ -8732,7 +8732,7 @@ router.put("/arq/projects/:id/materials", authenticate, async (req, res) => {
   const expectedRevision = revisionFromIfMatch(req);
 
   try {
-    const outcome = await db.transaction(async (tx) => {
+    const outcome = await withTenantTx(tid, async (tx) => {
       const locked = await tx.execute(sql`
         SELECT xmin::text AS revision FROM arch_projetos
         WHERE id = ${id} AND tenant_id = ${tid}
