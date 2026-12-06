@@ -3,6 +3,7 @@ import { createHash } from "node:crypto";
 import { pool } from "@workspace/db";
 import { logger } from "../lib/logger";
 import { syncSpecObjectToBudget } from "../lib/arqdor-spec-budget-sync.js";
+import { withTenantClient } from "../lib/tenant-context";
 
 type SpecObjectStatus =
   | "draft"
@@ -294,7 +295,10 @@ async function updateSpecObject(id: string, tId: string | null, payload: Partial
     RETURNING spec_object_id
   )
   SELECT updated.* FROM updated JOIN logged ON logged.spec_object_id = updated.id`;
-  const result = await pool.query(sql, values);
+  const executar = (client: { query: (texto: string, valores?: unknown[]) => Promise<{ rows: any[] }> }) => client.query(sql, values);
+  const result = tId
+    ? await withTenantClient(tId, executar)
+    : await withTenantClient("", executar, { isSuperAdmin: true });
   return result.rows[0] ?? null;
 }
 
@@ -1116,13 +1120,13 @@ archSpecObjectsRouter.get("/arch/spec-objects/:id/changes", async (req, res, nex
     const match = await pool.query(`SELECT id, tenant_id FROM arch_spec_objects WHERE ${where} LIMIT 1`, values);
     if (!match.rows.length) { res.status(404).json({ error: "Componente não encontrado" }); return; }
     const scope = match.rows[0].tenant_id;
-    const changes = await pool.query(
+    const changes = await withTenantClient(scope, (client) => client.query(
       `SELECT id, spec_object_id, actor_id, actor_name, project_revision, changes, occurred_at
          FROM arch_spec_object_change_audit
         WHERE spec_object_id=$1 AND tenant_id IS NOT DISTINCT FROM $2
         ORDER BY occurred_at DESC, id DESC LIMIT 100`,
       [req.params["id"]!, scope],
-    );
+    ));
     res.json({ changes: changes.rows });
   } catch (err) {
     logger.error({ err }, "arch/spec-objects changes GET error");

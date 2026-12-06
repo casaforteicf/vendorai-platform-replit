@@ -2,6 +2,7 @@ import { and, eq } from "drizzle-orm";
 import { restoreRequestFingerprint } from "./arqdor-recovery-fingerprint.js";
 import { pgTable, text, timestamp, jsonb, uuid } from "drizzle-orm/pg-core";
 import { db, archConceptProjectsTable } from "@workspace/db";
+import { withTenantTx } from "./tenant-context.js";
 
 /** Requires the staged MULTI-04.2 migration. Not wired to any HTTP route. */
 const restoreAudit = pgTable("arch_concept_restore_audit", {
@@ -40,7 +41,7 @@ export async function restoreConceptWithAudit(input: {
     rooms: input.rooms,
     openingOverrides: input.openingOverrides,
   });
-  return db.transaction(async tx => {
+  return withTenantTx(input.tenantId, async tx => {
     const [project] = await tx.select().from(archConceptProjectsTable)
       .where(and(
         eq(archConceptProjectsTable.id, input.conceptId),
