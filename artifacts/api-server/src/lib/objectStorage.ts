@@ -636,7 +636,9 @@ export class ObjectStorageService {
   getPrivateObjectDir(): string {
     const dir = process.env["PRIVATE_OBJECT_DIR"] || "";
     if (!dir) {
-      throw new Error("PRIVATE_OBJECT_DIR não configurado. Defina no Railway, ex: /app-uploads/private");
+      throw new Error(
+        "Storage de objetos não configurado: defina PRIVATE_OBJECT_DIR (e, para R2, R2_ACCOUNT_ID/R2_ENDPOINT, R2_ACCESS_KEY_ID, R2_SECRET_ACCESS_KEY, R2_BUCKET) no ambiente da API. Sem isso, uploads e renders pagos são gerados e depois descartados.",
+      );
     }
     return dir;
   }
