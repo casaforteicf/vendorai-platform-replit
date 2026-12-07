@@ -60,6 +60,14 @@ function requireTenant(req: any, res: any): string | null {
   return tid;
 }
 
+// Campos UUID opcionais normalmente chegam como null/undefined, mas um cliente
+// antigo ou um agente pode enviar "". O Postgres rejeita "" numa coluna uuid
+// (22P02) e a rota inteira vira 500 — por isso normalizamos para null.
+function optionalUuid(value: unknown): string | null {
+  const text = typeof value === "string" ? value.trim() : "";
+  return text ? text : null;
+}
+
 async function ownedArqProject(tid: string, projectId: string) {
   const id = String(projectId ?? "").trim();
   if (!id) return null;
@@ -540,8 +548,8 @@ async function createWorkOrder(tId: string, payload: WorkOrderPayload) {
     ) RETURNING *`,
     [
       id, tId, payload.projectId,
-      payload.proposalId ?? null, payload.proposalItemId ?? null,
-      payload.budgetItemId ?? null, payload.specObjectId ?? null,
+      optionalUuid(payload.proposalId), optionalUuid(payload.proposalItemId),
+      optionalUuid(payload.budgetItemId), optionalUuid(payload.specObjectId),
       payload.title, payload.description ?? null,
       payload.type ?? "production", payload.priority ?? "medium", payload.status ?? "planned",
       payload.item ?? null,
@@ -612,22 +620,28 @@ async function createSupplierOrder(tId: string, payload: SupplierOrderPayload) {
   }
 
   const id = crypto.randomUUID();
+  // "Registrar o pedido" e "ter enviado a cotação" são estados diferentes:
+  // se nada foi solicitado ainda, requested_at não deve ser preenchido (senão o
+  // painel mostra como se a cotação tivesse saído).
+  const status = payload.status ?? "not-requested";
+  const requestedAt = status === "not-requested" ? null : new Date();
+  const workOrderId = optionalUuid(payload.workOrderId);
   const result = await pool.query(
     `INSERT INTO arch_supplier_orders (
       id, tenant_id, project_id, work_order_id,
       supplier_name, contact_name, contact_phone, contact_email,
       item, quantity, unit, estimated_value, confirmed_value,
       status, requested_at, expected_delivery, notes, created_at, updated_at
-    ) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,now(),$15,$16,now(),now()) RETURNING *`,
+    ) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,now(),now()) RETURNING *`,
     [
-      id, tId, payload.projectId, payload.workOrderId ?? null,
+      id, tId, payload.projectId, workOrderId,
       payload.supplierName, payload.contactName ?? null, payload.contactPhone ?? null, payload.contactEmail ?? null,
       payload.item, Number(payload.quantity ?? 1), payload.unit ?? "un",
       Number(payload.estimatedValue ?? 0), Number(payload.confirmedValue ?? 0),
-      payload.status ?? "not-requested", payload.expectedDelivery ?? null, payload.notes ?? null,
+      status, requestedAt, payload.expectedDelivery ?? null, payload.notes ?? null,
     ],
   );
-  await addEvent(payload.projectId, payload.workOrderId ?? null, "supplier-request", "Pedido ao fornecedor registrado no Vendor.ai; nenhum envio externo foi realizado.", "internal", {
+  await addEvent(payload.projectId, workOrderId, "supplier-request", "Pedido ao fornecedor registrado no Vendor.ai; nenhum envio externo foi realizado.", "internal", {
     supplierName: payload.supplierName, item: payload.item,
   });
   return result.rows[0];
