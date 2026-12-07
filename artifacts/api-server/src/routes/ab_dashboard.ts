@@ -625,4 +625,64 @@ router.post("/tenants/:tenantId/ab/recomendacoes/cardapio/resolver", async (req,
   }
 });
 
+
+const CALENDARIO_SERVICOS = ["cafe_manha", "lanche_manha", "almoco", "lanche_tarde", "jantar"] as const;
+
+router.get("/tenants/:tenantId/ab/calendario", async (req, res) => {
+  const tenantId = String(req.params.tenantId);
+  if (!abAllowed(req, tenantId)) return res.status(403).json({ error: "Forbidden" });
+  const inicio = String(req.query.inicio ?? new Date().toISOString().slice(0, 10));
+  const dias = Math.min(Math.max(Number(req.query.dias ?? 7) || 7, 1), 31);
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(inicio)) return res.status(422).json({ error: "Data inicial inválida" });
+  const start = new Date(`${inicio}T12:00:00Z`);
+  const end = new Date(start);
+  end.setUTCDate(end.getUTCDate() + dias - 1);
+  const fim = end.toISOString().slice(0, 10);
+  try {
+    const dados = await withTenantTx(tenantId, async (tx) => {
+      const menus = await tx.select({
+        data: abCardapiosTable.data,
+        servico: abCardapiosTable.servico,
+        nome: abCardapiosTable.nome,
+      }).from(abCardapiosTable).where(and(
+        eq(abCardapiosTable.tenantId, tenantId),
+        gte(abCardapiosTable.data, inicio),
+        lte(abCardapiosTable.data, fim),
+      ));
+      const previsoes = await tx.select({
+        data: abBriffingPrevisoesTable.data,
+        servico: abBriffingPrevisoesTable.servico,
+        pessoas: abBriffingPrevisoesTable.ocupacao,
+        equivalentes: abBriffingPrevisoesTable.adultosEquivalentes,
+      }).from(abBriffingPrevisoesTable).where(and(
+        eq(abBriffingPrevisoesTable.tenantId, tenantId),
+        gte(abBriffingPrevisoesTable.data, inicio),
+        lte(abBriffingPrevisoesTable.data, fim),
+      ));
+      const days = [];
+      for (let offset = 0; offset < dias; offset += 1) {
+        const date = new Date(start);
+        date.setUTCDate(date.getUTCDate() + offset);
+        const data = date.toISOString().slice(0, 10);
+        const servicos: Record<string, unknown> = {};
+        for (const servico of CALENDARIO_SERVICOS) {
+          const menu = menus.find((item) => item.data === data && item.servico === servico);
+          const previsao = previsoes.find((item) => item.data === data && item.servico === servico);
+          servicos[servico] = {
+            menu: menu?.nome ?? null,
+            pessoas: previsao?.pessoas ?? null,
+            equivalentes: previsao?.equivalentes ?? null,
+          };
+        }
+        days.push({ data, servicos });
+      }
+      return { inicio, dias, days };
+    });
+    return res.json(dados);
+  } catch (error) {
+    console.error("[ab-dashboard] calendario", error);
+    return res.status(500).json({ error: "Não foi possível carregar o calendário" });
+  }
+});
+
 export default router;
