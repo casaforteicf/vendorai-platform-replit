@@ -1,3 +1,4 @@
+import { withTenantTx } from "../lib/tenant-context.js";
 import { and, desc, eq, gte, sql } from "drizzle-orm";
 import {
   commercialProductProfilesTable,
@@ -49,11 +50,11 @@ async function syncExpansionHistory(
   fullPackageActive: boolean,
   now: Date,
 ) {
-  const history = await db
+  const history = await withTenantTx(tenantId, (tx) => tx
     .select()
     .from(tenantExpansionRecommendationsTable)
     .where(eq(tenantExpansionRecommendationsTable.tenantId, tenantId))
-    .orderBy(desc(tenantExpansionRecommendationsTable.createdAt));
+    .orderBy(desc(tenantExpansionRecommendationsTable.createdAt)));
 
   // Fecha automaticamente o loop quando o entitlement realmente foi ativado.
   for (const row of history) {
@@ -62,7 +63,7 @@ async function syncExpansionHistory(
       ? fullPackageActive
       : owned.has(row.commercialKey);
     if (contracted) {
-      await db.update(tenantExpansionRecommendationsTable)
+      await withTenantTx(tenantId, (tx) => tx.update(tenantExpansionRecommendationsTable)
         .set({
           status: "contracted",
           contractedAt: now,
@@ -70,21 +71,21 @@ async function syncExpansionHistory(
           updatedAt: now,
           lastSeenAt: now,
         })
-        .where(eq(tenantExpansionRecommendationsTable.id, row.id));
+        .where(eq(tenantExpansionRecommendationsTable.id, row.id)));
     } else if (fullPackageActive) {
-      await db.update(tenantExpansionRecommendationsTable)
+      await withTenantTx(tenantId, (tx) => tx.update(tenantExpansionRecommendationsTable)
         .set({ status: "expired", active: false, updatedAt: now, lastSeenAt: now })
-        .where(eq(tenantExpansionRecommendationsTable.id, row.id));
+        .where(eq(tenantExpansionRecommendationsTable.id, row.id)));
     }
   }
 
   if (fullPackageActive) return [];
 
-  const recentHistory = await db
+  const recentHistory = await withTenantTx(tenantId, (tx) => tx
     .select()
     .from(tenantExpansionRecommendationsTable)
     .where(eq(tenantExpansionRecommendationsTable.tenantId, tenantId))
-    .orderBy(desc(tenantExpansionRecommendationsTable.createdAt));
+    .orderBy(desc(tenantExpansionRecommendationsTable.createdAt)));
 
   const results: TenantExpansionOpportunity[] = [];
   for (const opportunity of opportunities) {
@@ -124,7 +125,7 @@ async function syncExpansionHistory(
     );
 
     if (existing) {
-      await db.update(tenantExpansionRecommendationsTable)
+      await withTenantTx(tenantId, (tx) => tx.update(tenantExpansionRecommendationsTable)
         .set({
           score: learnedOpportunity.score,
           reason: learnedOpportunity.reason,
@@ -133,12 +134,12 @@ async function syncExpansionHistory(
           lastSeenAt: now,
           updatedAt: now,
         })
-        .where(eq(tenantExpansionRecommendationsTable.id, existing.id));
+        .where(eq(tenantExpansionRecommendationsTable.id, existing.id)));
       results.push({ ...learnedOpportunity, recommendationId: existing.id, status: existing.status });
       continue;
     }
 
-    const [created] = await db.insert(tenantExpansionRecommendationsTable)
+    const [created] = await withTenantTx(tenantId, (tx) => tx.insert(tenantExpansionRecommendationsTable)
       .values({
         tenantId,
         commercialKey: learnedOpportunity.commercialKey,
@@ -150,7 +151,7 @@ async function syncExpansionHistory(
         monthlyPriceCents: learnedOpportunity.monthlyPrice == null ? null : Math.round(learnedOpportunity.monthlyPrice * 100),
         lastSeenAt: now,
       })
-      .returning();
+      .returning());
 
     results.push({
       ...learnedOpportunity,
@@ -163,11 +164,11 @@ async function syncExpansionHistory(
 }
 
 export async function getTenantExpansionHistory(tenantId: string) {
-  return db
+  return withTenantTx(tenantId, (tx) => tx
     .select()
     .from(tenantExpansionRecommendationsTable)
     .where(eq(tenantExpansionRecommendationsTable.tenantId, tenantId))
-    .orderBy(desc(tenantExpansionRecommendationsTable.createdAt));
+    .orderBy(desc(tenantExpansionRecommendationsTable.createdAt)));
 }
 
 export async function updateTenantExpansionRecommendation(
@@ -176,14 +177,14 @@ export async function updateTenantExpansionRecommendation(
   status: Extract<TenantExpansionStatus, "presented" | "accepted" | "rejected">,
   now = new Date(),
 ) {
-  const [current] = await db
+  const [current] = await withTenantTx(tenantId, (tx) => tx
     .select()
     .from(tenantExpansionRecommendationsTable)
     .where(and(
       eq(tenantExpansionRecommendationsTable.id, recommendationId),
       eq(tenantExpansionRecommendationsTable.tenantId, tenantId),
     ))
-    .limit(1);
+    .limit(1));
 
   if (!current) return null;
   if (!current.active || ["contracted", "expired"].includes(current.status)) return current;
@@ -199,10 +200,10 @@ export async function updateTenantExpansionRecommendation(
     patch.active = false;
   }
 
-  const [updated] = await db.update(tenantExpansionRecommendationsTable)
+  const [updated] = await withTenantTx(tenantId, (tx) => tx.update(tenantExpansionRecommendationsTable)
     .set(patch as any)
     .where(eq(tenantExpansionRecommendationsTable.id, recommendationId))
-    .returning();
+    .returning());
   return updated ?? null;
 }
 

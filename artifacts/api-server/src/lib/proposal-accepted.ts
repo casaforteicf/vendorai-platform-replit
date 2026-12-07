@@ -1,3 +1,4 @@
+import { withTenantTx } from "./tenant-context.js";
 import { and, eq } from "drizzle-orm";
 import {
   db,
@@ -618,11 +619,11 @@ async function syncAcceptedProposalToWorkBaseline(
     for (const phase of stage.config.fases ?? []) {
       const dbPhase = phaseDbBySource.get(phase.id);
       if (!dbPhase) continue;
-      await db.delete(obraEtapaFaseDependenciasTable).where(eq(obraEtapaFaseDependenciasTable.faseId, dbPhase.id));
-      if (phase.dependeDeFaseId) {
-        const predecessorPhase = phaseDbBySource.get(phase.dependeDeFaseId);
+      await withTenantTx(proposta.tenantId, async (tx) => {
+        await tx.delete(obraEtapaFaseDependenciasTable).where(eq(obraEtapaFaseDependenciasTable.faseId, dbPhase.id));
+        const predecessorPhase = phase.dependeDeFaseId ? phaseDbBySource.get(phase.dependeDeFaseId) : undefined;
         if (predecessorPhase) {
-          await db.insert(obraEtapaFaseDependenciasTable).values({
+          await tx.insert(obraEtapaFaseDependenciasTable).values({
             tenantId: proposta.tenantId,
             obraId: obra.id,
             faseId: dbPhase.id,
@@ -631,7 +632,7 @@ async function syncAcceptedProposalToWorkBaseline(
             defasagemDias: Number(phase.defasagemDias ?? 0),
           });
         }
-      }
+      });
     }
   }
 
