@@ -20,6 +20,7 @@ import { signToken } from "../lib/jwt.js";
 import { resolverTenantPorChave, type TenantLinha } from "../lib/tenant-key.js";
 
 import { createLiveBrowserSession, getLiveBrowserHandoff, startLiveBrowserMission } from "../services/browser-live-session.js";
+import { executeDevAutonomousWork } from "./dev_agent_autonomy.js";
 
 const router: IRouter = Router();
 
@@ -454,6 +455,63 @@ router.post("/internal/browser-mcp/crm/stage", async (req, res) => {
   } catch {
     res.status(503).json({ error: "stage_change_unavailable" });
   }
+});
+
+type CodeTaskJob = {
+  id: string;
+  status: "running" | "done" | "failed";
+  task: string;
+  route: string;
+  startedAt: string;
+  finishedAt?: string;
+  result?: unknown;
+  error?: string;
+};
+const codeTaskJobs = new Map<string, CodeTaskJob>();
+
+router.post("/internal/browser-mcp/code-task", async (req, res) => {
+  const parsed = z.object({
+    task: z.string().min(10).max(12000),
+    route: z.string().min(1).max(300).optional(),
+    confirm: z.literal(true),
+  }).strict().safeParse(req.body);
+  if (!parsed.success) {
+    res.status(422).json({ error: "invalid_code_task", details: parsed.error.flatten() });
+    return;
+  }
+  const id = crypto.randomUUID();
+  const job: CodeTaskJob = {
+    id,
+    status: "running",
+    task: parsed.data.task,
+    route: parsed.data.route ?? "artifacts/frontend/src",
+    startedAt: new Date().toISOString(),
+  };
+  codeTaskJobs.set(id, job);
+  console.info(JSON.stringify({ type: "vendi_code_task", id, route: job.route, timestamp: job.startedAt }));
+  void executeDevAutonomousWork({ requestId: id, request: parsed.data.task, route: job.route, source: "vendi_mcp" })
+    .then((result) => {
+      job.status = "done";
+      job.finishedAt = new Date().toISOString();
+      job.result = result;
+      console.info(JSON.stringify({ type: "vendi_code_task_done", id, timestamp: job.finishedAt }));
+    })
+    .catch((error) => {
+      job.status = "failed";
+      job.finishedAt = new Date().toISOString();
+      job.error = error instanceof Error ? error.message : "code task failed";
+      console.error(JSON.stringify({ type: "vendi_code_task_failed", id, error: job.error, timestamp: job.finishedAt }));
+    });
+  res.status(202).json({ ok: true, jobId: id, status: "running", message: "Tarefa iniciada. Consulte vendi_code_status com o jobId." });
+});
+
+router.get("/internal/browser-mcp/code-task/:id", (req, res) => {
+  const job = codeTaskJobs.get(String(req.params.id));
+  if (!job) {
+    res.status(404).json({ error: "job_not_found" });
+    return;
+  }
+  res.json({ ok: true, job: { ...job, task: job.task.slice(0, 200) } });
 });
 
 router.get("/internal/browser-mcp/status", (_req, res) => {

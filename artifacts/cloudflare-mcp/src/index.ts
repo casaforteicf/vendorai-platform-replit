@@ -690,6 +690,33 @@ function createCloudflareMcpServer() {
   );
 
   server.registerTool(
+    "vendi_code_task",
+    {
+      description: "Inicia uma tarefa de engenharia no repositorio (Dev IA): cria branch dev-ia/, edita arquivos, roda preflight e abre PR. Escrita de alto risco: exige confirm=true. Use vendi_code_status com o jobId para acompanhar.",
+      inputSchema: z.object({
+        task: z.string().min(10).max(12000),
+        route: z.string().min(1).max(300).optional(),
+        confirm: z.literal(true),
+      }),
+      annotations: { readOnlyHint: false, destructiveHint: true, idempotentHint: false, openWorldHint: true },
+    },
+    async (args) => toolText(await vendorApi<unknown>("/internal/browser-mcp/code-task", {
+      method: "POST",
+      body: JSON.stringify(args),
+    })),
+  );
+
+  server.registerTool(
+    "vendi_code_status",
+    {
+      description: "Consulta o status e o resultado (branch/PR) de uma tarefa iniciada por vendi_code_task.",
+      inputSchema: z.object({ jobId: z.string().min(1).max(64) }),
+      annotations: { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false },
+    },
+    async ({ jobId }) => toolText(await vendorApi<unknown>(`/internal/browser-mcp/code-task/${encodeURIComponent(jobId)}`)),
+  );
+
+  server.registerTool(
     "browser_agent_status",
     {
       description: "Verifica se o Browser Agent próprio do VendorAI está disponível. Não usa TinyFish.",
