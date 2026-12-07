@@ -116,7 +116,8 @@ export default function Ocupacao() {
         return { data: linha.data, ...campos } as OcupacaoDiariaInput;
       });
       await salvarOcupacaoDiaria(auth, entradas);
-      setAvisoDiario("Ocupação diária salva. As previsões de refeições não foram alteradas.");
+      await carregar();
+      setAvisoDiario("Ocupação diária salva e recarregada do servidor. Café, lanche da manhã e almoço do dia seguinte usam estes hóspedes.");
     } catch (falha) { setErroDiario(mensagemDoErro(falha)); }
     finally { setSalvandoDiario(false); }
   }
@@ -305,7 +306,13 @@ export default function Ocupacao() {
 
       <section className="space-y-3 rounded-xl border p-4">
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <div><h2 className="font-semibold">Ocupação geral do hotel</h2><p className="text-sm text-muted-foreground">Informe pessoas presentes e movimentação separadamente. Campo vazio = desconhecido; zero = confirmado. Para o refeitório, preencha Funcionários: o briefing é gerado automaticamente.</p></div>
+          <div>
+            <h2 className="font-semibold">Ocupação geral do hotel</h2>
+            <p className="text-sm text-muted-foreground">Informe pessoas presentes e movimentação separadamente. Campo vazio = desconhecido; zero = confirmado. Para o refeitório, preencha Funcionários: o briefing é gerado automaticamente.</p>
+            <p className="mt-1 text-xs text-muted-foreground">
+              A diária vale a partir das 15h: o número lançado em uma data é de quem <strong>dorme aquela noite</strong>. Ele alimenta o lanche da tarde e o jantar do mesmo dia e o café da manhã, o lanche da manhã e o almoço do dia seguinte.
+            </p>
+          </div>
           <button type="button" disabled={escopoDiario !== escopo || salvandoDiario || !token} onClick={() => void salvarDiarias()} className="rounded-md bg-primary px-3 py-2 text-sm text-primary-foreground disabled:opacity-50">{salvandoDiario ? "Salvando..." : "Salvar ocupação diária"}</button>
         </div>
         {erroDiario && <p role="alert" className="text-sm text-destructive">{erroDiario}</p>}
@@ -315,7 +322,7 @@ export default function Ocupacao() {
             <thead><tr><th className="p-2 text-left">Data</th>{CAMPOS_OCUPACAO_DIARIA.map(campo => <th key={campo} className="p-2 text-left">{ROTULOS_DIARIOS[campo]}</th>)}<th>Total hóspedes presentes</th></tr></thead>
             <tbody>{diarias.map(linha => <tr key={linha.data} className="border-t"><td className="p-2">{formatarDataBR(linha.data)}</td>
               {CAMPOS_OCUPACAO_DIARIA.map(campo => <td key={campo} className="p-2"><input type="number" min={0} max={100000} step={1} disabled={salvandoDiario} aria-label={ROTULOS_DIARIOS[campo] + " " + linha.data} className="w-24 rounded-md border bg-background p-2" placeholder="—" value={linha[campo]} onChange={event => { const valor = event.target.value; setDiarias(prev => prev.map(item => item.data === linha.data ? { ...item, [campo]: valor } : item)); }} /></td>)}
-              <td>{linha.adultos !== "" && linha.criancas !== "" ? Number(linha.adultos) + Number(linha.criancas) : "—"}</td></tr>)}</tbody>
+              <td>{linha.adultos !== "" || linha.criancas !== "" ? (Number(linha.adultos) || 0) + (Number(linha.criancas) || 0) : "—"}</td></tr>)}</tbody>
           </table>
         </div>}
       </section>

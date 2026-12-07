@@ -25,6 +25,7 @@ import { abAllowed, withTenantTx } from "../lib/ab/escopo.js";
 import { getRestaurantRecommendations } from "../services/restaurant-intelligence.js";
 import { calcularDemandaServico, SERVICOS_ALIMENTACAO } from "../lib/ab/demanda.js";
 import { consolidarConfiguracao, numeroParametro, percentualParaFracao } from "../lib/ab/parametros.js";
+import { diaAnterior, servicoUsaDiaAnterior } from "../lib/ab/ocupacao-servico.js";
 import { calcularReceitaAtribuida } from "../lib/ab/cmv.js";
 import { dimensionarEquipe } from "../lib/ab/equipe.js";
 
@@ -65,6 +66,10 @@ router.get("/tenants/:tenantId/ab/dashboard", async (req, res) => {
 
       const [ocupacaoHoje] = await tx.select().from(abOcupacaoDiariaTable)
         .where(and(eq(abOcupacaoDiariaTable.tenantId, tenantId), eq(abOcupacaoDiariaTable.data, hoje))).limit(1);
+      // A diária vale a partir das 15h: café/lanche da manhã/almoço de hoje
+      // são dimensionados por quem dormiu ontem.
+      const [ocupacaoOntem] = await tx.select().from(abOcupacaoDiariaTable)
+        .where(and(eq(abOcupacaoDiariaTable.tenantId, tenantId), eq(abOcupacaoDiariaTable.data, diaAnterior(hoje)))).limit(1);
 
       const previsoesHoje = await tx.select().from(abBriffingPrevisoesTable)
         .where(and(eq(abBriffingPrevisoesTable.tenantId, tenantId), eq(abBriffingPrevisoesTable.data, hoje)));
@@ -153,7 +158,7 @@ router.get("/tenants/:tenantId/ab/dashboard", async (req, res) => {
       const equipamentos = await tx.select().from(abEquipamentosTable)
         .where(and(eq(abEquipamentosTable.tenantId, tenantId), eq(abEquipamentosTable.ativo, true)));
       return {
-        config, ocupacaoHoje, previsoesHoje, ocupacoes14, previsoes14, saldos, insumos,
+        config, ocupacaoHoje, ocupacaoOntem, previsoesHoje, ocupacoes14, previsoes14, saldos, insumos,
         ordens, producaoHoje, menusHoje, itensMenuHoje, fichas, sobras14, avaliacoesMes, recebimentosMes,
         ocupacoesMes, receitaTabela, despesasMes, extrasMes, equipamentos,
         refeicoesMes: Number(previsoesMes[0]?.total ?? 0),
@@ -178,7 +183,8 @@ router.get("/tenants/:tenantId/ab/dashboard", async (req, res) => {
 
     const demandaPorServico = SERVICOS_ALIMENTACAO.map((servico) => {
       const previsao = dados.previsoesHoje.find((item) => item.servico === servico);
-      if (!dados.ocupacaoHoje) {
+      const ocupacaoServico = servicoUsaDiaAnterior(servico) ? dados.ocupacaoOntem : dados.ocupacaoHoje;
+      if (!ocupacaoServico) {
         return {
           servico,
           fonte: "sem_ocupacao" as const,
@@ -191,12 +197,12 @@ router.get("/tenants/:tenantId/ab/dashboard", async (req, res) => {
       const incluirFuncionarios = dados.config.valores["demanda.aplicar_funcionarios"] === true
         || dados.config.porServico[servico]?.["demanda.aplicar_funcionarios"] === true;
       const demanda = calcularDemandaServico({
-        adultos: dados.ocupacaoHoje.adultos ?? dados.ocupacaoHoje.previsaoAdultos ?? 0,
-        criancas: dados.ocupacaoHoje.criancas ?? dados.ocupacaoHoje.previsaoCriancas ?? 0,
-        eventos: dados.ocupacaoHoje.eventos ?? 0,
-        visitantes: dados.ocupacaoHoje.visitantes ?? (numeroParametro(dados.config, "demanda.visitantes_padrao") ?? 0),
+        adultos: ocupacaoServico.adultos ?? ocupacaoServico.previsaoAdultos ?? 0,
+        criancas: ocupacaoServico.criancas ?? ocupacaoServico.previsaoCriancas ?? 0,
+        eventos: ocupacaoServico.eventos ?? 0,
+        visitantes: ocupacaoServico.visitantes ?? (numeroParametro(dados.config, "demanda.visitantes_padrao") ?? 0),
         funcionarios: incluirFuncionarios || servico === "refeitorio"
-          ? dados.ocupacaoHoje.funcionarios ?? (numeroParametro(dados.config, "demanda.funcionarios_refeicao") ?? 0)
+          ? ocupacaoServico.funcionarios ?? (numeroParametro(dados.config, "demanda.funcionarios_refeicao") ?? 0)
           : 0,
       }, {
         servico,

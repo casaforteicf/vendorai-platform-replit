@@ -233,3 +233,47 @@ Estado: **validado tecnicamente e publicado** (mesmo lote de deploy do AB-34).
 - Navegação: os seis menus por finalidade continuam no módulo; a entrada
   "Serviços de hoje" foi criada, mas a consolidação em um único menu é uma
   fatia própria.
+
+---
+
+# AB-36 — Diária a partir das 15h e gravação da ocupação (07/12)
+
+## Regra de negócio
+
+A diária só vale **depois das 15h**. O número lançado numa data é de quem
+**dorme aquela noite** e alimenta:
+
+| Serviço | Ocupação usada |
+|---|---|
+| Lanche da tarde, jantar | do próprio dia |
+| Café da manhã, lanche da manhã, almoço | do dia anterior (quem dormiu) |
+| Refeitório / refeitório noturno | do próprio dia (colaborador não segue a diária) |
+
+Implementado em `lib/ab/ocupacao-servico.ts` (`dataBaseOcupacao`) e aplicado em:
+
+- `services/briefing-automatico.ts` — a previsão de cada serviço agora resolve a
+  ocupação pela data-base do serviço (e busca um dia antes da faixa);
+- `routes/ab_dashboard.ts` — "Serviços do dia" e demanda por serviço usam a
+  ocupação da véspera para café/lanche da manhã/almoço;
+- `routes/ab_cardapio_matrizes.ts` — o quantitativo do cardápio segue a mesma
+  regra.
+
+6 testes novos cobrindo virada de mês/ano, fuso e classificação dos serviços.
+
+## Gravação da ocupação
+
+- O total da coluna "Total hóspedes presentes" considerava criança vazia como
+  "desconhecido" e mostrava `—` mesmo com adultos preenchidos; agora soma o que
+  existe.
+- Depois de salvar, a tela **recarrega do servidor** e confirma que o que está
+  na tela é o que ficou gravado.
+- A seção explica a regra das 15h na própria tela.
+
+## Validação
+
+| Checagem | Resultado |
+|---|---|
+| `vitest src/lib/ab src/services` | 78 arquivos passando; 5 falhas **pré-existentes** e não relacionadas (browser-live-session, instrumentalTrack, vie-news) |
+| `tsc -p tsconfig.launch-ci.json --noEmit` | exit 0 |
+| `node build.mjs` | exit 0 |
+| `vite build` | exit 0 |
