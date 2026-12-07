@@ -495,6 +495,12 @@ export const abCardapioMatrizItensTable = pgTable(
     item: text("item").notNull(),
     destinoSobra: text("destino_sobra"),
     fichaId: text("ficha_id"),
+    /**
+     * Item comprado pronto do fornecedor (chips, coxinha, pão de queijo
+     * industrializado…): não existe ficha de produção e o item não entra no
+     * briefing da cozinha. Substitui o vínculo de ficha — nunca convive com ele.
+     */
+    comprado: boolean("comprado").notNull().default(false),
     /** Fatia do grupo (0..100). Obrigatório para item rateado por gramatura. */
     porcentagem: numeric("porcentagem", { precision: 7, scale: 4 }),
     /**
@@ -530,6 +536,10 @@ export const abCardapioMatrizItensTable = pgTable(
     check(
       "ab_cardapio_matriz_itens_calculo_check",
       sql`${table.porcentagem} IS NULL OR ${table.quantidadePorPax} IS NULL`,
+    ),
+    check(
+      "ab_cardapio_matriz_itens_comprado_ficha_check",
+      sql`NOT ${table.comprado} OR ${table.fichaId} IS NULL`,
     ),
   ],
 );

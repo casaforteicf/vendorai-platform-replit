@@ -16,6 +16,11 @@
  *     por pessoa). Não entra em rateio de gramatura.
  *
  * Item sem nenhuma das duas coisas não gera número inventado: fica pendente.
+ *
+ * 3. `comprado` — o item chega pronto do fornecedor e não tem ficha técnica de
+ *    produção. Ele continua no cardápio e é dimensionado pela porção por
+ *    hóspede (quantos comprar), mas fica em grupo próprio: não entra no rateio
+ *    de gramatura nem no briefing da cozinha.
  */
 
 export const GRUPOS_QUANTITATIVO = [
@@ -26,6 +31,7 @@ export const GRUPOS_QUANTITATIVO = [
   "refeitorio_acompanhamento",
   "refeitorio_salada",
   "porcao_por_pax",
+  "comprado",
   "sem_gramatura",
 ] as const;
 
@@ -39,6 +45,7 @@ export const ROTULO_GRUPO: Record<GrupoQuantitativo, string> = {
   refeitorio_acompanhamento: "Acompanhamento (refeitório)",
   refeitorio_salada: "Salada (refeitório)",
   porcao_por_pax: "Porção por hóspede",
+  comprado: "Comprado de fornecedor",
   sem_gramatura: "Sem gramatura",
 };
 
@@ -63,6 +70,8 @@ export interface ItemModeloQuantitativo {
   quantidadePorPax: number | null;
   medida: string | null;
   ativo?: boolean;
+  /** Comprado pronto do fornecedor: sem ficha de produção. */
+  comprado?: boolean | null;
 }
 
 export interface GramaturasModelo {
@@ -158,7 +167,11 @@ function numeroPosicao(posicao: string | null): number | null {
  * de churrasco sem gramatura). O tipo é só fallback — texto livre não é
  * confiável o bastante para decidir sozinho.
  */
-export function grupoDoItem(item: Pick<ItemModeloQuantitativo, "secao" | "posicao" | "tipo" | "quantidadePorPax">): GrupoQuantitativo {
+export function grupoDoItem(item: Pick<ItemModeloQuantitativo, "secao" | "posicao" | "tipo" | "quantidadePorPax" | "comprado">): GrupoQuantitativo {
+  // Comprado vem antes de tudo: o item não é produzido, então posição de
+  // buffet e gramatura não dizem nada sobre ele — só a porção por hóspede.
+  if (item.comprado) return "comprado";
+
   if (item.quantidadePorPax !== null && item.quantidadePorPax !== undefined) return "porcao_por_pax";
 
   if (item.secao === "saladas") return "salada";
@@ -300,6 +313,37 @@ export function calcularQuantitativo(entrada: {
         quantidadeG: null,
         medida: item.medida ?? "g",
         pendencias: ["Posição sem gramatura: quantidade fica pendente de definição."],
+      });
+      continue;
+    }
+
+    if (grupo === "comprado") {
+      // Não há produção: a quantidade é o que se COMPRA. A porção por hóspede
+      // é a única medida que faz sentido; sem ela, comprar seria chute.
+      const qpp = item.quantidadePorPax ?? null;
+      const medida = item.medida ?? "unidade";
+      const quantidade = qpp === null ? 0 : arredondar(base * qpp, 3);
+      const quantidadeG = qpp === null
+        ? null
+        : medida === "kg" ? arredondar(quantidade * 1000, 3) : medida === "g" ? quantidade : null;
+      if (qpp === null || qpp <= 0) {
+        pendencias.push("Comprado de fornecedor: informe a quantidade por hóspede para dimensionar a compra.");
+      }
+      itens.push({
+        matrizItemId: item.id,
+        item: item.item,
+        secao: item.secao,
+        posicao: item.posicao,
+        diaSemana: item.diaSemana,
+        grupo,
+        porcentagem: null,
+        quantidadePorPax: qpp,
+        gramaturaG: null,
+        base,
+        quantidade,
+        quantidadeG,
+        medida,
+        pendencias,
       });
       continue;
     }
