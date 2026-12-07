@@ -41,6 +41,20 @@ describe("quantitativo do cardápio — rateio por gramatura", () => {
     expect(resultado.avisos).toEqual([]);
   });
 
+  it("aceita `numeric` vindo do banco como string (senão o grupo vira NaN)", () => {
+    const resultado = calcularQuantitativo({
+      itens: [
+        item({ id: "a", posicao: "1", porcentagem: "60.0000" as unknown as number }),
+        item({ id: "b", posicao: "3", porcentagem: "40.0000" as unknown as number }),
+      ],
+      diaSemana: 1,
+      paxHospedes: 100,
+      paxRefeitorio: 0,
+    });
+    expect(resultado.grupos[0]?.percentualTotal).toBe(100);
+    expect(resultado.itens.find((linha) => linha.matrizItemId === "a")?.quantidadeG).toBe(18000);
+  });
+
   it("avisa quando o grupo não fecha 100% e NÃO corrige sozinho", () => {
     const resultado = calcularQuantitativo({
       itens: [

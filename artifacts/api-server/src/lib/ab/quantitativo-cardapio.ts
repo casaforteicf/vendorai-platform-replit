@@ -260,9 +260,21 @@ export function calcularQuantitativo(entrada: {
     avisos.push("Sem ocupação para o dia: nenhuma quantidade calculada.");
   }
 
-  const doDia = entrada.itens.filter(
-    (item) => item.ativo !== false && (item.diaSemana === null || item.diaSemana === entrada.diaSemana),
-  );
+  // O driver devolve `numeric` como STRING. Sem normalizar aqui, `soma + pct`
+  // vira concatenação de texto e o percentual do grupo sai NaN (null no JSON).
+  const numeroOuNulo = (valor: number | string | null | undefined): number | null => {
+    if (valor === null || valor === undefined || valor === "") return null;
+    const numero = typeof valor === "number" ? valor : Number(valor);
+    return Number.isFinite(numero) ? numero : null;
+  };
+
+  const doDia = entrada.itens
+    .filter((item) => item.ativo !== false && (item.diaSemana === null || item.diaSemana === entrada.diaSemana))
+    .map((item) => ({
+      ...item,
+      porcentagem: numeroOuNulo(item.porcentagem),
+      quantidadePorPax: numeroOuNulo(item.quantidadePorPax),
+    }));
 
   const porGrupo = new Map<GrupoQuantitativo, { total: number; base: number; gramatura: number | null }>();
 
