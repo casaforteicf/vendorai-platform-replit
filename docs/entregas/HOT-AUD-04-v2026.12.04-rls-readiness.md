@@ -131,3 +131,29 @@ As três tabelas do piloto pertencem a `vendorai_prod`, então a RLS vale de fat
 demais, o lote precisa decidir entre mudar o dono das tabelas para um papel de migração ou
 aplicar `FORCE ROW LEVEL SECURITY` — as duas opções exigem a refatoração de contexto em todos
 os acessos (o piloto é o padrão a repetir).
+
+---
+
+## Conclusão do lote (07/12/2026)
+
+As **20 tabelas** que rodavam sem RLS agora têm `ENABLE ROW LEVEL SECURITY` e as duas
+policies canônicas, com os acessos refatorados e validados em base isolada:
+
+| Grupo | Tabelas | Migration |
+|---|---|---|
+| Colaboração Arqdor | `arq_render_comments`, `arq_copilot_sessions`, `arq_copilot_messages` | `20261209` |
+| Storyboard | `arq_render_storyboards` | `20261210` |
+| Market de parceiros | `arqdor_partner_developments`, `_lots`, `_lot_revisions`, `_lot_invites` | `20261211` |
+| Workspace (FORCE) | `arqdor_workspace_members`, `_member_audit` | `20261212` |
+| Limites de vídeo (FORCE) | `tenant_video_generation_limits` | `20261213` |
+| Trilhas de auditoria | `arq_project_write_audit`, `arch_spec_object_change_audit`, `arch_concept_restore_audit` | `20261214` |
+| Obra/pipeline/expansão | `obra_etapa_fase_dependencias`, `pipeline_stage_event_runs`, `tenant_expansion_recommendations` | `20261215` |
+| CRM e objeções | `crm_deal_people`, `crm_deal_companies`, `sales_objection_events` | `20261216` |
+
+Cobertura medida em `app_security.rls_coverage` (produção, 512 tabelas):
+**0 sem RLS**. As tabelas com policies de nome legado (177) e as 609 cujo dono é o runtime
+seguem como dívida separada — são nomenclatura/ownership, não ausência de RLS.
+
+Validação: cada grupo foi exercitado em base isolada com `vendorai_app_login` (sem
+BYPASSRLS), provando leitura do próprio tenant, 0 linhas sem contexto e bloqueio de escrita
+cruzada; as tabelas com FORCE foram testadas com o dono sendo o próprio runtime.
