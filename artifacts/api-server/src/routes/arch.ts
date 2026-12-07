@@ -7902,6 +7902,15 @@ export async function generateArchRenderImage(opts: {
     });
     const costEstimateUsd = estimateArchRenderCostUsd(motor, outputResolution).toFixed(6);
 
+    // O provedor já cobrou neste ponto (a imagem já existe). Persistimos a
+    // estimativa ANTES de salvar o arquivo: se o storage falhar, a despesa não
+    // desaparece da contabilidade. Antes o valor só era gravado no fim, e um
+    // erro de capture deixava a linha com cost_estimate_usd nulo.
+    await db
+      .update(archAiRendersTable)
+      .set({ costEstimateUsd })
+      .where(eq(archAiRendersTable.id, renderId));
+
     const captured = await captureGeneratedMedia({
       tenantId: tid,
       title: "Render Arqdor Studio",
