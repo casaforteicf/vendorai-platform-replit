@@ -28,6 +28,7 @@ import {
   type ResultadoQuantitativo,
 } from "../lib/ab/quantitativo-cardapio.js";
 import { sugerirPercentual, type OcorrenciaSobra } from "../lib/ab/sugestao-porcentagem.js";
+import { redistribuirGrupo } from "../lib/ab/percentual-grupo.js";
 
 const router: IRouter = Router();
 
@@ -1174,17 +1175,63 @@ router.post("/tenants/:tenantId/ab/cardapios/matrizes/:id/sugestoes/aplicar", as
       const fora = parsed.data.itens.filter((item) => !ids.has(item.matrizItemId));
       if (fora.length > 0) return { erro: "item_de_outra_matriz" as const };
 
-      for (const ajuste of parsed.data.itens) {
+      // Agrupa por (seção, dia, grupo): percentual só faz sentido dentro do
+      // grupo que divide a mesma gramatura.
+      const grupos = new Map<string, { rotulo: string; itens: any[] }>();
+      for (const item of matriz.itens) {
+        const grupo = grupoDoItem({
+          secao: item.secao,
+          posicao: item.posicao,
+          tipo: item.tipo,
+          quantidadePorPax: item.quantidadePorPax === null ? null : Number(item.quantidadePorPax),
+        });
+        const chave = `${item.secao}|${item.diaSemana ?? "todos"}|${grupo}`;
+        const atual = grupos.get(chave) ?? { rotulo: ROTULO_GRUPO[grupo] ?? grupo, itens: [] };
+        atual.itens.push(item);
+        grupos.set(chave, atual);
+      }
+
+      const solicitadosPorId = new Map(parsed.data.itens.map((item) => [item.matrizItemId, item]));
+      const avisos: string[] = [];
+      const alteracoes = new Map<string, number>();
+      let ajustados = 0;
+
+      for (const { rotulo, itens } of grupos.values()) {
+        const solicitados = itens
+          .filter((item) => solicitadosPorId.has(item.id))
+          .map((item) => ({ id: item.id, porcentagem: solicitadosPorId.get(item.id)!.porcentagem }));
+        if (solicitados.length === 0) continue;
+
+        const irmaos = itens
+          .filter((item) => !solicitadosPorId.has(item.id) && item.porcentagem !== null)
+          .map((item) => ({ id: item.id, porcentagem: Number(item.porcentagem) }));
+
+        const resultado = redistribuirGrupo({ solicitados, irmaos });
+        for (const item of [...resultado.solicitados, ...resultado.irmaos]) {
+          alteracoes.set(item.id, item.porcentagem);
+        }
+        ajustados += resultado.irmaos.length;
+        for (const aviso of resultado.avisos) avisos.push(`${rotulo}: ${aviso}`);
+      }
+
+      for (const [id, porcentagem] of alteracoes) {
         await tx
           .update(abCardapioMatrizItensTable)
-          .set({ porcentagem: String(ajuste.porcentagem), quantidadePorPax: null, updatedAt: new Date() })
+          .set({ porcentagem: String(porcentagem), quantidadePorPax: null, updatedAt: new Date() })
           .where(and(
             eq(abCardapioMatrizItensTable.tenantId, tenantId),
             eq(abCardapioMatrizItensTable.matrizId, matriz.id),
-            eq(abCardapioMatrizItensTable.id, ajuste.matrizItemId),
+            eq(abCardapioMatrizItensTable.id, id),
           ));
       }
-      return { matriz: await detalheMatriz(tx, tenantId, matriz.id), aplicados: parsed.data.itens.length };
+
+      return {
+        matriz: await detalheMatriz(tx, tenantId, matriz.id),
+        aplicados: parsed.data.itens.length,
+        // Quantos irmãos absorveram a diferença para o grupo continuar em 100%.
+        ajustados,
+        avisos,
+      };
     });
     if ("erro" in resultado) {
       return resultado.erro === "nao_encontrada"

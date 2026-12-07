@@ -563,7 +563,7 @@ export default function MatrizCardapioPage() {
     setAviso(null);
     setProcessando(true);
     try {
-      const resposta = await abFetch<{ matriz: MatrizDetalhe; aplicados: number }>(
+      const resposta = await abFetch<{ matriz: MatrizDetalhe; aplicados: number; ajustados: number; avisos: string[] }>(
         auth,
         `/cardapios/matrizes/${detalhe.id}/sugestoes/aplicar`,
         { method: "POST", body: JSON.stringify({ itens }) },
@@ -571,7 +571,12 @@ export default function MatrizCardapioPage() {
       setDetalhe(resposta.matriz);
       setSugestoes(null);
       await Promise.all([carregarLista(), carregarQuantitativo(detalhe.id, dataCalc)]);
-      setAviso(`${resposta.aplicados} percentual(is) aplicado(s) ao modelo.`);
+      setAviso(
+        [
+          `${resposta.aplicados} percentual(is) aplicado(s) ao modelo; ${resposta.ajustados} irmão(s) do grupo absorveram a diferença.`,
+          ...(resposta.avisos ?? []),
+        ].join(" "),
+      );
     } catch (falha) {
       setErro(mensagemApi(falha));
     } finally {
