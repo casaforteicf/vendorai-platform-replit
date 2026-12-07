@@ -485,6 +485,9 @@ export type DevAutonomousExecutionInput = {
   diagnosis?: string;
   route: string;
   source?: "super_admin" | "support_handoff" | "release_center";
+  // Aprovacao explicita do proprietario (ex.: Vendi com confirm=true).
+  // Mantem o gate para os demais chamadores.
+  approved?: boolean;
 };
 
 export async function executeDevAutonomousWork(input: DevAutonomousExecutionInput) {
@@ -510,10 +513,10 @@ export async function executeDevAutonomousWork(input: DevAutonomousExecutionInpu
     { tool: "planner", ok: true, detail: { plan, engine: plannerEngine } },
   ];
 
-  if (plan.needsApproval) {
+  if (plan.needsApproval && !input.approved) {
     return { success: false, status: "approval_required", error: `Planner classificou a mudança como dependente de aprovação: ${plan.risks.join("; ") || plan.approach}`, council, plan, actions: baseActions };
   }
-  if (!plan.shouldExecute) {
+  if (!plan.shouldExecute && !input.approved) {
     return { success: true, status: "completed", summary: `Planner recomendou não alterar código neste momento. ${plan.approach}`, council, plan, actions: baseActions };
   }
 
