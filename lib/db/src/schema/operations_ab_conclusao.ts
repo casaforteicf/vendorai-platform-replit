@@ -495,6 +495,17 @@ export const abCardapioMatrizItensTable = pgTable(
     item: text("item").notNull(),
     destinoSobra: text("destino_sobra"),
     fichaId: text("ficha_id"),
+    /** Fatia do grupo (0..100). Obrigatório para item rateado por gramatura. */
+    porcentagem: numeric("porcentagem", { precision: 7, scale: 4 }),
+    /**
+     * Unidades por hóspede (confeitaria: 0,6 pão de queijo por pessoa). É a
+     * outra semântica de cardápio — nunca convive com `porcentagem`.
+     */
+    quantidadePorPax: numeric("quantidade_por_pax", { precision: 10, scale: 4 }),
+    medida: text("medida"),
+    /** "DIÁRIO", "SÁBADO E QUINTA"… só informativo da pré-produção. */
+    diasProducao: text("dias_producao"),
+    ativo: boolean("ativo").notNull().default(true),
     ordem: integer("ordem").notNull().default(0),
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
     updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
@@ -504,5 +515,68 @@ export const abCardapioMatrizItensTable = pgTable(
     uniqueIndex("ab_cardapio_matriz_itens_origem_uq").on(table.tenantId, table.matrizId, table.ordem),
     index("ab_cardapio_matriz_itens_matriz_idx").on(table.tenantId, table.matrizId, table.secao, table.diaSemana, table.posicao),
     check("ab_cardapio_matriz_itens_posicao_secao_check", sql`${table.secao} <> 'churrasco' OR ${table.posicao} IS NULL`),
+    check(
+      "ab_cardapio_matriz_itens_porcentagem_check",
+      sql`${table.porcentagem} IS NULL OR (${table.porcentagem} >= 0 AND ${table.porcentagem} <= 100)`,
+    ),
+    check(
+      "ab_cardapio_matriz_itens_quantidade_pax_check",
+      sql`${table.quantidadePorPax} IS NULL OR (${table.quantidadePorPax} >= 0 AND ${table.quantidadePorPax} <= 1000)`,
+    ),
+    check(
+      "ab_cardapio_matriz_itens_medida_check",
+      sql`${table.medida} IS NULL OR ${table.medida} IN ('g', 'kg', 'unidade', 'fatia', 'porcao', 'litro', 'inteira')`,
+    ),
+    check(
+      "ab_cardapio_matriz_itens_calculo_check",
+      sql`${table.porcentagem} IS NULL OR ${table.quantidadePorPax} IS NULL`,
+    ),
   ],
 );
+
+/**
+ * Quantitativo calculado do dia (snapshot).
+ *
+ * Existe para que editar o modelo NÃO reescreva o que já foi produzido: cada
+ * geração grava aqui o que foi calculado com a gramatura e o pax daquele dia.
+ * É também o "produzido" da conta `consumido = produzido − sobra`, que alimenta
+ * a sugestão de percentual.
+ *
+ * `quantidade_g` é sempre gramas, mesmo quando a medida operacional é unidade —
+ * somar quilos com unidades é o erro que este campo evita.
+ */
+export const abCardapioQuantitativosTable = pgTable(
+  "ab_cardapio_quantitativos",
+  {
+    id: text("id").primaryKey().$defaultFn(() => crypto.randomUUID()),
+    tenantId: text("tenant_id").notNull().references(() => tenantsTable.id, { onDelete: "cascade" }),
+    matrizId: text("matriz_id").notNull(),
+    matrizItemId: text("matriz_item_id").notNull(),
+    data: date("data", { mode: "string" }).notNull(),
+    servico: text("servico").notNull(),
+    secao: text("secao").notNull(),
+    posicao: text("posicao"),
+    diaSemana: integer("dia_semana"),
+    item: text("item").notNull(),
+    porcentagem: numeric("porcentagem", { precision: 7, scale: 4 }),
+    gramaturaG: numeric("gramatura_g", { precision: 10, scale: 3 }),
+    paxEquivalente: numeric("pax_equivalente", { precision: 12, scale: 3 }).notNull().default("0"),
+    quantidadeG: numeric("quantidade_g", { precision: 14, scale: 3 }).notNull().default("0"),
+    medida: text("medida"),
+    quantidadePorPax: numeric("quantidade_por_pax", { precision: 10, scale: 4 }),
+    pendencias: text("pendencias").array().notNull().default(sql`'{}'::text[]`),
+    geradoPor: text("gerado_por"),
+    geradoEm: timestamp("gerado_em", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [
+    uniqueIndex("ab_cardapio_quantitativos_item_data_uq").on(table.tenantId, table.matrizItemId, table.data),
+    index("ab_cardapio_quantitativos_matriz_data_idx").on(table.tenantId, table.matrizId, table.data),
+    index("ab_cardapio_quantitativos_data_idx").on(table.tenantId, table.data),
+    check(
+      "ab_cardapio_quantitativos_pax_check",
+      sql`${table.paxEquivalente} >= 0 AND ${table.quantidadeG} >= 0`,
+    ),
+  ],
+);
+
+export type AbCardapioQuantitativo = typeof abCardapioQuantitativosTable.$inferSelect;

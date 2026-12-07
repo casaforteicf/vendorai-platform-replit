@@ -271,6 +271,14 @@ export const abSobrasTable = pgTable(
     classificacao: text("classificacao"),
     servico: text("servico"),
     receitaId: text("receita_id"),
+    /**
+     * Prato do modelo de cardápio que gerou a sobra. Sem esse vínculo a sobra
+     * só diz "arroz" — e não se o excesso foi do arroz branco ou do risoto.
+     */
+    matrizId: text("matriz_id"),
+    matrizItemId: text("matriz_item_id"),
+    secao: text("secao"),
+    posicao: text("posicao"),
     lote: text("lote"),
     quantidade: numeric("quantidade", { precision: 15, scale: 4 }),
     unidade: text("unidade").notNull().default("kg"),
@@ -296,6 +304,7 @@ export const abSobrasTable = pgTable(
       table.data.desc(),
     ),
     index("ab_sobras_tenant_motivo_idx").on(table.tenantId, table.motivo, table.data.desc()),
+    index("ab_sobras_tenant_matriz_item_idx").on(table.tenantId, table.matrizItemId, table.data.desc()),
     check("ab_sobras_nome_nao_vazio", sql`length(btrim(${table.insumoNome})) > 0`),
     check("ab_sobras_peso_positivo", sql`${table.pesoKg} > 0`),
     check(

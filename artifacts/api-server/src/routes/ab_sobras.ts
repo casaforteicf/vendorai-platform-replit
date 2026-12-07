@@ -24,6 +24,7 @@ const filtros = z.object({
   dataInicio: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional(),
   dataFim: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional(),
   insumoId: z.string().uuid().optional(),
+  matrizItemId: z.string().uuid().optional(),
   motivo: z.enum(AB_MOTIVOS_SOBRA).optional(),
   limite: z.coerce.number().int().min(1).max(500).default(200),
 });
@@ -55,6 +56,12 @@ router.post("/tenants/:tenantId/ab/sobras", async (req, res) => {
           insumoNome: parsed.data.insumoNome,
           pesoKg: parsed.data.pesoKg,
           motivo: parsed.data.motivo,
+          // Vínculo com o PRATO do modelo: é o que permite atribuir a sobra ao
+          // item certo (arroz branco ≠ risoto) e ajustar o percentual dele.
+          matrizId: parsed.data.matrizId ?? null,
+          matrizItemId: parsed.data.matrizItemId ?? null,
+          secao: parsed.data.secao ?? null,
+          posicao: parsed.data.posicao ?? null,
           fotoUrl: parsed.data.fotoUrl ?? null,
           observacao: parsed.data.observacao ?? null,
           registradoPor: req.user?.sub ?? null,
@@ -92,6 +99,7 @@ router.get("/tenants/:tenantId/ab/sobras", async (req, res) => {
   if (f.dataInicio) condicoes.push(gte(abSobrasTable.data, f.dataInicio));
   if (f.dataFim) condicoes.push(lte(abSobrasTable.data, f.dataFim));
   if (f.insumoId) condicoes.push(eq(abSobrasTable.insumoId, f.insumoId));
+  if (f.matrizItemId) condicoes.push(eq(abSobrasTable.matrizItemId, f.matrizItemId));
   if (f.motivo) condicoes.push(eq(abSobrasTable.motivo, f.motivo));
 
   try {

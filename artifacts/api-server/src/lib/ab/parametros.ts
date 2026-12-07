@@ -18,7 +18,7 @@ export type TipoParametro = "numero" | "texto" | "booleano";
 
 export type DefinicaoParametro = {
   chave: string;
-  grupo: "demanda" | "buffet" | "producao" | "cmv" | "desperdicio" | "equipe" | "horarios" | "operacao";
+  grupo: "demanda" | "buffet" | "refeitorio" | "producao" | "cmv" | "desperdicio" | "equipe" | "horarios" | "operacao";
   tipo: TipoParametro;
   descricao: string;
   unidade?: string;
@@ -125,6 +125,50 @@ export const DEFINICOES_PARAMETROS: readonly DefinicaoParametro[] = [
     min: 0,
     max: 5,
     padrao: 0.01,
+    porServico: false,
+  },
+  {
+    chave: "buffet.gramatura.salada",
+    grupo: "buffet",
+    tipo: "numero",
+    descricao: "Gramatura pronta de salada (todas as saladas somadas) por adulto equivalente",
+    unidade: "g",
+    min: 0,
+    max: 1000,
+    padrao: 60,
+    porServico: true,
+  },
+  {
+    chave: "refeitorio.gramatura.proteina",
+    grupo: "refeitorio",
+    tipo: "numero",
+    descricao: "Gramatura pronta de proteína do refeitório por colaborador",
+    unidade: "g",
+    min: 0,
+    max: 1000,
+    padrao: 150,
+    porServico: false,
+  },
+  {
+    chave: "refeitorio.gramatura.acompanhamento",
+    grupo: "refeitorio",
+    tipo: "numero",
+    descricao: "Gramatura pronta de acompanhamento do refeitório por colaborador",
+    unidade: "g",
+    min: 0,
+    max: 1000,
+    padrao: 100,
+    porServico: false,
+  },
+  {
+    chave: "refeitorio.gramatura.salada",
+    grupo: "refeitorio",
+    tipo: "numero",
+    descricao: "Gramatura pronta de salada do refeitório por colaborador",
+    unidade: "g",
+    min: 0,
+    max: 1000,
+    padrao: 30,
     porServico: false,
   },
   {
