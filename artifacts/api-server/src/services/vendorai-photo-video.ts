@@ -86,6 +86,9 @@ export async function startVendorAiPhotoVideo(input: {
   secondsPerImage?: number;
   format?: PhotoVideoFormat;
   fit?: PhotoVideoFit;
+  /** Etiqueta o vídeo gerado com o item do calendário (permite reaplicar texto
+   *  a partir da fonte limpa em vez de queimar por cima do vídeo com texto). */
+  calendarItemId?: string | null;
 }) {
   ensureFfmpegOnPath();
   const assetIds = [...new Set(input.assetIds.map((id) => id.trim()).filter(Boolean))];
@@ -227,6 +230,9 @@ export async function startVendorAiPhotoVideo(input: {
         operation: "photo_video",
         label: input.title,
         metadata: {
+          // calendarItemId etiqueta o vídeo LIMPO do item: é o que permite
+          // reaplicar texto a partir da fonte limpa (sem sobrepor textos).
+          ...(input.calendarItemId ? { calendarItemId: input.calendarItemId } : {}),
           jobId,
           sourceAssetIds: assetIds,
           secondsPerImage,
