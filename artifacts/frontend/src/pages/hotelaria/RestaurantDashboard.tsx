@@ -2,13 +2,14 @@ import { useEffect, useMemo, useState } from "react";
 import { Link } from "wouter";
 import { Activity, AlertTriangle, Banknote, ChefHat, Package, RefreshCw, Users, UtensilsCrossed } from "lucide-react";
 import { useAuth } from "@/contexts/AuthContext";
-import { type AbAuth } from "@/lib/ab/client";
+import { type AbAuth, type CardapioServico } from "@/lib/ab/client";
 import { abFetch, formatarDataBR, formatarMoeda, formatarNumero, hojeISO, mensagemApi } from "@/lib/ab/http";
+import ServicoDialog from "./ab/ServicoDialog";
 import RestaurantModulesNav from "./RestaurantModulesNav";
 import { useServicosRefeicao, nomeRefeicao } from "@/lib/ab/servicos";
 
 type DemandaServico = {
-  servico: string;
+  servico: CardapioServico;
   fonte: "confirmada" | "calculada" | "parametro_pendente" | "sem_ocupacao";
   pessoasReais: number | null;
   adultosEquivalentes: number | null;
@@ -79,6 +80,7 @@ export default function RestaurantDashboard() {
   const tenantId = user?.tenantId ?? "";
   const auth = useMemo<AbAuth>(() => ({ token: token ?? "", tenantId }), [token, tenantId]);
   const { servicos: refeicoes } = useServicosRefeicao(auth);
+  const [servicoAberto, setServicoAberto] = useState<DemandaServico | null>(null);
   const [dados, setDados] = useState<Dashboard | null>(null);
   const [carregando, setCarregando] = useState(false);
   const [erro, setErro] = useState<string | null>(null);
@@ -258,6 +260,11 @@ export default function RestaurantDashboard() {
       {!tenantId || !token ? <p role="status" className="rounded-lg border p-3 text-sm text-muted-foreground">Aguardando contexto de acesso ao hotel.</p> : null}
       {erro && <p role="alert" className="rounded-lg border border-red-500/30 bg-red-500/10 p-3 text-sm text-red-800 dark:text-red-300">{erro}</p>}
 
+      {dados && servicoAberto ? <ServicoDialog key={`${dados.data}:${servicoAberto.servico}`} auth={auth}
+        data={dados.data} servico={servicoAberto.servico}
+        rotulo={refeicoes.find((item) => item.chave === servicoAberto.servico)?.rotulo ?? ROTULOS_SERVICO[servicoAberto.servico]}
+        previsto={servicoAberto.atendimentosPrevistos}
+        fechar={() => setServicoAberto(null)} aoSalvar={() => void carregar()} /> : null}
       {dados ? (
         <section aria-label="Serviços do dia" className="rounded-xl border bg-card p-4">
           <div className="flex flex-wrap items-start justify-between gap-2">
@@ -281,7 +288,8 @@ export default function RestaurantDashboard() {
             {dados.demandaPorServico.map((item) => {
               const semDados = item.pessoasReais === null && item.atendimentosPrevistos === null;
               return (
-                <div key={item.servico} className="rounded-lg border p-3">
+                <button type="button" key={item.servico} onClick={() => setServicoAberto(item)}
+                  className="rounded-lg border p-3 text-left transition hover:border-primary hover:bg-muted/30 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
                   <div className="flex items-center justify-between gap-2">
                     <p className="font-medium">{ROTULOS_SERVICO[item.servico] ?? nomeRefeicao(refeicoes, item.servico)}</p>
                     <span className={`rounded-full px-2 py-0.5 text-xs ${
@@ -312,7 +320,8 @@ export default function RestaurantDashboard() {
                       : `${formatarNumero(item.atendimentosPrevistos)} atendimento(s) previsto(s)`}
                     {item.confirmado ? " · previsão confirmada" : ""}
                   </p>
-                </div>
+                  <span className="mt-2 block text-sm font-semibold text-primary">Abrir e editar serviço →</span>
+                </button>
               );
             })}
           </div>

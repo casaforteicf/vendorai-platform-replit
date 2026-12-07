@@ -317,17 +317,22 @@ router.patch("/tenants/:tenantId/ab/cardapios/:id", async (req, res) => {
       }
 
       if (parsed.data.itens && fichasParaItens) {
-        await tx
+        const anteriores = await tx
           .delete(abCardapioItensTable)
           .where(
             and(
               eq(abCardapioItensTable.tenantId, tenantId),
               eq(abCardapioItensTable.cardapioId, cardapioId),
             ),
-          );
+          )
+          .returning({ fichaId: abCardapioItensTable.fichaId, modeloItemId: abCardapioItensTable.modeloItemId });
+        const modeloPorFicha = new Map(anteriores.map((item) => [item.fichaId, item.modeloItemId]));
         await tx
           .insert(abCardapioItensTable)
-          .values(itensParaGravar(tenantId, cardapioId, parsed.data.itens, fichasParaItens));
+          .values(itensParaGravar(tenantId, cardapioId, parsed.data.itens, fichasParaItens).map((item) => ({
+            ...item,
+            modeloItemId: modeloPorFicha.get(item.fichaId) ?? null,
+          })));
       }
 
       const itens = await tx

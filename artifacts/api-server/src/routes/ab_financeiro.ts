@@ -425,7 +425,7 @@ router.get("/tenants/:tenantId/ab/financeiro/cmv", async (req, res) => {
 router.get("/tenants/:tenantId/ab/financeiro/projetado", async (req, res) => {
   const tenantId = String(req.params.tenantId);
   if (!abAllowed(req, tenantId)) return res.status(403).json({ error: "Forbidden" });
-  const filtro = z.object({ dataInicio: dataISO, dataFim: dataISO.optional() }).safeParse(req.query);
+  const filtro = z.object({ dataInicio: dataISO, dataFim: dataISO.optional(), servico: z.string().regex(/^[a-z_]{1,40}$/).optional() }).safeParse(req.query);
   if (!filtro.success) return res.status(422).json({ error: "Filtro inválido", fields: camposInvalidos(filtro.error) });
   const inicio = filtro.data.dataInicio;
   const fim = filtro.data.dataFim ?? inicio;
@@ -442,6 +442,7 @@ router.get("/tenants/:tenantId/ab/financeiro/projetado", async (req, res) => {
           eq(abCardapiosTable.ativo, true),
           gte(abCardapiosTable.data, inicio),
           lte(abCardapiosTable.data, fim),
+          filtro.data.servico ? eq(abCardapiosTable.servico, filtro.data.servico) : undefined,
         ));
       const menuIds = menus.map((item) => item.id);
       const itens = menuIds.length
@@ -537,6 +538,8 @@ router.get("/tenants/:tenantId/ab/financeiro/projetado", async (req, res) => {
 
     return res.json({
       periodo: { inicio, fim },
+      servico: filtro.data.servico ?? null,
+      pendenciasIngredientes: [...new Set(pendencias)],
       itens: itensProjetados.sort((a, b) => b.custoTotal - a.custoTotal),
       custoIngredientes: arredondar(custoIngredientes),
       cmvProjetado: result.cmvProjetado,
