@@ -738,7 +738,9 @@ router.post("/tenants/:tenantId/content/:contentId/variations/:idx/generate-imag
 
   await db
     .update(contentGenerationsTable)
-    .set({ result: { variations } })
+    // Preserva o restante do resultado (design/copy): antes, gerar a imagem
+    // substituía o objeto inteiro e APAGAVA headline/apoio/CTA já aplicados.
+    .set({ result: { ...(gen.result as Record<string, unknown>), variations } })
     .where(eq(contentGenerationsTable.id, contentId));
 
   res.json({ success: true, imageUrl });

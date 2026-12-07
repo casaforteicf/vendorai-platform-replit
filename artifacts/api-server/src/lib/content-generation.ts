@@ -154,11 +154,15 @@ function verticalHints(vertical: string | null | undefined): string {
   return "";
 }
 
+// Modelos que a conta da plataforma realmente atende, do mais novo ao legado.
+// Correção 07/12/2026: a lista começava em "gpt-image-1"/dall-e, que a conta NÃO
+// tem — todo o loop falhava e o erro final citava "dall-e-2 does not exist",
+// derrubando qualquer geração de imagem (conteúdo, proposta, catálogo).
 const IMAGE_MODELS_PRIORITY = [
+  "gpt-image-2",
+  "gpt-image-2-2026-04-21",
   "gpt-image-1",
-  "chatgpt-image-latest",
   "dall-e-3",
-  "dall-e-2",
 ];
 
 async function saveB64Image(
@@ -330,7 +334,7 @@ export async function generateImagesWithReference(
 
 function getImageSize(model: string, aspectRatio?: string): "1024x1024" | "1024x1536" | "1024x1792" {
   if (aspectRatio === "9:16" || aspectRatio === "4:5") {
-    if (model === "gpt-image-1" || model === "chatgpt-image-latest") return "1024x1536";
+    if (model.startsWith("gpt-image")) return "1024x1536";
     if (model === "dall-e-3") return "1024x1792";
   }
   return "1024x1024";

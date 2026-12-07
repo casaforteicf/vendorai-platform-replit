@@ -162,7 +162,10 @@ export default function MarketingMaterialGenerator({
       }).catch(() => undefined);
     }
 
-    await fetch(`/api/tenants/${tenantId}/content-calendar/${itemId}`, {
+    // Rota correta do item de calendário é /api/content-calendar/:id (sem tenant
+    // no caminho). Com o prefixo antigo o PATCH dava 404 e o material gerado
+    // nunca era vinculado à peça.
+    await fetch(`/api/content-calendar/${itemId}`, {
       method: "PATCH",
       headers: authHeaders(true),
       body: JSON.stringify({ status: "gerado", contentGenerationId: gerado.id, variationIdx: 0 }),
