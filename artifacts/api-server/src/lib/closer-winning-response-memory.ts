@@ -1,3 +1,4 @@
+import { withTenantTx } from "./tenant-context.js";
 import { and, desc, eq, inArray, isNotNull, or } from "drizzle-orm";
 import {
   db,
@@ -171,7 +172,7 @@ export async function loadCloserWinningResponses(input: {
     ),
   ];
 
-  const events = await db
+  const events = await withTenantTx(input.tenantId, (tx) => tx
     .select({
       normalizedObjection: salesObjectionEventsTable.normalizedObjection,
       category: salesObjectionEventsTable.category,
@@ -182,7 +183,7 @@ export async function loadCloserWinningResponses(input: {
     .from(salesObjectionEventsTable)
     .where(and(...conditions))
     .orderBy(desc(salesObjectionEventsTable.createdAt))
-    .limit(500);
+    .limit(500));
 
   const grouped = new Map<
     string,

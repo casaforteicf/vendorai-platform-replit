@@ -1,3 +1,4 @@
+import { withTenantTx } from "../lib/tenant-context.js";
 import { and, eq } from "drizzle-orm";
 import type { Logger } from "pino";
 import {
@@ -50,7 +51,7 @@ function renderTemplate(template: string | null | undefined, input: PipelineStag
 }
 
 async function claimEventRun(input: PipelineStageEventContext, stageId: string, eventId: string) {
-  const [claimed] = await db.insert(pipelineStageEventRunsTable).values({
+  const [claimed] = await withTenantTx(input.tenantId, (tx) => tx.insert(pipelineStageEventRunsTable).values({
     tenantId: input.tenantId,
     stageId,
     eventId,
@@ -60,11 +61,11 @@ async function claimEventRun(input: PipelineStageEventContext, stageId: string, 
     gatilho: input.gatilho,
     status: "executing",
     attempts: 1,
-  }).onConflictDoNothing().returning();
+  }).onConflictDoNothing().returning());
 
   if (claimed) return claimed;
 
-  const [existing] = await db.select().from(pipelineStageEventRunsTable).where(and(
+  const [existing] = await withTenantTx(input.tenantId, (tx) => tx.select().from(pipelineStageEventRunsTable).where(and(
     eq(pipelineStageEventRunsTable.tenantId, input.tenantId),
     eq(pipelineStageEventRunsTable.stageId, stageId),
     eq(pipelineStageEventRunsTable.eventId, eventId),
@@ -72,24 +73,24 @@ async function claimEventRun(input: PipelineStageEventContext, stageId: string, 
     eq(pipelineStageEventRunsTable.entityId, input.entityId),
     eq(pipelineStageEventRunsTable.stageKey, input.stageKey),
     eq(pipelineStageEventRunsTable.gatilho, input.gatilho),
-  )).limit(1);
+  )).limit(1));
 
   if (!existing || existing.status === "success" || existing.attempts >= 3) return null;
 
-  const [retry] = await db.update(pipelineStageEventRunsTable).set({
+  const [retry] = await withTenantTx(input.tenantId, (tx) => tx.update(pipelineStageEventRunsTable).set({
     status: "executing",
     attempts: existing.attempts + 1,
     error: null,
-  }).where(eq(pipelineStageEventRunsTable.id, existing.id)).returning();
+  }).where(eq(pipelineStageEventRunsTable.id, existing.id)).returning());
   return retry ?? null;
 }
 
-async function markRun(id: string, status: "success" | "failed", error?: string) {
-  await db.update(pipelineStageEventRunsTable).set({
+async function markRun(tenantId: string, id: string, status: "success" | "failed", error?: string) {
+  await withTenantTx(tenantId, (tx) => tx.update(pipelineStageEventRunsTable).set({
     status,
     error: error ? error.slice(0, 4000) : null,
     executedAt: status === "success" ? new Date() : null,
-  }).where(eq(pipelineStageEventRunsTable.id, id));
+  }).where(eq(pipelineStageEventRunsTable.id, id)));
 }
 
 async function sendAttachment(
@@ -210,11 +211,11 @@ export async function executeConfiguredStageEvents(input: PipelineStageEventCont
       } else {
         await executeMessageEvent(event, input, stage.label);
       }
-      await markRun(run.id, "success");
+      await markRun(input.tenantId, run.id, "success");
       executed += 1;
     } catch (error) {
       const message = error instanceof Error ? error.message : String(error);
-      await markRun(run.id, "failed", message);
+      await markRun(input.tenantId, run.id, "failed", message);
       input.log.warn({
         err: error,
         tenantId: input.tenantId,
