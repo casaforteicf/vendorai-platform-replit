@@ -195,8 +195,22 @@ router.put("/tenants/:tenantId/ab/ocupacao-diaria", async (req, res) => {
       }
       return registros;
     });
-    const briefings = await gerarBriefingsPadrao(tenantId, ocupacoes.map((item: { data: string }) => item.data), { sobrescrever: entrada.data.sobrescreverBriefings });
-    return res.json({ ocupacoes, briefings });
+    // A ocupação já está gravada neste ponto. Se o recálculo das previsões
+    // falhar, a resposta NÃO pode ser erro — senão a tela diz "não salvou"
+    // quando salvou. Devolve 200 com o aviso e o motivo.
+    let briefings: Awaited<ReturnType<typeof gerarBriefingsPadrao>> | null = null;
+    let aviso: string | null = null;
+    try {
+      briefings = await gerarBriefingsPadrao(
+        tenantId,
+        ocupacoes.map((item: { data: string }) => item.data),
+        { sobrescrever: entrada.data.sobrescreverBriefings },
+      );
+    } catch (falhaBriefing) {
+      console.error("[ab-ocupacao-diaria] briefing", falhaBriefing);
+      aviso = "Ocupação salva, mas o recálculo das previsões de refeição falhou. As previsões anteriores foram mantidas.";
+    }
+    return res.json({ ocupacoes, briefings, aviso });
   } catch (error) {
     console.error("[ab-ocupacao-diaria] save", error);
     return res.status(500).json({ error: "Não foi possível salvar a ocupação diária" });

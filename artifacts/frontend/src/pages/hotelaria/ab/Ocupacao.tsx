@@ -115,9 +115,12 @@ export default function Ocupacao() {
         }));
         return { data: linha.data, ...campos } as OcupacaoDiariaInput;
       });
-      await salvarOcupacaoDiaria(auth, entradas);
+      const resposta = await salvarOcupacaoDiaria(auth, entradas);
       await carregar();
-      setAvisoDiario("Ocupação diária salva e recarregada do servidor. Café, lanche da manhã e almoço do dia seguinte usam estes hóspedes.");
+      const avisoServidor = (resposta as { aviso?: string | null } | null)?.aviso;
+      setAvisoDiario(avisoServidor
+        ? String(avisoServidor)
+        : "Ocupação diária salva e recarregada do servidor. Café, lanche da manhã e almoço do dia seguinte usam estes hóspedes.");
     } catch (falha) { setErroDiario(mensagemDoErro(falha)); }
     finally { setSalvandoDiario(false); }
   }
