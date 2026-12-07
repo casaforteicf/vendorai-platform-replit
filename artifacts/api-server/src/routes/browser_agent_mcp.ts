@@ -495,6 +495,7 @@ router.post("/internal/browser-mcp/code-task", async (req, res) => {
     route: job.route,
     diagnosis: "Aprovacao explicita do proprietario (super_admin) para executar esta tarefa de codigo e abrir PR. Nao fazer merge.",
     source: "super_admin",
+    approved: true,
   })
     .then((result) => {
       job.status = "done";
