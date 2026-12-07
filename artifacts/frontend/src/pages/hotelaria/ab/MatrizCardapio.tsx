@@ -152,6 +152,21 @@ const ROTULOS_GRUPO: Record<string, string> = {
   sem_gramatura: "Sem gramatura",
 };
 
+/** Próxima data (hoje incluso) que cai no dia da semana ISO 1..7. */
+function proximaData(diaSemana: number): string {
+  const hoje = new Date();
+  const alvo = new Date(hoje.getFullYear(), hoje.getMonth(), hoje.getDate());
+  const atual = alvo.getDay() || 7;
+  alvo.setDate(alvo.getDate() + ((diaSemana - atual + 7) % 7));
+  const mes = String(alvo.getMonth() + 1).padStart(2, "0");
+  const dia = String(alvo.getDate()).padStart(2, "0");
+  return `${alvo.getFullYear()}-${mes}-${dia}`;
+}
+
+function diaSemanaDaData(data: string): number {
+  return new Date(`${data}T12:00:00`).getDay() || 7;
+}
+
 function quilo(gramas: number | null): string {
   if (gramas === null) return "—";
   return `${(gramas / 1000).toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 })} kg`;
@@ -244,6 +259,8 @@ export default function MatrizCardapioPage() {
   const [nomeDuplicar, setNomeDuplicar] = useState<string>("");
   const [dataGeracao, setDataGeracao] = useState("");
   const [dataCalc, setDataCalc] = useState(() => new Date().toISOString().slice(0, 10));
+  const [diaAtivo, setDiaAtivo] = useState(1);
+  const [novaSecao, setNovaSecao] = useState<"buffet" | "churrasco" | "saladas" | "refeitorio">("buffet");
   const [quantitativo, setQuantitativo] = useState<Quantitativo | null>(null);
   const [sugestoes, setSugestoes] = useState<{ sugestoes: Sugestao[]; estaveis: number; semDados: number; janelaDias: number } | null>(null);
   const [sobraDraft, setSobraDraft] = useState<Record<string, string>>({});
@@ -346,8 +363,9 @@ export default function MatrizCardapioPage() {
       if (resposta.servico !== "outro") {
         setServico(resposta.servico);
         setServicoDuplicar(resposta.servico);
-        void carregarQuantitativo(id, dataCalc);
       }
+      setDiaAtivo(diaSemanaDaData(dataCalc));
+      void carregarQuantitativo(id, dataCalc);
     } catch (falha) {
       setErro(mensagemApi(falha));
     }
@@ -365,6 +383,7 @@ export default function MatrizCardapioPage() {
       });
       setDetalhe(resposta.matriz);
       await carregarLista();
+      void carregarQuantitativo(resposta.matriz.id, dataCalc);
       setAviso(`Finalidade confirmada como ${SERVICOS.find(([valor]) => valor === servico)?.[1] ?? servico}.`);
     } catch (falha) {
       setErro(mensagemApi(falha));
@@ -428,9 +447,9 @@ export default function MatrizCardapioPage() {
       const resposta = await abFetch<{ item: ItemMatriz }>(auth, `/cardapios/matrizes/${detalhe.id}/itens`, {
         method: "POST",
         body: JSON.stringify({
-          secao,
-          diaSemana: novoDia,
-          posicao: novoPosicao.trim() || null,
+          secao: novaSecao,
+          diaSemana: novaSecao === "churrasco" || novaSecao === "saladas" ? null : diaAtivo,
+          posicao: novaSecao === "churrasco" ? null : novoPosicao.trim() || null,
           tipo: novoTipo.trim(),
           item: novoItem.trim(),
         }),
@@ -441,6 +460,14 @@ export default function MatrizCardapioPage() {
     } catch (falha) {
       setErro(mensagemApi(falha));
     }
+  }
+
+  function selecionarDia(dia: number) {
+    setDiaAtivo(dia);
+    const data = proximaData(dia);
+    setDataCalc(data);
+    setDataGeracao(data);
+    if (detalhe) void carregarQuantitativo(detalhe.id, data);
   }
 
   async function carregarQuantitativo(matrizId: string, data: string) {
@@ -602,6 +629,16 @@ export default function MatrizCardapioPage() {
 
   const fichasOrdenadas = [...fichas].sort((a, b) => a.nome.localeCompare(b.nome, "pt-BR"));
 
+  const linhasDoDia = useMemo(() => {
+    const ordemSecao = (secao: string) => {
+      const indice = SECOES.findIndex(([valor]) => valor === secao);
+      return indice < 0 ? 99 : indice;
+    };
+    return [...(quantitativo?.itens ?? [])].sort((a, b) =>
+      ordemSecao(a.secao) - ordemSecao(b.secao) || String(a.posicao ?? "").localeCompare(String(b.posicao ?? ""), "pt-BR"),
+    );
+  }, [quantitativo]);
+
   return (
     <AbPage
       titulo="Matriz semanal de cardápio"
@@ -720,7 +757,7 @@ export default function MatrizCardapioPage() {
       {detalhe ? (
         <Card
           titulo={`3. ${detalhe.nome}`}
-          descricao="Vincule cada prato à ficha técnica aprovada. Item sem ficha fica pendente e não entra no cardápio gerado."
+          descricao="Modelo fixo aberto por dia. Escolha o dia: abre o cardápio completo daquele dia — buffet, churrasco, saladas e refeitório — com o quilo calculado pela ocupação."
           acoes={
             detalhe.finalidadeConfirmada ? (
               <div className="flex flex-wrap items-end gap-2">
@@ -743,113 +780,26 @@ export default function MatrizCardapioPage() {
             )
           }
         >
-          <div className="mb-3 flex flex-wrap gap-2">
-            {SECOES.map(([valor, rotulo]) => (
-              <button key={valor} type="button" className={`${botaoClass} ${secao === valor ? "bg-primary text-primary-foreground" : ""}`} onClick={() => setSecao(valor)}>
-                {rotulo}
+          <div className="mb-4 flex flex-wrap gap-2">
+            {DIAS.map((dia) => (
+              <button
+                key={dia.dia}
+                type="button"
+                className={`${botaoClass} ${diaAtivo === dia.dia ? "bg-primary text-primary-foreground" : ""}`}
+                onClick={() => selecionarDia(dia.dia)}
+              >
+                {dia.nome}
               </button>
             ))}
           </div>
 
-          <div className="mb-3 grid gap-2 rounded-lg border border-dashed p-3 sm:grid-cols-[110px_90px_1fr_1fr_auto] sm:items-end">
-            <label className="text-xs font-medium">Dia
-              <select className={inputClass} value={novoDia} onChange={(e) => setNovoDia(Number(e.target.value))}>
-                {DIAS.map((dia) => <option key={dia.dia} value={dia.dia}>{dia.nome}</option>)}
-              </select>
-            </label>
-            <label className="text-xs font-medium">Posição
-              <input className={inputClass} value={novoPosicao} onChange={(e) => setNovoPosicao(e.target.value)} placeholder="1" />
-            </label>
-            <label className="text-xs font-medium">Tipo
-              <input className={inputClass} value={novoTipo} onChange={(e) => setNovoTipo(e.target.value)} placeholder="PROTEÍNA" />
-            </label>
-            <label className="text-xs font-medium">Prato
-              <input className={inputClass} value={novoItem} onChange={(e) => setNovoItem(e.target.value)} placeholder="Novo prato" />
-            </label>
-            <button type="button" className={botaoClass} disabled={processando || !novoItem.trim() || !novoTipo.trim()} onClick={() => void adicionarItem()}>Adicionar</button>
-          </div>
-
-          {secao === "buffet" || secao === "refeitorio" ? (
-            <div className="overflow-x-auto">
-              <table className="w-full min-w-[1200px] text-sm">
-                <thead className="text-left text-muted-foreground">
-                  <tr><th className="p-2">Dia</th><th className="p-2">Pos.</th><th className="p-2">Tipo</th><th className="p-2">Prato no documento</th><th className="p-2">Ficha vinculada</th><th className="p-2">Ações</th></tr>
-                </thead>
-                <tbody>
-                  {detalhe.itens.filter((item) => item.secao === secao).map((item) => (
-                    <tr key={item.id ?? `${item.diaSemana}-${item.posicao}-${item.item}`} className="border-t align-top">
-                      <td className="p-2">{DIAS.find((dia) => dia.dia === item.diaSemana)?.nome ?? "—"}</td>
-                      <td className="p-2 font-mono">{item.posicao ?? "—"}</td>
-                      <td className="p-2 text-muted-foreground">{item.tipo}</td>
-                      <td className="p-2">
-                        <input className={inputClass} defaultValue={item.item} onBlur={(evento) => void editarItem(item, evento.target.value)} />
-                      </td>
-                      <td className="p-2">
-                        <select className={inputClass} value={item.fichaId ?? ""} onChange={(evento) => void vincular(item, evento.target.value)}>
-                          <option value="">— Sem ficha —</option>
-                          {fichasOrdenadas.map((ficha) => (
-                            <option key={ficha.id} value={ficha.id}>{ficha.nome}{ficha.status !== "validada" ? ` (${ficha.status})` : ""}</option>
-                          ))}
-                        </select>
-                      </td>
-                      <td className="p-2">
-                        <button type="button" className="rounded-md border px-2 py-1 text-xs text-destructive" onClick={() => void removerItem(item)}>Remover</button>
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          ) : (
-            <MatrizTabela itens={detalhe.itens} secao={secao} />
-          )}
-
-          <div className="mt-5 rounded-lg border border-dashed p-3">
-            <p className="text-sm font-medium">Criar um modelo novo a partir deste</p>
-            <p className="mt-1 text-xs text-muted-foreground">
-              Copia os 7 dias, as seções, os percentuais e as fichas. Serve para a semana seguinte, para outro serviço
-              (almoço → jantar) ou para uma variação sazonal. A cópia é independente: editar uma não altera a outra.
-            </p>
-            <div className="mt-2 grid gap-2 sm:grid-cols-[1fr_200px_auto] sm:items-end">
-              <Campo label="Nome da cópia">
-                <input className={inputClass} value={nomeDuplicar} onChange={(evento) => setNomeDuplicar(evento.target.value)} placeholder={`${detalhe.nome} — ${SERVICOS.find(([valor]) => valor === servicoDuplicar)?.[1] ?? ""}`} />
-              </Campo>
-              <Campo label="Serviço da cópia">
-                <select className={inputClass} value={servicoDuplicar} onChange={(evento) => setServicoDuplicar(evento.target.value)}>
-                  {SERVICOS.map(([valor, rotulo]) => <option key={valor} value={valor}>{rotulo}</option>)}
-                </select>
-              </Campo>
-              <button type="button" className={botaoClass} disabled={processando} onClick={() => void duplicarMatriz()}>Criar modelo</button>
-            </div>
-          </div>
-        </Card>
-      ) : null}
-      {detalhe && detalhe.finalidadeConfirmada ? (
-        <Card
-          titulo="4. Quantitativo do dia"
-          descricao="O modelo é fixo; o número do dia vem da ocupação. Ajuste o percentual e o quilo muda na hora — nada é gravado até você gerar."
-          acoes={(
-            <div className="flex flex-wrap items-end gap-2">
-              <label className="text-sm">
-                <span className="block font-medium">Dia do cálculo</span>
-                <input
-                  type="date"
-                  className={inputClass}
-                  value={dataCalc}
-                  onChange={(evento) => {
-                    setDataCalc(evento.target.value);
-                    void carregarQuantitativo(detalhe.id, evento.target.value);
-                  }}
-                />
-              </label>
-              <button type="button" className={botaoClass} onClick={() => void carregarQuantitativo(detalhe.id, dataCalc)}>Recalcular</button>
-              <button type="button" className={botaoClass} onClick={() => void carregarSugestoes()}>Analisar sobras</button>
-            </div>
-          )}
-        >
-          {!quantitativo ? (
+          {!detalhe.finalidadeConfirmada ? (
             <p className="text-sm text-muted-foreground">
-              Sem quantitativo para esta data. Confira a ocupação do dia em Ocupação — sem pax não há cálculo.
+              Confirme a finalidade acima para o sistema calcular o quantitativo e mostrar o dia completo.
+            </p>
+          ) : !quantitativo ? (
+            <p className="text-sm text-muted-foreground">
+              Sem quantitativo para {dataCalc}. Confira a ocupação do dia em Ocupação — sem pax não há cálculo.
             </p>
           ) : (
             <>
@@ -874,19 +824,20 @@ export default function MatrizCardapioPage() {
               ) : null}
 
               <div className="overflow-x-auto">
-                <table className="w-full min-w-[960px] text-sm">
+                <table className="w-full min-w-[1240px] text-sm">
                   <thead className="text-left text-muted-foreground">
                     <tr>
-                      <th className="p-2">Prato</th>
-                      <th className="p-2">Grupo</th>
+                      <th className="p-2">Prato do dia</th>
+                      <th className="p-2">Seção</th>
                       <th className="p-2">% / porção</th>
-                      <th className="p-2">Gramatura</th>
                       <th className="p-2">Kg do dia</th>
+                      <th className="p-2">Ficha</th>
                       <th className="p-2">Sobra pesada</th>
+                      <th className="p-2">Ações</th>
                     </tr>
                   </thead>
                   <tbody>
-                    {quantitativo.itens.map((linha) => {
+                    {linhasDoDia.map((linha) => {
                       const item: ItemMatriz = detalhe.itens.find((atual) => atual.id === linha.matrizItemId) ?? {
                         id: linha.matrizItemId,
                         secao: linha.secao as ItemMatriz["secao"],
@@ -901,18 +852,16 @@ export default function MatrizCardapioPage() {
                       return (
                         <tr key={linha.matrizItemId} className="border-t align-top">
                           <td className="p-2">
-                            <span className="block">{linha.item}</span>
-                            <span className="text-xs text-muted-foreground">
-                              {linha.secao}
-                              {linha.posicao ? ` · pos. ${linha.posicao}` : ""}
-                              {" · "}
-                              {linha.diaSemana ? DIAS.find((dia) => dia.dia === linha.diaSemana)?.nome : "todos os dias"}
-                            </span>
+                            <input className={inputClass} defaultValue={linha.item} onBlur={(evento) => void editarItem(item, evento.target.value)} />
                             {linha.pendencias.length > 0 ? (
                               <span className="mt-1 block text-xs text-amber-700 dark:text-amber-300">{linha.pendencias[0]}</span>
                             ) : null}
                           </td>
-                          <td className="p-2 text-xs text-muted-foreground">{ROTULOS_GRUPO[linha.grupo] ?? linha.grupo}</td>
+                          <td className="p-2 text-xs text-muted-foreground">
+                            {ROTULOS_GRUPO[linha.grupo] ?? linha.grupo}
+                            {linha.posicao ? ` · pos. ${linha.posicao}` : ""}
+                            {linha.diaSemana === null ? " · todos os dias" : ""}
+                          </td>
                           <td className="p-2">
                             {linha.grupo === "sem_gramatura" ? (
                               <span className="text-xs text-muted-foreground">—</span>
@@ -948,8 +897,15 @@ export default function MatrizCardapioPage() {
                               </div>
                             )}
                           </td>
-                          <td className="p-2 tabular-nums text-xs">{linha.gramaturaG === null ? "—" : `${linha.gramaturaG} g`}</td>
                           <td className="p-2 tabular-nums">{porcao ? `${linha.quantidade} ${linha.medida}` : quilo(linha.quantidadeG)}</td>
+                          <td className="p-2">
+                            <select className={inputClass} value={item.fichaId ?? ""} onChange={(evento) => void vincular(item, evento.target.value)}>
+                              <option value="">— Sem ficha —</option>
+                              {fichasOrdenadas.map((ficha) => (
+                                <option key={ficha.id} value={ficha.id}>{ficha.nome}{ficha.status !== "validada" ? ` (${ficha.status})` : ""}</option>
+                              ))}
+                            </select>
+                          </td>
                           <td className="p-2">
                             <div className="flex items-center gap-1">
                               <input
@@ -964,6 +920,9 @@ export default function MatrizCardapioPage() {
                               <button type="button" className={botaoClass} onClick={() => void registrarSobra(linha)}>Pesar</button>
                             </div>
                             {pesado ? <span className="mt-1 block text-xs text-muted-foreground">registrada: {pesado} kg</span> : null}
+                          </td>
+                          <td className="p-2">
+                            <button type="button" className="rounded-md border px-2 py-1 text-xs text-destructive" onClick={() => void removerItem(item)}>Remover</button>
                           </td>
                         </tr>
                       );
@@ -982,78 +941,120 @@ export default function MatrizCardapioPage() {
                   </span>
                 ))}
               </div>
-
-              {sugestoes ? (
-                <div className="mt-5 rounded-lg border border-dashed p-3">
-                  <div className="flex flex-wrap items-start justify-between gap-2">
-                    <div>
-                      <p className="text-sm font-medium">Ajuste sugerido pelo peso das sobras</p>
-                      <p className="mt-1 text-xs text-muted-foreground">
-                        Janela de {sugestoes.janelaDias} dias · {sugestoes.estaveis} item(ns) estável(is) · {sugestoes.semDados} sem pesagem suficiente.
-                        A sugestão compara consumo real por hóspede com a gramatura do grupo — ela propõe, você aplica.
-                      </p>
-                    </div>
-                    {sugestoes.sugestoes.some((sugestao) => sugestao.status === "sugestao") ? (
-                      <button
-                        type="button"
-                        className={botaoPrimarioClass}
-                        disabled={processando}
-                        onClick={() => void aplicarSugestoes(
-                          sugestoes.sugestoes
-                            .filter((sugestao) => sugestao.status === "sugestao" && sugestao.porcentagemSugerida !== null)
-                            .map((sugestao) => ({ matrizItemId: sugestao.matrizItemId, porcentagem: sugestao.porcentagemSugerida as number })),
-                        )}
-                      >
-                        Aplicar todas
-                      </button>
-                    ) : null}
-                  </div>
-                  <ul className="mt-3 space-y-2">
-                    {sugestoes.sugestoes.slice(0, 40).map((sugestao) => (
-                      <li key={sugestao.matrizItemId} className="rounded-md border p-2 text-sm">
-                        <div className="flex flex-wrap items-center justify-between gap-2">
-                          <span className="font-medium">{sugestao.item}</span>
-                          <span className="text-xs text-muted-foreground">
-                            {sugestao.ocorrencias} pesagem(ns) · confiança {sugestao.confianca}
-                          </span>
-                        </div>
-                        {sugestao.status === "sugestao" && sugestao.porcentagemSugerida !== null ? (
-                          <div className="mt-1 flex flex-wrap items-center gap-2">
-                            <span className="tabular-nums">
-                              {sugestao.porcentagemAtual}% → <strong>{sugestao.porcentagemSugerida}%</strong>
-                            </span>
-                            <button
-                              type="button"
-                              className={botaoClass}
-                              disabled={processando}
-                              onClick={() => void aplicarSugestoes([{ matrizItemId: sugestao.matrizItemId, porcentagem: sugestao.porcentagemSugerida as number }])}
-                            >
-                              Aplicar
-                            </button>
-                          </div>
-                        ) : (
-                          <p className="mt-1 text-xs text-muted-foreground">
-                            {sugestao.status === "dados_insuficientes"
-                              ? "Faltam pesagens para sugerir."
-                              : sugestao.status === "sem_gramatura"
-                                ? "Grupo sem gramatura configurada."
-                                : sugestao.status === "sem_percentual"
-                                  ? "Item sem percentual no modelo."
-                                  : "Dentro da faixa atual."}
-                          </p>
-                        )}
-                        {sugestao.evidencias.length > 0 ? (
-                          <p className="mt-1 text-xs text-muted-foreground">{sugestao.evidencias[0]}</p>
-                        ) : null}
-                      </li>
-                    ))}
-                  </ul>
-                </div>
-              ) : null}
             </>
           )}
+
+          <div className="mt-4 grid gap-2 rounded-lg border border-dashed p-3 sm:grid-cols-[130px_80px_1fr_1fr_auto] sm:items-end">
+            <label className="text-xs font-medium">Seção
+              <select className={inputClass} value={novaSecao} onChange={(evento) => setNovaSecao(evento.target.value as typeof novaSecao)}>
+                {SECOES.map(([valor, rotulo]) => <option key={valor} value={valor}>{rotulo}</option>)}
+              </select>
+            </label>
+            <label className="text-xs font-medium">Posição
+              <input className={inputClass} value={novoPosicao} onChange={(evento) => setNovoPosicao(evento.target.value)} placeholder="1" />
+            </label>
+            <label className="text-xs font-medium">Tipo
+              <input className={inputClass} value={novoTipo} onChange={(evento) => setNovoTipo(evento.target.value)} placeholder="PROTEÍNA" />
+            </label>
+            <label className="text-xs font-medium">Prato
+              <input className={inputClass} value={novoItem} onChange={(evento) => setNovoItem(evento.target.value)} placeholder="Novo prato" />
+            </label>
+            <button type="button" className={botaoClass} disabled={processando || !novoItem.trim() || !novoTipo.trim()} onClick={() => void adicionarItem()}>Adicionar ao dia</button>
+            <p className="text-xs text-muted-foreground sm:col-span-5">
+              Entra em {DIAS.find((dia) => dia.dia === diaAtivo)?.nome}. Churrasco e saladas valem para todos os dias.
+            </p>
+          </div>
+
+          <div className="mt-5 rounded-lg border border-dashed p-3">
+            <div className="flex flex-wrap items-start justify-between gap-2">
+              <div>
+                <p className="text-sm font-medium">Ajuste sugerido pelo peso das sobras</p>
+                <p className="mt-1 text-xs text-muted-foreground">
+                  Compara o consumo real por hóspede com a gramatura do grupo, na janela de {sugestoes?.janelaDias ?? 60} dias.
+                  A sugestão é do modelo inteiro, não só deste dia.
+                </p>
+              </div>
+              <button type="button" className={botaoClass} onClick={() => void carregarSugestoes()}>Analisar sobras</button>
+            </div>
+            {sugestoes ? (
+              <>
+                {sugestoes.sugestoes.some((sugestao) => sugestao.status === "sugestao") ? (
+                  <button
+                    type="button"
+                    className={`${botaoPrimarioClass} mt-3`}
+                    disabled={processando}
+                    onClick={() => void aplicarSugestoes(
+                      sugestoes.sugestoes
+                        .filter((sugestao) => sugestao.status === "sugestao" && sugestao.porcentagemSugerida !== null)
+                        .map((sugestao) => ({ matrizItemId: sugestao.matrizItemId, porcentagem: sugestao.porcentagemSugerida as number })),
+                    )}
+                  >
+                    Aplicar todas
+                  </button>
+                ) : null}
+                <ul className="mt-3 space-y-2">
+                  {sugestoes.sugestoes.slice(0, 40).map((sugestao) => (
+                    <li key={sugestao.matrizItemId} className="rounded-md border p-2 text-sm">
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <span className="font-medium">{sugestao.item}</span>
+                        <span className="text-xs text-muted-foreground">
+                          {sugestao.ocorrencias} pesagem(ns) · confiança {sugestao.confianca}
+                        </span>
+                      </div>
+                      {sugestao.status === "sugestao" && sugestao.porcentagemSugerida !== null ? (
+                        <div className="mt-1 flex flex-wrap items-center gap-2">
+                          <span className="tabular-nums">{sugestao.porcentagemAtual}% → <strong>{sugestao.porcentagemSugerida}%</strong></span>
+                          <button
+                            type="button"
+                            className={botaoClass}
+                            disabled={processando}
+                            onClick={() => void aplicarSugestoes([{ matrizItemId: sugestao.matrizItemId, porcentagem: sugestao.porcentagemSugerida as number }])}
+                          >
+                            Aplicar
+                          </button>
+                        </div>
+                      ) : (
+                        <p className="mt-1 text-xs text-muted-foreground">
+                          {sugestao.status === "dados_insuficientes"
+                            ? "Faltam pesagens para sugerir."
+                            : sugestao.status === "sem_gramatura"
+                              ? "Grupo sem gramatura configurada."
+                              : sugestao.status === "sem_percentual"
+                                ? "Item sem percentual no modelo."
+                                : "Dentro da faixa atual."}
+                        </p>
+                      )}
+                      {sugestao.evidencias.length > 0 ? (
+                        <p className="mt-1 text-xs text-muted-foreground">{sugestao.evidencias[0]}</p>
+                      ) : null}
+                    </li>
+                  ))}
+                </ul>
+              </>
+            ) : null}
+          </div>
+
+          <div className="mt-5 rounded-lg border border-dashed p-3">
+            <p className="text-sm font-medium">Criar um modelo novo a partir deste</p>
+            <p className="mt-1 text-xs text-muted-foreground">
+              Copia os 7 dias, as seções, os percentuais e as fichas. Serve para a semana seguinte, para outro serviço
+              (almoço → jantar) ou para uma variação sazonal. A cópia é independente: editar uma não altera a outra.
+            </p>
+            <div className="mt-2 grid gap-2 sm:grid-cols-[1fr_200px_auto] sm:items-end">
+              <Campo label="Nome da cópia">
+                <input className={inputClass} value={nomeDuplicar} onChange={(evento) => setNomeDuplicar(evento.target.value)} placeholder={`${detalhe.nome} — ${SERVICOS.find(([valor]) => valor === servicoDuplicar)?.[1] ?? ""}`} />
+              </Campo>
+              <Campo label="Serviço da cópia">
+                <select className={inputClass} value={servicoDuplicar} onChange={(evento) => setServicoDuplicar(evento.target.value)}>
+                  {SERVICOS.map(([valor, rotulo]) => <option key={valor} value={valor}>{rotulo}</option>)}
+                </select>
+              </Campo>
+              <button type="button" className={botaoClass} disabled={processando} onClick={() => void duplicarMatriz()}>Criar modelo</button>
+            </div>
+          </div>
         </Card>
       ) : null}
+
     </AbPage>
   );
 }

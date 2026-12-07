@@ -49,6 +49,15 @@ atualizar" nem "criar um modelo novo a partir de outro existente".
 - `POST .../sugestoes/aplicar` é o único caminho que altera o modelo a partir da
   sobra. **A IA propõe; o operador aplica.**
 
+### 2.4 Tela — navegação por dia (revisão de 2026-12-07)
+
+A tela deixou de listar as seções em abas e passou a abrir **por dia**:
+segunda a domingo no topo; ao escolher o dia, aparece o **cardápio completo
+daquele dia** (buffet, churrasco, saladas e refeitório juntos) com o quilo
+calculado, o percentual editável, a ficha e a pesagem da sobra por prato. O dia
+define a data de referência (próxima ocorrência do dia da semana) e é ela que
+puxa a ocupação.
+
 ### 2.4 Tela
 
 `MatrizCardapio.tsx` ganha o card **4. Quantitativo do dia**: pax, total do dia,
