@@ -263,7 +263,8 @@ export default function RestaurantDashboard() {
       {dados && servicoAberto ? <ServicoDialog key={`${dados.data}:${servicoAberto.servico}`} auth={auth}
         data={dados.data} servico={servicoAberto.servico}
         rotulo={refeicoes.find((item) => item.chave === servicoAberto.servico)?.rotulo ?? ROTULOS_SERVICO[servicoAberto.servico]}
-        previsto={servicoAberto.atendimentosPrevistos}
+        previsto={servicoAberto.pessoasReais}
+        equivalentesPrevistos={servicoAberto.adultosEquivalentes}
         fechar={() => setServicoAberto(null)} aoSalvar={() => void carregar()} /> : null}
       {dados ? (
         <section aria-label="Serviços do dia" className="rounded-xl border bg-card p-4">

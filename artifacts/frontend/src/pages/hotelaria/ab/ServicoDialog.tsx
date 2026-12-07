@@ -16,6 +16,7 @@ type Props = {
   servico: CardapioServico;
   rotulo: string;
   previsto?: number | null;
+  equivalentesPrevistos?: number | null;
   fechar: () => void;
   aoSalvar: () => void;
 };
@@ -30,12 +31,12 @@ type CustoServico = {
 type Linha = Omit<CardapioItemInput, "porcoesPorPax" | "percentualRateio"> & { porcoesPorPax: string; percentualRateio: string };
 
 export default function ServicoDialog(props: Props) {
-  const { auth, data, servico, rotulo, previsto, fechar, aoSalvar } = props;
+  const { auth, data, servico, rotulo, previsto, equivalentesPrevistos, fechar, aoSalvar } = props;
   const [fichas, setFichas] = useState<FichaTecnica[]>([]);
   const [menus, setMenus] = useState<Cardapio[]>([]);
   const [previsao, setPrevisao] = useState<BriffingPrevisao | null>(null);
   const [pessoas, setPessoas] = useState(previsto == null ? "" : String(previsto));
-  const [equivalentes, setEquivalentes] = useState("");
+  const [equivalentes, setEquivalentes] = useState(equivalentesPrevistos == null ? "" : String(equivalentesPrevistos));
   const [menuId, setMenuId] = useState("");
   const [nome, setNome] = useState("");
   const [linhas, setLinhas] = useState<Linha[]>([]);
@@ -74,8 +75,11 @@ export default function ServicoDialog(props: Props) {
       setFichas(receitas);
       setPrevisao(previsoes[0] ?? null);
       if (previsoes[0]) {
-        setPessoas(String(previsoes[0].ocupacao));
-        setEquivalentes(previsoes[0].adultosEquivalentes ?? "");
+        // A previsão pode estar defasada em relação à demanda calculada da
+        // ocupação. Quando o dashboard já traz o número atual, ele é a base do
+        // ajuste; a previsão antiga só serve de fallback.
+        if (previsto == null) setPessoas(String(previsoes[0].ocupacao));
+        if (equivalentesPrevistos == null) setEquivalentes(previsoes[0].adultosEquivalentes ?? "");
       }
       abrirMenu(cardapios[0]);
       setCarregouDados(true);
