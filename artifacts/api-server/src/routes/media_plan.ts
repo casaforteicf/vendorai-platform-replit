@@ -1,7 +1,7 @@
 import { Router, type IRouter } from "express";
-import { and, desc, eq, isNotNull, or, sql } from "drizzle-orm";
+import { and, desc, eq, inArray, isNotNull, or, sql } from "drizzle-orm";
 import { z } from "zod/v4";
-import { db, adCampaignsTable, adPerformanceSnapshotsTable, contentCalendarItemsTable, dealsTable, leadsTable, mediaPlansTable, type MediaPlanConteudo, type MediaPlanPeriod } from "@workspace/db";
+import { db, adCampaignsTable, adPerformanceSnapshotsTable, contentCalendarItemsTable, contentGenerationsTable, dealsTable, leadsTable, mediaPlansTable, type MediaPlanConteudo, type MediaPlanPeriod } from "@workspace/db";
 import { generateMediaPlan, MediaPlanError } from "../services/media-plan.js";
 import { alignMediaFunctionsInContent, enrichMediaPlanForPeriod } from "../services/media-plan-period.js";
 import { MEDIA_FUNCTION_VERSION } from "../services/media-channel-functions.js";
@@ -715,6 +715,107 @@ router.post("/tenants/:tenantId/media-plan/:planId/campaigns/:campaignId/cover",
     req.log.error({ err: error, tenantId, planId, campaignId }, "media-plan: falha ao gerar capa da campanha por IA");
     res.status(502).json({ error: error instanceof Error ? error.message : "Não foi possível gerar a capa agora." });
   }
+});
+
+/**
+ * DELETE /tenants/:tenantId/media-plan/:planId/campaigns/:campaignId
+ *
+ * Exclui uma campanha do planejamento: remove a campanha do JSON do plano,
+ * apaga as ações do calendário que pertencem a ela e as gerações vinculadas.
+ * O plano em si continua existindo (com as outras campanhas) e volta para
+ * "em_revisao" se estava aprovado — excluir campanha é edição de planejamento.
+ */
+router.delete("/tenants/:tenantId/media-plan/:planId/campaigns/:campaignId", async (req, res) => {
+  const tenantId = String(req.params.tenantId);
+  const planId = String(req.params.planId);
+  const campaignId = String(req.params.campaignId);
+  if (!canAccess(req, tenantId)) {
+    res.status(403).json({ error: "Access denied to this tenant" });
+    return;
+  }
+
+  const [existing] = await db
+    .select()
+    .from(mediaPlansTable)
+    .where(and(eq(mediaPlansTable.id, planId), eq(mediaPlansTable.tenantId, tenantId)))
+    .limit(1);
+  if (!existing) {
+    res.status(404).json({ error: "Plano de mídia não encontrado" });
+    return;
+  }
+
+  const conteudo = existing.conteudo as MediaPlanConteudo;
+  const campanhas = conteudo.campanhas ?? [];
+  const campaign = campanhas.find((item) => item.id === campaignId);
+  if (!campaign) {
+    res.status(404).json({ error: "Campanha não encontrada neste planejamento" });
+    return;
+  }
+
+  // As ações do calendário pertencem à campanha pelo prefixo do pilar:
+  // "<nome da campanha> · <pilar>".
+  const prefixo = `${campaign.nome} · `;
+  const itens = await db
+    .select({ id: contentCalendarItemsTable.id, contentGenerationId: contentCalendarItemsTable.contentGenerationId })
+    .from(contentCalendarItemsTable)
+    .where(and(
+      eq(contentCalendarItemsTable.tenantId, tenantId),
+      eq(contentCalendarItemsTable.mediaPlanId, existing.id),
+      sql`(${contentCalendarItemsTable.pilar} = ${campaign.nome} OR ${contentCalendarItemsTable.pilar} LIKE ${`${prefixo}%`})`,
+    ));
+
+  const generationIds = itens
+    .map((item) => item.contentGenerationId)
+    .filter((id): id is string => Boolean(id) && !String(id).startsWith("producing:"));
+
+  if (generationIds.length > 0) {
+    await db
+      .delete(contentGenerationsTable)
+      .where(and(eq(contentGenerationsTable.tenantId, tenantId), inArray(contentGenerationsTable.id, generationIds)));
+  }
+  let acoesExcluidas = 0;
+  if (itens.length > 0) {
+    const removidos = await db
+      .delete(contentCalendarItemsTable)
+      .where(and(
+        eq(contentCalendarItemsTable.tenantId, tenantId),
+        inArray(contentCalendarItemsTable.id, itens.map((item) => item.id)),
+      ))
+      .returning({ id: contentCalendarItemsTable.id });
+    acoesExcluidas = removidos.length;
+  }
+
+  let nextConteudo: MediaPlanConteudo = {
+    ...conteudo,
+    campanhas: campanhas.filter((item) => item.id !== campaignId),
+  };
+  if (nextConteudo.statusPlanejamento === "aprovado") {
+    nextConteudo = {
+      ...nextConteudo,
+      statusPlanejamento: "em_revisao",
+      aprovadoEm: null,
+      versaoPlanejamento: (conteudo.versaoPlanejamento ?? 1) + 1,
+    };
+  }
+
+  await db
+    .update(mediaPlansTable)
+    .set({ conteudo: nextConteudo })
+    .where(eq(mediaPlansTable.id, existing.id));
+
+  req.log?.warn(
+    { tenantId, planId, campaignId, campaign: campaign.nome, acoesExcluidas, geracoesExcluidas: generationIds.length },
+    "media-plan: campanha excluida",
+  );
+
+  res.json({
+    success: true,
+    campaign: { id: campaign.id, nome: campaign.nome },
+    acoesExcluidas,
+    geracoesExcluidas: generationIds.length,
+    campanhasRestantes: (nextConteudo.campanhas ?? []).length,
+    statusPlanejamento: nextConteudo.statusPlanejamento,
+  });
 });
 
 router.get("/tenants/:tenantId/media-plan/historico", async (req, res) => {

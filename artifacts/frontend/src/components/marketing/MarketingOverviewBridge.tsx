@@ -12,9 +12,21 @@ import {
   Loader2,
   Megaphone,
   Sparkles,
+  Trash2,
 } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+  AlertDialogTrigger,
+} from "@/components/ui/alert-dialog";
 import { Card, CardContent } from "@/components/ui/card";
 
 const HOST_ATTR = "data-vendorai-marketing-overview";
@@ -294,6 +306,8 @@ export function MarketingOverviewBridge() {
   const [items, setItems] = useState<CalendarItem[]>([]);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [excluindoCampanha, setExcluindoCampanha] = useState<string | null>(null);
+  const [aviso, setAviso] = useState<string | null>(null);
   const { tenantId, token } = readSession();
   const visible = isOverviewPath(location);
   const marketingVisible = isMarketingPath(location);
@@ -414,6 +428,32 @@ export function MarketingOverviewBridge() {
     return { campaigns: campaigns.length, channels: channels.size, production, published };
   }, [campaigns, items]);
 
+  /**
+   * Exclui a campanha inteira do planejamento: campanha, ações do calendário e
+   * gerações vinculadas. O plano continua com as outras campanhas.
+   */
+  async function excluirCampanha(campaignId: string, nome: string) {
+    if (!tenantId || !plan) return;
+    setExcluindoCampanha(campaignId);
+    try {
+      const resposta = await fetch(`/api/tenants/${tenantId}/media-plan/${plan.id}/campaigns/${campaignId}`, {
+        method: "DELETE",
+        headers: { Authorization: `Bearer ${token}` },
+      });
+      const corpo = await resposta.json().catch(() => ({})) as {
+        error?: string; acoesExcluidas?: number; campanhasRestantes?: number;
+      };
+      if (!resposta.ok) throw new Error(corpo.error ?? "Não foi possível excluir a campanha.");
+      await load();
+      const acoes = Number(corpo.acoesExcluidas ?? 0);
+      setAviso(`Campanha "${nome}" excluída com ${acoes} ação(ões) do calendário. Restam ${Number(corpo.campanhasRestantes ?? 0)} campanha(s) no plano.`);
+    } catch (erro) {
+      setError(erro instanceof Error ? erro.message : String(erro));
+    } finally {
+      setExcluindoCampanha(null);
+    }
+  }
+
   function openCampaign(campaignId: string) {
     if (!plan) return;
     const params = new URLSearchParams({
@@ -475,6 +515,10 @@ export function MarketingOverviewBridge() {
                 <Button size="sm" variant="outline" onClick={() => navigate("/content?tab=planejamento")}><CalendarDays className="mr-1.5 h-3.5 w-3.5" />Revisar planejamento</Button>
               </div>
 
+              {aviso ? (
+                <p className="mt-2 rounded-lg border border-emerald-500/30 bg-emerald-500/10 px-3 py-2 text-xs text-emerald-800 dark:text-emerald-200" role="status">{aviso}</p>
+              ) : null}
+
               {campaignRows.length === 0 ? (
                 <div className="mt-4 rounded-xl border border-dashed p-6 text-center">
                   <CircleDashed className="mx-auto h-8 w-8 text-muted-foreground/60" />
@@ -505,7 +549,33 @@ export function MarketingOverviewBridge() {
                           <h3 className="vendor-marketing-campaign-title mt-2 text-base font-semibold">{campaign.nome}</h3>
                           <p className="mt-1 line-clamp-2 text-sm leading-5 text-muted-foreground">{campaign.objetivo}</p>
                         </div>
-                        <Button size="sm" onClick={() => openCampaign(campaign.id)}>Abrir campanha<ArrowRight className="ml-1.5 h-3.5 w-3.5" /></Button>
+                        <div className="flex shrink-0 items-center gap-1.5">
+                          <Button size="sm" onClick={() => openCampaign(campaign.id)}>Abrir campanha<ArrowRight className="ml-1.5 h-3.5 w-3.5" /></Button>
+                          <AlertDialog>
+                            <AlertDialogTrigger asChild>
+                              <Button size="sm" variant="ghost" className="h-8 w-8 p-0 text-muted-foreground hover:text-red-600" title="Excluir campanha" disabled={excluindoCampanha === campaign.id}>
+                                {excluindoCampanha === campaign.id ? <Loader2 className="h-4 w-4 animate-spin" /> : <Trash2 className="h-4 w-4" />}
+                              </Button>
+                            </AlertDialogTrigger>
+                            <AlertDialogContent>
+                              <AlertDialogHeader>
+                                <AlertDialogTitle>Excluir a campanha “{campaign.nome}”?</AlertDialogTitle>
+                                <AlertDialogDescription>
+                                  Serão apagadas as <strong>ações do calendário desta campanha</strong> e as
+                                  gerações (texto, imagem e vídeo) ligadas a elas. As outras campanhas do plano
+                                  continuam intactas; o planejamento volta para revisão.
+                                  Esta ação não pode ser desfeita.
+                                </AlertDialogDescription>
+                              </AlertDialogHeader>
+                              <AlertDialogFooter>
+                                <AlertDialogCancel>Cancelar</AlertDialogCancel>
+                                <AlertDialogAction className="bg-red-600 hover:bg-red-700" onClick={() => void excluirCampanha(campaign.id, campaign.nome)}>
+                                  Excluir campanha
+                                </AlertDialogAction>
+                              </AlertDialogFooter>
+                            </AlertDialogContent>
+                          </AlertDialog>
+                        </div>
                       </div>
 
                       <div className="vendor-marketing-meta-row mt-3">
