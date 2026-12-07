@@ -4,7 +4,10 @@
     "incremental": false,
     "composite": false,
     "noEmit": true,
-    "types": ["node", "pino-http"]
+    "types": [
+      "node",
+      "pino-http"
+    ]
   },
   "include": [],
   "files": [
@@ -24,7 +27,9 @@
     "src/routes/launch_command_center.ts",
     "src/routes/vendorai_subscription_webhook.ts",
     "src/services/launchCommandCenter.ts",
-    "src/services/launchRevenueScout.ts"
+    "src/services/launchRevenueScout.ts",
+    "src/lib/copy-quality.ts",
+    "src/lib/material-pipeline.ts"
   ],
   "references": []
 }

@@ -369,13 +369,17 @@ router.post("/tenants/:tenantId/content/generate", async (req, res) => {
     customerPain: customerPain ?? undefined,
     postObjective: plannerContext?.campaign.objetivo ?? postObjective ?? undefined,
     voiceTone: voiceTone ?? undefined,
-    desiredCta: plannerContext?.campaign.oferta ?? desiredCta ?? undefined,
+    // `desiredCta` é o TIPO de CTA (clicar_link, chamar_direct…). A oferta da
+    // campanha NÃO é tipo de CTA: entra como fato no briefing. Antes, a oferta
+    // ("Reserve agora!") virava desiredCta e a instrução saía sem sentido.
+    desiredCta: desiredCta ?? undefined,
     referencePatterns: plannerContext
       ? [
           `Campanha validada: ${plannerContext.campaign.nome}`,
           `Produto/serviço validado: ${plannerContext.campaign.produtoServico}`,
           `Público validado: ${plannerContext.campaign.publico}`,
           `Mensagem central validada: ${plannerContext.campaign.mensagemCentral}`,
+          plannerContext.campaign.oferta ? `Oferta validada da campanha: ${plannerContext.campaign.oferta}` : null,
           brandBlock || null,
         ].filter(Boolean).join("\n")
       : [libraryContext.promptBlock, ownPerfBlock, refCreatorsBlock].filter(Boolean).join("\n\n"),
