@@ -16,6 +16,7 @@ import {
   crmDealPeopleTable,
   crmDealCompaniesTable,
 } from "@workspace/db";
+import { withTenantTx } from "../lib/tenant-context";
 
 const router: IRouter = Router();
 
@@ -67,7 +68,7 @@ router.get("/crm/people", async (req, res) => {
     const tenantId = tenantIdFromRequest(req, typeof req.query.tenantId === "string" ? req.query.tenantId : undefined);
     const q = typeof req.query.q === "string" ? req.query.q.trim() : "";
     const like = `%${q}%`;
-    const dealPersonIds = await db.select({ personId: crmDealPeopleTable.personId }).from(crmDealPeopleTable)
+    const dealPersonIds = await withTenantTx(tenantId, (tx) => tx.select({ personId: crmDealPeopleTable.personId }).from(crmDealPeopleTable)
       .innerJoin(dealsTable, eq(dealsTable.id, crmDealPeopleTable.dealId))
       .leftJoin(leadsTable, eq(leadsTable.id, dealsTable.leadId))
       .where(and(eq(crmDealPeopleTable.tenantId, tenantId), eq(dealsTable.tenantId, tenantId),
@@ -76,7 +77,7 @@ router.get("/crm/people", async (req, res) => {
         or(isNull(dealsTable.leadId),
           and(eq(leadsTable.tenantId, tenantId), isNull(leadsTable.excluidoEm))),
         sql`COALESCE(${crmDealPeopleTable.metadata}->>'inactive', 'false') <> 'true'`,
-        ...buildUserFunctionFilter(req, dealsTable)));
+        ...buildUserFunctionFilter(req, dealsTable))));
     const visibleLeads = await db.select({ id: leadsTable.id }).from(leadsTable)
       .where(and(eq(leadsTable.tenantId, tenantId), isNull(leadsTable.excluidoEm), ...buildUserFunctionFilter(req, leadsTable)));
     const visibleLeadIds = visibleLeads.map((lead) => lead.id);
@@ -133,7 +134,7 @@ router.post("/crm/people", async (req, res) => {
     if (exact) {
       // A master record can be shared across tenants; do not return its personal data
       // to a tenant without an existing authorized relationship.
-      const linkedDeal = await db.select({ id: crmDealPeopleTable.id })
+      const linkedDeal = await withTenantTx(tenantId, (tx) => tx.select({ id: crmDealPeopleTable.id })
         .from(crmDealPeopleTable)
         .innerJoin(dealsTable, eq(dealsTable.id, crmDealPeopleTable.dealId))
         .leftJoin(leadsTable, eq(leadsTable.id, dealsTable.leadId))
@@ -145,7 +146,7 @@ router.post("/crm/people", async (req, res) => {
           eq(crmDealPeopleTable.personId, exact.id),
           sql`COALESCE(${crmDealPeopleTable.metadata}->>'inactive', 'false') <> 'true'`,
           ...buildUserFunctionFilter(req, dealsTable),
-        )).limit(1);
+        )).limit(1));
       const linkedContact = await db.select({ id: crmTenantCompanyContactsTable.id })
         .from(crmTenantCompanyContactsTable)
         .innerJoin(crmTenantCompaniesTable, eq(crmTenantCompaniesTable.id, crmTenantCompanyContactsTable.tenantCompanyId))
@@ -212,7 +213,7 @@ router.post("/crm/companies/manual", async (req, res) => {
   if (!parsed.success) return res.status(422).json({ error: parsed.error.message });
   try {
     const tenantId = tenantIdFromRequest(req, parsed.data.tenantId);
-    const { company, tenantCompany } = await db.transaction(async (tx) => {
+    const { company, tenantCompany } = await withTenantTx(tenantId, async (tx) => {
     const cnpj = digits(parsed.data.cnpj);
       if (cnpj) {
         // Global master may be linked by different tenants: serialize by CNPJ.
@@ -273,7 +274,7 @@ router.get("/crm/deals/:dealId/participants", async (req, res) => {
     const tenantId = tenantIdFromRequest(req, typeof req.query.tenantId === "string" ? req.query.tenantId : undefined);
     await assertDeal(req, tenantId, req.params.dealId);
 
-    const people = await db.select({
+    const people = await withTenantTx(tenantId, (tx) => tx.select({
       relationId: crmDealPeopleTable.id,
       personId: crmPeopleMasterTable.id,
       nome: crmPeopleMasterTable.nome,
@@ -289,9 +290,9 @@ router.get("/crm/deals/:dealId/participants", async (req, res) => {
       metadata: crmDealPeopleTable.metadata,
     }).from(crmDealPeopleTable)
       .innerJoin(crmPeopleMasterTable, eq(crmPeopleMasterTable.id, crmDealPeopleTable.personId))
-      .where(and(eq(crmDealPeopleTable.tenantId, tenantId), eq(crmDealPeopleTable.dealId, req.params.dealId)));
+      .where(and(eq(crmDealPeopleTable.tenantId, tenantId), eq(crmDealPeopleTable.dealId, req.params.dealId))));
 
-    const companies = await db.select({
+    const companies = await withTenantTx(tenantId, (tx) => tx.select({
       relationId: crmDealCompaniesTable.id,
       companyId: crmCompaniesMasterTable.id,
       cnpj: crmCompaniesMasterTable.cnpj,
@@ -303,7 +304,7 @@ router.get("/crm/deals/:dealId/participants", async (req, res) => {
       metadata: crmDealCompaniesTable.metadata,
     }).from(crmDealCompaniesTable)
       .innerJoin(crmCompaniesMasterTable, eq(crmCompaniesMasterTable.id, crmDealCompaniesTable.companyId))
-      .where(and(eq(crmDealCompaniesTable.tenantId, tenantId), eq(crmDealCompaniesTable.dealId, req.params.dealId)));
+      .where(and(eq(crmDealCompaniesTable.tenantId, tenantId), eq(crmDealCompaniesTable.dealId, req.params.dealId))));
 
     return res.json({
       people: people.filter((item) => item.metadata?.inactive !== true).map((item) => ({
@@ -342,7 +343,7 @@ router.patch("/crm/deals/:dealId/people/:personId", async (req, res) => {
       return res.status(403).json({ error: "Comissão restrita a administradores." });
     }
     await assertDeal(req, tenantId, req.params.dealId);
-    const result = await db.transaction(async (tx) => {
+    const result = await withTenantTx(tenantId, async (tx) => {
       await tx.execute(sql`SELECT pg_advisory_xact_lock(hashtext(${tenantId}), hashtext(${req.params.dealId}))`);
       const [linked] = await tx.select().from(crmDealPeopleTable).where(and(
         eq(crmDealPeopleTable.tenantId, tenantId),
@@ -431,7 +432,7 @@ router.patch("/crm/deals/:dealId/people/:personId/commission", async (req, res) 
   try {
     const tenantId = tenantIdFromRequest(req, parsed.data.tenantId);
     await assertDeal(req, tenantId, req.params.dealId);
-    const link = await db.transaction(async (tx) => {
+    const link = await withTenantTx(tenantId, async (tx) => {
       const [existing] = await tx.select().from(crmDealPeopleTable).where(and(
         eq(crmDealPeopleTable.tenantId, tenantId),
         eq(crmDealPeopleTable.dealId, req.params.dealId),
@@ -465,7 +466,7 @@ router.patch("/crm/deals/:dealId/people/:personId/profile", async (req, res) => 
   try {
     const tenantId = tenantIdFromRequest(req, parsed.data.tenantId);
     await assertDeal(req, tenantId, req.params.dealId);
-    const updated = await db.transaction(async (tx) => {
+    const updated = await withTenantTx(tenantId, async (tx) => {
       // Uses the same deal lock as link/unlink to avoid editing an already detached relation.
       await tx.execute(sql`SELECT pg_advisory_xact_lock(hashtext(${tenantId}), hashtext(${req.params.dealId}))`);
     const [linked] = await tx.select({ id: crmDealPeopleTable.id, metadata: crmDealPeopleTable.metadata })
@@ -553,7 +554,7 @@ router.post("/crm/deals/:dealId/couple", async (req, res) => {
       return res.status(422).json({ error: "Os dois clientes devem ser pessoas distintas; e-mail e nome idênticos." });
     if (firstPhone && secondPhone && firstPhone === secondPhone && first.nome.trim().toLowerCase() === second.nome.trim().toLowerCase())
       return res.status(422).json({ error: "Os dois clientes devem ser pessoas distintas; telefone e nome idênticos." });
-    const result = await db.transaction(async (tx) => {
+    const result = await withTenantTx(tenantId, async (tx) => {
       await tx.execute(sql`SELECT pg_advisory_xact_lock(hashtext(${tenantId}), hashtext(${req.params.dealId}))`);
       if (registrationRequestId) {
         const previous = await tx.select().from(crmDealPeopleTable).where(and(
@@ -689,14 +690,14 @@ router.post("/crm/deals/:dealId/people", async (req, res) => {
       const [masterPerson] = await db.select({ id: crmPeopleMasterTable.id, metadata: crmPeopleMasterTable.metadata })
         .from(crmPeopleMasterTable).where(eq(crmPeopleMasterTable.id, personId)).limit(1);
       if (!masterPerson) return res.status(404).json({ error: "Pessoa não encontrada." });
-      const [localDeal] = await db.select({ id: crmDealPeopleTable.id })
+      const [localDeal] = await withTenantTx(tenantId, (tx) => tx.select({ id: crmDealPeopleTable.id })
         .from(crmDealPeopleTable)
         .innerJoin(dealsTable, eq(dealsTable.id, crmDealPeopleTable.dealId))
         .where(and(eq(crmDealPeopleTable.tenantId, tenantId),
           eq(dealsTable.tenantId, tenantId),
           eq(crmDealPeopleTable.personId, personId),
           sql`COALESCE(${crmDealPeopleTable.metadata}->>'inactive', 'false') <> 'true'`,
-          ...buildUserFunctionFilter(req, dealsTable))).limit(1);
+          ...buildUserFunctionFilter(req, dealsTable))).limit(1));
       const [localContact] = await db.select({ id: crmTenantCompanyContactsTable.id })
         .from(crmTenantCompanyContactsTable)
         .innerJoin(crmTenantCompaniesTable, eq(crmTenantCompaniesTable.id, crmTenantCompanyContactsTable.tenantCompanyId))
@@ -708,8 +709,8 @@ router.post("/crm/deals/:dealId/people", async (req, res) => {
               .where(and(eq(leadsTable.tenantId, tenantId), ...buildUserFunctionFilter(req, leadsTable)))),
         )).limit(1);
       if (!localDeal && !localContact) {
-        const [foreignDeal] = await db.select({ id: crmDealPeopleTable.id })
-          .from(crmDealPeopleTable).where(eq(crmDealPeopleTable.personId, personId)).limit(1);
+        const [foreignDeal] = await withTenantTx(tenantId, (tx) => tx.select({ id: crmDealPeopleTable.id })
+          .from(crmDealPeopleTable).where(eq(crmDealPeopleTable.personId, personId)).limit(1));
         const [foreignContact] = await db.select({ id: crmTenantCompanyContactsTable.id })
           .from(crmTenantCompanyContactsTable).where(eq(crmTenantCompanyContactsTable.personId, personId)).limit(1);
         if (foreignDeal || foreignContact || masterPerson.metadata?.createdTenantId !== tenantId) {
@@ -717,7 +718,7 @@ router.post("/crm/deals/:dealId/people", async (req, res) => {
         }
       }
     }
-    const link = await db.transaction(async (tx) => {
+    const link = await withTenantTx(tenantId, async (tx) => {
       // One database transaction for new master person, deal link and persistent company contacts.
       await tx.execute(sql`SELECT pg_advisory_xact_lock(hashtext(${tenantId}), hashtext(${req.params.dealId}))`);
     if (!personId && parsed.data.person) {
@@ -846,7 +847,7 @@ router.post("/crm/deals/:dealId/companies", async (req, res) => {
     )).limit(1);
     if (!tenantCompany) return res.status(422).json({ error: "Empresa não está vinculada a este tenant." });
 
-    const link = await db.transaction(async (tx) => {
+    const link = await withTenantTx(tenantId, async (tx) => {
       await tx.execute(sql`SELECT pg_advisory_xact_lock(hashtext(${tenantId}), hashtext(${req.params.dealId}))`);
     const [previousCompanyLink] = await tx.select({ metadata: crmDealCompaniesTable.metadata })
       .from(crmDealCompaniesTable).where(and(eq(crmDealCompaniesTable.tenantId, tenantId),
@@ -880,7 +881,7 @@ router.delete("/crm/deals/:dealId/people/:relationId", async (req, res) => {
   try {
     const tenantId = tenantIdFromRequest(req);
     await assertDeal(req, tenantId, req.params.dealId);
-    await db.transaction(async (tx) => {
+    await withTenantTx(tenantId, async (tx) => {
       await tx.execute(sql`SELECT pg_advisory_xact_lock(hashtext(${tenantId}), hashtext(${req.params.dealId}))`);
     const [relation] = await tx.select().from(crmDealPeopleTable).where(and(
       eq(crmDealPeopleTable.id, req.params.relationId),
@@ -903,7 +904,7 @@ router.delete("/crm/deals/:dealId/companies/:relationId", async (req, res) => {
   try {
     const tenantId = tenantIdFromRequest(req);
     await assertDeal(req, tenantId, req.params.dealId);
-    await db.transaction(async (tx) => {
+    await withTenantTx(tenantId, async (tx) => {
       await tx.execute(sql`SELECT pg_advisory_xact_lock(hashtext(${tenantId}), hashtext(${req.params.dealId}))`);
     const [relation] = await tx.select().from(crmDealCompaniesTable).where(and(
       eq(crmDealCompaniesTable.id, req.params.relationId),
