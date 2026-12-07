@@ -28,6 +28,7 @@ import {
   type ResultadoQuantitativo,
 } from "../lib/ab/quantitativo-cardapio.js";
 import { sugerirPercentual, type OcorrenciaSobra } from "../lib/ab/sugestao-porcentagem.js";
+import { dataBaseOcupacao } from "../lib/ab/ocupacao-servico.js";
 import { redistribuirGrupo } from "../lib/ab/percentual-grupo.js";
 
 const router: IRouter = Router();
@@ -177,13 +178,15 @@ async function carregarContextoDia(
   matriz: { servico: string },
   data: string,
 ): Promise<ContextoDia> {
+  // Café, lanche da manhã e almoço usam a ocupação da véspera (diária após 15h).
+  const dataOcupacao = dataBaseOcupacao(data, matriz.servico);
   const [linhasParametros, ocupacoes] = await Promise.all([
     tx.select({ chave: abParametrosTable.chave, servico: abParametrosTable.servico, valor: abParametrosTable.valor })
       .from(abParametrosTable)
       .where(eq(abParametrosTable.tenantId, tenantId)),
     tx.select().from(abOcupacaoDiariaTable).where(and(
       eq(abOcupacaoDiariaTable.tenantId, tenantId),
-      eq(abOcupacaoDiariaTable.data, data),
+      eq(abOcupacaoDiariaTable.data, dataOcupacao),
     )).limit(1),
   ]);
   const config = consolidarConfiguracao(linhasParametros);

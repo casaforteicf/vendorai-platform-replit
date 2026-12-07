@@ -24,6 +24,7 @@ import {
   numeroParametro,
   percentualParaFracao,
 } from "../lib/ab/parametros.js";
+import { dataBaseOcupacao, diaAnterior } from "../lib/ab/ocupacao-servico.js";
 
 const SERVICOS = ["cafe_manha", "almoco", "jantar", "refeitorio", "lanche_manha", "lanche_tarde"] as const;
 
@@ -67,20 +68,20 @@ export async function gerarBriefingsPadrao(
     const porServico: Record<string, number> = {};
 
     for (const data of unicas) {
-      const ocupacao = porData.get(data);
-      const adultos = ocupacao?.adultos ?? ocupacao?.previsaoAdultos ?? null;
-      const criancas = ocupacao?.criancas ?? ocupacao?.previsaoCriancas ?? null;
-      const funcionarios = ocupacao?.funcionarios ?? null;
-      // Refeitório pode existir mesmo sem hóspedes (ex.: equipe no hotel).
-      if (adultos === null && criancas === null && funcionarios === null) {
-        semDados.push(data);
-        continue;
-      }
-      const dayUse = ocupacao?.dayUse ?? 0;
-      const passantes = ocupacao?.passantes ?? 0;
-      const jantarExtra = ocupacao?.jantarExtra ?? 0;
+      let temAlgumDado = false;
 
       for (const servico of SERVICOS) {
+        // A diária vale a partir das 15h: café, lanche da manhã e almoço são
+        // dimensionados por quem dormiu na véspera; o resto usa o próprio dia.
+        const ocupacao = porData.get(dataBaseOcupacao(data, servico));
+        const adultos = ocupacao?.adultos ?? ocupacao?.previsaoAdultos ?? null;
+        const criancas = ocupacao?.criancas ?? ocupacao?.previsaoCriancas ?? null;
+        const funcionarios = ocupacao?.funcionarios ?? null;
+        if (adultos !== null || criancas !== null || funcionarios !== null) temAlgumDado = true;
+        const dayUse = ocupacao?.dayUse ?? 0;
+        const passantes = ocupacao?.passantes ?? 0;
+        const jantarExtra = ocupacao?.jantarExtra ?? 0;
+
         const chave = `${data}|${servico}`;
         if (existentePorChave.has(chave) && !opcoes.sobrescrever) {
           preservados += 1;
@@ -131,6 +132,7 @@ export async function gerarBriefingsPadrao(
         criados += 1;
         porServico[servico] = (porServico[servico] ?? 0) + 1;
       }
+      if (!temAlgumDado) semDados.push(data);
     }
 
     return { datas: unicas, criados, preservados, semDados, porServico };
