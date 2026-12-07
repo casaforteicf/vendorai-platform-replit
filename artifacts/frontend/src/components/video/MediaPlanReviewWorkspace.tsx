@@ -16,12 +16,24 @@ import {
   Plus,
   RefreshCw,
   Scissors,
+  Trash2,
   ShieldCheck,
   Sparkles,
   Subtitles,
   Video,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+  AlertDialogTrigger,
+} from "@/components/ui/alert-dialog";
 import { Badge } from "@/components/ui/badge";
 import { useToast } from "@/hooks/use-toast";
 import MarketingMaterialGenerator from "@/components/marketing/MarketingMaterialGenerator";
@@ -190,6 +202,7 @@ export default function MediaPlanReviewWorkspace() {
   // Visual gerado por IA sob demanda (imagem/capa) e gatilho de recarga da mídia.
   const [generatingVisual, setGeneratingVisual] = useState(false);
   const [mediaNonce, setMediaNonce] = useState(0);
+  const [excluindoMaterial, setExcluindoMaterial] = useState(false);
   const [approving, setApproving] = useState(false);
   const [buildingVideo, setBuildingVideo] = useState(false);
   const [applyingVideoText, setApplyingVideoText] = useState(false);
@@ -665,6 +678,42 @@ export default function MediaPlanReviewWorkspace() {
     navigate(`/content-studio/video/edicao?from=review&calendarItemId=${encodeURIComponent(itemId)}`);
   };
 
+  /**
+   * Exclui o material da peça (geração) e devolve a ação para "planejado".
+   * Saída limpa quando o material ficou ruim/duplicado e não vale recuperar.
+   */
+  async function excluirMaterial() {
+    const tenantId = execution?.tenantId;
+    const itemId = execution?.calendarItem?.id;
+    if (!tenantId || !itemId) return;
+    setExcluindoMaterial(true);
+    try {
+      const generationId = String(currentItem?.contentGenerationId ?? execution?.calendarItem?.contentGenerationId ?? "");
+      if (generationId) {
+        const del = await fetch(`/api/tenants/${tenantId}/content/${generationId}`, { method: "DELETE", headers: authHeaders() });
+        if (!del.ok && del.status !== 404) {
+          const corpo = await del.json().catch(() => ({})) as { error?: string };
+          throw new Error(corpo.error ?? "Não foi possível excluir o material.");
+        }
+      }
+      const reset = await fetch(`/api/content-calendar/${itemId}`, {
+        method: "PATCH",
+        headers: authHeaders(true),
+        body: JSON.stringify({ status: "planejado", contentGenerationId: null, variationIdx: null }),
+      });
+      if (!reset.ok) {
+        const corpo = await reset.json().catch(() => ({})) as { error?: string };
+        throw new Error(corpo.error ?? "Material excluído, mas a peça não voltou para planejado.");
+      }
+      toast({ title: "Material excluído", description: "A ação voltou para planejado e pode ser produzida de novo." });
+      window.setTimeout(() => window.location.reload(), 700);
+    } catch (erro) {
+      toast({ title: "Não foi possível excluir", description: erro instanceof Error ? erro.message : String(erro), variant: "destructive" });
+    } finally {
+      setExcluindoMaterial(false);
+    }
+  }
+
   const buildPhotoVideo = async () => {
     if (!execution?.calendarItem?.id || buildingVideo) return;
     setBuildingVideo(true);
@@ -833,6 +882,35 @@ export default function MediaPlanReviewWorkspace() {
                   <button type="button" onClick={() => navigate(`/content?tab=campanhas&source=media-plan&mediaPlanId=${execution.mediaPlanId ?? ""}`)} className="flex h-20 min-w-40 shrink-0 flex-col items-center justify-center rounded-xl border border-dashed border-blue-500/30 bg-blue-500/10 text-xs font-semibold text-blue-800 dark:text-blue-300"><Sparkles className="mb-1 h-5 w-5" />{productionState === "failed" ? "Tentar gerar novamente" : "Gerar mídia com IA"}</button>
                 ) : null}
                 <button type="button" onClick={openAdvanced} className="flex h-20 min-w-32 shrink-0 flex-col items-center justify-center rounded-xl border border-dashed text-xs text-muted-foreground"><Plus className="mb-1 h-5 w-5" />Usar mídia própria</button>
+                {(previewUrl || mainMedia) ? (
+                  <AlertDialog>
+                    <AlertDialogTrigger asChild>
+                      <button
+                        type="button"
+                        disabled={excluindoMaterial}
+                        className="flex h-20 min-w-36 shrink-0 flex-col items-center justify-center rounded-xl border border-dashed border-red-500/40 bg-red-500/5 text-xs font-semibold text-red-700 disabled:opacity-60 dark:text-red-300"
+                      >
+                        {excluindoMaterial ? <Loader2 className="mb-1 h-5 w-5 animate-spin" /> : <Trash2 className="mb-1 h-5 w-5" />}
+                        {excluindoMaterial ? "Excluindo…" : "Excluir material"}
+                      </button>
+                    </AlertDialogTrigger>
+                    <AlertDialogContent>
+                      <AlertDialogHeader>
+                        <AlertDialogTitle>Excluir o material desta ação?</AlertDialogTitle>
+                        <AlertDialogDescription>
+                          A geração (texto, imagem e vídeo desta peça) será apagada e a ação volta para <strong>planejado</strong>.
+                          O plano e o calendário continuam intactos. Esta ação não pode ser desfeita.
+                        </AlertDialogDescription>
+                      </AlertDialogHeader>
+                      <AlertDialogFooter>
+                        <AlertDialogCancel>Cancelar</AlertDialogCancel>
+                        <AlertDialogAction className="bg-red-600 hover:bg-red-700" onClick={() => void excluirMaterial()}>
+                          Excluir material
+                        </AlertDialogAction>
+                      </AlertDialogFooter>
+                    </AlertDialogContent>
+                  </AlertDialog>
+                ) : null}
                 {isVideoItem && hasFinalVideo ? (
                   // Recuperação visível: se o vídeo recebeu texto mais de uma vez,
                   // não existe base limpa e o texto fica sobreposto. Remontar com
