@@ -1088,6 +1088,7 @@ router.post("/tenants/:tenantId/content-calendar/:id/iniciar-producao", async (r
       status: contentCalendarItemsTable.status,
       tipo: contentCalendarItemsTable.tipo,
       contentGenerationId: contentCalendarItemsTable.contentGenerationId,
+      updatedAt: contentCalendarItemsTable.updatedAt,
     })
     .from(contentCalendarItemsTable)
     .where(and(eq(contentCalendarItemsTable.id, itemId), eq(contentCalendarItemsTable.tenantId, tenantId)))
@@ -1097,32 +1098,50 @@ router.post("/tenants/:tenantId/content-calendar/:id/iniciar-producao", async (r
     res.status(404).json({ error: "Ação do calendário não encontrada." });
     return;
   }
+  // Claim travado (produção que morreu no meio) expira: sem isso a peça fica
+  // "permanece pronta para nova tentativa" para sempre, porque toda nova
+  // tentativa recebia 409 PRODUCTION_ALREADY_CLAIMED.
+  const CLAIM_TTL_MS = 15 * 60 * 1000;
+  const claimAntigo = item.contentGenerationId?.startsWith("producing:") ? item.contentGenerationId : null;
+  const claimTravado = Boolean(claimAntigo)
+    && Boolean(item.updatedAt)
+    && (Date.now() - new Date(item.updatedAt as unknown as string).getTime() > CLAIM_TTL_MS);
+
   if (item.status === "processando") {
     res.status(409).json({ error: "Esta ação já está em produção.", code: "PRODUCTION_ALREADY_CLAIMED" });
     return;
   }
-  if (item.status !== "aprovado" && item.status !== "gerado") {
-    res.status(409).json({ error: "A ação precisa estar aprovada para entrar em produção.", code: "ITEM_NOT_AUTHORIZED" });
+  // "planejado" é aceito: o fluxo do produto gera o material primeiro e aprova a
+  // peça depois (mesma regra usada pela fila de produção na tela).
+  if (!["planejado", "aprovado", "gerado"].includes(String(item.status))) {
+    res.status(409).json({
+      error: "Esta ação não está liberada para produção (status atual: " + item.status + ").",
+      code: "ITEM_NOT_AUTHORIZED",
+      status: item.status,
+    });
     return;
   }
   if (item.contentGenerationId && !item.contentGenerationId.startsWith("producing:")) {
     res.json({ claimed: false, claimId: null, reason: "already-produced" });
     return;
   }
-  if (item.contentGenerationId?.startsWith("producing:")) {
+  if (claimAntigo && !claimTravado) {
     res.status(409).json({ error: "Esta ação já está em produção.", code: "PRODUCTION_ALREADY_CLAIMED" });
     return;
   }
 
   const claim = `producing:${crypto.randomUUID()}`;
+  const claimCondition = claimTravado && claimAntigo
+    ? eq(contentCalendarItemsTable.contentGenerationId, claimAntigo)
+    : isNull(contentCalendarItemsTable.contentGenerationId);
   const [claimed] = await db
     .update(contentCalendarItemsTable)
     .set({ contentGenerationId: claim, updatedAt: new Date() })
     .where(and(
       eq(contentCalendarItemsTable.id, item.id),
       eq(contentCalendarItemsTable.tenantId, tenantId),
-      isNull(contentCalendarItemsTable.contentGenerationId),
-      inArray(contentCalendarItemsTable.status, ["aprovado", "gerado"]),
+      claimCondition,
+      inArray(contentCalendarItemsTable.status, ["planejado", "aprovado", "gerado"]),
     ))
     .returning({ id: contentCalendarItemsTable.id });
 
