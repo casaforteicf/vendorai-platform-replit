@@ -1069,7 +1069,8 @@ export async function criarOrdemCompraManual(
     fornecedor?: string | null;
     dataEntregaPrevista?: string | null;
     observacao?: string | null;
-    itens: Array<{ insumoId: string; quantidade: number; custoEstimado?: number | null }>;
+    diasPlanejados?: string[];
+    itens: Array<{ insumoId: string; quantidade: number; unidade?: string; custoEstimado?: number | null }>;
   },
 ): Promise<OrdemCompra> {
   return requisitar<OrdemCompra>(auth, urlAb(auth, "/ordens-compra"), {
