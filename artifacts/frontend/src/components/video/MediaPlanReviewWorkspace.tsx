@@ -833,6 +833,20 @@ export default function MediaPlanReviewWorkspace() {
                   <button type="button" onClick={() => navigate(`/content?tab=campanhas&source=media-plan&mediaPlanId=${execution.mediaPlanId ?? ""}`)} className="flex h-20 min-w-40 shrink-0 flex-col items-center justify-center rounded-xl border border-dashed border-blue-500/30 bg-blue-500/10 text-xs font-semibold text-blue-800 dark:text-blue-300"><Sparkles className="mb-1 h-5 w-5" />{productionState === "failed" ? "Tentar gerar novamente" : "Gerar mídia com IA"}</button>
                 ) : null}
                 <button type="button" onClick={openAdvanced} className="flex h-20 min-w-32 shrink-0 flex-col items-center justify-center rounded-xl border border-dashed text-xs text-muted-foreground"><Plus className="mb-1 h-5 w-5" />Usar mídia própria</button>
+                {isVideoItem && hasFinalVideo ? (
+                  // Recuperação visível: se o vídeo recebeu texto mais de uma vez,
+                  // não existe base limpa e o texto fica sobreposto. Remontar com
+                  // as fotos devolve a base limpa para gravar o texto uma vez.
+                  <button
+                    type="button"
+                    onClick={() => void buildPhotoVideo()}
+                    disabled={buildingVideo || productionState === "processing"}
+                    className="flex h-20 min-w-44 shrink-0 flex-col items-center justify-center rounded-xl border border-dashed border-amber-500/50 bg-amber-500/10 text-xs font-semibold text-amber-800 disabled:opacity-60 dark:text-amber-200"
+                  >
+                    {buildingVideo ? <Loader2 className="mb-1 h-5 w-5 animate-spin" /> : <Film className="mb-1 h-5 w-5" />}
+                    {buildingVideo ? "Remontando…" : "Remontar vídeo (base limpa)"}
+                  </button>
+                ) : null}
               </div>
               {productionDetail ? <p className={`mt-2 text-xs ${productionState === "failed" ? "text-red-700 dark:text-red-300" : "text-muted-foreground"}`}>{productionDetail}</p> : null}
               {productionState === "failed" ? (
