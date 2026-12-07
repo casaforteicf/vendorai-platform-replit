@@ -542,6 +542,15 @@ export const abOrdensCompraTable = pgTable(
     coberturaInicio: date("cobertura_inicio", { mode: "string" }).notNull(),
     coberturaFim: date("cobertura_fim", { mode: "string" }).notNull(),
     status: text("status").notNull().default("sugerida"),
+    /**
+     * Estado da COMUNICAÇÃO com o fornecedor, separado do estado da ordem.
+     * Aprovar/pendente de entrega é alteração interna; sem integração de
+     * despacho isto permanece 'nao_enviada'.
+     */
+    comunicacaoStatus: text("comunicacao_status").notNull().default("nao_enviada"),
+    comunicacaoEm: timestamp("comunicacao_em", { withTimezone: true }),
+    comunicacaoCanal: text("comunicacao_canal"),
+    comunicacaoRecibo: text("comunicacao_recibo"),
     fornecedor: text("fornecedor"),
     fornecedorId: text("fornecedor_id"),
     cotacaoId: text("cotacao_id"),

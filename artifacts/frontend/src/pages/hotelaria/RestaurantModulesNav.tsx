@@ -25,7 +25,7 @@ const GRUPOS: Grupo[] = [
   {
     nome: "Gestão",
     itens: [
-      { href: "/hotelaria/restaurante", nome: "Dashboard gerencial", descricao: "Indicadores do dia e do mês" },
+      { href: "/hotelaria/restaurante", nome: "Serviços de hoje", descricao: "Público, base de produção e indicadores do dia" },
       { href: "/hotelaria/restaurante/alertas", nome: "Central de alertas", descricao: "Riscos e pendências" },
       { href: "/hotelaria/restaurante/recomendacoes", nome: "Recomendações do Vendi", descricao: "Ações priorizadas" },
     ],

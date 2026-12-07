@@ -1023,6 +1023,11 @@ export type OrdemCompra = {
   coberturaInicio: string;
   coberturaFim: string;
   status: OrdemCompraStatus;
+  /** Separado do status: diz se o fornecedor foi avisado de fato. */
+  comunicacaoStatus?: "nao_enviada" | "enviada" | "confirmada" | "falha";
+  comunicacaoEm?: string | null;
+  comunicacaoCanal?: string | null;
+  comunicacaoRecibo?: string | null;
   fornecedor: string | null;
   dataEntregaPrevista: string | null;
   observacao: string | null;
