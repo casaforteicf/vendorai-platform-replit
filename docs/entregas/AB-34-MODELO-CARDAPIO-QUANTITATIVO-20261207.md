@@ -314,3 +314,47 @@ período" para não parecer demanda diária.
 | `vitest src/lib/ab` | 132/132 |
 | `tsc` API e frontend | exit 0 / sem erro nas telas tocadas |
 | `node build.mjs` · `vite build` | exit 0 |
+
+---
+
+# AB-38 — Calendário operacional e pedido de orçamento (07/12)
+
+## Calendário
+
+Nova página `/hotelaria/restaurante/calendario` ("Calendário operacional" no
+menu, grupo Planejamento):
+
+- **mês navegável** (anterior/hoje/próximo), com 7 colunas;
+- cada dia mostra **quantos serviços estão confirmados** e o total de pessoas;
+- **clique no dia** abre o dia com os serviços, o público, a situação do
+  briefing (briefing pronto / sugestão / sem dado) e atalhos para Demanda,
+  Cardápio e Produção;
+- **caixa de seleção** por dia para montar um período.
+
+## Pedido de orçamento (antes da compra)
+
+Com dias selecionados, "Solicitar orçamento do período":
+
+1. calcula a **necessidade do período** (`/planejamento/necessidades`:
+   cardápio × ficha × previsão − estoque disponível);
+2. lista os itens com quantidade a comprar (todos pré-selecionados);
+3. lista os **fornecedores ativos** para convidar;
+4. cria a **cotação** (`POST /cotacoes`) com itens e fornecedores.
+
+A tela diz explicitamente que **a ordem de compra não nasce aqui**: ela vem
+depois, ao receber as respostas em Cotações e escolher o fornecedor vencedor —
+a seleção é que gera a ordem (`/cotacoes/:id/selecionar`).
+
+## Validação
+
+| Checagem | Resultado |
+|---|---|
+| `tsc -p tsconfig.json` | sem erro em `Calendario.tsx` (restam 2 erros pré-existentes em `AppLegacy` por `lib/api-client-react/dist` não construído) |
+| `vite build` | exit 0 |
+
+## Pendências
+
+- O detalhe do dia abre com atalhos para as telas; o briefing de produção em si
+  continua sendo gerado pela ocupação + previsões confirmadas (Demanda).
+- Receber resposta de orçamento e comparar fornecedores acontece na tela
+  **Cotações**; o calendário só origina o pedido.

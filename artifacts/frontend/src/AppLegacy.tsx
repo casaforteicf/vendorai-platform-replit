@@ -143,6 +143,7 @@ const AbDashboardCmv = lazy(() => import("@/pages/hotelaria/ab/DashboardCMV"));
 const AbAlertas = lazy(() => import("@/pages/hotelaria/ab/Alertas"));
 const AbRecomendacoes = lazy(() => import("@/pages/hotelaria/ab/Recomendacoes"));
 const AbDemanda = lazy(() => import("@/pages/hotelaria/ab/Demanda"));
+const AbCalendario = lazy(() => import("@/pages/hotelaria/ab/Calendario"));
 const AbProducao = lazy(() => import("@/pages/hotelaria/ab/Producao"));
 const AbEquipamentos = lazy(() => import("@/pages/hotelaria/ab/Equipamentos"));
 const AbEstoque = lazy(() => import("@/pages/hotelaria/ab/Estoque"));
@@ -791,6 +792,7 @@ function AppRoutes() {
         <Route path="/hotelaria/restaurante/alertas">{() => <ProtectedRoute component={AbAlertas} />}</Route>
         <Route path="/hotelaria/restaurante/recomendacoes">{() => <ProtectedRoute component={AbRecomendacoes} />}</Route>
         <Route path="/hotelaria/restaurante/demanda">{() => <ProtectedRoute component={AbDemanda} />}</Route>
+        <Route path="/hotelaria/restaurante/calendario">{() => <ProtectedRoute component={AbCalendario} />}</Route>
         <Route path="/hotelaria/restaurante/producao">{() => <ProtectedRoute component={AbProducao} />}</Route>
         <Route path="/hotelaria/restaurante/escalas">{() => <ProtectedRoute component={AbEscalasExtras} />}</Route>
         <Route path="/hotelaria/restaurante/catalogo">{() => <ProtectedRoute component={AbCatalogoReceitas} />}</Route>

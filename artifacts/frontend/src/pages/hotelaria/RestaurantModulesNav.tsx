@@ -33,6 +33,7 @@ const GRUPOS: Grupo[] = [
   {
     nome: "Planejamento",
     itens: [
+      { href: "/hotelaria/restaurante/calendario", nome: "Calendário operacional", descricao: "Dia a dia, briefing e orçamento" },
       { href: "/hotelaria/restaurante/ocupacao", nome: "Ocupação", descricao: "Hóspedes e movimentação" },
       { href: "/hotelaria/restaurante/ocupacao/importar-imagem", nome: "Importar ocupação (imagem)", descricao: "Foto/print com revisão", alias: ["/hotelaria/ab/ocupacao/importar-imagem"] },
       { href: "/hotelaria/restaurante/demanda", nome: "Previsão de demanda", descricao: "Adesão e equivalentes" },
