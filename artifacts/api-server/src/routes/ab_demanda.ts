@@ -7,6 +7,7 @@ import {
   abParametrosTable,
 } from "@workspace/db";
 import { abAllowed, camposInvalidos, withTenantTx } from "../lib/ab/escopo.js";
+import { dataBaseOcupacao, diaAnterior } from "../lib/ab/ocupacao-servico.js";
 import {
   SERVICOS_ALIMENTACAO,
   calcularDemandaServico,
@@ -83,7 +84,7 @@ router.get("/tenants/:tenantId/ab/demanda", async (req, res) => {
         .from(abOcupacaoDiariaTable)
         .where(and(
           eq(abOcupacaoDiariaTable.tenantId, tenantId),
-          gte(abOcupacaoDiariaTable.data, inicio),
+          gte(abOcupacaoDiariaTable.data, diaAnterior(inicio)),
           lte(abOcupacaoDiariaTable.data, fim),
         ));
       const previsoes = await tx
@@ -111,7 +112,10 @@ router.get("/tenants/:tenantId/ab/demanda", async (req, res) => {
 
         for (const servico of SERVICOS) {
           const previsao = previsaoPorChave.get(`${data}|${servico}`);
-          if (!ocupacao) {
+          // Café, lanche da manhã e almoço são dimensionados por quem dormiu na
+          // véspera: a diária só vale depois das 15h.
+          const ocupacaoServico = ocupacaoPorData.get(dataBaseOcupacao(data, servico));
+          if (!ocupacaoServico) {
             servicos[servico] = {
               demanda: null,
               sugestaoPessoas: null,
@@ -127,12 +131,12 @@ router.get("/tenants/:tenantId/ab/demanda", async (req, res) => {
             || config.porServico[servico]?.["demanda.aplicar_funcionarios"] === true;
           const parametros = parametrosDemanda(config, servico);
           const demanda = calcularDemandaServico({
-            adultos: ocupacao.adultos ?? ocupacao.previsaoAdultos ?? 0,
-            criancas: ocupacao.criancas ?? ocupacao.previsaoCriancas ?? 0,
-            eventos: ocupacao.eventos ?? 0,
-            visitantes: ocupacao.visitantes ?? (numeroParametro(config, "demanda.visitantes_padrao") ?? 0),
+            adultos: ocupacaoServico.adultos ?? ocupacaoServico.previsaoAdultos ?? 0,
+            criancas: ocupacaoServico.criancas ?? ocupacaoServico.previsaoCriancas ?? 0,
+            eventos: ocupacaoServico.eventos ?? 0,
+            visitantes: ocupacaoServico.visitantes ?? (numeroParametro(config, "demanda.visitantes_padrao") ?? 0),
             funcionarios: incluirFuncionarios || servico === "refeitorio"
-              ? ocupacao.funcionarios ?? (numeroParametro(config, "demanda.funcionarios_refeicao") ?? 0)
+              ? ocupacaoServico.funcionarios ?? (numeroParametro(config, "demanda.funcionarios_refeicao") ?? 0)
               : 0,
           }, parametros);
 

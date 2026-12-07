@@ -277,3 +277,40 @@ Implementado em `lib/ab/ocupacao-servico.ts` (`dataBaseOcupacao`) e aplicado em:
 | `tsc -p tsconfig.launch-ci.json --noEmit` | exit 0 |
 | `node build.mjs` | exit 0 |
 | `vite build` | exit 0 |
+
+---
+
+# AB-37 — Drill-down do serviço e regra das 15h na previsão de demanda (07/12)
+
+## Clicar no serviço abre o serviço
+
+Na tela **Previsão de demanda**, cada célula da tabela (data × serviço) e cada
+cartão de resumo agora abrem um painel do serviço com:
+
+- **ocupação do dia** e **pessoas no serviço** (confirmado ou sugestão);
+- **cardápio do dia** com os pratos e a ficha de cada um;
+- **briefing**: se está confirmado, com quantas pessoas e equivalentes;
+- **custo estimado** do serviço (custo por refeição × pessoas), ou "não
+  apurado" quando não há base;
+- **adição/subtração de hóspedes** (−1 / +1 / digitar e salvar), que grava a
+  previsão confirmada daquele serviço naquela data.
+
+## Regra das 15h também na demanda
+
+A previsão de demanda passou a usar a ocupação da **véspera** para café, lanche
+da manhã e almoço — antes ela usava o próprio dia em todos os serviços e
+mostrava números que não batiam com o briefing.
+
+## Rótulo do resumo
+
+Os cartões somam o **período** (7 dias): o cartão de lanche da manhã mostrando
+833 pessoas é a soma dos dias, não um dia. O rótulo agora diz "confirmado(s) no
+período" para não parecer demanda diária.
+
+## Validação
+
+| Checagem | Resultado |
+|---|---|
+| `vitest src/lib/ab` | 132/132 |
+| `tsc` API e frontend | exit 0 / sem erro nas telas tocadas |
+| `node build.mjs` · `vite build` | exit 0 |

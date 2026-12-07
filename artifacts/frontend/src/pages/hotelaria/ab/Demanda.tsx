@@ -1,8 +1,14 @@
 import { useEffect, useMemo, useState } from "react";
 import { Link } from "wouter";
 import { useAuth } from "@/contexts/AuthContext";
-import { type AbAuth } from "@/lib/ab/client";
-import { abFetch, formatarDataBR, formatarNumero, hojeISO, mensagemApi, somarDias } from "@/lib/ab/http";
+import {
+  listarCardapios,
+  salvarPrevisaoBriffing,
+  type AbAuth,
+  type Cardapio,
+  type CardapioServico,
+} from "@/lib/ab/client";
+import { abFetch, formatarDataBR, formatarMoeda, formatarNumero, hojeISO, mensagemApi, somarDias } from "@/lib/ab/http";
 import { AbPage, botaoClass, botaoPrimarioClass, Campo, Card, inputClass, TabelaVazia } from "@/components/ab/AbPage";
 
 type Servico = {
@@ -56,6 +62,12 @@ export default function Demanda() {
   const [carregando, setCarregando] = useState(false);
   const [sobrescrever, setSobrescrever] = useState(false);
   const [servicosSelecionados, setServicosSelecionados] = useState<string[]>(["cafe_manha", "almoco", "jantar"]);
+  const [detalhe, setDetalhe] = useState<{ data: string; servico: string } | null>(null);
+  const [detalheCardapio, setDetalheCardapio] = useState<Cardapio | null>(null);
+  const [detalheCusto, setDetalheCusto] = useState<number | null>(null);
+  const [detalheCarregando, setDetalheCarregando] = useState(false);
+  const [pessoasAjuste, setPessoasAjuste] = useState<string>("");
+  const [salvandoAjuste, setSalvandoAjuste] = useState(false);
 
   async function carregar() {
     setCarregando(true);
@@ -91,6 +103,61 @@ export default function Demanda() {
 
   const servicos = dados?.servicos.filter((servico) => servico !== "outro") ?? [];
 
+  /** Abre o serviço do dia: cardápio, briefing, custo e ajuste de hóspedes. */
+  async function abrirDetalhe(data: string, servico: string) {
+    setDetalhe({ data, servico });
+    setDetalheCarregando(true);
+    setDetalheCardapio(null);
+    setDetalheCusto(null);
+    const dia = dados?.dias.find((item) => item.data === data);
+    const item = dia?.servicos[servico];
+    setPessoasAjuste(String(item?.previsao?.pessoas ?? item?.sugestaoPessoas ?? ""));
+    try {
+      const cardapios = await listarCardapios(auth, { data, servico: servico as CardapioServico });
+      setDetalheCardapio(cardapios[0] ?? null);
+    } catch {
+      setDetalheCardapio(null);
+    }
+    try {
+      const painel = await abFetch<{ cmv: { custoPorRefeicao: number | null } }>(auth, "/dashboard");
+      setDetalheCusto(painel.cmv.custoPorRefeicao);
+    } catch {
+      setDetalheCusto(null);
+    } finally {
+      setDetalheCarregando(false);
+    }
+  }
+
+  async function ajustarHospedes(sinal: 1 | -1 | 0) {
+    if (!detalhe) return;
+    const dia = dados?.dias.find((item) => item.data === detalhe.data);
+    const item = dia?.servicos[detalhe.servico];
+    const atual = item?.previsao?.pessoas ?? item?.sugestaoPessoas ?? 0;
+    const alvo = sinal === 0 ? Number(pessoasAjuste) : atual + sinal;
+    if (!Number.isFinite(alvo) || alvo < 0) { setErro("Informe um número de pessoas maior ou igual a zero."); return; }
+    setSalvandoAjuste(true);
+    setErro(null);
+    try {
+      await salvarPrevisaoBriffing(auth, {
+        data: detalhe.data,
+        servico: detalhe.servico as CardapioServico,
+        ocupacao: Math.round(alvo),
+        adultosEquivalentes: null,
+      });
+      await carregar();
+      setAviso(`${ROTULOS[detalhe.servico] ?? detalhe.servico} de ${formatarDataBR(detalhe.data)} ajustado para ${Math.round(alvo)} pessoa(s).`);
+      setDetalhe(null);
+    } catch (falha) {
+      setErro(mensagemApi(falha));
+    } finally {
+      setSalvandoAjuste(false);
+    }
+  }
+
+  const diaDetalhe = detalhe ? dados?.dias.find((dia) => dia.data === detalhe.data) ?? null : null;
+  const itemDetalhe = detalhe ? diaDetalhe?.servicos[detalhe.servico] ?? null : null;
+  const pessoasAtuais = itemDetalhe?.previsao?.pessoas ?? itemDetalhe?.sugestaoPessoas ?? null;
+
   return (
     <AbPage
       titulo="Previsão de demanda"
@@ -109,11 +176,19 @@ export default function Demanda() {
 
       <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
         {(dados?.resumo ?? []).filter((item) => item.servico !== "outro").map((item) => (
-          <div key={item.servico} className="rounded-xl border bg-card p-4">
+          <button
+            key={item.servico}
+            type="button"
+            onClick={() => {
+              const primeiro = dados?.dias.find((dia) => dia.servicos[item.servico])?.data ?? dados?.dias[0]?.data;
+              if (primeiro) void abrirDetalhe(primeiro, item.servico);
+            }}
+            className="rounded-xl border bg-card p-4 text-left hover:bg-muted/40 focus:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+          >
             <p className="text-sm text-muted-foreground">{ROTULOS[item.servico] ?? item.servico}</p>
             <p className="mt-2 text-2xl font-semibold tabular-nums">{formatarNumero(item.pessoas)} pessoas</p>
-            <p className="text-xs text-muted-foreground">{formatarNumero(item.equivalentes, 1)} adultos equivalentes · {item.diasConfirmados} confirmado(s)</p>
-          </div>
+            <p className="text-xs text-muted-foreground">{formatarNumero(item.equivalentes, 1)} adultos equivalentes · {item.diasConfirmados} confirmado(s) no período</p>
+          </button>
         ))}
       </div>
 
@@ -138,11 +213,18 @@ export default function Demanda() {
                     const item = dia.servicos[servico];
                     if (!item) return <td key={servico} className="p-2 text-center">—</td>;
                     return (
-                      <td key={servico} className="p-2 text-center">
-                        <span className="block font-medium tabular-nums">{item.previsao?.pessoas ?? item.sugestaoPessoas ?? "—"}</span>
-                        <span className="block text-xs text-muted-foreground">
-                          {item.origem === "confirmada" ? `confirmado${item.previsao?.equivalentes !== null && item.previsao?.equivalentes !== undefined ? ` · ${item.previsao.equivalentes.toFixed(1)} eq.` : ""}` : item.origem === "calculada" ? `sugestão · ${item.sugestaoEquivalentes?.toFixed(1) ?? "—"} eq.` : "sem dado"}
-                        </span>
+                      <td key={servico} className="p-1 text-center">
+                        <button
+                          type="button"
+                          onClick={() => void abrirDetalhe(dia.data, servico)}
+                          className="w-full rounded-md px-2 py-1 text-center hover:bg-muted focus:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+                          title={`Abrir ${ROTULOS[servico] ?? servico} de ${formatarDataBR(dia.data)}`}
+                        >
+                          <span className="block font-medium tabular-nums">{item.previsao?.pessoas ?? item.sugestaoPessoas ?? "—"}</span>
+                          <span className="block text-xs text-muted-foreground">
+                            {item.origem === "confirmada" ? `confirmado${item.previsao?.equivalentes !== null && item.previsao?.equivalentes !== undefined ? ` · ${item.previsao.equivalentes.toFixed(1)} eq.` : ""}` : item.origem === "calculada" ? `sugestão · ${item.sugestaoEquivalentes?.toFixed(1) ?? "—"} eq.` : "sem dado"}
+                          </span>
+                        </button>
                       </td>
                     );
                   })}
@@ -183,6 +265,113 @@ export default function Demanda() {
         )}
         {dados && <p className="mt-3 text-xs text-muted-foreground">{dados.metodo}</p>}
       </Card>
+
+      {detalhe ? (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4"
+          role="dialog"
+          aria-modal="true"
+          aria-label={`${ROTULOS[detalhe.servico] ?? detalhe.servico} de ${formatarDataBR(detalhe.data)}`}
+        >
+          <div className="max-h-[90vh] w-full max-w-2xl overflow-y-auto rounded-xl border bg-card p-5 shadow-xl">
+            <div className="flex items-start justify-between gap-3">
+              <div>
+                <p className="text-xs uppercase tracking-wide text-muted-foreground">Serviço do dia</p>
+                <h2 className="text-lg font-semibold">{ROTULOS[detalhe.servico] ?? detalhe.servico} · {formatarDataBR(detalhe.data)}</h2>
+              </div>
+              <button type="button" className={botaoClass} onClick={() => setDetalhe(null)}>Fechar</button>
+            </div>
+
+            {detalheCarregando ? (
+              <p className="mt-4 text-sm text-muted-foreground">Carregando cardápio e custo…</p>
+            ) : (
+              <div className="mt-4 space-y-4 text-sm">
+                <div className="grid gap-2 sm:grid-cols-3">
+                  <div className="rounded-lg border p-3">
+                    <p className="text-xs text-muted-foreground">Ocupação do dia</p>
+                    <p className="font-semibold tabular-nums">
+                      {diaDetalhe?.ocupacao ? `${formatarNumero(diaDetalhe.ocupacao.adultos)} adultos + ${formatarNumero(diaDetalhe.ocupacao.criancas)} crianças` : "Sem ocupação"}
+                    </p>
+                  </div>
+                  <div className="rounded-lg border p-3">
+                    <p className="text-xs text-muted-foreground">Pessoas no serviço</p>
+                    <p className="font-semibold tabular-nums">{pessoasAtuais ?? "—"}</p>
+                    <p className="text-xs text-muted-foreground">
+                      {itemDetalhe?.origem === "confirmada" ? "previsão confirmada" : itemDetalhe?.origem === "calculada" ? "sugestão calculada" : "sem dado"}
+                    </p>
+                  </div>
+                  <div className="rounded-lg border p-3">
+                    <p className="text-xs text-muted-foreground">Adultos equivalentes</p>
+                    <p className="font-semibold tabular-nums">
+                      {itemDetalhe?.previsao?.equivalentes !== null && itemDetalhe?.previsao?.equivalentes !== undefined
+                        ? itemDetalhe.previsao.equivalentes.toFixed(1)
+                        : itemDetalhe?.sugestaoEquivalentes?.toFixed(1) ?? "—"}
+                    </p>
+                  </div>
+                </div>
+
+                <div className="rounded-lg border p-3">
+                  <p className="text-xs text-muted-foreground">Cardápio do dia</p>
+                  {detalheCardapio ? (
+                    <>
+                      <p className="font-semibold">{detalheCardapio.nome}</p>
+                      {detalheCardapio.itens.length === 0 ? (
+                        <p className="mt-1 text-xs text-muted-foreground">Cardápio sem prato vinculado.</p>
+                      ) : (
+                        <ul className="mt-1 flex flex-wrap gap-1">
+                          {detalheCardapio.itens.map((prato) => (
+                            <li key={prato.id} className="rounded-full border px-2 py-0.5 text-xs">{prato.fichaNome}</li>
+                          ))}
+                        </ul>
+                      )}
+                    </>
+                  ) : (
+                    <p className="mt-1 text-xs text-muted-foreground">Nenhum cardápio cadastrado para este serviço nesta data.</p>
+                  )}
+                </div>
+
+                <div className="rounded-lg border p-3">
+                  <p className="text-xs text-muted-foreground">Briefing</p>
+                  {itemDetalhe?.previsao ? (
+                    <p className="mt-1">
+                      Confirmado com <strong>{itemDetalhe.previsao.pessoas}</strong> pessoa(s)
+                      {itemDetalhe.previsao.equivalentes !== null ? ` · ${itemDetalhe.previsao.equivalentes.toFixed(1)} equivalentes` : ""}.
+                    </p>
+                  ) : (
+                    <p className="mt-1">Ainda não confirmado: a sugestão é {itemDetalhe?.sugestaoPessoas ?? "—"} pessoa(s). Confirme para gerar o briefing.</p>
+                  )}
+                </div>
+
+                <div className="rounded-lg border p-3">
+                  <p className="text-xs text-muted-foreground">Custo estimado do serviço</p>
+                  {detalheCusto !== null && pessoasAtuais !== null ? (
+                    <p className="mt-1 font-semibold tabular-nums">{formatarMoeda(detalheCusto * pessoasAtuais)}</p>
+                  ) : (
+                    <p className="mt-1 text-xs text-muted-foreground">Custo por refeição não apurado — depende de ficha e avaliação de estoque.</p>
+                  )}
+                </div>
+
+                <div className="rounded-lg border border-dashed p-3">
+                  <p className="font-medium">Adicionar ou subtrair hóspedes</p>
+                  <p className="text-xs text-muted-foreground">Grava a previsão confirmada deste serviço nesta data.</p>
+                  <div className="mt-2 flex flex-wrap items-center gap-2">
+                    <button type="button" className={botaoClass} disabled={salvandoAjuste} onClick={() => void ajustarHospedes(-1)}>−1</button>
+                    <input
+                      type="number"
+                      min={0}
+                      className={`${inputClass} w-24`}
+                      value={pessoasAjuste}
+                      onChange={(event) => setPessoasAjuste(event.target.value)}
+                    />
+                    <button type="button" className={botaoClass} disabled={salvandoAjuste} onClick={() => void ajustarHospedes(1)}>+1</button>
+                    <button type="button" className={botaoPrimarioClass} disabled={salvandoAjuste} onClick={() => void ajustarHospedes(0)}>Salvar pessoas</button>
+                  </div>
+                </div>
+              </div>
+            )}
+          </div>
+        </div>
+      ) : null}
     </AbPage>
   );
 }
