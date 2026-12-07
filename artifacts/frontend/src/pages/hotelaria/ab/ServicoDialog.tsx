@@ -28,11 +28,18 @@ type CustoServico = {
   pendenciasIngredientes: string[];
 };
 
+type MatrizSemanal = { id: string; nome: string; servico: string; finalidadeConfirmada: boolean; status: string };
+type PratoDaMatriz = { id: string; item: string; diaSemana: number | null; fichaId: string | null; ativo?: boolean };
+
 type Linha = Omit<CardapioItemInput, "porcoesPorPax" | "percentualRateio"> & { porcoesPorPax: string; percentualRateio: string };
 
 export default function ServicoDialog(props: Props) {
   const { auth, data, servico, rotulo, previsto, equivalentesPrevistos, fechar, aoSalvar } = props;
   const [fichas, setFichas] = useState<FichaTecnica[]>([]);
+  const [matrizes, setMatrizes] = useState<MatrizSemanal[]>([]);
+  const [matrizId, setMatrizId] = useState("");
+  const [pratosMatriz, setPratosMatriz] = useState<PratoDaMatriz[] | null>(null);
+  const [erroMatriz, setErroMatriz] = useState<string | null>(null);
   const [menus, setMenus] = useState<Cardapio[]>([]);
   const [previsao, setPrevisao] = useState<BriffingPrevisao | null>(null);
   const [pessoas, setPessoas] = useState(previsto == null ? "" : String(previsto));
@@ -104,6 +111,50 @@ export default function ServicoDialog(props: Props) {
     }).catch((falha) => { if (ativo) setErroCusto(mensagemDoErro(falha)); });
     return () => { ativo = false; };
   }, [auth, data, servico, versaoCusto]);
+
+  useEffect(() => {
+    let ativo = true;
+    void abFetch<{ matrizes: MatrizSemanal[] }>(auth, "/cardapios/matrizes")
+      .then(({ matrizes: lista }) => {
+        if (!ativo) return;
+        const confirmadas = lista.filter((matriz) => matriz.servico === servico && matriz.finalidadeConfirmada && matriz.status === "confirmada");
+        setMatrizes(confirmadas);
+        setMatrizId(confirmadas[0]?.id ?? "");
+      })
+      .catch((falha) => { if (ativo) setErroMatriz(mensagemDoErro(falha)); });
+    return () => { ativo = false; };
+  }, [auth, servico]);
+
+  useEffect(() => {
+    if (!matrizId) return;
+    let ativo = true;
+    setErroMatriz(null);
+    setPratosMatriz(null);
+    const diaSemana = new Date(`${data}T12:00:00Z`).getUTCDay() || 7;
+    void abFetch<{ itens: PratoDaMatriz[] }>(auth, `/cardapios/matrizes/${encodeURIComponent(matrizId)}`)
+      .then(({ itens }) => {
+        if (ativo) setPratosMatriz(itens.filter((item) => item.ativo !== false && item.diaSemana === diaSemana));
+      })
+      .catch((falha) => { if (ativo) setErroMatriz(mensagemDoErro(falha)); });
+    return () => { ativo = false; };
+  }, [auth, data, matrizId]);
+
+  async function usarCardapioSemanal() {
+    if (salvando || menus.length || !matrizId || !pratosMatriz?.some((item) => item.fichaId)) return;
+    await salvar(async () => {
+      const resposta = await abFetch<{ criados: number }>(auth, `/cardapios/matrizes/${encodeURIComponent(matrizId)}/gerar-periodo`, {
+        method: "POST",
+        body: JSON.stringify({ dataInicio: data, dataFim: data, sobrescrever: false }),
+      });
+      const cardapios = await listarCardapios(auth, { data, servico });
+      setMenus(cardapios);
+      abrirMenu(cardapios[0]);
+      if (!cardapios.length) {
+        throw new Error("O modelo não gerou um cardápio ativo para esta data. Confira os vínculos da matriz.");
+      }
+      return resposta.criados ? "Cardápio semanal aplicado à data." : "Cardápio da data carregado.";
+    });
+  }
 
   const total = Number(pessoas);
   const base = equivalentes.trim() === "" ? total : Number(equivalentes);
@@ -219,6 +270,32 @@ export default function ServicoDialog(props: Props) {
               </section>
               <section className="space-y-3 rounded-xl border p-4">
                 <h2 className="font-semibold">Cardápio</h2>
+                {erroMatriz ? <p role="alert" className="text-sm text-red-700 dark:text-red-300">{erroMatriz}</p> : null}
+                {!menus.length ? <p className="text-sm text-muted-foreground">Nenhum cardápio salvo para este serviço na data.</p> : null}
+                {matrizes.length ? (
+                  <details open={!menus.length} className="rounded-lg border p-3">
+                    <summary className="cursor-pointer text-sm font-semibold">Cardápio semanal do serviço</summary>
+                    <div className="mt-2 space-y-2">
+                      <Campo label="Modelo confirmado">
+                        <select className={inputClass} value={matrizId} disabled={salvando} onChange={(e) => { setPratosMatriz(null); setMatrizId(e.target.value); }}>
+                          {matrizes.map((matriz) => <option key={matriz.id} value={matriz.id}>{matriz.nome}</option>)}
+                        </select>
+                      </Campo>
+                      {pratosMatriz?.length ? <ul className="divide-y">
+                        {pratosMatriz.map((prato) => <li key={prato.id} className="flex justify-between gap-2 py-1.5 text-sm">
+                          <span>{prato.item}</span>
+                          {!prato.fichaId ? <span className="text-amber-800 dark:text-amber-200">Sem ficha vinculada</span> : null}
+                        </li>)}
+                      </ul> : <p className="text-sm text-muted-foreground">{pratosMatriz ? "O modelo não tem pratos para este dia da semana." : erroMatriz ? "Prévia indisponível." : "Carregando pratos…"}</p>}
+                      {!menus.length ? <button type="button" className={botaoPrimarioClass}
+                        disabled={salvando || !pratosMatriz?.some((prato) => prato.fichaId)} onClick={() => void usarCardapioSemanal()}>
+                        Usar cardápio semanal nesta data
+                      </button> : null}
+                      {pratosMatriz?.some((prato) => !prato.fichaId) ? <p className="text-sm text-muted-foreground">Pratos sem ficha aparecem na prévia. Vincule as fichas na matriz para incluí-los no briefing e no custo.</p> : null}
+                      <a href="/hotelaria/restaurante/cardapios-matriz" className="inline-block text-sm font-medium text-primary underline">Abrir matrizes semanais</a>
+                    </div>
+                  </details>
+                ) : null}
                 <Campo label="Cardápio do serviço">
                   <select className={inputClass} value={menuId} disabled={salvando} onChange={(e) => abrirMenu(menus.find((menu) => menu.id === e.target.value))}>
                     <option value="">Novo cardápio</option>
