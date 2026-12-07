@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { Link, useSearch } from "wouter";
 import { ArrowLeft, Printer } from "lucide-react";
 import { useAuth } from "@/contexts/AuthContext";
@@ -19,11 +19,14 @@ import {
   type CardapioDia,
   type Prato,
   type ResultadoBriffing,
+  type UnidadeBase,
 } from "@/lib/ab/briffing";
 import { formatarDataBR, hojeISO } from "@/lib/ab/datas";
-import { nomeRefeicao, useServicosRefeicao } from "@/lib/ab/servicos";
+import { useServicosRefeicao } from "@/lib/ab/servicos";
 
-const SERVICOS: Array<{ chave: CardapioServico; label: string }> = [
+type ServicoImpressao = CardapioServico | "refeitorio_noite";
+
+const SERVICOS: Array<{ chave: ServicoImpressao; label: string }> = [
   { chave: "cafe_manha", label: "Café da manhã" },
   { chave: "lanche_manha", label: "Lanche da manhã" },
   { chave: "almoco", label: "Almoço" },
@@ -63,7 +66,7 @@ function ehCarne(nome: string): boolean {
   return CARNE.test(nome) && !NAO_CARNE.test(nome);
 }
 
-type ResumoInsumo = { chave: string; nome: string; unidade: string; quantidade: number; carne: boolean };
+type ResumoInsumo = { chave: string; nome: string; unidade: UnidadeBase; quantidade: number; carne: boolean };
 
 function agregarInsumos(secoes: Secao[]): ResumoInsumo[] {
   const mapa = new Map<string, ResumoInsumo>();
@@ -85,7 +88,7 @@ function agregarInsumos(secoes: Secao[]): ResumoInsumo[] {
 }
 
 type Secao = {
-  servico: CardapioServico;
+  servico: ServicoImpressao;
   label: string;
   previsao: BriffingPrevisao | null;
   menus: Cardapio[];
@@ -95,35 +98,91 @@ type Secao = {
 };
 
 export default function BriffingPrint() {
+  const search = useSearch();
+  const params = new URLSearchParams(search);
+  const dias = [...new Set((params.get("dias") ?? "").split(",").filter(dataValida))].sort().slice(0, 31);
+  const avulso = params.get("data") ?? "";
+  if (dias.length === 0) dias.push(dataValida(avulso) ? avulso : hojeISO());
+  return <ImpressaoPorData key={dias.join(",")} dias={dias} mensal={params.has("dias") || params.get("origem") === "mensal"} />;
+}
+
+function dataValida(data: string): boolean {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(data)) return false;
+  const date = new Date(data + "T00:00:00Z");
+  return Number.isFinite(date.getTime()) && date.toISOString().slice(0, 10) === data;
+}
+
+function ImpressaoPorData({ dias, mensal }: { dias: string[]; mensal: boolean }) {
   const { user, token } = useAuth();
   const tenantId = user?.tenantId ?? "";
   const auth = useMemo<AbAuth>(() => ({ token: token ?? "", tenantId }), [token, tenantId]);
-  const search = useSearch();
-  const data = new URLSearchParams(search).get("data") || hojeISO();
   const { servicos: refeicoes } = useServicosRefeicao(auth);
+  const [fichas, setFichas] = useState<FichaTecnica[]>([]);
+  const [prontos, setProntos] = useState<Record<string, boolean>>({});
+  const [erro, setErro] = useState<string | null>(null);
+  const [carregado, setCarregado] = useState(false);
+  useEffect(() => {
+    if (!auth.token || !auth.tenantId) return;
+    let ativo = true;
+    setCarregado(false);
+    setErro(null);
+    setProntos({});
+    void listarFichas(auth).then((resultado) => {
+      if (ativo) {
+        setFichas(resultado);
+        setCarregado(true);
+      }
+    }).catch((falha) => { if (ativo) setErro(mensagemDoErro(falha)); });
+    return () => { ativo = false; };
+  }, [auth]);
+  const marcarDia = useCallback((data: string) => setProntos((atual) => ({ ...atual, [data]: true })), []);
+  const pronto = dias.every((data) => prontos[data]);
+  return (
+    <div className="mx-auto max-w-6xl p-4 print:max-w-none print:p-0">
+      <style>{`@media print { .no-print { display:none !important; } body { background:#fff; } .print-break { break-before: page; } @page { margin: 12mm; } }`}</style>
+      <div className="no-print mb-4 flex flex-wrap items-center justify-between gap-2">
+        <Link href={mensal ? `/hotelaria/restaurante/planejamento-mensal?mes=${dias[0]?.slice(0, 7)}` : "/hotelaria/restaurante/ocupacao"} className="inline-flex items-center gap-2 rounded-md border px-3 py-2 text-sm">
+          <ArrowLeft className="h-4 w-4" /> {mensal ? "Voltar ao planejamento mensal" : "Voltar à ocupação"}
+        </Link>
+        <div className="flex flex-wrap gap-2">
+          {dias.map((data) => <a key={data} href={`#dia-${data}`} className="rounded border px-2 py-1 text-sm">{formatarDataBR(data)}</a>)}
+          <button type="button" disabled={!pronto} onClick={() => window.print()} className="inline-flex items-center gap-2 rounded-md bg-primary px-3 py-2 text-sm font-semibold text-primary-foreground disabled:opacity-50">
+            <Printer className="h-4 w-4" /> Imprimir briefing e cardápio
+          </button>
+        </div>
+      </div>
+      {erro ? <p role="alert">{erro}</p> : null}
+      {!erro && !carregado ? <p role="status">Carregando fichas técnicas…</p> : null}
+      {carregado ? dias.map((data, indice) => (
+        <div key={data} id={`dia-${data}`} className={indice > 0 ? "print-break mt-5 print:mt-0" : undefined}>
+          <DiaImpresso data={data} fichas={fichas} auth={auth} refeicoes={refeicoes} aoCarregar={marcarDia} />
+        </div>
+      )) : null}
+    </div>
+  );
+}
+
+function DiaImpresso({ data, fichas, auth, refeicoes, aoCarregar }: { data: string; fichas: FichaTecnica[]; auth: AbAuth; refeicoes: ReturnType<typeof useServicosRefeicao>["servicos"]; aoCarregar: (data: string) => void }) {
   const [selecionados, setSelecionados] = useState<string[] | null>(null);
 
   const [previsoes, setPrevisoes] = useState<BriffingPrevisao[]>([]);
   const [cardapios, setCardapios] = useState<Cardapio[]>([]);
-  const [fichas, setFichas] = useState<FichaTecnica[]>([]);
   const [carregando, setCarregando] = useState(true);
   const [erro, setErro] = useState<string | null>(null);
 
   useEffect(() => {
-    if (!tenantId || !token) return;
     let cancelado = false;
     setCarregando(true);
     setErro(null);
     void Promise.all([
       listarPrevisoesBriffing(auth, { de: data, ate: data }),
       listarCardapios(auth, { data }),
-      listarFichas(auth),
     ])
-      .then(([previsaoList, menuList, fichaList]) => {
+      .then(([previsaoList, menuList]) => {
         if (cancelado) return;
         setPrevisoes(previsaoList);
         setCardapios(menuList);
-        setFichas(fichaList);
+        aoCarregar(data);
       })
       .catch((falha) => {
         if (!cancelado) setErro(mensagemDoErro(falha));
@@ -132,7 +191,7 @@ export default function BriffingPrint() {
         if (!cancelado) setCarregando(false);
       });
     return () => { cancelado = true; };
-  }, [auth, data, tenantId, token]);
+  }, [auth, data, aoCarregar]);
 
   const secoes = useMemo<Secao[]>(() => {
     const porFicha = new Map(fichas.map((ficha) => [ficha.id, ficha]));
@@ -157,7 +216,7 @@ export default function BriffingPrint() {
       let erro: string | null = null;
       if (previsao && pratos.length > 0) {
         try {
-          resultado = calcularBriffing(previsao.ocupacao, { data, pratos });
+          resultado = calcularBriffing(Number(previsao.adultosEquivalentes ?? previsao.ocupacao), { data, pratos });
         } catch (falha) {
           erro = falha instanceof Error ? falha.message : "Não foi possível calcular o briffing.";
         }
@@ -180,28 +239,15 @@ export default function BriffingPrint() {
   }
 
   return (
-    <main className="mx-auto max-w-5xl bg-card p-6 text-foreground print:max-w-none print:p-0">
-      <style>{`@media print { .no-print { display:none !important; } body { background:#fff; } .print-break { break-before: page; } @page { margin: 12mm; } }`}</style>
-
-      <div className="no-print mb-5 flex flex-wrap items-center justify-between gap-2">
-        <Link href="/hotelaria/restaurante/ocupacao" className="inline-flex items-center gap-2 rounded-md border px-3 py-2 text-sm hover:bg-muted/40">
-          <ArrowLeft className="h-4 w-4" /> Voltar à ocupação
-        </Link>
-        <div className="flex gap-2">
-          <Link href={`/hotelaria/restaurante/briffing/cozimento?data=${data}`} className="inline-flex items-center gap-2 rounded-md border px-3 py-2 text-sm hover:bg-muted/40">
-            Briefing de cozimento
-          </Link>
-          <button type="button" onClick={() => window.print()} className="inline-flex items-center gap-2 rounded-md bg-muted px-3 py-2 text-sm font-semibold text-white">
-            <Printer className="h-4 w-4" /> Imprimir / Salvar PDF
-          </button>
-        </div>
+    <article className="rounded-xl border bg-card p-4 text-foreground sm:p-6 print:border-0 print:p-0">
+      <div className="no-print mb-3 flex justify-end">
+        <Link href={`/hotelaria/restaurante/briffing/cozimento?data=${data}`} className="rounded-md border px-3 py-2 text-sm hover:bg-muted/40">Briefing de cozimento</Link>
       </div>
-
       <header className="border-b pb-3">
-        <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">Briffing de produção</p>
+        <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">Briefing e cardápio</p>
         <h1 className="mt-1 text-2xl font-bold">{formatarDataBR(data)}</h1>
         <p className="mt-1 text-sm text-muted-foreground">
-          {totalHospedes} hóspede(s) previsto(s) · {secoesVisiveis.length} serviço(s) · cardápio e demandas por turno
+          {totalHospedes} atendimento(s) previsto(s) · {secoesVisiveis.length} serviço(s) · cardápio e demandas por turno
         </p>
       </header>
 
@@ -356,6 +402,6 @@ export default function BriffingPrint() {
       <footer className="mt-8 border-t pt-3 text-xs text-muted-foreground">
         Gerado pelo Vendor.ai · {new Date().toLocaleString("pt-BR")}
       </footer>
-    </main>
+    </article>
   );
 }

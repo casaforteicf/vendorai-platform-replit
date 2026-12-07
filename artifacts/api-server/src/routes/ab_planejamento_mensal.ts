@@ -274,9 +274,12 @@ router.get("/tenants/:tenantId/ab/planejamento/compras-mensal", async (req, res)
   const filtro = z.object({
     mes: z.string().regex(/^\d{4}-\d{2}$/),
     estoqueSegurancaPercentual: z.coerce.number().min(0).max(50).optional(),
+    dias: z.string().max(340).transform((valor) => valor.split(",")).pipe(z.array(dataISO).min(1).max(31)).optional(),
   }).safeParse(req.query);
   if (!filtro.success) return res.status(422).json({ error: "Filtro inválido", fields: camposInvalidos(filtro.error) });
   const { inicio, fim } = mesValido(filtro.data.mes);
+  const dias = filtro.data.dias ? [...new Set(filtro.data.dias)].sort() : null;
+  if (dias?.some((data) => data < inicio || data > fim)) return res.status(422).json({ error: "As datas devem pertencer ao mês selecionado" });
   const segurancaPct = (filtro.data.estoqueSegurancaPercentual ?? 10) / 100;
 
   try {
@@ -286,11 +289,13 @@ router.get("/tenants/:tenantId/ab/planejamento/compras-mensal", async (req, res)
         eq(abCardapiosTable.ativo, true),
         gte(abCardapiosTable.data, inicio),
         lte(abCardapiosTable.data, fim),
+        dias ? inArray(abCardapiosTable.data, dias) : undefined,
       ));
       const previsoes = await tx.select().from(abBriffingPrevisoesTable).where(and(
         eq(abBriffingPrevisoesTable.tenantId, tenantId),
         gte(abBriffingPrevisoesTable.data, inicio),
         lte(abBriffingPrevisoesTable.data, fim),
+        dias ? inArray(abBriffingPrevisoesTable.data, dias) : undefined,
       ));
       const menuIds = menus.map((menu) => menu.id);
       const itens = menuIds.length
@@ -347,18 +352,30 @@ router.get("/tenants/:tenantId/ab/planejamento/compras-mensal", async (req, res)
         semanas: Map<string, number>;
       };
       const acumulado = new Map<string, Acumulado>();
-      let diasComCardapio = 0;
+      const diasComCardapio = new Set<string>();
+      const servicosPendentes = new Set<string>();
 
+      for (const previsao of previsoes) {
+        if (previsao.ocupacao > 0 && !menus.some((menu) => menu.data === previsao.data && menu.servico === previsao.servico)) {
+          servicosPendentes.add(`${previsao.data} · ${previsao.servico}: sem cardápio`);
+        }
+      }
       for (const menu of menus) {
         const previsao = previsoes.find((item) => item.data === menu.data && item.servico === menu.servico);
-        if (!previsao || previsao.ocupacao <= 0) continue;
-        diasComCardapio += 1;
+        if (!previsao) {
+          servicosPendentes.add(`${menu.data} · ${menu.servico}: sem briefing`);
+          continue;
+        }
+        if (previsao.ocupacao <= 0) continue;
+        diasComCardapio.add(menu.data);
         const base = previsao.adultosEquivalentes == null ? previsao.ocupacao : Number(previsao.adultosEquivalentes);
         const semana = semanaDe(menu.data).rotulo;
         for (const item of itens.filter((linha) => linha.cardapioId === menu.id)) {
           const fator = Number(item.porcoesPorPax);
           if (!Number.isFinite(fator) || fator <= 0) continue;
-          for (const insumo of insumosPorFicha.get(item.fichaId) ?? []) {
+          const ficha = insumosPorFicha.get(item.fichaId);
+          if (!ficha?.length) servicosPendentes.add(`${menu.data} · ${menu.servico}: ficha sem insumos`);
+          for (const insumo of ficha ?? []) {
             const quantidade = Number(insumo.quantidadePorPorcao) * fator * base * (Number(insumo.fatorCorrecao) || 1);
             const chave = `${insumo.insumoId ?? insumo.insumoNome}|${insumo.unidadeBase}`;
             const atual = acumulado.get(chave) ?? {
@@ -385,6 +402,7 @@ router.get("/tenants/:tenantId/ab/planejamento/compras-mensal", async (req, res)
         const seguranca = Number((necessario * segurancaPct).toFixed(3));
         const comprarBruto = Math.max(0, necessario + seguranca - estoque - pedidos);
         const cadastro = item.insumoId ? catalogoPorId.get(item.insumoId) : undefined;
+        const unidadeCompativel = cadastro?.unidade === item.unidade;
         const embalagem = cadastro?.embalagemQuantidade ? Number(cadastro.embalagemQuantidade) : null;
         const minimo = cadastro?.quantidadeMinimaCompra ? Number(cadastro.quantidadeMinimaCompra) : null;
         let comprar = comprarBruto;
@@ -404,14 +422,17 @@ router.get("/tenants/:tenantId/ab/planejamento/compras-mensal", async (req, res)
           porSemana: [...item.semanas.entries()]
             .map(([semana, quantidade]) => ({ semana, quantidade: Number(quantidade.toFixed(3)) }))
             .sort((a, b) => a.semana.localeCompare(b.semana)),
-          catalogoPendente: !item.insumoId,
+          catalogoPendente: !cadastro,
+          unidadeCompativel,
         };
       }).sort((a, b) => b.comprar - a.comprar || a.insumoNome.localeCompare(b.insumoNome, "pt-BR"));
 
       const semanas = [...new Set(porInsumo.flatMap((item) => item.porSemana.map((semana) => semana.semana)))].sort();
       return {
         mes: filtro.data.mes,
-        diasComCardapio,
+        diasComCardapio: diasComCardapio.size,
+        diasPendentes: dias?.filter((data) => !diasComCardapio.has(data)) ?? [],
+        servicosPendentes: [...servicosPendentes].sort(),
         itens: porInsumo.length,
         semanas,
         porInsumo,
@@ -422,7 +443,7 @@ router.get("/tenants/:tenantId/ab/planejamento/compras-mensal", async (req, res)
         },
         metodo: "receita × hóspedes − estoque − pedidos em aberto + segurança; embalagem arredonda para cima",
         avisos: [
-          ...(diasComCardapio === 0 ? ["Nenhum cardápio com previsão no mês. Gere os cardápios e os briefings primeiro."] : []),
+          ...(diasComCardapio.size === 0 ? ["Nenhum cardápio com previsão no mês. Gere os cardápios e os briefings primeiro."] : []),
           ...(porInsumo.some((item) => item.catalogoPendente) ? ["Insumos sem vínculo no catálogo não entram em ordem de compra; cadastre ou vincule."] : []),
         ],
       };

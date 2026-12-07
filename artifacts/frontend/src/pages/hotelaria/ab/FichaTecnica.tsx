@@ -36,6 +36,8 @@ export default function FichaTecnica() {
   const tenantId = user?.tenantId ?? '';
   const auth = useMemo<AbAuth>(() => ({ token: token ?? '', tenantId }), [token, tenantId]);
 
+  const [editorAberto, setEditorAberto] = useState(false);
+  const [busca, setBusca] = useState('');
   const [nomePrato, setNomePrato] = useState('');
   const [rendimento, setRendimento] = useState('');
   const [modoPreparo, setModoPreparo] = useState('');
@@ -142,6 +144,7 @@ export default function FichaTecnica() {
   };
 
   const cancelar = () => {
+    setEditorAberto(false);
     setEditandoId(null);
     setNomePrato('');
     setRendimento('');
@@ -150,6 +153,7 @@ export default function FichaTecnica() {
   };
 
   const editar = (ficha: FichaSalva) => {
+    setEditorAberto(true);
     setEditandoId(ficha.id);
     setNomePrato(ficha.nome);
     setRendimento(String(Number(ficha.rendimentoPorcoes)));
@@ -179,22 +183,35 @@ export default function FichaTecnica() {
     }
   };
 
+  const termo = busca.trim().toLocaleLowerCase('pt-BR');
+  const fichasVisiveis = fichas.filter((ficha) =>
+    ficha.nome.toLocaleLowerCase('pt-BR').includes(termo)
+    || ficha.insumos.some((insumo) => insumo.insumoNome.toLocaleLowerCase('pt-BR').includes(termo)),
+  );
+  const abrirNova = () => {
+    cancelar();
+    setErro(null);
+    setAviso(null);
+    setEditorAberto(true);
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
   return (
     <div className="min-h-screen bg-muted/40">
-      <div className="max-w-4xl mx-auto p-6">
+      <div className="mx-auto w-full max-w-screen-2xl p-3 sm:p-6">
         <RestaurantModulesNav />
         {/* Cabeçalho */}
-        <div className="flex items-center justify-between mb-6">
+        <div className="my-5 flex flex-wrap items-center justify-between gap-3">
           <div className="flex items-center gap-3">
             <div className="flex items-center justify-center w-11 h-11 rounded-xl bg-indigo-600 text-white shadow-md shadow-indigo-200">
               <ChefHat className="w-6 h-6" />
             </div>
             <div>
               <h1 className="text-2xl font-bold text-foreground">
-                Ficha Técnica de Receitas
+                Fichas técnicas
               </h1>
               <p className="text-sm text-muted-foreground">
-                Cadastre e gerencie os detalhes da sua preparação
+                Receitas, rendimento, preparo e ingredientes
               </p>
             </div>
           </div>
@@ -204,8 +221,7 @@ export default function FichaTecnica() {
             </a>
             <button
             type="button"
-            onClick={cancelar}
-            title="Limpar formulário para nova receita"
+            onClick={abrirNova}
             className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-indigo-600 text-white text-sm font-medium shadow-sm shadow-indigo-200 hover:bg-indigo-700 active:bg-indigo-800 transition-colors"
           >
             <Plus className="w-4 h-4" />
@@ -214,14 +230,14 @@ export default function FichaTecnica() {
           </div>
         </div>
 
-        {/* Card Principal */}
-        <div className="bg-card rounded-2xl shadow-sm shadow-gray-200 ring-1 ring-gray-100 overflow-hidden">
+        {!editorAberto && (erro || aviso) ? <p role={erro ? 'alert' : 'status'} className="rounded-xl border bg-card p-3 text-sm">{erro ?? aviso}</p> : null}
+        {editorAberto ? <div className="bg-card rounded-2xl shadow-sm shadow-gray-200 ring-1 ring-gray-100 overflow-hidden">
           {/* Seção: Dados Gerais */}
           <div className="p-6 border-b border-border">
             <div className="flex items-center gap-2 mb-4">
               <ClipboardList className="w-5 h-5 text-indigo-600" />
               <h2 className="text-base font-semibold text-foreground">
-                Dados Gerais
+                {editandoId ? 'Editar ficha técnica' : 'Nova ficha técnica'}
               </h2>
             </div>
             <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
@@ -397,7 +413,7 @@ export default function FichaTecnica() {
               {erro ?? aviso}
             </div>
           )}
-        </div>
+        </div> : null}
 
         {/* Fichas já cadastradas (GET /ab/fichas-tecnicas) */}
         <div className="bg-card rounded-2xl shadow-sm shadow-gray-200 ring-1 ring-gray-100 mt-6 overflow-hidden">
@@ -411,23 +427,27 @@ export default function FichaTecnica() {
             </span>
           </div>
 
-          {!carregandoLista && fichas.length === 0 && (
+          <div className="border-b p-4">
+            <label className="block text-sm font-medium" htmlFor="buscar-ficha">Buscar por receita ou ingrediente</label>
+            <input id="buscar-ficha" type="search" value={busca} onChange={(e) => setBusca(e.target.value)} className="mt-1 w-full max-w-lg rounded-lg border bg-background px-3 py-2" />
+          </div>
+          {!carregandoLista && fichasVisiveis.length === 0 && (
             <p className="px-6 py-8 text-center text-sm text-muted-foreground">
-              Nenhuma ficha cadastrada ainda. Salve a primeira acima.
+              {fichas.length ? 'Nenhuma ficha encontrada para essa busca.' : 'Nenhuma ficha cadastrada.'}
             </p>
           )}
 
-          {fichas.length > 0 && (
-            <ul className="divide-y divide-gray-100">
-              {fichas.map((ficha) => (
-                <li key={ficha.id} className="px-6 py-4">
+          {fichasVisiveis.length > 0 && (
+            <ul className="grid gap-px bg-border md:grid-cols-2 2xl:grid-cols-3">
+              {fichasVisiveis.map((ficha) => (
+                <li key={ficha.id} className="min-w-0 bg-card px-5 py-4">
                   <div className="flex flex-wrap items-baseline justify-between gap-2">
                     <p className="text-sm font-semibold text-foreground">{ficha.nome}</p>
                     <p className="text-xs text-muted-foreground">
                       rende {Number(ficha.rendimentoPorcoes)} porção(ões) · {ficha.insumos.length} insumo(s)
                     </p>
                   </div>
-                  <p className="mt-1 text-xs text-muted-foreground">
+                  <p className="mt-1 line-clamp-2 text-sm text-muted-foreground">
                     {ficha.insumos
                       .map(
                         (insumo) =>
@@ -454,9 +474,6 @@ export default function FichaTecnica() {
           )}
         </div>
 
-        <p className="text-xs text-muted-foreground text-center mt-4">
-          As fichas são gravadas na API (ab_fichas_tecnicas + ab_ficha_insumos, na mesma transação).
-        </p>
       </div>
     </div>
   );

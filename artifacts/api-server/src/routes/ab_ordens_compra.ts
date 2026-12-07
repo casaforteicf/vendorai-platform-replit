@@ -1,5 +1,5 @@
 import { Router, type IRouter } from "express";
-import { and, desc, eq, inArray } from "drizzle-orm";
+import { and, desc, eq, inArray, sql } from "drizzle-orm";
 import { z } from "zod/v4";
 import {
   AB_STATUS_ORDEM_COMPRA,
@@ -175,9 +175,11 @@ router.post("/tenants/:tenantId/ab/ordens-compra", async (req, res) => {
     fornecedor: z.string().trim().max(120).nullable().optional(),
     dataEntregaPrevista: dataISO.nullable().optional(),
     observacao: z.string().trim().max(1000).nullable().optional(),
+    diasPlanejados: z.array(dataISO).min(1).max(31).optional(),
     itens: z.array(z.object({
       insumoId: z.string().uuid(),
       quantidade: quantidadePositiva,
+      unidade: z.enum(["g", "ml", "un"]).optional(),
       custoEstimado: custoNaoNegativo.nullable().optional(),
     })).min(1).max(200),
   }).strict().safeParse(req.body);
@@ -185,6 +187,21 @@ router.post("/tenants/:tenantId/ab/ordens-compra", async (req, res) => {
 
   try {
     const ordem = await withTenantTx(tenantId, async (tx) => {
+      const dias = [...new Set(input.data.diasPlanejados ?? [])].sort();
+      const inicioPlanejado = dias[0];
+      const fimPlanejado = dias.at(-1);
+      const observacao = dias.length
+        ? `Planejamento mensal · ${dias.map((data) => data.split("-").reverse().join("/")).join(", ")}`
+        : input.data.observacao ?? null;
+      if (dias.length) {
+        await tx.execute(sql`SELECT pg_advisory_xact_lock(hashtextextended(${`ordem-planejamento:${tenantId}:${observacao}`}, 0))`);
+        const [existente] = await tx.select({ id: abOrdensCompraTable.id }).from(abOrdensCompraTable).where(and(
+          eq(abOrdensCompraTable.tenantId, tenantId),
+          eq(abOrdensCompraTable.observacao, observacao!),
+          eq(abOrdensCompraTable.status, "sugerida"),
+        )).limit(1);
+        if (existente) return carregarOrdem(tx, tenantId, existente.id);
+      }
       const ids = [...new Set(input.data.itens.map((item) => item.insumoId))];
       const insumos = await tx.select().from(insumosTable).where(and(
         eq(insumosTable.tenantId, tenantId),
@@ -192,17 +209,20 @@ router.post("/tenants/:tenantId/ab/ordens-compra", async (req, res) => {
       ));
       if (insumos.length !== ids.length) return { erro: "Insumo não encontrado neste hotel" };
       const nomes = new Map(insumos.map((item: any) => [item.id, item]));
+      if (dias.length && (ids.length !== input.data.itens.length || input.data.itens.some((item) => item.unidade !== nomes.get(item.insumoId)?.unidade))) {
+        return { erro: "Confira as unidades e os insumos da ordem com o catálogo do hotel" };
+      }
       const hoje = new Date().toISOString().slice(0, 10);
       const fim = new Date(`${hoje}T12:00:00Z`);
       fim.setUTCDate(fim.getUTCDate() + 7);
       const [criada] = await tx.insert(abOrdensCompraTable).values({
         tenantId,
-        coberturaInicio: hoje,
-        coberturaFim: input.data.dataEntregaPrevista ?? fim.toISOString().slice(0, 10),
+        coberturaInicio: inicioPlanejado ?? hoje,
+        coberturaFim: fimPlanejado ?? input.data.dataEntregaPrevista ?? fim.toISOString().slice(0, 10),
         status: "sugerida",
         fornecedor: input.data.fornecedor ?? null,
         dataEntregaPrevista: input.data.dataEntregaPrevista ?? null,
-        observacao: input.data.observacao ?? null,
+        observacao,
       }).returning();
       await tx.insert(abOrdemCompraItensTable).values(input.data.itens.map((item) => ({
         tenantId,
