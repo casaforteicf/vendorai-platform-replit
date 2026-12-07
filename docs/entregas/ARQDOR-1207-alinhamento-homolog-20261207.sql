@@ -115,7 +115,73 @@ ALTER TABLE arch_render_videos DROP CONSTRAINT IF EXISTS arch_render_videos_tena
 ALTER TABLE arch_render_videos ADD CONSTRAINT arch_render_videos_tenant_id_fkey
     FOREIGN KEY (tenant_id) REFERENCES tenants(id) ON DELETE CASCADE;
 
+-- 5) Leitura de storage (/api/storage/objects/*) — descoberto após o render real.
+--    A consulta de autorização referencia messages.media_url e as tabelas
+--    tenant_themes / obra_portal_documents; sem elas TODA leitura de objeto
+--    respondia 500, então um render pago era gerado e não podia ser exibido.
+ALTER TABLE messages ADD COLUMN IF NOT EXISTS media_url text;
+
+CREATE TABLE IF NOT EXISTS tenant_themes (
+    id text NOT NULL,
+    tenant_id text NOT NULL,
+    logo_url text,
+    logo_light_bg_url text,
+    logo_dark_bg_url text,
+    logo_icon_url text,
+    primary_color text,
+    secondary_color text,
+    accent_color text,
+    text_on_primary text,
+    extracted_palette jsonb,
+    extracted_at timestamp with time zone,
+    confirmed_at timestamp with time zone,
+    confirmed_by text,
+    status text DEFAULT 'proposed'::text NOT NULL,
+    created_at timestamp with time zone DEFAULT now(),
+    updated_at timestamp with time zone DEFAULT now()
+);
+ALTER TABLE tenant_themes DROP CONSTRAINT IF EXISTS tenant_themes_pkey;
+ALTER TABLE tenant_themes ADD CONSTRAINT tenant_themes_pkey PRIMARY KEY (id);
+ALTER TABLE tenant_themes DROP CONSTRAINT IF EXISTS tenant_themes_tenant_id_key;
+ALTER TABLE tenant_themes ADD CONSTRAINT tenant_themes_tenant_id_key UNIQUE (tenant_id);
+CREATE INDEX IF NOT EXISTS tenant_themes_tenant_idx ON tenant_themes USING btree (tenant_id);
+
+CREATE TABLE IF NOT EXISTS obra_portal_documents (
+    id text NOT NULL,
+    tenant_id text NOT NULL,
+    obra_id text NOT NULL,
+    categoria text DEFAULT 'documento'::text NOT NULL,
+    titulo text NOT NULL,
+    descricao text,
+    url text NOT NULL,
+    mime_type text,
+    versao text,
+    publicado_cliente boolean DEFAULT false NOT NULL,
+    created_at timestamp with time zone DEFAULT now() NOT NULL,
+    updated_at timestamp with time zone DEFAULT now() NOT NULL,
+    publication_state text DEFAULT 'interno'::text NOT NULL,
+    allow_download boolean DEFAULT true NOT NULL,
+    visible_roles jsonb DEFAULT '[]'::jsonb NOT NULL,
+    visibility text DEFAULT 'interno'::text NOT NULL,
+    CONSTRAINT obra_portal_documents_publication_state_chk CHECK ((publication_state = ANY (ARRAY['interno'::text, 'compartilhavel'::text, 'publicado'::text, 'arquivado'::text])))
+);
+ALTER TABLE obra_portal_documents DROP CONSTRAINT IF EXISTS obra_portal_documents_pkey;
+ALTER TABLE obra_portal_documents ADD CONSTRAINT obra_portal_documents_pkey PRIMARY KEY (id);
+CREATE INDEX IF NOT EXISTS idx_obra_portal_documents_obra ON obra_portal_documents USING btree (obra_id, categoria);
+ALTER TABLE obra_portal_documents DROP CONSTRAINT IF EXISTS obra_portal_documents_obra_id_fkey;
+ALTER TABLE obra_portal_documents ADD CONSTRAINT obra_portal_documents_obra_id_fkey
+    FOREIGN KEY (obra_id) REFERENCES obras(id) ON DELETE CASCADE;
+ALTER TABLE obra_portal_documents DROP CONSTRAINT IF EXISTS obra_portal_documents_tenant_id_fkey;
+ALTER TABLE obra_portal_documents ADD CONSTRAINT obra_portal_documents_tenant_id_fkey
+    FOREIGN KEY (tenant_id) REFERENCES tenants(id) ON DELETE CASCADE;
+
 COMMIT;
+
+-- 6) Storage de objetos em homologação (feito no container, não no banco):
+--    R2_* + PRIVATE_OBJECT_DIR=/vendorai-uploads/homolog-e2e/.private
+--    PUBLIC_OBJECT_SEARCH_PATHS=/vendorai-uploads/homolog-e2e/public
+--    Prefixo segregado: nada cai no namespace de produção.
+--    Aplicado via HOMOLOG_ONLY=1 DEPLOY_IMAGE=... HOMOLOG_EXTRA_ENV=...
 
 -- NÃO portado de propósito (lacuna de feature, não de schema):
 --   * arch_rfq_invitations / arch_rfq_public_bundle() — a feature de RFQ pública
