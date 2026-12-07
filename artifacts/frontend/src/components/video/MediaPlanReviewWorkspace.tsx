@@ -859,6 +859,20 @@ export default function MediaPlanReviewWorkspace() {
             ) : (
               <Button className="mt-4 h-12 w-full rounded-xl bg-blue-500/15 text-base hover:bg-blue-500/15" onClick={() => void approve()} disabled={approving || !previewUrl}>{approving ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : productionState === "processing" ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Check className="mr-2 h-4 w-4" />}{productionState === "processing" ? "Aguardando mídia da IA" : !previewUrl ? "Gere a mídia para aprovar" : "Aprovar material"}</Button>
             )}
+            {isVideoItem && hasFinalVideo ? (
+              // Saída de recuperação: se o texto foi gravado por cima de outro
+              // texto, a peça não tem cópia limpa. Remontar o vídeo com as fotos
+              // devolve uma base limpa para aplicar o texto uma única vez.
+              <Button
+                variant="outline"
+                className="mt-2 h-10 w-full text-xs"
+                onClick={() => void buildPhotoVideo()}
+                disabled={buildingVideo || productionState === "processing"}
+              >
+                {buildingVideo ? <Loader2 className="mr-1.5 h-3.5 w-3.5 animate-spin" /> : <Film className="mr-1.5 h-3.5 w-3.5" />}
+                {buildingVideo ? "Remontando o vídeo…" : "Remontar vídeo com as fotos (base limpa)"}
+              </Button>
+            ) : null}
             <div className="mt-2 grid grid-cols-3 gap-2">
               <Button variant="outline" className="h-11" onClick={() => quickEditRef.current?.scrollIntoView({ behavior: "smooth", block: "start" })}><Pencil className="mr-1.5 h-4 w-4" />Editar texto</Button>
               <Button variant="outline" className="h-11" onClick={openAdvanced}><ImageIcon className="mr-1.5 h-4 w-4" />Trocar mídia</Button>

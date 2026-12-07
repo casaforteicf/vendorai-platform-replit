@@ -1419,6 +1419,17 @@ router.post("/tenants/:tenantId/content-calendar/:id/apply-video-brand", async (
       .orderBy(mediaAssetsTable.createdAt)
       .limit(1);
     fonteLimpa = original?.url || videoUrl;
+
+    // Sem cópia limpa e o vídeo atual já tem texto queimado: reaplicar
+    // sobreporia as letras (era o "texto embaralhado" da revisão). Melhor
+    // recusar com instrução do que entregar peça corrompida.
+    if (!original?.url && automation["textOverlay"] === true) {
+      res.status(409).json({
+        error: "Este vídeo já tem texto gravado e não há cópia limpa para reaplicar. Remonte o vídeo com as fotos e aplique o texto uma única vez.",
+        code: "VIDEO_ALREADY_BRANDED",
+      });
+      return;
+    }
   }
 
   const [tenant] = await db
@@ -1598,6 +1609,7 @@ router.post("/tenants/:tenantId/content-calendar/:id/photo-video", async (req, r
     secondsPerImage: 4,
     format: "9:16",
     fit: "cover",
+    calendarItemId: item.id,
   });
 
   if (item.contentGenerationId) {
