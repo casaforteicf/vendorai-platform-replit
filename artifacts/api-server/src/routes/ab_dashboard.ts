@@ -1,4 +1,5 @@
 import { Router, type IRouter } from "express";
+import { z } from "zod";
 import { and, asc, desc, eq, gte, inArray, lte, sql } from "drizzle-orm";
 import {
   abBriffingPrevisoesTable,
@@ -511,6 +512,110 @@ router.get("/tenants/:tenantId/ab/recomendacoes", async (req, res) => {
   } catch (error) {
     console.error("[ab-dashboard] recomendacoes", error);
     return res.status(500).json({ error: "Não foi possível gerar as recomendações" });
+  }
+});
+
+
+const resolverCardapioSchema = z.object({
+  cardapioId: z.string().uuid(),
+  itemId: z.string().uuid(),
+  acao: z.enum(["vincular", "remover"]),
+  fichaId: z.string().uuid().optional(),
+});
+
+router.get("/tenants/:tenantId/ab/recomendacoes/cardapio", async (req, res) => {
+  const tenantId = String(req.params.tenantId);
+  if (!abAllowed(req, tenantId)) return res.status(403).json({ error: "Forbidden" });
+  const data = String(req.query.data ?? "");
+  const servico = String(req.query.servico ?? "");
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(data) || !servico) return res.status(422).json({ error: "Informe data e serviço" });
+  try {
+    const dados = await withTenantTx(tenantId, async (tx) => {
+      const menus = await tx.select().from(abCardapiosTable).where(and(
+        eq(abCardapiosTable.tenantId, tenantId),
+        eq(abCardapiosTable.data, data),
+        eq(abCardapiosTable.servico, servico),
+      ));
+      const menuIds = menus.map((menu) => menu.id);
+      const itens = menuIds.length
+        ? await tx.select().from(abCardapioItensTable).where(and(
+            eq(abCardapioItensTable.tenantId, tenantId),
+            inArray(abCardapioItensTable.cardapioId, menuIds),
+          ))
+        : [];
+      const fichas = await tx.select({
+        id: abFichasTecnicasTable.id,
+        nome: abFichasTecnicasTable.nome,
+        status: abFichasTecnicasTable.status,
+        rendimentoPorcoes: abFichasTecnicasTable.rendimentoPorcoes,
+      }).from(abFichasTecnicasTable).where(eq(abFichasTecnicasTable.tenantId, tenantId));
+      const porId = new Map(fichas.map((ficha) => [ficha.id, ficha]));
+      const validas = fichas
+        .filter((ficha) => ficha.status !== "pendente" && ficha.status !== "rascunho" && Number(ficha.rendimentoPorcoes) > 0)
+        .map((ficha) => ({ id: ficha.id, nome: ficha.nome }));
+      const cardapios = menus.map((menu) => ({
+        id: menu.id,
+        data: menu.data,
+        servico: menu.servico,
+        itens: itens.filter((item) => item.cardapioId === menu.id).flatMap((item) => {
+          const ficha = porId.get(item.fichaId);
+          const invalida = !ficha || ficha.status === "pendente" || ficha.status === "rascunho" || Number(ficha.rendimentoPorcoes) <= 0;
+          return invalida
+            ? [{ id: item.id, fichaId: item.fichaId, fichaNome: item.fichaNome, motivo: !ficha ? "Ficha não encontrada" : "Ficha pendente/rascunho ou sem rendimento" }]
+            : [];
+        }),
+      }));
+      return { cardapios, fichas: validas };
+    });
+    return res.json(dados);
+  } catch (error) {
+    console.error("[ab-dashboard] recomendacoes/cardapio", error);
+    return res.status(500).json({ error: "Não foi possível carregar o cardápio" });
+  }
+});
+
+router.post("/tenants/:tenantId/ab/recomendacoes/cardapio/resolver", async (req, res) => {
+  const tenantId = String(req.params.tenantId);
+  if (!abAllowed(req, tenantId, true)) return res.status(403).json({ error: "Forbidden" });
+  const parsed = resolverCardapioSchema.safeParse(req.body);
+  if (!parsed.success) return res.status(422).json({ error: "Dados inválidos", fields: parsed.error.issues.map((issue) => issue.path.join(".")) });
+  try {
+    const resultado = await withTenantTx(tenantId, async (tx) => {
+      const [item] = await tx.select().from(abCardapioItensTable).where(and(
+        eq(abCardapioItensTable.tenantId, tenantId),
+        eq(abCardapioItensTable.id, parsed.data.itemId),
+        eq(abCardapioItensTable.cardapioId, parsed.data.cardapioId),
+      ));
+      if (!item) throw new Error("Item não encontrado neste cardápio");
+      if (parsed.data.acao === "remover") {
+        await tx.delete(abCardapioItensTable).where(and(
+          eq(abCardapioItensTable.tenantId, tenantId),
+          eq(abCardapioItensTable.id, parsed.data.itemId),
+        ));
+        return { ok: true, acao: "removido" as const };
+      }
+      if (!parsed.data.fichaId) throw new Error("Escolha a ficha técnica");
+      const [ficha] = await tx.select().from(abFichasTecnicasTable).where(and(
+        eq(abFichasTecnicasTable.tenantId, tenantId),
+        eq(abFichasTecnicasTable.id, parsed.data.fichaId),
+      ));
+      if (!ficha || ficha.status === "pendente" || ficha.status === "rascunho" || Number(ficha.rendimentoPorcoes) <= 0) {
+        throw new Error("Ficha inválida para vincular");
+      }
+      await tx.update(abCardapioItensTable).set({
+        fichaId: ficha.id,
+        fichaNome: ficha.nome,
+        updatedAt: new Date(),
+      }).where(and(
+        eq(abCardapioItensTable.tenantId, tenantId),
+        eq(abCardapioItensTable.id, parsed.data.itemId),
+      ));
+      return { ok: true, acao: "vinculado" as const };
+    });
+    return res.json(resultado);
+  } catch (error) {
+    console.error("[ab-dashboard] recomendacoes/cardapio/resolver", error);
+    return res.status(422).json({ error: error instanceof Error ? error.message : "Não foi possível resolver" });
   }
 });
 
