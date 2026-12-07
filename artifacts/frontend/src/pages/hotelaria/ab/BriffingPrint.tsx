@@ -19,11 +19,14 @@ import {
   type CardapioDia,
   type Prato,
   type ResultadoBriffing,
+  type UnidadeBase,
 } from "@/lib/ab/briffing";
 import { formatarDataBR, hojeISO } from "@/lib/ab/datas";
-import { nomeRefeicao, useServicosRefeicao } from "@/lib/ab/servicos";
+import { useServicosRefeicao } from "@/lib/ab/servicos";
 
-const SERVICOS: Array<{ chave: CardapioServico; label: string }> = [
+type ServicoImpressao = CardapioServico | "refeitorio_noite";
+
+const SERVICOS: Array<{ chave: ServicoImpressao; label: string }> = [
   { chave: "cafe_manha", label: "Café da manhã" },
   { chave: "lanche_manha", label: "Lanche da manhã" },
   { chave: "almoco", label: "Almoço" },
@@ -63,7 +66,7 @@ function ehCarne(nome: string): boolean {
   return CARNE.test(nome) && !NAO_CARNE.test(nome);
 }
 
-type ResumoInsumo = { chave: string; nome: string; unidade: string; quantidade: number; carne: boolean };
+type ResumoInsumo = { chave: string; nome: string; unidade: UnidadeBase; quantidade: number; carne: boolean };
 
 function agregarInsumos(secoes: Secao[]): ResumoInsumo[] {
   const mapa = new Map<string, ResumoInsumo>();
@@ -85,7 +88,7 @@ function agregarInsumos(secoes: Secao[]): ResumoInsumo[] {
 }
 
 type Secao = {
-  servico: CardapioServico;
+  servico: ServicoImpressao;
   label: string;
   previsao: BriffingPrevisao | null;
   menus: Cardapio[];
@@ -113,6 +116,7 @@ function ImpressaoPorData({ dias, mensal }: { dias: string[]; mensal: boolean })
   const { user, token } = useAuth();
   const tenantId = user?.tenantId ?? "";
   const auth = useMemo<AbAuth>(() => ({ token: token ?? "", tenantId }), [token, tenantId]);
+  const { servicos: refeicoes } = useServicosRefeicao(auth);
   const [fichas, setFichas] = useState<FichaTecnica[]>([]);
   const [prontos, setProntos] = useState<Record<string, boolean>>({});
   const [erro, setErro] = useState<string | null>(null);
@@ -151,15 +155,14 @@ function ImpressaoPorData({ dias, mensal }: { dias: string[]; mensal: boolean })
       {!erro && !carregado ? <p role="status">Carregando fichas técnicas…</p> : null}
       {carregado ? dias.map((data, indice) => (
         <div key={data} id={`dia-${data}`} className={indice > 0 ? "print-break mt-5 print:mt-0" : undefined}>
-          <DiaImpresso data={data} fichas={fichas} auth={auth} aoCarregar={marcarDia} />
+          <DiaImpresso data={data} fichas={fichas} auth={auth} refeicoes={refeicoes} aoCarregar={marcarDia} />
         </div>
       )) : null}
     </div>
   );
 }
 
-function DiaImpresso({ data, fichas, auth, aoCarregar }: { data: string; fichas: FichaTecnica[]; auth: AbAuth; aoCarregar: (data: string) => void }) {
-  const { servicos: refeicoes } = useServicosRefeicao(auth);
+function DiaImpresso({ data, fichas, auth, refeicoes, aoCarregar }: { data: string; fichas: FichaTecnica[]; auth: AbAuth; refeicoes: ReturnType<typeof useServicosRefeicao>["servicos"]; aoCarregar: (data: string) => void }) {
   const [selecionados, setSelecionados] = useState<string[] | null>(null);
 
   const [previsoes, setPrevisoes] = useState<BriffingPrevisao[]>([]);
