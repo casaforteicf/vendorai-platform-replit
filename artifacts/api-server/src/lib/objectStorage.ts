@@ -627,7 +627,7 @@ export class ObjectStorageService {
     );
     if (paths.length === 0) {
       throw new Error(
-        "PUBLIC_OBJECT_SEARCH_PATHS não configurado. Defina no Railway, ex: /app-uploads/public",
+        "PUBLIC_OBJECT_SEARCH_PATHS não configurado: defina o caminho público no ambiente da API (para R2, algo como /<bucket>/public).",
       );
     }
     return paths;
