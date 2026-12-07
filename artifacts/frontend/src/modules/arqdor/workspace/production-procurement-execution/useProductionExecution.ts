@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   createOrdersFromApproval,
   createSupplierOrder,
@@ -29,6 +29,8 @@ export function useProductionExecution(projectId: string, proposalId?: string) {
   const [saving, setSaving] = useState(false);
   const [supplierSaving, setSupplierSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const projectIdRef = useRef(projectId);
+  projectIdRef.current = projectId;
 
   const stats = useMemo(() => {
     return {
@@ -42,14 +44,32 @@ export function useProductionExecution(projectId: string, proposalId?: string) {
   }, [supplierOrders, workOrders]);
 
   const load = useCallback(async () => {
-    if (!projectId) return;
+    const requestedProjectId = projectId;
+    if (!requestedProjectId) {
+      setWorkOrders([]);
+      setSupplierOrders([]);
+      setInstallationTasks([]);
+      setQualityChecks([]);
+      setEvents([]);
+      setSelectedOrder(null);
+      setError(null);
+      setLoading(false);
+      return;
+    }
 
     setLoading(true);
     setError(null);
 
-    const result = await fetchProductionBundle(projectId);
+    const result = await fetchProductionBundle(requestedProjectId);
+    if (projectIdRef.current !== requestedProjectId) return;
 
     if (result.error) {
+      setWorkOrders([]);
+      setSupplierOrders([]);
+      setInstallationTasks([]);
+      setQualityChecks([]);
+      setEvents([]);
+      setSelectedOrder(null);
       setError(result.error);
       setLoading(false);
       return;
@@ -67,6 +87,16 @@ export function useProductionExecution(projectId: string, proposalId?: string) {
     });
 
     setLoading(false);
+  }, [projectId]);
+
+  useEffect(() => {
+    setWorkOrders([]);
+    setSupplierOrders([]);
+    setInstallationTasks([]);
+    setQualityChecks([]);
+    setEvents([]);
+    setSelectedOrder(null);
+    setError(null);
   }, [projectId]);
 
   useEffect(() => {
@@ -107,6 +137,11 @@ export function useProductionExecution(projectId: string, proposalId?: string) {
 
   const addOrder = useCallback(
     async (payload: WorkOrderPayload) => {
+      if (!projectId || payload.projectId !== projectId) {
+        setError("Selecione o projeto correto antes de criar a ordem.");
+        return null;
+      }
+
       setSaving(true);
       setError(null);
 
@@ -127,7 +162,7 @@ export function useProductionExecution(projectId: string, proposalId?: string) {
       await load();
       return result.data || null;
     },
-    [load],
+    [load, projectId],
   );
 
   const saveOrder = useCallback(
@@ -157,6 +192,11 @@ export function useProductionExecution(projectId: string, proposalId?: string) {
 
   const addSupplierOrder = useCallback(
     async (payload: SupplierOrderPayload) => {
+      if (!projectId || payload.projectId !== projectId) {
+        setError("Selecione o projeto correto antes de criar o pedido ao fornecedor.");
+        return null;
+      }
+
       setSupplierSaving(true);
       setError(null);
 
@@ -176,7 +216,7 @@ export function useProductionExecution(projectId: string, proposalId?: string) {
       await load();
       return result.data || null;
     },
-    [load],
+    [load, projectId],
   );
 
   const saveSupplierOrder = useCallback(

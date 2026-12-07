@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   approveBudget,
   createBudget,
@@ -23,18 +23,32 @@ export function useRealBudgetEngine(projectId: string, projectTitle: string, cli
   const [sending, setSending] = useState(false);
   const [approving, setApproving] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const projectIdRef = useRef(projectId);
+  projectIdRef.current = projectId;
 
   const totals = useMemo(() => calculateBudgetTotals(items, budget), [budget, items]);
 
   const loadBudget = useCallback(async () => {
-    if (!projectId) return;
+    const requestedProjectId = projectId;
+    if (!requestedProjectId) {
+      setBudget(null);
+      setItems([]);
+      setSelectedItem(null);
+      setError(null);
+      setLoading(false);
+      return;
+    }
 
     setLoading(true);
     setError(null);
 
-    const result = await fetchBudget(projectId);
+    const result = await fetchBudget(requestedProjectId);
+    if (projectIdRef.current !== requestedProjectId) return;
 
     if (result.error) {
+      setBudget(null);
+      setItems([]);
+      setSelectedItem(null);
       setError(result.error);
       setLoading(false);
       return;
@@ -51,11 +65,19 @@ export function useRealBudgetEngine(projectId: string, projectTitle: string, cli
   }, [projectId]);
 
   useEffect(() => {
+    setBudget(null);
+    setItems([]);
+    setSelectedItem(null);
+    setError(null);
     void loadBudget();
   }, [loadBudget]);
 
   const ensureBudget = useCallback(async () => {
     if (budget) return budget;
+    if (!projectId) {
+      setError("Selecione um projeto antes de criar um orçamento.");
+      return null;
+    }
 
     const payload: BudgetPayload = {
       projectId,
@@ -82,7 +104,10 @@ export function useRealBudgetEngine(projectId: string, projectTitle: string, cli
   }, [budget, clientName, projectId, projectTitle]);
 
   const generateFromSpecObjects = useCallback(async () => {
-    if (!projectId) return null;
+    if (!projectId) {
+      setError("Selecione um projeto antes de gerar itens pela especificação.");
+      return null;
+    }
 
     setGenerating(true);
     setError(null);

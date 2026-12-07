@@ -21,12 +21,28 @@ const jsonHeaders = () => ({
 
 async function parseResponse<T>(response: Response): Promise<ApiResult<T>> {
   const text = await response.text();
-  const payload = text ? JSON.parse(text) : null;
+  let payload: any = null;
+
+  if (text.trim()) {
+    try {
+      payload = JSON.parse(text);
+    } catch {
+      return {
+        error: response.ok
+          ? `Resposta inválida do servidor (HTTP ${response.status}).`
+          : `Erro HTTP ${response.status}.`,
+      };
+    }
+  }
 
   if (!response.ok) {
     return {
       error: payload?.message || payload?.error || `Erro HTTP ${response.status}`,
     };
+  }
+
+  if (!text.trim() && response.status !== 204) {
+    return { error: `Resposta vazia do servidor (HTTP ${response.status}).` };
   }
 
   return { data: payload as T };
