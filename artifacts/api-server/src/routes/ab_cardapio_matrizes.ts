@@ -1,16 +1,33 @@
 import { createHash } from "node:crypto";
 import { Router, type IRouter } from "express";
-import { and, asc, eq, inArray, sql } from "drizzle-orm";
+import { and, asc, desc, eq, gte, inArray, sql } from "drizzle-orm";
 import { z } from "zod/v4";
 import {
   abCardapioItensTable,
   abCardapioMatrizItensTable,
   abCardapioMatrizesTable,
+  abCardapioQuantitativosTable,
   abCardapiosTable,
   abFichasTecnicasTable,
+  abOcupacaoDiariaTable,
+  abParametrosTable,
+  abSobrasTable,
 } from "@workspace/db";
 import { abAllowed, camposInvalidos, withTenantTx } from "../lib/ab/escopo.js";
 import { parseMatrizCardapio } from "../lib/ab/matriz-cardapio.js";
+import { calcularDemandaServico } from "../lib/ab/demanda.js";
+import { consolidarConfiguracao, numeroParametro, percentualParaFracao } from "../lib/ab/parametros.js";
+import {
+  calcularQuantitativo,
+  diaSemanaISO,
+  entradaDemandaDoServico,
+  gramaturaDoGrupo,
+  grupoDoItem,
+  ROTULO_GRUPO,
+  type GramaturasModelo,
+  type ResultadoQuantitativo,
+} from "../lib/ab/quantitativo-cardapio.js";
+import { sugerirPercentual, type OcorrenciaSobra } from "../lib/ab/sugestao-porcentagem.js";
 
 const router: IRouter = Router();
 
@@ -35,6 +52,7 @@ const SERVICOS = [
   "lanche_tarde",
   "jantar",
   "refeitorio",
+  "refeitorio_noite",
   "evento",
   "outro",
 ] as const;
@@ -65,9 +83,19 @@ const corpoVinculo = z.object({
   tipo: z.string().trim().min(1).max(120).optional(),
   posicao: z.string().trim().max(20).nullable().optional(),
   diaSemana: z.number().int().min(1).max(7).nullable().optional(),
-}).strict().refine((valor) => Object.values(valor).some((v) => v !== undefined), {
-  message: "Informe ao menos um campo para alterar",
-});
+  // Quantitativo do modelo: fatia do grupo OU porção por pessoa (nunca as duas).
+  porcentagem: z.number().min(0).max(100).nullable().optional(),
+  quantidadePorPax: z.number().min(0).max(1000).nullable().optional(),
+  medida: z.enum(["g", "kg", "unidade", "fatia", "porcao", "litro", "inteira"]).nullable().optional(),
+  diasProducao: z.string().trim().max(120).nullable().optional(),
+  ativo: z.boolean().optional(),
+}).strict()
+  .refine((valor) => Object.values(valor).some((v) => v !== undefined), {
+    message: "Informe ao menos um campo para alterar",
+  })
+  .refine((valor) => !(valor.porcentagem != null && valor.quantidadePorPax != null), {
+    message: "Informe percentual OU porção por hóspede — os dois juntos não fazem sentido.",
+  });
 
 const corpoItemNovo = z.object({
   secao: z.enum(["buffet", "churrasco", "saladas", "refeitorio"]),
@@ -80,6 +108,13 @@ const corpoItemNovo = z.object({
 
 const corpoGeracao = z.object({
   data: z.iso.date(),
+}).strict();
+
+const corpoAplicarSugestoes = z.object({
+  itens: z.array(z.object({
+    matrizItemId: z.string().uuid(),
+    porcentagem: z.number().min(0).max(100),
+  }).strict()).min(1).max(200),
 }).strict();
 
 function hashDocumento(texto: string): string {
@@ -102,6 +137,168 @@ function detalheMatriz(tx: any, tenantId: string, matrizId: string) {
       .orderBy(asc(abCardapioMatrizItensTable.ordem));
     return { ...matriz, itens };
   })();
+}
+
+type ContextoDia = {
+  diaSemana: number;
+  paxHospedes: number;
+  paxRefeitorio: number;
+  gramaturas: GramaturasModelo;
+  tolerancia: number;
+  avisos: string[];
+};
+
+/** Gramaturas aprovadas do hotel, com override por serviço quando existir. */
+function gramaturasDosParametros(
+  config: ReturnType<typeof consolidarConfiguracao>,
+  servico: string,
+): GramaturasModelo {
+  return {
+    proteina: numeroParametro(config, "buffet.gramatura.proteina", servico) ?? 300,
+    acompanhamento: numeroParametro(config, "buffet.gramatura.acompanhamento", servico) ?? 150,
+    salada: numeroParametro(config, "buffet.gramatura.salada", servico) ?? 60,
+    refeitorioProteina: numeroParametro(config, "refeitorio.gramatura.proteina", servico) ?? 150,
+    refeitorioAcompanhamento: numeroParametro(config, "refeitorio.gramatura.acompanhamento", servico) ?? 100,
+    refeitorioSalada: numeroParametro(config, "refeitorio.gramatura.salada", servico) ?? 30,
+  };
+}
+
+/**
+ * Pax de produção do dia.
+ *
+ * Mesma regra do briefing automático: equivalência infantil, adesão e margem
+ * vêm dos parâmetros do serviço. `equivalentesPrevistos` já embute tudo isso —
+ * usar `ocupacao` cru aqui superdimensionaria a produção de todo dia.
+ */
+async function carregarContextoDia(
+  tx: any,
+  tenantId: string,
+  matriz: { servico: string },
+  data: string,
+): Promise<ContextoDia> {
+  const [linhasParametros, ocupacoes] = await Promise.all([
+    tx.select({ chave: abParametrosTable.chave, servico: abParametrosTable.servico, valor: abParametrosTable.valor })
+      .from(abParametrosTable)
+      .where(eq(abParametrosTable.tenantId, tenantId)),
+    tx.select().from(abOcupacaoDiariaTable).where(and(
+      eq(abOcupacaoDiariaTable.tenantId, tenantId),
+      eq(abOcupacaoDiariaTable.data, data),
+    )).limit(1),
+  ]);
+  const config = consolidarConfiguracao(linhasParametros);
+  const servico = matriz.servico;
+  const avisos: string[] = [];
+  const ocupacao = ocupacoes[0];
+
+  const entrada = entradaDemandaDoServico(ocupacao, servico);
+  let paxHospedes = 0;
+  if (entrada) {
+    const demanda = calcularDemandaServico(entrada, {
+      servico,
+      adesao: percentualParaFracao(numeroParametro(config, "demanda.adesao", servico)) ?? 1,
+      equivalenciaInfantil: percentualParaFracao(numeroParametro(config, "demanda.equivalencia_infantil", servico)),
+      margemSeguranca: percentualParaFracao(numeroParametro(config, "demanda.margem_seguranca", servico)),
+    });
+    paxHospedes = Math.max(demanda.equivalentesPrevistos ?? 0, 0);
+  } else if (servico !== "refeitorio" && servico !== "refeitorio_noite") {
+    avisos.push("Ocupação do dia não informada: quantitativo calculado com pax zero.");
+  }
+
+  // Refeitório tem pax próprio (colaboradores), independente da ocupação de
+  // hóspedes — o mesmo arquivo de matriz traz o bloco do refeitório.
+  const paxRefeitorio = servico === "refeitorio_noite"
+    ? Math.max(ocupacao?.funcionariosNoite ?? 0, 0)
+    : Math.max(ocupacao?.funcionarios ?? 0, 0);
+
+  const gramaturas = gramaturasDosParametros(config, servico);
+
+  return {
+    diaSemana: diaSemanaISO(data),
+    paxHospedes,
+    paxRefeitorio,
+    gramaturas,
+    tolerancia: numeroParametro(config, "buffet.tolerancia_percentual", servico) ?? 0.01,
+    avisos,
+  };
+}
+
+async function calcularDia(
+  tx: any,
+  tenantId: string,
+  matriz: any,
+  data: string,
+): Promise<{ contexto: ContextoDia; resultado: ResultadoQuantitativo }> {
+  const contexto = await carregarContextoDia(tx, tenantId, matriz, data);
+  const resultado = calcularQuantitativo({
+    itens: matriz.itens,
+    diaSemana: contexto.diaSemana,
+    paxHospedes: contexto.paxHospedes,
+    paxRefeitorio: contexto.paxRefeitorio,
+    gramaturas: contexto.gramaturas,
+    toleranciaPercentual: contexto.tolerancia,
+  });
+  return { contexto, resultado };
+}
+
+/**
+ * Congela o quantitativo do dia.
+ *
+ * É o "produzido" da conta `consumido = produzido − sobra`. Sem o snapshot,
+ * editar o percentual amanhã mudaria retroativamente o que já foi produzido e
+ * a sugestão perderia a base de comparação.
+ */
+async function gravarQuantitativo(
+  tx: any,
+  tenantId: string,
+  matriz: any,
+  data: string,
+  userId: string,
+): Promise<ResultadoQuantitativo> {
+  const { resultado } = await calcularDia(tx, tenantId, matriz, data);
+  const linhas = resultado.itens.map((item) => ({
+    tenantId,
+    matrizId: matriz.id,
+    matrizItemId: item.matrizItemId,
+    data,
+    servico: matriz.servico,
+    secao: item.secao,
+    posicao: item.posicao,
+    diaSemana: item.diaSemana,
+    item: item.item,
+    porcentagem: item.porcentagem === null ? null : String(item.porcentagem),
+    gramaturaG: item.gramaturaG === null ? null : String(item.gramaturaG),
+    paxEquivalente: String(item.base),
+    quantidadeG: String(item.quantidadeG ?? 0),
+    medida: item.medida,
+    quantidadePorPax: item.quantidadePorPax === null ? null : String(item.quantidadePorPax),
+    pendencias: item.pendencias,
+    geradoPor: userId,
+    geradoEm: new Date(),
+  }));
+
+  if (linhas.length > 0) {
+    await tx
+      .insert(abCardapioQuantitativosTable)
+      .values(linhas)
+      .onConflictDoUpdate({
+        target: [
+          abCardapioQuantitativosTable.tenantId,
+          abCardapioQuantitativosTable.matrizItemId,
+          abCardapioQuantitativosTable.data,
+        ],
+        set: {
+          paxEquivalente: sql`excluded.pax_equivalente`,
+          quantidadeG: sql`excluded.quantidade_g`,
+          porcentagem: sql`excluded.porcentagem`,
+          gramaturaG: sql`excluded.gramatura_g`,
+          quantidadePorPax: sql`excluded.quantidade_por_pax`,
+          pendencias: sql`excluded.pendencias`,
+          geradoEm: sql`excluded.gerado_em`,
+          geradoPor: sql`excluded.gerado_por`,
+        },
+      });
+  }
+  return resultado;
 }
 
 // GET /tenants/:tenantId/ab/cardapios/matrizes
@@ -361,6 +558,18 @@ router.patch("/tenants/:tenantId/ab/cardapios/matrizes/:id/itens/:itemId", async
       if (parsed.data.tipo !== undefined) alteracoes.tipo = parsed.data.tipo;
       if (parsed.data.posicao !== undefined) alteracoes.posicao = parsed.data.posicao;
       if (parsed.data.diaSemana !== undefined) alteracoes.diaSemana = parsed.data.diaSemana;
+      if (parsed.data.medida !== undefined) alteracoes.medida = parsed.data.medida;
+      if (parsed.data.diasProducao !== undefined) alteracoes.diasProducao = parsed.data.diasProducao;
+      if (parsed.data.ativo !== undefined) alteracoes.ativo = parsed.data.ativo;
+      if (parsed.data.porcentagem !== undefined) {
+        alteracoes.porcentagem = parsed.data.porcentagem === null ? null : String(parsed.data.porcentagem);
+        // Exclusão mútua: optar por rateio desliga a porção por pessoa.
+        if (parsed.data.porcentagem !== null) alteracoes.quantidadePorPax = null;
+      }
+      if (parsed.data.quantidadePorPax !== undefined) {
+        alteracoes.quantidadePorPax = parsed.data.quantidadePorPax === null ? null : String(parsed.data.quantidadePorPax);
+        if (parsed.data.quantidadePorPax !== null) alteracoes.porcentagem = null;
+      }
 
       const [atualizado] = await tx
         .update(abCardapioMatrizItensTable)
@@ -368,12 +577,48 @@ router.patch("/tenants/:tenantId/ab/cardapios/matrizes/:id/itens/:itemId", async
         .where(and(eq(abCardapioMatrizItensTable.tenantId, tenantId), eq(abCardapioMatrizItensTable.id, item.id)))
         .returning();
 
+      // Aviso (não bloqueio) quando o grupo deixa de fechar 100%: o operador
+      // está montando o modelo, mas o desvio tem de ficar visível.
+      let avisoGrupo: string | null = null;
+      if (parsed.data.porcentagem !== undefined && parsed.data.porcentagem !== null) {
+        const irmaos = await tx
+          .select({
+            secao: abCardapioMatrizItensTable.secao,
+            posicao: abCardapioMatrizItensTable.posicao,
+            tipo: abCardapioMatrizItensTable.tipo,
+            porcentagem: abCardapioMatrizItensTable.porcentagem,
+            quantidadePorPax: abCardapioMatrizItensTable.quantidadePorPax,
+          })
+          .from(abCardapioMatrizItensTable)
+          .where(and(
+            eq(abCardapioMatrizItensTable.tenantId, tenantId),
+            eq(abCardapioMatrizItensTable.matrizId, item.matrizId),
+            eq(abCardapioMatrizItensTable.secao, item.secao),
+          ));
+        const grupo = grupoDoItem({
+          secao: item.secao,
+          posicao: item.posicao,
+          tipo: item.tipo,
+          quantidadePorPax: item.quantidadePorPax === null ? null : Number(item.quantidadePorPax),
+        });
+        const doGrupo = irmaos.filter((irmao) => grupoDoItem({
+          secao: irmao.secao,
+          posicao: irmao.posicao,
+          tipo: irmao.tipo,
+          quantidadePorPax: irmao.quantidadePorPax === null ? null : Number(irmao.quantidadePorPax),
+        }) === grupo);
+        const soma = doGrupo.reduce((total, irmao) => total + Number(irmao.porcentagem ?? 0), 0);
+        if (Math.abs(soma - 100) > 0.01) {
+          avisoGrupo = `${ROTULO_GRUPO[grupo]}: os percentuais somam ${Math.round(soma * 100) / 100}%. O esperado é 100%.`;
+        }
+      }
+
       return {
         item: atualizado,
         ficha,
         aviso: ficha && ficha.status !== "validada"
           ? `A ficha "${ficha.nome}" está com status "${ficha.status}" e não libera compra até ser validada.`
-          : null,
+          : avisoGrupo,
       };
     });
     if ("erro" in resultado) {
@@ -603,8 +848,10 @@ router.post("/tenants/:tenantId/ab/cardapios/matrizes/:id/gerar-periodo", async 
 
       let criados = 0;
       let pulados = 0;
+      let totalGramas = 0;
       const criadas: string[] = [];
       const ignoradas: string[] = [];
+      const avisosQuantitativo: string[] = [];
 
       for (const data of dias) {
         const diaSemana = new Date(`${data}T12:00:00Z`).getUTCDay() || 7;
@@ -667,11 +914,23 @@ router.post("/tenants/:tenantId/ab/cardapios/matrizes/:id/gerar-periodo", async 
           };
         });
         await tx.insert(abCardapioItensTable).values(itens);
+        // Congela o quantitativo do dia junto com o cardápio gerado.
+        const quantitativo = await gravarQuantitativo(tx, tenantId, matriz, data, req.user!.sub);
         criados += 1;
         criadas.push(data);
+        totalGramas = Math.round((totalGramas + quantitativo.totais.gramas) * 1000) / 1000;
+        avisosQuantitativo.push(...quantitativo.avisos.map((aviso) => `${data}: ${aviso}`));
       }
 
-      return { criados, pulados, criadas, ignoradas: ignoradas.slice(0, 15), servico: matriz.servico };
+      return {
+        criados,
+        pulados,
+        criadas,
+        ignoradas: ignoradas.slice(0, 15),
+        servico: matriz.servico,
+        totalGramas,
+        avisosQuantitativo: [...new Set(avisosQuantitativo)].slice(0, 15),
+      };
     });
 
     if ("erro" in resultado) {
@@ -686,138 +945,271 @@ router.post("/tenants/:tenantId/ab/cardapios/matrizes/:id/gerar-periodo", async 
 });
 
 
-// POST /tenants/:tenantId/ab/cardapios/matrizes/:id/gerar-periodo
-// O cardápio é SEMANAL e repete: gera uma ocorrência por dia do período,
-// usando os itens do dia da semana correspondente na matriz.
-router.post("/tenants/:tenantId/ab/cardapios/matrizes/:id/gerar-periodo", async (req, res) => {
+// GET /tenants/:tenantId/ab/cardapios/matrizes/:id/quantitativo?data=YYYY-MM-DD
+// Quantitativo do dia calculado na hora (não grava): é o que o operador vê
+// enquanto ajusta o percentual do modelo.
+router.get("/tenants/:tenantId/ab/cardapios/matrizes/:id/quantitativo", async (req, res) => {
+  const tenantId = String(req.params.tenantId);
+  if (!abAllowed(req, tenantId)) return res.status(403).json({ error: "Forbidden" });
+  if (!z.string().uuid().safeParse(req.params.id).success) return res.status(422).json({ error: "Matriz inválida" });
+  const data = z.iso.date().safeParse(req.query.data);
+  if (!data.success) return res.status(422).json({ error: "Informe a data (AAAA-MM-DD)" });
+  try {
+    const resposta = await withTenantTx(tenantId, async (tx) => {
+      const matriz = await detalheMatriz(tx, tenantId, String(req.params.id));
+      if (!matriz) return null;
+      const { contexto, resultado } = await calcularDia(tx, tenantId, matriz, data.data);
+
+      const [snapshots, sobras] = await Promise.all([
+        tx.select({
+          id: abCardapioQuantitativosTable.id,
+          geradoEm: abCardapioQuantitativosTable.geradoEm,
+        })
+          .from(abCardapioQuantitativosTable)
+          .where(and(
+            eq(abCardapioQuantitativosTable.tenantId, tenantId),
+            eq(abCardapioQuantitativosTable.matrizId, matriz.id),
+            eq(abCardapioQuantitativosTable.data, data.data),
+          ))
+          .limit(1),
+        tx.select({
+          matrizItemId: abSobrasTable.matrizItemId,
+          pesoKg: abSobrasTable.pesoKg,
+        })
+          .from(abSobrasTable)
+          .where(and(
+            eq(abSobrasTable.tenantId, tenantId),
+            eq(abSobrasTable.matrizId, matriz.id),
+            eq(abSobrasTable.data, data.data),
+          )),
+      ]);
+
+      const sobraPorItem: Record<string, number> = {};
+      for (const sobra of sobras) {
+        if (!sobra.matrizItemId) continue;
+        sobraPorItem[sobra.matrizItemId] = Math.round(((sobraPorItem[sobra.matrizItemId] ?? 0) + Number(sobra.pesoKg)) * 1000) / 1000;
+      }
+
+      return {
+        data: data.data,
+        servico: matriz.servico,
+        diaSemana: contexto.diaSemana,
+        pax: { hospedes: contexto.paxHospedes, refeitorio: contexto.paxRefeitorio },
+        gramaturas: contexto.gramaturas,
+        itens: resultado.itens,
+        grupos: resultado.grupos,
+        totais: resultado.totais,
+        avisos: [...contexto.avisos, ...resultado.avisos],
+        snapshot: snapshots[0] ? { geradoEm: snapshots[0].geradoEm } : null,
+        sobras: sobraPorItem,
+      };
+    });
+    return resposta ? res.json(resposta) : res.status(404).json({ error: "Matriz não encontrada" });
+  } catch (erro) {
+    console.error("[ab-matriz] quantitativo", erro);
+    return res.status(500).json({ error: "Não foi possível calcular o quantitativo" });
+  }
+});
+
+// GET /tenants/:tenantId/ab/cardapios/matrizes/:id/sugestoes
+// Cruza o quantitativo congelado com a sobra pesada por prato e propõe ajuste
+// de percentual. A proposta NUNCA é aplicada aqui — ver POST .../aplicar.
+router.get("/tenants/:tenantId/ab/cardapios/matrizes/:id/sugestoes", async (req, res) => {
+  const tenantId = String(req.params.tenantId);
+  if (!abAllowed(req, tenantId)) return res.status(403).json({ error: "Forbidden" });
+  if (!z.string().uuid().safeParse(req.params.id).success) return res.status(422).json({ error: "Matriz inválida" });
+  const janela = z.coerce.number().int().min(7).max(180).default(60).safeParse(req.query.dias ?? req.query.janela);
+  if (!janela.success) return res.status(422).json({ error: "Janela inválida" });
+  try {
+    const resposta = await withTenantTx(tenantId, async (tx) => {
+      const matriz = await detalheMatriz(tx, tenantId, String(req.params.id));
+      if (!matriz) return null;
+
+      const limite = new Date();
+      limite.setUTCDate(limite.getUTCDate() - janela.data);
+      const inicio = limite.toISOString().slice(0, 10);
+
+      const [quantitativos, sobras, ocupacoes, parametros] = await Promise.all([
+        tx.select({
+          matrizItemId: abCardapioQuantitativosTable.matrizItemId,
+          data: abCardapioQuantitativosTable.data,
+          quantidadeG: abCardapioQuantitativosTable.quantidadeG,
+          paxEquivalente: abCardapioQuantitativosTable.paxEquivalente,
+          gramaturaG: abCardapioQuantitativosTable.gramaturaG,
+        })
+          .from(abCardapioQuantitativosTable)
+          .where(and(
+            eq(abCardapioQuantitativosTable.tenantId, tenantId),
+            eq(abCardapioQuantitativosTable.matrizId, matriz.id),
+            gte(abCardapioQuantitativosTable.data, inicio),
+          ))
+          .orderBy(desc(abCardapioQuantitativosTable.data)),
+        tx.select({
+          matrizItemId: abSobrasTable.matrizItemId,
+          data: abSobrasTable.data,
+          pesoKg: abSobrasTable.pesoKg,
+        })
+          .from(abSobrasTable)
+          .where(and(
+            eq(abSobrasTable.tenantId, tenantId),
+            eq(abSobrasTable.matrizId, matriz.id),
+            // Só sobra de linha fala do percentual. Erro de produção e
+            // validade vencida não dizem que a porção estava grande.
+            eq(abSobrasTable.motivo, "sobra_buffet"),
+            gte(abSobrasTable.data, inicio),
+          )),
+        tx.select().from(abOcupacaoDiariaTable).where(and(
+          eq(abOcupacaoDiariaTable.tenantId, tenantId),
+          gte(abOcupacaoDiariaTable.data, inicio),
+        )),
+        tx.select({ chave: abParametrosTable.chave, servico: abParametrosTable.servico, valor: abParametrosTable.valor })
+          .from(abParametrosTable)
+          .where(eq(abParametrosTable.tenantId, tenantId)),
+      ]);
+
+      const config = consolidarConfiguracao(parametros);
+      const equivalencia = percentualParaFracao(numeroParametro(config, "demanda.equivalencia_infantil", matriz.servico));
+      const ocupacaoPorData = new Map(ocupacoes.map((item) => [item.data, item]));
+
+      // Pax REALIZADO por data: sem adesão e sem margem — é o que diferencia
+      // "o percentual está errado" de "a previsão estava errada".
+      const paxRealPorData = new Map<string, number>();
+      for (const ocupacao of ocupacoes) {
+        const entrada = entradaDemandaDoServico(ocupacao, matriz.servico);
+        if (!entrada) continue;
+        const demanda = calcularDemandaServico(entrada, {
+          servico: matriz.servico,
+          adesao: 1,
+          equivalenciaInfantil: equivalencia,
+          margemSeguranca: 0,
+        });
+        paxRealPorData.set(ocupacao.data, Math.max(demanda.adultosEquivalentes, 0));
+      }
+
+      const sobraPorItemData = new Map<string, number>();
+      for (const sobra of sobras) {
+        if (!sobra.matrizItemId) continue;
+        const chave = `${sobra.matrizItemId}|${sobra.data}`;
+        sobraPorItemData.set(chave, (sobraPorItemData.get(chave) ?? 0) + Number(sobra.pesoKg));
+      }
+
+      const sugestoes = [];
+      for (const item of matriz.itens) {
+        const porcentagem = item.porcentagem === null ? null : Number(item.porcentagem);
+        if (porcentagem === null) continue;
+        const doItem = quantitativos.filter((linha) => linha.matrizItemId === item.id);
+        if (doItem.length === 0) {
+          const grupo = grupoDoItem({
+            secao: item.secao,
+            posicao: item.posicao,
+            tipo: item.tipo,
+            quantidadePorPax: item.quantidadePorPax === null ? null : Number(item.quantidadePorPax),
+          });
+          sugestoes.push({
+            matrizItemId: item.id,
+            item: item.item,
+            secao: item.secao,
+            posicao: item.posicao,
+            diaSemana: item.diaSemana,
+            ...sugerirPercentual({
+              ocorrencias: [],
+              porcentagemAtual: porcentagem,
+              gramaturaG: gramaturaDoGrupo(grupo, gramaturasDosParametros(config, matriz.servico)),
+            }),
+          });
+          continue;
+        }
+        const ocorrencias: OcorrenciaSobra[] = doItem
+          // Só dias que já passaram têm sobra pesada.
+          .filter((linha) => sobraPorItemData.has(`${item.id}|${linha.data}`))
+          .map((linha) => ({
+            data: linha.data,
+            paxReal: paxRealPorData.get(linha.data) ?? 0,
+            produzidoG: Number(linha.quantidadeG),
+            sobraKg: sobraPorItemData.get(`${item.id}|${linha.data}`) ?? 0,
+          }));
+        sugestoes.push({
+          matrizItemId: item.id,
+          item: item.item,
+          secao: item.secao,
+          posicao: item.posicao,
+          diaSemana: item.diaSemana,
+          ...sugerirPercentual({
+            ocorrencias,
+            porcentagemAtual: porcentagem,
+            gramaturaG: doItem[0]!.gramaturaG === null ? null : Number(doItem[0]!.gramaturaG),
+          }),
+        });
+      }
+
+      return {
+        janelaDias: janela.data,
+        inicio,
+        sugestoes: sugestoes.filter((sugestao) => sugestao.status !== "estavel"),
+        estaveis: sugestoes.filter((sugestao) => sugestao.status === "estavel").length,
+        semDados: sugestoes.filter((sugestao) => sugestao.status === "dados_insuficientes").length,
+      };
+    });
+    return resposta ? res.json(resposta) : res.status(404).json({ error: "Matriz não encontrada" });
+  } catch (erro) {
+    console.error("[ab-matriz] sugestoes", erro);
+    return res.status(500).json({ error: "Não foi possível calcular as sugestões" });
+  }
+});
+
+// POST /tenants/:tenantId/ab/cardapios/matrizes/:id/sugestoes/aplicar
+// Aplica os percentuais aprovados pelo operador. É o único caminho que muda o
+// modelo a partir da sobra — a IA sugere, quem decide é gente.
+router.post("/tenants/:tenantId/ab/cardapios/matrizes/:id/sugestoes/aplicar", async (req, res) => {
   const tenantId = String(req.params.tenantId);
   if (!abAllowed(req, tenantId, true)) return res.status(403).json({ error: "Forbidden" });
   if (!z.string().uuid().safeParse(req.params.id).success) return res.status(422).json({ error: "Matriz inválida" });
-  const parsed = z.object({
-    dataInicio: z.iso.date(),
-    dataFim: z.iso.date(),
-    sobrescrever: z.boolean().optional().default(false),
-  }).strict().safeParse(req.body);
-  if (!parsed.success) return res.status(422).json({ error: "Período inválido", fields: camposInvalidos(parsed.error) });
-  if (parsed.data.dataFim < parsed.data.dataInicio) return res.status(422).json({ error: "Data final menor que a inicial" });
-
-  const dias: string[] = [];
-  const cursor = new Date(`${parsed.data.dataInicio}T12:00:00Z`);
-  const limite = new Date(`${parsed.data.dataFim}T12:00:00Z`);
-  while (cursor <= limite && dias.length < 62) {
-    dias.push(cursor.toISOString().slice(0, 10));
-    cursor.setUTCDate(cursor.getUTCDate() + 1);
-  }
-  if (dias.length === 0 || dias.length >= 62) return res.status(422).json({ error: "Período máximo de 62 dias." });
-
+  const parsed = corpoAplicarSugestoes.safeParse(req.body);
+  if (!parsed.success) return res.status(422).json({ error: "Ajuste inválido", fields: camposInvalidos(parsed.error) });
   try {
     const resultado = await withTenantTx(tenantId, async (tx) => {
       const matriz = await detalheMatriz(tx, tenantId, String(req.params.id));
       if (!matriz) return { erro: "nao_encontrada" as const };
-      if (!matriz.finalidadeConfirmada || matriz.servico === "outro") return { erro: "finalidade_pendente" as const };
+      const ids = new Set(matriz.itens.map((item: any) => item.id));
+      const fora = parsed.data.itens.filter((item) => !ids.has(item.matrizItemId));
+      if (fora.length > 0) return { erro: "item_de_outra_matriz" as const };
 
-      const fichas = await tx
-        .select({ id: abFichasTecnicasTable.id, nome: abFichasTecnicasTable.nome })
-        .from(abFichasTecnicasTable)
-        .where(eq(abFichasTecnicasTable.tenantId, tenantId));
-      const fichaPorId = new Map(fichas.map((ficha) => [ficha.id, ficha]));
-
-      let criados = 0;
-      let pulados = 0;
-      const criadas: string[] = [];
-      const ignoradas: string[] = [];
-
-      for (const data of dias) {
-        const diaSemana = new Date(`${data}T12:00:00Z`).getUTCDay() || 7;
-        const porFicha = new Map<string, any>();
-        for (const item of matriz.itens) {
-          if (item.diaSemana === diaSemana && item.fichaId && !porFicha.has(item.fichaId)) porFicha.set(item.fichaId, item);
-        }
-        if (porFicha.size === 0) {
-          pulados += 1;
-          ignoradas.push(`${data}: sem ficha vinculada`);
-          continue;
-        }
-
-        const [existente] = await tx.select().from(abCardapiosTable).where(and(
-          eq(abCardapiosTable.tenantId, tenantId),
-          eq(abCardapiosTable.data, data),
-          eq(abCardapiosTable.servico, matriz.servico),
-          eq(abCardapiosTable.nome, matriz.nome),
-        ));
-        if (existente) {
-          if (!parsed.data.sobrescrever || !["rascunho", "em_revisao"].includes(existente.status)) {
-            pulados += 1;
-            ignoradas.push(`${data}: já existe (${existente.status})`);
-            continue;
-          }
-          await tx.delete(abCardapioItensTable).where(and(
-            eq(abCardapioItensTable.tenantId, tenantId),
-            eq(abCardapioItensTable.cardapioId, existente.id),
+      for (const ajuste of parsed.data.itens) {
+        await tx
+          .update(abCardapioMatrizItensTable)
+          .set({ porcentagem: String(ajuste.porcentagem), quantidadePorPax: null, updatedAt: new Date() })
+          .where(and(
+            eq(abCardapioMatrizItensTable.tenantId, tenantId),
+            eq(abCardapioMatrizItensTable.matrizId, matriz.id),
+            eq(abCardapioMatrizItensTable.id, ajuste.matrizItemId),
           ));
-          await tx.delete(abCardapiosTable).where(and(
-            eq(abCardapiosTable.tenantId, tenantId),
-            eq(abCardapiosTable.id, existente.id),
-          ));
-        }
-
-        const [cardapio] = await tx.insert(abCardapiosTable).values({
-          id: crypto.randomUUID(),
-          tenantId,
-          nome: matriz.nome,
-          data,
-          servico: matriz.servico,
-          status: "rascunho",
-          versao: 1,
-          observacao: `Gerado da matriz semanal ${matriz.nome} (${data}).`,
-          createdBy: req.user!.sub,
-        }).returning();
-
-        const itens = [...porFicha.values()].map((item, indice) => {
-          const ficha = fichaPorId.get(item.fichaId)!;
-          const proteina = item.secao === "churrasco" || /gado|carne|frango|peixe|suíno|cordeiro/i.test(item.tipo);
-          return {
-            id: crypto.randomUUID(),
-            tenantId,
-            cardapioId: cardapio!.id,
-            fichaId: ficha.id,
-            fichaNome: ficha.nome,
-            categoria: proteina ? "proteina" : "outro",
-            posicao: item.posicao,
-            ordem: indice,
-          };
-        });
-        await tx.insert(abCardapioItensTable).values(itens);
-        criados += 1;
-        criadas.push(data);
       }
-
-      return { criados, pulados, criadas, ignoradas: ignoradas.slice(0, 15), servico: matriz.servico };
+      return { matriz: await detalheMatriz(tx, tenantId, matriz.id), aplicados: parsed.data.itens.length };
     });
-
     if ("erro" in resultado) {
-      if (resultado.erro === "nao_encontrada") return res.status(404).json({ error: "Matriz não encontrada" });
-      return res.status(422).json({ error: "Confirme o serviço da matriz antes de gerar os cardápios." });
+      return resultado.erro === "nao_encontrada"
+        ? res.status(404).json({ error: "Matriz não encontrada" })
+        : res.status(422).json({ error: "Item não pertence a esta matriz" });
     }
-    return res.status(201).json(resultado);
+    return res.json(resultado);
   } catch (erro) {
-    console.error("[ab-matriz] gerar-periodo", erro);
-    return res.status(500).json({ error: "Não foi possível gerar os cardápios do período" });
+    console.error("[ab-matriz] aplicar sugestoes", erro);
+    return res.status(500).json({ error: "Não foi possível aplicar os percentuais" });
   }
 });
 
-
 // POST /tenants/:tenantId/ab/cardapios/matrizes/:id/duplicar
-// Copia a matriz semanal para outro serviço (ex.: almoço -> jantar). A cópia
-// nasce confirmada no serviço escolhido e pode ser editada/vincular fichas
-// separadamente, sem alterar a original.
+// Cria um modelo NOVO a partir de um existente — "semana verão" a partir de
+// "semana inverno", ou o mesmo cardápio no jantar. A cópia é independente:
+// editar uma não altera a outra, e o serviço pode ser o mesmo da original.
 router.post("/tenants/:tenantId/ab/cardapios/matrizes/:id/duplicar", async (req, res) => {
   const tenantId = String(req.params.tenantId);
   if (!abAllowed(req, tenantId, true)) return res.status(403).json({ error: "Forbidden" });
   if (!z.string().uuid().safeParse(req.params.id).success) return res.status(422).json({ error: "Matriz inválida" });
   const parsed = z.object({
     nome: z.string().trim().min(1).max(120),
-    servico: z.enum(SERVICOS.filter((servico) => servico !== "outro") as [string, ...string[]]),
+    // Opcional: sem serviço, a cópia herda o da original.
+    servico: z.enum(SERVICOS.filter((servico) => servico !== "outro") as [string, ...string[]]).optional(),
   }).strict().safeParse(req.body);
   if (!parsed.success) return res.status(422).json({ error: "Duplicação inválida", fields: camposInvalidos(parsed.error) });
 
@@ -831,6 +1223,9 @@ router.post("/tenants/:tenantId/ab/cardapios/matrizes/:id/duplicar", async (req,
       ));
       if (existente) return { erro: "nome_existente" as const };
 
+      const servico = parsed.data.servico ?? matriz.servico;
+      if (servico === "outro") return { erro: "servico_pendente" as const };
+
       const novoId = crypto.randomUUID();
       const [criada] = await tx.insert(abCardapioMatrizesTable).values({
         id: novoId,
@@ -838,8 +1233,8 @@ router.post("/tenants/:tenantId/ab/cardapios/matrizes/:id/duplicar", async (req,
         nome: parsed.data.nome,
         origem: "outra_origem",
         origemNomeArquivo: `duplicada de ${matriz.nome}`,
-        origemHash: hashDocumento(`${matriz.origemHash}|${parsed.data.servico}|${novoId}`),
-        servico: parsed.data.servico,
+        origemHash: hashDocumento(`${matriz.origemHash}|${servico}|${novoId}`),
+        servico,
         finalidadeConfirmada: true,
         status: "confirmada",
         versao: 1,
@@ -861,6 +1256,13 @@ router.post("/tenants/:tenantId/ab/cardapios/matrizes/:id/duplicar", async (req,
           item: item.item,
           destinoSobra: item.destinoSobra,
           fichaId: item.fichaId,
+          // O modelo novo nasce com o mesmo quantitativo do original; a partir
+          // daqui os dois divergem sem se atrapalhar.
+          porcentagem: item.porcentagem,
+          quantidadePorPax: item.quantidadePorPax,
+          medida: item.medida,
+          diasProducao: item.diasProducao,
+          ativo: item.ativo,
           ordem: item.ordem,
         })),
       );
@@ -870,6 +1272,9 @@ router.post("/tenants/:tenantId/ab/cardapios/matrizes/:id/duplicar", async (req,
 
     if ("erro" in resultado) {
       if (resultado.erro === "nao_encontrada") return res.status(404).json({ error: "Matriz não encontrada" });
+      if (resultado.erro === "servico_pendente") {
+        return res.status(422).json({ error: "Confirme o serviço da matriz original antes de duplicar." });
+      }
       return res.status(409).json({ error: "Já existe uma matriz com esse nome." });
     }
     return res.status(201).json(resultado);

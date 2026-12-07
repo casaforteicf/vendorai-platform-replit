@@ -1,0 +1,402 @@
+/**
+ * Quantitativo do cardápio semanal — A&B.
+ *
+ * Função PURA. Transforma o modelo fixo (itens × dia) + a ocupação do dia em
+ * quantidade a produzir por prato, usando a gramatura aprovada do grupo e o
+ * percentual de cada item.
+ *
+ * As duas semânticas de cardápio que a planilha do hotel mistura na mesma
+ * coluna "%" e que aqui são SEPARADAS:
+ *
+ *  1. `porcentagem` — fatia do grupo. 300 g de proteína por adulto equivalente
+ *     distribuídos entre gado, frango, peixe… A soma do grupo precisa fechar
+ *     100%; quando não fecha, o cálculo continua sendo feito (o operador está
+ *     editando), mas o desvio aparece como aviso — nunca é corrigido sozinho.
+ *  2. `quantidadePorPax` — unidades por hóspede (confeitaria: 0,6 pão de queijo
+ *     por pessoa). Não entra em rateio de gramatura.
+ *
+ * Item sem nenhuma das duas coisas não gera número inventado: fica pendente.
+ */
+
+export const GRUPOS_QUANTITATIVO = [
+  "proteina",
+  "acompanhamento",
+  "salada",
+  "refeitorio_proteina",
+  "refeitorio_acompanhamento",
+  "refeitorio_salada",
+  "porcao_por_pax",
+  "sem_gramatura",
+] as const;
+
+export type GrupoQuantitativo = (typeof GRUPOS_QUANTITATIVO)[number];
+
+export const ROTULO_GRUPO: Record<GrupoQuantitativo, string> = {
+  proteina: "Proteína (buffet)",
+  acompanhamento: "Acompanhamento (buffet)",
+  salada: "Salada",
+  refeitorio_proteina: "Proteína (refeitório)",
+  refeitorio_acompanhamento: "Acompanhamento (refeitório)",
+  refeitorio_salada: "Salada (refeitório)",
+  porcao_por_pax: "Porção por hóspede",
+  sem_gramatura: "Sem gramatura",
+};
+
+/** Grupos que dividem a gramatura entre os itens por percentual. */
+const GRUPOS_RATEADOS: GrupoQuantitativo[] = [
+  "proteina",
+  "acompanhamento",
+  "salada",
+  "refeitorio_proteina",
+  "refeitorio_acompanhamento",
+  "refeitorio_salada",
+];
+
+export interface ItemModeloQuantitativo {
+  id: string;
+  secao: string;
+  posicao: string | null;
+  tipo: string;
+  diaSemana: number | null;
+  item: string;
+  porcentagem: number | null;
+  quantidadePorPax: number | null;
+  medida: string | null;
+  ativo?: boolean;
+}
+
+export interface GramaturasModelo {
+  proteina: number;
+  acompanhamento: number;
+  salada: number;
+  refeitorioProteina: number;
+  refeitorioAcompanhamento: number;
+  refeitorioSalada: number;
+}
+
+export const GRAMATURAS_PADRAO: GramaturasModelo = {
+  // valores aprovados na missão e usados na planilha do hotel
+  proteina: 300,
+  acompanhamento: 150,
+  salada: 60,
+  refeitorioProteina: 150,
+  refeitorioAcompanhamento: 100,
+  refeitorioSalada: 30,
+};
+
+export interface OcupacaoDia {
+  adultos?: number | null;
+  criancas?: number | null;
+  visitantes?: number | null;
+  funcionarios?: number | null;
+  eventos?: number | null;
+  dayUse?: number | null;
+  passantes?: number | null;
+  jantarExtra?: number | null;
+  funcionariosNoite?: number | null;
+  tematicoManha?: number | null;
+  tematicoTarde?: number | null;
+}
+
+export interface EntradaDemanda {
+  adultos: number;
+  criancas: number;
+  visitantes: number;
+  funcionarios: number;
+}
+
+/**
+ * Quem entra na conta de cada serviço — mesma regra do briefing automático.
+ * Devolve `null` quando não há dado: ausência de ocupação não pode virar zero
+ * silencioso (produção zero num dia cheio).
+ */
+export function entradaDemandaDoServico(ocupacao: OcupacaoDia | undefined, servico: string): EntradaDemanda | null {
+  if (!ocupacao) return null;
+  const adultos = ocupacao.adultos ?? null;
+  const criancas = ocupacao.criancas ?? null;
+  const funcionarios = ocupacao.funcionarios ?? null;
+  const funcionariosNoite = ocupacao.funcionariosNoite ?? null;
+  const tematicoManha = ocupacao.tematicoManha ?? null;
+  const tematicoTarde = ocupacao.tematicoTarde ?? null;
+
+  if (servico === "refeitorio") {
+    return funcionarios === null ? null : { adultos: 0, criancas: 0, visitantes: 0, funcionarios };
+  }
+  if (servico === "refeitorio_noite") {
+    return funcionariosNoite === null ? null : { adultos: 0, criancas: 0, visitantes: 0, funcionarios };
+  }
+  if (servico === "lanche_manha") {
+    return tematicoManha === null ? null : { adultos: 0, criancas: 0, visitantes: tematicoManha, funcionarios: 0 };
+  }
+  if (servico === "lanche_tarde") {
+    return tematicoTarde === null ? null : { adultos: 0, criancas: 0, visitantes: tematicoTarde, funcionarios: 0 };
+  }
+  if (adultos === null && criancas === null) return null;
+  const dayUse = ocupacao.dayUse ?? 0;
+  const passantes = ocupacao.passantes ?? 0;
+  const jantarExtra = ocupacao.jantarExtra ?? 0;
+  const visitantes = servico === "almoco"
+    ? dayUse + passantes
+    : servico === "jantar"
+      ? jantarExtra + passantes
+      : 0;
+  return { adultos: adultos ?? 0, criancas: criancas ?? 0, visitantes, funcionarios: 0 };
+}
+
+const TIPO_PROTEINA = /gado|carne|frango|peixe|su[ií]no|cordeiro|prote[ií]na/i;
+
+function numeroPosicao(posicao: string | null): number | null {
+  if (!posicao) return null;
+  const achado = posicao.match(/^\d+$/);
+  return achado ? Number(achado[0]) : null;
+}
+
+/**
+ * Grupo de cálculo do item.
+ *
+ * No buffet a posição manda (1–5 proteína, 6–18 acompanhamento, 19+ guarnição
+ * de churrasco sem gramatura). O tipo é só fallback — texto livre não é
+ * confiável o bastante para decidir sozinho.
+ */
+export function grupoDoItem(item: Pick<ItemModeloQuantitativo, "secao" | "posicao" | "tipo" | "quantidadePorPax">): GrupoQuantitativo {
+  if (item.quantidadePorPax !== null && item.quantidadePorPax !== undefined) return "porcao_por_pax";
+
+  if (item.secao === "saladas") return "salada";
+  if (item.secao === "churrasco") return "sem_gramatura";
+
+  if (item.secao === "refeitorio") {
+    if (/salada/i.test(item.tipo)) return "refeitorio_salada";
+    if (/prote/i.test(item.tipo)) return "refeitorio_proteina";
+    return "refeitorio_acompanhamento";
+  }
+
+  const posicao = numeroPosicao(item.posicao);
+  if (posicao !== null) {
+    if (posicao >= 1 && posicao <= 5) return "proteina";
+    if (posicao >= 6 && posicao <= 18) return "acompanhamento";
+    return "sem_gramatura";
+  }
+  return TIPO_PROTEINA.test(item.tipo) ? "proteina" : "acompanhamento";
+}
+
+export function gramaturaDoGrupo(grupo: GrupoQuantitativo, gramaturas: GramaturasModelo): number | null {
+  switch (grupo) {
+    case "proteina":
+      return gramaturas.proteina;
+    case "acompanhamento":
+      return gramaturas.acompanhamento;
+    case "salada":
+      return gramaturas.salada;
+    case "refeitorio_proteina":
+      return gramaturas.refeitorioProteina;
+    case "refeitorio_acompanhamento":
+      return gramaturas.refeitorioAcompanhamento;
+    case "refeitorio_salada":
+      return gramaturas.refeitorioSalada;
+    default:
+      return null;
+  }
+}
+
+function arredondar(valor: number, casas = 3): number {
+  const fator = 10 ** casas;
+  return Math.round(valor * fator) / fator;
+}
+
+export interface ItemCalculado {
+  matrizItemId: string;
+  item: string;
+  secao: string;
+  posicao: string | null;
+  diaSemana: number | null;
+  grupo: GrupoQuantitativo;
+  porcentagem: number | null;
+  quantidadePorPax: number | null;
+  gramaturaG: number | null;
+  base: number;
+  /** Quantidade na unidade operacional (g, unidade, fatia…). */
+  quantidade: number;
+  /** Somente quando a medida é de peso — permite somar entre itens. */
+  quantidadeG: number | null;
+  medida: string;
+  pendencias: string[];
+}
+
+export interface ResultadoQuantitativo {
+  diaSemana: number;
+  pax: { hospedes: number; refeitorio: number };
+  itens: ItemCalculado[];
+  grupos: Array<{
+    grupo: GrupoQuantitativo;
+    gramatura: number | null;
+    base: number;
+    percentualTotal: number;
+    totalG: number;
+  }>;
+  totais: { gramas: number; porGrupo: Record<string, number> };
+  avisos: string[];
+}
+
+/**
+ * Calcula o quantitativo de UM dia do modelo.
+ *
+ * Itens de churrasco e saladas têm `diaSemana` nulo e valem para todos os dias;
+ * os demais entram só no dia correspondente.
+ */
+export function calcularQuantitativo(entrada: {
+  itens: ItemModeloQuantitativo[];
+  diaSemana: number;
+  paxHospedes: number;
+  paxRefeitorio: number;
+  gramaturas?: Partial<GramaturasModelo>;
+  toleranciaPercentual?: number;
+}): ResultadoQuantitativo {
+  const gramaturas: GramaturasModelo = { ...GRAMATURAS_PADRAO, ...entrada.gramaturas };
+  const tolerancia = entrada.toleranciaPercentual ?? 0.01;
+  const avisos: string[] = [];
+  const itens: ItemCalculado[] = [];
+
+  if (entrada.paxHospedes <= 0 && entrada.paxRefeitorio <= 0) {
+    avisos.push("Sem ocupação para o dia: nenhuma quantidade calculada.");
+  }
+
+  const doDia = entrada.itens.filter(
+    (item) => item.ativo !== false && (item.diaSemana === null || item.diaSemana === entrada.diaSemana),
+  );
+
+  const porGrupo = new Map<GrupoQuantitativo, { total: number; base: number; gramatura: number | null }>();
+
+  for (const item of doDia) {
+    const grupo = grupoDoItem(item);
+    const base = item.secao === "refeitorio" ? entrada.paxRefeitorio : entrada.paxHospedes;
+
+    const pendencias: string[] = [];
+
+    if (grupo === "sem_gramatura") {
+      itens.push({
+        matrizItemId: item.id,
+        item: item.item,
+        secao: item.secao,
+        posicao: item.posicao,
+        diaSemana: item.diaSemana,
+        grupo,
+        porcentagem: item.porcentagem,
+        quantidadePorPax: item.quantidadePorPax,
+        gramaturaG: null,
+        base,
+        quantidade: 0,
+        quantidadeG: null,
+        medida: item.medida ?? "g",
+        pendencias: ["Posição sem gramatura: quantidade fica pendente de definição."],
+      });
+      continue;
+    }
+
+    if (grupo === "porcao_por_pax") {
+      const qpp = item.quantidadePorPax ?? 0;
+      const medida = item.medida ?? "unidade";
+      const quantidade = arredondar(base * qpp, 3);
+      const quantidadeG = medida === "kg" ? arredondar(quantidade * 1000, 3) : medida === "g" ? quantidade : null;
+      if (qpp <= 0) pendencias.push("Porção por hóspede não informada.");
+      itens.push({
+        matrizItemId: item.id,
+        item: item.item,
+        secao: item.secao,
+        posicao: item.posicao,
+        diaSemana: item.diaSemana,
+        grupo,
+        porcentagem: null,
+        quantidadePorPax: item.quantidadePorPax,
+        gramaturaG: null,
+        base,
+        quantidade,
+        quantidadeG,
+        medida,
+        pendencias,
+      });
+      continue;
+    }
+
+    const gramatura = gramaturaDoGrupo(grupo, gramaturas);
+    const atual = porGrupo.get(grupo) ?? { total: 0, base, gramatura };
+    if (item.porcentagem === null || item.porcentagem === undefined) {
+      pendencias.push("Percentual não informado — item não entra no quantitativo.");
+      itens.push({
+        matrizItemId: item.id,
+        item: item.item,
+        secao: item.secao,
+        posicao: item.posicao,
+        diaSemana: item.diaSemana,
+        grupo,
+        porcentagem: null,
+        quantidadePorPax: null,
+        gramaturaG: gramatura,
+        base,
+        quantidade: 0,
+        quantidadeG: 0,
+        medida: "g",
+        pendencias,
+      });
+      continue;
+    }
+
+    const totalGrupoG = arredondar(base * (gramatura ?? 0), 3);
+    const quantidadeG = arredondar((totalGrupoG * item.porcentagem) / 100, 3);
+    atual.total += item.porcentagem;
+    porGrupo.set(grupo, atual);
+
+    itens.push({
+      matrizItemId: item.id,
+      item: item.item,
+      secao: item.secao,
+      posicao: item.posicao,
+      diaSemana: item.diaSemana,
+      grupo,
+      porcentagem: item.porcentagem,
+      quantidadePorPax: null,
+      gramaturaG: gramatura,
+      base,
+      quantidade: quantidadeG,
+      quantidadeG,
+      medida: "g",
+      pendencias,
+    });
+  }
+
+  const grupos: ResultadoQuantitativo["grupos"] = [];
+  for (const grupo of GRUPOS_RATEADOS) {
+    const calculados = itens.filter((item) => item.grupo === grupo);
+    if (calculados.length === 0) continue;
+    const gramatura = gramaturaDoGrupo(grupo, gramaturas);
+    const base = calculados[0]!.base;
+    const percentualTotal = arredondar(calculados.reduce((soma, item) => soma + (item.porcentagem ?? 0), 0), 4);
+    const totalG = arredondar(calculados.reduce((soma, item) => soma + (item.quantidadeG ?? 0), 0), 3);
+    grupos.push({ grupo, gramatura, base, percentualTotal, totalG });
+
+    // Não bloqueia: o operador está editando. Mas o desvio precisa ser visível,
+    // porque percentual que soma 147% produz 47% a mais do que a gramatura diz.
+    if (calculados.some((item) => item.porcentagem !== null) && Math.abs(percentualTotal - 100) > tolerancia) {
+      avisos.push(
+        `${ROTULO_GRUPO[grupo]}: os percentuais somam ${arredondar(percentualTotal, 2)}% (o esperado é 100%).`,
+      );
+    }
+  }
+
+  const gramas = arredondar(itens.reduce((soma, item) => soma + (item.quantidadeG ?? 0), 0), 3);
+  const porGrupoTotais: Record<string, number> = {};
+  for (const grupo of grupos) porGrupoTotais[grupo.grupo] = grupo.totalG;
+
+  return {
+    diaSemana: entrada.diaSemana,
+    pax: { hospedes: entrada.paxHospedes, refeitorio: entrada.paxRefeitorio },
+    itens,
+    grupos,
+    totais: { gramas, porGrupo: porGrupoTotais },
+    avisos,
+  };
+}
+
+/** Dia ISO 1..7 (segunda..domingo) de uma data `YYYY-MM-DD`. */
+export function diaSemanaISO(data: string): number {
+  return new Date(`${data}T12:00:00Z`).getUTCDay() || 7;
+}

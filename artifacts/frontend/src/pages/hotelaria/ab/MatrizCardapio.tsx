@@ -22,6 +22,62 @@ type ItemMatriz = {
   item: string;
   destinoSobra: string | null;
   fichaId?: string | null;
+  porcentagem?: string | number | null;
+  quantidadePorPax?: string | number | null;
+  medida?: string | null;
+  diasProducao?: string | null;
+  ativo?: boolean;
+};
+
+/**
+ * Quantitativo calculado do dia. Vem da API já em gramas e com o pax usado —
+ * a tela não recalcula nada, para não divergir do briefing.
+ */
+type Quantitativo = {
+  data: string;
+  servico: string;
+  diaSemana: number;
+  pax: { hospedes: number; refeitorio: number };
+  itens: Array<{
+    matrizItemId: string;
+    item: string;
+    secao: string;
+    posicao: string | null;
+    diaSemana: number | null;
+    grupo: string;
+    porcentagem: number | null;
+    quantidadePorPax: number | null;
+    gramaturaG: number | null;
+    base: number;
+    quantidade: number;
+    quantidadeG: number | null;
+    medida: string;
+    pendencias: string[];
+  }>;
+  grupos: Array<{ grupo: string; gramatura: number | null; base: number; percentualTotal: number; totalG: number }>;
+  totais: { gramas: number; porGrupo: Record<string, number> };
+  avisos: string[];
+  snapshot: { geradoEm: string } | null;
+  sobras: Record<string, number>;
+};
+
+type Sugestao = {
+  matrizItemId: string;
+  item: string;
+  secao: string;
+  posicao: string | null;
+  diaSemana: number | null;
+  status: "sugestao" | "estavel" | "dados_insuficientes" | "sem_percentual" | "sem_gramatura";
+  porcentagemAtual: number | null;
+  porcentagemSugerida: number | null;
+  variacaoPct: number | null;
+  ocorrencias: number;
+  paxMedio: number | null;
+  consumoPorPaxG: number | null;
+  percentualObservado: number | null;
+  confianca: "alta" | "media" | "baixa";
+  evidencias: string[];
+  descartadas: string[];
 };
 
 type Previa = {
@@ -84,6 +140,22 @@ const SECOES = [
   ["saladas", "Saladas"],
   ["refeitorio", "Refeitório"],
 ] as const;
+
+const ROTULOS_GRUPO: Record<string, string> = {
+  proteina: "Proteína",
+  acompanhamento: "Acompanhamento",
+  salada: "Salada",
+  refeitorio_proteina: "Proteína (refeitório)",
+  refeitorio_acompanhamento: "Acompanhamento (refeitório)",
+  refeitorio_salada: "Salada (refeitório)",
+  porcao_por_pax: "Porção por hóspede",
+  sem_gramatura: "Sem gramatura",
+};
+
+function quilo(gramas: number | null): string {
+  if (gramas === null) return "—";
+  return `${(gramas / 1000).toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 })} kg`;
+}
 
 function MatrizTabela({ itens, secao }: { itens: ItemMatriz[]; secao: (typeof SECOES)[number][0] }) {
   const doSecao = itens.filter((item) => item.secao === secao);
@@ -171,6 +243,10 @@ export default function MatrizCardapioPage() {
   const [servicoDuplicar, setServicoDuplicar] = useState<string>("jantar");
   const [nomeDuplicar, setNomeDuplicar] = useState<string>("");
   const [dataGeracao, setDataGeracao] = useState("");
+  const [dataCalc, setDataCalc] = useState(() => new Date().toISOString().slice(0, 10));
+  const [quantitativo, setQuantitativo] = useState<Quantitativo | null>(null);
+  const [sugestoes, setSugestoes] = useState<{ sugestoes: Sugestao[]; estaveis: number; semDados: number; janelaDias: number } | null>(null);
+  const [sobraDraft, setSobraDraft] = useState<Record<string, string>>({});
   const [novoDia, setNovoDia] = useState(1);
   const [novoPosicao, setNovoPosicao] = useState("");
   const [novoTipo, setNovoTipo] = useState("");
@@ -265,7 +341,13 @@ export default function MatrizCardapioPage() {
       const resposta = await abFetch<MatrizDetalhe>(auth, `/cardapios/matrizes/${id}`);
       setDetalhe(resposta);
       setSecao("buffet");
-      if (resposta.servico !== "outro") setServico(resposta.servico);
+      setQuantitativo(null);
+      setSugestoes(null);
+      if (resposta.servico !== "outro") {
+        setServico(resposta.servico);
+        setServicoDuplicar(resposta.servico);
+        void carregarQuantitativo(id, dataCalc);
+      }
     } catch (falha) {
       setErro(mensagemApi(falha));
     }
@@ -358,6 +440,115 @@ export default function MatrizCardapioPage() {
       setAviso(`"${resposta.item.item}" adicionado à matriz.`);
     } catch (falha) {
       setErro(mensagemApi(falha));
+    }
+  }
+
+  async function carregarQuantitativo(matrizId: string, data: string) {
+    if (!matrizId || !data) return;
+    try {
+      const resposta = await abFetch<Quantitativo>(auth, `/cardapios/matrizes/${matrizId}/quantitativo?data=${data}`);
+      setQuantitativo(resposta);
+    } catch (falha) {
+      setErro(mensagemApi(falha));
+    }
+  }
+
+  /** Edita o modelo e reflete o novo quantitativo na hora. */
+  async function editarCalculo(item: ItemMatriz, dados: Partial<Pick<ItemMatriz, "porcentagem" | "quantidadePorPax" | "medida">>) {
+    if (!detalhe || !item.id) return;
+    setErro(null);
+    try {
+      const corpo: Record<string, unknown> = {};
+      if (dados.porcentagem !== undefined) corpo.porcentagem = dados.porcentagem === null || dados.porcentagem === "" ? null : Number(dados.porcentagem);
+      if (dados.quantidadePorPax !== undefined) corpo.quantidadePorPax = dados.quantidadePorPax === null || dados.quantidadePorPax === "" ? null : Number(dados.quantidadePorPax);
+      if (dados.medida !== undefined) corpo.medida = dados.medida;
+      const resposta = await abFetch<{ item: ItemMatriz; aviso: string | null }>(
+        auth,
+        `/cardapios/matrizes/${detalhe.id}/itens/${item.id}`,
+        { method: "PATCH", body: JSON.stringify(corpo) },
+      );
+      setDetalhe({
+        ...detalhe,
+        itens: detalhe.itens.map((atual) => (atual.id === item.id ? { ...atual, ...resposta.item } : atual)),
+      });
+      if (resposta.aviso) setAviso(resposta.aviso);
+      if (detalhe) await carregarQuantitativo(detalhe.id, dataCalc);
+    } catch (falha) {
+      setErro(mensagemApi(falha));
+    }
+  }
+
+  /**
+   * Pesa a sobra do PRATO (não do insumo). É esse vínculo que permite a
+   * sugestão de percentual saber de qual item o excesso veio.
+   */
+  async function registrarSobra(linha: Quantitativo["itens"][number]) {
+    const valor = sobraDraft[linha.matrizItemId];
+    const peso = Number(String(valor ?? "").replace(",", "."));
+    if (!detalhe || !Number.isFinite(peso) || peso <= 0) {
+      setErro("Informe o peso da sobra em kg (maior que zero).");
+      return;
+    }
+    setErro(null);
+    try {
+      await abFetch(auth, "/sobras", {
+        method: "POST",
+        body: JSON.stringify({
+          data: dataCalc,
+          insumoNome: linha.item,
+          pesoKg: peso,
+          motivo: "sobra_buffet",
+          matrizId: detalhe.id,
+          matrizItemId: linha.matrizItemId,
+          secao: linha.secao,
+          posicao: linha.posicao,
+          servico: detalhe.servico,
+        }),
+      });
+      setSobraDraft((atual) => ({ ...atual, [linha.matrizItemId]: "" }));
+      setAviso(`Sobra de ${peso} kg registrada em "${linha.item}".`);
+      await carregarQuantitativo(detalhe.id, dataCalc);
+    } catch (falha) {
+      setErro(mensagemApi(falha));
+    }
+  }
+
+  async function carregarSugestoes() {
+    if (!detalhe) return;
+    setErro(null);
+    try {
+      const resposta = await abFetch<{ sugestoes: Sugestao[]; estaveis: number; semDados: number; janelaDias: number }>(
+        auth,
+        `/cardapios/matrizes/${detalhe.id}/sugestoes`,
+      );
+      setSugestoes(resposta);
+      setAviso(resposta.sugestoes.length === 0
+        ? `Nenhum ajuste sugerido na janela de ${resposta.janelaDias} dias (${resposta.estaveis} item(ns) estáveis).`
+        : `${resposta.sugestoes.length} item(ns) com ajuste sugerido. Nada foi alterado ainda.`);
+    } catch (falha) {
+      setErro(mensagemApi(falha));
+    }
+  }
+
+  async function aplicarSugestoes(itens: Array<{ matrizItemId: string; porcentagem: number }>) {
+    if (!detalhe || itens.length === 0) return;
+    setErro(null);
+    setAviso(null);
+    setProcessando(true);
+    try {
+      const resposta = await abFetch<{ matriz: MatrizDetalhe; aplicados: number }>(
+        auth,
+        `/cardapios/matrizes/${detalhe.id}/sugestoes/aplicar`,
+        { method: "POST", body: JSON.stringify({ itens }) },
+      );
+      setDetalhe(resposta.matriz);
+      setSugestoes(null);
+      await Promise.all([carregarLista(), carregarQuantitativo(detalhe.id, dataCalc)]);
+      setAviso(`${resposta.aplicados} percentual(is) aplicado(s) ao modelo.`);
+    } catch (falha) {
+      setErro(mensagemApi(falha));
+    } finally {
+      setProcessando(false);
     }
   }
 
@@ -614,8 +805,11 @@ export default function MatrizCardapioPage() {
           )}
 
           <div className="mt-5 rounded-lg border border-dashed p-3">
-            <p className="text-sm font-medium">Duplicar esta matriz para outro serviço</p>
-            <p className="mt-1 text-xs text-muted-foreground">Use quando o mesmo cardápio semanal serve para almoço e jantar (ou café). A cópia é independente: editar uma não altera a outra.</p>
+            <p className="text-sm font-medium">Criar um modelo novo a partir deste</p>
+            <p className="mt-1 text-xs text-muted-foreground">
+              Copia os 7 dias, as seções, os percentuais e as fichas. Serve para a semana seguinte, para outro serviço
+              (almoço → jantar) ou para uma variação sazonal. A cópia é independente: editar uma não altera a outra.
+            </p>
             <div className="mt-2 grid gap-2 sm:grid-cols-[1fr_200px_auto] sm:items-end">
               <Campo label="Nome da cópia">
                 <input className={inputClass} value={nomeDuplicar} onChange={(evento) => setNomeDuplicar(evento.target.value)} placeholder={`${detalhe.nome} — ${SERVICOS.find(([valor]) => valor === servicoDuplicar)?.[1] ?? ""}`} />
@@ -625,9 +819,239 @@ export default function MatrizCardapioPage() {
                   {SERVICOS.map(([valor, rotulo]) => <option key={valor} value={valor}>{rotulo}</option>)}
                 </select>
               </Campo>
-              <button type="button" className={botaoClass} disabled={processando} onClick={() => void duplicarMatriz()}>Duplicar matriz</button>
+              <button type="button" className={botaoClass} disabled={processando} onClick={() => void duplicarMatriz()}>Criar modelo</button>
             </div>
           </div>
+        </Card>
+      ) : null}
+      {detalhe && detalhe.finalidadeConfirmada ? (
+        <Card
+          titulo="4. Quantitativo do dia"
+          descricao="O modelo é fixo; o número do dia vem da ocupação. Ajuste o percentual e o quilo muda na hora — nada é gravado até você gerar."
+          acoes={(
+            <div className="flex flex-wrap items-end gap-2">
+              <label className="text-sm">
+                <span className="block font-medium">Dia do cálculo</span>
+                <input
+                  type="date"
+                  className={inputClass}
+                  value={dataCalc}
+                  onChange={(evento) => {
+                    setDataCalc(evento.target.value);
+                    void carregarQuantitativo(detalhe.id, evento.target.value);
+                  }}
+                />
+              </label>
+              <button type="button" className={botaoClass} onClick={() => void carregarQuantitativo(detalhe.id, dataCalc)}>Recalcular</button>
+              <button type="button" className={botaoClass} onClick={() => void carregarSugestoes()}>Analisar sobras</button>
+            </div>
+          )}
+        >
+          {!quantitativo ? (
+            <p className="text-sm text-muted-foreground">
+              Sem quantitativo para esta data. Confira a ocupação do dia em Ocupação — sem pax não há cálculo.
+            </p>
+          ) : (
+            <>
+              <div className="mb-3 grid gap-2 sm:grid-cols-4">
+                {[
+                  ["Pax hóspedes", quantitativo.pax.hospedes.toLocaleString("pt-BR", { maximumFractionDigits: 1 })],
+                  ["Pax refeitório", quantitativo.pax.refeitorio.toLocaleString("pt-BR")],
+                  ["Total do dia", quilo(quantitativo.totais.gramas)],
+                  ["Quantitativo gravado", quantitativo.snapshot ? new Date(quantitativo.snapshot.geradoEm).toLocaleDateString("pt-BR") : "não"],
+                ].map(([rotulo, valor]) => (
+                  <div key={String(rotulo)} className="rounded-lg border bg-muted/20 p-3">
+                    <p className="text-xs text-muted-foreground">{rotulo}</p>
+                    <p className="text-lg font-semibold tabular-nums">{valor}</p>
+                  </div>
+                ))}
+              </div>
+
+              {quantitativo.avisos.length > 0 ? (
+                <ul className="mb-3 list-disc space-y-1 rounded-lg border border-amber-500/30 bg-amber-500/10 p-3 pl-6 text-sm text-amber-900 dark:text-amber-200">
+                  {quantitativo.avisos.map((aviso) => <li key={aviso}>{aviso}</li>)}
+                </ul>
+              ) : null}
+
+              <div className="overflow-x-auto">
+                <table className="w-full min-w-[960px] text-sm">
+                  <thead className="text-left text-muted-foreground">
+                    <tr>
+                      <th className="p-2">Prato</th>
+                      <th className="p-2">Grupo</th>
+                      <th className="p-2">% / porção</th>
+                      <th className="p-2">Gramatura</th>
+                      <th className="p-2">Kg do dia</th>
+                      <th className="p-2">Sobra pesada</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {quantitativo.itens.map((linha) => {
+                      const item: ItemMatriz = detalhe.itens.find((atual) => atual.id === linha.matrizItemId) ?? {
+                        id: linha.matrizItemId,
+                        secao: linha.secao as ItemMatriz["secao"],
+                        posicao: linha.posicao,
+                        tipo: "",
+                        diaSemana: linha.diaSemana,
+                        item: linha.item,
+                        destinoSobra: null,
+                      };
+                      const porcao = linha.grupo === "porcao_por_pax";
+                      const pesado = quantitativo.sobras[linha.matrizItemId];
+                      return (
+                        <tr key={linha.matrizItemId} className="border-t align-top">
+                          <td className="p-2">
+                            <span className="block">{linha.item}</span>
+                            <span className="text-xs text-muted-foreground">
+                              {linha.secao}
+                              {linha.posicao ? ` · pos. ${linha.posicao}` : ""}
+                              {" · "}
+                              {linha.diaSemana ? DIAS.find((dia) => dia.dia === linha.diaSemana)?.nome : "todos os dias"}
+                            </span>
+                            {linha.pendencias.length > 0 ? (
+                              <span className="mt-1 block text-xs text-amber-700 dark:text-amber-300">{linha.pendencias[0]}</span>
+                            ) : null}
+                          </td>
+                          <td className="p-2 text-xs text-muted-foreground">{ROTULOS_GRUPO[linha.grupo] ?? linha.grupo}</td>
+                          <td className="p-2">
+                            {linha.grupo === "sem_gramatura" ? (
+                              <span className="text-xs text-muted-foreground">—</span>
+                            ) : porcao ? (
+                              <input
+                                type="number"
+                                min="0"
+                                step="0.01"
+                                className={`${inputClass} w-24`}
+                                defaultValue={linha.quantidadePorPax ?? ""}
+                                onBlur={(evento) => {
+                                  if (evento.target.value !== String(linha.quantidadePorPax ?? "")) {
+                                    void editarCalculo(item, { quantidadePorPax: evento.target.value });
+                                  }
+                                }}
+                              />
+                            ) : (
+                              <div className="flex items-center gap-1">
+                                <input
+                                  type="number"
+                                  min="0"
+                                  max="100"
+                                  step="0.01"
+                                  className={`${inputClass} w-20`}
+                                  defaultValue={linha.porcentagem ?? ""}
+                                  onBlur={(evento) => {
+                                    if (evento.target.value !== String(linha.porcentagem ?? "")) {
+                                      void editarCalculo(item, { porcentagem: evento.target.value });
+                                    }
+                                  }}
+                                />
+                                <span className="text-xs text-muted-foreground">%</span>
+                              </div>
+                            )}
+                          </td>
+                          <td className="p-2 tabular-nums text-xs">{linha.gramaturaG === null ? "—" : `${linha.gramaturaG} g`}</td>
+                          <td className="p-2 tabular-nums">{porcao ? `${linha.quantidade} ${linha.medida}` : quilo(linha.quantidadeG)}</td>
+                          <td className="p-2">
+                            <div className="flex items-center gap-1">
+                              <input
+                                type="number"
+                                min="0"
+                                step="0.001"
+                                placeholder="kg"
+                                className={`${inputClass} w-20`}
+                                value={sobraDraft[linha.matrizItemId] ?? ""}
+                                onChange={(evento) => setSobraDraft((atual) => ({ ...atual, [linha.matrizItemId]: evento.target.value }))}
+                              />
+                              <button type="button" className={botaoClass} onClick={() => void registrarSobra(linha)}>Pesar</button>
+                            </div>
+                            {pesado ? <span className="mt-1 block text-xs text-muted-foreground">registrada: {pesado} kg</span> : null}
+                          </td>
+                        </tr>
+                      );
+                    })}
+                  </tbody>
+                </table>
+              </div>
+
+              <div className="mt-3 flex flex-wrap gap-2 text-xs text-muted-foreground">
+                {quantitativo.grupos.map((grupo) => (
+                  <span
+                    key={grupo.grupo}
+                    className={`rounded-full border px-2 py-0.5 ${Math.abs(grupo.percentualTotal - 100) > 0.01 ? "border-amber-500/40 text-amber-700 dark:text-amber-300" : ""}`}
+                  >
+                    {ROTULOS_GRUPO[grupo.grupo] ?? grupo.grupo}: {grupo.percentualTotal.toLocaleString("pt-BR")}% · {quilo(grupo.totalG)}
+                  </span>
+                ))}
+              </div>
+
+              {sugestoes ? (
+                <div className="mt-5 rounded-lg border border-dashed p-3">
+                  <div className="flex flex-wrap items-start justify-between gap-2">
+                    <div>
+                      <p className="text-sm font-medium">Ajuste sugerido pelo peso das sobras</p>
+                      <p className="mt-1 text-xs text-muted-foreground">
+                        Janela de {sugestoes.janelaDias} dias · {sugestoes.estaveis} item(ns) estável(is) · {sugestoes.semDados} sem pesagem suficiente.
+                        A sugestão compara consumo real por hóspede com a gramatura do grupo — ela propõe, você aplica.
+                      </p>
+                    </div>
+                    {sugestoes.sugestoes.some((sugestao) => sugestao.status === "sugestao") ? (
+                      <button
+                        type="button"
+                        className={botaoPrimarioClass}
+                        disabled={processando}
+                        onClick={() => void aplicarSugestoes(
+                          sugestoes.sugestoes
+                            .filter((sugestao) => sugestao.status === "sugestao" && sugestao.porcentagemSugerida !== null)
+                            .map((sugestao) => ({ matrizItemId: sugestao.matrizItemId, porcentagem: sugestao.porcentagemSugerida as number })),
+                        )}
+                      >
+                        Aplicar todas
+                      </button>
+                    ) : null}
+                  </div>
+                  <ul className="mt-3 space-y-2">
+                    {sugestoes.sugestoes.slice(0, 40).map((sugestao) => (
+                      <li key={sugestao.matrizItemId} className="rounded-md border p-2 text-sm">
+                        <div className="flex flex-wrap items-center justify-between gap-2">
+                          <span className="font-medium">{sugestao.item}</span>
+                          <span className="text-xs text-muted-foreground">
+                            {sugestao.ocorrencias} pesagem(ns) · confiança {sugestao.confianca}
+                          </span>
+                        </div>
+                        {sugestao.status === "sugestao" && sugestao.porcentagemSugerida !== null ? (
+                          <div className="mt-1 flex flex-wrap items-center gap-2">
+                            <span className="tabular-nums">
+                              {sugestao.porcentagemAtual}% → <strong>{sugestao.porcentagemSugerida}%</strong>
+                            </span>
+                            <button
+                              type="button"
+                              className={botaoClass}
+                              disabled={processando}
+                              onClick={() => void aplicarSugestoes([{ matrizItemId: sugestao.matrizItemId, porcentagem: sugestao.porcentagemSugerida as number }])}
+                            >
+                              Aplicar
+                            </button>
+                          </div>
+                        ) : (
+                          <p className="mt-1 text-xs text-muted-foreground">
+                            {sugestao.status === "dados_insuficientes"
+                              ? "Faltam pesagens para sugerir."
+                              : sugestao.status === "sem_gramatura"
+                                ? "Grupo sem gramatura configurada."
+                                : sugestao.status === "sem_percentual"
+                                  ? "Item sem percentual no modelo."
+                                  : "Dentro da faixa atual."}
+                          </p>
+                        )}
+                        {sugestao.evidencias.length > 0 ? (
+                          <p className="mt-1 text-xs text-muted-foreground">{sugestao.evidencias[0]}</p>
+                        ) : null}
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              ) : null}
+            </>
+          )}
         </Card>
       ) : null}
     </AbPage>
