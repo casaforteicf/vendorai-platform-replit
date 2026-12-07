@@ -9,6 +9,7 @@
  *
  * Legacy prospecting_objections rows with tenant_id = NULL are intentionally ignored.
  */
+import { withTenantTx } from "../lib/tenant-context.js";
 import { and, desc, gte, eq, sql } from "drizzle-orm";
 import type { Logger } from "pino";
 import {
@@ -248,7 +249,7 @@ Se não houver objeções, retorne { "objecoes": [] }.`,
             });
             const brokeObjection = outcomeBreaksObjection(outcome);
 
-            const [existingEvent] = await db
+            const [existingEvent] = await withTenantTx(tenant.id, (tx) => tx
               .select({
                 id: salesObjectionEventsTable.id,
                 objectionId: salesObjectionEventsTable.objectionId,
@@ -271,14 +272,14 @@ Se não houver objeções, retorne { "objecoes": [] }.`,
                   ),
                 ),
               )
-              .limit(1);
+              .limit(1));
 
             if (existingEvent) {
               if (
                 existingEvent.outcome !== outcome ||
                 existingEvent.brokeObjection !== brokeObjection
               ) {
-                await db
+                await withTenantTx(tenant.id, (tx) => tx
                   .update(salesObjectionEventsTable)
                   .set({
                     outcome,
@@ -291,7 +292,7 @@ Se não houver objeções, retorne { "objecoes": [] }.`,
                       eq(salesObjectionEventsTable.id, existingEvent.id),
                       eq(salesObjectionEventsTable.tenantId, tenant.id),
                     ),
-                  );
+                  ));
 
                 if (
                   !existingEvent.brokeObjection &&
@@ -299,7 +300,7 @@ Se não houver objeções, retorne { "objecoes": [] }.`,
                   existingEvent.objectionId &&
                   existingEvent.responseText
                 ) {
-                  const [aggregate] = await db
+                  const [aggregate] = await withTenantTx(tenant.id, (tx) => tx
                     .select({
                       id: prospectingObjectionsTable.id,
                       respostas: prospectingObjectionsTable.respostas,
@@ -314,10 +315,10 @@ Se não houver objeções, retorne { "objecoes": [] }.`,
                         ),
                       ),
                     )
-                    .limit(1);
+                    .limit(1));
 
                   if (aggregate) {
-                    await db
+                    await withTenantTx(tenant.id, (tx) => tx
                       .update(prospectingObjectionsTable)
                       .set({
                         respostas: markResponseConversion(
@@ -331,7 +332,7 @@ Se não houver objeções, retorne { "objecoes": [] }.`,
                           eq(prospectingObjectionsTable.id, aggregate.id),
                           eq(prospectingObjectionsTable.tenantId, tenant.id),
                         ),
-                      );
+                      ));
                   }
                 }
                 totalUpdated++;
@@ -339,7 +340,7 @@ Se não houver objeções, retorne { "objecoes": [] }.`,
               continue;
             }
 
-            let [aggregate] = await db
+            let [aggregate] = await withTenantTx(tenant.id, (tx) => tx
               .select()
               .from(prospectingObjectionsTable)
               .where(
@@ -349,10 +350,10 @@ Se não houver objeções, retorne { "objecoes": [] }.`,
                   sql`lower(${prospectingObjectionsTable.objecao}) = lower(${normalizedObjection})`,
                 ),
               )
-              .limit(1);
+              .limit(1));
 
             if (!aggregate) {
-              const [created] = await db
+              const [created] = await withTenantTx(tenant.id, (tx) => tx
                 .insert(prospectingObjectionsTable)
                 .values({
                   tenantId: tenant.id,
@@ -362,14 +363,14 @@ Se não houver objeções, retorne { "objecoes": [] }.`,
                   avancos: 0,
                   respostas: [],
                 })
-                .returning();
+                .returning());
 
               aggregate = created;
             }
 
             if (!aggregate) continue;
 
-            const inserted = await db
+            const inserted = await withTenantTx(tenant.id, (tx) => tx
               .insert(salesObjectionEventsTable)
               .values({
                 tenantId: tenant.id,
@@ -398,7 +399,7 @@ Se não houver objeções, retorne { "objecoes": [] }.`,
                 resolvedAt: shouldResolve(outcome) ? new Date() : null,
               })
               .onConflictDoNothing()
-              .returning({ id: salesObjectionEventsTable.id });
+              .returning({ id: salesObjectionEventsTable.id }));
 
             if (inserted.length === 0) continue;
 
@@ -409,7 +410,7 @@ Se não houver objeções, retorne { "objecoes": [] }.`,
                 brokeObjection,
               );
 
-              await db
+              await withTenantTx(tenant.id, (tx) => tx
                 .update(prospectingObjectionsTable)
                 .set({
                   respostas,
@@ -420,7 +421,7 @@ Se não houver objeções, retorne { "objecoes": [] }.`,
                     eq(prospectingObjectionsTable.id, aggregate.id),
                     eq(prospectingObjectionsTable.tenantId, tenant.id),
                   ),
-                );
+                ));
             }
 
             totalExtracted++;
@@ -435,7 +436,7 @@ Se não houver objeções, retorne { "objecoes": [] }.`,
 
       // Recalculate metrics from the immutable event ledger so retries and
       // delayed lead outcomes cannot inflate frequency/advance counters.
-      await db.execute(sql`
+      await withTenantTx(tenant.id, (tx) => tx.execute(sql`
         UPDATE prospecting_objections po
         SET
           frequencia = metrics.total,
@@ -460,7 +461,7 @@ Se não houver objeções, retorne { "objecoes": [] }.`,
         ) metrics
         WHERE po.id = metrics.objection_id
           AND po.tenant_id = ${tenant.id}
-      `);
+      `));
     } catch (err) {
       log.error(
         { err, tenantId: tenant.id },
