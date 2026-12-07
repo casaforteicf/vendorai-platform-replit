@@ -155,9 +155,12 @@ linha de comando.
    `ab_cardapio_quantitativos`), função/trigger de validação recriada e vhost
    `homolog.appvendorai.com` apontado para a release nova. Homolog abre o A&B
    **sem dados** — serve para clicar, não para validar número.
-4. **Aplicar sugestão isolada quebra os 100% do grupo** (avisa, não bloqueia).
-   Próximo passo natural: redistribuir proporcionalmente entre os irmãos do
-   grupo ao aplicar.
+4. ~~Aplicar sugestão isolada quebra os 100% do grupo~~ **resolvido**: ao
+   aplicar, os irmãos do grupo absorvem a diferença **proporcionalmente** ao que
+   já tinham e o grupo fecha exatamente 100,00% (resíduo de arredondamento no
+   maior irmão). Grupo com um prato só não tem como absorver — a API avisa que
+   ali o ajuste depende da gramatura. `redistribuirGrupo` em
+   `lib/ab/percentual-grupo.ts`, com 8 testes.
 
 ## 10. Divergências e riscos encontrados
 
