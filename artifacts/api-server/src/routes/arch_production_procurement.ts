@@ -444,41 +444,50 @@ async function addEvent(
 }
 
 async function getProductionBundle(params: { tenantId: string; projectId: string }) {
+  // arch_projetos.id / arch_projetos.tenant_id são TEXT, enquanto as tabelas de
+  // execução usam UUID em project_id/tenant_id. Comparar uuid = text direto não
+  // tem operador no Postgres ("operator does not exist: text = uuid") e derrubava
+  // este endpoint inteiro. Os casts deixam a comparação independente do tipo da
+  // coluna em cada banco.
   const values = [params.projectId, params.tenantId];
 
   const [wo, so, it, qc, ev] = await Promise.all([
     pool.query(
       `SELECT wo.* FROM arch_work_orders wo
-         INNER JOIN arch_projetos p ON p.id = wo.project_id
-        WHERE wo.project_id = $1 AND wo.tenant_id = $2 AND p.tenant_id = $2
+         INNER JOIN arch_projetos p ON p.id::text = wo.project_id::text
+        WHERE wo.project_id = $1 AND wo.tenant_id::text = $2::text
+          AND p.tenant_id::text = $2::text
           AND wo.deleted_at IS NULL ORDER BY wo.created_at DESC`,
       values,
     ),
     pool.query(
       `SELECT so.* FROM arch_supplier_orders so
-         INNER JOIN arch_projetos p ON p.id = so.project_id
-        WHERE so.project_id = $1 AND so.tenant_id = $2 AND p.tenant_id = $2
+         INNER JOIN arch_projetos p ON p.id::text = so.project_id::text
+        WHERE so.project_id = $1 AND so.tenant_id::text = $2::text
+          AND p.tenant_id::text = $2::text
           AND so.deleted_at IS NULL ORDER BY so.created_at DESC`,
       values,
     ),
     pool.query(
       `SELECT it.* FROM arch_installation_tasks it
-         INNER JOIN arch_projetos p ON p.id = it.project_id
-        WHERE it.project_id = $1 AND it.tenant_id = $2 AND p.tenant_id = $2
+         INNER JOIN arch_projetos p ON p.id::text = it.project_id::text
+        WHERE it.project_id = $1 AND it.tenant_id::text = $2::text
+          AND p.tenant_id::text = $2::text
         ORDER BY it.scheduled_date ASC NULLS LAST`,
       values,
     ),
     pool.query(
       `SELECT qc.* FROM arch_quality_checks qc
-         INNER JOIN arch_projetos p ON p.id = qc.project_id
-        WHERE qc.project_id = $1 AND qc.tenant_id = $2 AND p.tenant_id = $2
+         INNER JOIN arch_projetos p ON p.id::text = qc.project_id::text
+        WHERE qc.project_id = $1 AND qc.tenant_id::text = $2::text
+          AND p.tenant_id::text = $2::text
         ORDER BY qc.created_at DESC`,
       values,
     ),
     pool.query(
       `SELECT e.* FROM arch_execution_events e
-         INNER JOIN arch_projetos p ON p.id = e.project_id
-        WHERE e.project_id = $1 AND p.tenant_id = $2
+         INNER JOIN arch_projetos p ON p.id::text = e.project_id::text
+        WHERE e.project_id = $1 AND p.tenant_id::text = $2::text
         ORDER BY e.created_at DESC LIMIT 80`,
       values,
     ),
