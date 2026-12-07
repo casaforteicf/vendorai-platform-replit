@@ -314,3 +314,35 @@ período" para não parecer demanda diária.
 | `vitest src/lib/ab` | 132/132 |
 | `tsc` API e frontend | exit 0 / sem erro nas telas tocadas |
 | `node build.mjs` · `vite build` | exit 0 |
+
+---
+
+# AB-39 — Pedido de orçamento a partir do calendário (07/12)
+
+O calendário da operação já existia (semana × refeição, abrindo o serviço em
+`ServicoDialog`). Este lote **não duplica a página**: acrescenta ao calendário
+existente a seleção de dias e o pedido de orçamento.
+
+- cada coluna do dia ganhou **caixa de seleção**;
+- a barra superior ganhou **"Solicitar orçamento (N)"**;
+- ao abrir, calcula a **necessidade real do período**
+  (`/planejamento/necessidades`: cardápio × ficha × previsão − estoque),
+  lista os itens a comprar (todos pré-selecionados) e os **fornecedores ativos**;
+- cria a **cotação** (`POST /cotacoes`).
+
+A tela diz explicitamente que a **ordem de compra não nasce aqui**: ela é gerada
+ao escolher o orçamento vencedor em Cotações (`/cotacoes/:id/selecionar`), depois
+de receber as respostas.
+
+## Validação
+
+| Checagem | Resultado |
+|---|---|
+| `tsc -p tsconfig.json` | sem erro em `Calendario.tsx` |
+| `vite build` | exit 0 |
+
+## Observação de coordenação
+
+A página `Calendario.tsx` foi criada por outro agente e já estava em `main`.
+O primeiro commit deste lote colidiu com ela; o trabalho foi refeito **sobre a
+versão existente**, sem duplicar rota nem menu.

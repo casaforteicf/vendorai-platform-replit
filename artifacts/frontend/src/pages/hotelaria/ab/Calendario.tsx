@@ -1,8 +1,16 @@
 import { useEffect, useMemo, useState } from "react";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import { useAuth } from "@/contexts/AuthContext";
-import { type AbAuth, type CardapioServico } from "@/lib/ab/client";
-import { abFetch, mensagemApi } from "@/lib/ab/http";
+import {
+  criarCotacao,
+  listarFornecedores,
+  listarNecessidadesPlanejamento,
+  type AbAuth,
+  type CardapioServico,
+  type Fornecedor,
+  type NecessidadePlanejamento,
+} from "@/lib/ab/client";
+import { abFetch, formatarDataBR, formatarNumero, mensagemApi } from "@/lib/ab/http";
 import { AbPage } from "@/components/ab/AbPage";
 import { Button } from "@/components/ui/button";
 import ServicoDialog from "@/pages/hotelaria/ab/ServicoDialog";
@@ -45,6 +53,16 @@ export default function Calendario() {
   const [erro, setErro] = useState<string | null>(null);
   const [carregando, setCarregando] = useState(false);
   const [aberto, setAberto] = useState<{ data: string; servico: CardapioServico; rotulo: string; pessoas: number | null; equivalentes: number | null } | null>(null);
+  const [selecionados, setSelecionados] = useState<string[]>([]);
+  const [orcamentoAberto, setOrcamentoAberto] = useState(false);
+  const [necessidades, setNecessidades] = useState<NecessidadePlanejamento[]>([]);
+  const [fornecedores, setFornecedores] = useState<Fornecedor[]>([]);
+  const [comprarSelecionados, setComprarSelecionados] = useState<string[]>([]);
+  const [fornecedoresSelecionados, setFornecedoresSelecionados] = useState<string[]>([]);
+  const [carregandoOrcamento, setCarregandoOrcamento] = useState(false);
+  const [criando, setCriando] = useState(false);
+  const [cotacaoCriada, setCotacaoCriada] = useState<string | null>(null);
+  const [aviso, setAviso] = useState<string | null>(null);
 
   async function carregar() {
     setCarregando(true);
@@ -63,11 +81,72 @@ export default function Calendario() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [auth.token, auth.tenantId, inicio]);
 
+  function alternarDia(data: string) {
+    setSelecionados((atual) => atual.includes(data) ? atual.filter((item) => item !== data) : [...atual, data].sort());
+  }
+
+  /**
+   * Pedido de orçamento: calcula a necessidade real do período (cardápio ×
+   * ficha × previsão − estoque) e cria a cotação. A ORDEM DE COMPRA não nasce
+   * aqui — ela só existe depois de receber as respostas e escolher o vencedor
+   * em Cotações.
+   */
+  async function abrirOrcamento() {
+    if (selecionados.length === 0) return;
+    setOrcamentoAberto(true);
+    setCotacaoCriada(null);
+    setCarregandoOrcamento(true);
+    setErro(null);
+    try {
+      const inicioSelecao = selecionados[0]!;
+      const fimSelecao = selecionados[selecionados.length - 1]!;
+      const [necessidade, lista] = await Promise.all([
+        listarNecessidadesPlanejamento(auth, { dataInicio: inicioSelecao, dataFim: fimSelecao }),
+        listarFornecedores(auth),
+      ]);
+      const compraveis = necessidade.necessidades.filter((item) => item.comprar > 0);
+      setNecessidades(compraveis);
+      setComprarSelecionados(compraveis.map((item) => item.insumoId));
+      setFornecedores(lista);
+      setFornecedoresSelecionados(lista.map((item) => item.id));
+    } catch (falha) {
+      setErro(mensagemApi(falha));
+      setOrcamentoAberto(false);
+    } finally {
+      setCarregandoOrcamento(false);
+    }
+  }
+
+  async function enviarCotacao() {
+    if (selecionados.length === 0 || comprarSelecionados.length === 0 || fornecedoresSelecionados.length === 0) return;
+    setCriando(true);
+    setErro(null);
+    try {
+      const cotacao = await criarCotacao(auth, {
+        dataInicio: selecionados[0]!,
+        dataFim: selecionados[selecionados.length - 1]!,
+        observacao: `Solicitada pelo calendário — ${selecionados.length} dia(s).`,
+        itens: necessidades
+          .filter((item) => comprarSelecionados.includes(item.insumoId))
+          .map((item) => ({ insumoId: item.insumoId, quantidade: Math.round(item.comprar * 1000) / 1000 })),
+        fornecedorIds: fornecedoresSelecionados,
+      });
+      setCotacaoCriada(cotacao.id);
+      setAviso("Orçamento solicitado. Receba as respostas em Cotações e escolha o fornecedor para gerar a ordem de compra.");
+      setSelecionados([]);
+    } catch (falha) {
+      setErro(mensagemApi(falha));
+    } finally {
+      setCriando(false);
+    }
+  }
+
   return (
     <AbPage
       titulo="Calendário da operação"
       descricao="Café, lanche, almoço, temática e jantar. Abra a refeição para editar pessoas, cardápio, briefing e custo."
       erro={erro}
+      aviso={aviso}
       carregando={carregando && !dados}
     >
       <div className="flex flex-wrap items-center justify-between gap-2">
@@ -76,8 +155,14 @@ export default function Calendario() {
           <Button variant="outline" size="sm" onClick={() => setInicio(somarDias(inicio, -7))}><ChevronLeft className="h-4 w-4" />Anterior</Button>
           <Button variant="outline" size="sm" onClick={() => setInicio(segundaISO(new Date()))}>Hoje</Button>
           <Button variant="outline" size="sm" onClick={() => setInicio(somarDias(inicio, 7))}>Próxima<ChevronRight className="h-4 w-4" /></Button>
+          <Button size="sm" disabled={selecionados.length === 0} onClick={() => void abrirOrcamento()}>
+            Solicitar orçamento{selecionados.length > 0 ? ` (${selecionados.length})` : ""}
+          </Button>
         </div>
       </div>
+      <p className="text-xs text-muted-foreground">
+        Marque os dias na coluna da semana para pedir orçamento. A ordem de compra só é gerada depois da análise das respostas em Cotações.
+      </p>
 
       <div className="overflow-x-auto rounded-xl border bg-card">
         <table className="w-full min-w-[760px] text-sm">
@@ -85,7 +170,17 @@ export default function Calendario() {
             <tr className="border-b bg-muted/40">
               <th className="p-2 text-left text-xs font-semibold uppercase tracking-wide text-muted-foreground">Refeição</th>
               {(dados?.days ?? []).map((dia) => (
-                <th key={dia.data} className="p-2 text-center text-xs font-medium capitalize">{formatarDia(dia.data)}</th>
+                <th key={dia.data} className="p-2 text-center text-xs font-medium capitalize">
+                  <label className="flex flex-col items-center gap-1">
+                    <input
+                      type="checkbox"
+                      checked={selecionados.includes(dia.data)}
+                      onChange={() => alternarDia(dia.data)}
+                      aria-label={`Selecionar ${formatarDataBR(dia.data)} para orçamento`}
+                    />
+                    <span>{formatarDia(dia.data)}</span>
+                  </label>
+                </th>
               ))}
             </tr>
           </thead>
@@ -133,6 +228,114 @@ export default function Calendario() {
           fechar={() => setAberto(null)}
           aoSalvar={() => void carregar()}
         />
+      ) : null}
+
+      {orcamentoAberto ? (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4" role="dialog" aria-modal="true">
+          <div className="max-h-[90vh] w-full max-w-3xl overflow-y-auto rounded-xl border bg-card p-5 shadow-xl">
+            <div className="flex items-start justify-between gap-3">
+              <div>
+                <p className="text-xs uppercase tracking-wide text-muted-foreground">Solicitação de orçamento</p>
+                <h2 className="text-lg font-semibold">
+                  {selecionados.length > 0 ? `${formatarDataBR(selecionados[0]!)} → ${formatarDataBR(selecionados[selecionados.length - 1]!)}` : "Período"}
+                </h2>
+                <p className="text-xs text-muted-foreground">
+                  Necessidade do período: cardápio × ficha × previsão − estoque disponível.
+                </p>
+              </div>
+              <Button variant="outline" size="sm" onClick={() => setOrcamentoAberto(false)}>Fechar</Button>
+            </div>
+
+            {cotacaoCriada ? (
+              <div className="mt-4 rounded-lg border border-emerald-500/30 bg-emerald-500/10 p-3 text-sm">
+                <p className="font-medium">Orçamento solicitado.</p>
+                <p className="mt-1 text-muted-foreground">
+                  Agora receba as respostas em Cotações e escolha o fornecedor — a escolha gera a ordem de compra.
+                </p>
+              </div>
+            ) : carregandoOrcamento ? (
+              <p className="mt-4 text-sm text-muted-foreground">Calculando necessidades do período…</p>
+            ) : necessidades.length === 0 ? (
+              <p className="mt-4 rounded-lg border border-amber-500/30 bg-amber-500/10 p-3 text-sm text-amber-900 dark:text-amber-200">
+                Nada a comprar no período: sem cardápio com ficha, ou o estoque cobre a necessidade.
+              </p>
+            ) : (
+              <div className="mt-4 space-y-4 text-sm">
+                <div>
+                  <p className="font-medium">Itens a cotar ({comprarSelecionados.length}/{necessidades.length})</p>
+                  <div className="mt-2 max-h-56 overflow-y-auto rounded-lg border">
+                    <table className="w-full text-sm">
+                      <thead className="text-left text-muted-foreground">
+                        <tr>
+                          <th className="p-2"><input
+                            type="checkbox"
+                            aria-label="Selecionar todos os itens"
+                            checked={comprarSelecionados.length === necessidades.length}
+                            onChange={(evento) => setComprarSelecionados(evento.target.checked ? necessidades.map((item) => item.insumoId) : [])}
+                          /></th>
+                          <th className="p-2">Insumo</th>
+                          <th className="p-2 text-right">Necessário</th>
+                          <th className="p-2 text-right">Disponível</th>
+                          <th className="p-2 text-right">Comprar</th>
+                          <th className="p-2">Un.</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {necessidades.map((item) => (
+                          <tr key={item.insumoId} className="border-t">
+                            <td className="p-2"><input
+                              type="checkbox"
+                              checked={comprarSelecionados.includes(item.insumoId)}
+                              onChange={(evento) => setComprarSelecionados((atual) => evento.target.checked ? [...atual, item.insumoId] : atual.filter((id) => id !== item.insumoId))}
+                            /></td>
+                            <td className="p-2">{item.insumoNome}</td>
+                            <td className="p-2 text-right tabular-nums">{formatarNumero(item.necessario, 2)}</td>
+                            <td className="p-2 text-right tabular-nums">{formatarNumero(item.disponivel, 2)}</td>
+                            <td className="p-2 text-right font-medium tabular-nums">{formatarNumero(item.comprar, 2)}</td>
+                            <td className="p-2 text-muted-foreground">{item.unidade}</td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+                </div>
+
+                <div>
+                  <p className="font-medium">Fornecedores a convidar</p>
+                  {fornecedores.length === 0 ? (
+                    <p className="mt-1 rounded-lg border border-amber-500/30 bg-amber-500/10 p-3 text-sm text-amber-900 dark:text-amber-200">
+                      Nenhum fornecedor ativo cadastrado.
+                    </p>
+                  ) : (
+                    <div className="mt-2 flex flex-wrap gap-2">
+                      {fornecedores.map((fornecedor) => (
+                        <label key={fornecedor.id} className="inline-flex items-center gap-2 rounded-md border px-3 py-1.5 text-sm">
+                          <input
+                            type="checkbox"
+                            checked={fornecedoresSelecionados.includes(fornecedor.id)}
+                            onChange={(evento) => setFornecedoresSelecionados((atual) => evento.target.checked ? [...atual, fornecedor.id] : atual.filter((id) => id !== fornecedor.id))}
+                          />
+                          {fornecedor.nome}
+                        </label>
+                      ))}
+                    </div>
+                  )}
+                </div>
+
+                <div className="flex flex-wrap items-center gap-2 border-t pt-3">
+                  <Button
+                    size="sm"
+                    disabled={criando || comprarSelecionados.length === 0 || fornecedoresSelecionados.length === 0}
+                    onClick={() => void enviarCotacao()}
+                  >
+                    {criando ? "Solicitando…" : "Solicitar orçamento"}
+                  </Button>
+                  <p className="text-xs text-muted-foreground">A ordem de compra vem depois, ao escolher o orçamento vencedor.</p>
+                </div>
+              </div>
+            )}
+          </div>
+        </div>
       ) : null}
     </AbPage>
   );
