@@ -1,3 +1,4 @@
+import ServicoDialog from "./ServicoDialog";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { Link, useSearch } from "wouter";
 import { ArrowLeft, Printer } from "lucide-react";
@@ -163,6 +164,8 @@ function ImpressaoPorData({ dias, mensal }: { dias: string[]; mensal: boolean })
 }
 
 function DiaImpresso({ data, fichas, auth, refeicoes, aoCarregar }: { data: string; fichas: FichaTecnica[]; auth: AbAuth; refeicoes: ReturnType<typeof useServicosRefeicao>["servicos"]; aoCarregar: (data: string) => void }) {
+  const [editarServico, setEditarServico] = useState<CardapioServico | null>(null);
+  const [versaoDia, setVersaoDia] = useState(0);
   const [selecionados, setSelecionados] = useState<string[] | null>(null);
 
   const [previsoes, setPrevisoes] = useState<BriffingPrevisao[]>([]);
@@ -191,7 +194,7 @@ function DiaImpresso({ data, fichas, auth, refeicoes, aoCarregar }: { data: stri
         if (!cancelado) setCarregando(false);
       });
     return () => { cancelado = true; };
-  }, [auth, data, aoCarregar]);
+  }, [auth, data, aoCarregar, versaoDia]);
 
   const secoes = useMemo<Secao[]>(() => {
     const porFicha = new Map(fichas.map((ficha) => [ficha.id, ficha]));
@@ -240,7 +243,17 @@ function DiaImpresso({ data, fichas, auth, refeicoes, aoCarregar }: { data: stri
 
   return (
     <article className="rounded-xl border bg-card p-4 text-foreground sm:p-6 print:border-0 print:p-0">
-      <div className="no-print mb-3 flex justify-end">
+      {editarServico ? <ServicoDialog key={editarServico} auth={auth} data={data} servico={editarServico}
+        rotulo={refeicoes.find((item) => item.chave === editarServico)?.rotulo ?? SERVICOS.find((item) => item.chave === editarServico)?.label ?? editarServico}
+        fechar={() => setEditarServico(null)} aoSalvar={() => setVersaoDia((atual) => atual + 1)} /> : null}
+      <div className="no-print mb-3 flex flex-wrap items-center justify-between gap-2">
+        <label className="text-sm">Abrir e editar serviço
+          <select value={editarServico ?? ""} onChange={(e) => setEditarServico(e.target.value ? e.target.value as CardapioServico : null)}
+            className="ml-2 rounded-md border bg-background px-2 py-1">
+            <option value="">Escolher refeição</option>
+            {SERVICOS.filter((item) => item.chave !== "refeitorio_noite").map((item) => <option key={item.chave} value={item.chave}>{refeicoes.find((refeicao) => refeicao.chave === item.chave)?.rotulo ?? item.label}</option>)}
+          </select>
+        </label>
         <Link href={`/hotelaria/restaurante/briffing/cozimento?data=${data}`} className="rounded-md border px-3 py-2 text-sm hover:bg-muted/40">Briefing de cozimento</Link>
       </div>
       <header className="border-b pb-3">
