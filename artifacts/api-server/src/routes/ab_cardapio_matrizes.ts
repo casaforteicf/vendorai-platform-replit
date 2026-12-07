@@ -861,7 +861,7 @@ router.post("/tenants/:tenantId/ab/cardapios/matrizes/:id/gerar-periodo", async 
         const diaSemana = new Date(`${data}T12:00:00Z`).getUTCDay() || 7;
         const porFicha = new Map<string, any>();
         for (const item of matriz.itens) {
-          if (item.diaSemana === diaSemana && item.fichaId && !porFicha.has(item.fichaId)) porFicha.set(item.fichaId, item);
+          if (item.ativo !== false && item.diaSemana === diaSemana && item.fichaId && fichaPorId.has(item.fichaId) && !porFicha.has(item.fichaId)) porFicha.set(item.fichaId, item);
         }
         if (porFicha.size === 0) {
           pulados += 1;
