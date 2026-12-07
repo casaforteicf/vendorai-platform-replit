@@ -56,6 +56,7 @@ export function WorkOrderEditorPanel({
   }
 
   async function submit() {
+    if (!projectId) return;
     if (selectedOrder) {
       await onSave(selectedOrder.id, form);
       return;
@@ -132,9 +133,14 @@ export function WorkOrderEditorPanel({
         <p className="mt-1 text-3xl font-semibold text-[var(--arq-foreground)]">{money(form.estimatedCost)}</p>
       </div>
 
+      {!projectId ? (
+        <p className="mt-4 rounded-2xl bg-amber-50 px-4 py-3 text-sm text-amber-800">
+          Selecione um projeto para criar ou editar uma ordem.
+        </p>
+      ) : null}
       <button
         type="button"
-        disabled={saving}
+        disabled={saving || !projectId}
         onClick={submit}
         className="mt-5 w-full rounded-2xl bg-muted px-5 py-3 text-sm font-semibold text-white hover:bg-muted disabled:cursor-not-allowed disabled:opacity-50"
       >

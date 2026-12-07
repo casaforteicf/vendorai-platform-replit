@@ -66,78 +66,113 @@ function tenantId(req: any): string | null {
   return req?.user?.tenantId ?? req?.tenantId ?? null;
 }
 
+function requireTenant(req: any, res: any): string | null {
+  const id = tenantId(req);
+  if (!id) {
+    res.status(403).json({ error: "Tenant ativo é obrigatório para operar o orçamento." });
+    return null;
+  }
+  return id;
+}
+
+async function ownedArqProject(tid: string, projectId: string) {
+  const id = String(projectId ?? "").trim();
+  if (!id) return null;
+  const result = await pool.query(
+    `SELECT id FROM arch_projetos WHERE id = $1 AND tenant_id = $2 LIMIT 1`,
+    [id, tid],
+  );
+  return result.rows[0] ?? null;
+}
+
+async function ownedBudget(tid: string, budgetId: string, projectId?: string) {
+  const values: unknown[] = [budgetId, tid];
+  let where = "id = $1 AND tenant_id = $2 AND deleted_at IS NULL";
+  if (projectId) {
+    values.push(projectId);
+    where += " AND project_id = $3";
+  }
+  const result = await pool.query(`SELECT id, project_id FROM arch_budgets WHERE ${where} LIMIT 1`, values);
+  return result.rows[0] ?? null;
+}
+
 // ─── Service ──────────────────────────────────────────────────────────────────
-async function recalculateBudget(budgetId: string) {
+async function recalculateBudget(budgetId: string, tId: string) {
   const budgetOwner = await pool.query(
-    `SELECT tenant_id FROM arch_budgets WHERE id = $1 LIMIT 1`,
-    [budgetId],
+    `SELECT tenant_id FROM arch_budgets WHERE id = $1 AND tenant_id = $2 AND deleted_at IS NULL LIMIT 1`,
+    [budgetId, tId],
   );
   const tenant = budgetOwner.rows[0]?.tenant_id ?? null;
+  if (!tenant) return null;
 
-  if (tenant) {
-    await pool.query(
-      `WITH composition_costs AS (
-         SELECT
-           c.id,
-           c.codigo,
-           c.tenant_id,
-           COALESCE(SUM(CASE WHEN i.tipo = 'mao_de_obra' THEN 0 ELSE ci.quantidade::numeric * COALESCE(i.preco_unitario::numeric, 0) END), 0) AS material_value,
-           COALESCE(SUM(CASE WHEN i.tipo = 'mao_de_obra' THEN ci.quantidade::numeric * COALESCE(i.preco_unitario::numeric, 0) ELSE 0 END), 0) AS labor_value
-         FROM composicoes c
-         LEFT JOIN composicao_insumos ci ON ci.composicao_id = c.id
-         LEFT JOIN insumos i ON i.id = ci.insumo_id
-        WHERE c.tenant_id::text = $2::text
-          AND c.ativo = true
-        GROUP BY c.id, c.codigo, c.tenant_id
-       )
-       UPDATE arch_budget_items abi
-          SET composition_id = COALESCE(abi.composition_id, cc.id),
-              material_value = cc.material_value,
-              labor_value = cc.labor_value,
-              unit_total = cc.material_value + cc.labor_value,
-              total_material = abi.quantity::numeric * cc.material_value,
-              total_labor = abi.quantity::numeric * cc.labor_value,
-              total = abi.quantity::numeric * (cc.material_value + cc.labor_value),
-              updated_at = now()
-         FROM composition_costs cc
-        WHERE abi.budget_id = $1
-          AND abi.tenant_id::text = $2::text
-          AND abi.deleted_at IS NULL
-          AND (
-            (abi.composition_id IS NOT NULL AND abi.composition_id = cc.id)
-            OR
-            (abi.composition_id IS NULL AND abi.composition_code IS NOT NULL AND lower(abi.composition_code) = lower(cc.codigo))
-          )`,
-      [budgetId, tenant],
-    );
-  }
+  await pool.query(
+    `WITH composition_costs AS (
+       SELECT
+         c.id,
+         c.codigo,
+         c.tenant_id,
+         COALESCE(SUM(CASE WHEN i.tipo = 'mao_de_obra' THEN 0 ELSE ci.quantidade::numeric * COALESCE(i.preco_unitario::numeric, 0) END), 0) AS material_value,
+         COALESCE(SUM(CASE WHEN i.tipo = 'mao_de_obra' THEN ci.quantidade::numeric * COALESCE(i.preco_unitario::numeric, 0) ELSE 0 END), 0) AS labor_value
+       FROM composicoes c
+       LEFT JOIN composicao_insumos ci ON ci.composicao_id = c.id
+       LEFT JOIN insumos i ON i.id = ci.insumo_id
+      WHERE c.tenant_id::text = $2::text
+        AND c.ativo = true
+      GROUP BY c.id, c.codigo, c.tenant_id
+     )
+     UPDATE arch_budget_items abi
+        SET composition_id = COALESCE(abi.composition_id, cc.id),
+            material_value = cc.material_value,
+            labor_value = cc.labor_value,
+            unit_total = cc.material_value + cc.labor_value,
+            total_material = abi.quantity::numeric * cc.material_value,
+            total_labor = abi.quantity::numeric * cc.labor_value,
+            total = abi.quantity::numeric * (cc.material_value + cc.labor_value),
+            updated_at = now()
+       FROM composition_costs cc
+      WHERE abi.budget_id = $1
+        AND abi.tenant_id::text = $2::text
+        AND abi.deleted_at IS NULL
+        AND (
+          (abi.composition_id IS NOT NULL AND abi.composition_id = cc.id)
+          OR
+          (abi.composition_id IS NULL AND abi.composition_code IS NOT NULL AND lower(abi.composition_code) = lower(cc.codigo))
+        )`,
+    [budgetId, tenant],
+  );
 
   const itemsResult = await pool.query(
-    `SELECT * FROM arch_budget_items WHERE budget_id = $1 AND deleted_at IS NULL`,
-    [budgetId],
+    `SELECT * FROM arch_budget_items WHERE budget_id = $1 AND tenant_id = $2 AND deleted_at IS NULL`,
+    [budgetId, tenant],
   );
 
   const subtotalMaterial = itemsResult.rows.reduce((s: number, r: any) => s + Number(r.total_material ?? 0), 0);
   const subtotalLabor = itemsResult.rows.reduce((s: number, r: any) => s + Number(r.total_labor ?? 0), 0);
   const subtotal = subtotalMaterial + subtotalLabor;
 
-  const budgetResult = await pool.query(`SELECT * FROM arch_budgets WHERE id = $1`, [budgetId]);
+  const budgetResult = await pool.query(
+    `SELECT * FROM arch_budgets WHERE id = $1 AND tenant_id = $2 AND deleted_at IS NULL`,
+    [budgetId, tenant],
+  );
   const budget = budgetResult.rows[0];
+  if (!budget) return null;
 
-  const discountValue = Number(budget?.discount_value ?? 0);
-  const discountTotal = budget?.discount_type === "percent"
+  const discountValue = Number(budget.discount_value ?? 0);
+  const discountTotal = budget.discount_type === "percent"
     ? subtotal * (discountValue / 100)
     : discountValue;
   const grandTotal = Math.max(0, subtotal - discountTotal);
+  const saleTotal = budget.sale_total == null ? null : Number(budget.sale_total);
 
-  const saleTotal = budget?.sale_total == null ? null : Number(budget.sale_total);
   const updated = await pool.query(
     `UPDATE arch_budgets
-     SET subtotal_material = $2, subtotal_labor = $3, subtotal = $4,
-         discount_total = $5, grand_total = $6, updated_at = now()
-     WHERE id = $1 RETURNING *`,
-    [budgetId, subtotalMaterial, subtotalLabor, subtotal, discountTotal, grandTotal],
+        SET subtotal_material = $2, subtotal_labor = $3, subtotal = $4,
+            discount_total = $5, grand_total = $6, updated_at = now()
+      WHERE id = $1 AND tenant_id = $7 AND deleted_at IS NULL
+      RETURNING *`,
+    [budgetId, subtotalMaterial, subtotalLabor, subtotal, discountTotal, grandTotal, tenant],
   );
+  if (!updated.rows[0]) return null;
 
   if (saleTotal != null && saleTotal >= 0) {
     await pool.query(
@@ -147,20 +182,22 @@ async function recalculateBudget(budgetId: string) {
             ELSE 0
           END,
           updated_at = now()
-        WHERE budget_id = $1 AND deleted_at IS NULL`,
-      [budgetId, subtotal, saleTotal],
+        WHERE budget_id = $1 AND tenant_id = $4 AND deleted_at IS NULL`,
+      [budgetId, subtotal, saleTotal, tenant],
     );
   } else {
     await pool.query(
       `UPDATE arch_budget_items SET sale_total = NULL, updated_at = now()
-        WHERE budget_id = $1 AND deleted_at IS NULL`,
-      [budgetId],
+        WHERE budget_id = $1 AND tenant_id = $2 AND deleted_at IS NULL`,
+      [budgetId, tenant],
     );
   }
 
   const refreshedItems = await pool.query(
-    `SELECT * FROM arch_budget_items WHERE budget_id = $1 AND deleted_at IS NULL ORDER BY sort_order, created_at`,
-    [budgetId],
+    `SELECT * FROM arch_budget_items
+      WHERE budget_id = $1 AND tenant_id = $2 AND deleted_at IS NULL
+      ORDER BY sort_order, created_at`,
+    [budgetId, tenant],
   );
 
   return {
@@ -169,18 +206,12 @@ async function recalculateBudget(budgetId: string) {
     totals: { subtotalMaterial, subtotalLabor, subtotal, discountTotal, grandTotal },
   };
 }
-
-async function getBudgetByProject(params: { tenantId?: string | null; projectId: string }) {
-  const values: unknown[] = [params.projectId];
-  let where = `project_id = $1 AND deleted_at IS NULL`;
-  if (params.tenantId) {
-    values.push(params.tenantId);
-    where += ` AND tenant_id = $${values.length}`;
-  }
-
+async function getBudgetByProject(params: { tenantId: string; projectId: string }) {
   const result = await pool.query(
-    `SELECT * FROM arch_budgets WHERE ${where} ORDER BY created_at DESC LIMIT 1`,
-    values,
+    `SELECT * FROM arch_budgets
+      WHERE project_id = $1 AND tenant_id = $2 AND deleted_at IS NULL
+      ORDER BY created_at DESC LIMIT 1`,
+    [params.projectId, params.tenantId],
   );
 
   const budget = result.rows[0] ?? null;
@@ -188,10 +219,11 @@ async function getBudgetByProject(params: { tenantId?: string | null; projectId:
     return { budget: null, items: [], totals: { subtotalMaterial: 0, subtotalLabor: 0, subtotal: 0, discountTotal: 0, grandTotal: 0 } };
   }
 
-  return recalculateBudget(budget.id);
+  return recalculateBudget(budget.id, params.tenantId);
 }
 
-async function createBudget(tId: string | null, payload: BudgetPayload) {
+async function createBudget(tId: string, payload: BudgetPayload) {
+  if (!await ownedArqProject(tId, payload.projectId)) throw new Error("Projeto não pertence ao tenant ativo.");
   const id = crypto.randomUUID();
 
   const result = await pool.query(
@@ -222,7 +254,7 @@ async function createBudget(tId: string | null, payload: BudgetPayload) {
   return { budget: result.rows[0], items: [], totals: { subtotalMaterial: 0, subtotalLabor: 0, subtotal: 0, discountTotal: 0, grandTotal: 0 } };
 }
 
-async function updateBudget(id: string, tId: string | null, payload: Partial<BudgetPayload>) {
+async function updateBudget(id: string, tId: string, payload: Partial<BudgetPayload>) {
   const allowed: Record<string, string> = {
     title: "title", clientName: "client_name", status: "status",
     discountType: "discount_type", discountValue: "discount_value",
@@ -243,26 +275,35 @@ async function updateBudget(id: string, tId: string | null, payload: Partial<Bud
 
   values.push(new Date());
   sets.push(`updated_at = $${values.length}`);
-  values.push(id);
-  let where = `id = $${values.length}`;
-  if (tId) {
-    values.push(tId);
-    where += ` AND tenant_id = $${values.length}`;
-  }
+  values.push(id, tId);
 
   const result = await pool.query(
-    `UPDATE arch_budgets SET ${sets.join(", ")} WHERE ${where} RETURNING *`,
+    `UPDATE arch_budgets SET ${sets.join(", ")}
+      WHERE id = $${values.length - 1} AND tenant_id = $${values.length}
+        AND deleted_at IS NULL
+      RETURNING *`,
     values,
   );
 
   if (!result.rows[0]) return null;
-  return recalculateBudget(result.rows[0].id);
+  return recalculateBudget(result.rows[0].id, tId);
 }
 
-async function createBudgetItem(tId: string | null, payload: BudgetItemPayload) {
+async function createBudgetItem(tId: string, payload: BudgetItemPayload) {
+  const budget = await ownedBudget(tId, payload.budgetId, payload.projectId);
+  if (!budget) throw new Error("Orçamento não pertence ao projeto e tenant ativos.");
+
+  if (payload.specObjectId) {
+    const spec = await pool.query(
+      `SELECT id FROM arch_spec_objects
+        WHERE id = $1 AND project_id = $2 AND tenant_id = $3 LIMIT 1`,
+      [payload.specObjectId, payload.projectId, tId],
+    );
+    if (!spec.rows[0]) throw new Error("Objeto especificado não pertence ao projeto e tenant ativos.");
+  }
+
   const t = itemTotals(payload);
   const id = crypto.randomUUID();
-
   const result = await pool.query(
     `INSERT INTO arch_budget_items (
       id, tenant_id, budget_id, spec_object_id, project_id, ambiente_id, render_id,
@@ -293,18 +334,15 @@ async function createBudgetItem(tId: string | null, payload: BudgetItemPayload) 
     ],
   );
 
-  await recalculateBudget(payload.budgetId);
+  await recalculateBudget(payload.budgetId, tId);
   return result.rows[0];
 }
 
-async function updateBudgetItem(id: string, tId: string | null, payload: Partial<BudgetItemPayload>) {
-  const currentValues: unknown[] = [id];
-  let currentWhere = `id = $1`;
-  if (tId) {
-    currentValues.push(tId);
-    currentWhere += ` AND tenant_id = $2`;
-  }
-  const currentResult = await pool.query(`SELECT * FROM arch_budget_items WHERE ${currentWhere}`, currentValues);
+async function updateBudgetItem(id: string, tId: string, payload: Partial<BudgetItemPayload>) {
+  const currentResult = await pool.query(
+    `SELECT * FROM arch_budget_items WHERE id = $1 AND tenant_id = $2 AND deleted_at IS NULL`,
+    [id, tId],
+  );
   const current = currentResult.rows[0];
   if (!current) return null;
 
@@ -314,7 +352,6 @@ async function updateBudgetItem(id: string, tId: string | null, payload: Partial
     laborValue: payload.laborValue ?? Number(current.labor_value),
   };
   const t = itemTotals(merged);
-
   const allowed: Record<string, string> = {
     item: "item", description: "description", type: "type",
     quantity: "quantity", unit: "unit",
@@ -327,7 +364,6 @@ async function updateBudgetItem(id: string, tId: string | null, payload: Partial
 
   const sets: string[] = [];
   const values: unknown[] = [];
-
   for (const [key, col] of Object.entries(allowed)) {
     if ((payload as Record<string, unknown>)[key] === undefined) continue;
     values.push((payload as Record<string, unknown>)[key]);
@@ -339,40 +375,41 @@ async function updateBudgetItem(id: string, tId: string | null, payload: Partial
   values.push(t.totalLabor); sets.push(`total_labor = $${values.length}`);
   values.push(t.total); sets.push(`total = $${values.length}`);
   values.push(new Date()); sets.push(`updated_at = $${values.length}`);
-  values.push(id);
-  let where = `id = $${values.length}`;
-  if (tId) {
-    values.push(tId);
-    where += ` AND tenant_id = $${values.length}`;
-  }
+  values.push(id, tId);
 
   const result = await pool.query(
-    `UPDATE arch_budget_items SET ${sets.join(", ")} WHERE ${where} RETURNING *`,
+    `UPDATE arch_budget_items SET ${sets.join(", ")}
+      WHERE id = $${values.length - 1} AND tenant_id = $${values.length}
+        AND deleted_at IS NULL
+      RETURNING *`,
     values,
   );
+  if (!result.rows[0]) return null;
 
-  await recalculateBudget(current.budget_id);
-  return result.rows[0] ?? null;
+  await recalculateBudget(current.budget_id, tId);
+  return result.rows[0];
 }
 
-async function deleteBudgetItem(id: string, tId: string | null) {
-  const values: unknown[] = [id];
-  let where = `id = $1`;
-  if (tId) {
-    values.push(tId);
-    where += ` AND tenant_id = $2`;
-  }
-
-  const currentResult = await pool.query(`SELECT * FROM arch_budget_items WHERE ${where}`, values);
+async function deleteBudgetItem(id: string, tId: string) {
+  const currentResult = await pool.query(
+    `SELECT * FROM arch_budget_items WHERE id = $1 AND tenant_id = $2 AND deleted_at IS NULL`,
+    [id, tId],
+  );
   const current = currentResult.rows[0];
   if (!current) return false;
 
-  await pool.query(`UPDATE arch_budget_items SET deleted_at = now() WHERE ${where}`, values);
-  await recalculateBudget(current.budget_id);
+  const result = await pool.query(
+    `UPDATE arch_budget_items SET deleted_at = now()
+      WHERE id = $1 AND tenant_id = $2 AND deleted_at IS NULL`,
+    [id, tId],
+  );
+  if (!result.rowCount) return false;
+
+  await recalculateBudget(current.budget_id, tId);
   return true;
 }
 
-async function createBudgetFromSpecObjects(tId: string | null, payload: {
+async function createBudgetFromSpecObjects(tId: string, payload: {
   projectId: string;
   ambienteId?: string | null;
   renderId?: string | null;
@@ -380,39 +417,51 @@ async function createBudgetFromSpecObjects(tId: string | null, payload: {
   clientName?: string | null;
   specObjectIds?: string[];
 }) {
-  const created = await createBudget(tId, {
-    projectId: payload.projectId,
-    ambienteId: payload.ambienteId ?? null,
-    renderId: payload.renderId ?? null,
-    title: payload.title,
-    clientName: payload.clientName ?? null,
-    status: "draft",
-    discountType: "fixed",
-    discountValue: 0,
-  });
-
-  const budget = created.budget;
-  const values: unknown[] = [payload.projectId];
-  let where = `project_id = $1 AND status != 'archived'`;
-  if (tId) {
-    values.push(tId);
-    where += ` AND tenant_id = $${values.length}`;
-  }
+  const values: unknown[] = [payload.projectId, tId, ["specified", "priced", "approved", "sent-to-budget"]];
+  let where = "project_id = $1 AND tenant_id = $2 AND status = ANY($3::text[])";
   if (payload.specObjectIds?.length) {
     values.push(payload.specObjectIds);
     where += ` AND id = ANY($${values.length})`;
   }
+  if (payload.ambienteId) {
+    values.push(payload.ambienteId);
+    where += ` AND ambiente_id = $${values.length}`;
+  }
+  if (payload.renderId) {
+    values.push(payload.renderId);
+    where += ` AND render_id = $${values.length}`;
+  }
+  const specResult = await pool.query(`SELECT * FROM arch_spec_objects WHERE ${where} ORDER BY created_at ASC`, values);
+  if (!specResult.rows.length) return null;
 
-  const specResult = await pool.query(
-    `SELECT * FROM arch_spec_objects WHERE ${where} ORDER BY created_at ASC`,
-    values,
+  const existingBudget = await pool.query(
+    `SELECT * FROM arch_budgets WHERE project_id = $1 AND tenant_id = $2 AND deleted_at IS NULL
+      AND status <> ALL($3::text[]) ORDER BY created_at DESC LIMIT 1`,
+    [payload.projectId, tId, ["approved", "rejected", "archived"]],
   );
+  const created = existingBudget.rows[0]
+    ? { budget: existingBudget.rows[0] }
+    : await createBudget(tId, {
+        projectId: payload.projectId,
+        ambienteId: payload.ambienteId ?? null,
+        renderId: payload.renderId ?? null,
+        title: payload.title,
+        clientName: payload.clientName ?? null,
+        status: "draft",
+        discountType: "fixed",
+        discountValue: 0,
+      });
 
   for (const spec of specResult.rows) {
+    const existingItem = await pool.query(
+      `SELECT id FROM arch_budget_items WHERE budget_id = $1 AND spec_object_id = $2 AND tenant_id = $3 AND deleted_at IS NULL LIMIT 1`,
+      [created.budget.id, spec.id, tId],
+    );
+    if (existingItem.rows[0]) continue;
     await createBudgetItem(tId, {
-      budgetId: budget.id,
+      budgetId: created.budget.id,
       specObjectId: spec.id,
-      projectId: spec.project_id,
+      projectId: payload.projectId,
       ambienteId: spec.ambiente_id,
       renderId: spec.render_id,
       item: spec.name,
@@ -432,7 +481,7 @@ async function createBudgetFromSpecObjects(tId: string | null, payload: {
     });
   }
 
-  return recalculateBudget(budget.id);
+  return recalculateBudget(created.budget.id, tId);
 }
 
 // ─── Router ───────────────────────────────────────────────────────────────────
@@ -492,9 +541,12 @@ archBudgetEngineRouter.post("/arch/orcamento/migrate-legacy", async (req, res, n
 
 archBudgetEngineRouter.get("/arch/orcamento", async (req, res, next) => {
   try {
-    const projectId = String(req.query["projectId"] ?? "");
+    const tid = requireTenant(req, res);
+    if (!tid) return;
+    const projectId = String(req.query["projectId"] ?? "").trim();
     if (!projectId) { res.status(400).json({ error: "projectId é obrigatório" }); return; }
-    const result = await getBudgetByProject({ tenantId: tenantId(req), projectId });
+    if (!await ownedArqProject(tid, projectId)) { res.status(404).json({ error: "Projeto não encontrado" }); return; }
+    const result = await getBudgetByProject({ tenantId: tid, projectId });
     res.json(result);
   } catch (err) {
     logger.error({ err }, "arch/orcamento GET error");
@@ -504,7 +556,12 @@ archBudgetEngineRouter.get("/arch/orcamento", async (req, res, next) => {
 
 archBudgetEngineRouter.post("/arch/orcamento", async (req, res, next) => {
   try {
-    const result = await createBudget(tenantId(req), req.body as BudgetPayload);
+    const tid = requireTenant(req, res);
+    if (!tid) return;
+    const payload = req.body as BudgetPayload;
+    if (!payload?.projectId) { res.status(400).json({ error: "projectId é obrigatório" }); return; }
+    if (!await ownedArqProject(tid, payload.projectId)) { res.status(404).json({ error: "Projeto não encontrado" }); return; }
+    const result = await createBudget(tid, payload);
     res.status(201).json(result);
   } catch (err) {
     logger.error({ err }, "arch/orcamento POST error");
@@ -514,7 +571,13 @@ archBudgetEngineRouter.post("/arch/orcamento", async (req, res, next) => {
 
 archBudgetEngineRouter.post("/arch/orcamento/from-spec-objects", async (req, res, next) => {
   try {
-    const result = await createBudgetFromSpecObjects(tenantId(req), req.body);
+    const tid = requireTenant(req, res);
+    if (!tid) return;
+    const payload = req.body;
+    if (!payload?.projectId) { res.status(400).json({ error: "projectId é obrigatório" }); return; }
+    if (!await ownedArqProject(tid, String(payload.projectId))) { res.status(404).json({ error: "Projeto não encontrado" }); return; }
+    const result = await createBudgetFromSpecObjects(tid, payload);
+    if (!result) { res.status(422).json({ error: "Não há itens de especificação prontos para o orçamento neste projeto." }); return; }
     res.status(201).json(result);
   } catch (err) {
     logger.error({ err }, "arch/orcamento/from-spec-objects error");
@@ -524,7 +587,9 @@ archBudgetEngineRouter.post("/arch/orcamento/from-spec-objects", async (req, res
 
 archBudgetEngineRouter.patch("/arch/orcamento/budget/:id", async (req, res, next) => {
   try {
-    const result = await updateBudget(req.params["id"]!, tenantId(req), req.body as Partial<BudgetPayload>);
+    const tid = requireTenant(req, res);
+    if (!tid) return;
+    const result = await updateBudget(req.params["id"]!, tid, req.body as Partial<BudgetPayload>);
     if (!result) { res.status(404).json({ error: "Orçamento não encontrado" }); return; }
     res.json(result);
   } catch (err) {
@@ -535,10 +600,15 @@ archBudgetEngineRouter.patch("/arch/orcamento/budget/:id", async (req, res, next
 
 archBudgetEngineRouter.post("/arch/orcamento/:id/items", async (req, res, next) => {
   try {
-    const item = await createBudgetItem(tenantId(req), {
+    const tid = requireTenant(req, res);
+    if (!tid) return;
+    const payload = {
       ...req.body,
       budgetId: req.params["id"]!,
-    } as BudgetItemPayload);
+    } as BudgetItemPayload;
+    if (!payload.projectId) { res.status(400).json({ error: "projectId é obrigatório" }); return; }
+    if (!await ownedBudget(tid, payload.budgetId, payload.projectId)) { res.status(404).json({ error: "Orçamento não encontrado para este projeto" }); return; }
+    const item = await createBudgetItem(tid, payload);
     res.status(201).json({ item });
   } catch (err) {
     logger.error({ err }, "arch/orcamento/:id/items POST error");
@@ -548,7 +618,9 @@ archBudgetEngineRouter.post("/arch/orcamento/:id/items", async (req, res, next) 
 
 archBudgetEngineRouter.patch("/arch/orcamento/items/:id", async (req, res, next) => {
   try {
-    const item = await updateBudgetItem(req.params["id"]!, tenantId(req), req.body as Partial<BudgetItemPayload>);
+    const tid = requireTenant(req, res);
+    if (!tid) return;
+    const item = await updateBudgetItem(req.params["id"]!, tid, req.body as Partial<BudgetItemPayload>);
     if (!item) { res.status(404).json({ error: "Item não encontrado" }); return; }
     res.json({ item });
   } catch (err) {
@@ -559,7 +631,9 @@ archBudgetEngineRouter.patch("/arch/orcamento/items/:id", async (req, res, next)
 
 archBudgetEngineRouter.delete("/arch/orcamento/items/:id", async (req, res, next) => {
   try {
-    const ok = await deleteBudgetItem(req.params["id"]!, tenantId(req));
+    const tid = requireTenant(req, res);
+    if (!tid) return;
+    const ok = await deleteBudgetItem(req.params["id"]!, tid);
     res.json({ ok });
   } catch (err) {
     logger.error({ err }, "arch/orcamento/items DELETE error");
@@ -715,7 +789,7 @@ archBudgetEngineRouter.post("/arch/orcamento/from-legacy-specification", async (
       `UPDATE arch_specifications SET status = $3, updated_at = now() WHERE id = $1 AND tenant_id = $2`,
       [specificationId, tid, pending ? "enviado_orcamento_parcial" : "enviado_orcamento"],
     );
-    const budgetResult = await recalculateBudget(ensured.budget.id);
+    const budgetResult = await recalculateBudget(ensured.budget.id, tid);
     res.status(201).json({
       success: true,
       budgetId: ensured.budget.id,
