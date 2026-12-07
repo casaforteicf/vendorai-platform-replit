@@ -109,7 +109,9 @@ export function isModernReasoningModel(model: string): boolean {
 export function resolveImageModel(tier: VendorAIImageTier): string {
   return tier === "premium"
     ? configured("VENDORAI_IMAGE_MODEL_PREMIUM", "gpt-image-2")
-    : configured("VENDORAI_IMAGE_MODEL_FAST", "gpt-image-1-mini");
+    // "gpt-image-1-mini" não existe na conta da plataforma; o modelo rápido usa
+    // o mesmo gpt-image-2 (a diferenciação fica por custo/qualidade de prompt).
+    : configured("VENDORAI_IMAGE_MODEL_FAST", "gpt-image-2");
 }
 
 export const AI_ORCHESTRATOR_POLICY = Object.freeze({
