@@ -7904,12 +7904,19 @@ export async function generateArchRenderImage(opts: {
 
     // O provedor já cobrou neste ponto (a imagem já existe). Persistimos a
     // estimativa ANTES de salvar o arquivo: se o storage falhar, a despesa não
-    // desaparece da contabilidade. Antes o valor só era gravado no fim, e um
-    // erro de capture deixava a linha com cost_estimate_usd nulo.
-    await db
-      .update(archAiRendersTable)
-      .set({ costEstimateUsd })
-      .where(eq(archAiRendersTable.id, renderId));
+    // desaparece da contabilidade.
+    //
+    // Best-effort de propósito: esta escrita é contabilidade, não pré-requisito
+    // do render. Se ela falhar, o render tem de continuar — perder um registro
+    // de custo é ruim, derrubar uma geração já paga é pior.
+    try {
+      await db
+        .update(archAiRendersTable)
+        .set({ costEstimateUsd })
+        .where(eq(archAiRendersTable.id, renderId));
+    } catch (costErr) {
+      log.warn({ err: costErr, renderId }, "arch/ai-render: falha ao registrar custo estimado (render segue)");
+    }
 
     const captured = await captureGeneratedMedia({
       tenantId: tid,
