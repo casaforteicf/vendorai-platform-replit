@@ -785,9 +785,12 @@ router.post("/tenants/:tenantId/content-calendar/:id/ai-copy", async (req, res) 
     .where(eq(businessProfilesTable.tenantId, tenantId))
     .limit(1);
 
+  // Segmento genérico ("servicos", "outro") não ajuda a IA e pode induzir erro
+  // (tenant de hotelaria cadastrado como "servicos"). Só entra se for específico.
+  const verticalGenerica = /^(servicos?|serviços?|outro|outros|geral|diversos)$/i.test((profile?.vertical ?? "").trim());
   const fatos = [
     profile?.nomeFantasia ? `Marca anunciada: ${profile.nomeFantasia}` : "",
-    profile?.vertical ? `Segmento: ${profile.vertical}` : "",
+    profile?.vertical && !verticalGenerica ? `Segmento: ${profile.vertical}` : "",
     profile?.publicoAlvo ? `Público do negócio: ${profile.publicoAlvo}` : "",
     profile?.diferenciais ? `Diferenciais reais (use como FATOS, sem inventar): ${profile.diferenciais}` : "",
   ].filter(Boolean).join("\n");
