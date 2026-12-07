@@ -1,0 +1,314 @@
+import { useEffect, useRef, useState } from "react";
+import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
+import { botaoClass, botaoPrimarioClass, Campo, inputClass } from "@/components/ab/AbPage";
+import {
+  atualizarCardapio, criarCardapio, listarCardapios, listarFichas,
+  listarPrevisoesBriffing, mensagemDoErro, salvarPrevisaoBriffing,
+  type AbAuth, type BriffingPrevisao, type Cardapio, type CardapioItemInput,
+  type CardapioServico, type FichaTecnica,
+} from "@/lib/ab/client";
+import { calcularBriffing, formatarQuantidade, type ResultadoBriffing } from "@/lib/ab/briffing";
+import { abFetch, formatarDataBR, formatarMoeda } from "@/lib/ab/http";
+
+type Props = {
+  auth: AbAuth;
+  data: string;
+  servico: CardapioServico;
+  rotulo: string;
+  previsto?: number | null;
+  fechar: () => void;
+  aoSalvar: () => void;
+};
+
+type CustoServico = {
+  custoIngredientes: number;
+  itens: { prato: string; custoTotal: number; porcoes: number }[];
+  servico: string | null;
+  pendenciasIngredientes: string[];
+};
+
+type Linha = Omit<CardapioItemInput, "porcoesPorPax" | "percentualRateio"> & { porcoesPorPax: string; percentualRateio: string };
+
+export default function ServicoDialog(props: Props) {
+  const { auth, data, servico, rotulo, previsto, fechar, aoSalvar } = props;
+  const [fichas, setFichas] = useState<FichaTecnica[]>([]);
+  const [menus, setMenus] = useState<Cardapio[]>([]);
+  const [previsao, setPrevisao] = useState<BriffingPrevisao | null>(null);
+  const [pessoas, setPessoas] = useState(previsto == null ? "" : String(previsto));
+  const [equivalentes, setEquivalentes] = useState("");
+  const [menuId, setMenuId] = useState("");
+  const [nome, setNome] = useState("");
+  const [linhas, setLinhas] = useState<Linha[]>([]);
+  const [novaFicha, setNovaFicha] = useState("");
+  const [carregouDados, setCarregouDados] = useState(false);
+  const [carregando, setCarregando] = useState(true);
+  const gravacao = useRef(false);
+  const [salvando, setSalvando] = useState(false);
+  const [erro, setErro] = useState<string | null>(null);
+  const [aviso, setAviso] = useState<string | null>(null);
+  const [custo, setCusto] = useState<CustoServico | null>(null);
+  const [erroCusto, setErroCusto] = useState<string | null>(null);
+  const [versaoCusto, setVersaoCusto] = useState(0);
+  const [alterouMenu, setAlterouMenu] = useState(false);
+
+  function abrirMenu(menu?: Cardapio) {
+    setMenuId(menu?.id ?? "");
+    setNome(menu?.nome ?? "");
+    setLinhas((menu?.itens ?? []).map((item) => ({
+      fichaId: item.fichaId, categoria: item.categoria, porcoesPorPax: item.porcoesPorPax,
+      percentualRateio: item.percentualRateio ?? "", observacao: item.observacao,
+    })));
+    setAlterouMenu(false);
+    setNovaFicha("");
+  }
+
+  useEffect(() => {
+    let ativo = true;
+    void Promise.all([
+      listarCardapios(auth, { data, servico }),
+      listarPrevisoesBriffing(auth, { data, servico }),
+      listarFichas(auth),
+    ]).then(([cardapios, previsoes, receitas]) => {
+      if (!ativo) return;
+      setMenus(cardapios);
+      setFichas(receitas);
+      setPrevisao(previsoes[0] ?? null);
+      if (previsoes[0]) {
+        setPessoas(String(previsoes[0].ocupacao));
+        setEquivalentes(previsoes[0].adultosEquivalentes ?? "");
+      }
+      abrirMenu(cardapios[0]);
+      setCarregouDados(true);
+    }).catch((falha) => { if (ativo) setErro(mensagemDoErro(falha)); }).finally(() => {
+      if (ativo) setCarregando(false);
+    });
+    return () => { ativo = false; };
+  }, [auth, data, servico]);
+
+  useEffect(() => {
+    let ativo = true;
+    setCusto(null);
+    setErroCusto(null);
+    const params = new URLSearchParams({ dataInicio: data, servico });
+    void abFetch<CustoServico>(auth, `/financeiro/projetado?${params}`).then((resposta) => {
+      if (!ativo) return;
+      if (resposta.servico !== servico || !Array.isArray(resposta.pendenciasIngredientes)) {
+        setErroCusto("A API ainda não retornou o custo separado por serviço.");
+        return;
+      }
+      setCusto(resposta);
+    }).catch((falha) => { if (ativo) setErroCusto(mensagemDoErro(falha)); });
+    return () => { ativo = false; };
+  }, [auth, data, servico, versaoCusto]);
+
+  const total = Number(pessoas);
+  const base = equivalentes.trim() === "" ? total : Number(equivalentes);
+  const pessoasValidas = pessoas.trim() !== "" && Number.isInteger(total) && total >= 0 && total <= 100_000
+    && Number.isFinite(base) && base >= 0 && base <= total;
+  const outroMenuAlterado = alterouMenu || nome !== (menus.find((menu) => menu.id === menuId)?.nome ?? "");
+  const previsaoAlterada = pessoas !== String(previsao?.ocupacao ?? "") || equivalentes !== (previsao?.adultosEquivalentes ?? "");
+  const porFicha = new Map(fichas.map((ficha) => [ficha.id, ficha]));
+  let briefing: ResultadoBriffing | null = null;
+  let erroBriefing: string | null = null;
+  const faltantes = linhas.filter((linha) => !porFicha.get(linha.fichaId)?.insumos.length);
+  if (pessoasValidas && linhas.length) {
+    try {
+      briefing = calcularBriffing(base, { data, pratos: linhas.flatMap((linha) => {
+        const ficha = porFicha.get(linha.fichaId);
+        if (!ficha?.insumos.length) return [];
+        return [{
+          id: ficha.id, nome: ficha.nome, porcoesPorPax: Number(linha.porcoesPorPax),
+          ficha: ficha.insumos.map((item) => ({
+            insumoId: item.insumoId ?? `nome:${item.insumoNome.trim().toLowerCase()}`,
+            insumoNome: item.insumoNome, unidadeBase: item.unidadeBase,
+            gramaturaPorPorcao: Number(item.quantidadePorPorcao),
+            fatorCorrecao: Number(item.fatorCorrecao),
+          })),
+        }];
+      }) });
+    } catch (falha) {
+      erroBriefing = mensagemDoErro(falha);
+    }
+  }
+
+  async function salvarPessoas() {
+    if (!pessoasValidas || salvando) return;
+    await salvar(async () => {
+      const gravada = await salvarPrevisaoBriffing(auth, {
+        data, servico, ocupacao: total, adultosEquivalentes: equivalentes.trim() ? base : null,
+        evento: previsao?.evento ?? null, observacoes: previsao?.observacoes ?? null,
+      });
+      setPrevisao(gravada);
+      setPessoas(String(gravada.ocupacao));
+      setEquivalentes(gravada.adultosEquivalentes ?? "");
+      return "Previsão do serviço salva.";
+    });
+  }
+
+  async function salvarMenu() {
+    if (!nome.trim() || salvando || linhas.length === 0) return;
+    const itens = linhas.map((linha, ordem) => ({
+      ...linha, ordem, porcoesPorPax: Number(linha.porcoesPorPax),
+      percentualRateio: linha.percentualRateio === "" ? null : Number(linha.percentualRateio),
+    }));
+    if (itens.some((item) => !Number.isFinite(item.porcoesPorPax) || item.porcoesPorPax <= 0 || item.porcoesPorPax > 20)) {
+      setErro("Informe porções por pessoa entre 0 e 20, maiores que zero.");
+      return;
+    }
+    for (const categoria of ["proteina", "acompanhamento"] as const) {
+      const grupo = itens.filter((item) => item.categoria === categoria);
+      if (grupo.length && (grupo.some((item) => !item.percentualRateio || item.percentualRateio < 0)
+        || Math.abs(grupo.reduce((soma, item) => soma + (item.percentualRateio ?? 0), 0) - 100) > 0.01)) {
+        setErro(`Confira o rateio de ${categoria === "proteina" ? "proteínas" : "acompanhamentos"}. O total precisa ser 100%.`);
+        return;
+      }
+    }
+    await salvar(async () => {
+      const gravado = menuId
+        ? await atualizarCardapio(auth, menuId, { nome: nome.trim(), ...(alterouMenu ? { itens } : {}) })
+        : await criarCardapio(auth, { data, servico, nome: nome.trim(), itens });
+      setMenus((atuais) => atuais.some((item) => item.id === gravado.id)
+        ? atuais.map((item) => item.id === gravado.id ? gravado : item) : [...atuais, gravado]);
+      abrirMenu(gravado);
+      return "Cardápio salvo.";
+    });
+  }
+
+  async function salvar(acao: () => Promise<string>) {
+    if (gravacao.current) return;
+    gravacao.current = true;
+    setErro(null);
+    setAviso(null);
+    setSalvando(true);
+    try {
+      setAviso(await acao());
+      setVersaoCusto((atual) => atual + 1);
+      aoSalvar();
+    } catch (falha) {
+      setErro(mensagemDoErro(falha));
+    } finally {
+      gravacao.current = false;
+      setSalvando(false);
+    }
+  }
+
+  return (
+    <Dialog open onOpenChange={(aberto) => { if (!aberto && !salvando) fechar(); }}>
+      <DialogContent className="sm:max-w-5xl print:hidden">
+        <div className="pr-10">
+          <DialogTitle>{rotulo}</DialogTitle>
+          <DialogDescription className="mt-2">{formatarDataBR(data)} · Previsão, cardápio, briefing e custo</DialogDescription>
+        </div>
+        {carregando ? <p role="status">Carregando serviço…</p> : null}
+        {erro ? <p role="alert" className="text-sm text-red-700 dark:text-red-300">{erro}</p> : null}
+        {aviso ? <p role="status" className="text-sm text-emerald-700 dark:text-emerald-300">{aviso}</p> : null}
+        {carregouDados ? (
+          <div className="grid gap-4 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
+            <div className="space-y-4">
+              <section className="rounded-xl border p-4">
+                <h2 className="font-semibold">Previsão do serviço</h2>
+                <div className="mt-3 grid gap-3 sm:grid-cols-2">
+                  <Campo label="Pessoas previstas"><input type="number" min="0" max="100000" step="1" className={inputClass} value={pessoas} disabled={salvando} onChange={(e) => setPessoas(e.target.value)} /></Campo>
+                  <Campo label="Adultos equivalentes" dica="Opcional. Se vazio, usa o total de pessoas."><input type="number" min="0" step="0.001" max={total} className={inputClass} value={equivalentes} disabled={salvando} onChange={(e) => setEquivalentes(e.target.value)} /></Campo>
+                </div>
+                <button type="button" className={`mt-3 ${botaoPrimarioClass}`} disabled={!pessoasValidas || salvando || !previsaoAlterada} onClick={() => void salvarPessoas()}>Salvar previsão do serviço</button>
+              </section>
+              <section className="space-y-3 rounded-xl border p-4">
+                <h2 className="font-semibold">Cardápio</h2>
+                <Campo label="Cardápio do serviço">
+                  <select className={inputClass} value={menuId} disabled={salvando} onChange={(e) => abrirMenu(menus.find((menu) => menu.id === e.target.value))}>
+                    <option value="">Novo cardápio</option>
+                    {menus.map((menu) => <option key={menu.id} value={menu.id}>{menu.nome}</option>)}
+                  </select>
+                </Campo>
+                <Campo label="Nome do cardápio"><input className={inputClass} value={nome} disabled={salvando} onChange={(e) => setNome(e.target.value)} /></Campo>
+                <ul className="divide-y">
+                  {linhas.map((linha) => {
+                    const fichaNome = porFicha.get(linha.fichaId)?.nome ?? menus.find((menu) => menu.id === menuId)?.itens.find((item) => item.fichaId === linha.fichaId)?.fichaNome ?? "Ficha indisponível";
+                    return (
+                      <li key={linha.fichaId} className="grid grid-cols-[minmax(0,1fr)_5rem_auto] items-center gap-2 py-2">
+                        <span className="text-sm">{fichaNome}</span>
+                        <input aria-label={`Porções por pessoa de ${fichaNome}`} title="Porções por pessoa" type="number" min="0.001" max="20" step="0.001" className={inputClass} value={linha.porcoesPorPax} disabled={salvando} onChange={(e) => {
+                          setAlterouMenu(true);
+                          setLinhas((atuais) => atuais.map((item) => item.fichaId === linha.fichaId ? { ...item, porcoesPorPax: e.target.value } : item));
+                        }} />
+                        <button type="button" aria-label={`Retirar ${fichaNome} do cardápio`} className={botaoClass} disabled={salvando} onClick={() => {
+                          setAlterouMenu(true);
+                          setLinhas((atuais) => atuais.filter((item) => item.fichaId !== linha.fichaId));
+                        }}>Retirar</button>
+                        <div className="col-span-3 flex flex-wrap items-end gap-2">
+                          <Campo label={`Categoria de ${fichaNome}`} className="flex-1">
+                            <select value={linha.categoria ?? "outro"} disabled={salvando} className={inputClass} onChange={(e) => {
+                              const categoria = e.target.value as Linha["categoria"];
+                              setAlterouMenu(true);
+                              setLinhas((atuais) => atuais.map((item) => item.fichaId === linha.fichaId ? { ...item, categoria, percentualRateio: "" } : item));
+                            }}><option value="outro">Outro</option><option value="proteina">Proteína</option><option value="acompanhamento">Acompanhamento</option></select>
+                          </Campo>
+                          {linha.categoria && linha.categoria !== "outro" ? <Campo label="Rateio (%)" className="w-24">
+                            <input type="number" min="0.01" max="100" step="0.01" className={inputClass} value={linha.percentualRateio} disabled={salvando} onChange={(e) => {
+                              setAlterouMenu(true);
+                              setLinhas((atuais) => atuais.map((item) => item.fichaId === linha.fichaId ? { ...item, percentualRateio: e.target.value } : item));
+                            }} />
+                          </Campo> : null}
+                        </div>
+                      </li>
+                    );
+                  })}
+                </ul>
+                <div className="flex items-end gap-2">
+                  <Campo label="Adicionar prato pela ficha" className="min-w-0 flex-1">
+                    <select className={inputClass} value={novaFicha} disabled={salvando} onChange={(e) => setNovaFicha(e.target.value)}>
+                      <option value="">Escolher ficha</option>
+                      {fichas.filter((ficha) => ficha.ativo && !linhas.some((item) => item.fichaId === ficha.id)).map((ficha) => <option key={ficha.id} value={ficha.id}>{ficha.nome}</option>)}
+                    </select>
+                  </Campo>
+                  <button type="button" className={botaoClass} disabled={!novaFicha || salvando} onClick={() => {
+                    setLinhas((atuais) => [...atuais, { fichaId: novaFicha, porcoesPorPax: "1", percentualRateio: "", categoria: "outro" }]);
+                    setAlterouMenu(true);
+                    setNovaFicha("");
+                  }}>Adicionar</button>
+                </div>
+                <button type="button" className={botaoPrimarioClass} disabled={!nome.trim() || !linhas.length || !outroMenuAlterado || salvando} onClick={() => void salvarMenu()}>Salvar cardápio</button>
+              </section>
+            </div>
+            <div className="space-y-4">
+              <section className="rounded-xl border p-4">
+                <h2 className="font-semibold">Custo estimado do serviço</h2>
+                <p className="mt-2 text-2xl font-semibold">{custo?.itens.length && (custo.custoIngredientes > 0 || custo.pendenciasIngredientes.length === 0) ? formatarMoeda(custo.custoIngredientes) : "Não apurado"}</p>
+                <p className="text-sm text-muted-foreground">Ingredientes dos cardápios salvos para esta refeição.</p>
+                {custo?.itens.length && custo.custoIngredientes > 0 && previsao && previsao.ocupacao > 0 ? (
+                  <p className="mt-1 text-sm">{formatarMoeda(custo.custoIngredientes / previsao.ocupacao)} por pessoa · {custo.pendenciasIngredientes.length ? "custo parcial" : "estimativa"}</p>
+                ) : null}
+                {previsaoAlterada || outroMenuAlterado ? <p className="mt-2 text-sm text-muted-foreground">O custo considera os dados salvos. Salve para recalcular.</p> : null}
+                {erroCusto ? <p role="alert" className="mt-2 text-sm text-red-700">{erroCusto}</p> : null}
+                {custo?.pendenciasIngredientes.length ? <ul className="mt-2 list-disc pl-5 text-sm">{custo.pendenciasIngredientes.map((item) => <li key={item}>{item}</li>)}</ul> : null}
+                {custo?.itens.length ? <details className="mt-3">
+                  <summary className="cursor-pointer text-sm font-medium">Ver custo estimado por prato</summary>
+                  <ul className="mt-2 divide-y">
+                    {custo.itens.map((item, indice) => <li key={`${item.prato}:${indice}`} className="flex justify-between gap-2 py-1.5 text-sm">
+                      <span>{item.prato} · {item.porcoes.toLocaleString("pt-BR")} porções</span>
+                      <span className="shrink-0">{item.custoTotal > 0 ? formatarMoeda(item.custoTotal) : "Sem custo apurado"}</span>
+                    </li>)}
+                  </ul>
+                </details> : null}
+              </section>
+              <section className="rounded-xl border p-4">
+                <h2 className="font-semibold">Briefing do cardápio em edição</h2>
+                {pessoasValidas ? <p className="mt-1 text-sm text-muted-foreground">Base de produção: {base.toLocaleString("pt-BR")}</p> : <p className="mt-1 text-sm">Informe uma previsão válida para calcular.</p>}
+                {faltantes.length ? <p className="mt-1 text-sm text-amber-800 dark:text-amber-200">{faltantes.length} prato(s) com ficha ou ingredientes pendentes.</p> : null}
+                {erroBriefing ? <p role="alert" className="mt-1 text-sm">{erroBriefing}</p> : null}
+                {briefing?.consolidado.length ? <dl className="mt-2 divide-y">
+                  {briefing.consolidado.map((insumo) => (
+                    <div key={`${insumo.insumoId}:${insumo.unidade}`} className="flex justify-between gap-2 py-1.5 text-sm">
+                      <dt>{insumo.insumoNome}</dt><dd className="shrink-0">{formatarQuantidade(insumo.quantidadeBase, insumo.unidade)}</dd>
+                    </div>
+                  ))}
+                </dl> : <p className="mt-2 text-sm text-muted-foreground">Sem insumos calculados para este cardápio.</p>}
+              </section>
+            </div>
+          </div>
+        ) : null}
+      </DialogContent>
+    </Dialog>
+  );
+}
