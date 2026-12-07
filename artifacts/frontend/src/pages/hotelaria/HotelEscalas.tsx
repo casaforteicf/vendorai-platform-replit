@@ -325,7 +325,12 @@ export default function HotelEscalas() {
         <div className="esc-card-flat flex flex-wrap items-center gap-x-3 gap-y-2 px-4 py-3">
           <span className="esc-kpi-label">Status</span>
           <span className={classeStatus}>{rotuloStatus}</span>
-          <span className="esc-muted text-xs">{versao ? `versão ${versao}` : "sem versão salva"}</span>
+          <span className="esc-muted text-xs">
+            {versao ? `versão ${versao}` : "sem versão salva"}
+            {aprovacao.status === "publicado" ? " · esta é a versão oficial do período" : ""}
+            {aprovacao.status === "aprovado" ? " · aprovada, aguardando publicação" : ""}
+            {aprovacao.status === "rascunho" ? " · rascunho: não vale para a operação" : ""}
+          </span>
           {aprovacao.by && <span className="esc-muted text-xs">· por {aprovacao.by}</span>}
           {aprovacao.at && <span className="esc-muted text-xs">· {new Date(aprovacao.at).toLocaleString("pt-BR")}</span>}
           {aprovacao.note && <span className="esc-muted text-xs">· {aprovacao.note}</span>}

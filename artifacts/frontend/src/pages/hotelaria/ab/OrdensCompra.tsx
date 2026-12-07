@@ -28,6 +28,26 @@ const STATUS: Array<{ valor: OrdemCompraStatus; rotulo: string; classe: string }
 
 const rotuloStatus = (status: OrdemCompraStatus) =>
   STATUS.find((item) => item.valor === status)?.rotulo ?? status;
+/**
+ * Estado da COMUNICAÇÃO, separado do estado da ordem. Aprovar ou marcar
+ * "pendente de entrega" não avisa o fornecedor — sem integração de despacho,
+ * a ordem continua com comunicação não enviada.
+ */
+function rotuloComunicacao(ordem: OrdemCompra): string {
+  const quando = ordem.comunicacaoEm ? ` em ${new Date(ordem.comunicacaoEm).toLocaleString("pt-BR")}` : "";
+  const canal = ordem.comunicacaoCanal ? ` por ${ordem.comunicacaoCanal}` : "";
+  switch (ordem.comunicacaoStatus) {
+    case "enviada":
+      return `Comunicação enviada${canal}${quando}`;
+    case "confirmada":
+      return `Fornecedor confirmou${canal}${quando}`;
+    case "falha":
+      return `Falha no envio${canal}${quando}`;
+    default:
+      return "Comunicação não enviada — registro interno";
+  }
+}
+
 const classeStatus = (status: OrdemCompraStatus) =>
   STATUS.find((item) => item.valor === status)?.classe ?? "bg-muted";
 
@@ -261,6 +281,9 @@ export default function OrdensCompra() {
                 <p className="mt-1 text-xs text-muted-foreground">
                   {ordem.itens.length} item(ns) · estimado R$ {totalEstimado(ordem).toFixed(2)}
                 </p>
+                <p className={`mt-1 text-xs ${ordem.comunicacaoStatus && ordem.comunicacaoStatus !== "nao_enviada" ? "text-emerald-700 dark:text-emerald-300" : "text-amber-700 dark:text-amber-300"}`}>
+                  {rotuloComunicacao(ordem)}
+                </p>
               </button>
             ))}
           </div>
@@ -277,6 +300,7 @@ export default function OrdensCompra() {
                   </h2>
                   <p className="text-sm text-muted-foreground">
                     {rotuloStatus(selecionada.status)} · {selecionada.itens.length} item(ns) · estimado R$ {totalEstimado(selecionada).toFixed(2)}
+                    <span className="mt-1 block text-xs font-normal text-muted-foreground">{rotuloComunicacao(selecionada)}</span>
                     {selecionada.observacao ? ` · ${selecionada.observacao}` : ""}
                   </p>
                   <p className="mt-1 max-w-xl text-xs text-muted-foreground">

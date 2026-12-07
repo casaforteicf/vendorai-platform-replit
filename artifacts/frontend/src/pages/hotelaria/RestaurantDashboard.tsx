@@ -118,17 +118,32 @@ export default function RestaurantDashboard() {
   const ocupacao = dados?.ocupacao;
   const financeiro = dados?.financeiro;
   const totalAtendimentos = dados?.demandaPorServico.reduce((soma, item) => soma + (item.atendimentosPrevistos ?? 0), 0) ?? null;
+  const pessoasHoje = ocupacao ? (ocupacao.adultos ?? 0) + (ocupacao.criancas ?? 0) : null;
+  // Base de produção = adultos equivalentes do almoço: é o número que
+  // dimensiona a cozinha (criança consome fração do adulto).
+  const baseProducao = dados?.demandaPorServico.find((item) => item.servico === "almoco")?.adultosEquivalentes ?? null;
   const ocupacaoSerie = dados?.series.ocupacao.map((item) => item.hospedes ?? 0) ?? [];
   const demandaSerie = dados?.series.demanda.map((item) => item.atendimentos) ?? [];
   const desperdicioSerie = dados?.desperdicio.serie.map((item) => item.kg) ?? [];
 
   const kpis = [
     {
-      titulo: "Hóspedes presentes hoje",
-      valor: ocupacao ? formatarNumero(ocupacao.hospedes) : "Não informado",
-      detalhe: ocupacao ? `${formatarNumero(ocupacao.adultos)} adultos · ${formatarNumero(ocupacao.criancas)} crianças · ${formatarNumero(ocupacao.uh)} UH` : "Lance a ocupação para calcular",
+      titulo: "Pessoas presentes hoje",
+      valor: pessoasHoje === null ? "Não informado" : formatarNumero(pessoasHoje),
+      detalhe: ocupacao
+        ? `${ocupacao.adultos === null ? "adultos não lançados" : `${formatarNumero(ocupacao.adultos)} adultos`} · ${ocupacao.criancas === null ? "crianças não lançadas" : `${formatarNumero(ocupacao.criancas)} crianças`} · ${ocupacao.uh === null ? "UH não lançadas" : `${formatarNumero(ocupacao.uh)} UH`}`
+        : "Lance a ocupação para calcular",
       icone: Users,
       href: "/hotelaria/restaurante/ocupacao",
+    },
+    {
+      titulo: "Base de produção (almoço)",
+      valor: baseProducao === null ? "Sem cálculo" : formatarNumero(baseProducao, 1),
+      detalhe: baseProducao === null
+        ? "Falta ocupação ou equivalência infantil nos parâmetros"
+        : "Adultos equivalentes: adultos + crianças × equivalência. É o que dimensiona a cozinha",
+      icone: UtensilsCrossed,
+      href: "/hotelaria/restaurante/demanda",
     },
     {
       titulo: "Atendimentos previstos hoje",
@@ -139,14 +154,20 @@ export default function RestaurantDashboard() {
     },
     {
       titulo: "Valor de estoque (insumos)",
-      valor: formatarMoeda(dados?.estoque.valor ?? null),
+      valor: dados && dados.estoque.valor === 0 && dados.estoque.insumosComSaldo === 0
+        ? "Sem saldo apurado"
+        : formatarMoeda(dados?.estoque.valor ?? null),
       detalhe: dados?.estoque.insumosSemPreco ? `${dados.estoque.insumosSemPreco} insumo(s) sem preço` : `${formatarNumero(dados?.estoque.insumosComSaldo ?? 0)} insumo(s) com saldo`,
       icone: Package,
       href: "/hotelaria/restaurante/estoque",
     },
     {
       titulo: "CMV do mês",
-      valor: dados?.cmv.valorMes === null || dados?.cmv.valorMes === undefined ? "Não apurado" : formatarMoeda(dados.cmv.valorMes),
+      valor: dados?.cmv.valorMes === null || dados?.cmv.valorMes === undefined
+        ? "Não apurado"
+        : dados.cmv.valorMes === 0 && dados.cmv.percentual === null
+          ? "Sem consumo apurado"
+          : formatarMoeda(dados.cmv.valorMes),
       detalhe: dados?.cmv.percentual === null ? dados?.cmv.motivoPercentual ?? "Requer avaliações de estoque" : `${dados?.cmv.percentual}% da receita`,
       icone: Banknote,
       href: "/hotelaria/restaurante/cmv",
@@ -236,6 +257,67 @@ export default function RestaurantDashboard() {
 
       {!tenantId || !token ? <p role="status" className="rounded-lg border p-3 text-sm text-muted-foreground">Aguardando contexto de acesso ao hotel.</p> : null}
       {erro && <p role="alert" className="rounded-lg border border-red-500/30 bg-red-500/10 p-3 text-sm text-red-800 dark:text-red-300">{erro}</p>}
+
+      {dados ? (
+        <section aria-label="Serviços do dia" className="rounded-xl border bg-card p-4">
+          <div className="flex flex-wrap items-start justify-between gap-2">
+            <div>
+              <h2 className="font-semibold">Serviços do dia</h2>
+              <p className="mt-1 text-sm text-muted-foreground">
+                Público previsto, base de produção e pendência de cada refeição. A cozinha começa por aqui.
+              </p>
+            </div>
+            <div className="flex flex-wrap items-center gap-2 text-sm">
+              {dados.producao.pratosSemFicha > 0 ? (
+                <span className="rounded-full border border-amber-500/40 bg-amber-500/10 px-2 py-0.5 text-xs text-amber-800 dark:text-amber-200">
+                  {formatarNumero(dados.producao.pratosSemFicha)} prato(s) sem ficha
+                </span>
+              ) : null}
+              <Link href="/hotelaria/restaurante/demanda" className="rounded-lg border px-3 py-1.5 hover:bg-muted">Ajustar previsão</Link>
+            </div>
+          </div>
+
+          <div className="mt-3 grid gap-2 sm:grid-cols-2 xl:grid-cols-3">
+            {dados.demandaPorServico.map((item) => {
+              const semDados = item.pessoasReais === null && item.atendimentosPrevistos === null;
+              return (
+                <div key={item.servico} className="rounded-lg border p-3">
+                  <div className="flex items-center justify-between gap-2">
+                    <p className="font-medium">{ROTULOS_SERVICO[item.servico] ?? nomeRefeicao(refeicoes, item.servico)}</p>
+                    <span className={`rounded-full px-2 py-0.5 text-xs ${
+                      item.fonte === "confirmada"
+                        ? "bg-emerald-500/10 text-emerald-800 dark:text-emerald-300"
+                        : item.fonte === "calculada"
+                          ? "bg-sky-500/10 text-sky-800 dark:text-sky-300"
+                          : semDados
+                            ? "bg-muted text-muted-foreground"
+                            : "bg-amber-500/10 text-amber-800 dark:text-amber-300"
+                    }`}>
+                      {item.fonte === "confirmada" ? "confirmada" : item.fonte === "calculada" ? "calculada" : item.fonte === "parametro_pendente" ? "parâmetro pendente" : "sem ocupação"}
+                    </span>
+                  </div>
+                  <dl className="mt-2 grid grid-cols-2 gap-1 text-sm">
+                    <div>
+                      <dt className="text-xs text-muted-foreground">Pessoas</dt>
+                      <dd className="tabular-nums">{item.pessoasReais === null ? "—" : formatarNumero(item.pessoasReais)}</dd>
+                    </div>
+                    <div>
+                      <dt className="text-xs text-muted-foreground">Base de produção</dt>
+                      <dd className="tabular-nums">{item.adultosEquivalentes === null ? "—" : formatarNumero(item.adultosEquivalentes, 1)}</dd>
+                    </div>
+                  </dl>
+                  <p className="mt-2 text-xs text-muted-foreground">
+                    {item.atendimentosPrevistos === null
+                      ? "Sem atendimentos previstos"
+                      : `${formatarNumero(item.atendimentosPrevistos)} atendimento(s) previsto(s)`}
+                    {item.confirmado ? " · previsão confirmada" : ""}
+                  </p>
+                </div>
+              );
+            })}
+          </div>
+        </section>
+      ) : null}
 
       <section aria-label="Indicadores" className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
         {kpis.map((kpi) => {

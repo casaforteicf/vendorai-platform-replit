@@ -174,3 +174,62 @@ linha de comando.
   1 p.p. e teto de ±30%, e não com grama exata.
 - Percentual que não fecha 100% **não bloqueia** a edição (o operador está
   montando o modelo); ele aparece como aviso na tela e no retorno da API.
+
+---
+
+# AB-35 — Correções da auditoria da Hotelaria (07/12)
+
+Estado: **validado tecnicamente e publicado** (mesmo lote de deploy do AB-34).
+
+## Fatia 1 — números com unidade explícita (painel do Restaurante)
+
+- O cartão deixou de se chamar "Hóspedes" e passou a **"Pessoas presentes hoje"**,
+  com adultos, crianças e UH rotulados e **"não lançado"** quando o campo está
+  vazio — antes, campo nulo virava `0` e o número principal ficava ambíguo.
+- Novo indicador **"Base de produção (almoço)"**: adultos equivalentes
+  (adultos + crianças × equivalência), que é o número que dimensiona a cozinha.
+- Estoque com valor 0 e nenhum saldo agora mostra **"Sem saldo apurado"**;
+  CMV com valor 0 e percentual nulo mostra **"Sem consumo apurado"** — em vez de
+  R$ 0,00 que parecia resultado apurado.
+- Nova seção **"Serviços do dia"** no topo: cada refeição com pessoas, base de
+  produção, atendimentos previstos e selo de fonte (confirmada/calculada/sem
+  ocupação) + contador de pratos sem ficha.
+
+## Fatia 2 — entrada única "Serviços de hoje"
+
+- O primeiro item do menu do Restaurante passou a ser **"Serviços de hoje"**
+  (era "Dashboard gerencial"), e a página já abre na seção de serviços do dia.
+  A auditoria pedia "Restaurante começa em Serviços do dia".
+
+## Fatia 3 — estado da ordem ≠ estado da comunicação
+
+- Migration `202612071900_ab_ordens_compra_comunicacao.sql`: `ab_ordens_compra`
+  ganha `comunicacao_status` (`nao_enviada|enviada|confirmada|falha`),
+  `comunicacao_em`, `comunicacao_canal` e `comunicacao_recibo`.
+- A lista e o detalhe de Compras mostram **"Comunicação não enviada — registro
+  interno"** em âmbar quando não houve despacho, e "Comunicação enviada por
+  {canal} em {hora}" quando houver. Aprovar ou marcar "pendente de entrega"
+  **não** muda esse estado.
+- Escala: o status publicado agora diz **"esta é a versão oficial do período"**;
+  aprovada diz "aguardando publicação"; rascunho diz "não vale para a operação".
+- Extras: a convocação já avisava "registro interno: não envia convite ao
+  colaborador" — mantido.
+
+## Validação
+
+| Checagem | Resultado |
+|---|---|
+| `tsc -p tsconfig.launch-ci.json --noEmit` | exit 0 |
+| `node build.mjs` | exit 0 |
+| `tsc -p tsconfig.json` (telas tocadas) | sem erro |
+| `vite build` | exit 0 |
+| Migration em produção e homologação | aplicada, 4 colunas confirmadas |
+
+## Pendências
+
+- **Integração de despacho** (WhatsApp/e-mail) não existe: o campo fica
+  `nao_enviada` até alguém implementar o envio. A tela agora é honesta quanto a
+  isso, mas não envia nada.
+- Navegação: os seis menus por finalidade continuam no módulo; a entrada
+  "Serviços de hoje" foi criada, mas a consolidação em um único menu é uma
+  fatia própria.
