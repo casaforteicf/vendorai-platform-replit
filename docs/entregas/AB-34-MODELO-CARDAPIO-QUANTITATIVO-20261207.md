@@ -121,6 +121,10 @@ dos percentuais virava concatenação (`NaN` → `null` no JSON). Corrigido em
   com rollback preservado nos containers `*-prev-20261207-135153`.
 - Frontend `a6c398e4e` publicado; o chunk `MatrizCardapio-local-*.js` contém o
   card "Quantitativo do dia".
+- Homologação montada: schema `ab_*` transplantado para `vendorai_homolog` e
+  vhost de homolog apontado para a release `a6c398e4e` (backup do nginx em
+  `/root/vendorai-homolog.nginx.bak-20261207-140445`; rollback = restaurar e
+  `nginx -s reload`).
 
 ## 8. Incidente durante o lote (registrado)
 
@@ -137,9 +141,11 @@ linha de comando.
    **vazio** (0 matrizes, 0 fichas, 0 ocupação). O deploy publica o código; os
    dados do hotel precisam ser importados/colados.
 2. **Homologação visual** do card 4 em navegador com dados reais.
-3. **Homologação do módulo A&B** continua inexistente: o banco de homolog não
-   tem tabelas `ab_*` (a cadeia legada de migrations não aplica sobre aquele
-   schema). Testar A&B exige montar o schema lá — decisão à parte.
+3. ~~Homologação do módulo A&B~~ **resolvida neste lote**: schema `ab_*`
+   transplantado de produção para `vendorai_homolog` (46 tabelas, incluindo
+   `ab_cardapio_quantitativos`), função/trigger de validação recriada e vhost
+   `homolog.appvendorai.com` apontado para a release nova. Homolog abre o A&B
+   **sem dados** — serve para clicar, não para validar número.
 4. **Aplicar sugestão isolada quebra os 100% do grupo** (avisa, não bloqueia).
    Próximo passo natural: redistribuir proporcionalmente entre os irmãos do
    grupo ao aplicar.
