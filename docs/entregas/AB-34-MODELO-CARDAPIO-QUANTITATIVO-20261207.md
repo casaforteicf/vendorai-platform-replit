@@ -1,7 +1,9 @@
 # AB-34 — Cardápio semanal como modelo fixo, quantitativo do dia e ajuste pela sobra
 
-Atualização: 2026-12-07. Estado: **validado tecnicamente** (tsc, build, testes e
-migration aplicada em banco de teste). **Não homologado e não publicado.**
+Atualização: 2026-12-07. Estado: **publicado em produção** (`c7503a41`, imagem
+`vendorai-api:main-a6c398e4e`, release de frontend `a6c398e4e`). Migration
+aplicada no banco de produção e registrada em `vendorai_schema_migrations`
+(version `202612071200`).
 
 ## 1. Objetivo
 
@@ -90,18 +92,59 @@ foi removido; a rota continua única e com o comportamento original.
 O banco de teste foi removido depois (`DROP DATABASE mig_check_ab`). Nada foi
 aplicado no banco de homologação nem no de produção.
 
-## 6. O que falta (pendências reais)
+## 6. Teste de ponta a ponta (espelho do schema de produção)
 
-1. **Aplicar a migration** em homologação e, depois de homologado, em produção
-   (`lib/db/migrations/202612071200_...sql`). Sem ela a API nova falha nas
-   colunas inexistentes.
-2. **Teste de API com dados reais** em homologação: abrir uma matriz, definir
-   percentuais, gerar um período, pesar sobras de dois dias e conferir a
-   sugestão. Não executado nesta sessão.
-3. **Homologação visual** da tela nova (card 4) em navegador.
-4. **Merge/deploy**: não realizados. Aguardam promoção pelo processo normal.
+Banco descartável criado a partir de `pg_dump --schema-only -t 'ab_*'` do banco
+de produção, com a API real rodando contra ele:
 
-## 7. Divergências e riscos encontrados
+| Etapa | Resultado |
+|---|---|
+| Imprevisto da matriz (Markdown) | 28 buffet · 4 churrasco · 2 saladas · 21 refeitório, 7 dias |
+| Confirmar serviço/finalidade | 200, matriz `almoco/confirmada` |
+| Definir percentual por item | 60%/40% — aviso "somam 60%" e depois silêncio ao fechar 100% |
+| Quantitativo do dia | pax 110,25 · proteína 33,08 kg · acompanhamento 16,54 kg · grupo 100% |
+| Gerar 15 dias com snapshot | 15 cardápios, 150,49 kg congelados |
+| Pesar sobra por prato (3 semanas) | 3 sobras gravadas no mesmo item |
+| Sugestão | 60% → **56,79%** (consumo 160,7 g/pessoa = 53,58%), confiança baixa (3 dias) |
+| Aplicar e recalcular | modelo 56,79% · prato 18,78 kg · aviso "soma 96,79%" |
+
+O E2E encontrou um bug real: `numeric` volta do driver como **string** e a soma
+dos percentuais virava concatenação (`NaN` → `null` no JSON). Corrigido em
+`e7cc32d25` com teste de regressão.
+
+## 7. Produção
+
+- Migration aplicada no banco de produção como role dona das tabelas
+  (`vendorai_prod`) e registrada em `vendorai_schema_migrations`; a aplicação
+  roda com `productionManagedSchema`, ou seja, **não** aplica migrations no boot.
+- Imagem `vendorai-api:main-a6c398e4e` no ar em HOMOLOG e PROD (healthcheck 200),
+  com rollback preservado nos containers `*-prev-20261207-135153`.
+- Frontend `a6c398e4e` publicado; o chunk `MatrizCardapio-local-*.js` contém o
+  card "Quantitativo do dia".
+
+## 8. Incidente durante o lote (registrado)
+
+Ao encerrar a API de teste, um `pkill -f dist/index.mjs` casou também com os
+processos **dentro** dos containers de homologação e produção. Os containers
+reiniciaram sozinhos (política de restart) e voltaram saudáveis em ~2 minutos,
+com ~90 s de HTTP 502 em `app` e `homolog`. Nenhum dado foi perdido. Regra
+adotada a partir daqui: matar processo por **PID/porta**, nunca por padrão de
+linha de comando.
+
+## 9. O que falta
+
+1. **Importar os cardápios reais**: o módulo A&B em produção está provisionado e
+   **vazio** (0 matrizes, 0 fichas, 0 ocupação). O deploy publica o código; os
+   dados do hotel precisam ser importados/colados.
+2. **Homologação visual** do card 4 em navegador com dados reais.
+3. **Homologação do módulo A&B** continua inexistente: o banco de homolog não
+   tem tabelas `ab_*` (a cadeia legada de migrations não aplica sobre aquele
+   schema). Testar A&B exige montar o schema lá — decisão à parte.
+4. **Aplicar sugestão isolada quebra os 100% do grupo** (avisa, não bloqueia).
+   Próximo passo natural: redistribuir proporcionalmente entre os irmãos do
+   grupo ao aplicar.
+
+## 10. Divergências e riscos encontrados
 
 - A branch em que o trabalho começou (`feat/ab-servicos-refeicao`) estava **179
   commits atrás de `main`** e sem o AB-30 (edição de item). O lote foi portado
