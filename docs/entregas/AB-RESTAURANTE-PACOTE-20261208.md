@@ -77,6 +77,19 @@ erro nos arquivos que tocou; o AB-41 ainda removeu 5 (tipo duplicado em
 
 ---
 
+## 4.1 Pré-requisitos de ambiente (auditados em 08/12 — ver AB-48)
+
+Homologação está **vazia** (0 fichas, 0 matrizes, 0 cardápios) e **faltam duas
+dependências de schema**:
+
+- `hotel_stock_location_balances` (HOTEL-01) — usada pelo sync (AB-42), baixa de
+  requisição e recebimento;
+- `ab_cotacao_fornecedor_itens` (`202612081000`) — usada pelo comparativo e pela
+  adjudicação por item (AB-43).
+
+Sem aplicar essas migrations primeiro, AB-42/43/44 falham em execução em
+homologação, mesmo compilando.
+
 ## 5. Como validar em homologação antes do merge
 
 1. Subir a branch 6 (contém todas) na Contabo de homologação — **sem tocar
