@@ -151,6 +151,21 @@ type CompanyListItem = {
   endereco?: Record<string, string | null> | null;
 };
 
+type CompanyCandidate = {
+  cnpj: string;
+  nomeFantasia: string | null;
+  razaoSocial: string | null;
+  location: string;
+  source: string;
+};
+
+type CompanyDiscovery = {
+  leadId: string;
+  tenantId: string;
+  items: CompanyCandidate[];
+  publicSearchUnavailable: boolean;
+};
+
 type CompanyContext = {
   company: {
     id: string;
@@ -428,6 +443,10 @@ export default function LeadDetail() {
   const [lightboxTitle, setLightboxTitle] = useState<string>("");
   const [companyContext, setCompanyContext] = useState<CompanyContext | null>(null);
   const [companyContextLoading, setCompanyContextLoading] = useState(false);
+  const [companyDiscovery, setCompanyDiscovery] = useState<CompanyDiscovery | null>(null);
+  const currentCompanyDiscovery = companyDiscovery?.leadId === id && companyDiscovery?.tenantId === tenantId
+    ? companyDiscovery
+    : null;
   const [companyContextError, setCompanyContextError] = useState<string | null>(null);
   const [contactRoleDialog, setContactRoleDialog] = useState<CompanyContextContact | null>(null);
   const [contactRoleDraft, setContactRoleDraft] = useState<string>("comercial");
@@ -838,11 +857,11 @@ export default function LeadDetail() {
     void openIniciarConversa("whatsapp");
   }
 
-  async function loadOrEnrichCompanyContext(forceEnrich = false) {
+  async function loadOrEnrichCompanyContext(forceEnrich = false, confirmedCnpj?: string) {
     if (!id || !lead || !tenantId) return;
     const tipoPessoa = (lead as any).tipoPessoa;
-    const rawCnpj = String((lead as any).dadosPj?.cnpj ?? lead.documento ?? "").replace(/\D/g, "");
-    if (tipoPessoa !== "juridica" || rawCnpj.length !== 14) {
+    const rawCnpj = confirmedCnpj ?? String((lead as any).dadosPj?.cnpj || lead.documento || "").replace(/\D/g, "");
+    if (tipoPessoa !== "juridica" || (!forceEnrich && rawCnpj.length !== 14)) {
       setCompanyContext(null);
       return;
     }
@@ -850,6 +869,19 @@ export default function LeadDetail() {
     setCompanyContextLoading(true);
     setCompanyContextError(null);
     try {
+      if (forceEnrich && rawCnpj.length !== 14) {
+        const query = new URLSearchParams({ tenantId });
+        const response = await fetch(`${getBase()}/api/crm/leads/${id}/company-candidates?${query}`, {
+          headers: { Authorization: `Bearer ${getToken()}` },
+        });
+        const payload = await response.json().catch(() => null);
+        if (!response.ok || !Array.isArray(payload?.items)) {
+          throw new Error(payload?.error ?? "Não foi possível buscar o CNPJ. Tente novamente.");
+        }
+        setCompanyDiscovery({ leadId: id, tenantId, items: payload.items, publicSearchUnavailable: payload.publicSearchUnavailable });
+        return;
+      }
+
       if (!forceEnrich) {
         const existing = await fetch(`${getBase()}/api/crm/leads/${id}/company-context`, {
           headers: { Authorization: `Bearer ${getToken()}` },
@@ -873,6 +905,7 @@ export default function LeadDetail() {
         throw new Error((payload as any)?.error ?? "Não foi possível enriquecer a empresa.");
       }
       setCompanyContext(payload as CompanyContext);
+      setCompanyDiscovery(null);
       void queryClient.invalidateQueries({ queryKey: getGetLeadQueryKey(id) });
     } catch (err) {
       setCompanyContextError(err instanceof Error ? err.message : "Falha ao carregar empresa.");
@@ -2273,11 +2306,50 @@ export default function LeadDetail() {
                 {companyContextLoading && !companyContext && (
                   <div className="flex items-center gap-2 text-xs text-muted-foreground">
                     <Loader2 className="h-3.5 w-3.5 animate-spin" />
-                    Buscando dados empresariais e QSA...
+                    Buscando dados da empresa...
                   </div>
                 )}
                 {companyContextError && (
                   <p className="text-xs text-destructive">{companyContextError}</p>
+                )}
+                {currentCompanyDiscovery && (
+                  <div className="space-y-2" aria-live="polite">
+                    {currentCompanyDiscovery.items.length > 0 && (
+                      <p className="text-xs">Confira os dados da empresa antes de vincular o CNPJ.</p>
+                    )}
+                    {currentCompanyDiscovery.items.map((candidate) => (
+                      <div key={candidate.cnpj} className="space-y-1 rounded-md border p-2">
+                        <p className="font-medium">{candidate.nomeFantasia || candidate.razaoSocial}</p>
+                        {candidate.nomeFantasia && candidate.razaoSocial && (
+                          <p className="text-xs">{candidate.razaoSocial}</p>
+                        )}
+                        <p className="text-xs text-muted-foreground">
+                          {[candidate.cnpj, candidate.location, candidate.source].filter(Boolean).join(" · ")}
+                        </p>
+                        <Button
+                          size="sm"
+                          variant="outline"
+                          disabled={companyContextLoading}
+                          onClick={() => void loadOrEnrichCompanyContext(true, candidate.cnpj)}
+                        >
+                          Confirmar e enriquecer
+                        </Button>
+                      </div>
+                    ))}
+                    {currentCompanyDiscovery.publicSearchUnavailable && (
+                      <p className="text-xs text-muted-foreground">
+                        Busca externa indisponível. Clique em Enriquecer para tentar novamente.
+                      </p>
+                    )}
+                    {!currentCompanyDiscovery.publicSearchUnavailable && currentCompanyDiscovery.items.length === 0 && (
+                      <p className="text-xs text-muted-foreground">Nenhum CNPJ correspondente foi encontrado.</p>
+                    )}
+                  </div>
+                )}
+                {(currentCompanyDiscovery || companyContextError) && !companyContext && (
+                  <Button size="sm" variant="ghost" onClick={openLeadDadosEdit}>
+                    Informar CNPJ manualmente
+                  </Button>
                 )}
                 {companyContext && (
                   <>

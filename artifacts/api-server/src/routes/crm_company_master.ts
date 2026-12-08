@@ -1,5 +1,5 @@
 import { Router, type IRouter } from "express";
-import { and, desc, eq, ilike, inArray, isNull, or } from "drizzle-orm";
+import { and, desc, eq, ilike, inArray, isNull, or, sql } from "drizzle-orm";
 import { z } from "zod/v4";
 import {
   db,
@@ -134,6 +134,112 @@ const enrichSchema = z.object({
   tenantId: z.string().optional(),
   leadId: z.string().optional(),
   relationshipType: z.string().min(1).optional().default("lead"),
+});
+
+const companyDiscoveryResponse = z.object({
+  records: z.array(z.object({
+    taxId: z.string(),
+    tradeName: z.string().nullish(),
+    company: z.object({ legalName: z.string() }),
+    address: z.object({ city: z.string(), state: z.string() }),
+  })),
+});
+
+async function discoverPublicCompanies(name: string) {
+  const apiKey = process.env["CNPJ_API_KEY"];
+  if (!apiKey) throw new Error("Busca cadastral externa indisponível");
+
+  const url = new URL("https://api.cnpja.com/v2/establishments");
+  url.searchParams.set("search", name);
+  url.searchParams.set("limit", "20");
+  const response = await fetch(url, {
+    headers: { Authorization: apiKey },
+    signal: AbortSignal.timeout(8_000),
+  });
+  if (!response.ok) throw new Error(`Busca cadastral externa retornou HTTP ${response.status}`);
+
+  const { records } = companyDiscoveryResponse.parse(await response.json());
+  return records
+    .filter((record) => /^\d{14}$/.test(record.taxId))
+    .map((record) => ({
+      cnpj: record.taxId,
+      nomeFantasia: record.tradeName ?? null,
+      razaoSocial: record.company.legalName,
+      location: [record.address.city, record.address.state].join(" / "),
+      source: "CNPJá",
+    }));
+}
+
+router.get("/crm/leads/:leadId/company-candidates", async (req, res) => {
+  let tenantId: string;
+  try {
+    tenantId = tenantIdFromRequest(req, typeof req.query.tenantId === "string" ? req.query.tenantId : undefined);
+  } catch (err: any) {
+    return res.status(err.status ?? 403).json({ error: err.message });
+  }
+
+  const [lead] = await db.select({
+    nome: leadsTable.nome,
+    empresa: leadsTable.empresa,
+    tipoPessoa: leadsTable.tipoPessoa,
+    telefone: leadsTable.telefone,
+  }).from(leadsTable)
+    .where(and(eq(leadsTable.id, req.params.leadId), eq(leadsTable.tenantId, tenantId), ...buildUserFunctionFilter(req, leadsTable)))
+    .limit(1);
+  if (!lead || lead.tipoPessoa !== "juridica") {
+    return res.status(404).json({ error: "Lead empresarial não encontrado neste tenant." });
+  }
+
+  const name = (lead.empresa?.trim() || lead.nome?.trim() || "").slice(0, 160);
+  const phone = lead.telefone?.replace(/\D/g, "").replace(/^55(?=\d{10,11}$)/, "") ?? "";
+  const phoneMatch = /^\d{10,11}$/.test(phone)
+    ? sql`regexp_replace(${crmCompaniesMasterTable.telefone}, '[^0-9]', '', 'g') IN (${phone}, ${"55" + phone})`
+    : undefined;
+  if (name.length < 2 && !phoneMatch) {
+    return res.status(422).json({ error: "Informe o nome ou o telefone da empresa para buscar o CNPJ." });
+  }
+
+  const pattern = `%${name.replace(/[\\%_]/g, "\\$&")}%`;
+  const visibleLeads = db.select({ id: leadsTable.id }).from(leadsTable)
+    .where(and(eq(leadsTable.tenantId, tenantId), ...buildUserFunctionFilter(req, leadsTable)));
+  const tenantCompanies = await db.select({
+    cnpj: crmCompaniesMasterTable.cnpj,
+    nomeFantasia: crmCompaniesMasterTable.nomeFantasia,
+    razaoSocial: crmCompaniesMasterTable.razaoSocial,
+    endereco: crmCompaniesMasterTable.endereco,
+  }).from(crmTenantCompaniesTable)
+    .innerJoin(crmCompaniesMasterTable, eq(crmTenantCompaniesTable.companyId, crmCompaniesMasterTable.id))
+    .where(and(
+      eq(crmTenantCompaniesTable.tenantId, tenantId),
+      or(isNull(crmTenantCompaniesTable.leadId), inArray(crmTenantCompaniesTable.leadId, visibleLeads)),
+      or(
+        name.length >= 2 ? ilike(crmCompaniesMasterTable.nomeFantasia, pattern) : undefined,
+        name.length >= 2 ? ilike(crmCompaniesMasterTable.razaoSocial, pattern) : undefined,
+        phoneMatch,
+      ),
+    ))
+    .orderBy(desc(crmTenantCompaniesTable.updatedAt))
+    .limit(20);
+
+  const candidates = new Map(tenantCompanies
+    .filter((company) => /^\d{14}$/.test(company.cnpj))
+    .map(({ endereco, ...company }) => [company.cnpj, {
+      ...company,
+      location: [endereco?.municipio, endereco?.uf].filter(Boolean).join(" / "),
+      source: "Cadastro do tenant",
+    }] as const));
+
+  let publicSearchUnavailable = name.length < 2;
+  try {
+    for (const company of name.length >= 2 ? await discoverPublicCompanies(name) : []) {
+      if (!candidates.has(company.cnpj)) candidates.set(company.cnpj, company);
+    }
+  } catch (error) {
+    req.log.warn({ err: error, tenantId }, "Falha na busca externa de CNPJ");
+    publicSearchUnavailable = true;
+  }
+
+  return res.json({ items: [...candidates.values()], publicSearchUnavailable });
 });
 
 router.get("/crm/companies", async (req, res) => {
