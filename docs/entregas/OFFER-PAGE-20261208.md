@@ -1,7 +1,9 @@
 # OFFER-PAGE-20261208 — Geração automática de páginas com a marca do tenant
 
 Atualização: 2026-12-08 · Versão: 1.1 · Branch: `feat/offer-page-brand-generator`
-Base: `32dc7f4ab` · Estado: **banco de homologação aplicado + fluxo E2E validado via API**.
+Base: `32dc7f4ab`
+Commits do lote: `87ba071ad` (site completo) e `644dc5274` (aplicação em homologação)
+Estado: **banco de homologação aplicado + fluxo E2E validado via API**.
 A UI/rotas ainda **não foram publicadas** no container de homologação porque ele roda a imagem antiga (`vendorai-api:main-8ab8a55b4`); não houve merge nem deploy de produção.
 
 ## 1. Objetivo e escopo
