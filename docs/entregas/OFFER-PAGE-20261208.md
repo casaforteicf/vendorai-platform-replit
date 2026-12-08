@@ -56,10 +56,30 @@ Decisões de implementação relevantes:
 
 `scripts/seed-offer-pages-homolog.sql` cria, de forma idempotente e **somente para homologação**:
 
-- **AJ Termas Hotel Iraí** (`homolog-aj-termas`): marca aprovada teal (#0E7490), Playfair Display/Inter, tom acolhedor/familiar, WhatsApp `+55 55 99999-0000`, duas fotos aprovadas e o **Pacote Tiradentes 2027** (18–21/04/2027, R$ 1.890,00) com página `pacote-tiradentes-2027-aj`;
-- **Hotel B Serra** (`homolog-hotel-b`): paleta terracota (#7C2D12), Lora/Manrope, tom sofisticado, WhatsApp `+55 11 98888-7777`, foto própria e página `pacote-inverno-2027-hotel-b`.
+- **AJ Termas Hotel Iraí** (`homolog-aj-termas`): identidade real do site oficial — amarelo `#F2CB16`, navy `#1A2E40`, azul `#0089F7`, Roboto, logo oficial amarelo com `logoBackdrop` navy, fotos reais de piscinas/Quarto Master/Cabana, WhatsApp `+55 55 99999-0000` e o **Pacote Tiradentes 2027** (18–21/04/2027, R$ 1.890,00) com página `pacote-tiradentes-2027-aj`;
+- **Hotel B Serra** (`homolog-hotel-b`): paleta terracota (`#7C2D12`/`#9A3412`), Bodoni Moda/DM Sans, tom sofisticado, WhatsApp `+55 11 98888-7777`, duas fotos de banco e página `pacote-inverno-2027-hotel-b`.
 
-As imagens do seed são SVGs em data URI para não depender de upload prévio. Em um tenant real, a mesma marca é montada pelo editor (“Importar / aprovar marca”) usando a biblioteca de mídia existente.
+O seed do AJ usa logo e fotos do site público da marca; o Hotel B usa imagens de banco apenas para o cenário sintético. Em um tenant real, a mesma marca é montada pelo editor (“Importar / aprovar marca”) usando a biblioteca de mídia existente.
+
+### 2.4 Identidade da marca — correção de fidelidade
+
+A primeira versão do template usava uma paleta teal e uma tipografia de teste que **não eram a identidade do AJ**. A identidade foi corrigida com base no site oficial [ajtermasirai.com.br](https://ajtermasirai.com.br/):
+
+- **Paleta oficial:** amarelo `#F2CB16` (principal), navy `#1A2E40` (secundária) e azul `#0089F7` (apoio).
+- **Tipografia:** `Roboto`, carregada via Google Fonts, com fallback local.
+- **Logo real:** `LOGO-AJ-TERMAS-600PX-1.png` do site oficial, com `logoBackdrop` navy para o amarelo manter contraste.
+- **Fotografia real:** piscinas, Quarto Master e Cabana Luxo do próprio AJ. O Hotel B usa imagens de banco apenas para o cenário sintético de segundo tenant.
+
+O template deixou de ter cores fixas de “agência” (areia, floresta, creme). Agora **todos os neutros e superfícies são derivados do kit**:
+
+- `--paper` e `--sand` = mistura do `primary` com branco/creme;
+- `--brand-deep` e `--brand-strong` = `secondary` escuro ou mistura do `primary` com tinta;
+- `--ink`, `--muted` e `--line` derivam de `deep`/`secondary`;
+- texto de botão (`--on-brand`) é calculado por contraste (amarelo → texto escuro; terracota → texto claro);
+- CTA final escolhe entre `primary` e branco conforme o contraste contra o fundo;
+- `logoBackdrop` é configurável no editor de marca para logos claros sobre fundo escuro.
+
+Um teste específico cobre marca clara (amarelo AJ), garantindo contraste e texto escuro.
 
 ## 3. Aceite — mapeamento e evidência
 
@@ -75,7 +95,7 @@ As imagens do seed são SVGs em data URI para não depender de upload prévio. E
 
 | Verificação | Comando | Resultado |
 |---|---|---|
-| Suíte do lote (7 arquivos) | `npx vitest run src/services/offer-page-*.test.ts src/routes/offer_pages.test.ts` | **45/45 passando** |
+| Suíte do lote (7 arquivos) | `npx vitest run src/services/offer-page-*.test.ts src/routes/offer_pages.test.ts` | **46/46 passando** |
 | Gate de bundle da API | `node ./build.mjs` (em `artifacts/api-server`) | **EXIT 0** |
 | Typecheck dos arquivos novos | `tsc -p tsconfig.launch-ci.json --noEmit` filtrado por `offer-page|offer_pages|schema/offer` | **0 erros nos arquivos do lote** (o repositório tem erros pré-existentes de dependências em outros arquivos) |
 | Tipo do frontend nos arquivos do lote | `tsc -p tsconfig.json --noEmit` filtrado por `OfferPage|Pacotes(` | **0 erros** |
@@ -84,7 +104,7 @@ As imagens do seed são SVGs em data URI para não depender de upload prévio. E
 
 Logs resumidos em `docs/evidencias/OFFER-PAGE-20261208-testes.txt`.
 
-### Revisão de qualidade visual (2026-12-08, 3ª passada — direção de arte)
+### Revisão de qualidade visual (2026-12-08 — direção de arte + identidade da marca)
 
 A primeira versão era estruturalmente correta, mas genérica. A versão final foi tratada como peça de agência:
 

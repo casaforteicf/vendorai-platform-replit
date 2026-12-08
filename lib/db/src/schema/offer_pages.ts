@@ -65,6 +65,7 @@ export interface OfferPageBrandSnapshot {
   identityState: "approved" | "neutral" | "missing" | "suggested";
   logoAssetId: string | null;
   logoUrl: string | null;
+  logoBackdrop?: string | null;
   palette: string[];
   primaryColor: string;
   secondaryColor: string;

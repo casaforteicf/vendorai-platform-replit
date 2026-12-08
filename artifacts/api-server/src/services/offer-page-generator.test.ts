@@ -149,6 +149,22 @@ describe("geração da página de oferta", () => {
     expect(pending.some((item) => item.field === "title" && item.source === "ausente")).toBe(true);
     expect(pending.some((item) => item.field === "period" && item.severity === "blocker")).toBe(true);
   });
+
+  it("mantém a identidade de uma marca clara (amarelo AJ) com texto escuro e contraste", () => {
+    const lightBrand = {
+      ...brand,
+      primaryColor: "#F2CB16",
+      secondaryColor: "#1A2E40",
+      accentColor: "#0089F7",
+      palette: ["#F2CB16", "#1A2E40", "#0089F7"],
+    };
+    const result = doc({ brand: lightBrand });
+    expect(result.validation.ok).toBe(true);
+    expect(result.validation.checks.contrast.foreground).toBe("#111827");
+    expect(result.html).toContain("--on-brand: #111827");
+    expect(result.html).toContain("--brand-strong: #1A2E40");
+    expect(result.html).toContain("--brand-deep: #1A2E40");
+  });
 });
 
 describe("revisão de alegações da IA", () => {

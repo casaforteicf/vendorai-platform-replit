@@ -315,6 +315,9 @@ export function resolveBrandProfile(
     identityState: state,
     logoAssetId: source.brandKit?.logoAssetId ?? null,
     logoUrl,
+    logoBackdrop: normalizeHex(identity["logoBackdrop"])
+      ?? normalizeHex(metadata["logoBackdrop"])
+      ?? normalizeHex(studio["logoBackdrop"]),
     palette: activePalette.length ? activePalette : [palette.primaryColor, palette.secondaryColor, palette.accentColor],
     primaryColor: palette.primaryColor,
     secondaryColor: palette.secondaryColor,
@@ -579,6 +582,7 @@ export async function suggestBrandPaletteFromLogo(input: {
 
 export interface ApproveBrandInput {
   logoAssetId?: string | null;
+  logoBackdrop?: string | null;
   palette: string[];
   secondaryColor?: string | null;
   accentColor?: string | null;
@@ -632,6 +636,7 @@ export async function approveBrandProfile(input: {
       hex,
       use: index === 0 ? "Cabeçalho, botões e destaques" : index === 1 ? "Fundos e superfícies" : "Detalhes gráficos",
     })),
+    logoBackdrop: normalizeHex(input.data.logoBackdrop) ?? normalizeHex(existingIdentity["logoBackdrop"]),
     typography: {
       headline: input.data.typography?.headline?.trim() || String(rowRecord(existingIdentity["typography"])["headline"] ?? ""),
       body: input.data.typography?.body?.trim() || String(rowRecord(existingIdentity["typography"])["body"] ?? ""),

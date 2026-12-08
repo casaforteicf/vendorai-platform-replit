@@ -288,6 +288,7 @@ function serializeContext(brand: ResolvedBrandProfile) {
     brandKitUpdatedAt: brand.brandKitUpdatedAt,
     logoAssetId: brand.logoAssetId,
     logoUrl: brand.logoUrl,
+    logoBackdrop: brand.logoBackdrop ?? null,
     palette: brand.palette,
     primaryColor: brand.primaryColor,
     secondaryColor: brand.secondaryColor,
@@ -916,6 +917,7 @@ router.post("/tenants/:tenantId/offer-pages/brand/approve", async (req, res) => 
       baseOrigin: baseOrigin(req),
       data: {
         logoAssetId: text(body["logoAssetId"]),
+        logoBackdrop: text(body["logoBackdrop"]),
         palette,
         secondaryColor: text(body["secondaryColor"]),
         accentColor: text(body["accentColor"]),

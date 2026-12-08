@@ -61,6 +61,7 @@ interface BrandContext {
   brandKitId: string | null;
   logoAssetId: string | null;
   logoUrl: string | null;
+  logoBackdrop?: string | null;
   palette: string[];
   primaryColor: string;
   secondaryColor: string;
@@ -1012,6 +1013,7 @@ function BrandDialog(input: {
   const { open, onOpenChange, tenantId, api, brand, canApprove, onSaved } = input;
   const { toast } = useToast();
   const [logoAssetId, setLogoAssetId] = useState(brand.logoAssetId ?? "");
+  const [logoBackdrop, setLogoBackdrop] = useState(brand.logoBackdrop ?? "");
   const [palette, setPalette] = useState<string[]>(brand.suggestions.palette.length ? brand.suggestions.palette : brand.palette.length ? brand.palette : ["#0E7490"]);
   const [headline, setHeadline] = useState(brand.typography.headline);
   const [body, setBody] = useState(brand.typography.body);
@@ -1022,6 +1024,7 @@ function BrandDialog(input: {
   useEffect(() => {
     if (!open) return;
     setLogoAssetId(brand.logoAssetId ?? "");
+    setLogoBackdrop(brand.logoBackdrop ?? "");
     setPalette(brand.suggestions.palette.length ? brand.suggestions.palette : brand.palette.length ? brand.palette : ["#0E7490"]);
     setHeadline(brand.typography.headline);
     setBody(brand.typography.body);
@@ -1056,6 +1059,7 @@ function BrandDialog(input: {
         method: "POST",
         body: JSON.stringify({
           logoAssetId: logoAssetId || null,
+          logoBackdrop: logoBackdrop || null,
           palette,
           typography: { headline, body },
           toneOfVoice: tone.split(/[;\n]/).map((item) => item.trim()).filter(Boolean),
@@ -1083,6 +1087,14 @@ function BrandDialog(input: {
           <p className="rounded-lg bg-muted/50 p-2 text-xs text-muted-foreground">
             Precisa de um material novo? <Link href="/configuracoes?tab=marketing" className="font-medium text-primary underline">Envie no Kit da Marca</Link> e volte para aprovar aqui.
           </p>
+          <div className="space-y-1.5">
+            <Label>Fundo do logo (opcional)</Label>
+            <div className="flex items-center gap-2">
+              <input type="color" value={/^#[0-9a-f]{6}$/i.test(logoBackdrop) ? logoBackdrop : "#1A2E40"} onChange={(event) => setLogoBackdrop(event.target.value.toUpperCase())} className="h-9 w-12 cursor-pointer rounded border bg-transparent p-0.5" />
+              <Input className="h-9 max-w-[9rem] font-mono text-xs" value={logoBackdrop} placeholder="Automático" onChange={(event) => setLogoBackdrop(event.target.value.toUpperCase())} />
+              <Button type="button" size="sm" variant="ghost" onClick={() => setLogoBackdrop("")}>Limpar</Button>
+            </div>
+          </div>
           <div className="space-y-1.5">
             <Label>Logo da biblioteca</Label>
             <select value={logoAssetId} onChange={(event) => setLogoAssetId(event.target.value)} className="h-10 w-full rounded-md border bg-background px-3 text-sm">

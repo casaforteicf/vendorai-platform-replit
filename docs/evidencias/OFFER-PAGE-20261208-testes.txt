@@ -17,7 +17,7 @@ Comando:
 
 Resultado:
   Test Files  7 passed (7)
-  Tests       45 passed (45)
+  Tests       46 passed (46)
   Duration    ~27s
 
 Cobertura funcional dos testes:
@@ -36,6 +36,7 @@ Cobertura funcional dos testes:
 - rota de publicação cria revisão publicada separada, não altera a prévia;
 - publicação exige prévia aprovada e administrador do tenant;
 - acesso a página de outro tenant retorna 403;
+- marca clara (amarelo AJ) mantém contraste, texto escuro e tokens navy;
 - rota pública serve somente a revisão publicada e retorna 404 sem publicação.
 
 2) Gate de bundle da API

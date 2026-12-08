@@ -7,7 +7,7 @@
 --   psql "$DATABASE_URL" -f scripts/seed-offer-pages-homolog.sql
 --
 -- Todos os registros usam IDs determinísticos e ON CONFLICT DO NOTHING.
--- As imagens são SVGs embutidos (data URI) para não depender de upload prévio.
+-- O logo e as fotos do AJ vêm do site público da marca; o Hotel B usa banco de imagens.
 
 BEGIN;
 
@@ -21,9 +21,9 @@ VALUES (
   'AJ Termas Hotel Iraí',
   'Hotelaria',
   'Hotelaria',
-  '#0E7490',
-  'data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSIzMjAiIGhlaWdodD0iMTIwIiB2aWV3Qm94PSIwIDAgMzIwIDEyMCI+PHJlY3Qgd2lkdGg9IjEwMCUiIGhlaWdodD0iMTAwJSIgZmlsbD0iIzBFNzQ5MCIvPjx0ZXh0IHg9IjUwJSIgeT0iNTIlIiBkb21pbmFudC1iYXNlbGluZT0ibWlkZGxlIiB0ZXh0LWFuY2hvcj0ibWlkZGxlIiBmb250LWZhbWlseT0iR2VvcmdpYSxzZXJpZiIgZm9udC1zaXplPSIyNCIgZmlsbD0iI2ZmZiI+QUogVEVSTUFTPC90ZXh0Pjwvc3ZnPg==',
-  'https://ajtermas.com.br',
+  '#F2CB16',
+  'https://ajtermasirai.com.br/wp-content/uploads/2025/11/LOGO-AJ-TERMAS-600PX-1.png',
+  'https://ajtermasirai.com.br',
   'Hotel termal em Iraí, com piscinas de águas termais e hospedagem para a família.',
   'Iraí',
   'RS'
@@ -62,17 +62,17 @@ VALUES (
 INSERT INTO media_assets (id, tenant_id, type, role, storage_url, mime_type, original_filename, source, metadata)
 VALUES
   ('aj-logo', 'homolog-aj-termas', 'image', 'source',
-   'data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSIzMjAiIGhlaWdodD0iMTIwIiB2aWV3Qm94PSIwIDAgMzIwIDEyMCI+PHJlY3Qgd2lkdGg9IjEwMCUiIGhlaWdodD0iMTAwJSIgZmlsbD0iIzBFNzQ5MCIvPjx0ZXh0IHg9IjUwJSIgeT0iNTIlIiBkb21pbmFudC1iYXNlbGluZT0ibWlkZGxlIiB0ZXh0LWFuY2hvcj0ibWlkZGxlIiBmb250LWZhbWlseT0iR2VvcmdpYSxzZXJpZiIgZm9udC1zaXplPSIyNCIgZmlsbD0iI2ZmZiI+QUogVEVSTUFTPC90ZXh0Pjwvc3ZnPg==',
-   'image/svg+xml', 'aj-logo.svg', 'imported', $json${"title":"Logo AJ Termas"}$json$::jsonb,
+   'https://ajtermasirai.com.br/wp-content/uploads/2025/11/LOGO-AJ-TERMAS-600PX-1.png',
+   'image/png', 'aj-logo.png', 'imported', $json${"title":"Logo AJ Termas"}$json$::jsonb,
   ('aj-foto-1', 'homolog-aj-termas', 'image', 'source',
-   'https://images.unsplash.com/photo-1566073771259-6a8506099945?auto=format&fit=crop&w=1800&q=85',
-   'image/jpeg', 'termas-pool.jpg', 'imported', $json${"title":"Piscinas termais ao entardecer"}$json$::jsonb),
+   'https://ajtermasirai.com.br/wp-content/uploads/2026/10/FOTO-PRAIA-AJ-1-scaled.jpg',
+   'image/jpeg', 'termas-pool.jpg', 'imported', $json${"title":"Piscinas termais"}$json$::jsonb),
   ('aj-foto-2', 'homolog-aj-termas', 'image', 'source',
-   'https://images.unsplash.com/photo-1582719478250-c89cae4dc85b?auto=format&fit=crop&w=1400&q=82',
-   'image/jpeg', 'quarto-family.jpg', 'imported', $json${"title":"Apartamento família"}$json$::jsonb),
+   'https://ajtermasirai.com.br/wp-content/uploads/2026/04/QUARTO-MASTER-ok.jpg',
+   'image/jpeg', 'quarto-family.jpg', 'imported', $json${"title":"Quarto Master"}$json$::jsonb),
   ('aj-foto-3', 'homolog-aj-termas', 'image', 'source',
-   'https://images.unsplash.com/photo-1504754524776-8f4f37790ca0?auto=format&fit=crop&w=1400&q=82',
-   'image/jpeg', 'cafe-da-manha.jpg', 'imported', $json${"title":"Café da manhã"}$json$::jsonb)
+   'https://ajtermasirai.com.br/wp-content/uploads/2026/04/Cabana-Luxo.jpg',
+   'image/jpeg', 'cafe-da-manha.jpg', 'imported', $json${"title":"Cabana Luxo"}$json$::jsonb)
 ON CONFLICT (id) DO NOTHING;
 
 INSERT INTO media_brand_video_kits (id, tenant_id, name, status, logo_asset_id, visual_config, metadata)
@@ -85,11 +85,11 @@ VALUES (
   $json${
     "brandStudio": {
       "palette": [
-        {"name":"Principal","hex":"#0E7490","use":"Cabeçalho, botões e destaques"},
-        {"name":"Secundária","hex":"#155E75","use":"Fundos e superfícies"},
-        {"name":"Apoio","hex":"#0F766E","use":"Detalhes gráficos"}
+        {"name":"Principal","hex":"#F2CB16","use":"Cabeçalho, botões e destaques"},
+        {"name":"Secundária","hex":"#1A2E40","use":"Fundos e superfícies"},
+        {"name":"Apoio","hex":"#0089F7","use":"Detalhes gráficos"}
       ],
-      "typography": {"headline":"Fraunces","body":"Manrope","notes":"Títulos elegantes; corpo legível no celular"}
+      "typography": {"headline":"Roboto","body":"Roboto","notes":"Títulos de impacto; corpo legível no celular"}
     }
   }$json$::jsonb,
   $json${
@@ -97,11 +97,12 @@ VALUES (
       "state": "approved",
       "approvedAt": "2026-12-01T12:00:00.000Z",
       "palette": [
-        {"name":"Principal","hex":"#0E7490","use":"Cabeçalho, botões e destaques"},
-        {"name":"Secundária","hex":"#155E75","use":"Fundos e superfícies"},
-        {"name":"Apoio","hex":"#0F766E","use":"Detalhes gráficos"}
+        {"name":"Principal","hex":"#F2CB16","use":"Cabeçalho, botões e destaques"},
+        {"name":"Secundária","hex":"#1A2E40","use":"Fundos e superfícies"},
+        {"name":"Apoio","hex":"#0089F7","use":"Detalhes gráficos"}
       ],
-      "typography": {"headline":"Fraunces","body":"Manrope","notes":"Títulos elegantes; corpo legível no celular"},
+      "typography": {"headline":"Roboto","body":"Roboto","notes":"Títulos de impacto; corpo legível no celular"},
+      "logoBackdrop": "#1A2E40",
       "toneOfVoice": ["acolhedor","familiar","direto"],
       "approvedMediaAssetIds": ["aj-foto-1","aj-foto-2","aj-foto-3"]
     }
