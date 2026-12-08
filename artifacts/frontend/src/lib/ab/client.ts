@@ -1179,6 +1179,39 @@ export async function gerarOrdemCompra(
   );
 }
 
+export type OcorrenciaSelecionada = { data: string; servico: string };
+
+export type NecessidadeSelecao = {
+  dias: Array<{
+    data: string;
+    servico: string;
+    ocupacao: number;
+    adultosEquivalentes: number;
+    menu: string;
+  }>;
+  necessidades: Array<{
+    insumoId: string;
+    insumoNome: string;
+    unidade: string;
+    necessario: number;
+    disponivel: number;
+    comprar: number;
+  }>;
+  avisos: string[];
+  metodoCalculo?: string;
+};
+
+/** Necessidade somente das ocorrências escolhidas (data + serviço). */
+export async function calcularNecessidadesSelecao(
+  auth: AbAuth,
+  ocorrencias: OcorrenciaSelecionada[],
+): Promise<NecessidadeSelecao> {
+  return requisitar<NecessidadeSelecao>(auth, urlAb(auth, "/planejamento/necessidades-selecao"), {
+    method: "POST",
+    body: JSON.stringify({ ocorrencias }),
+  });
+}
+
 export type NecessidadeResumo = {
   dias: number;
   insumos: number;
@@ -1188,7 +1221,13 @@ export type NecessidadeResumo = {
 /** Gera a ordem `sugerida` a partir do cardápio × previsão − estoque. */
 export async function gerarOrdemDaNecessidade(
   auth: AbAuth,
-  opcoes: { dataInicio: string; dataFim: string; fornecedor?: string | null; observacao?: string | null },
+  opcoes: {
+    dataInicio?: string;
+    dataFim?: string;
+    ocorrencias?: Array<{ data: string; servico: string }>;
+    fornecedor?: string | null;
+    observacao?: string | null;
+  },
 ): Promise<{
   ordem: OrdemCompra;
   reutilizada: boolean;

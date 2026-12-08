@@ -180,8 +180,14 @@ router.post("/tenants/:tenantId/ab/ordens-compra/a-partir-necessidade", async (r
 
   const input = z
     .object({
-      dataInicio: dataISO,
-      dataFim: dataISO,
+      dataInicio: dataISO.optional(),
+      dataFim: dataISO.optional(),
+      /** Seleção explícita de ocorrências; tem precedência sobre o intervalo. */
+      ocorrencias: z
+        .array(z.object({ data: dataISO, servico: z.string().trim().min(1).max(40) }).strict())
+        .min(1)
+        .max(200)
+        .optional(),
       fornecedor: z.string().trim().max(120).nullable().optional(),
       observacao: z.string().trim().max(200).nullable().optional(),
     })
@@ -190,19 +196,28 @@ router.post("/tenants/:tenantId/ab/ordens-compra/a-partir-necessidade", async (r
   if (!input.success) {
     return res.status(422).json({ error: "Parâmetros inválidos", fields: camposInvalidos(input.error) });
   }
-  if (input.data.dataFim < input.data.dataInicio) {
+  if (!input.data.ocorrencias && (!input.data.dataInicio || !input.data.dataFim)) {
+    return res.status(422).json({ error: "Informe o período ou a seleção de ocorrências" });
+  }
+  if (input.data.dataInicio && input.data.dataFim && input.data.dataFim < input.data.dataInicio) {
     return res.status(422).json({ error: "Data final menor que a inicial" });
   }
 
+  const datasSelecao = (input.data.ocorrencias ?? []).map((item) => item.data).sort();
+  const inicio = input.data.dataInicio ?? datasSelecao[0]!;
+  const fim = input.data.dataFim ?? datasSelecao.at(-1)!;
   const observacao =
     input.data.observacao ??
-    `Cardápio · ${input.data.dataInicio.split("-").reverse().join("/")} a ${input.data.dataFim.split("-").reverse().join("/")}`;
+    (input.data.ocorrencias
+      ? `Seleção · ${input.data.ocorrencias.length} ocorrência(s)`
+      : `Cardápio · ${inicio.split("-").reverse().join("/")} a ${fim.split("-").reverse().join("/")}`);
 
   try {
     const resultado = await withTenantTx(tenantId, async (tx) => {
       const calculo = await calcularNecessidadeDoPeriodo(tx, tenantId, {
         dataInicio: input.data.dataInicio,
         dataFim: input.data.dataFim,
+        ...(input.data.ocorrencias ? { ocorrencias: input.data.ocorrencias } : {}),
       });
 
       const elegiveis = calculo.necessidades.filter((item) => item.comprar > 0);
@@ -256,8 +271,8 @@ router.post("/tenants/:tenantId/ab/ordens-compra/a-partir-necessidade", async (r
         .insert(abOrdensCompraTable)
         .values({
           tenantId,
-          coberturaInicio: input.data.dataInicio,
-          coberturaFim: input.data.dataFim,
+          coberturaInicio: inicio,
+          coberturaFim: fim,
           status: "sugerida",
           fornecedor: input.data.fornecedor ?? null,
           observacao,

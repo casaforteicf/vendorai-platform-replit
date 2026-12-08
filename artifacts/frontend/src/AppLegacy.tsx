@@ -111,6 +111,7 @@ const HotelDashboard = lazy(() => import("@/pages/hotelaria/HotelDashboard"));
 const HotelManutencao = lazy(() => import("@/pages/hotelaria/Manutencao"));
 const RestaurantDashboard = lazy(() => import("@/pages/hotelaria/RestaurantDashboard"));
 const AbCalendario = lazy(() => import("@/pages/hotelaria/ab/Calendario"));
+const AbRevisaoSelecao = lazy(() => import("@/pages/hotelaria/ab/RevisaoSelecao"));
 const RestaurantIngredientes = lazy(() => import("@/pages/hotelaria/ab/Ingredientes"));
 const RestaurantImportar = lazy(() => import("@/pages/hotelaria/ab/Importar"));
 const RestaurantOcupacao = lazy(() => import("@/pages/hotelaria/ab/Ocupacao"));
@@ -766,6 +767,7 @@ function AppRoutes() {
         <Route path="/hotelaria/escalas">{() => <ProtectedRoute component={HotelEscalas} />}</Route>
         <Route path="/hotelaria/restaurante">{() => <ProtectedRoute component={RestaurantDashboard} />}</Route>
         <Route path="/hotelaria/restaurante/calendario">{() => <ProtectedRoute component={AbCalendario} />}</Route>
+        <Route path="/hotelaria/restaurante/revisar-selecao">{() => <ProtectedRoute component={AbRevisaoSelecao} />}</Route>
         <Route path="/hotelaria/restaurante/receitas">{() => <ProtectedRoute component={AbFichaTecnica} />}</Route>
         <Route path="/hotelaria/restaurante/custos">{() => <ProtectedRoute component={() => <AbFinanceiro aba="custos" />} />}</Route>
         <Route path="/hotelaria/restaurante/ingredientes">{() => <ProtectedRoute component={RestaurantIngredientes} />}</Route>

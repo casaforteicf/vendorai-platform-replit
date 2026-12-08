@@ -93,4 +93,37 @@ router.get("/tenants/:tenantId/ab/planejamento/necessidades", async (req, res) =
   }
 });
 
+// ── POST /tenants/:tenantId/ab/planejamento/necessidades-selecao ────────────
+//
+// Necessidade das ocorrências escolhidas explicitamente (data + serviço), não
+// de um intervalo de datas. É o que alimenta "Revisar datas e serviços" do
+// briefing: marcar a ceia de 24/12 e o almoço de 25/12 sem o café da manhã.
+router.post("/tenants/:tenantId/ab/planejamento/necessidades-selecao", async (req, res) => {
+  const tenantId = String(req.params.tenantId);
+  if (!abAllowed(req, tenantId, true)) return res.status(403).json({ error: "Forbidden" });
+
+  const entrada = z
+    .object({
+      ocorrencias: z
+        .array(z.object({ data: dataISO, servico: z.enum(SERVICOS) }).strict())
+        .min(1)
+        .max(200),
+    })
+    .strict()
+    .safeParse(req.body ?? {});
+  if (!entrada.success) {
+    return res.status(422).json({ error: "Seleção inválida", fields: camposInvalidos(entrada.error) });
+  }
+
+  try {
+    const resultado = await withTenantTx(tenantId, (tx) =>
+      calcularNecessidadeDoPeriodo(tx, tenantId, { ocorrencias: entrada.data.ocorrencias }),
+    );
+    return res.json({ ...resultado, metodoCalculo: "porcoes_por_pax" });
+  } catch (erro) {
+    console.error("[ab-planejamento] necessidades-selecao", erro);
+    return res.status(500).json({ error: "Não foi possível calcular as necessidades da seleção" });
+  }
+});
+
 export default router;

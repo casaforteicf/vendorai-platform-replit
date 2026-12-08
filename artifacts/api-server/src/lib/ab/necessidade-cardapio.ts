@@ -49,9 +49,18 @@ export type ResultadoNecessidade = {
   avisos: string[];
 };
 
+export type OcorrenciaSelecionada = { data: string; servico: string };
+
 export type OpcoesNecessidade = {
-  dataInicio: string;
-  dataFim: string;
+  dataInicio?: string;
+  dataFim?: string;
+  /**
+   * Seleção explícita de ocorrências (data + serviço). Quando presente, o
+   * cálculo considera SOMENTE esses pares — é o que permite incluir a ceia de
+   * 24/12 e o almoço de 25/12 deixando o café da manhã de fora, como o
+   * briefing pede. Sem isso a seleção virava um intervalo de datas.
+   */
+  ocorrencias?: OcorrenciaSelecionada[];
 };
 
 type Tx = Parameters<Parameters<typeof withTenantTx>[1]>[0];
@@ -61,6 +70,22 @@ export async function calcularNecessidadeDoPeriodo(
   tenantId: string,
   opcoes: OpcoesNecessidade,
 ): Promise<ResultadoNecessidade> {
+  const chaves = opcoes.ocorrencias
+    ? new Set(opcoes.ocorrencias.map((item) => `${item.data}|${item.servico}`))
+    : null;
+
+  // Intervalo do SQL: vem das opções ou dos extremos da seleção explícita.
+  const datasSelecionadas = (opcoes.ocorrencias ?? []).map((item) => item.data).sort();
+  const dataInicio = opcoes.dataInicio ?? datasSelecionadas[0] ?? "";
+  const dataFim = opcoes.dataFim ?? datasSelecionadas.at(-1) ?? "";
+  if (!dataInicio || !dataFim) {
+    return {
+      dias: [],
+      necessidades: [],
+      avisos: ["Nenhuma ocorrência selecionada."],
+    };
+  }
+
   const menus = await tx
     .select()
     .from(abCardapiosTable)
@@ -68,8 +93,8 @@ export async function calcularNecessidadeDoPeriodo(
       and(
         eq(abCardapiosTable.tenantId, tenantId),
         eq(abCardapiosTable.ativo, true),
-        gte(abCardapiosTable.data, opcoes.dataInicio),
-        lte(abCardapiosTable.data, opcoes.dataFim),
+        gte(abCardapiosTable.data, dataInicio),
+        lte(abCardapiosTable.data, dataFim),
       ),
     )
     .orderBy(asc(abCardapiosTable.data), asc(abCardapiosTable.servico));
@@ -80,8 +105,8 @@ export async function calcularNecessidadeDoPeriodo(
     .where(
       and(
         eq(abBriffingPrevisoesTable.tenantId, tenantId),
-        gte(abBriffingPrevisoesTable.data, opcoes.dataInicio),
-        lte(abBriffingPrevisoesTable.data, opcoes.dataFim),
+        gte(abBriffingPrevisoesTable.data, dataInicio),
+        lte(abBriffingPrevisoesTable.data, dataFim),
       ),
     );
 
@@ -151,6 +176,8 @@ export async function calcularNecessidadeDoPeriodo(
   let itensSemPorcao = 0;
 
   for (const menu of menus) {
+    if (chaves && !chaves.has(`${menu.data}|${menu.servico}`)) continue;
+
     const previsao = previsoes.find(
       (item) => item.data === menu.data && item.servico === menu.servico,
     );
@@ -210,6 +237,11 @@ export async function calcularNecessidadeDoPeriodo(
 
   if (menus.length === 0) {
     avisos.push("Nenhum cardápio ativo no período selecionado.");
+  }
+  if (chaves && dias.length === 0) {
+    avisos.push(
+      "Nenhuma das ocorrências selecionadas tem cardápio e previsão confirmada.",
+    );
   }
   if (menusSemPrevisao > 0) {
     avisos.push(
