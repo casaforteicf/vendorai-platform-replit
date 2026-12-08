@@ -129,12 +129,14 @@ export function buildWhatsAppLink(rawNumber: unknown, message: string): string |
 function absoluteMediaUrl(storageUrl: string, baseOrigin?: string): string {
   const raw = String(storageUrl ?? "").trim();
   if (!raw) return "";
-  if (/^(https?:\/\/|data:)/i.test(raw)) return raw;
+  if (/^https?:\/\//i.test(raw)) return raw;
+  if (/^data:image\//i.test(raw)) return raw;
   if (raw.startsWith("/objects/")) {
     return `${baseOrigin ?? ""}/api/storage${raw}`;
   }
   if (raw.startsWith("/")) return `${baseOrigin ?? ""}${raw}`;
-  return raw;
+  // Qualquer outro esquema (javascript:, file: etc.) é descartado.
+  return "";
 }
 
 function isApprovedAsset(asset: BrandProfileSource["mediaAssets"][number]): boolean {
