@@ -659,6 +659,17 @@ router.get("/tenants/:tenantId/ab/calendario", async (req, res) => {
         gte(abBriffingPrevisoesTable.data, inicio),
         lte(abBriffingPrevisoesTable.data, fim),
       ));
+      // Sem ocupação não existe previsão nem compra. O calendário precisa
+      // saber disso para dizer o motivo da célula vazia, em vez de "sem dado".
+      const ocupacoes = await tx.select({
+        data: abOcupacaoDiariaTable.data,
+        adultos: abOcupacaoDiariaTable.adultos,
+        criancas: abOcupacaoDiariaTable.criancas,
+      }).from(abOcupacaoDiariaTable).where(and(
+        eq(abOcupacaoDiariaTable.tenantId, tenantId),
+        gte(abOcupacaoDiariaTable.data, inicio),
+        lte(abOcupacaoDiariaTable.data, fim),
+      ));
       const days = [];
       for (let offset = 0; offset < dias; offset += 1) {
         const date = new Date(start);
@@ -674,7 +685,14 @@ router.get("/tenants/:tenantId/ab/calendario", async (req, res) => {
             equivalentes: previsao?.equivalentes ?? null,
           };
         }
-        days.push({ data, servicos });
+        const ocupacao = ocupacoes.find((item) => item.data === data);
+        days.push({
+          data,
+          servicos,
+          ocupacao: ocupacao
+            ? { adultos: ocupacao.adultos, criancas: ocupacao.criancas }
+            : null,
+        });
       }
       return { inicio, dias, days };
     });

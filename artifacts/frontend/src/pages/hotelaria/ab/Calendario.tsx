@@ -16,7 +16,7 @@ import { Button } from "@/components/ui/button";
 import ServicoDialog from "@/pages/hotelaria/ab/ServicoDialog";
 
 type Celula = { menu: string | null; pessoas: number | null; equivalentes: number | null };
-type Dia = { data: string; servicos: Record<string, Celula> };
+type Dia = { data: string; servicos: Record<string, Celula>; ocupacao?: { adultos: number | null; criancas: number | null } | null };
 type Resposta = { inicio: string; dias: number; days: Dia[] };
 
 const SERVICOS: Array<{ chave: CardapioServico; rotulo: string; hora: string }> = [
@@ -180,6 +180,23 @@ export default function Calendario() {
         depois da análise das respostas em Cotações.
       </p>
 
+      {(() => {
+        const semOcupacao = (dados?.days ?? []).filter((dia) => !dia.ocupacao);
+        if (semOcupacao.length === 0) return null;
+        return (
+          <div className="rounded-lg border border-amber-500/30 bg-amber-500/10 p-3 text-sm text-amber-900 dark:text-amber-200">
+            <p className="font-medium">
+              {semOcupacao.length} de {dados?.days.length ?? 0} dia(s) da semana sem ocupação lançada.
+            </p>
+            <p className="mt-1">
+              Sem ocupação não existe previsão, briefing nem necessidade de compra. Lance em{" "}
+              <a className="underline" href="/hotelaria/restaurante/ocupacao">Ocupação</a> — o número de quem
+              <strong> dorme aquela noite</strong> — e volte aqui.
+            </p>
+          </div>
+        );
+      })()}
+
       <div className="overflow-x-auto rounded-xl border bg-card">
         <table className="w-full min-w-[760px] text-sm">
           <thead>
@@ -219,8 +236,12 @@ export default function Calendario() {
                         <span className={`block truncate text-xs font-medium ${celula?.menu ? "text-foreground" : "text-muted-foreground"}`}>
                           {celula?.menu ?? "Sem cardápio"}
                         </span>
-                        <span className="mt-1 block text-xs text-muted-foreground">
-                          {celula?.pessoas == null ? "Sem previsão" : `${celula.pessoas} pessoas`}
+                        <span className={`mt-1 block text-xs ${celula?.pessoas == null ? "text-amber-700 dark:text-amber-300" : "text-muted-foreground"}`}>
+                          {celula?.pessoas != null
+                            ? `${celula.pessoas} pessoas`
+                            : dia.ocupacao
+                              ? "sem previsão · confirme a demanda"
+                              : "sem ocupação"}
                         </span>
                       </button>
                     </td>
