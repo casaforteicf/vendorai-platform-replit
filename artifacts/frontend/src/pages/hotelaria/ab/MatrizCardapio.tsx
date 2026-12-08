@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useAuth } from "@/contexts/AuthContext";
-import { type AbAuth } from "@/lib/ab/client";
-import { abFetch, mensagemApi } from "@/lib/ab/http";
+import { listarInsumos, type AbAuth, type InsumoCatalogo } from "@/lib/ab/client";
+import { abFetch, formatarMoeda, mensagemApi } from "@/lib/ab/http";
 import { AbPage, botaoClass, botaoPrimarioClass, Campo, Card, inputClass, TabelaVazia } from "@/components/ab/AbPage";
 
 /**
@@ -24,6 +24,8 @@ type ItemMatriz = {
   fichaId?: string | null;
   /** Comprado pronto do fornecedor: sem ficha de produção. */
   comprado?: boolean;
+  /** Insumo de compra (catálogo) — preço por unidade base. */
+  insumoId?: string | null;
   porcentagem?: string | number | null;
   quantidadePorPax?: string | number | null;
   medida?: string | null;
@@ -259,6 +261,7 @@ export default function MatrizCardapioPage() {
   const [matrizes, setMatrizes] = useState<MatrizResumo[]>([]);
   const [detalhe, setDetalhe] = useState<MatrizDetalhe | null>(null);
   const [fichas, setFichas] = useState<Ficha[]>([]);
+  const [insumos, setInsumos] = useState<InsumoCatalogo[]>([]);
   const [secao, setSecao] = useState<(typeof SECOES)[number][0]>("buffet");
   const [servico, setServico] = useState<string>("almoco");
   const [servicoDuplicar, setServicoDuplicar] = useState<string>("jantar");
@@ -296,6 +299,7 @@ export default function MatrizCardapioPage() {
       abFetch<{ fichas: Ficha[] }>(auth, "/fichas-tecnicas")
         .then((resposta) => setFichas(resposta.fichas))
         .catch(() => setFichas([])),
+      listarInsumos(auth).then(setInsumos).catch(() => setInsumos([])),
     ]).finally(() => setCarregando(false));
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [auth.token, auth.tenantId]);
@@ -422,6 +426,26 @@ export default function MatrizCardapioPage() {
       setAviso(resposta.aviso ?? (comprado
         ? `"${item.item}" marcado como comprado de fornecedor.`
         : fichaId ? `Ficha vinculada a "${item.item}".` : "Vínculo removido."));
+    } catch (falha) {
+      setErro(mensagemApi(falha));
+    }
+  }
+
+  async function vincularInsumo(item: ItemMatriz, insumoId: string) {
+    if (!detalhe || !item.id) return;
+    setErro(null);
+    setAviso(null);
+    try {
+      const resposta = await abFetch<{ item: ItemMatriz; aviso: string | null }>(
+        auth,
+        `/cardapios/matrizes/${detalhe.id}/itens/${item.id}`,
+        { method: "PATCH", body: JSON.stringify({ insumoId: insumoId || null }) },
+      );
+      setDetalhe({
+        ...detalhe,
+        itens: detalhe.itens.map((atual) => (atual.id === item.id ? { ...atual, insumoId: insumoId || null } : atual)),
+      });
+      if (resposta.aviso) setAviso(resposta.aviso);
     } catch (falha) {
       setErro(mensagemApi(falha));
     }
@@ -648,6 +672,7 @@ export default function MatrizCardapioPage() {
   }
 
   const fichasOrdenadas = [...fichas].sort((a, b) => a.nome.localeCompare(b.nome, "pt-BR"));
+  const insumosOrdenados = [...insumos].sort((a, b) => a.nome.localeCompare(b.nome, "pt-BR"));
 
   const linhasDoDia = useMemo(() => {
     const ordemSecao = (secao: string) => {
@@ -927,17 +952,39 @@ export default function MatrizCardapioPage() {
                           </td>
                           <td className="p-2 tabular-nums">{porcao ? `${linha.quantidade} ${linha.medida}` : quilo(linha.quantidadeG)}</td>
                           <td className="p-2">
-                            <select
-                              className={inputClass}
-                              value={item.comprado ? COMPRADO : item.fichaId ?? ""}
-                              onChange={(evento) => void vincular(item, evento.target.value)}
-                            >
-                              <option value="">— Sem ficha —</option>
-                              <option value={COMPRADO}>— Comprado de fornecedor (sem ficha) —</option>
-                              {fichasOrdenadas.map((ficha) => (
-                                <option key={ficha.id} value={ficha.id}>{ficha.nome}{ficha.status !== "validada" ? ` (${ficha.status})` : ""}</option>
-                              ))}
-                            </select>
+                            <div className="min-w-[200px] space-y-1">
+                              <select
+                                className={inputClass}
+                                value={item.comprado ? COMPRADO : item.fichaId ?? ""}
+                                onChange={(evento) => void vincular(item, evento.target.value)}
+                              >
+                                <option value="">— Sem ficha —</option>
+                                <option value={COMPRADO}>— Comprado de fornecedor (sem ficha) —</option>
+                                {fichasOrdenadas.map((ficha) => (
+                                  <option key={ficha.id} value={ficha.id}>{ficha.nome}{ficha.status !== "validada" ? ` (${ficha.status})` : ""}</option>
+                                ))}
+                              </select>
+                              {item.comprado ? (
+                                <>
+                                  <select
+                                    className={`${inputClass} text-xs`}
+                                    value={item.insumoId ?? ""}
+                                    onChange={(evento) => void vincularInsumo(item, evento.target.value)}
+                                  >
+                                    <option value="">— Sem insumo de compra —</option>
+                                    {insumosOrdenados.map((insumo) => {
+                                      const preco = insumo.precoUnitario === null || insumo.precoUnitario === undefined ? null : Number(insumo.precoUnitario);
+                                      return (
+                                        <option key={insumo.id} value={insumo.id}>
+                                          {insumo.nome}{preco !== null && Number.isFinite(preco) ? ` · ${formatarMoeda(preco)}/${insumo.unidade}` : ""}
+                                        </option>
+                                      );
+                                    })}
+                                  </select>
+                                  {!item.insumoId ? <span className="block text-xs text-muted-foreground">Sem insumo: a compra fica fora do custo.</span> : null}
+                                </>
+                              ) : null}
+                            </div>
                           </td>
                           <td className="p-2">
                             <div className="flex items-center gap-1">

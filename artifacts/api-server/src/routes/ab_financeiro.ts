@@ -4,6 +4,8 @@ import { z } from "zod/v4";
 import {
   abBriffingPrevisoesTable,
   abCardapioItensTable,
+  abCardapioMatrizItensTable,
+  abCardapioMatrizesTable,
   abCardapiosTable,
   abDespesasRestauranteTable,
   abEstoqueAvaliacoesTable,
@@ -27,6 +29,8 @@ import {
   indicadoresDesperdicio,
   type CustoOperacional,
 } from "../lib/ab/cmv.js";
+import { custoDoComprado, quantidadeComprada } from "../lib/ab/comprado-custo.js";
+import { diaSemanaISO } from "../lib/ab/quantitativo-cardapio.js";
 
 const router: IRouter = Router();
 
@@ -472,7 +476,29 @@ router.get("/tenants/:tenantId/ab/financeiro/projetado", async (req, res) => {
           gte(abBriffingPrevisoesTable.data, inicio),
           lte(abBriffingPrevisoesTable.data, fim),
         ));
-      return { precos, menus, itens, fichas, insumosFicha, previsoes };
+      // Itens comprados de fornecedor: não estão no cardápio (não têm ficha),
+      // mas pesam no CMV. A matriz confirmada de cada serviço é a fonte.
+      const matrizes = await tx
+        .select()
+        .from(abCardapioMatrizesTable)
+        .where(and(
+          eq(abCardapioMatrizesTable.tenantId, tenantId),
+          eq(abCardapioMatrizesTable.finalidadeConfirmada, true),
+          eq(abCardapioMatrizesTable.status, "confirmada"),
+        ))
+        .orderBy(sql`${abCardapioMatrizesTable.createdAt} DESC`);
+      const matrizIds = matrizes.map((matriz) => matriz.id);
+      const comprados = matrizIds.length
+        ? await tx
+            .select()
+            .from(abCardapioMatrizItensTable)
+            .where(and(
+              eq(abCardapioMatrizItensTable.tenantId, tenantId),
+              inArray(abCardapioMatrizItensTable.matrizId, matrizIds),
+              eq(abCardapioMatrizItensTable.comprado, true),
+            ))
+        : [];
+      return { precos, menus, itens, fichas, insumosFicha, previsoes, matrizes, comprados };
     });
 
     const fichaPorId = new Map(dados.fichas.map((item) => [item.id, item]));
@@ -484,12 +510,70 @@ router.get("/tenants/:tenantId/ab/financeiro/projetado", async (req, res) => {
     }
     const previsaoPorChave = new Map(dados.previsoes.map((item) => [`${item.data}|${item.servico}`, item]));
 
+    const matrizPorServico = new Map<string, typeof dados.matrizes[number]>();
+    for (const matriz of dados.matrizes) {
+      if (!matrizPorServico.has(matriz.servico)) matrizPorServico.set(matriz.servico, matriz);
+    }
+    const compradosPorMatriz = new Map<string, typeof dados.comprados>();
+    for (const item of dados.comprados) {
+      const lista = compradosPorMatriz.get(item.matrizId) ?? [];
+      lista.push(item);
+      compradosPorMatriz.set(item.matrizId, lista);
+    }
+    const compradosPorDia = new Set<string>();
+
     const itensProjetados: Array<{
       cardapio: string; data: string; servico: string; prato: string; porcoes: number;
       custoPorPorcao: number; custoTotal: number;
+      origem: "ficha" | "comprado";
+      /** Unidade da quantidade quando o item é comprado (unidade, kg…). */
+      unidade?: string | null;
     }> = [];
     const pendencias: string[] = [];
     let custoIngredientes = 0;
+
+    /**
+     * Soma os comprados do dia/serviço UMA vez. Roda também quando não há
+     * cardápio salvo: matriz + previsão já bastam para custear a compra.
+     */
+    function adicionarComprados(entrada: { data: string; servico: string; base: number; cardapio: string }) {
+      const chave = `${entrada.data}|${entrada.servico}`;
+      if (compradosPorDia.has(chave)) return;
+      compradosPorDia.add(chave);
+      const matriz = matrizPorServico.get(entrada.servico);
+      if (!matriz) return;
+      const dia = diaSemanaISO(entrada.data);
+      for (const item of compradosPorMatriz.get(matriz.id) ?? []) {
+        if (item.ativo === false) continue;
+        if (item.diaSemana !== null && item.diaSemana !== dia) continue;
+        const quantidade = quantidadeComprada(entrada.base, item.quantidadePorPax === null ? null : Number(item.quantidadePorPax));
+        if (quantidade === null || quantidade <= 0) {
+          pendencias.push(`${entrada.data} · ${entrada.servico}: ${item.item} comprado sem porção por hóspede — fora do custo.`);
+          continue;
+        }
+        if (!item.insumoId) {
+          pendencias.push(`${entrada.data} · ${entrada.servico}: ${item.item} comprado sem insumo de compra — fora do custo.`);
+          continue;
+        }
+        const preco = dados.precos.porInsumo.get(item.insumoId) ?? null;
+        const unidadeInsumo = dados.precos.unidadePorInsumo.get(item.insumoId) ?? null;
+        const apurado = custoDoComprado({ quantidade, medida: item.medida, unidadeInsumo, precoUnitario: preco });
+        if (apurado.motivo) pendencias.push(`${entrada.data} · ${entrada.servico}: ${item.item} — ${apurado.motivo}.`);
+        const custoTotal = apurado.custo ?? 0;
+        custoIngredientes += custoTotal;
+        itensProjetados.push({
+          cardapio: entrada.cardapio,
+          data: entrada.data,
+          servico: entrada.servico,
+          prato: item.item,
+          porcoes: quantidade,
+          custoPorPorcao: quantidade > 0 ? arredondar(custoTotal / quantidade, 4) : 0,
+          custoTotal: arredondar(custoTotal),
+          origem: "comprado",
+          unidade: item.medida,
+        });
+      }
+    }
 
     for (const menu of dados.menus) {
       const previsao = previsaoPorChave.get(`${menu.data}|${menu.servico}`);
@@ -527,8 +611,21 @@ router.get("/tenants/:tenantId/ab/financeiro/projetado", async (req, res) => {
           porcoes: arredondar(porcoes, 3),
           custoPorPorcao: arredondar(custoPorPorcao, 4),
           custoTotal: arredondar(custoTotal),
+          origem: "ficha",
+          unidade: null,
         });
       }
+
+      adicionarComprados({ data: menu.data, servico: menu.servico, base, cardapio: menu.nome });
+    }
+
+    // Serviço com previsão e matriz, mas sem cardápio salvo: a compra existe
+    // do mesmo jeito e precisa entrar no custo.
+    for (const previsao of dados.previsoes) {
+      if (previsao.ocupacao <= 0) continue;
+      if (filtro.data.servico && previsao.servico !== filtro.data.servico) continue;
+      const base = previsao.adultosEquivalentes === null ? previsao.ocupacao : Number(previsao.adultosEquivalentes);
+      adicionarComprados({ data: previsao.data, servico: previsao.servico, base, cardapio: "Sem cardápio salvo" });
     }
 
     const result = calcularCmvProjetado({
@@ -545,7 +642,7 @@ router.get("/tenants/:tenantId/ab/financeiro/projetado", async (req, res) => {
       cmvProjetado: result.cmvProjetado,
       cmvPercentual: null,
       pendencias: [...new Set([...pendencias, ...result.pendencias])],
-      metodo: "custo por porção da ficha (quantidade líquida × fator de correção) × porções do cardápio × adultos equivalentes",
+      metodo: "custo por porção da ficha × porções do cardápio + item comprado (porção × pax × preço do insumo), sobre os adultos equivalentes",
     });
   } catch (error) {
     console.error("[ab-financeiro] projetado", error);
