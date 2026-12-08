@@ -527,6 +527,27 @@ export const abCotacaoFornecedoresTable = pgTable(
   ],
 );
 
+export const abCotacaoFornecedorItensTable = pgTable(
+  "ab_cotacao_fornecedor_itens",
+  {
+    id: text("id").primaryKey().$defaultFn(() => crypto.randomUUID()),
+    tenantId: text("tenant_id").notNull().references(() => tenantsTable.id, { onDelete: "cascade" }),
+    cotacaoId: text("cotacao_id").notNull(),
+    fornecedorId: text("fornecedor_id").notNull(),
+    itemId: text("item_id").notNull(),
+    precoUnitario: numeric("preco_unitario", { precision: 15, scale: 4 }).notNull(),
+    quantidade: numeric("quantidade", { precision: 15, scale: 4 }).notNull(),
+    total: numeric("total", { precision: 15, scale: 2 }).notNull(),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+    updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow().$onUpdate(() => new Date()),
+  },
+  (table) => [
+    unique("ab_cotacao_fornecedor_itens_tenant_uq").on(table.tenantId, table.id),
+    unique("ab_cotacao_fornecedor_itens_chave_uq").on(table.tenantId, table.cotacaoId, table.fornecedorId, table.itemId),
+    index("ab_cotacao_fornecedor_itens_cot_idx").on(table.tenantId, table.cotacaoId, table.fornecedorId),
+  ],
+);
+
 // ─── 6) Ordens de compra ─────────────────────────────────────────────────────
 
 /** Ordem de compra por período de cobertura, gerada pelo motor preditivo. */

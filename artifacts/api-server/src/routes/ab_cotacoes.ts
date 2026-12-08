@@ -2,6 +2,7 @@ import { Router, type IRouter } from "express";
 import { and, asc, desc, eq, inArray } from "drizzle-orm";
 import { z } from "zod/v4";
 import {
+  abCotacaoFornecedorItensTable,
   abCotacaoFornecedoresTable,
   abCotacaoItensTable,
   abCotacoesTable,
@@ -237,6 +238,238 @@ router.post("/tenants/:tenantId/ab/cotacoes/:id/selecionar", async (req, res) =>
   } catch (erro) {
     console.error("[ab-cotacoes] selecionar", erro);
     return res.status(500).json({ error: "Não foi possível gerar a ordem" });
+  }
+});
+
+
+router.post("/tenants/:tenantId/ab/cotacoes/:id/resposta-itens", async (req, res) => {
+  const tenantId = String(req.params.tenantId);
+  if (!abAllowed(req, tenantId, true)) return res.status(403).json({ error: "Forbidden" });
+  if (!z.string().uuid().safeParse(req.params.id).success) return res.status(422).json({ error: "Cotação inválida" });
+  const entrada = z.object({
+    fornecedorId: z.string().uuid(),
+    itens: z.array(z.object({ itemId: z.string().uuid(), precoUnitario: z.number().finite().positive() })).min(1),
+    prazoEntregaDias: z.number().int().min(0).max(365).optional(),
+    condicoesPagamento: z.string().trim().max(500).nullable().optional(),
+    observacao: z.string().trim().max(2000).nullable().optional(),
+  }).strict().safeParse(req.body);
+  if (!entrada.success) return res.status(422).json({ error: "Resposta inválida", fields: camposInvalidos(entrada.error) });
+  try {
+    const resultado = await withTenantTx(tenantId, async (tx) => {
+      const [cotacao] = await tx.select().from(abCotacoesTable).where(and(
+        eq(abCotacoesTable.tenantId, tenantId), eq(abCotacoesTable.id, String(req.params.id)),
+      ));
+      if (!cotacao) return { tipo: "nao_encontrada" as const };
+      if (cotacao.status === "adjudicada" || cotacao.status === "cancelada") return { tipo: "fechada" as const };
+      const [fornecedor] = await tx.select().from(abCotacaoFornecedoresTable).where(and(
+        eq(abCotacaoFornecedoresTable.tenantId, tenantId),
+        eq(abCotacaoFornecedoresTable.cotacaoId, cotacao.id),
+        eq(abCotacaoFornecedoresTable.fornecedorId, entrada.data.fornecedorId),
+      ));
+      if (!fornecedor) return { tipo: "fornecedor" as const };
+      const itens = await tx.select().from(abCotacaoItensTable).where(and(
+        eq(abCotacaoItensTable.tenantId, tenantId), eq(abCotacaoItensTable.cotacaoId, cotacao.id),
+      ));
+      const porId = new Map(itens.map((item) => [item.id, item]));
+      const unicos = new Set(entrada.data.itens.map((item) => item.itemId));
+      if (unicos.size !== entrada.data.itens.length) return { tipo: "duplicado" as const };
+      if (entrada.data.itens.some((item) => !porId.has(item.itemId))) return { tipo: "item" as const };
+      await tx.delete(abCotacaoFornecedorItensTable).where(and(
+        eq(abCotacaoFornecedorItensTable.tenantId, tenantId),
+        eq(abCotacaoFornecedorItensTable.cotacaoId, cotacao.id),
+        eq(abCotacaoFornecedorItensTable.fornecedorId, entrada.data.fornecedorId),
+      ));
+      let total = 0;
+      for (const preco of entrada.data.itens) {
+        const item = porId.get(preco.itemId)!;
+        const quantidade = Number(item.quantidade);
+        const valor = Number((quantidade * preco.precoUnitario).toFixed(2));
+        total += valor;
+        await tx.insert(abCotacaoFornecedorItensTable).values({
+          tenantId,
+          cotacaoId: cotacao.id,
+          fornecedorId: entrada.data.fornecedorId,
+          itemId: item.id,
+          precoUnitario: String(preco.precoUnitario),
+          quantidade: item.quantidade,
+          total: valor.toFixed(2),
+        });
+      }
+      await tx.update(abCotacaoFornecedoresTable).set({
+        status: "respondido",
+        valorTotal: total.toFixed(2),
+        prazoEntregaDias: entrada.data.prazoEntregaDias ?? null,
+        condicoesPagamento: entrada.data.condicoesPagamento ?? null,
+        observacao: entrada.data.observacao ?? null,
+        respondidoEm: new Date(),
+      }).where(and(
+        eq(abCotacaoFornecedoresTable.tenantId, tenantId),
+        eq(abCotacaoFornecedoresTable.id, fornecedor.id),
+      ));
+      await tx.update(abCotacoesTable).set({ status: "respondida", updatedAt: new Date() }).where(eq(abCotacoesTable.id, cotacao.id));
+      return { tipo: "ok" as const, total };
+    });
+    if (resultado.tipo === "nao_encontrada") return res.status(404).json({ error: "Cotação não encontrada" });
+    if (resultado.tipo === "fechada") return res.status(409).json({ error: "Cotação já fechada" });
+    if (resultado.tipo === "fornecedor") return res.status(422).json({ error: "Fornecedor não convidado" });
+    if (resultado.tipo === "duplicado") return res.status(422).json({ error: "Item repetido na resposta" });
+    if (resultado.tipo === "item") return res.status(422).json({ error: "Item não pertence à cotação" });
+    return res.json({ ok: true, total: resultado.total });
+  } catch (erro) {
+    console.error("[ab-cotacoes] resposta-itens", erro);
+    return res.status(500).json({ error: "Não foi possível registrar os preços" });
+  }
+});
+
+router.get("/tenants/:tenantId/ab/cotacoes/:id/comparativo", async (req, res) => {
+  const tenantId = String(req.params.tenantId);
+  if (!abAllowed(req, tenantId)) return res.status(403).json({ error: "Forbidden" });
+  if (!z.string().uuid().safeParse(req.params.id).success) return res.status(422).json({ error: "Cotação inválida" });
+  try {
+    const dados = await withTenantTx(tenantId, async (tx) => {
+      const [cotacao] = await tx.select().from(abCotacoesTable).where(and(
+        eq(abCotacoesTable.tenantId, tenantId), eq(abCotacoesTable.id, String(req.params.id)),
+      ));
+      if (!cotacao) return null;
+      const itens = await tx.select().from(abCotacaoItensTable).where(and(
+        eq(abCotacaoItensTable.tenantId, tenantId), eq(abCotacaoItensTable.cotacaoId, cotacao.id),
+      )).orderBy(asc(abCotacaoItensTable.ordem));
+      const fornecedores = await tx.select({
+        id: abCotacaoFornecedoresTable.id,
+        fornecedorId: abCotacaoFornecedoresTable.fornecedorId,
+        nome: fornecedoresTable.nome,
+        status: abCotacaoFornecedoresTable.status,
+        valorTotal: abCotacaoFornecedoresTable.valorTotal,
+        prazoEntregaDias: abCotacaoFornecedoresTable.prazoEntregaDias,
+      }).from(abCotacaoFornecedoresTable).leftJoin(
+        fornecedoresTable,
+        and(eq(fornecedoresTable.tenantId, abCotacaoFornecedoresTable.tenantId), eq(fornecedoresTable.id, abCotacaoFornecedoresTable.fornecedorId)),
+      ).where(and(
+        eq(abCotacaoFornecedoresTable.tenantId, tenantId),
+        eq(abCotacaoFornecedoresTable.cotacaoId, cotacao.id),
+      )).orderBy(asc(fornecedoresTable.nome));
+      const precos = await tx.select().from(abCotacaoFornecedorItensTable).where(and(
+        eq(abCotacaoFornecedorItensTable.tenantId, tenantId),
+        eq(abCotacaoFornecedorItensTable.cotacaoId, cotacao.id),
+      ));
+      const comparativo = itens.map((item) => {
+        const ofertas = fornecedores.flatMap((fornecedor) => {
+          const preco = precos.find((linha) => linha.itemId === item.id && linha.fornecedorId === fornecedor.fornecedorId);
+          return preco ? [{
+            fornecedorId: fornecedor.fornecedorId,
+            fornecedorNome: fornecedor.nome,
+            precoUnitario: Number(preco.precoUnitario),
+            total: Number(preco.total),
+          }] : [];
+        });
+        const melhor = ofertas.length > 0 ? ofertas.reduce((a, b) => (b.precoUnitario < a.precoUnitario ? b : a)) : null;
+        return {
+          itemId: item.id,
+          insumoNome: item.insumoNome,
+          quantidade: Number(item.quantidade),
+          unidade: item.unidade,
+          ofertas,
+          melhor,
+        };
+      });
+      return { cotacao: { id: cotacao.id, status: cotacao.status, dataInicio: cotacao.dataInicio, dataFim: cotacao.dataFim }, fornecedores, itens: comparativo };
+    });
+    return dados ? res.json(dados) : res.status(404).json({ error: "Cotação não encontrada" });
+  } catch (erro) {
+    console.error("[ab-cotacoes] comparativo", erro);
+    return res.status(500).json({ error: "Não foi possível montar o comparativo" });
+  }
+});
+
+router.post("/tenants/:tenantId/ab/cotacoes/:id/adjudicar-itens", async (req, res) => {
+  const tenantId = String(req.params.tenantId);
+  if (!abAllowed(req, tenantId, true)) return res.status(403).json({ error: "Forbidden" });
+  if (!z.string().uuid().safeParse(req.params.id).success) return res.status(422).json({ error: "Cotação inválida" });
+  const entrada = z.object({
+    itens: z.array(z.object({ itemId: z.string().uuid(), fornecedorId: z.string().uuid() })).min(1),
+  }).strict().safeParse(req.body);
+  if (!entrada.success) return res.status(422).json({ error: "Adjudicação inválida", fields: camposInvalidos(entrada.error) });
+  try {
+    const resultado = await withTenantTx(tenantId, async (tx) => {
+      const [cotacao] = await tx.select().from(abCotacoesTable).where(and(
+        eq(abCotacoesTable.tenantId, tenantId), eq(abCotacoesTable.id, String(req.params.id)),
+      ));
+      if (!cotacao) return { tipo: "nao_encontrada" as const };
+      if (cotacao.status === "adjudicada" || cotacao.status === "cancelada") return { tipo: "fechada" as const };
+      const itens = await tx.select().from(abCotacaoItensTable).where(and(
+        eq(abCotacaoItensTable.tenantId, tenantId), eq(abCotacaoItensTable.cotacaoId, cotacao.id),
+      ));
+      const porId = new Map(itens.map((item) => [item.id, item]));
+      const fornecedores = await tx.select().from(abCotacaoFornecedoresTable).where(and(
+        eq(abCotacaoFornecedoresTable.tenantId, tenantId), eq(abCotacaoFornecedoresTable.cotacaoId, cotacao.id),
+      ));
+      const porFornecedor = new Map(fornecedores.map((fornecedor) => [fornecedor.fornecedorId, fornecedor]));
+      const precos = await tx.select().from(abCotacaoFornecedorItensTable).where(and(
+        eq(abCotacaoFornecedorItensTable.tenantId, tenantId), eq(abCotacaoFornecedorItensTable.cotacaoId, cotacao.id),
+      ));
+      for (const escolha of entrada.data.itens) {
+        if (!porId.has(escolha.itemId)) return { tipo: "item" as const };
+        if (!porFornecedor.has(escolha.fornecedorId)) return { tipo: "fornecedor" as const };
+        if (!precos.some((preco) => preco.itemId === escolha.itemId && preco.fornecedorId === escolha.fornecedorId)) return { tipo: "sem_preco" as const };
+      }
+      const grupos = new Map<string, string[]>();
+      for (const escolha of entrada.data.itens) {
+        grupos.set(escolha.fornecedorId, [...(grupos.get(escolha.fornecedorId) ?? []), escolha.itemId]);
+      }
+      const ordens: string[] = [];
+      for (const [fornecedorId, itemIds] of grupos) {
+        const fornecedor = porFornecedor.get(fornecedorId)!;
+        const nomes = await tx.select({ nome: fornecedoresTable.nome }).from(fornecedoresTable).where(and(
+          eq(fornecedoresTable.tenantId, tenantId), eq(fornecedoresTable.id, fornecedorId),
+        ));
+        const [ordem] = await tx.insert(abOrdensCompraTable).values({
+          tenantId,
+          coberturaInicio: cotacao.dataInicio,
+          coberturaFim: cotacao.dataFim,
+          status: "sugerida",
+          fornecedor: nomes[0]?.nome ?? null,
+          fornecedorId,
+          cotacaoId: cotacao.id,
+          observacao: `Adjudicada por item da cotação ${cotacao.id}`,
+        }).returning();
+        const linhas = itemIds.flatMap((itemId) => {
+          const item = porId.get(itemId)!;
+          const preco = precos.find((linha) => linha.itemId === itemId && linha.fornecedorId === fornecedorId)!;
+          return [{
+            tenantId,
+            ordemId: ordem.id,
+            insumoId: item.insumoId,
+            insumoNome: item.insumoNome,
+            quantidade: item.quantidade,
+            unidade: item.unidade,
+            custoEstimado: preco.precoUnitario,
+          }];
+        });
+        await tx.insert(abOrdemCompraItensTable).values(linhas);
+        ordens.push(ordem.id);
+      }
+      await tx.update(abCotacaoFornecedoresTable).set({ status: "descartado" }).where(and(
+        eq(abCotacaoFornecedoresTable.tenantId, tenantId), eq(abCotacaoFornecedoresTable.cotacaoId, cotacao.id),
+      ));
+      for (const fornecedorId of grupos.keys()) {
+        await tx.update(abCotacaoFornecedoresTable).set({ status: "selecionado" }).where(and(
+          eq(abCotacaoFornecedoresTable.tenantId, tenantId),
+          eq(abCotacaoFornecedoresTable.cotacaoId, cotacao.id),
+          eq(abCotacaoFornecedoresTable.fornecedorId, fornecedorId),
+        ));
+      }
+      await tx.update(abCotacoesTable).set({ status: "adjudicada", updatedAt: new Date() }).where(eq(abCotacoesTable.id, cotacao.id));
+      return { tipo: "ok" as const, ordens };
+    });
+    if (resultado.tipo === "nao_encontrada") return res.status(404).json({ error: "Cotação não encontrada" });
+    if (resultado.tipo === "fechada") return res.status(409).json({ error: "Cotação já adjudicada" });
+    if (resultado.tipo === "item") return res.status(422).json({ error: "Item não pertence à cotação" });
+    if (resultado.tipo === "fornecedor") return res.status(422).json({ error: "Fornecedor não convidado" });
+    if (resultado.tipo === "sem_preco") return res.status(422).json({ error: "Fornecedor sem preço para o item" });
+    return res.json({ ok: true, ordens: resultado.ordens });
+  } catch (erro) {
+    console.error("[ab-cotacoes] adjudicar-itens", erro);
+    return res.status(500).json({ error: "Não foi possível adjudicar a cotação" });
   }
 });
 
