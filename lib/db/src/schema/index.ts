@@ -299,3 +299,5 @@ export * from "./operations_ab";
 export * from "./operations_ab_conclusao";
 
 export * from "./hotel_escalas";
+
+export * from "./crm_pipelines";

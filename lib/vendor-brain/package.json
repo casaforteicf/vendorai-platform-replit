@@ -16,6 +16,7 @@
     "./marketing-context": "./src/marketing-context.ts",
     "./marketing-runtime": "./src/marketing-runtime.ts",
     "./media-plan-execution": "./src/media-plan-execution.ts",
+    "./crm-pipelines": "./src/crm-pipelines.ts",
     "./marketing-agent-ui": "./src/marketing-agent-ui.ts",
     "./channel-adapters": "./src/channel-adapters.ts",
     "./channel-publication": "./src/channel-publication.ts",

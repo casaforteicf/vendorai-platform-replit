@@ -24,6 +24,7 @@ import agentConfigsRouter from "./agent_configs";
 import funisRouter from "./funis";
 import dealsRouter from "./deals";
 import pipelineStagesRouter from "./pipeline_stages.js";
+import crmPipelinesRouter from "./crm_pipelines.js";
 import operationalChecklistsRouter from "./operational_checklists.js";
 import executionLotsRouter from "./execution_lots.js";
 import orcamentoRevisoesRouter from "./orcamento_revisoes.js";
@@ -452,6 +453,7 @@ router.use(agentConfigsRouter);
 // CRM Hub
 router.use(funisRouter);
 router.use(dealsRouter);
+router.use(crmPipelinesRouter);
 router.use(pipelineStagesRouter);
 router.use(operationalChecklistsRouter);
 router.use(executionLotsRouter);
