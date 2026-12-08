@@ -28,7 +28,8 @@ Entregar o fluxo de geração de páginas de oferta com a identidade visual e os
 | Template responsivo com tokens de marca, copy por IA com revisão de alegações, captação de interesse e validação (essenciais/contraste/celular/CTA/marca) | `artifacts/api-server/src/services/offer-page-generator.ts` |
 | Diferença entre revisões, reaplicação com preservação de ajustes manuais e resumo da comparação | `artifacts/api-server/src/services/offer-page-revisions.ts` |
 | Rotas de estúdio, aprovação, publicação, restauração, diff, documentos, marca e rota pública (`/api/public/offer-pages/:slug` + mídia pública) | `artifacts/api-server/src/routes/offer_pages.ts` |
-| Registro do router | `artifacts/api-server/src/routes/index.ts` |
+| Registro do router (tenant após auth; público antes do auth) | `artifacts/api-server/src/routes/index.ts` |
+| Contexto de RLS por requisição (`app.tenant_id` + reset da conexão) e consultas escopadas | `artifacts/api-server/src/lib/tenant-context.ts` |
 | Export do schema | `lib/db/src/schema/index.ts` |
 
 Decisões de implementação relevantes:
@@ -39,6 +40,7 @@ Decisões de implementação relevantes:
 - **Contato oficial.** O CTA é derivado de `whatsapp_connections` (ou telefone/e-mail do perfil) e sempre inclui a referência da oferta. Destino divergente do número oficial é corrigido e sinalizado; domínio externo é rejeitado.
 - **Fontes por campo e rastreabilidade.** `field_sources` registra `pacote`, `campanha`, `marca`, `documento`, `manual`, `contato_oficial` ou `ausente`, exibido como pendência no editor. Cada revisão guarda `sourceRef` (tipo, id e versão da oferta) e o snapshot da marca (kit, versão, logo e IDs de mídia).
 - **Mídia pública.** A versão publicada reescreve fotos/logo para `/api/public/offer-pages/:slug/media/:assetId`, que só entrega assets da revisão publicada e do tenant dono.
+- **RLS.** As rotas autenticadas reservam uma conexão, definem `app.tenant_id` e usam `scopedQuery`; a conexão é resetada antes de voltar ao pool. As rotas públicas são montadas antes do `authenticate` e usam políticas de leitura apenas para a página/revisão efetivamente publicadas.
 
 ### 2.2 Frontend
 

@@ -86,6 +86,23 @@ CREATE POLICY offer_page_revisions_tenant_isolation ON offer_page_revisions
   USING (tenant_id = current_setting('app.tenant_id', true))
   WITH CHECK (tenant_id = current_setting('app.tenant_id', true));
 
+-- Leitura pública: somente a página publicada e a revisão efetivamente
+-- publicada. Prévia continua exigindo o tenant autenticado.
+DROP POLICY IF EXISTS offer_pages_public_read ON offer_pages;
+CREATE POLICY offer_pages_public_read ON offer_pages
+  FOR SELECT
+  USING (status = 'published');
+
+DROP POLICY IF EXISTS offer_page_revisions_public_read ON offer_page_revisions;
+CREATE POLICY offer_page_revisions_public_read ON offer_page_revisions
+  FOR SELECT
+  USING (EXISTS (
+    SELECT 1 FROM offer_pages p
+     WHERE p.id = offer_page_revisions.page_id
+       AND p.published_revision_id = offer_page_revisions.id
+       AND p.status = 'published'
+  ));
+
 DO $$
 BEGIN
   IF EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'vendorai_app') THEN

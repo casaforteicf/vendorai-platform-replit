@@ -1,6 +1,5 @@
 import { Router, type IRouter, type Request, type Response } from "express";
 import multer from "multer";
-import { pool } from "@workspace/db";
 import type {
   OfferPageBrandSnapshot,
   OfferPageData,
@@ -11,6 +10,7 @@ import type {
 } from "@workspace/db";
 import { requireSameTenanOrSuperAdmin } from "../middlewares/auth.js";
 import { ObjectStorageService } from "../lib/objectStorage.js";
+import { scopedQuery, tenantContextMiddleware, withTenantClient } from "../lib/tenant-context.js";
 import {
   approveBrandProfile,
   loadBrandProfileSource,
@@ -52,6 +52,7 @@ const upload = multer({
 const offerPageStorage = new ObjectStorageService();
 
 router.use("/tenants/:tenantId/offer-pages", requireSameTenanOrSuperAdmin());
+router.use("/tenants/:tenantId/offer-pages", tenantContextMiddleware);
 
 function record(value: unknown): Record<string, unknown> {
   return value && typeof value === "object" && !Array.isArray(value)
@@ -108,7 +109,7 @@ function status(res: Response, code: number, message: string, extra: Record<stri
 }
 
 async function fetchPage(tenantId: string, pageId: string) {
-  const result = await pool.query(
+  const result = await scopedQuery(
     `SELECT * FROM offer_pages WHERE tenant_id = $1 AND id = $2 LIMIT 1`,
     [tenantId, pageId],
   ) as { rows: any[] };
@@ -156,7 +157,7 @@ function mapRevision(row: any, includeHtml = false) {
 }
 
 async function fetchRevision(tenantId: string, pageId: string, revisionId: string) {
-  const result = await pool.query(
+  const result = await scopedQuery(
     `SELECT * FROM offer_page_revisions
       WHERE tenant_id = $1 AND page_id = $2 AND id = $3
       LIMIT 1`,
@@ -166,7 +167,7 @@ async function fetchRevision(tenantId: string, pageId: string, revisionId: strin
 }
 
 async function nextRevisionNumber(pageId: string): Promise<number> {
-  const result = await pool.query(
+  const result = await scopedQuery(
     `SELECT COALESCE(MAX(revision_number), 0) + 1 AS next FROM offer_page_revisions WHERE page_id = $1`,
     [pageId],
   );
@@ -190,7 +191,7 @@ async function insertRevision(input: {
   for (let attempt = 0; attempt < 3; attempt += 1) {
     const revisionNumber = input.revisionNumber ?? (await nextRevisionNumber(input.pageId));
     try {
-      const result = await pool.query(
+      const result = await scopedQuery(
         `INSERT INTO offer_page_revisions
           (id, tenant_id, page_id, revision_number, kind, state, config, html, validation, parent_revision_id, created_by_user_id, approved_at, published_at, created_at)
          VALUES (gen_random_uuid()::text, $1, $2, $3, $4, $5, $6::jsonb, $7, $8::jsonb, $9, $10, $11, $12, NOW())
@@ -323,7 +324,7 @@ router.get("/tenants/:tenantId/offer-pages/context", async (req, res) => {
 
 router.get("/tenants/:tenantId/offer-pages", async (req, res) => {
   const tenantId = String(req.params["tenantId"]);
-  const result = await pool.query(
+  const result = await scopedQuery(
     `SELECT p.*,
             d.revision_number AS draft_number,
             d.validation AS draft_validation,
@@ -380,7 +381,7 @@ router.post("/tenants/:tenantId/offer-pages", async (req, res) => {
   if (!slug) slug = uniqueSlug(name);
   for (let attempt = 0; attempt < 4; attempt += 1) {
     try {
-      const inserted = await pool.query(
+      const inserted = await scopedQuery(
         `INSERT INTO offer_pages
           (id, tenant_id, name, slug, status, page_type, source_type, source_id, source_version, offer_data, field_sources, brand_snapshot, created_by_user_id, created_at, updated_at)
          VALUES (gen_random_uuid()::text, $1, $2, $3, 'draft', $4, $5, $6, $7, $8::jsonb, $9::jsonb, $10::jsonb, $11, NOW(), NOW())
@@ -417,7 +418,7 @@ router.get("/tenants/:tenantId/offer-pages/:pageId", async (req, res) => {
   const page = await fetchPage(tenantId, String(req.params["pageId"]));
   if (!page) return status(res, 404, "Página não encontrada");
 
-  const revisions = await pool.query(
+  const revisions = await scopedQuery(
     `SELECT id, page_id, revision_number, kind, state, validation, parent_revision_id, approved_at, published_at, created_at
        FROM offer_page_revisions
       WHERE tenant_id = $1 AND page_id = $2
@@ -464,7 +465,7 @@ router.patch("/tenants/:tenantId/offer-pages/:pageId/draft", async (req, res) =>
   const nextName = text(body["name"]) ?? String(page.name ?? "");
   const nextType = body["pageType"] !== undefined ? pageTypeOf(body["pageType"]) : pageTypeOf(page.page_type);
 
-  const updated = await pool.query(
+  const updated = await scopedQuery(
     `UPDATE offer_pages
         SET name = $3, page_type = $4, offer_data = $5::jsonb, field_sources = $6::jsonb, updated_at = NOW()
       WHERE tenant_id = $1 AND id = $2
@@ -562,7 +563,7 @@ router.post("/tenants/:tenantId/offer-pages/:pageId/generate", async (req, res) 
     createdByUserId: userId(req),
   });
 
-  const updated = await pool.query(
+  const updated = await scopedQuery(
     `UPDATE offer_pages
         SET page_type = $3, offer_data = $4::jsonb, field_sources = $5::jsonb, brand_snapshot = $6::jsonb,
             draft_revision_id = $7, updated_at = NOW()
@@ -649,7 +650,7 @@ router.post("/tenants/:tenantId/offer-pages/:pageId/reapply", async (req, res) =
     createdByUserId: userId(req),
   });
 
-  await pool.query(
+  await scopedQuery(
     `UPDATE offer_pages
         SET brand_snapshot = $3::jsonb, offer_data = $4::jsonb, field_sources = $5::jsonb,
             draft_revision_id = $6, updated_at = NOW()
@@ -704,7 +705,7 @@ router.post("/tenants/:tenantId/offer-pages/:pageId/revisions/:revisionId/approv
     });
   }
 
-  const updated = await pool.query(
+  const updated = await scopedQuery(
     `UPDATE offer_page_revisions
         SET html = $3, validation = $4::jsonb, config = $5::jsonb, state = 'approved', approved_at = NOW()
       WHERE tenant_id = $1 AND id = $2
@@ -717,7 +718,7 @@ router.post("/tenants/:tenantId/offer-pages/:pageId/revisions/:revisionId/approv
       JSON.stringify(rebuilt.config),
     ],
   );
-  await pool.query(
+  await scopedQuery(
     `UPDATE offer_pages SET draft_revision_id = $3, updated_at = NOW() WHERE tenant_id = $1 AND id = $2`,
     [tenantId, page.id, revision.id],
   );
@@ -758,14 +759,14 @@ router.post("/tenants/:tenantId/offer-pages/:pageId/publish", async (req, res) =
     createdByUserId: userId(req),
   });
 
-  await pool.query(
+  await scopedQuery(
     `UPDATE offer_page_revisions
         SET state = 'superseded'
       WHERE tenant_id = $1 AND page_id = $2 AND kind = 'published' AND id <> $3 AND state = 'published'`,
     [tenantId, page.id, published.id],
   );
 
-  const updated = await pool.query(
+  const updated = await scopedQuery(
     `UPDATE offer_pages
         SET status = 'published', published_revision_id = $3, published_at = NOW(), updated_at = NOW()
       WHERE tenant_id = $1 AND id = $2
@@ -800,7 +801,7 @@ router.post("/tenants/:tenantId/offer-pages/:pageId/revisions/:revisionId/restor
     parentRevisionId: source.id,
     createdByUserId: userId(req),
   });
-  await pool.query(
+  await scopedQuery(
     `UPDATE offer_pages SET draft_revision_id = $3, updated_at = NOW() WHERE tenant_id = $1 AND id = $2`,
     [tenantId, page.id, restored.id],
   );
@@ -881,7 +882,7 @@ router.post("/tenants/:tenantId/offer-pages/:pageId/document/apply", async (req,
     ...applied.fieldSources,
     ...Object.fromEntries(selectedFields.map((field) => [field, "documento" as OfferPageFieldSource])),
   };
-  const updated = await pool.query(
+  const updated = await scopedQuery(
     `UPDATE offer_pages SET offer_data = $3::jsonb, field_sources = $4::jsonb, updated_at = NOW()
       WHERE tenant_id = $1 AND id = $2 RETURNING *`,
     [tenantId, page.id, JSON.stringify(applied.offer), JSON.stringify(fieldSources)],
@@ -941,7 +942,7 @@ router.delete("/tenants/:tenantId/offer-pages/:pageId", async (req, res) => {
   if (!isTenantAdmin(req)) return status(res, 403, "Somente o administrador do tenant pode arquivar uma página.");
   const page = await fetchPage(tenantId, String(req.params["pageId"]));
   if (!page) return status(res, 404, "Página não encontrada");
-  await pool.query(
+  await scopedQuery(
     `UPDATE offer_pages SET status = 'archived', updated_at = NOW() WHERE tenant_id = $1 AND id = $2`,
     [tenantId, page.id],
   );
@@ -955,7 +956,7 @@ router.delete("/tenants/:tenantId/offer-pages/:pageId", async (req, res) => {
 publicRouter.get("/public/offer-pages/:slug/media/:assetId", async (req, res) => {
   const slug = String(req.params["slug"] ?? "");
   const assetId = String(req.params["assetId"] ?? "");
-  const pageResult = await pool.query(
+  const pageResult = await scopedQuery(
     `SELECT p.tenant_id, r.config
        FROM offer_pages p
        JOIN offer_page_revisions r
@@ -973,11 +974,13 @@ publicRouter.get("/public/offer-pages/:slug/media/:assetId", async (req, res) =>
     || snapshot?.logoAssetId === assetId;
   if (!allowed) return res.status(404).send("Mídia não publicada nesta página.");
 
-  const assetResult = await pool.query(
-    `SELECT storage_url FROM media_assets
-      WHERE tenant_id = $1 AND id = $2
-      LIMIT 1`,
-    [String(pageRow.tenant_id), assetId],
+  const assetResult = await withTenantClient(String(pageRow.tenant_id), (client) =>
+    client.query(
+      `SELECT storage_url FROM media_assets
+        WHERE tenant_id = $1 AND id = $2
+        LIMIT 1`,
+      [String(pageRow.tenant_id), assetId],
+    ),
   );
   if (!assetResult.rowCount) return res.status(404).send("Mídia indisponível.");
   const storageUrl = String(assetResult.rows[0]?.storage_url ?? "");
@@ -1001,7 +1004,7 @@ publicRouter.get("/public/offer-pages/:slug/media/:assetId", async (req, res) =>
  */
 publicRouter.get("/public/offer-pages/:slug", async (req, res) => {
   const slug = String(req.params["slug"] ?? "");
-  const result = await pool.query(
+  const result = await scopedQuery(
     `SELECT p.tenant_id, p.slug, p.name, p.status, p.published_revision_id,
             r.html, r.published_at
        FROM offer_pages p

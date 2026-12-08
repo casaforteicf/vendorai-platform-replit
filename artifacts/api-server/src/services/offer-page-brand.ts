@@ -1,4 +1,3 @@
-import { pool } from "@workspace/db";
 import sharp from "sharp";
 import type {
   OfferContact,
@@ -11,6 +10,7 @@ import {
   resolvePalette,
   rgbToHex,
 } from "./offer-page-tokens.js";
+import { scopedQuery } from "../lib/tenant-context.js";
 
 /**
  * Perfil de marca da página de oferta.
@@ -361,24 +361,24 @@ function rowRecord(value: unknown): Record<string, unknown> {
  */
 export async function loadBrandProfileSource(tenantId: string): Promise<BrandProfileSource> {
   const [tenantResult, profileResult, kitResult, whatsappResult, assetsResult] = await Promise.all([
-    pool.query(
+    scopedQuery(
       `SELECT id, name, nome_empresa, logo_url, cor_primaria, segmento, site, descricao
          FROM tenants WHERE id = $1 LIMIT 1`,
       [tenantId],
     ),
-    pool.query(
+    scopedQuery(
       `SELECT nome_fantasia, telefone, email, discovery_data
          FROM business_profiles WHERE tenant_id = $1 LIMIT 1`,
       [tenantId],
     ),
-    pool.query(
+    scopedQuery(
       `SELECT id, updated_at, logo_asset_id, visual_config, metadata
          FROM media_brand_video_kits
         WHERE tenant_id = $1 AND status = 'active'
         LIMIT 1`,
       [tenantId],
     ),
-    pool.query(
+    scopedQuery(
       `SELECT display_phone_number, business_name, is_default
          FROM whatsapp_connections
         WHERE tenant_id = $1 AND status = 'active'
@@ -386,7 +386,7 @@ export async function loadBrandProfileSource(tenantId: string): Promise<BrandPro
         LIMIT 1`,
       [tenantId],
     ),
-    pool.query(
+    scopedQuery(
       `SELECT id, type, role, storage_url, original_filename, metadata
          FROM media_assets
         WHERE tenant_id = $1 AND type IN ('image')
@@ -497,7 +497,7 @@ export async function extractPaletteFromImage(buffer: Buffer): Promise<string[]>
 }
 
 async function validateTenantAsset(tenantId: string, assetId: string, type: "image"): Promise<boolean> {
-  const result = await pool.query(
+  const result = await scopedQuery(
     `SELECT 1 FROM media_assets WHERE tenant_id = $1 AND id = $2 AND type = $3 LIMIT 1`,
     [tenantId, assetId, type],
   );
@@ -509,7 +509,7 @@ export async function suggestBrandPaletteFromLogo(input: {
   logoAssetId: string;
   userId?: string | null;
 }): Promise<{ palette: string[]; brandKitId: string | null }> {
-  const asset = await pool.query(
+  const asset = await scopedQuery(
     `SELECT storage_url FROM media_assets
       WHERE tenant_id = $1 AND id = $2 AND type = 'image'
       LIMIT 1`,
@@ -542,7 +542,7 @@ export async function suggestBrandPaletteFromLogo(input: {
 
   if (!palette.length) throw new Error("Não foi possível extrair cores do logo. Escolha as cores manualmente.");
 
-  const current = await pool.query(
+  const current = await scopedQuery(
     `SELECT id, metadata FROM media_brand_video_kits
       WHERE tenant_id = $1 AND status = 'active' LIMIT 1`,
     [input.tenantId],
@@ -553,13 +553,13 @@ export async function suggestBrandPaletteFromLogo(input: {
     const row = current.rows[0];
     brandKitId = String(row.id);
     const metadata = { ...rowRecord(row.metadata), logoColorSuggestions: palette, logoColorSuggestionsAt: new Date().toISOString() };
-    await pool.query(
+    await scopedQuery(
       `UPDATE media_brand_video_kits SET metadata = $3::jsonb, updated_at = NOW()
         WHERE tenant_id = $1 AND id = $2`,
       [input.tenantId, brandKitId, JSON.stringify(metadata)],
     );
   } else {
-    const inserted = await pool.query(
+    const inserted = await scopedQuery(
       `INSERT INTO media_brand_video_kits
         (id, tenant_id, created_by_user_id, name, status, logo_asset_id, caption_preset, visual_config, metadata, created_at, updated_at)
        VALUES (gen_random_uuid()::text, $1, $2, 'Kit principal', 'active', $3, 'reels_bold', '{}'::jsonb, $4::jsonb, NOW(), NOW())
@@ -612,7 +612,7 @@ export async function approveBrandProfile(input: {
     }
   }
 
-  const current = await pool.query(
+  const current = await scopedQuery(
     `SELECT id, visual_config, metadata FROM media_brand_video_kits
       WHERE tenant_id = $1 AND status = 'active' LIMIT 1`,
     [input.tenantId],
@@ -653,7 +653,7 @@ export async function approveBrandProfile(input: {
   let brandKitId = "";
   if (current.rowCount) {
     brandKitId = String(current.rows[0]?.id ?? "");
-    await pool.query(
+    await scopedQuery(
       `UPDATE media_brand_video_kits
           SET logo_asset_id = COALESCE($3, logo_asset_id),
               visual_config = $4::jsonb,
@@ -663,7 +663,7 @@ export async function approveBrandProfile(input: {
       [input.tenantId, brandKitId, logoAssetId, JSON.stringify(visualConfig), JSON.stringify(metadata)],
     );
   } else {
-    const inserted = await pool.query(
+    const inserted = await scopedQuery(
       `INSERT INTO media_brand_video_kits
         (id, tenant_id, created_by_user_id, name, status, logo_asset_id, caption_preset, visual_config, metadata, created_at, updated_at)
        VALUES (gen_random_uuid()::text, $1, $2, 'Kit principal', 'active', $3, 'reels_bold', $4::jsonb, $5::jsonb, NOW(), NOW())
@@ -681,13 +681,13 @@ export async function approveBrandProfile(input: {
 
   if (input.data.applyToTenant !== false) {
     const asset = logoAssetId
-      ? await pool.query(
+      ? await scopedQuery(
           `SELECT storage_url FROM media_assets WHERE tenant_id = $1 AND id = $2 LIMIT 1`,
           [input.tenantId, logoAssetId],
         )
       : null;
     const logoUrl = text(asset?.rows[0]?.storage_url);
-    await pool.query(
+    await scopedQuery(
       `UPDATE tenants
           SET cor_primaria = $2,
               logo_url = COALESCE($3, logo_url),

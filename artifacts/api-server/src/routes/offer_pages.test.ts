@@ -112,6 +112,10 @@ describe("rotas de página de oferta", () => {
   beforeEach(() => {
     page = basePage();
     revisions = [baseRevision()];
+    vi.spyOn(pool, "connect").mockResolvedValue({
+      query: (sql: string, params?: unknown[]) => (pool.query as unknown as (sql: string, params?: unknown[]) => Promise<unknown>)(sql, params),
+      release: vi.fn(),
+    } as never);
     vi.spyOn(pool, "query").mockImplementation((async (sql: string, params?: unknown[]) => {
       const text = String(sql).replace(/\s+/g, " ").trim();
       if (/FROM offer_pages p JOIN offer_page_revisions r/i.test(text)) {

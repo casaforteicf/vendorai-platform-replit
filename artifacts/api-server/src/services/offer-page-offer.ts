@@ -1,4 +1,3 @@
-import { pool } from "@workspace/db";
 import type {
   OfferPageData,
   OfferPageFieldSource,
@@ -6,6 +5,7 @@ import type {
 } from "@workspace/db";
 import { buildWhatsAppLink, normalizeWhatsApp, onlyDigits } from "./offer-page-brand.js";
 import { normalizeHex, slugify } from "./offer-page-tokens.js";
+import { scopedQuery } from "../lib/tenant-context.js";
 
 export interface OfferSourceSummary {
   type: Exclude<OfferPageSourceType, "manual">;
@@ -311,7 +311,7 @@ function packageFromRow(row: any, items: Array<{ produtoNome: string; quantidade
 }
 
 export async function loadPackage(tenantId: string, packageId: string): Promise<PackageRow | null> {
-  const result = await pool.query(
+  const result = await scopedQuery(
     `SELECT id, tenant_id, nome, descricao, preco_pacote, ativo, updated_at
        FROM pacotes
       WHERE tenant_id = $1 AND id = $2
@@ -319,7 +319,7 @@ export async function loadPackage(tenantId: string, packageId: string): Promise<
     [tenantId, packageId],
   );
   if (!result.rowCount) return null;
-  const items = await pool.query(
+  const items = await scopedQuery(
     `SELECT p.nome AS produto_nome, i.quantidade
        FROM pacote_itens i
        JOIN produtos_catalogo p
@@ -335,7 +335,7 @@ export async function loadPackage(tenantId: string, packageId: string): Promise<
 }
 
 export async function loadCampaign(tenantId: string, campaignId: string): Promise<CampaignRow | null> {
-  const result = await pool.query(
+  const result = await scopedQuery(
     `SELECT id, tenant_id, nome, mensagem, status, contexto, updated_at
        FROM campaigns
       WHERE tenant_id = $1 AND id = $2
@@ -357,12 +357,12 @@ export async function loadCampaign(tenantId: string, campaignId: string): Promis
 
 export async function listOfferSources(tenantId: string): Promise<OfferSourceSummary[]> {
   const [packagesResult, campaignsResult] = await Promise.all([
-    pool.query(
+    scopedQuery(
       `SELECT id, nome, descricao, preco_pacote, ativo, updated_at
          FROM pacotes WHERE tenant_id = $1 ORDER BY updated_at DESC LIMIT 60`,
       [tenantId],
     ),
-    pool.query(
+    scopedQuery(
       `SELECT id, nome, mensagem, status, contexto, updated_at
          FROM campaigns WHERE tenant_id = $1 ORDER BY updated_at DESC LIMIT 60`,
       [tenantId],
