@@ -30,11 +30,14 @@ export interface BrandProfileSource {
     segmento: string | null;
     site: string | null;
     descricao: string | null;
+    cidade: string | null;
+    estado: string | null;
   };
   businessProfile: {
     nomeFantasia: string | null;
     telefone: string | null;
     email: string | null;
+    endereco: string | null;
     discoveryData: Record<string, unknown> | null;
   } | null;
   brandKit: {
@@ -331,6 +334,11 @@ export function resolveBrandProfile(
     approvedAt: approved ? text(identity["approvedAt"]) : null,
     mediaAssetIds: approvedMedia.map((asset) => asset.id),
     contact,
+    location: {
+      city: source.tenant.cidade,
+      state: source.tenant.estado,
+      address: source.businessProfile?.endereco ?? null,
+    },
     officialContactSource: contactSource,
     companyName: source.businessProfile?.nomeFantasia ?? source.tenant.nomeEmpresa ?? source.tenant.name,
     segment: source.tenant.segmento,
@@ -365,12 +373,12 @@ function rowRecord(value: unknown): Record<string, unknown> {
 export async function loadBrandProfileSource(tenantId: string): Promise<BrandProfileSource> {
   const [tenantResult, profileResult, kitResult, whatsappResult, assetsResult] = await Promise.all([
     scopedQuery(
-      `SELECT id, name, nome_empresa, logo_url, cor_primaria, segmento, site, descricao
+      `SELECT id, name, nome_empresa, logo_url, cor_primaria, segmento, site, descricao, cidade, estado
          FROM tenants WHERE id = $1 LIMIT 1`,
       [tenantId],
     ),
     scopedQuery(
-      `SELECT nome_fantasia, telefone, email, discovery_data
+      `SELECT nome_fantasia, telefone, email, endereco, discovery_data
          FROM business_profiles WHERE tenant_id = $1 LIMIT 1`,
       [tenantId],
     ),
@@ -416,12 +424,15 @@ export async function loadBrandProfileSource(tenantId: string): Promise<BrandPro
       segmento: text(tenant.segmento),
       site: text(tenant.site),
       descricao: text(tenant.descricao),
+      cidade: text(tenant.cidade),
+      estado: text(tenant.estado),
     },
     businessProfile: profile
       ? {
           nomeFantasia: text(profile.nome_fantasia),
           telefone: text(profile.telefone),
           email: text(profile.email),
+          endereco: text(profile.endereco),
           discoveryData: rowRecord(profile.discovery_data),
         }
       : null,

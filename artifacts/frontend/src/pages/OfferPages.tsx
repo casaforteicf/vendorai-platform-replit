@@ -71,6 +71,7 @@ interface BrandContext {
   companyName: string;
   segment: string | null;
   site: string | null;
+  location?: { city: string | null; state: string | null; address: string | null };
   contact: { whatsapp?: string | null; phone?: string | null; email?: string | null; label?: string | null };
   suggestions: { palette: string[]; createdAt: string | null; state: "suggested" | "approved" };
   approvedMedia: MediaOption[];

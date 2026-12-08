@@ -77,6 +77,7 @@ export interface OfferPageBrandSnapshot {
   /** URLs resolvidas das fotos aprovadas, congeladas na revisão. */
   media?: Array<{ id: string; url: string; title: string }>;
   contact: OfferContact;
+  location?: { city: string | null; state: string | null; address: string | null };
   officialContactSource: string | null;
 }
 

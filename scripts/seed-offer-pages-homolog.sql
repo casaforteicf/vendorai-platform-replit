@@ -69,10 +69,16 @@ VALUES
    'image/jpeg', 'termas-pool.jpg', 'imported', $json${"title":"Piscinas termais"}$json$::jsonb),
   ('aj-foto-2', 'homolog-aj-termas', 'image', 'source',
    'https://ajtermasirai.com.br/wp-content/uploads/2026/04/QUARTO-MASTER-ok.jpg',
-   'image/jpeg', 'quarto-family.jpg', 'imported', $json${"title":"Quarto Master"}$json$::jsonb),
+   'image/jpeg', 'quarto-master.jpg', 'imported', $json${"title":"Quarto Master"}$json$::jsonb),
   ('aj-foto-3', 'homolog-aj-termas', 'image', 'source',
    'https://ajtermasirai.com.br/wp-content/uploads/2026/04/Cabana-Luxo.jpg',
-   'image/jpeg', 'cafe-da-manha.jpg', 'imported', $json${"title":"Cabana Luxo"}$json$::jsonb)
+   'image/jpeg', 'cabana-luxo.jpg', 'imported', $json${"title":"Cabana Luxo"}$json$::jsonb),
+  ('aj-foto-4', 'homolog-aj-termas', 'image', 'source',
+   'https://ajtermasirai.com.br/wp-content/uploads/2026/10/FOTO-FRENTE-AJ-TERMAS-scaled.jpg',
+   'image/jpeg', 'fachada.jpg', 'imported', $json${"title":"Fachada"}$json$::jsonb),
+  ('aj-foto-5', 'homolog-aj-termas', 'image', 'source',
+   'https://ajtermasirai.com.br/wp-content/uploads/2026/10/FOTO-PRAIA-AJ-2-scaled.jpg',
+   'image/jpeg', 'piscinas-externas.jpg', 'imported', $json${"title":"Piscinas externas"}$json$::jsonb)
 ON CONFLICT (id) DO NOTHING;
 
 INSERT INTO media_brand_video_kits (id, tenant_id, name, status, logo_asset_id, visual_config, metadata)
@@ -104,7 +110,7 @@ VALUES (
       "typography": {"headline":"Roboto","body":"Roboto","notes":"Títulos de impacto; corpo legível no celular"},
       "logoBackdrop": "#1A2E40",
       "toneOfVoice": ["acolhedor","familiar","direto"],
-      "approvedMediaAssetIds": ["aj-foto-1","aj-foto-2","aj-foto-3"]
+      "approvedMediaAssetIds": ["aj-foto-1","aj-foto-2","aj-foto-3","aj-foto-4","aj-foto-5"]
     }
   }$json$::jsonb
 ) ON CONFLICT (id) DO NOTHING;

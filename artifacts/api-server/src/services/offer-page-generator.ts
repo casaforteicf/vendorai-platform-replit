@@ -508,8 +508,44 @@ function renderConditions(offer: OfferPageData): string {
     </section>`;
 }
 
-function renderGallery(media: Array<{ id: string; url: string; title: string }>): string {
-  if (!media.length) return "";
+function isRoomMedia(title: string): boolean {
+  return /quarto|suite|suíte|cabana|apartamento|chal[eé]|loft|bangal[oô]/i.test(title);
+}
+
+function renderGallery(
+  media: Array<{ id: string; url: string; title: string }>,
+  roomMedia: Array<{ id: string; url: string; title: string }> = [],
+): string {
+  if (!media.length && !roomMedia.length) return "";
+  const total = media.length + roomMedia.length;
+  const rooms = roomMedia.length
+    ? `<div class="stay-block">
+        <div class="subhead">
+          <h3>Onde você vai ficar</h3>
+          <p>Ambientes do hotel incluídos na experiência.</p>
+        </div>
+        <div class="stay-grid">
+          ${roomMedia.map((item) => `
+            <article class="stay-card">
+              <figure><img src="${escapeHtml(item.url)}" alt="${escapeHtml(item.title)}" loading="lazy" decoding="async" onerror="this.parentElement.style.display='none'" /></figure>
+              <div><h4>${escapeHtml(item.title)}</h4><p>Acomodação do hotel</p></div>
+            </article>`).join("")}
+        </div>
+      </div>`
+    : "";
+  const gallery = media.length
+    ? `<div class="gallery-head">
+        <h3>Galeria</h3>
+        <p class="gallery-count">${media.length} ${media.length === 1 ? "foto" : "fotos"}</p>
+      </div>
+      <div class="gallery-mosaic ${media.length > 3 ? "gallery-many" : `gallery-count-${Math.min(media.length, 3)}`}">
+        ${media.map((item, index) => `
+          <figure class="gallery-item gallery-item-${index + 1}">
+            <img src="${escapeHtml(item.url)}" alt="${escapeHtml(item.title)}" loading="lazy" decoding="async" onerror="this.parentElement.style.display='none'" />
+            <figcaption>${escapeHtml(item.title)}</figcaption>
+          </figure>`).join("")}
+      </div>`
+    : "";
   return `
     <section class="section gallery" id="espaco" aria-labelledby="galeria-title">
       <div class="wrap">
@@ -518,14 +554,98 @@ function renderGallery(media: Array<{ id: string; url: string; title: string }>)
             <p class="eyebrow">${sectionIndex("03", "O espaço")}</p>
             <h2 id="galeria-title">Por dentro da experiência</h2>
           </div>
-          <p class="gallery-count">${media.length} ${media.length === 1 ? "foto" : "fotos"}</p>
+          <p class="gallery-count">${total} ${total === 1 ? "foto" : "fotos"}</p>
         </div>
-        <div class="gallery-mosaic gallery-count-${Math.min(media.length, 3)}">
-          ${media.map((item, index) => `
-            <figure class="gallery-item gallery-item-${index + 1}">
-              <img src="${escapeHtml(item.url)}" alt="${escapeHtml(item.title)}" loading="lazy" decoding="async" onerror="this.parentElement.style.display='none'" />
-              <figcaption>${escapeHtml(item.title)}</figcaption>
-            </figure>`).join("")}
+        ${rooms}
+        ${gallery}
+      </div>
+    </section>`;
+}
+
+function renderLocation(brand: OfferPageBrandSnapshot): string {
+  const city = brand.location?.city ?? null;
+  const state = brand.location?.state ?? null;
+  if (!city && !state) return "";
+  const place = [city, state].filter(Boolean).join(", ");
+  const mapUrl = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(place)}`;
+  return `
+    <section class="section location" id="localizacao" aria-labelledby="localizacao-title">
+      <div class="wrap location-grid">
+        <div class="location-copy">
+          <p class="eyebrow">Localização</p>
+          <h2 id="localizacao-title">${escapeHtml(place)}</h2>
+          ${brand.location?.address ? `<p class="location-address">${escapeHtml(brand.location.address)}</p>` : `<p class="location-address">Consulte o endereço completo com a equipe.</p>`}
+          <a class="location-link" href="${escapeHtml(mapUrl)}" target="_blank" rel="noopener">Abrir no mapa ${icon("arrow", "icon icon-sm")}</a>
+        </div>
+        <div class="location-art" aria-hidden="true">
+          <svg class="location-map" viewBox="0 0 600 400" fill="none" preserveAspectRatio="none">
+            <path d="M-30 330 C 90 250, 180 350, 300 270 S 470 190, 640 240" stroke="currentColor" stroke-width="2" opacity=".22"/>
+            <path d="M-30 240 C 100 170, 210 260, 330 195 S 500 120, 640 170" stroke="currentColor" stroke-width="1.5" opacity=".16"/>
+            <path d="M120 440 C 180 310, 90 250, 190 130 S 280 -20, 230 -40" stroke="currentColor" stroke-width="1.5" opacity=".14"/>
+            <path d="M430 440 C 400 330, 470 260, 420 150 S 360 20, 390 -30" stroke="currentColor" stroke-width="1.5" opacity=".12"/>
+            <circle cx="300" cy="196" r="3" fill="currentColor" opacity=".5"/>
+            <circle cx="300" cy="196" r="46" stroke="currentColor" stroke-width="1" opacity=".18"/>
+          </svg>
+          <span class="location-ring location-ring-1"></span>
+          <span class="location-ring location-ring-2"></span>
+          <span class="location-pin">${icon("pin", "icon")}</span>
+          <span class="location-label">${escapeHtml(city ?? place)}</span>
+        </div>
+      </div>
+    </section>`;
+}
+
+function renderFaq(
+  offer: OfferPageData,
+  brand: OfferPageBrandSnapshot & { site?: string | null },
+  cta: { channel: string; destination: string | null },
+  pageType: OfferPageType,
+): string {
+  const items: Array<{ question: string; answer: string }> = [];
+  const inclusions = list(offer.inclusions);
+  const conditions = list(offer.conditions);
+  const period = formatPeriod(offer.startDate, offer.endDate);
+  if (inclusions.length) {
+    items.push({
+      question: "O que está incluído?",
+      answer: inclusions.map((item) => `<li>${escapeHtml(item)}</li>`).join(""),
+    });
+  }
+  if (period) {
+    items.push({ question: "Qual é o período da oferta?", answer: `<p>${escapeHtml(period)}.</p>` });
+  }
+  items.push({
+    question: "Como faço a reserva?",
+    answer: `<p>${cta.channel === "whatsapp"
+      ? "Pelo WhatsApp oficial do hotel, com a referência desta oferta."
+      : "Pelo canal oficial de atendimento, com a referência desta oferta."}${pageType === "captacao_interesse" ? " A equipe confirma disponibilidade e valores." : ""}</p>`,
+  });
+  if (conditions.length) {
+    items.push({
+      question: "Quais são as condições?",
+      answer: `<ul>${conditions.map((item) => `<li>${escapeHtml(item)}</li>`).join("")}</ul>`,
+    });
+  }
+  if (brand.location?.city || brand.location?.state) {
+    items.push({
+      question: "Onde fica?",
+      answer: `<p>${escapeHtml([brand.location.city, brand.location.state].filter(Boolean).join(", "))}.${brand.site ? ` <a href="${escapeHtml(brand.site)}" rel="noopener">Ver no site</a>.` : ""}</p>`,
+    });
+  }
+  if (!items.length) return "";
+  return `
+    <section class="section faq" id="faq" aria-labelledby="faq-title">
+      <div class="wrap faq-grid">
+        <div class="section-heading">
+          <p class="eyebrow">Perguntas frequentes</p>
+          <h2 id="faq-title">Antes de reservar</h2>
+        </div>
+        <div class="faq-list">
+          ${items.map((item) => `
+            <details class="faq-item">
+              <summary><span>${escapeHtml(item.question)}</span><span class="faq-icon" aria-hidden="true">+</span></summary>
+              <div class="faq-answer">${item.answer}</div>
+            </details>`).join("")}
         </div>
       </div>
     </section>`;
@@ -556,7 +676,8 @@ export function buildOfferPageHtml(input: OfferPageGeneratorInput): OfferPageDoc
       : item.url,
   }));
   const heroImage = media[0];
-  const galleryMedia = media.slice(1);
+  const roomMedia = media.slice(1).filter((item) => isRoomMedia(item.title));
+  const commonMedia = media.slice(1).filter((item) => !isRoomMedia(item.title));
   const logoUrl = brand.logoUrl
     ? input.published && brand.logoAssetId && !brand.logoUrl.startsWith("data:")
       ? `/api/public/offer-pages/${encodeURIComponent(input.pageSlug)}/media/${encodeURIComponent(brand.logoAssetId)}`
@@ -741,6 +862,17 @@ export function buildOfferPageHtml(input: OfferPageGeneratorInput): OfferPageDoc
     .inclusion-grid li { display: flex; align-items: flex-start; gap: 0.8rem; padding: 0.95rem 0; border-bottom: 1px solid var(--line); font-size: 0.98rem; }
     .inclusion-check { display: inline-flex; align-items: center; justify-content: center; width: 1.7rem; height: 1.7rem; border-radius: 50%; background: rgba(255, 255, 255, 0.72); color: var(--brand-strong); flex: 0 0 auto; }
     .gallery { background: var(--paper); }
+    .stay-block { margin-bottom: 2.2rem; }
+    .subhead { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 0.6rem; margin-bottom: 0.9rem; }
+    .subhead h3, .gallery-head h3 { margin: 0; font-family: var(--font-headline); font-size: clamp(1.25rem, 2vw, 1.6rem); letter-spacing: -0.02em; }
+    .subhead p { margin: 0; color: var(--muted); font-size: 0.85rem; }
+    .stay-grid { display: grid; gap: 0.8rem; grid-template-columns: 1fr; }
+    .stay-card { border: 1px solid var(--line); border-radius: var(--radius-md); overflow: hidden; background: #FFFFFF; }
+    .stay-card figure { margin: 0; aspect-ratio: 4 / 3; overflow: hidden; background: linear-gradient(135deg, color-mix(in srgb, var(--brand-primary) 16%, #EFE7DA), var(--paper-deep)); }
+    .stay-card img { width: 100%; height: 100%; object-fit: cover; }
+    .stay-card div { padding: 0.9rem 1rem; }
+    .stay-card h4 { margin: 0; font-family: var(--font-headline); font-size: 1.05rem; }
+    .stay-card p { margin: 0.15rem 0 0; color: var(--muted); font-size: 0.78rem; }
     .gallery-head { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 1rem; margin-bottom: 1.4rem; }
     .gallery-count { margin: 0; font-family: var(--font-mono); font-size: 0.68rem; letter-spacing: 0.12em; text-transform: uppercase; color: var(--muted); }
     .gallery-mosaic { display: grid; gap: 0.75rem; grid-template-columns: repeat(2, minmax(0, 1fr)); }
@@ -751,6 +883,34 @@ export function buildOfferPageHtml(input: OfferPageGeneratorInput): OfferPageDoc
     .gallery-count-1 { grid-template-columns: 1fr; }
     .gallery-count-1 .gallery-item { aspect-ratio: 16 / 8; }
     .gallery-count-2 .gallery-item { aspect-ratio: 4 / 3; }
+    .gallery-many { display: flex; gap: 0.75rem; overflow-x: auto; scroll-snap-type: x mandatory; padding-bottom: 0.4rem; -webkit-overflow-scrolling: touch; }
+    .gallery-many .gallery-item { flex: 0 0 min(80vw, 24rem); aspect-ratio: 4 / 3; scroll-snap-align: start; }
+    .gallery-many::-webkit-scrollbar { height: 6px; }
+    .gallery-many::-webkit-scrollbar-thumb { background: color-mix(in srgb, var(--brand-strong) 30%, #FFFFFF); border-radius: 99px; }
+    .location { background: var(--paper-deep); }
+    .location-grid { display: grid; gap: 1.6rem; align-items: center; }
+    .location-copy h2 { font-size: clamp(2rem, 4vw, 3.2rem); }
+    .location-address { margin: 0.8rem 0 0; color: var(--muted); max-width: 34rem; }
+    .location-link { display: inline-flex; align-items: center; gap: 0.45rem; margin-top: 1.1rem; font-weight: 700; color: var(--brand-strong); text-decoration: none; border-bottom: 1px solid currentColor; padding-bottom: 0.15rem; }
+    .location-art { position: relative; min-height: 18rem; border-radius: var(--radius-lg); overflow: hidden; background: radial-gradient(120% 120% at 70% 25%, color-mix(in srgb, var(--brand-primary) 38%, #FFFFFF) 0%, color-mix(in srgb, var(--brand-secondary) 24%, #FFFFFF) 55%, var(--paper) 100%); border: 1px solid var(--line); }
+    .location-map { position: absolute; inset: 0; width: 100%; height: 100%; color: var(--brand-strong); }
+    .location-ring { position: absolute; border: 1px solid color-mix(in srgb, var(--brand-strong) 24%, transparent); border-radius: 50%; }
+    .location-ring-1 { width: 20rem; height: 20rem; right: -5rem; top: -6rem; }
+    .location-ring-2 { width: 12rem; height: 12rem; right: 1rem; top: -1rem; }
+    .location-pin { position: absolute; left: 50%; top: 44%; transform: translate(-50%, -50%); display: inline-flex; align-items: center; justify-content: center; width: 3.2rem; height: 3.2rem; border-radius: 50%; background: var(--brand-primary); color: var(--on-brand); box-shadow: 0 10px 30px color-mix(in srgb, var(--brand-strong) 28%, transparent); }
+    .location-pin .icon { width: 1.25rem; height: 1.25rem; }
+    .location-label { position: absolute; left: 50%; bottom: 1.2rem; transform: translateX(-50%); padding: 0.35rem 0.7rem; border-radius: 99px; background: rgba(255, 255, 255, 0.8); color: var(--brand-strong); font-family: var(--font-mono); font-size: 0.62rem; letter-spacing: 0.1em; text-transform: uppercase; }
+    .faq { background: var(--paper); }
+    .faq-grid { display: grid; gap: 1.5rem; align-items: start; }
+    .faq-list { border-top: 1px solid var(--line); }
+    .faq-item { border-bottom: 1px solid var(--line); }
+    .faq-item summary { display: flex; align-items: center; justify-content: space-between; gap: 1rem; padding: 1rem 0; cursor: pointer; list-style: none; font-weight: 700; }
+    .faq-item summary::-webkit-details-marker { display: none; }
+    .faq-icon { font-family: var(--font-mono); font-size: 1.1rem; color: var(--brand-strong); transition: transform 180ms ease; }
+    .faq-item[open] .faq-icon { transform: rotate(45deg); }
+    .faq-answer { padding: 0 0 1.1rem; color: var(--muted); font-size: 0.92rem; line-height: 1.65; }
+    .faq-answer p { margin: 0; }
+    .faq-answer ul { margin: 0; padding-left: 1.1rem; }
     .rates-grid, .conditions-grid { display: grid; gap: 2rem; align-items: start; }
     .rate-list { margin: 0; padding: 0; list-style: none; border-top: 1px solid var(--line); }
     .rate-row { display: grid; grid-template-columns: 1fr auto; gap: 0.25rem 1rem; padding: 1rem 0; border-bottom: 1px solid var(--line); }
@@ -800,6 +960,10 @@ export function buildOfferPageHtml(input: OfferPageGeneratorInput): OfferPageDoc
       .gallery-item { aspect-ratio: auto; }
       .gallery-count-2 .gallery-item, .gallery-count-3 .gallery-item { aspect-ratio: auto; height: 100%; }
       .rates-grid, .conditions-grid { grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.2fr); gap: 4rem; }
+      .stay-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1rem; }
+      .location-grid { grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr); gap: 4rem; }
+      .faq-grid { grid-template-columns: minmax(0, 0.75fr) minmax(0, 1.25fr); gap: 4rem; }
+      .gallery-many .gallery-item { flex-basis: 22rem; }
       .final-inner { grid-template-columns: minmax(0, 1.5fr) auto; }
       .final .btn { justify-self: end; }
       .mobile-cta { display: none; }
@@ -860,8 +1024,10 @@ export function buildOfferPageHtml(input: OfferPageGeneratorInput): OfferPageDoc
     </section>
     ${renderInclusions(offer)}
     ${renderDailyRates(offer)}
-    ${renderGallery(galleryMedia)}
+    ${renderGallery(commonMedia, roomMedia)}
     ${renderConditions(offer)}
+    ${renderLocation(brand)}
+    ${renderFaq(offer, brand, cta, pageType)}
     <section class="final" aria-labelledby="final-title">
       <div class="final-ghost" aria-hidden="true">${escapeHtml(monogram)}</div>
       <div class="wrap final-inner">
@@ -884,6 +1050,8 @@ export function buildOfferPageHtml(input: OfferPageGeneratorInput): OfferPageDoc
       <span class="footer-brand">${logoUrl ? `<img src="${escapeHtml(logoUrl)}" alt="" onerror="this.style.display='none'" />` : ""}${escapeHtml(companyName)}</span>
       <span class="footer-meta">
         ${brand.segment ? `<span>${escapeHtml(brand.segment)}</span>` : ""}
+        ${brand.contact.whatsapp ? `<a href="${escapeHtml(buildWhatsAppLink(brand.contact.whatsapp, `Olá! Gostaria de falar sobre ${copy.title}.`) ?? "#")}" rel="noopener">WhatsApp</a>` : ""}
+        ${brand.contact.email ? `<a href="mailto:${escapeHtml(brand.contact.email)}">${escapeHtml(brand.contact.email)}</a>` : ""}
         ${site ? `<a href="${escapeHtml(site)}" rel="noopener">${escapeHtml(site.replace(/^https?:\/\//, ""))}</a>` : `<span>Ref. ${escapeHtml(reference)}</span>`}
       </span>
     </div>

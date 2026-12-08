@@ -300,6 +300,7 @@ function serializeContext(brand: ResolvedBrandProfile) {
     segment: brand.segment,
     site: brand.site,
     contact: brand.contact,
+    location: brand.location,
     officialContactSource: brand.officialContactSource,
     suggestions: brand.suggestions,
     mediaAssetIds: brand.mediaAssetIds,

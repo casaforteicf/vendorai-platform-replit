@@ -28,8 +28,12 @@ const brand: OfferPageBrandSnapshot & {
   typography: { headline: "Playfair Display", body: "Inter" },
   toneOfVoice: ["acolhedor", "familiar"],
   approvedAt: "2026-12-01T00:00:00.000Z",
-  mediaAssetIds: ["foto-1"],
-  media: [{ id: "foto-1", url: "https://app.appvendorai.com/api/storage/objects/termas.jpg", title: "Piscina termal" }],
+  mediaAssetIds: ["foto-1", "foto-2"],
+  media: [
+    { id: "foto-1", url: "https://app.appvendorai.com/api/storage/objects/termas.jpg", title: "Piscina termal" },
+    { id: "foto-2", url: "https://app.appvendorai.com/api/storage/objects/quarto.jpg", title: "Quarto Master" },
+  ],
+  location: { city: "Iraí", state: "RS", address: null },
   contact: { whatsapp: "5555999990000", phone: "5555999990000", email: "reservas@ajtermas.com.br", label: "AJ Termas" },
   officialContactSource: "whatsapp_connection",
   companyName: "AJ Termas Hotel Iraí",
@@ -82,6 +86,9 @@ describe("geração da página de oferta", () => {
     expect(result.html).toContain('class="hero-facts"');
     expect(result.html).toContain('class="mobile-cta"');
     expect(result.html).not.toMatch(/[📅✓]/);
+    expect(result.html).toContain("Onde você vai ficar");
+    expect(result.html).toContain("Perguntas frequentes");
+    expect(result.html).toContain("Localização");
   });
 
   it("usa URL pública de mídia na versão publicada", () => {

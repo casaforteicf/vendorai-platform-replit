@@ -25,7 +25,7 @@ Entregar o fluxo de geração de páginas de oferta com a identidade visual e os
 | Carga de marca aprovada + contato oficial + mídia, extração de cores do logo como sugestão e aprovação única pelo administrador | `artifacts/api-server/src/services/offer-page-brand.ts` |
 | Importação de pacote/campanha, normalização, fontes por campo, seleção de oferta, CTA oficial e bloqueio de destino externo | `artifacts/api-server/src/services/offer-page-offer.ts` |
 | Extração de PDF/DOCX/TXT, comparação com o cadastro e aplicação somente dos campos confirmados | `artifacts/api-server/src/services/offer-page-document.ts` |
-| Template editorial responsivo (hero imersivo, cartão de reserva, inclusões, galeria em mosaico, CTA fixo no celular) com tokens de marca, copy por IA com revisão de alegações, captação de interesse e validação (essenciais/contraste/celular/CTA/marca) | `artifacts/api-server/src/services/offer-page-generator.ts` |
+| Template editorial responsivo e completo (hero imersivo, cartão de reserva, acomodações, inclusões, galeria, condições, localização, FAQ, CTA fixo no celular) com tokens de marca, copy por IA com revisão de alegações, captação de interesse e validação (essenciais/contraste/celular/CTA/marca) | `artifacts/api-server/src/services/offer-page-generator.ts` |
 | Diferença entre revisões, reaplicação com preservação de ajustes manuais e resumo da comparação | `artifacts/api-server/src/services/offer-page-revisions.ts` |
 | Rotas de estúdio, aprovação, publicação, restauração, diff, documentos, marca e rota pública (`/api/public/offer-pages/:slug` + mídia pública) | `artifacts/api-server/src/routes/offer_pages.ts` |
 | Registro do router (tenant após auth; público antes do auth) | `artifacts/api-server/src/routes/index.ts` |
@@ -116,14 +116,17 @@ A primeira versão era estruturalmente correta, mas genérica. A versão final f
 - **Faixa de inclusões em areia quente**, quebrando o monocromático do teal.
 - **Galeria em mosaico** com legendas e proporções estáveis; placeholders com gradiente da marca.
 - **CTA final** com monograma fantasma e **wordmark gigante no rodapé**.
+- **Site mais completo**: “Onde você vai ficar” com mídias de acomodação, galeria de áreas comuns, **Localização** com arte de mapa, **Perguntas frequentes** em accordion e **contato no rodapé**.
 - **CTA fixo no celular**, foco visível, `prefers-reduced-motion`, fallback para imagem quebrada e `scroll-margin` para âncoras.
 - Validação de contraste/celular/CTA mantida no servidor.
+- Seções extras só aparecem quando existem dados: sem foto de quarto não há card de acomodação; sem cidade/UF não há localização; FAQ é montado a partir de inclusões, período, condições e contato.
 
 Evidência visual do template (mesmo gerador usado pela API, renderizado em Chrome/Puppeteer, com as imagens carregadas):
 
 - [390px — topo](../evidencias/OFFER-PAGE-AJ-390.png)
 - [390px — cartão de reserva](../evidencias/OFFER-PAGE-AJ-390-parte2.png)
-- [390px — galeria](../evidencias/OFFER-PAGE-AJ-390-parte3.png)
+- [390px — galeria/localização](../evidencias/OFFER-PAGE-AJ-390-parte3.png)
+- [390px — FAQ/CTA](../evidencias/OFFER-PAGE-AJ-390-parte4.png)
 - [768px](../evidencias/OFFER-PAGE-AJ-768.png)
 - [1280px](../evidencias/OFFER-PAGE-AJ-1280.png)
 - [HTML gerado](../evidencias/OFFER-PAGE-AJ-preview.html)
