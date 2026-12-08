@@ -972,6 +972,8 @@ export type NecessidadePlanejamento = {
   necessario: number;
   disponivel: number;
   comprar: number;
+  /** Quanto do necessário vem de item comprado de fornecedor. */
+  comprados?: number;
 };
 
 export type RespostaPlanejamento = {

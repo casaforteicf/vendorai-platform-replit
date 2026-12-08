@@ -1,9 +1,11 @@
 import { Router, type IRouter } from "express";
-import { and, eq, gte, inArray, lte } from "drizzle-orm";
+import { and, eq, gte, inArray, lte, sql } from "drizzle-orm";
 import { z } from "zod/v4";
 import {
   abBriffingPrevisoesTable,
   abCardapioItensTable,
+  abCardapioMatrizItensTable,
+  abCardapioMatrizesTable,
   abCardapiosTable,
   abEstoqueInsumosTable,
   abFichaInsumosTable,
@@ -25,6 +27,8 @@ import {
   percentualParaFracao,
 } from "../lib/ab/parametros.js";
 import { distribuirMensal, semanaDe } from "../lib/ab/planejamento-mensal.js";
+import { quantidadeComprada, quantidadeNaUnidadeDoInsumo } from "../lib/ab/comprado-custo.js";
+import { diaSemanaISO } from "../lib/ab/quantitativo-cardapio.js";
 
 const router: IRouter = Router();
 const dataISO = z.iso.date();
@@ -313,6 +317,27 @@ router.get("/tenants/:tenantId/ab/planejamento/compras-mensal", async (req, res)
         : [];
       const saldos = await tx.select().from(abEstoqueInsumosTable).where(eq(abEstoqueInsumosTable.tenantId, tenantId));
       const catalogo = await tx.select().from(insumosTable).where(eq(insumosTable.tenantId, tenantId));
+      // Comprados de fornecedor: entram no plano de compras do mês com a
+      // mesma quantidade (porção × pax) e o insumo do catálogo.
+      const matrizes = await tx
+        .select()
+        .from(abCardapioMatrizesTable)
+        .where(and(
+          eq(abCardapioMatrizesTable.tenantId, tenantId),
+          eq(abCardapioMatrizesTable.finalidadeConfirmada, true),
+          eq(abCardapioMatrizesTable.status, "confirmada"),
+        ))
+        .orderBy(sql`${abCardapioMatrizesTable.createdAt} DESC`);
+      const matrizPorServico = new Map<string, typeof matrizes[number]>();
+      for (const matriz of matrizes) if (!matrizPorServico.has(matriz.servico)) matrizPorServico.set(matriz.servico, matriz);
+      const matrizIds = [...matrizPorServico.values()].map((matriz) => matriz.id);
+      const comprados = matrizIds.length
+        ? await tx.select().from(abCardapioMatrizItensTable).where(and(
+            eq(abCardapioMatrizItensTable.tenantId, tenantId),
+            inArray(abCardapioMatrizItensTable.matrizId, matrizIds),
+            eq(abCardapioMatrizItensTable.comprado, true),
+          ))
+        : [];
       const ordens = await tx.select().from(abOrdensCompraTable).where(and(
         eq(abOrdensCompraTable.tenantId, tenantId),
         inArray(abOrdensCompraTable.status, ["aprovada", "pendente_entrega", "parcialmente_recebida"]),
@@ -348,6 +373,7 @@ router.get("/tenants/:tenantId/ab/planejamento/compras-mensal", async (req, res)
         insumoNome: string;
         unidade: string;
         necessario: number;
+        comprados: number;
         dias: Set<string>;
         semanas: Map<string, number>;
       };
@@ -384,6 +410,7 @@ router.get("/tenants/:tenantId/ab/planejamento/compras-mensal", async (req, res)
               insumoNome: insumo.insumoNome,
               unidade: insumo.unidadeBase,
               necessario: 0,
+              comprados: 0,
               dias: new Set<string>(),
               semanas: new Map<string, number>(),
             };
@@ -392,6 +419,51 @@ router.get("/tenants/:tenantId/ab/planejamento/compras-mensal", async (req, res)
             atual.semanas.set(semana, (atual.semanas.get(semana) ?? 0) + quantidade);
             acumulado.set(chave, atual);
           }
+        }
+      }
+
+      const avisosComprados: string[] = [];
+      for (const previsao of previsoes) {
+        if (previsao.ocupacao <= 0) continue;
+        const matriz = matrizPorServico.get(previsao.servico);
+        if (!matriz) continue;
+        const base = previsao.adultosEquivalentes == null ? previsao.ocupacao : Number(previsao.adultosEquivalentes);
+        const dia = diaSemanaISO(previsao.data);
+        const semana = semanaDe(previsao.data).rotulo;
+        for (const item of comprados.filter((linha) => linha.matrizId === matriz.id)) {
+          if (item.ativo === false) continue;
+          if (item.diaSemana !== null && item.diaSemana !== dia) continue;
+          const quantidade = quantidadeComprada(base, item.quantidadePorPax === null ? null : Number(item.quantidadePorPax));
+          if (quantidade === null || quantidade <= 0) {
+            avisosComprados.push(`${previsao.data} · ${previsao.servico}: ${item.item} sem porção por hóspede — fora da compra.`);
+            continue;
+          }
+          const insumo = item.insumoId ? catalogoPorId.get(item.insumoId) : undefined;
+          if (!insumo) {
+            avisosComprados.push(`${previsao.data} · ${previsao.servico}: ${item.item} sem insumo no catálogo — fora da compra.`);
+            continue;
+          }
+          const quantidadeBase = quantidadeNaUnidadeDoInsumo(quantidade, item.medida, insumo.unidade);
+          if (quantidadeBase === null) {
+            avisosComprados.push(`${previsao.data} · ${previsao.servico}: ${item.item} com unidade incompatível (${item.medida} × ${insumo.unidade}) — fora da compra.`);
+            continue;
+          }
+          const chave = `${insumo.id}|${insumo.unidade}`;
+          const atual = acumulado.get(chave) ?? {
+            chave,
+            insumoId: insumo.id,
+            insumoNome: insumo.nome,
+            unidade: insumo.unidade,
+            necessario: 0,
+            comprados: 0,
+            dias: new Set<string>(),
+            semanas: new Map<string, number>(),
+          };
+          atual.necessario += quantidadeBase;
+          atual.comprados += quantidadeBase;
+          atual.dias.add(previsao.data);
+          atual.semanas.set(semana, (atual.semanas.get(semana) ?? 0) + quantidadeBase);
+          acumulado.set(chave, atual);
         }
       }
 
@@ -413,6 +485,7 @@ router.get("/tenants/:tenantId/ab/planejamento/compras-mensal", async (req, res)
           insumoNome: item.insumoNome,
           unidade: item.unidade,
           necessario,
+          comprados: Number(item.comprados.toFixed(3)),
           estoque,
           pedidosEmAberto: pedidos,
           estoqueSeguranca: seguranca,
@@ -445,6 +518,7 @@ router.get("/tenants/:tenantId/ab/planejamento/compras-mensal", async (req, res)
         avisos: [
           ...(diasComCardapio.size === 0 ? ["Nenhum cardápio com previsão no mês. Gere os cardápios e os briefings primeiro."] : []),
           ...(porInsumo.some((item) => item.catalogoPendente) ? ["Insumos sem vínculo no catálogo não entram em ordem de compra; cadastre ou vincule."] : []),
+          ...avisosComprados,
         ],
       };
     });

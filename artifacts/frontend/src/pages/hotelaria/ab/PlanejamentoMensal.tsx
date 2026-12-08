@@ -21,6 +21,8 @@ type Compra = {
   insumoNome: string;
   unidade: string;
   necessario: number;
+  /** Quanto do necessário vem de item comprado de fornecedor. */
+  comprados?: number;
   estoque: number;
   pedidosEmAberto: number;
   estoqueSeguranca: number;
@@ -343,7 +345,10 @@ export default function PlanejamentoMensal() {
                 <tbody>
                   {compras.porInsumo.length === 0 ? <TabelaVazia colunas={9} mensagem="Sem cardápio + previsão no mês. Gere briefings e cardápios primeiro." /> : compras.porInsumo.map((item) => (
                     <tr key={`${item.insumoId ?? item.insumoNome}|${item.unidade}`} className="border-t align-top">
-                      <td className="p-2 font-medium">{item.insumoNome}{item.catalogoPendente ? <span className="ml-1 text-xs text-amber-700">(sem catálogo)</span> : null}</td>
+                      <td className="p-2 font-medium">
+                        {item.insumoNome}{item.catalogoPendente ? <span className="ml-1 text-xs text-amber-700">(sem catálogo)</span> : null}
+                        {item.comprados ? <span className="block text-xs text-muted-foreground">{item.comprados.toLocaleString("pt-BR")} de comprados</span> : null}
+                      </td>
                       <td className="p-2">{item.unidade}{item.insumoId && !item.unidadeCompativel ? <span className="ml-1 text-xs text-amber-700">(conferir unidade)</span> : null}</td>
                       <td className="p-2 tabular-nums">{item.necessario.toLocaleString("pt-BR")}</td>
                       <td className="p-2 tabular-nums">{item.estoque.toLocaleString("pt-BR")}</td>
