@@ -8,6 +8,15 @@ export type MapsCompany = {
   url: string | null;
 };
 
+function limparEndereco(valor: string | null): string | null {
+  if (!valor) return null;
+  const limpo = valor
+    .replace(/\s*(Aberto|Fechado|Abre às|Fecha às|Abre|Fecha)\b.*$/i, "")
+    .replace(/[,;\s]+$/, "")
+    .trim();
+  return limpo || null;
+}
+
 export type MapsScrapeResult = {
   source: "google_maps";
   query: string;
@@ -62,7 +71,11 @@ export async function scrapeGoogleMaps(input: {
       }
       return saida;
     }, maxResults);
-    return { source: "google_maps", query, results };
+    return {
+      source: "google_maps",
+      query,
+      results: results.map((item) => ({ ...item, endereco: limparEndereco(item.endereco) })),
+    };
   } finally {
     if (page) await page.close().catch(() => undefined);
     lease.release();
