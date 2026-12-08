@@ -185,7 +185,17 @@ export function MediaPlanFailedRetryBridge() {
       if (item.contentGenerationId) return false;
       const project = projectByItem.get(item.id);
       const status = String(project?.context?.materializationStatus ?? project?.context?.lastStatus ?? "");
-      return status === "failed" && (item.status === "aprovado" || item.status === "gerado");
+      const context = project?.context;
+      const lastAttempt = Date.parse(String(context?.updatedFromPlanAt ?? ""));
+      // O worker libera reservas órfãs após 30 minutos. Sem reserva no
+      // calendário, uma tentativa interrompida pode voltar ao retry.
+      const interruptedRetry = status === "processing"
+        && context?.executorDetail === "Nova tentativa iniciada"
+        && !context.executorJobId
+        && !context.executorDraftId
+        && Date.now() - lastAttempt >= 30 * 60 * 1000;
+      return (status === "failed" || interruptedRetry)
+        && (item.status === "aprovado" || item.status === "gerado");
     });
   }, [calendar, plan, projectByItem]);
 
@@ -260,11 +270,11 @@ export function MediaPlanFailedRetryBridge() {
       const claimBody = await claimResponse.json().catch(() => ({})) as { claimed?: boolean; error?: string };
       if (!claimResponse.ok) throw new Error(claimBody.error ?? "Não foi possível reservar a produção desta peça.");
       claimed = Boolean(claimBody.claimed);
+      if (!claimed) throw new Error("Esta peça já possui uma geração vinculada.");
     }
 
-    await patchProject(project, { materializationStatus: "processing", executorDetail: "Nova tentativa iniciada" });
-
     try {
+      await patchProject(project, { materializationStatus: "processing", executorDetail: "Nova tentativa iniciada" });
       if (DIRECT_TYPES.has(item.tipo) || MESSAGE_TYPES.has(item.tipo)) {
         const visual = DIRECT_TYPES.has(item.tipo) && item.tipo !== "linkedin_post";
         const { generation } = await generate(item, campaign, visual, plan.id);
