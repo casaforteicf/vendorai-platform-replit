@@ -1,9 +1,10 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useLocation } from "wouter";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   ArrowDown,
   ArrowUp,
+  Layers,
   Loader2,
   Pencil,
   Plus,
@@ -33,6 +34,9 @@ import { PipelineStageAIConfig, type PipelineAIConfig } from "@/components/Pipel
 import { DataLoadError } from "@/components/DataLoadError";
 import { readApiFailure } from "@/lib/apiFailure";
 import { MediaAssetPicker, type MediaPickerAsset } from "@/components/media/MediaAssetPicker";
+import { CrmPipelineManager, type CrmPipelineRow, type CrmPipelineCatalogEntry } from "@/components/CrmPipelineManager";
+import { CRM_PIPELINE_CATALOG, CRM_PIPELINE_ENTRY_STAGE } from "@workspace/vendor-brain/crm-pipelines";
+import { buildPipelineTabs } from "@/lib/crm/pipeline-tabs";
 import "./pipeline-layout.css";
 
 export type PipelineTab = "comercial" | "execucao" | "suporte" | "aquecimento" | "parceiros" | "scout";
@@ -121,14 +125,19 @@ type PipelineStageSummary = {
   interacoesConteudo?: StageContentInteraction[] | null;
 };
 
-const TABS: Array<{ key: PipelineTab; label: string; href: string }> = [
-  { key: "comercial", label: "Comercial", href: "/deals" },
-  { key: "execucao", label: "Execução / Pedidos", href: "/pipeline-operacional/execucao" },
-  { key: "suporte", label: "Suporte / Assistência", href: "/pipeline-operacional/suporte" },
-  { key: "aquecimento", label: "Aquecimento", href: "/pipeline-relacionamento/aquecimento" },
-  { key: "parceiros", label: "Parceiros", href: "/pipeline-relacionamento/parceiros" },
-  { key: "scout", label: "Scout", href: "/scout/pipeline" },
-];
+const CATALOG_TABS: Array<{ key: PipelineTab; label: string; href: string }> = CRM_PIPELINE_CATALOG.map((entry) => ({
+  key: entry.key as PipelineTab,
+  label: entry.label,
+  href: entry.href,
+}));
+
+type CrmPipelinesResponse = {
+  pipelines: CrmPipelineRow[];
+  catalogo: CrmPipelineCatalogEntry[];
+  disponiveis: CrmPipelineCatalogEntry[];
+  podeGerenciar: boolean;
+};
+
 
 export const PIPELINE_COLUMN_CLASS = "pipeline-column flex w-80 shrink-0 flex-col rounded-xl border bg-muted/20 min-h-0";
 export const PIPELINE_COLUMN_HEADER_CLASS = "pipeline-column-header flex min-h-11 items-center justify-between border-b px-3 py-2.5";
@@ -138,10 +147,41 @@ export function PipelineNav({ active }: { active: PipelineTab }) {
   const [, navigate] = useLocation();
   const { user, token } = useAuth();
   const tenantId = user?.tenantId ?? "";
-  const isAdmin = user?.platformRole === "super_admin"
-    || user?.platformRole === "tenant_admin"
+  // Configuração do CRM é do administrador do tenant; o super admin da
+  // plataforma não altera pipeline/etapa de um tenant.
+  const isAdmin = user?.platformRole === "tenant_admin"
     || user?.userFunction === "administrador";
   const [stagesOpen, setStagesOpen] = useState(false);
+  const [manageOpen, setManageOpen] = useState(false);
+  const queryClient = useQueryClient();
+
+  const { data: pipelinesData } = useQuery<CrmPipelinesResponse>({
+    queryKey: ["crm-pipelines", tenantId],
+    enabled: Boolean(tenantId),
+    queryFn: async () => {
+      const endpoint = `/api/tenants/${encodeURIComponent(tenantId)}/crm/pipelines?incluirArquivadas=1`;
+      const response = await fetch(endpoint, {
+        credentials: "include",
+        headers: token ? { Authorization: `Bearer ${token}` } : undefined,
+      });
+      if (!response.ok) throw await readApiFailure(response, "Não foi possível carregar as pipelines do CRM", endpoint);
+      return response.json() as Promise<CrmPipelinesResponse>;
+    },
+  });
+
+  // Troca de tenant: fecha os editores e descarta rascunhos do contexto anterior.
+  useEffect(() => {
+    setStagesOpen(false);
+    setManageOpen(false);
+  }, [tenantId]);
+
+  const tabs = useMemo(() => {
+    const rows = pipelinesData?.pipelines ?? [];
+    if (rows.length === 0) return CATALOG_TABS;
+    return buildPipelineTabs(rows, CATALOG_TABS, active);
+  }, [pipelinesData, active]);
+
+  const activeLabel = tabs.find((tab) => tab.key === active)?.label ?? "Pipeline";
 
   const {
     data: stages = [],
@@ -171,7 +211,7 @@ export function PipelineNav({ active }: { active: PipelineTab }) {
   return (
     <div className="pipeline-nav" data-testid="pipeline-selector">
       <div className="pipeline-nav-tabs" role="navigation" aria-label="Áreas da pipeline">
-        {TABS.map((tab) => (
+        {tabs.map((tab) => (
           <Button
             key={tab.key}
             type="button"
@@ -193,6 +233,35 @@ export function PipelineNav({ active }: { active: PipelineTab }) {
               Etapas indisponíveis
             </span>
           )}
+          <Dialog open={manageOpen} onOpenChange={setManageOpen}>
+            <DialogTrigger asChild>
+              <Button type="button" size="sm" variant="outline" className="gap-1.5" data-testid="crm-pipelines-manage">
+                <Layers className="h-4 w-4" />
+                Gerenciar pipelines
+              </Button>
+            </DialogTrigger>
+            <DialogContent className="max-h-[88vh] max-w-3xl overflow-y-auto">
+              <DialogHeader>
+                <DialogTitle>Gerenciar pipelines</DialogTitle>
+                <DialogDescription>
+                  Crie, renomeie, reordene, arquive e restaure as pipelines deste tenant. As abas são atualizadas ao salvar.
+                </DialogDescription>
+              </DialogHeader>
+              <CrmPipelineManager
+                tenantId={tenantId}
+                pipelines={pipelinesData?.pipelines ?? []}
+                disponiveis={pipelinesData?.disponiveis ?? []}
+                podeGerenciar={Boolean(pipelinesData?.podeGerenciar ?? isAdmin)}
+                onChanged={async () => {
+                  await Promise.all([
+                    queryClient.invalidateQueries({ queryKey: ["crm-pipelines", tenantId] }),
+                    queryClient.invalidateQueries({ queryKey: getListPipelineStagesQueryKey(tenantId) }),
+                  ]);
+                }}
+              />
+            </DialogContent>
+          </Dialog>
+
           <Dialog open={stagesOpen} onOpenChange={setStagesOpen}>
             <DialogTrigger asChild>
               <Button type="button" size="sm" variant="outline" className="gap-1.5">
@@ -203,7 +272,7 @@ export function PipelineNav({ active }: { active: PipelineTab }) {
             <DialogContent className="max-h-[88vh] max-w-3xl overflow-y-auto">
               <DialogHeader>
                 <DialogTitle>
-                  Etapas — {TABS.find((tab) => tab.key === active)?.label ?? "Pipeline"}
+                  Etapas — {activeLabel}
                 </DialogTitle>
                 <DialogDescription>
                   Crie, renomeie, ordene, defina SLA, atividade padrão, responsáveis, acompanhamento inteligente e autonomia da IA por etapa — incluindo ações permitidas, aprovações, critérios, canais e cadência. Esta é a única configuração oficial das etapas da pipeline.
@@ -260,6 +329,10 @@ function PipelineStageManager({
   const [uploadingEventId, setUploadingEventId] = useState<string | null>(null);
   const [editContentInteractions, setEditContentInteractions] = useState<StageContentInteraction[]>([]);
   const [contentPickerIndex, setContentPickerIndex] = useState<number | null>(null);
+  const [removeTarget, setRemoveTarget] = useState<PipelineStageSummary | null>(null);
+  const [removeImpact, setRemoveImpact] = useState<{ negocios: number; destinos: Array<{ key: string; label: string }> } | null>(null);
+  const [removeDestino, setRemoveDestino] = useState("");
+  const [removing, setRemoving] = useState(false);
 
   const invalidate = async () => {
     await Promise.all([
@@ -419,15 +492,16 @@ function PipelineStageManager({
 
     setSaving(stage.id);
     try {
-      await customFetch(`/api/tenants/${tenantId}/pipeline-stages/${stage.id}`, {
-        method: "PATCH",
-        body: JSON.stringify({ ordem: other.ordem }),
+      // Uma única chamada transacional evita estado intermediário com duas
+      // etapas na mesma ordem quando duas abas salvam ao mesmo tempo.
+      const reordered = [...stages];
+      reordered[index] = other;
+      reordered[index + direction] = stage;
+      await customFetch(`/api/tenants/${tenantId}/pipeline-stages/reorder`, {
+        method: "POST",
+        body: JSON.stringify({ pipeline, ids: reordered.map((item) => item.id) }),
         responseType: "json",
-      });
-      await customFetch(`/api/tenants/${tenantId}/pipeline-stages/${other.id}`, {
-        method: "PATCH",
-        body: JSON.stringify({ ordem: stage.ordem }),
-        responseType: "json",
+        headers: { "Content-Type": "application/json" },
       });
       await invalidate();
     } catch (error) {
@@ -442,31 +516,66 @@ function PipelineStageManager({
   }
 
   async function remove(stage: PipelineStageSummary) {
-    if (stage.isSystem) {
+    if (stage.key === CRM_PIPELINE_ENTRY_STAGE[pipeline] && stage.key !== "ganho" && stage.key !== "perdido") {
       toast({
-        title: "Etapa padrão do sistema",
-        description: "Ela pode ser renomeada, reordenada e configurada, mas não excluída.",
+        title: "Etapa de entrada da pipeline",
+        description: "Novos negócios nascem nesta etapa; renomeie-a em vez de retirá-la.",
+        variant: "destructive",
       });
       return;
     }
-    if (!window.confirm(`Excluir a etapa “${stage.label}”?`)) return;
-
-    setSaving(stage.id);
-    try {
-      await customFetch(`/api/tenants/${tenantId}/pipeline-stages/${stage.id}`, {
-        method: "DELETE",
-        responseType: "json",
-      });
-      await invalidate();
-      toast({ title: "Etapa excluída." });
-    } catch (error) {
+    if (stage.key === "ganho" || stage.key === "perdido") {
       toast({
-        title: "Não foi possível excluir a etapa",
-        description: error instanceof Error ? error.message : String(error),
+        title: "Etapa de ganho/perdido protegida",
+        description: "Ela sustenta os cálculos e automações do CRM. Você pode renomeá-la, mas não retirá-la.",
         variant: "destructive",
       });
+      return;
+    }
+    try {
+      const impact = await customFetch<{ impacto: { negocios: number }; destinos: Array<{ key: string; label: string }> }>(
+        `/api/tenants/${tenantId}/pipeline-stages/${stage.id}/impacto`,
+        { responseType: "json" },
+      );
+      setRemoveTarget(stage);
+      setRemoveImpact(impact.impacto.negocios > 0 ? { negocios: impact.impacto.negocios, destinos: impact.destinos } : null);
+      setRemoveDestino(impact.destinos[0]?.key ?? "");
+    } catch (error) {
+      toast({ title: "Não foi possível verificar a etapa", description: error instanceof Error ? error.message : String(error), variant: "destructive" });
+    }
+  }
+
+  async function confirmRemove() {
+    if (!removeTarget) return;
+    if (removeImpact && !removeDestino) {
+      toast({ title: "Escolha a etapa de destino", variant: "destructive" });
+      return;
+    }
+    setRemoving(true);
+    try {
+      const result = await customFetch<{ movidos?: number; destinoKey?: string }>(
+        `/api/tenants/${tenantId}/pipeline-stages/${removeTarget.id}`,
+        {
+          method: "DELETE",
+          body: JSON.stringify(removeImpact ? { destinoKey: removeDestino, confirmar: true } : {}),
+          responseType: "json",
+          headers: { "Content-Type": "application/json" },
+        },
+      );
+      await invalidate();
+      toast({
+        title: "Etapa retirada",
+        description: result.movidos
+          ? `${result.movidos} registro(s) foram movidos para “${removeImpact?.destinos.find((item) => item.key === result.destinoKey)?.label ?? result.destinoKey}”.`
+          : "A etapa não tinha registros vinculados.",
+      });
+      setRemoveTarget(null);
+      setRemoveImpact(null);
+      setRemoveDestino("");
+    } catch (error) {
+      toast({ title: "Não foi possível retirar a etapa", description: error instanceof Error ? error.message : String(error), variant: "destructive" });
     } finally {
-      setSaving(null);
+      setRemoving(false);
     }
   }
 
@@ -1257,8 +1366,14 @@ function PipelineStageManager({
                         type="button"
                         size="icon"
                         variant="ghost"
-                        title={stage.isSystem ? "Etapa padrão não pode ser excluída" : "Excluir etapa"}
-                        disabled={Boolean(saving)}
+                        title={
+                          stage.key === "ganho" || stage.key === "perdido"
+                            ? "Etapa de ganho/perdido é protegida"
+                            : stage.key === CRM_PIPELINE_ENTRY_STAGE[pipeline]
+                              ? "Etapa de entrada da pipeline é protegida"
+                              : "Retirar etapa (movendo os registros, se houver)"
+                        }
+                        disabled={Boolean(saving) || stage.key === "ganho" || stage.key === "perdido" || stage.key === CRM_PIPELINE_ENTRY_STAGE[pipeline]}
                         onClick={() => void remove(stage)}
                       >
                         {isSaving ? <Loader2 className="h-4 w-4 animate-spin" /> : <Trash2 className="h-4 w-4" />}
@@ -1271,6 +1386,44 @@ function PipelineStageManager({
           })
         )}
       </div>
+
+      <Dialog open={Boolean(removeTarget)} onOpenChange={(open) => { if (!open) setRemoveTarget(null); }}>
+        <DialogContent className="max-w-lg">
+          <DialogHeader>
+            <DialogTitle>Retirar etapa “{removeTarget?.label}”</DialogTitle>
+            <DialogDescription>
+              {removeImpact
+                ? `Esta etapa tem ${removeImpact.negocios} registro(s) vinculado(s). Escolha a etapa ativa de destino na mesma pipeline; os registros serão movidos junto com a retirada.`
+                : "Esta etapa não possui registros vinculados. A retirada não afeta negócios."}
+            </DialogDescription>
+          </DialogHeader>
+          {removeImpact && (
+            <label className="text-sm">
+              <span className="text-xs text-muted-foreground">Etapa de destino *</span>
+              <select
+                className="mt-1 h-9 w-full rounded-md border bg-background px-3 text-sm"
+                value={removeDestino}
+                onChange={(event) => setRemoveDestino(event.target.value)}
+              >
+                <option value="">Escolha…</option>
+                {removeImpact.destinos.map((destino) => (
+                  <option key={destino.key} value={destino.key}>{destino.label}</option>
+                ))}
+              </select>
+              <span className="mt-1 block text-[11px] text-muted-foreground">
+                Ganho/perdido não aparecem: movê-los mudaria o resultado sem registro de fechamento.
+              </span>
+            </label>
+          )}
+          <DialogFooter className="gap-2 sm:justify-end">
+            <Button type="button" variant="outline" onClick={() => setRemoveTarget(null)}>Cancelar</Button>
+            <Button type="button" variant="destructive" disabled={removing} onClick={() => void confirmRemove()}>
+              {removing ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Trash2 className="mr-2 h-4 w-4" />}
+              {removeImpact ? `Mover ${removeImpact.negocios} e retirar` : "Retirar etapa"}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }

@@ -9,15 +9,20 @@ import {
   tenantAgentConfigsTable,
   agentDefaultsTable,
   tenantsTable,
-  dealsTable,
-  workCardsTable,
-  scoutOportunidadesTable,
 } from "@workspace/db";
 import { z } from "zod/v4";
 import { logger } from "../lib/logger.js";
 import { pipelineStages } from "../lib/pipeline-progress.js";
 import { planejarAcompanhamento } from "../services/orquestradorAcompanhamento.js";
 import { invalidateStageAccessCache } from "../lib/crm-stage-access.js";
+import {
+  canManageCrmConfig,
+  isTerminalStageKey,
+  moveStageRecords,
+  stageUsageCount,
+  validateStageRemoval,
+} from "../lib/crm-pipeline-config.js";
+import { writeConfigurationAudit } from "../lib/configuration-audit.js";
 
 const router: IRouter = Router();
 
@@ -206,10 +211,8 @@ function hasAccess(req: any, tenantId: string): boolean {
   return req.user?.platformRole === "super_admin" || req.user?.tenantId === tenantId;
 }
 
-function isAdmin(req: any): boolean {
-  return req.user?.platformRole === "super_admin"
-    || req.user?.platformRole === "tenant_admin"
-    || req.user?.userFunction === "administrador";
+function isAdmin(req: any, tenantId: string): boolean {
+  return canManageCrmConfig(req, tenantId);
 }
 
 function parsePipeline(value: unknown): PipelineKey {
@@ -437,7 +440,7 @@ router.get("/tenants/:tenantId/pipeline-stages", async (req, res) => {
 router.post("/tenants/:tenantId/pipeline-stages", async (req, res) => {
   const tenantId = String(req.params.tenantId);
   if (!hasAccess(req, tenantId)) return res.status(403).json({ error: "Forbidden" });
-  if (!isAdmin(req)) return res.status(403).json({ error: "Apenas administradores podem criar etapas." });
+  if (!isAdmin(req, tenantId)) return res.status(403).json({ error: "Apenas administradores podem criar etapas." });
 
   const pipeline = parsePipeline(req.query.pipeline);
   const bodySchema = z.object({
@@ -502,13 +505,22 @@ router.post("/tenants/:tenantId/pipeline-stages", async (req, res) => {
     })
     .returning();
 
+  await writeConfigurationAudit({
+    tenantId,
+    action: "criar",
+    entity: "crm_pipeline_stage",
+    entityId: created.id,
+    after: created,
+    actor: { userId: req.user?.sub ?? null, ip: String(req.headers["x-forwarded-for"] ?? req.ip ?? "") || null },
+  });
+
   return res.status(201).json(created);
 });
 
 router.patch("/tenants/:tenantId/pipeline-stages/:id", async (req, res) => {
   const tenantId = String(req.params.tenantId);
   if (!hasAccess(req, tenantId)) return res.status(403).json({ error: "Forbidden" });
-  if (!isAdmin(req)) return res.status(403).json({ error: "Apenas administradores podem editar etapas." });
+  if (!isAdmin(req, tenantId)) return res.status(403).json({ error: "Apenas administradores podem editar etapas." });
 
   const parsed = updatePipelineStageSchema.safeParse(req.body);
   if (!parsed.success) return res.status(422).json({ error: parsed.error.message });
@@ -522,6 +534,11 @@ router.patch("/tenants/:tenantId/pipeline-stages/:id", async (req, res) => {
   }
   if (parsed.data.label !== undefined) parsed.data.label = parsed.data.label.trim();
 
+  const [stageBefore] = await db
+    .select()
+    .from(pipelineStagesTable)
+    .where(and(eq(pipelineStagesTable.id, String(req.params.id)), eq(pipelineStagesTable.tenantId, tenantId)));
+  if (!stageBefore) return res.status(404).json({ error: "Etapa não encontrada neste tenant." });
 
   // Edits may not erase the visible stage label; a blank label makes the
   // pipeline appear broken even though its underlying key still exists.
@@ -584,6 +601,15 @@ router.patch("/tenants/:tenantId/pipeline-stages/:id", async (req, res) => {
     .returning();
 
   if (!updated) return res.status(404).json({ error: "Etapa não encontrada." });
+  await writeConfigurationAudit({
+    tenantId,
+    action: "atualizar",
+    entity: "crm_pipeline_stage",
+    entityId: updated.id,
+    before: stageBefore,
+    after: updated,
+    actor: { userId: req.user?.sub ?? null, ip: String(req.headers["x-forwarded-for"] ?? req.ip ?? "") || null },
+  });
   // CRM-ACESSO-ETAPAS: mudar as funções responsáveis muda quem enxerga a fila
   // desta etapa. Sem invalidar, o cache de 60s de cada usuário seguraria a
   // configuração antiga.
@@ -592,66 +618,173 @@ router.patch("/tenants/:tenantId/pipeline-stages/:id", async (req, res) => {
 });
 
 
-async function stageUsageCount(tenantId: string, pipeline: PipelineKey, stageKey: string): Promise<number> {
-  if (pipeline === "execucao" || pipeline === "suporte") {
-    const rows = await db.select({ id: workCardsTable.id }).from(workCardsTable).where(and(
-      eq(workCardsTable.tenantId, tenantId),
-      eq(workCardsTable.pipeline, pipeline),
-      eq(workCardsTable.etapa, stageKey),
-    )).limit(1);
-    return rows.length;
-  }
-
-  if (pipeline === "aquecimento" || pipeline === "parceiros") {
-    const rows = await db.select({ id: dealsTable.id }).from(dealsTable).where(and(
-      eq(dealsTable.tenantId, tenantId),
-      eq(dealsTable.relationshipStage, stageKey),
-    )).limit(1);
-    return rows.length;
-  }
-
-  if (pipeline === "scout") {
-    const rows = await db.select({ id: scoutOportunidadesTable.id }).from(scoutOportunidadesTable).where(and(
-      eq(scoutOportunidadesTable.tenantId, tenantId),
-      eq(scoutOportunidadesTable.pipelineStage, stageKey),
-    )).limit(1);
-    return rows.length;
-  }
-
-  const rows = await db.select({ id: dealsTable.id }).from(dealsTable).where(and(
-    eq(dealsTable.tenantId, tenantId),
-    eq(dealsTable.etapa, stageKey as typeof dealsTable.etapa._.data),
-  )).limit(1);
-  return rows.length;
-}
-
-router.delete("/tenants/:tenantId/pipeline-stages/:id", async (req, res) => {
+/**
+ * Impacto de retirar a etapa: quantos registros seriam movidos e quais etapas
+ * ativas podem recebê-los (mesma pipeline, exceto a própria e as terminais).
+ */
+router.get("/tenants/:tenantId/pipeline-stages/:id/impacto", async (req, res) => {
   const tenantId = String(req.params.tenantId);
   if (!hasAccess(req, tenantId)) return res.status(403).json({ error: "Forbidden" });
-  if (!isAdmin(req)) return res.status(403).json({ error: "Apenas administradores podem excluir etapas." });
 
   const [stage] = await db
     .select()
     .from(pipelineStagesTable)
     .where(and(eq(pipelineStagesTable.id, String(req.params.id)), eq(pipelineStagesTable.tenantId, tenantId)));
+  if (!stage) return res.status(404).json({ error: "Etapa não encontrada neste tenant." });
 
-  if (!stage) return res.status(404).json({ error: "Etapa não encontrada." });
-  if (stage.isSystem) {
-    return res.status(403).json({ error: "Etapas do sistema não podem ser excluídas. Você pode editar o rótulo, SLA e funções responsáveis." });
-  }
+  const pipeline = stage.pipeline as PipelineKey;
+  const negocios = await stageUsageCount(tenantId, pipeline, stage.key);
+  const siblings = await db
+    .select({ id: pipelineStagesTable.id, key: pipelineStagesTable.key, label: pipelineStagesTable.label })
+    .from(pipelineStagesTable)
+    .where(and(eq(pipelineStagesTable.tenantId, tenantId), eq(pipelineStagesTable.pipeline, pipeline)))
+    .orderBy(asc(pipelineStagesTable.ordem));
+  const destinos = siblings
+    .filter((row) => row.key !== stage.key && !isTerminalStageKey(row.key))
+    .map((row) => ({ ...row, terminal: isTerminalStageKey(row.key) }));
 
-  const usageCount = await stageUsageCount(tenantId, stage.pipeline as PipelineKey, stage.key);
-  if (usageCount > 0) {
-    return res.status(409).json({
-      error: "PIPELINE_STAGE_IN_USE",
-      message: "Esta etapa possui registros vinculados. Mova ou arquive os registros antes de excluir a etapa.",
-      pipeline: stage.pipeline,
-      stageKey: stage.key,
+  return res.json({
+    etapa: { id: stage.id, key: stage.key, label: stage.label, isSystem: stage.isSystem },
+    impacto: { negocios },
+    terminalProtegida: isTerminalStageKey(stage.key),
+    destinos,
+  });
+});
+
+const deleteStageBodySchema = z.object({
+  destinoKey: z.string().trim().min(1).max(80).optional(),
+  confirmar: z.boolean().optional(),
+}).optional();
+
+/**
+ * Retira a etapa. Com registros vinculados, exige uma etapa de destino da mesma
+ * pipeline e move os registros na MESMA transação da remoção. `ganho`/`perdido`
+ * são protegidas: a semântica de ganho/perdido não pode desaparecer.
+ */
+router.delete("/tenants/:tenantId/pipeline-stages/:id", async (req, res) => {
+  const tenantId = String(req.params.tenantId);
+  if (!hasAccess(req, tenantId)) return res.status(403).json({ error: "Forbidden" });
+  if (!isAdmin(req, tenantId)) return res.status(403).json({ error: "Apenas administradores podem retirar etapas." });
+
+  const parsedBody = deleteStageBodySchema.safeParse(req.body ?? {});
+  if (!parsedBody.success) return res.status(422).json({ error: parsedBody.error.message });
+
+  const [stage] = await db
+    .select()
+    .from(pipelineStagesTable)
+    .where(and(eq(pipelineStagesTable.id, String(req.params.id)), eq(pipelineStagesTable.tenantId, tenantId)));
+  if (!stage) return res.status(404).json({ error: "Etapa não encontrada neste tenant." });
+
+  const pipeline = stage.pipeline as PipelineKey;
+  const negocios = await stageUsageCount(tenantId, pipeline, stage.key);
+  const siblings = await db
+    .select({ id: pipelineStagesTable.id, key: pipelineStagesTable.key, label: pipelineStagesTable.label })
+    .from(pipelineStagesTable)
+    .where(and(eq(pipelineStagesTable.tenantId, tenantId), eq(pipelineStagesTable.pipeline, pipeline)))
+    .orderBy(asc(pipelineStagesTable.ordem));
+  const destinos = siblings.filter((row) => row.key !== stage.key && !isTerminalStageKey(row.key));
+
+  const decision = validateStageRemoval({
+    stageKey: stage.key,
+    stageLabel: stage.label,
+    pipeline,
+    negocios,
+    destinos,
+    destinoKey: parsedBody.data?.destinoKey ?? null,
+  });
+  if (!decision.ok) {
+    const status = decision.code === "PIPELINE_TERMINAL_STAGE_PROTECTED" || decision.code === "PIPELINE_ENTRY_STAGE_PROTECTED"
+      ? 403
+      : negocios > 0 && !parsedBody.data?.destinoKey
+        ? 409
+        : 422;
+    return res.status(status).json({
+      error: decision.error,
+      code: decision.code,
+      impacto: { negocios },
+      destinos,
     });
   }
 
-  await db.delete(pipelineStagesTable).where(eq(pipelineStagesTable.id, stage.id));
-  return res.json({ success: true });
+  const destinoKey = decision.destinoKey;
+  if (destinoKey && parsedBody.data?.confirmar !== true) {
+    const destino = destinos.find((row) => row.key === destinoKey)!;
+    return res.status(409).json({
+      error: `Confirme a movimentação de ${negocios} registro(s) para “${destino.label}” e a retirada da etapa.`,
+      code: "PIPELINE_STAGE_CONFIRMATION_REQUIRED",
+      impacto: { negocios },
+      destino: { key: destino.key, label: destino.label },
+    });
+  }
+
+  let movidos = 0;
+  await db.transaction(async (tx) => {
+    if (destinoKey) {
+      movidos = await moveStageRecords(tx, tenantId, pipeline, stage.key, destinoKey);
+    }
+    await tx.delete(pipelineStagesTable)
+      .where(and(eq(pipelineStagesTable.id, stage.id), eq(pipelineStagesTable.tenantId, tenantId)));
+  });
+
+  invalidateStageAccessCache(tenantId);
+  await writeConfigurationAudit({
+    tenantId,
+    action: "excluir",
+    entity: "crm_pipeline_stage",
+    entityId: stage.id,
+    before: stage,
+    after: destinoKey ? { destinoKey, movidos } : { movidos: 0 },
+    actor: { userId: req.user?.sub ?? null, ip: String(req.headers["x-forwarded-for"] ?? req.ip ?? "") || null },
+  });
+
+  return res.json({ success: true, movidos, destinoKey });
+});
+
+/** Reordena etapas em uma transação (repetir a mesma lista é idempotente). */
+router.post("/tenants/:tenantId/pipeline-stages/reorder", async (req, res) => {
+  const tenantId = String(req.params.tenantId);
+  if (!hasAccess(req, tenantId)) return res.status(403).json({ error: "Forbidden" });
+  if (!isAdmin(req, tenantId)) return res.status(403).json({ error: "Apenas administradores podem reordenar etapas." });
+
+  const parsed = z.object({
+    pipeline: z.string().trim().min(1),
+    ids: z.array(z.string().min(1)).min(1).max(60),
+  }).safeParse(req.body ?? {});
+  if (!parsed.success) return res.status(422).json({ error: parsed.error.message });
+
+  const pipeline = parsePipeline(parsed.data.pipeline);
+  const rows = await db
+    .select({ id: pipelineStagesTable.id, ordem: pipelineStagesTable.ordem })
+    .from(pipelineStagesTable)
+    .where(and(eq(pipelineStagesTable.tenantId, tenantId), eq(pipelineStagesTable.pipeline, pipeline)));
+  const byId = new Map(rows.map((row) => [row.id, row]));
+  if (parsed.data.ids.some((id) => !byId.has(id))) {
+    return res.status(422).json({ error: "A ordenação contém etapa de outro tenant ou pipeline." });
+  }
+  if (parsed.data.ids.length !== rows.length) {
+    return res.status(422).json({
+      error: "Envie todas as etapas da pipeline para reordenar sem deixar posições ambíguas.",
+      code: "PIPELINE_STAGE_REORDER_INCOMPLETE",
+    });
+  }
+
+  await db.transaction(async (tx) => {
+    for (let index = 0; index < parsed.data.ids.length; index += 1) {
+      await tx.update(pipelineStagesTable)
+        .set({ ordem: index, updatedAt: new Date() })
+        .where(and(eq(pipelineStagesTable.id, parsed.data.ids[index]), eq(pipelineStagesTable.tenantId, tenantId)));
+    }
+  });
+
+  await writeConfigurationAudit({
+    tenantId,
+    action: "atualizar",
+    entity: "crm_pipeline_stage_order",
+    after: parsed.data.ids.map((id, index) => ({ id, etapa: byId.get(id), ordem: index })),
+    actor: { userId: req.user?.sub ?? null, ip: String(req.headers["x-forwarded-for"] ?? req.ip ?? "") || null },
+  });
+
+  return res.json({ success: true, total: parsed.data.ids.length });
 });
 
 export default router;
