@@ -563,14 +563,14 @@ export default function ContentHub() {
 
                       <div className="flex items-center gap-2 flex-wrap border-t pt-3">
                         <span className="text-xs font-medium mr-1">Executar em:</span>
-                        <Button size="sm" variant="outline" disabled={!plannerApproved || !executorAvailability.content} onClick={() => handleTabChange("conteudos")}><Images className="h-3.5 w-3.5 mr-1"/>Conteúdo</Button>
-                        <Button size="sm" variant="outline" disabled={!plannerApproved || !executorAvailability.ads} onClick={() => setLocation(`/ads?from=media-plan&mediaPlanId=${encodeURIComponent(plannerPlan!.id)}&campaignId=${encodeURIComponent(selectedPlannerCampaign.id)}`)}><Megaphone className="h-3.5 w-3.5 mr-1"/>Anúncios</Button>
-                        <Button size="sm" variant="outline" disabled={!plannerApproved || !executorAvailability.owned} onClick={() => setLocation(plannerUrl({ tab: "campanhas", view: "lp" }))}><Globe2 className="h-3.5 w-3.5 mr-1"/>Site / LP</Button>
-                        <Button size="sm" variant="outline" disabled={!plannerApproved || !executorAvailability.video} onClick={() => setLocation(`/content-studio/video?from=media-plan&mediaPlanId=${encodeURIComponent(plannerPlan!.id)}&campaignId=${encodeURIComponent(selectedPlannerCampaign.id)}`)}><Video className="h-3.5 w-3.5 mr-1"/>Vídeo com IA</Button>
-                        <Button size="sm" variant="outline" disabled={!plannerApproved || !executorAvailability.messaging} onClick={() => setLocation(plannerUrl({ tab: "campanhas", view: "organicas" }))}><MessageCircle className="h-3.5 w-3.5 mr-1"/>WhatsApp / E-mail</Button>
+                        <Button size="sm" variant="outline" disabled={!executorAvailability.content} onClick={() => handleTabChange("conteudos")}><Images className="h-3.5 w-3.5 mr-1"/>Conteúdo</Button>
+                        <Button size="sm" variant="outline" disabled={!executorAvailability.ads} onClick={() => setLocation(`/ads?from=media-plan&mediaPlanId=${encodeURIComponent(plannerPlan!.id)}&campaignId=${encodeURIComponent(selectedPlannerCampaign.id)}`)}><Megaphone className="h-3.5 w-3.5 mr-1"/>Anúncios</Button>
+                        <Button size="sm" variant="outline" disabled={!executorAvailability.owned} onClick={() => setLocation(plannerUrl({ tab: "campanhas", view: "lp" }))}><Globe2 className="h-3.5 w-3.5 mr-1"/>Site / LP</Button>
+                        <Button size="sm" variant="outline" disabled={!executorAvailability.video} onClick={() => setLocation(`/content-studio/video?from=media-plan&mediaPlanId=${encodeURIComponent(plannerPlan!.id)}&campaignId=${encodeURIComponent(selectedPlannerCampaign.id)}`)}><Video className="h-3.5 w-3.5 mr-1"/>Vídeo com IA</Button>
+                        <Button size="sm" variant="outline" disabled={!executorAvailability.messaging} onClick={() => setLocation(plannerUrl({ tab: "campanhas", view: "organicas" }))}><MessageCircle className="h-3.5 w-3.5 mr-1"/>WhatsApp / E-mail</Button>
                       </div>
 
-                      {plannerApproved && <div className="flex items-center gap-1.5 text-[11px] text-emerald-700 dark:text-emerald-300      "><CheckCircle2 className="h-3.5 w-3.5"/>Tudo produzido aqui permanece vinculado a esta campanha.</div>}
+                      <div className={`flex items-center gap-1.5 text-[11px] ${plannerApproved ? "text-emerald-700 dark:text-emerald-300" : "text-amber-700 dark:text-amber-300"}`}><CheckCircle2 className="h-3.5 w-3.5"/>{plannerApproved ? "Tudo produzido aqui permanece vinculado a esta campanha." : "Você pode produzir agora; aprovar o planejamento libera o lote e a publicação."}</div>
                     </CardContent>
                   </Card>
                 ) : (

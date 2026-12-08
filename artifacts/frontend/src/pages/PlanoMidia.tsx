@@ -438,8 +438,11 @@ export default function PlanoMidia() {
           aprovar: true,
         }),
       });
-      const data = (await response.json()) as MediaPlan & { error?: string };
-      if (!response.ok) throw new Error(data.error ?? "Falha ao aprovar o planejamento.");
+      const data = (await response.json()) as MediaPlan & { error?: string; issues?: Array<{ message?: string }> };
+      if (!response.ok) {
+        const details = (data.issues ?? []).map((issue) => String(issue?.message ?? "").trim()).filter(Boolean);
+        throw new Error(details.length > 0 ? details.join(" ") : (data.error ?? "Falha ao aprovar o planejamento."));
+      }
       setPlan(data);
       setPreviousPlan(data);
       toast({ title: "Planejamento aprovado", description: "Os nomes das campanhas foram salvos. A execução ainda não começou." });
