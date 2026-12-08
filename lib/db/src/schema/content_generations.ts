@@ -39,12 +39,24 @@ export type PersistedDesignQa = {
   recommendations: string[];
 };
 
+/**
+ * Última edição manual do material. Guarda autoria e data para rastrear quem
+ * ajustou a peça, sem sobrescrever o resultado originalmente gerado.
+ */
+export type ContentManualEdit = {
+  variationIndex: number;
+  fields: string[];
+  at: string;
+  by: string | null;
+};
+
 export type ContentGenerationResult = {
   variations: ContentVariation[];
   designQa?: PersistedDesignQa;
   qaReviewedAt?: string;
   qaApprovedAt?: string | null;
   qaSource?: "generation" | "manual-review" | "autopilot";
+  manualEdit?: ContentManualEdit;
 };
 
 export const CONTENT_FORMATS = ["feed_square", "feed_portrait", "stories", "reels"] as const;

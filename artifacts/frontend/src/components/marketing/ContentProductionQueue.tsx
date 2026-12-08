@@ -6,7 +6,9 @@ import { Card, CardContent } from "@/components/ui/card";
 import { useToast } from "@/hooks/use-toast";
 import { buildJourneySteps, deriveJourneyPhase } from "@/lib/marketingJourney";
 import { canProducePiece, pieceProductionBlocker } from "@/lib/marketing/piece-production";
+import { materialVariationOf } from "@/lib/marketing/material-edit";
 import { deriveOperationalState, derivePieceAction, derivePieceMediaState } from "@workspace/vendor-brain/media-plan-execution";
+import ContentMaterialEditor from "./ContentMaterialEditor";
 import {
   AlertTriangle,
   CalendarDays,
@@ -135,7 +137,11 @@ interface ContentGeneration {
   id: string;
   type: string;
   theme: string;
-  result?: { variations?: unknown[]; automation?: Record<string, unknown> | null } | null;
+  result?: {
+    variations?: unknown[];
+    automation?: Record<string, unknown> | null;
+    manualEdit?: { at?: string; by?: string | null; fields?: string[] } | null;
+  } | null;
   createdAt: string;
 }
 
@@ -617,6 +623,7 @@ export default function ContentProductionQueue({ tenantId }: { tenantId: string 
   const [batchProgress, setBatchProgress] = useState({ done: 0, total: 0, failed: 0 });
   const [actionBusy, setActionBusy] = useState<string | null>(null);
   const [expandedItemId, setExpandedItemId] = useState<string | null>(null);
+  const [editingMaterialId, setEditingMaterialId] = useState<string | null>(null);
   const [editingItemId, setEditingItemId] = useState<string | null>(null);
   const [editorDraft, setEditorDraft] = useState<CalendarItemDraft | null>(null);
   const [contentFilter, setContentFilter] = useState<"all" | "ready" | "review" | "approved" | "published">("all");
@@ -1597,6 +1604,26 @@ export default function ContentProductionQueue({ tenantId }: { tenantId: string 
     }
   }
 
+  /**
+   * Editar material não pode deixar a peça "aprovado" com conteúdo diferente do
+   * aprovado. O texto volta para revisão no backend; a troca de imagem é
+   * devolvida aqui. Nos dois casos a edição fica registrada no histórico.
+   */
+  async function handleMaterialSaved(item: CalendarItem, origin: "texto" | "imagem") {
+    const campaign = campaignForItem(planRef.current, item);
+    if (origin === "imagem" && item.status === "aprovado") {
+      await patchCalendar(item.id, { status: "gerado" }).catch(() => undefined);
+    }
+    await recordProjectEvent(item, campaign, {
+      operation: "content_manual_edit",
+      label: `${origin === "texto" ? "Texto" : "Imagem"} editado manualmente · ${item.temaSugerido}`,
+      status: "edited",
+      contentGenerationId: item.contentGenerationId ?? undefined,
+      variationIndex: item.variationIdx ?? 0,
+    }).catch(() => undefined);
+    await load();
+  }
+
   async function runBatch() {
     if (!plan || batchEligible.length === 0) return;
     setBatchRunning(true);
@@ -1999,6 +2026,21 @@ export default function ContentProductionQueue({ tenantId }: { tenantId: string 
                       <Eye className="h-3 w-3 mr-1" />{expanded ? "Fechar" : "Revisar"}
                     </Button>
                   )}
+                  {item.contentGenerationId && isDirect && item.status !== "publicado" && (
+                    <Button
+                      type="button"
+                      size="sm"
+                      variant={editingMaterialId === item.id ? "default" : "outline"}
+                      className="h-7 text-xs"
+                      onClick={() => {
+                        setExpandedItemId(item.id);
+                        setEditingMaterialId(editingMaterialId === item.id ? null : item.id);
+                      }}
+                      title="Editar o texto e a imagem desta peça sem gerar outra"
+                    >
+                      <Pencil className="h-3 w-3 mr-1" />{editingMaterialId === item.id ? "Fechar edição" : "Editar"}
+                    </Button>
+                  )}
                   {item.status === "gerado" && item.contentGenerationId && VIDEO_GENERATOR_TYPES.has(item.tipo) && (
                     <Button
                       type="button"
@@ -2233,7 +2275,25 @@ export default function ContentProductionQueue({ tenantId }: { tenantId: string 
                 </div>
               )}
 
-              {expanded && item.contentGenerationId && (
+              {editingMaterialId === item.id && generation && (
+                <ContentMaterialEditor
+                  key={`${generation.id}:${item.variationIdx ?? 0}`}
+                  tenantId={tenantId}
+                  contentGenerationId={generation.id}
+                  variationIndex={item.variationIdx ?? 0}
+                  contentType={item.tipo}
+                  variation={materialVariationOf(generation, item.variationIdx ?? 0)}
+                  assets={assets}
+                  onClose={() => setEditingMaterialId(null)}
+                  onTextSaved={async () => {
+                    setEditingMaterialId(null);
+                    await handleMaterialSaved(item, "texto");
+                  }}
+                  onImageChanged={() => handleMaterialSaved(item, "imagem")}
+                />
+              )}
+
+              {expanded && item.contentGenerationId && editingMaterialId !== item.id && (
                 <div className="mt-3 border-t pt-3">
                   {preview ? (
                     <div className="grid gap-3 md:grid-cols-[minmax(0,1fr)_220px]">
@@ -2242,6 +2302,12 @@ export default function ContentProductionQueue({ tenantId }: { tenantId: string 
                         {preview.text && <p className="whitespace-pre-wrap text-sm leading-relaxed">{preview.text}</p>}
                         {preview.hashtags && <p className="text-xs text-muted-foreground">{preview.hashtags}</p>}
                         {!preview.text && !preview.hashtags && <p className="text-xs text-muted-foreground">A geração foi concluída, mas esta versão não possui texto estruturado para prévia rápida.</p>}
+                        {generation?.result?.manualEdit?.at && (
+                          <p className="text-[10px] text-muted-foreground">
+                            Editado manualmente em {new Date(generation.result.manualEdit.at).toLocaleString("pt-BR")}
+                            {generation.result.manualEdit.by ? ` por ${generation.result.manualEdit.by}` : ""}.
+                          </p>
+                        )}
                       </div>
                       <div className="grid grid-cols-2 gap-2 md:grid-cols-1">
                         {preview.imageUrls.slice(0, 2).map((url) => (
