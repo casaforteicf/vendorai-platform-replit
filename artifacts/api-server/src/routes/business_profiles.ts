@@ -15,7 +15,7 @@ import { resolveTenantCreativePlan } from "../services/creativeDesignBridge";
 import { buildGenerationDesignQa } from "../services/contentCreativeRuntime";
 import { enrichSiteGeneratorServicesContext, inspectGeneratedSite, resolveSiteCreativeRuntime } from "../services/siteCreativeRuntime";
 import { getOpenAIForTenant } from "../lib/agent-engine.js";
-import { ensureTenantProposalBuilderTemplate } from "../lib/proposal-builder.js";
+import { ensureTenantProposalBuilderTemplate, proposalCatalogView } from "../lib/proposal-builder.js";
 import { resolverContextoNegocio } from "../services/resolvedorContextoNegocio.js";
 import { ObjectStorageService } from "../lib/objectStorage.js";
 
@@ -258,6 +258,19 @@ router.post("/tenants/:tenantId/inteligencia-negocio/resolver", async (req, res)
   }
 });
 
+function withProposalCatalog<T extends { vertical?: string | null; discoveryData?: unknown }>(profile: T) {
+  const discovery = (profile.discoveryData ?? {}) as Record<string, unknown>;
+  const catalog = proposalCatalogView(profile.vertical, discovery);
+  return {
+    ...profile,
+    discoveryData: {
+      ...discovery,
+      proposalBuilderTemplates: catalog.templates,
+      activeProposalBuilderTemplateId: catalog.activeTemplateId,
+    },
+  };
+}
+
 router.get("/tenants/:tenantId/business-profile", async (req, res) => {
   const tenantId = String(req.params.tenantId);
   if (!canAccessTenant(req, tenantId)) {
@@ -342,7 +355,7 @@ router.get("/tenants/:tenantId/business-profile", async (req, res) => {
   const degraded = [profileResult, tenantResult, whatsappResult].some((result) => result.status === "rejected");
   if (degraded) req.log?.warn({ tenantId }, "business-profile: served with fallback sources");
   res.setHeader("Cache-Control", "no-store");
-  res.status(200).json(mergedProfile);
+  res.status(200).json(mergedProfile ? withProposalCatalog(mergedProfile) : null);
 });
 
 router.post("/tenants/:tenantId/marketing-agent/runtime", async (req, res) => {
@@ -677,7 +690,7 @@ router.get("/business-profiles/:id", async (req, res) => {
     res.status(404).json({ error: "Business profile not found" });
     return;
   }
-  res.json(profile);
+  res.json(withProposalCatalog(profile));
 });
 
 router.patch("/business-profiles/:id", async (req, res) => {
@@ -709,12 +722,8 @@ router.patch("/business-profiles/:id", async (req, res) => {
   const protectedDiscovery = incomingDiscovery
     ? {
         ...incomingDiscovery,
-        ...(incomingDiscovery.proposalBuilderTemplates === undefined && existingDiscovery.proposalBuilderTemplates !== undefined
-          ? { proposalBuilderTemplates: existingDiscovery.proposalBuilderTemplates }
-          : {}),
-        ...(incomingDiscovery.activeProposalBuilderTemplateId === undefined && existingDiscovery.activeProposalBuilderTemplateId !== undefined
-          ? { activeProposalBuilderTemplateId: existingDiscovery.activeProposalBuilderTemplateId }
-          : {}),
+        proposalBuilderTemplates: existingDiscovery.proposalBuilderTemplates,
+        activeProposalBuilderTemplateId: existingDiscovery.activeProposalBuilderTemplateId,
       }
     : undefined;
 
@@ -750,7 +759,7 @@ router.patch("/business-profiles/:id", async (req, res) => {
     .from(businessProfilesTable)
     .where(eq(businessProfilesTable.id, existing.id))
     .limit(1);
-  res.json(profileWithProposalModel ?? profile);
+  res.json(withProposalCatalog(profileWithProposalModel ?? profile));
 });
 
 router.delete("/business-profiles/:id", async (req, res) => {

@@ -1,3 +1,4 @@
+import { proposalCatalogSegment, proposalCatalogView } from "../lib/proposal-builder.js";
 import { Router, type IRouter } from "express";
 import { eq, desc, and } from "drizzle-orm";
 import {
@@ -145,6 +146,7 @@ async function loadProposalContext(leadId: string, tenantId: string) {
     .limit(12);
 
   const discovery = (bp?.discoveryData ?? {}) as Record<string, unknown>;
+  const proposalCatalog = proposalCatalogView(bp?.vertical, discovery);
   const discoveryText = (key: string) => {
     const value = discovery[key];
     if (typeof value === "string") return value.replace(/\s+/g, " ").trim();
@@ -182,7 +184,12 @@ async function loadProposalContext(leadId: string, tenantId: string) {
     tenantName, tenantPhone: bp?.telefone, tenantLogoUrl: bp?.logoUrl ?? null,
     tenantEmail: bp?.email ?? null, tenantInstagram: bp?.instagramUrl ?? null,
     proposalTemplateUrl: bp?.proposalTemplateUrl ?? null,
-    discoveryData: bp?.discoveryData ?? null,
+    proposalSegment: proposalCatalogSegment(bp?.vertical),
+    discoveryData: {
+      ...discovery,
+      proposalBuilderTemplates: proposalCatalog.templates,
+      activeProposalBuilderTemplateId: proposalCatalog.activeTemplateId,
+    },
     tenantBusinessContext,
   };
 }
@@ -1344,6 +1351,15 @@ router.post("/leads/:leadId/proposals/async", async (req, res) => {
     return;
   }
 
+  const requestedTemplate = req.body?.proposalBuilderTemplateId;
+  const availableTemplates = ctx.discoveryData.proposalBuilderTemplates;
+  if ((typeof requestedTemplate === "string" && requestedTemplate
+      && !availableTemplates.some((template) => template.id === requestedTemplate))
+      || (ctx.proposalSegment === "hotel" && availableTemplates.length === 0)) {
+    res.status(422).json({ error: "Selecione um modelo compatível com o segmento da empresa." });
+    return;
+  }
+
   const authorization = typeof req.headers.authorization === "string"
     ? req.headers.authorization
     : "";
@@ -1568,6 +1584,15 @@ router.post("/leads/:leadId/proposals", async (req, res) => {
   }
   if (req.user?.platformRole !== "super_admin" && ctx.lead.tenantId !== req.user?.tenantId) {
     res.status(403).json({ error: "Access denied" });
+    return;
+  }
+
+  const requestedTemplate = req.body?.proposalBuilderTemplateId;
+  const availableTemplates = ctx.discoveryData.proposalBuilderTemplates;
+  if ((typeof requestedTemplate === "string" && requestedTemplate
+      && !availableTemplates.some((template) => template.id === requestedTemplate))
+      || (ctx.proposalSegment === "hotel" && availableTemplates.length === 0)) {
+    res.status(422).json({ error: "Selecione um modelo compatível com o segmento da empresa." });
     return;
   }
 

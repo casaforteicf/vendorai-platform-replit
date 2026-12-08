@@ -94,6 +94,54 @@ export const ALLOWED_PROPOSAL_MODULES: ProposalBuilderModuleKey[] = [
   "portal_cliente",
 ];
 
+export function proposalCatalogSegment(vertical: unknown) {
+  const value = normalizeProposalSegment(vertical);
+  if (/\b(hotel\w*|hospedagem|pousada|resort|hospitality)\b/.test(value)) return "hotel";
+  if (/\b(construtora|construcao civil|construcao|engenharia civil|construction|icf)\b/.test(value)
+      && !/\b(materiais|varejo|loja|distribuidora|atacado)\b/.test(value)) return "construction";
+  return "other";
+}
+
+function normalizeProposalSegment(value: unknown) {
+  return String(value ?? "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().trim();
+}
+
+export function isProposalTemplateAllowed(vertical: unknown, value: unknown): boolean {
+  if (!value || typeof value !== "object") return false;
+  const template = value as Partial<ProposalBuilderTemplate>;
+  if (typeof template.id !== "string") return false;
+  const name = normalizeProposalSegment(template.name);
+  const tenantSegment = proposalCatalogSegment(vertical);
+  // The hotel templates created before segment isolation were copied in Studio.
+  // Their explicit Hotelaria prefix identifies them even with legacy metadata.
+  if (/^hotelaria\b/.test(name)) return tenantSegment === "hotel";
+  if (template.proposalKind === "construction_project"
+      || /^(casa\s*[·-]|piscina\s+icf\b|somente formas\s+icf\b|obra\s*[·-])/.test(name)) {
+    return tenantSegment === "construction";
+  }
+  const templateSegment = proposalCatalogSegment(template.vertical);
+  if (templateSegment !== "other") return templateSegment === tenantSegment;
+  return tenantSegment !== "hotel";
+}
+
+export function proposalCatalogView(vertical: unknown, discovery: Record<string, unknown>) {
+  const stored = Array.isArray(discovery.proposalBuilderTemplates)
+    ? discovery.proposalBuilderTemplates as ProposalBuilderTemplate[]
+    : [];
+  const available = stored.filter((template) => isProposalTemplateAllowed(vertical, template));
+  const active = available.find((item) => item.id === discovery.activeProposalBuilderTemplateId)
+    ?? available.find((item) => item.isDefault)
+    ?? available[0];
+  return {
+    templates: available.map((item) => ({
+      ...item,
+      ...(proposalCatalogSegment(vertical) === "hotel" ? { proposalKind: "generic" as const } : {}),
+      isDefault: item.id === active?.id,
+    })),
+    activeTemplateId: active?.id ?? null,
+  };
+}
+
 export function defaultProposalBuilderTemplate(
   verticalRaw: string | null | undefined,
   context?: {
@@ -119,17 +167,19 @@ export function defaultProposalBuilderTemplate(
 
   const isBuildingMaterials = /(material(is)? de construcao|loja de material|varejo.*construcao|distribuidora.*construcao|atacado.*construcao|ferragens|tintas|revestimentos|pisos|acabamentos)/.test(contextText);
   const isDistributor = /(distribuidora|distribuicao|atacado|b2b)/.test(contextText);
+  const isHotel = proposalCatalogSegment(verticalRaw) === "hotel";
   const isArchitecture = /(arquitetura|interiores|design de interiores|escritorio de arquitetura|arqdor)/.test(contextText);
-  const isConstructionProject = !isBuildingMaterials && /(construtora|execucao de obra|construcao civil|reforma|obra|icf)/.test(contextText);
+  const isConstructionProject = proposalCatalogSegment(verticalRaw) === "construction";
   const isVehicle = /(veiculo|automovel|carro|moto|seminovo|concessionaria|mobilidade eletrica)/.test(contextText);
   const isInsurance = /(seguro|corretora de seguros|apolice)/.test(contextText);
   const isProfessionalService = /(advocacia|contabilidade|clinica|consultoria|agencia|servico profissional)/.test(contextText);
 
   const proposalKind: NonNullable<ProposalBuilderTemplate["proposalKind"]> =
-    isBuildingMaterials && isDistributor ? "distribution_b2b"
+    isHotel ? "generic"
+      : isConstructionProject ? "construction_project"
+      : isBuildingMaterials && isDistributor ? "distribution_b2b"
       : isBuildingMaterials ? "retail_quote"
       : isArchitecture ? "architecture_service"
-      : isConstructionProject ? "construction_project"
       : isVehicle ? "vehicle_sale"
       : isInsurance ? "insurance_quote"
       : isProfessionalService ? "professional_service"
@@ -249,7 +299,7 @@ export function defaultProposalBuilderTemplate(
     vehicle_sale: "Veículos · Proposta de venda",
     insurance_quote: "Seguros · Cotação e coberturas",
     professional_service: "Serviços · Proposta profissional",
-    generic: "Proposta comercial padrão",
+    generic: isHotel ? "Hotelaria · Proposta comercial padrão" : "Proposta comercial padrão",
   };
 
   const nonConstructionRules = proposalKind === "retail_quote" || proposalKind === "distribution_b2b"
@@ -658,25 +708,6 @@ function constructionProposalPresetTemplates(
   ];
 }
 
-function isConstructionProposalContext(
-  profile: { vertical?: string | null; nomeFantasia?: string | null; razaoSocial?: string | null; produtos?: unknown; canaisVenda?: unknown },
-  discovery: Record<string, unknown>,
-) {
-  const text = [
-    profile.vertical,
-    profile.nomeFantasia,
-    profile.razaoSocial,
-    JSON.stringify(profile.produtos ?? []),
-    JSON.stringify(profile.canaisVenda ?? []),
-    JSON.stringify(discovery ?? {}),
-  ]
-    .join(" ")
-    .normalize("NFD")
-    .replace(/[\u0300-\u036f]/g, "")
-    .toLowerCase();
-  return /(construtora|construcao civil|execucao de obra|obra|icf|piscina)/.test(text);
-}
-
 type EnsureProposalBuilderOptions = {
   tenantId: string;
   forceNewVersion?: boolean;
@@ -713,8 +744,9 @@ export async function ensureTenantProposalBuilderTemplate({
       )
     : [];
 
-  if (existingTemplates.length && !forceNewVersion) {
-    if (isConstructionProposalContext(profile, discovery)) {
+  const { templates: allowedTemplates } = proposalCatalogView(profile.vertical, discovery);
+  if (!forceNewVersion && (allowedTemplates.length || proposalCatalogSegment(profile.vertical) === "construction")) {
+    if (proposalCatalogSegment(profile.vertical) === "construction") {
       const fallbackForPresets = defaultProposalBuilderTemplate(profile.vertical, {
         companyName: profile.nomeFantasia || profile.razaoSocial,
         products: profile.produtos,
@@ -728,7 +760,7 @@ export async function ensureTenantProposalBuilderTemplate({
         .toLowerCase()
         .replace(/[^a-z0-9]+/g, " ")
         .trim();
-      const existingNames = new Set(existingTemplates.map((item) => normalizeName(item.name)));
+      const existingNames = new Set(allowedTemplates.map((item) => normalizeName(item.name)));
       const missing = presets.filter((preset) => !existingNames.has(normalizeName(preset.name)));
       if (missing.length) {
         const now = new Date().toISOString();
@@ -746,54 +778,28 @@ export async function ensureTenantProposalBuilderTemplate({
           };
         });
         const nextTemplates = [
-          ...existingTemplates.map((item) => newDefaultId ? { ...item, isDefault: false } : item),
+          ...existingTemplates,
           ...createdPresets,
         ];
-        const activeId =
-          newDefaultId
-          ?? (typeof discovery.activeProposalBuilderTemplateId === "string"
-            ? discovery.activeProposalBuilderTemplateId
-            : existingTemplates.find((item) => item.isDefault)?.id ?? existingTemplates[0]!.id);
-
-        await db
-          .update(businessProfilesTable)
-          .set({
-            discoveryData: {
-              ...discovery,
-              proposalBuilderTemplates: nextTemplates,
-              activeProposalBuilderTemplateId: activeId,
-            },
-            updatedAt: new Date(),
-          })
-          .where(eq(businessProfilesTable.tenantId, tenantId));
-
-        const active =
-          nextTemplates.find((item) => item.id === activeId) ??
-          nextTemplates.find((item) => item.isDefault) ??
-          nextTemplates[0]!;
-        return {
-          template: active,
-          templates: nextTemplates,
-          activeTemplateId: active.id,
-          created: true,
-        };
+        const catalog = proposalCatalogView(profile.vertical, {
+          proposalBuilderTemplates: nextTemplates,
+          activeProposalBuilderTemplateId: discovery.activeProposalBuilderTemplateId ?? newDefaultId,
+        });
+        const active = catalog.templates.find((item) => item.isDefault)!;
+        await db.update(businessProfilesTable).set({
+          discoveryData: {
+            ...discovery,
+            proposalBuilderTemplates: nextTemplates,
+            activeProposalBuilderTemplateId: active.id,
+          },
+          updatedAt: new Date(),
+        }).where(eq(businessProfilesTable.tenantId, tenantId));
+        return { template: active, templates: catalog.templates, activeTemplateId: active.id, created: true };
       }
     }
 
-    const activeId =
-      typeof discovery.activeProposalBuilderTemplateId === "string"
-        ? discovery.activeProposalBuilderTemplateId
-        : existingTemplates.find((item) => item.isDefault)?.id ?? existingTemplates[0]!.id;
-    const active =
-      existingTemplates.find((item) => item.id === activeId) ??
-      existingTemplates.find((item) => item.isDefault) ??
-      existingTemplates[0]!;
-    return {
-      template: active,
-      templates: existingTemplates,
-      activeTemplateId: active.id,
-      created: false,
-    };
+    const active = allowedTemplates.find((item) => item.isDefault) ?? allowedTemplates[0]!;
+    return { template: active, templates: allowedTemplates, activeTemplateId: active.id, created: false };
   }
 
   const fallback = defaultProposalBuilderTemplate(profile.vertical, {
@@ -826,7 +832,7 @@ export async function ensureTenantProposalBuilderTemplate({
       "Quando houver entrada percentual amortizada nas medições, a proposta deve mostrar medição bruta, desconto proporcional da entrada e valor líquido, sem duplicar o valor da entrada no contrato.",
       "Se for arquitetura/interiores, trate como projeto/honorários, etapas do projeto, imagens/renders e cronograma, sem assumir execução completa de obra.",
       "Se já existir um modelo ativo, use-o como referência para evoluir a nova versão sem perder as decisões válidas.",
-      `Modelo ativo anterior: ${JSON.stringify(existingTemplates.find((item) => item.id === discovery.activeProposalBuilderTemplateId) ?? existingTemplates.find((item) => item.isDefault) ?? null)}`,
+      `Modelo ativo anterior: ${JSON.stringify(allowedTemplates.find((item) => item.isDefault) ?? null)}`,
       "Formato obrigatório:",
       '{"name":"...","vertical":"...","proposalKind":"construction_project|architecture_service|retail_quote|distribution_b2b|vehicle_sale|insurance_quote|professional_service|generic","isDefault":true,"modules":[{"key":"capa","enabled":true,"order":1,"required":true,"title":"...","description":"...","dataSource":"tenant|budget|client|catalog|manual|mixed","contentPrompt":"...","image":{"mode":"none|manual|library|ai|automatic","url":"","prompt":"...","aspectRatio":"16:9|4:3|1:1"}}],"visualStyle":{"preset":"premium_arquitetonico","heroVariant":"fotografico","stageVariant":"cards","investmentVariant":"por_etapa","density":"arejado","imageEmphasis":"alta"},"aiRules":{"tone":"...","technicalLevel":"...","imageRules":["..."],"contentRules":["..."],"avoid":["..."]}}',
       "PADRÃO GLOBAL OBRIGATÓRIO: toda proposta deve ter lógica comercial coerente para qualquer tenant: capa com proposta de valor + benefícios; apresentação da empresa; diferenciais; resumo executivo; solução/escopo; condições comerciais; próximos passos/aceite. Módulos operacionais adicionais dependem da vertical.",
@@ -859,6 +865,11 @@ export async function ensureTenantProposalBuilderTemplate({
   const now = new Date().toISOString();
   const template: ProposalBuilderTemplate = {
     ...normalized,
+    vertical: fallback.vertical,
+    proposalKind: fallback.proposalKind,
+    name: proposalCatalogSegment(profile.vertical) === "hotel" && !/^hotelaria\b/i.test(normalized.name)
+      ? `Hotelaria · ${normalized.name}`
+      : normalized.name,
     id: crypto.randomUUID(),
     createdAt: now,
     updatedAt: now,
@@ -887,7 +898,7 @@ export async function ensureTenantProposalBuilderTemplate({
 
   return {
     template,
-    templates: nextTemplates,
+    templates: proposalCatalogView(profile.vertical, { proposalBuilderTemplates: nextTemplates, activeProposalBuilderTemplateId: template.id }).templates,
     activeTemplateId: template.id,
     created: true,
   };
