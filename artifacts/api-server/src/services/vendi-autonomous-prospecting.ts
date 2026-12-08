@@ -9,13 +9,14 @@ import {
 } from "@workspace/db";
 import type { Logger } from "pino";
 import { searchProspectorCompanies } from "./prospector-company-search.js";
+import { scrapeGoogleMaps } from "./prospector-maps.js";
 import { searchByCnae } from "./cnpjService.js";
 import { searchConstructionWorkSignals } from "./construction-radar-search.js";
 import { getLaunchRevenueScout } from "./launchRevenueScout.js";
 import { runRecemAbertas } from "../jobs/recemAbertasJob.js";
 import { upsertProspectingSignal } from "./prospecting-signal-ingest.js";
 
-type DiscoverySource = "google_places";
+type DiscoverySource = "google_places" | "google_maps";
 
 function stableId(parts: Array<string | null | undefined>) {
   return createHash("sha256")
@@ -101,13 +102,29 @@ export async function runAutonomousProspectingCycle(input: {
     if (!setor || !cidade) continue;
 
     try {
-      const google = await searchProspectorCompanies({
-        atividade: setor,
-        localidade: cidade,
-        maxResults: maxPerConfig,
-      });
+      let fonteGoogle: DiscoverySource = "google_places";
+      let google: { results: Array<{ nomeEmpresa: string; endereco: string | null; telefone: string | null; siteOficial: string | null }> };
+      if (process.env["GOOGLE_PLACES_API_KEY"]) {
+        const encontrados = await searchProspectorCompanies({
+          atividade: setor,
+          localidade: cidade,
+          maxResults: maxPerConfig,
+        });
+        google = { results: encontrados.results };
+      } else {
+        fonteGoogle = "google_maps";
+        const maps = await scrapeGoogleMaps({ atividade: setor, localidade: cidade, maxResults: maxPerConfig });
+        google = {
+          results: maps.results.map((item) => ({
+            nomeEmpresa: item.nome,
+            endereco: item.endereco,
+            telefone: item.telefone,
+            siteOficial: item.site,
+          })),
+        };
+      }
       totals.googleFound += google.results.length;
-      totals.sourceRuns.push({ source: "google_places", ok: true, found: google.results.length });
+      totals.sourceRuns.push({ source: fonteGoogle, ok: true, found: google.results.length });
       for (const company of google.results) {
         const externalId = stableId([company.nomeEmpresa, company.endereco, company.telefone, company.siteOficial]);
         if (dryRun) {
@@ -115,7 +132,7 @@ export async function runAutonomousProspectingCycle(input: {
         } else {
           const queued = await queueCompany({
             tenantId: input.tenantId,
-            source: "google_places",
+            source: fonteGoogle,
             externalId,
             nome: company.nomeEmpresa,
             telefone: company.telefone,
