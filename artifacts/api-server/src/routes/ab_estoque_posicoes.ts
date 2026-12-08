@@ -4,6 +4,7 @@ import { z } from "zod/v4";
 import {
   abEstoqueAvaliacoesTable,
   abEstoqueInsumosTable,
+  abEstoqueSaldosTable,
   abEstoqueMovimentosTable,
   abEstoqueReservasTable,
   abInventarioItensTable,
@@ -11,6 +12,7 @@ import {
   insumosTable,
 } from "@workspace/db";
 import { abAllowed, camposInvalidos, isUniqueViolation, withTenantTx } from "../lib/ab/escopo.js";
+import { unidadeBaseDoInsumo } from "../lib/ab/unidades.js";
 
 const router: IRouter = Router();
 
@@ -194,6 +196,108 @@ router.get("/tenants/:tenantId/ab/estoque/posicoes", async (req, res) => {
   } catch (error) {
     console.error("[ab-estoque] posicoes", error);
     return res.status(500).json({ error: "Não foi possível listar as posições" });
+  }
+});
+
+// ── PATCH /tenants/:tenantId/ab/estoque/saldos/:insumoId ─────────────────────
+//
+// Política de reposição do insumo (mínimo, ponto de pedido e lead time).
+// Sem estes campos gravados o motor preditivo compara `saldo < 0` e nunca
+// sugere compra — era o motivo de "Gerar ordem" voltar vazia (achado 5.2 do
+// AB-40). O saldo NÃO é escrito aqui: quem manda no saldo é a consolidação.
+router.patch("/tenants/:tenantId/ab/estoque/saldos/:insumoId", async (req, res) => {
+  const tenantId = String(req.params.tenantId);
+  if (!abAllowed(req, tenantId, true)) return res.status(403).json({ error: "Forbidden" });
+
+  const insumoId = z.uuid().safeParse(req.params.insumoId);
+  if (!insumoId.success) return res.status(422).json({ error: "Insumo inválido" });
+
+  const corpo = z
+    .object({
+      estoqueMinimo: z.number().min(0).max(1_000_000_000).optional(),
+      pontoPedido: z.number().min(0).max(1_000_000_000).optional(),
+      leadTimeDias: z.number().int().min(0).max(365).optional(),
+    })
+    .strict()
+    .safeParse(req.body ?? {});
+  if (!corpo.success) {
+    return res.status(422).json({ error: "Política inválida", fields: camposInvalidos(corpo.error) });
+  }
+
+  try {
+    const salvo = await withTenantTx(tenantId, async (tx) => {
+      const [insumo] = await tx
+        .select({ id: insumosTable.id, unidade: insumosTable.unidade })
+        .from(insumosTable)
+        .where(and(eq(insumosTable.tenantId, tenantId), eq(insumosTable.id, insumoId.data)))
+        .limit(1);
+      if (!insumo) return { erro: "Insumo não encontrado neste hotel" } as const;
+
+      const unidade = unidadeBaseDoInsumo(insumo.unidade);
+      if (!unidade) {
+        return { erro: `Unidade "${insumo.unidade}" não converte para g/ml/un` } as const;
+      }
+
+      const [existente] = await tx
+        .select()
+        .from(abEstoqueSaldosTable)
+        .where(
+          and(
+            eq(abEstoqueSaldosTable.tenantId, tenantId),
+            eq(abEstoqueSaldosTable.insumoId, insumoId.data),
+          ),
+        )
+        .limit(1);
+
+      const minimo = corpo.data.estoqueMinimo ?? Number(existente?.estoqueMinimo ?? 0);
+      const ponto = corpo.data.pontoPedido ?? Number(existente?.pontoPedido ?? 0);
+      const lead = corpo.data.leadTimeDias ?? Number(existente?.leadTimeDias ?? 0);
+
+      if (ponto < minimo) {
+        return {
+          erro: `O ponto de pedido (${ponto}) não pode ser menor que o estoque mínimo (${minimo})`,
+        } as const;
+      }
+
+      const [linha] = await tx
+        .insert(abEstoqueSaldosTable)
+        .values({
+          tenantId,
+          insumoId: insumoId.data,
+          unidade,
+          saldoAtual: existente?.saldoAtual ?? "0",
+          estoqueMinimo: String(minimo),
+          pontoPedido: String(ponto),
+          leadTimeDias: lead,
+        })
+        .onConflictDoUpdate({
+          target: [abEstoqueSaldosTable.tenantId, abEstoqueSaldosTable.insumoId],
+          // Política é do gerente: grava só ela. Saldo e unidade continuam
+          // sendo da consolidação, que preserva estes campos no upsert.
+          set: {
+            estoqueMinimo: String(minimo),
+            pontoPedido: String(ponto),
+            leadTimeDias: lead,
+            updatedAt: new Date(),
+          },
+        })
+        .returning();
+
+      return { linha } as const;
+    });
+
+    if ("erro" in salvo) return res.status(422).json({ error: salvo.erro });
+    return res.json({
+      insumoId: salvo.linha.insumoId,
+      unidade: salvo.linha.unidade,
+      saldoAtual: Number(salvo.linha.saldoAtual),
+      estoqueMinimo: Number(salvo.linha.estoqueMinimo),
+      pontoPedido: Number(salvo.linha.pontoPedido),
+      leadTimeDias: Number(salvo.linha.leadTimeDias),
+    });
+  } catch (erro) {
+    console.error("[ab-estoque] politica", erro);
+    return res.status(500).json({ error: "Não foi possível salvar a política de estoque" });
   }
 });
 

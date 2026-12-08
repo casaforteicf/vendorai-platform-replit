@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { Link } from "wouter";
 import { useAuth } from "@/contexts/AuthContext";
-import { type AbAuth } from "@/lib/ab/client";
+import { salvarPoliticaEstoque, type AbAuth } from "@/lib/ab/client";
 import { abFetch, formatarDataBR, formatarMoeda, formatarNumero, mensagemApi } from "@/lib/ab/http";
 import { AbPage, botaoClass, botaoPrimarioClass, Campo, Card, inputClass, TabelaVazia } from "@/components/ab/AbPage";
 
@@ -22,6 +22,8 @@ export default function Estoque() {
   const [erro, setErro] = useState<string | null>(null);
   const [aviso, setAviso] = useState<string | null>(null);
   const [carregando, setCarregando] = useState(false);
+  const [politica, setPolitica] = useState<Record<string, { minimo: string; ponto: string; lead: string }>>({});
+  const [salvandoPolitica, setSalvandoPolitica] = useState<string | null>(null);
 
   async function carregar() {
     setCarregando(true);
@@ -48,6 +50,54 @@ export default function Estoque() {
     void carregar();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [auth.token, auth.tenantId, locationId]);
+
+  /**
+   * Um insumo pode ter saldo em várias posições: a política de reposição é do
+   * insumo, não da posição. Deduplica para não editar o mesmo insumo 3 vezes.
+   */
+  const insumosPolitica = useMemo(() => {
+    const vistos = new Map<string, { insumoId: string; insumoNome: string; unidade: string; minimoAtual: number | null }>();
+    for (const saldo of saldos) {
+      if (vistos.has(saldo.insumoId)) continue;
+      vistos.set(saldo.insumoId, {
+        insumoId: saldo.insumoId,
+        insumoNome: saldo.insumoNome,
+        unidade: saldo.unidade,
+        minimoAtual: saldo.estoqueMinimo,
+      });
+    }
+    return [...vistos.values()].sort((a, b) => a.insumoNome.localeCompare(b.insumoNome));
+  }, [saldos]);
+
+  function linhaPolitica(insumoId: string) {
+    return politica[insumoId] ?? { minimo: "", ponto: "", lead: "" };
+  }
+
+  async function salvarPolitica(insumoId: string) {
+    setErro(null);
+    setAviso(null);
+    const linha = linhaPolitica(insumoId);
+    const numero = (texto: string) => {
+      const limpo = texto.trim().replace(",", ".");
+      if (!limpo) return undefined;
+      const valor = Number(limpo);
+      return Number.isFinite(valor) ? valor : undefined;
+    };
+    setSalvandoPolitica(insumoId);
+    try {
+      await salvarPoliticaEstoque(auth, insumoId, {
+        estoqueMinimo: numero(linha.minimo),
+        pontoPedido: numero(linha.ponto),
+        leadTimeDias: numero(linha.lead),
+      });
+      setAviso("Política de reposição salva. O motor de compra usa estes limites.");
+      await carregar();
+    } catch (falha) {
+      setErro(mensagemApi(falha));
+    } finally {
+      setSalvandoPolitica(null);
+    }
+  }
 
   async function avaliar() {
     setErro(null);
@@ -113,6 +163,75 @@ export default function Estoque() {
                 </tr>
               ))}
               {saldos.length === 0 && <TabelaVazia colunas={7} mensagem="Nenhum saldo de insumo nesta posição/filtro." />}
+            </tbody>
+          </table>
+        </div>
+      </Card>
+
+      <Card
+        titulo="Política de reposição"
+        descricao="Estoque mínimo, ponto de pedido e prazo de entrega por insumo. Sem ponto de pedido o motor de compra não sugere nada."
+      >
+        <div className="overflow-x-auto">
+          <table className="w-full min-w-[720px] text-sm">
+            <thead className="text-left text-muted-foreground">
+              <tr>
+                <th className="p-2">Insumo</th>
+                <th className="p-2">Mínimo</th>
+                <th className="p-2">Ponto de pedido</th>
+                <th className="p-2">Prazo (dias)</th>
+                <th className="p-2"></th>
+              </tr>
+            </thead>
+            <tbody>
+              {insumosPolitica.map((insumo) => {
+                const linha = linhaPolitica(insumo.insumoId);
+                const ocupado = salvandoPolitica === insumo.insumoId;
+                return (
+                  <tr key={insumo.insumoId} className="border-t">
+                    <td className="p-2 font-medium">
+                      {insumo.insumoNome}
+                      <span className="ml-1 text-xs text-muted-foreground">({insumo.unidade})</span>
+                    </td>
+                    <td className="p-2">
+                      <input
+                        className={`${inputClass} w-28`}
+                        inputMode="decimal"
+                        value={linha.minimo}
+                        placeholder={insumo.minimoAtual === null ? "" : String(insumo.minimoAtual)}
+                        onChange={(event) => setPolitica((atual) => ({ ...atual, [insumo.insumoId]: { ...linha, minimo: event.target.value } }))}
+                        aria-label={`Estoque mínimo de ${insumo.insumoNome}`}
+                      />
+                    </td>
+                    <td className="p-2">
+                      <input
+                        className={`${inputClass} w-28`}
+                        inputMode="decimal"
+                        value={linha.ponto}
+                        onChange={(event) => setPolitica((atual) => ({ ...atual, [insumo.insumoId]: { ...linha, ponto: event.target.value } }))}
+                        aria-label={`Ponto de pedido de ${insumo.insumoNome}`}
+                      />
+                    </td>
+                    <td className="p-2">
+                      <input
+                        className={`${inputClass} w-20`}
+                        inputMode="numeric"
+                        value={linha.lead}
+                        onChange={(event) => setPolitica((atual) => ({ ...atual, [insumo.insumoId]: { ...linha, lead: event.target.value } }))}
+                        aria-label={`Prazo de entrega de ${insumo.insumoNome}`}
+                      />
+                    </td>
+                    <td className="p-2 text-right">
+                      <button type="button" className={botaoClass} disabled={ocupado} onClick={() => void salvarPolitica(insumo.insumoId)}>
+                        {ocupado ? "Salvando…" : "Salvar"}
+                      </button>
+                    </td>
+                  </tr>
+                );
+              })}
+              {insumosPolitica.length === 0 && (
+                <TabelaVazia colunas={5} mensagem="Sem saldo de insumo para configurar política." />
+              )}
             </tbody>
           </table>
         </div>

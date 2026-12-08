@@ -1,15 +1,9 @@
 import { Router, type IRouter } from "express";
 import { and, asc, eq, gte, inArray, lte } from "drizzle-orm";
 import { z } from "zod/v4";
-import {
-  abBriffingPrevisoesTable,
-  abCardapioItensTable,
-  abCardapiosTable,
-  abEstoqueInsumosTable,
-  abFichaInsumosTable,
-  abFichasTecnicasTable,
-} from "@workspace/db";
+import { abBriffingPrevisoesTable } from "@workspace/db";
 import { abAllowed, camposInvalidos, withTenantTx } from "../lib/ab/escopo.js";
+import { calcularNecessidadeDoPeriodo } from "../lib/ab/necessidade-cardapio.js";
 
 const router: IRouter = Router();
 
@@ -62,15 +56,12 @@ router.post("/tenants/:tenantId/ab/planejamento/previsoes-periodo", async (req, 
   }
 });
 
-type Necessidade = {
-  insumoId: string;
-  insumoNome: string;
-  unidade: string;
-  necessario: number;
-  disponivel: number;
-  comprar: number;
-};
-
+// ── GET /tenants/:tenantId/ab/planejamento/necessidades ─────────────────────
+//
+// Leitura da necessidade do período. O cálculo vive em
+// `lib/ab/necessidade-cardapio.ts` para ser compartilhado com a geração de
+// ordem de compra (`POST /ab/ordens-compra/a-partir-necessidade`), que antes
+// não existia — a necessidade era só leitura (achado 5.1 do AB-40).
 router.get("/tenants/:tenantId/ab/planejamento/necessidades", async (req, res) => {
   const tenantId = String(req.params.tenantId);
   if (!abAllowed(req, tenantId)) return res.status(403).json({ error: "Forbidden" });
@@ -82,111 +73,20 @@ router.get("/tenants/:tenantId/ab/planejamento/necessidades", async (req, res) =
   }).safeParse(req.query);
   if (!filtro.success) return res.status(422).json({ error: "Filtro inválido", fields: camposInvalidos(filtro.error) });
   if (filtro.data.dataFim < filtro.data.dataInicio) return res.status(422).json({ error: "Data final menor que a inicial" });
-  const proteina = filtro.data.proteinaPorAdulto ?? 300;
-  const acompanhamento = filtro.data.acompanhamentoPorAdulto ?? 150;
 
   try {
-    const resultado = await withTenantTx(tenantId, async (tx) => {
-      const menus = await tx
-        .select()
-        .from(abCardapiosTable)
-        .where(and(
-          eq(abCardapiosTable.tenantId, tenantId),
-          eq(abCardapiosTable.ativo, true),
-          gte(abCardapiosTable.data, filtro.data.dataInicio),
-          lte(abCardapiosTable.data, filtro.data.dataFim),
-        ))
-        .orderBy(asc(abCardapiosTable.data), asc(abCardapiosTable.servico));
-
-      const previsoes = await tx
-        .select()
-        .from(abBriffingPrevisoesTable)
-        .where(and(
-          eq(abBriffingPrevisoesTable.tenantId, tenantId),
-          gte(abBriffingPrevisoesTable.data, filtro.data.dataInicio),
-          lte(abBriffingPrevisoesTable.data, filtro.data.dataFim),
-        ));
-
-      const menuIds = menus.map((menu) => menu.id);
-      const itens = menuIds.length
-        ? await tx.select().from(abCardapioItensTable).where(and(
-            eq(abCardapioItensTable.tenantId, tenantId),
-            inArray(abCardapioItensTable.cardapioId, menuIds),
-          ))
-        : [];
-      const fichaIds = [...new Set(itens.map((item) => item.fichaId))];
-      const fichas = fichaIds.length
-        ? await tx.select().from(abFichasTecnicasTable).where(and(
-            eq(abFichasTecnicasTable.tenantId, tenantId),
-            inArray(abFichasTecnicasTable.id, fichaIds),
-          ))
-        : [];
-      const insumos = fichaIds.length
-        ? await tx.select().from(abFichaInsumosTable).where(and(
-            eq(abFichaInsumosTable.tenantId, tenantId),
-            inArray(abFichaInsumosTable.fichaId, fichaIds),
-          ))
-        : [];
-      const saldos = await tx.select().from(abEstoqueInsumosTable).where(eq(abEstoqueInsumosTable.tenantId, tenantId));
-
-      const porFicha = new Map(fichas.map((ficha) => [ficha.id, ficha]));
-      const insumosPorFicha = new Map<string, typeof insumos>();
-      for (const insumo of insumos) {
-        const lista = insumosPorFicha.get(insumo.fichaId) ?? [];
-        lista.push(insumo);
-        insumosPorFicha.set(insumo.fichaId, lista);
-      }
-      const saldoPorInsumo = new Map<string, number>();
-      for (const saldo of saldos) {
-        saldoPorInsumo.set(saldo.insumoId, (saldoPorInsumo.get(saldo.insumoId) ?? 0) + Number(saldo.quantidade));
-      }
-
-      const acumulado = new Map<string, Necessidade>();
-      const dias: Array<{ data: string; servico: string; ocupacao: number; adultosEquivalentes: number; menu: string }> = [];
-
-      for (const menu of menus) {
-        const previsao = previsoes.find((item) => item.data === menu.data && item.servico === menu.servico);
-        if (!previsao || previsao.ocupacao <= 0) continue;
-        const itensMenu = itens.filter((item) => item.cardapioId === menu.id);
-        const baseProducao = previsao.adultosEquivalentes == null ? previsao.ocupacao : Number(previsao.adultosEquivalentes);
-        dias.push({ adultosEquivalentes: baseProducao, data: menu.data, servico: menu.servico, ocupacao: previsao.ocupacao, menu: menu.nome });
-
-        for (const item of itensMenu) {
-          const ficha = porFicha.get(item.fichaId);
-          if (!ficha) continue;
-          // A quantidade por porção da ficha já representa o insumo necessário.
-          // Não inferir peso pronto pelo maior ingrediente (mistura g e ml).
-          // Até existir rendimento pronto validado, usar a porção explícita do cardápio.
-          const listaFicha = insumosPorFicha.get(ficha.id) ?? [];
-          const fator = Number(item.porcoesPorPax);
-          if (!Number.isFinite(fator) || fator <= 0) continue;
-          for (const insumo of listaFicha) {
-            const quantidade = Number(insumo.quantidadePorPorcao) * fator * baseProducao * (Number(insumo.fatorCorrecao) || 1);
-            const chave = `${insumo.insumoId ?? insumo.insumoNome}|${insumo.unidadeBase}`;
-            const atual = acumulado.get(chave) ?? {
-              insumoId: insumo.insumoId ?? insumo.insumoNome,
-              insumoNome: insumo.insumoNome,
-              unidade: insumo.unidadeBase,
-              necessario: 0,
-              disponivel: insumo.insumoId ? saldoPorInsumo.get(insumo.insumoId) ?? 0 : 0,
-              comprar: 0,
-            };
-            atual.necessario += quantidade;
-            acumulado.set(chave, atual);
-          }
-        }
-      }
-
-      const necessidades = [...acumulado.values()].map((item) => ({
-        ...item,
-        necessario: Number(item.necessario.toFixed(3)),
-        disponivel: Number(item.disponivel.toFixed(3)),
-        comprar: Number(Math.max(0, item.necessario - item.disponivel).toFixed(3)),
-      })).sort((a, b) => a.insumoNome.localeCompare(b.insumoNome));
-
-      return { dias, necessidades, proteinaPorAdulto: proteina, acompanhamentoPorAdulto: acompanhamento, metodoCalculo: "porcoes_por_pax", avisos: ["Gramaturas de categoria não aplicadas: rendimento final das fichas precisa ser validado."] };
+    const resultado = await withTenantTx(tenantId, (tx) =>
+      calcularNecessidadeDoPeriodo(tx, tenantId, {
+        dataInicio: filtro.data.dataInicio,
+        dataFim: filtro.data.dataFim,
+      }),
+    );
+    return res.json({
+      ...resultado,
+      proteinaPorAdulto: filtro.data.proteinaPorAdulto ?? 300,
+      acompanhamentoPorAdulto: filtro.data.acompanhamentoPorAdulto ?? 150,
+      metodoCalculo: "porcoes_por_pax",
     });
-    return res.json(resultado);
   } catch (erro) {
     console.error("[ab-planejamento] necessidades", erro);
     return res.status(500).json({ error: "Não foi possível calcular as necessidades" });

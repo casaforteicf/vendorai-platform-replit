@@ -1113,6 +1113,46 @@ export async function gerarOrdemCompra(
   );
 }
 
+export type NecessidadeResumo = {
+  dias: number;
+  insumos: number;
+  itensAComprar: number;
+};
+
+/** Gera a ordem `sugerida` a partir do cardápio × previsão − estoque. */
+export async function gerarOrdemDaNecessidade(
+  auth: AbAuth,
+  opcoes: { dataInicio: string; dataFim: string; fornecedor?: string | null; observacao?: string | null },
+): Promise<{
+  ordem: OrdemCompra;
+  reutilizada: boolean;
+  avisos: string[];
+  calculo: NecessidadeResumo;
+}> {
+  return requisitar(auth, urlAb(auth, "/ordens-compra/a-partir-necessidade"), {
+    method: "POST",
+    body: JSON.stringify(opcoes),
+  });
+}
+
+export type PoliticaEstoque = {
+  estoqueMinimo?: number;
+  pontoPedido?: number;
+  leadTimeDias?: number;
+};
+
+/** Política de reposição do insumo (saldo não é escrito por aqui). */
+export async function salvarPoliticaEstoque(
+  auth: AbAuth,
+  insumoId: string,
+  politica: PoliticaEstoque,
+): Promise<{ insumoId: string; unidade: string; saldoAtual: number; estoqueMinimo: number; pontoPedido: number; leadTimeDias: number }> {
+  return requisitar(auth, urlAb(auth, `/estoque/saldos/${encodeURIComponent(insumoId)}`), {
+    method: "PATCH",
+    body: JSON.stringify(politica),
+  });
+}
+
 export async function atualizarOrdemCompra(
   auth: AbAuth,
   id: string,
