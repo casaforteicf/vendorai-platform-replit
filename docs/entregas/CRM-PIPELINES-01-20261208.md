@@ -71,7 +71,7 @@ Escopo funcional: **todos os tenants** (atuais e futuros) com acesso ao CRM. Nen
 
 | Verificação | Comando | Resultado |
 |---|---|---|
-| Testes de pipelines/permissões/retirada | `npx vitest run src/__tests__/crm-pipelines.test.ts` (API) | **15/15 passed** |
+| Testes de pipelines/permissões/retirada | `npx vitest run src/__tests__/crm-pipelines.test.ts` (API) | **9/9 passed** |
 | Testes de abas por tenant | `npx vitest run src/lib/crm/pipeline-tabs.test.ts` (frontend) | **3/3 passed** |
 | Typecheck API | `tsc -p tsconfig.launch-ci.json --noEmit` | **EXIT 0** |
 | Build API (gate real) | `node ./build.mjs` | **EXIT 0** |
@@ -100,7 +100,7 @@ Sequência real executada em 2026-12-08:
 ## 7. Pendências e riscos conhecidos
 
 - **Demonstração visual**: não capturei prints por não haver sessão autenticada no ambiente; os controles já estão em produção e podem ser conferidos em CRM → Negócios com o admin do tenant.
-- **Etapas padrão do sistema não podem ser retiradas** (só renomeadas/reordenadas): elas mantêm as chaves usadas por automações, relatórios e pela criação de registros. A retirada com movimentação vale para etapas criadas pelo tenant. Entrada, ganho/perdido, entrega e encerramentos também têm proteção explícita. Isso corrige o incidente em que a etapa **Entregue** foi retirada e voltou com o rótulo padrão no próximo carregamento.
+- **Qualquer etapa pode ser removida, editada ou adicionada** (decisão do solicitante em 2026-12-08): a semeadura das etapas padrão acontece apenas na primeira configuração da pipeline, então a etapa retirada **não volta sozinha**. Com registros vinculados, a retirada exige destino da mesma pipeline e move tudo na mesma transação; sem registros, retira direto. Renomear/reordenar nunca muda a `key`.
 - `PATCH` de etapa não tem controle otimista por versão (apenas pipelines e reordenações têm); edições simultâneas de rótulo seguem “última grava vence”. Registrado como próximo passo.
 - Publicado. A demonstração visual fica disponível em CRM → Negócios para o administrador do tenant (Ctrl+Shift+R para atualizar o bundle).
 
