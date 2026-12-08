@@ -809,13 +809,13 @@ function AppRoutes() {
         <Route path="/hotelaria/restaurante/desperdicios">{() => <ProtectedRoute component={AbDesperdicios} />}</Route>
         <Route path="/hotelaria/restaurante/qualidade">{() => <ProtectedRoute component={AbQualidade} />}</Route>
         <Route path="/hotelaria/restaurante/configuracoes">{() => <ProtectedRoute component={() => <AbConfiguracoes />} />}</Route>
-        <Route path="/hotelaria/restaurante/horarios">{() => <ProtectedRoute component={() => <AbConfiguracoes grupos={["producao", "horarios", "operacao"]} titulo="Horários e regras" descricao="Horário de serviço, janela da cozinha, fuso e bloqueio de ficha incompleta. Valores usados pela programação e pelo fechamento." />} />}</Route>
         <Route path="/hotelaria/restaurante/permissoes">{() => <ProtectedRoute component={AbPermissoes} />}</Route>
         <Route path="/hotelaria/restaurante/mapeamento">{() => <ProtectedRoute component={AbMapeamentoInsumos} />}</Route>
         <Route path="/hotelaria/restaurante/cargos">{() => <ProtectedRoute component={AbCargos} />}</Route>
         <Route path="/hotelaria/restaurante/equipe">{() => <ProtectedRoute component={AbEquipe} />}</Route>
         <Route path="/hotelaria/restaurante/cotacoes">{() => <ProtectedRoute component={AbCotacoes} />}</Route>
         <Route path="/hotelaria/restaurante/planejamento">{() => <ProtectedRoute component={AbPlanejamento} />}</Route>
+        <Route path="/hotelaria/ab/planejamento">{() => <ProtectedRoute component={AbPlanejamento} />}</Route>
         <Route path="/hotelaria/receitas">{() => <ProtectedRoute component={HotelReceitas} />}</Route>
         <Route path="/hotelaria/tarifas">{() => <ProtectedRoute component={HotelTarifas} />}</Route>
         <Route path="/hotelaria/recepcao">{() => <ProtectedRoute component={HotelRecepcao} />}</Route>

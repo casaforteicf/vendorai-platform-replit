@@ -115,9 +115,19 @@ export default function Briffing() {
   const [resultado, setResultado] = useState<ResultadoBriffing | null>(null);
   const [selecionados, setSelecionados] = useState<Record<string, boolean>>({});
   const [comprando, setComprando] = useState(false);
+  // Compra sem prompt nativo: fornecedor/data para a ordem e fornecedores
+  // marcados para a cotação (o `window.prompt` pedia IDs digitados à mão).
+  const [fornecedorCompra, setFornecedorCompra] = useState("");
+  const [dataEntregaCompra, setDataEntregaCompra] = useState("");
+  const [fornecedoresAtivos, setFornecedoresAtivos] = useState<Array<{ id: string; nome: string }>>([]);
+  const [idsCotacao, setIdsCotacao] = useState<string[]>([]);
   const [ocupacaoCalculada, setOcupacaoCalculada] = useState<number | null>(null);
   const [equivalentesCalculados, setEquivalentesCalculados] = useState<number | null>(null);
   const [erro, setErro] = useState<string | null>(null);
+  // `setAviso` era usado no fluxo de compra mas nunca declarado: o clique criava
+  // a ordem/cotação e em seguida estourava ReferenceError, exibindo erro para o
+  // usuário mesmo com a compra gravada.
+  const [aviso, setAviso] = useState<string | null>(null);
 
   const [fichas, setFichas] = useState<FichaTecnica[]>([]);
   const [selecionadas, setSelecionadas] = useState<Set<string>>(new Set());
@@ -298,6 +308,15 @@ export default function Briffing() {
     setErro(null);
   }
 
+  useEffect(() => {
+    if (!auth.token || !auth.tenantId) return;
+    let ativo = true;
+    void listarFornecedores(auth)
+      .then((lista) => { if (ativo) setFornecedoresAtivos(lista.filter((item) => item.ativo).map((item) => ({ id: item.id, nome: item.nome }))); })
+      .catch(() => { if (ativo) setFornecedoresAtivos([]); });
+    return () => { ativo = false; };
+  }, [auth]);
+
   function porcoesDoPrato(pratoId: string): number | null {
     return resultado?.porPrato.find((prato) => prato.pratoId === pratoId)?.porcoesTotais ?? null;
   }
@@ -314,21 +333,20 @@ export default function Briffing() {
     if (itens.length === 0) { setErro("Selecione ao menos um insumo cadastrado no catálogo."); return; }
     setComprando(true);
     setErro(null);
+    setAviso(null);
     try {
       if (modo === "ordem") {
-        const fornecedor = window.prompt("Fornecedor da compra (opcional):")?.trim() || null;
-        const entrega = window.prompt("Data prevista de entrega (AAAA-MM-DD, opcional):")?.trim() || null;
+        const fornecedor = fornecedorCompra.trim() || null;
+        const entrega = dataEntregaCompra.trim();
         const ordem = await criarOrdemCompraManual(auth, {
           fornecedor,
-          dataEntregaPrevista: entrega && /^\d{4}-\d{2}-\d{2}$/.test(entrega) ? entrega : null,
+          dataEntregaPrevista: /^\d{4}-\d{2}-\d{2}$/.test(entrega) ? entrega : null,
           itens: itens.map((item) => ({ insumoId: item.insumoId, quantidade: item.quantidadeBase })),
         });
         setAviso(`Ordem criada com ${ordem.itens.length} item(ns). Aprove em Compras.`);
       } else {
-        const ativos = (await listarFornecedores(auth)).filter((f) => f.ativo);
-        if (ativos.length === 0) throw new Error("Cadastre um fornecedor ativo para cotar.");
-        const ids = window.prompt(`Fornecedores (IDs separados por vírgula):\n${ativos.map((f) => `${f.nome}: ${f.id}`).join("\n")}`)?.split(",").map((id) => id.trim()).filter(Boolean) ?? [];
-        if (ids.length === 0) return;
+        const ids = idsCotacao;
+        if (ids.length === 0) throw new Error("Marque ao menos um fornecedor para a cotação.");
         await criarCotacao(auth, {
           dataInicio: cardapio.data,
           dataFim: cardapio.data,
@@ -452,6 +470,15 @@ export default function Briffing() {
                 className="rounded-lg border border-red-500/30 bg-red-500/10 p-3 text-sm text-red-900 dark:text-red-200"
               >
                 {erro}
+              </p>
+            )}
+
+            {aviso && (
+              <p
+                role="status"
+                className="rounded-lg border border-emerald-500/30 bg-emerald-500/10 p-3 text-sm text-emerald-900 dark:text-emerald-200"
+              >
+                {aviso}
               </p>
             )}
 
@@ -601,6 +628,50 @@ export default function Briffing() {
           {resultado && resultado.consolidado.length > 0 && (
             <div className="mb-3 flex flex-wrap items-center gap-2">
               <span className="text-xs text-muted-foreground">{itensSelecionados().length} item(ns) selecionado(s)</span>
+              <label className="text-xs">
+                Fornecedor (ordem)
+                <input
+                  className="ml-1 h-8 w-40 rounded-md border px-2 text-sm"
+                  value={fornecedorCompra}
+                  onChange={(event) => setFornecedorCompra(event.target.value)}
+                  placeholder="opcional"
+                  aria-label="Fornecedor da ordem"
+                />
+              </label>
+              <label className="text-xs">
+                Entrega
+                <input
+                  type="date"
+                  className="ml-1 h-8 rounded-md border px-2 text-sm"
+                  value={dataEntregaCompra}
+                  onChange={(event) => setDataEntregaCompra(event.target.value)}
+                  aria-label="Data prevista de entrega"
+                />
+              </label>
+              {fornecedoresAtivos.length > 0 && (
+                <details className="rounded-md border px-2 py-1 text-xs">
+                  <summary className="cursor-pointer">Fornecedores da cotação ({idsCotacao.length})</summary>
+                  <div className="mt-1 space-y-1">
+                    {fornecedoresAtivos.map((fornecedor) => (
+                      <label key={fornecedor.id} className="flex items-center gap-1">
+                        <input
+                          type="checkbox"
+                          checked={idsCotacao.includes(fornecedor.id)}
+                          onChange={(event) =>
+                            setIdsCotacao((atual) =>
+                              event.target.checked
+                                ? [...atual, fornecedor.id]
+                                : atual.filter((id) => id !== fornecedor.id),
+                            )
+                          }
+                          aria-label={`Fornecedor ${fornecedor.nome}`}
+                        />
+                        <span>{fornecedor.nome}</span>
+                      </label>
+                    ))}
+                  </div>
+                </details>
+              )}
               <Button type="button" size="sm" disabled={comprando} onClick={() => void comprarSelecionados("cotacao")}>Gerar cotação</Button>
               <Button type="button" size="sm" variant="outline" disabled={comprando} onClick={() => void comprarSelecionados("ordem")}>Compra direta</Button>
               <Button type="button" size="sm" variant="outline" onClick={() => setSelecionados(Object.fromEntries(resultado.consolidado.map((item) => [`${item.insumoId}::${item.unidade}`, true])))}>Selecionar todos</Button>

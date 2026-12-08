@@ -46,6 +46,10 @@ export default function AbPlanejamento() {
   const [aviso, setAviso] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [fornecedores, setFornecedores] = useState<Array<{ id: string; nome: string; ativo: boolean }>>([]);
+  // Destino da compra sem prompt nativo.
+  const [fornecedorCompra, setFornecedorCompra] = useState("");
+  const [dataEntregaCompra, setDataEntregaCompra] = useState("");
+  const [idsCotacao, setIdsCotacao] = useState<string[]>([]);
 
   const carregar = useCallback(async () => {
     if (!tenantId || !token) return;
@@ -99,8 +103,8 @@ export default function AbPlanejamento() {
     if (itens.length === 0) { setErro("Não há faltas com insumo vinculado para cotar."); return; }
     const ativos = fornecedores.length > 0 ? fornecedores : (await listarFornecedores(auth)).filter((item) => item.ativo);
     if (ativos.length === 0) { setErro("Cadastre ao menos um fornecedor ativo para cotar."); return; }
-    const ids = window.prompt(`Fornecedores (IDs separados por vírgula).\n\n${ativos.map((f) => `${f.nome}: ${f.id}`).join("\n")}`)?.split(",").map((id) => id.trim()).filter(Boolean) ?? [];
-    if (ids.length === 0) return;
+    const ids = idsCotacao.filter((id) => ativos.some((item) => item.id === id));
+    if (ids.length === 0) { setErro("Marque ao menos um fornecedor para a cotação."); return; }
     setBusy(true);
     try {
       const cotacao = await criarCotacao(auth, {
@@ -126,8 +130,8 @@ export default function AbPlanejamento() {
       .filter((item) => /^[0-9a-f-]{36}$/i.test(item.insumoId))
       .map((item) => ({ insumoId: item.insumoId, quantidade: item.comprar }));
     if (itens.length === 0) { setErro("Não há faltas com insumo vinculado para comprar."); return; }
-    const fornecedor = window.prompt("Fornecedor da compra (opcional):")?.trim() || null;
-    const entrega = window.prompt("Data prevista de entrega (AAAA-MM-DD, opcional):")?.trim() || null;
+    const fornecedor = fornecedorCompra.trim() || null;
+    const entrega = /^\d{4}-\d{2}-\d{2}$/.test(dataEntregaCompra.trim()) ? dataEntregaCompra.trim() : null;
     setBusy(true);
     try {
       const ordem = await criarOrdemCompraManual(auth, { fornecedor, dataEntregaPrevista: entrega, itens });
@@ -192,7 +196,27 @@ export default function AbPlanejamento() {
         <div className="rounded-lg border p-4">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <h2 className="font-semibold">Necessidades e compras</h2>
-            <div className="flex flex-wrap gap-2">
+            <div className="flex flex-wrap items-end gap-2">
+              <label className="text-xs">
+                Fornecedor (compra direta)
+                <input
+                  className="mt-1 block h-9 w-40 rounded-md border px-2 text-sm"
+                  value={fornecedorCompra}
+                  onChange={(event) => setFornecedorCompra(event.target.value)}
+                  placeholder="opcional"
+                  aria-label="Fornecedor da compra direta"
+                />
+              </label>
+              <label className="text-xs">
+                Entrega
+                <input
+                  type="date"
+                  className="mt-1 block h-9 rounded-md border px-2 text-sm"
+                  value={dataEntregaCompra}
+                  onChange={(event) => setDataEntregaCompra(event.target.value)}
+                  aria-label="Data prevista de entrega"
+                />
+              </label>
               <button type="button" disabled={busy || faltas.length === 0 || !!erro} onClick={() => void gerarCotacao()} className="rounded-md bg-primary px-3 py-2 text-sm text-primary-foreground disabled:opacity-50">
                 Gerar cotação ({faltas.length})
               </button>
@@ -201,6 +225,32 @@ export default function AbPlanejamento() {
               </button>
             </div>
           </div>
+          {faltas.length > 0 && fornecedores.filter((f) => f.ativo).length > 0 && (
+            <details className="mt-2 rounded-md border px-3 py-2 text-sm">
+              <summary className="cursor-pointer">
+                Fornecedores da cotação ({idsCotacao.length})
+              </summary>
+              <div className="mt-2 flex flex-wrap gap-3">
+                {fornecedores.filter((f) => f.ativo).map((fornecedor) => (
+                  <label key={fornecedor.id} className="flex items-center gap-1 text-sm">
+                    <input
+                      type="checkbox"
+                      checked={idsCotacao.includes(fornecedor.id)}
+                      onChange={(event) =>
+                        setIdsCotacao((atual) =>
+                          event.target.checked
+                            ? [...atual, fornecedor.id]
+                            : atual.filter((id) => id !== fornecedor.id),
+                        )
+                      }
+                      aria-label={`Fornecedor ${fornecedor.nome}`}
+                    />
+                    <span>{fornecedor.nome}</span>
+                  </label>
+                ))}
+              </div>
+            </details>
+          )}
           <p className="mt-2 text-xs text-muted-foreground">Cálculo por porções cadastradas nas fichas e cardápios. As metas em gramas dependem de rendimento final validado. As faltas são estimativas: confirme reservas, pedidos pendentes e saldos antes de comprar.</p>
           {(dados?.necessidades.length ?? 0) === 0 && <p className="mt-2 text-sm text-muted-foreground">Nenhuma necessidade calculada.</p>}
           <div className="mt-2 max-h-[420px] overflow-auto">

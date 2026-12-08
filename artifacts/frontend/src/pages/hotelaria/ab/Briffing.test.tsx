@@ -56,6 +56,10 @@ vi.mock("@/lib/ab/client", () => ({
   listarFichas: listarFichasMock,
   listarPrevisoesBriffing: vi.fn(async () => []),
   obterCardapio: vi.fn(async () => null),
+  // A tela carrega os fornecedores ativos para montar a compra sem prompt.
+  listarFornecedores: vi.fn(async () => []),
+  criarOrdemCompraManual: vi.fn(async () => ({ itens: [] })),
+  criarCotacao: vi.fn(async () => ({ id: "cotacao-1" })),
   mensagemDoErro: (erro: unknown) => String(erro),
 }));
 
