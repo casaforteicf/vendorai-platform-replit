@@ -717,6 +717,23 @@ function createCloudflareMcpServer() {
   );
 
   server.registerTool(
+    "prospector_maps_scrape",
+    {
+      description: "Busca empresas no Google Maps (nome, endereco, telefone) sem Places API. Entrada: atividade + localidade.",
+      inputSchema: z.object({
+        atividade: z.string().min(2).max(200),
+        localidade: z.string().min(2).max(200),
+        maxResults: z.number().int().min(1).max(20).optional(),
+      }),
+      annotations: { readOnlyHint: true, destructiveHint: false, idempotentHint: false, openWorldHint: true },
+    },
+    async (args) => toolText(await vendorApi<unknown>("/internal/browser-mcp/maps-scrape", {
+      method: "POST",
+      body: JSON.stringify(args),
+    })),
+  );
+
+  server.registerTool(
     "browser_agent_status",
     {
       description: "Verifica se o Browser Agent próprio do VendorAI está disponível. Não usa TinyFish.",

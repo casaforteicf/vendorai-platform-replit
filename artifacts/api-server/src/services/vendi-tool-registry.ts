@@ -27,6 +27,7 @@ import { runAutoQuotePipeline } from "./auto-quote.js";
 import { sendOutgoingMessage } from "./omnichannel.js";
 import { getUpcomingRelationshipEvents } from "./customer-relationship-events.js";
 import { searchProspectorCompanies } from "./prospector-company-search.js";
+import { scrapeGoogleMaps } from "./prospector-maps.js";
 import { searchConstructionWorkSignals } from "./construction-radar-search.js";
 import { runAutonomousProspectingCycle } from "./vendi-autonomous-prospecting.js";
 import { listProspectingSources } from "./prospecting-source-catalog.js";
@@ -268,6 +269,28 @@ register({
         days,
         sources: data.length,
       },
+    };
+  },
+});
+
+register({
+  id: "prospector.maps_scrape",
+  domain: "prospector",
+  description: "Busca empresas no Google Maps (nome, endereco, telefone) sem Places API, usando o browser fleet.",
+  risk: "low",
+  mutates: false,
+  externalEffect: true,
+  inputHint: "{atividade:string,localidade:string,maxResults?:1..20}",
+  execute: async (_ctx, input) => {
+    const data = await scrapeGoogleMaps({
+      atividade: String(input.atividade ?? ""),
+      localidade: String(input.localidade ?? ""),
+      maxResults: Number(input.maxResults ?? 10),
+    });
+    return {
+      ok: true,
+      data,
+      evidence: { source: "prospector:google-maps", query: data.query, found: data.results.length },
     };
   },
 });
