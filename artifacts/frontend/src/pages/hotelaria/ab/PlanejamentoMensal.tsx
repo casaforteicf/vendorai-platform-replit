@@ -83,7 +83,12 @@ export default function PlanejamentoMensal() {
     const informado = new URLSearchParams(search).get("mes");
     return informado && /^\d{4}-(0[1-9]|1[0-2])$/.test(informado) ? informado : mesAtual();
   });
-  const [datasSelecionadas, setDatasSelecionadas] = useState<string[]>([]);
+  const [datasSelecionadas, setDatasSelecionadas] = useState<string[]>(() => {
+    const dia = new URLSearchParams(search).get("dia");
+    if (!dia || !/^\d{4}-\d{2}-\d{2}$/.test(dia)) return [];
+    const { inicio, fim } = periodoDoMes(mes);
+    return dia >= inicio && dia <= fim ? [dia] : [];
+  });
   const [datasDaCompra, setDatasDaCompra] = useState<string[]>([]);
   const [ordemCriada, setOrdemCriada] = useState(false);
   const criandoOrdem = useRef(false);
