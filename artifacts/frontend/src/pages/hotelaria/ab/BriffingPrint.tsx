@@ -104,7 +104,7 @@ export default function BriffingPrint() {
   const dias = [...new Set((params.get("dias") ?? "").split(",").filter(dataValida))].sort().slice(0, 31);
   const avulso = params.get("data") ?? "";
   if (dias.length === 0) dias.push(dataValida(avulso) ? avulso : hojeISO());
-  return <ImpressaoPorData key={dias.join(",")} dias={dias} mensal={params.has("dias") || params.get("origem") === "mensal"} />;
+  return <ImpressaoPorData key={dias.join(",")} dias={dias} mensal={params.has("dias") || params.get("origem") === "mensal"} operacao={params.get("origem") === "operacao"} />;
 }
 
 function dataValida(data: string): boolean {
@@ -113,7 +113,7 @@ function dataValida(data: string): boolean {
   return Number.isFinite(date.getTime()) && date.toISOString().slice(0, 10) === data;
 }
 
-function ImpressaoPorData({ dias, mensal }: { dias: string[]; mensal: boolean }) {
+function ImpressaoPorData({ dias, mensal, operacao }: { dias: string[]; mensal: boolean; operacao: boolean }) {
   const { user, token } = useAuth();
   const tenantId = user?.tenantId ?? "";
   const auth = useMemo<AbAuth>(() => ({ token: token ?? "", tenantId }), [token, tenantId]);
@@ -142,8 +142,8 @@ function ImpressaoPorData({ dias, mensal }: { dias: string[]; mensal: boolean })
     <div className="mx-auto max-w-6xl p-4 print:max-w-none print:p-0">
       <style>{`@media print { .no-print { display:none !important; } body { background:#fff; } .print-break { break-before: page; } @page { margin: 12mm; } }`}</style>
       <div className="no-print mb-4 flex flex-wrap items-center justify-between gap-2">
-        <Link href={mensal ? `/hotelaria/restaurante/planejamento-mensal?mes=${dias[0]?.slice(0, 7)}` : "/hotelaria/restaurante/ocupacao"} className="inline-flex items-center gap-2 rounded-md border px-3 py-2 text-sm">
-          <ArrowLeft className="h-4 w-4" /> {mensal ? "Voltar ao planejamento mensal" : "Voltar à ocupação"}
+        <Link href={mensal ? `/hotelaria/restaurante/planejamento-mensal?mes=${dias[0]?.slice(0, 7)}` : operacao ? "/hotelaria/restaurante" : "/hotelaria/restaurante/ocupacao"} className="inline-flex items-center gap-2 rounded-md border px-3 py-2 text-sm">
+          <ArrowLeft className="h-4 w-4" /> {mensal ? "Voltar ao planejamento mensal" : operacao ? "Voltar à operação do dia" : "Voltar à ocupação"}
         </Link>
         <div className="flex flex-wrap gap-2">
           {dias.map((data) => <a key={data} href={`#dia-${data}`} className="rounded border px-2 py-1 text-sm">{formatarDataBR(data)}</a>)}
