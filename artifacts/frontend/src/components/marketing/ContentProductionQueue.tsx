@@ -778,6 +778,7 @@ export default function ContentProductionQueue({ tenantId }: { tenantId: string 
       error?: string;
       selectedMedia?: MediaAsset[];
       generatedType?: string;
+      generationBrief?: { model: string; direction: string; references: string[] };
     },
   ) => {
     const project = await ensureMediaProject(item, campaign);
@@ -807,6 +808,7 @@ export default function ContentProductionQueue({ tenantId }: { tenantId: string 
           channel: item.canal,
           contentType: item.tipo,
           generatedType: event.generatedType,
+          generationBrief: event.generationBrief,
           scheduledDate: item.dataAgendada,
           theme: item.temaSugerido,
           status: event.status,
@@ -832,6 +834,7 @@ export default function ContentProductionQueue({ tenantId }: { tenantId: string 
       failureCount: currentFailures + (isFailure ? 1 : 0),
       lastStatus: event.status,
       lastContentGenerationId: event.contentGenerationId ?? currentContext["lastContentGenerationId"],
+      lastGenerationBrief: isSuccessfulGeneration ? event.generationBrief : currentContext["lastGenerationBrief"],
       lastReviewStatus: event.review?.status ?? currentContext["lastReviewStatus"],
       lastReviewWarnings: event.review?.warnings ?? currentContext["lastReviewWarnings"],
       updatedFromPlanAt: new Date().toISOString(),
@@ -1080,8 +1083,14 @@ export default function ContentProductionQueue({ tenantId }: { tenantId: string 
       .slice(-4)
       .map((entry) => entry.temaSugerido);
     const channel = campaign.canais.find((entry) => normalize(entry.canal) === normalize(item.canal));
+    const carousel = item.tipo === "carrossel";
+    const model = carousel ? "Carrossel de oferta em quatro cards" : "Peça de divulgação";
     const direction = [
       item.temaSugerido,
+      carousel
+        ? "Modelo de carrossel em quatro cards, nesta ordem: convite com benefício principal, experiência ou aplicação, itens confirmados da oferta, chamada para ação. Cada card deve comunicar uma ideia e complementar o anterior."
+        : "Estruture a peça com benefício principal, informação concreta e chamada para ação coerente com a oferta.",
+      "Use somente preços, datas, disponibilidade e benefícios confirmados no briefing. Se estiverem pendentes, convide o público a consultar as condições.",
       `Campanha: ${campaign.nome}`,
       `Objetivo: ${campaign.objetivo}`,
       `Produto/serviço: ${campaign.produtoServico}`,
@@ -1154,6 +1163,11 @@ export default function ContentProductionQueue({ tenantId }: { tenantId: string 
         review,
         selectedMedia,
         generatedType: payload.type,
+        generationBrief: {
+          model,
+          direction,
+          references: selectedMedia.map((asset) => asset.originalFilename || asset.id),
+        },
       }).catch(() => undefined);
       await load();
       setExpandedItemId(item.id);
@@ -1306,7 +1320,7 @@ export default function ContentProductionQueue({ tenantId }: { tenantId: string 
   }
 
   async function persistItemEditor(item: CalendarItem, approveAfterSave = false) {
-    if (!editorDraft || editingItemId !== item.id) return;
+    if (!editorDraft || editingItemId !== item.id) return false;
     const temaSugerido = editorDraft.temaSugerido.trim();
     const canal = editorDraft.canal.trim();
     const contentPillar = editorDraft.contentPillar.trim();
@@ -1317,7 +1331,7 @@ export default function ContentProductionQueue({ tenantId }: { tenantId: string 
         description: "Tema, data, canal e direcionamento precisam estar preenchidos.",
         variant: "destructive",
       });
-      return;
+      return false;
     }
 
     setActionBusy(item.id);
@@ -1338,12 +1352,14 @@ export default function ContentProductionQueue({ tenantId }: { tenantId: string 
           : "O mesmo item do planejamento foi atualizado, sem criar uma cópia.",
       });
       closeItemEditor();
+      return true;
     } catch (error) {
       toast({
         title: approveAfterSave ? "Não foi possível aprovar" : "Não foi possível salvar",
         description: error instanceof Error ? error.message : "Tente novamente.",
         variant: "destructive",
       });
+      return false;
     } finally {
       setActionBusy(null);
     }
@@ -1961,6 +1977,9 @@ export default function ContentProductionQueue({ tenantId }: { tenantId: string 
           const reviewWarning = project?.context?.["lastReviewStatus"] === "warning";
           const isDirect = DIRECT_GENERATOR_TYPES.has(item.tipo);
           const generation = item.contentGenerationId ? generationById.get(item.contentGenerationId) : undefined;
+          const generationBrief = project?.context?.["lastContentGenerationId"] === generation?.id
+            ? project?.context?.["lastGenerationBrief"] as { model: string; direction: string; references: string[] } | undefined
+            : undefined;
           const approveAction = pieceActionFor(item, generation);
           const approveBlocked = approveAction.code !== "approve" || !approveAction.enabled;
           const preview = previewData(generation, item.variationIdx ?? 0);
@@ -2047,7 +2066,7 @@ export default function ContentProductionQueue({ tenantId }: { tenantId: string 
                       }}
                       title="Editar o texto e a imagem desta peça sem gerar outra"
                     >
-                      <Pencil className="h-3 w-3 mr-1" />{editingMaterialId === item.id ? "Fechar edição" : "Editar"}
+                      <Pencil className="h-3 w-3 mr-1" />{editingMaterialId === item.id ? "Fechar edição" : "Editar material"}
                     </Button>
                   )}
                   {item.status === "gerado" && item.contentGenerationId && VIDEO_GENERATOR_TYPES.has(item.tipo) && (
@@ -2238,7 +2257,7 @@ export default function ContentProductionQueue({ tenantId }: { tenantId: string 
                           onClick={async () => {
                             // Captura o rascunho antes de salvar: persistItemEditor fecha o editor.
                             const draft = editorDraft;
-                            await persistItemEditor(item, false);
+                            if (!await persistItemEditor(item, false)) return;
                             await generateDirectItem(draft
                               ? { ...item, temaSugerido: draft.temaSugerido.trim(), canal: draft.canal.trim(), tipo: draft.tipo }
                               : item);
@@ -2289,6 +2308,7 @@ export default function ContentProductionQueue({ tenantId }: { tenantId: string 
                   key={`${generation.id}:${item.variationIdx ?? 0}`}
                   tenantId={tenantId}
                   contentGenerationId={generation.id}
+                  calendarItemId={item.id}
                   variationIndex={item.variationIdx ?? 0}
                   contentType={item.tipo}
                   variation={materialVariationOf(generation, item.variationIdx ?? 0)}
@@ -2300,6 +2320,19 @@ export default function ContentProductionQueue({ tenantId }: { tenantId: string 
                   }}
                   onImageChanged={() => handleMaterialSaved(item, "imagem")}
                 />
+              )}
+
+              {(expanded || editingMaterialId === item.id) && generationBrief && (
+                <details className="mt-3 rounded-lg border bg-background p-3 text-sm">
+                  <summary className="cursor-pointer font-medium">Como foi gerado</summary>
+                  <p className="mt-2 font-medium">{generationBrief.model}</p>
+                  <p className="mt-1 text-muted-foreground">{generationBrief.direction}</p>
+                  <p className="mt-2 text-muted-foreground">
+                    {generationBrief.references.length
+                      ? `Referências enviadas: ${generationBrief.references.join(", ")}.`
+                      : "A geração foi solicitada sem imagens de referência."}
+                  </p>
+                </details>
               )}
 
               {expanded && item.contentGenerationId && editingMaterialId !== item.id && (
