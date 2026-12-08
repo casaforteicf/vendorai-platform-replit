@@ -403,6 +403,29 @@ function icon(name: keyof typeof ICON_PATHS, className = "icon"): string {
   return `<svg class="${className}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICON_PATHS[name]}</svg>`;
 }
 
+
+function sectionIndex(index: string, label: string): string {
+  return `<span class="section-index" aria-hidden="true">${index}</span>${escapeHtml(label)}`;
+}
+
+function offerStamp(startDate: unknown, endDate: unknown): string | null {
+  const start = String(startDate ?? "").slice(0, 10);
+  const end = String(endDate ?? "").slice(0, 10);
+  const monthNames = ["JAN", "FEV", "MAR", "ABR", "MAI", "JUN", "JUL", "AGO", "SET", "OUT", "NOV", "DEZ"];
+  const parse = (value: string) => {
+    const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(value);
+    if (!match) return null;
+    return { year: match[1]!, month: Number(match[2]), day: match[3]! };
+  };
+  const a = parse(start);
+  const b = parse(end);
+  if (!a || !b) return null;
+  const dateLabel = a.month === b.month
+    ? `${a.day}—${b.day} ${monthNames[a.month - 1]}`
+    : `${a.day} ${monthNames[a.month - 1]} — ${b.day} ${monthNames[b.month - 1]}`;
+  return `<div class="offer-stamp" aria-hidden="true"><span>${escapeHtml(dateLabel)}</span><strong>${escapeHtml(a.year)}</strong></div>`;
+}
+
 function badgeForBrand(state: OfferPageBrandSnapshot["identityState"], published: boolean): string {
   if (state === "approved") return "";
   const label = published
@@ -458,7 +481,7 @@ function renderInclusions(offer: OfferPageData): string {
     <section class="section inclusions" id="inclusoes" aria-labelledby="inclusoes-title">
       <div class="wrap">
         <div class="section-heading section-heading-wide">
-          <p class="eyebrow">O que está incluído</p>
+          <p class="eyebrow">${sectionIndex("02", "O que está incluído")}</p>
           <h2 id="inclusoes-title">Tudo o que a sua estadia inclui</h2>
         </div>
         <ul class="inclusion-grid">${items}</ul>
@@ -473,7 +496,7 @@ function renderConditions(offer: OfferPageData): string {
     <section class="section conditions" id="condicoes" aria-labelledby="condicoes-title">
       <div class="wrap conditions-grid">
         <div class="section-heading">
-          <p class="eyebrow">Antes de reservar</p>
+          <p class="eyebrow">${sectionIndex("04", "Antes de reservar")}</p>
           <h2 id="condicoes-title">Condições da oferta</h2>
         </div>
         <ul class="condition-list">
@@ -486,11 +509,11 @@ function renderConditions(offer: OfferPageData): string {
 function renderGallery(media: Array<{ id: string; url: string; title: string }>): string {
   if (!media.length) return "";
   return `
-    <section class="section gallery" aria-labelledby="galeria-title">
+    <section class="section gallery" id="espaco" aria-labelledby="galeria-title">
       <div class="wrap">
         <div class="gallery-head">
           <div class="section-heading">
-            <p class="eyebrow">O espaço</p>
+            <p class="eyebrow">${sectionIndex("03", "O espaço")}</p>
             <h2 id="galeria-title">Por dentro da experiência</h2>
           </div>
           <p class="gallery-count">${media.length} ${media.length === 1 ? "foto" : "fotos"}</p>
@@ -551,6 +574,7 @@ export function buildOfferPageHtml(input: OfferPageGeneratorInput): OfferPageDoc
   const isInterest = pageType === "captacao_interesse";
   const fontLink = googleFontsHref(brand.typography.headline, brand.typography.body);
   const monogram = initials(companyName) || "V";
+  const stamp = offerStamp(offer.startDate, offer.endDate);
   const heroFacts = renderHeroFacts(offer, period, inclusions);
   const priceLabel = isInterest ? "Sob consulta" : "Valor do pacote";
   const priceValue = price ?? (isInterest ? "Consulte a equipe" : "A confirmar");
@@ -562,13 +586,14 @@ export function buildOfferPageHtml(input: OfferPageGeneratorInput): OfferPageDoc
     : `<span class="btn btn-disabled" aria-disabled="true">${escapeHtml(cta.label)}</span>`;
 
   const heroVisual = heroImage
-    ? `<div class="hero-media"><img src="${escapeHtml(heroImage.url)}" alt="${escapeHtml(heroImage.title)}" loading="eager" decoding="async" onerror="this.parentElement.style.display='none'" /></div>`
+    ? `<div class="hero-media"><img src="${escapeHtml(heroImage.url)}" alt="${escapeHtml(heroImage.title)}" loading="eager" fetchpriority="high" decoding="async" onerror="this.parentElement.style.display='none'" /></div>`
     : `<div class="hero-art" aria-hidden="true"><span class="hero-ring hero-ring-1"></span><span class="hero-ring hero-ring-2"></span><span class="hero-ring hero-ring-3"></span><span class="hero-monogram">${escapeHtml(monogram)}</span></div>`;
 
   const hero = `
     <section class="hero" aria-labelledby="offer-title">
       ${heroVisual}
       <div class="hero-shade" aria-hidden="true"></div>
+      ${stamp ?? ""}
       <div class="hero-inner wrap">
         <p class="hero-kicker">${isInterest ? "Consulta de disponibilidade" : "Pacote"}</p>
         <h1 id="offer-title">${escapeHtml(copy.title)}</h1>
@@ -618,6 +643,7 @@ export function buildOfferPageHtml(input: OfferPageGeneratorInput): OfferPageDoc
       --ink: #14201D;
       --muted: #5C6761;
       --line: color-mix(in srgb, ${sanitizeCssValue(primary)} 16%, #D8D3C8);
+      --sand: color-mix(in srgb, #C9A36A 14%, #F7F1E6);
       --font-headline: ${sanitizeCssValue(brand.typography.headline)};
       --font-body: ${sanitizeCssValue(brand.typography.body)};
       --font-mono: "SFMono-Regular", "Cascadia Code", "Roboto Mono", ui-monospace, monospace;
@@ -644,6 +670,7 @@ export function buildOfferPageHtml(input: OfferPageGeneratorInput): OfferPageDoc
     .logo-plate img { height: 1.8rem; width: auto; max-width: 7.5rem; object-fit: contain; }
     .brand-name { font-family: var(--font-headline); font-size: 1.02rem; font-weight: 700; letter-spacing: -0.01em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
     .header-cta { display: none; }
+    .header-nav { display: none; }
     .hero { position: relative; isolation: isolate; overflow: hidden; color: #FFFFFF; min-height: clamp(34rem, 74vh, 46rem); background: radial-gradient(120% 120% at 88% 8%, color-mix(in srgb, var(--brand-secondary) 78%, #FFFFFF) 0%, var(--brand-primary) 48%, #10201C 100%); display: flex; flex-direction: column; justify-content: flex-end; }
     .hero::before, .hero::after { content: ""; position: absolute; border-radius: 50%; border: 1px solid rgba(255, 255, 255, 0.16); pointer-events: none; z-index: 0; }
     .hero::before { width: 38rem; height: 38rem; right: -10rem; top: -13rem; }
@@ -674,8 +701,13 @@ export function buildOfferPageHtml(input: OfferPageGeneratorInput): OfferPageDoc
     .btn-ghost { border: 1px solid rgba(255, 255, 255, 0.4); color: #FFFFFF; background: rgba(255, 255, 255, 0.04); }
     .btn-disabled { background: rgba(255, 255, 255, 0.16); color: rgba(255, 255, 255, 0.7); cursor: not-allowed; }
     .hero-foot { position: relative; z-index: 3; display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0.5rem; padding-bottom: 1.1rem; font-family: var(--font-mono); font-size: 0.68rem; letter-spacing: 0.06em; text-transform: uppercase; color: rgba(255, 255, 255, 0.68); }
+    .offer-stamp { position: absolute; z-index: 3; top: 2.2rem; right: max(2rem, calc((100vw - var(--wrap)) / 2)); width: 7.2rem; height: 7.2rem; border: 1px solid rgba(255, 255, 255, 0.45); border-radius: 50%; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 0.1rem; color: #FFFFFF; transform: rotate(7deg); background: rgba(9, 20, 17, 0.2); backdrop-filter: blur(8px); text-align: center; }
+    .offer-stamp span { font-family: var(--font-mono); font-size: 0.58rem; letter-spacing: 0.1em; text-transform: uppercase; }
+    .offer-stamp strong { font-family: var(--font-headline); font-size: 1.45rem; line-height: 1; font-weight: 500; }
     .section { padding-block: clamp(3.4rem, 7vw, 5.6rem); }
+    section[id] { scroll-margin-top: 5rem; }
     .eyebrow { margin: 0 0 0.65rem; font-family: var(--font-mono); font-size: 0.7rem; letter-spacing: 0.16em; text-transform: uppercase; color: var(--brand-primary); }
+    .section-index { display: inline-block; margin-right: 0.65rem; padding-right: 0.65rem; border-right: 1px solid color-mix(in srgb, var(--brand-primary) 35%, transparent); opacity: 0.6; }
     h2 { margin: 0; font-family: var(--font-headline); font-weight: 600; font-size: clamp(1.8rem, 3.2vw, 2.7rem); line-height: 1.08; letter-spacing: -0.025em; text-wrap: balance; }
     .section-heading { max-width: 34rem; }
     .section-heading-wide { max-width: 46rem; }
@@ -691,15 +723,15 @@ export function buildOfferPageHtml(input: OfferPageGeneratorInput): OfferPageDoc
     .booking-divider { height: 1px; background: var(--line); margin: 1rem 0; }
     .booking-note { margin: 0.75rem 0 0; color: var(--muted); font-size: 0.76rem; line-height: 1.5; }
     .booking-reference { margin: 0.8rem 0 0; font-family: var(--font-mono); font-size: 0.64rem; color: var(--muted); word-break: break-word; }
-    .inclusions { background: var(--paper-deep); }
+    .inclusions { background: var(--sand); }
     .inclusion-grid { display: grid; gap: 0.65rem; margin: 1.8rem 0 0; padding: 0; list-style: none; }
     .inclusion-grid li { display: flex; align-items: flex-start; gap: 0.8rem; padding: 0.95rem 0; border-bottom: 1px solid var(--line); font-size: 0.98rem; }
-    .inclusion-check { display: inline-flex; align-items: center; justify-content: center; width: 1.7rem; height: 1.7rem; border-radius: 50%; background: color-mix(in srgb, var(--brand-primary) 12%, #FFFFFF); color: var(--brand-primary); flex: 0 0 auto; }
+    .inclusion-check { display: inline-flex; align-items: center; justify-content: center; width: 1.7rem; height: 1.7rem; border-radius: 50%; background: rgba(255, 255, 255, 0.72); color: var(--brand-primary); flex: 0 0 auto; }
     .gallery { background: var(--paper); }
     .gallery-head { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 1rem; margin-bottom: 1.4rem; }
     .gallery-count { margin: 0; font-family: var(--font-mono); font-size: 0.68rem; letter-spacing: 0.12em; text-transform: uppercase; color: var(--muted); }
     .gallery-mosaic { display: grid; gap: 0.75rem; grid-template-columns: repeat(2, minmax(0, 1fr)); }
-    .gallery-item { position: relative; margin: 0; overflow: hidden; border-radius: var(--radius-md); background: var(--paper-deep); aspect-ratio: 4 / 3; }
+    .gallery-item { position: relative; margin: 0; overflow: hidden; border-radius: var(--radius-md); background: linear-gradient(135deg, color-mix(in srgb, var(--brand-primary) 16%, #EFE7DA), var(--paper-deep)); aspect-ratio: 4 / 3; }
     .gallery-item img { width: 100%; height: 100%; object-fit: cover; transition: transform 600ms cubic-bezier(0.22, 1, 0.36, 1); }
     .gallery-item:hover img { transform: scale(1.035); }
     .gallery-item figcaption { position: absolute; left: 0.8rem; bottom: 0.8rem; padding: 0.35rem 0.6rem; border-radius: 0.4rem; background: rgba(9, 20, 17, 0.72); color: #FFFFFF; font-size: 0.7rem; backdrop-filter: blur(6px); }
@@ -715,8 +747,9 @@ export function buildOfferPageHtml(input: OfferPageGeneratorInput): OfferPageDoc
     .condition-list { margin: 0; padding: 0; list-style: none; display: grid; gap: 0.9rem; }
     .condition-list li { display: flex; gap: 0.8rem; align-items: flex-start; color: var(--muted); font-size: 0.95rem; }
     .rule { width: 1.1rem; height: 1px; background: var(--brand-primary); flex: 0 0 auto; margin-top: 0.8rem; }
-    .final { background: linear-gradient(135deg, var(--brand-primary) 0%, color-mix(in srgb, var(--brand-primary) 55%, #0E1B18) 100%); color: #FFFFFF; padding-block: clamp(3rem, 7vw, 5.5rem); }
-    .final-inner { display: grid; gap: 1.2rem; align-items: end; }
+    .final { position: relative; overflow: hidden; background: linear-gradient(135deg, var(--brand-primary) 0%, color-mix(in srgb, var(--brand-primary) 55%, #0E1B18) 100%); color: #FFFFFF; padding-block: clamp(3rem, 7vw, 5.5rem); }
+    .final-ghost { position: absolute; right: -0.05em; bottom: -0.32em; font-family: var(--font-headline); font-size: clamp(12rem, 32vw, 26rem); line-height: 0.75; color: rgba(255, 255, 255, 0.06); pointer-events: none; }
+    .final-inner { position: relative; z-index: 1; display: grid; gap: 1.2rem; align-items: end; }
     .final h2 { color: #FFFFFF; font-size: clamp(2rem, 4vw, 3.4rem); max-width: 18ch; }
     .final p { margin: 0; max-width: 44ch; color: rgba(255, 255, 255, 0.82); }
     .final .btn { justify-self: start; background: #FFFFFF; color: var(--brand-primary); width: auto; }
@@ -727,6 +760,7 @@ export function buildOfferPageHtml(input: OfferPageGeneratorInput): OfferPageDoc
     .footer-brand img { height: 1.4rem; width: auto; }
     .footer-meta { display: flex; flex-wrap: wrap; gap: 0.8rem; }
     .footer a { color: #FFFFFF; }
+    .footer-wordmark { margin-top: 1.4rem; padding-top: 1.2rem; border-top: 1px solid rgba(255, 255, 255, 0.12); font-family: var(--font-headline); font-size: clamp(2.6rem, 8vw, 6.8rem); line-height: 0.82; letter-spacing: -0.045em; color: rgba(255, 255, 255, 0.11); overflow: hidden; white-space: nowrap; text-overflow: clip; }
     .mobile-cta { position: fixed; left: 0; right: 0; bottom: 0; z-index: 50; display: flex; align-items: center; justify-content: space-between; gap: 0.8rem; padding: 0.7rem 1rem calc(0.7rem + env(safe-area-inset-bottom)); background: rgba(255, 255, 255, 0.96); border-top: 1px solid var(--line); backdrop-filter: blur(14px); box-shadow: 0 -12px 30px -20px rgba(15, 32, 28, 0.35); }
     .mobile-cta-copy { min-width: 0; }
     .mobile-cta-label { margin: 0; font-family: var(--font-mono); font-size: 0.58rem; letter-spacing: 0.12em; text-transform: uppercase; color: var(--muted); }
@@ -737,7 +771,11 @@ export function buildOfferPageHtml(input: OfferPageGeneratorInput): OfferPageDoc
       .wrap { width: min(var(--wrap), 100% - 3.5rem); }
       .header-cta { display: inline-flex; min-height: 2.5rem; padding: 0.55rem 0.9rem; border-radius: 0.55rem; background: var(--brand-primary); color: var(--on-brand); font-weight: 700; font-size: 0.8rem; text-decoration: none; }
       .story-grid { grid-template-columns: minmax(0, 1.35fr) minmax(18rem, 0.65fr); gap: 3.5rem; align-items: center; }
-      .booking-card { position: sticky; top: 6rem; }
+      .story { padding-top: 0; }
+      .story-grid { margin-top: -5.5rem; position: relative; z-index: 3; align-items: start; }
+      .story-copy { padding-top: 6.8rem; }
+      .booking-card { position: relative; top: auto; }
+      .hero-reference { display: none; }
       .inclusion-grid { grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr)); column-gap: 2.5rem; }
       .gallery-mosaic { grid-template-columns: repeat(12, minmax(0, 1fr)); grid-auto-rows: 16rem; }
       .gallery-count-1 { grid-auto-rows: auto; }
@@ -753,10 +791,19 @@ export function buildOfferPageHtml(input: OfferPageGeneratorInput): OfferPageDoc
       .final .btn { justify-self: end; }
       .mobile-cta { display: none; }
     }
+    @media (min-width: 1024px) {
+      .header-nav { display: flex; align-items: center; gap: 1.4rem; margin-left: auto; margin-right: 1.2rem; font-family: var(--font-mono); font-size: 0.64rem; letter-spacing: 0.08em; text-transform: uppercase; }
+      .header-nav a { text-decoration: none; color: var(--muted); }
+      .header-nav a:hover { color: var(--brand-primary); }
+    }
     @media (max-width: 767px) {
       body { padding-bottom: calc(4.8rem + env(safe-area-inset-bottom)); }
       .hero { min-height: 35rem; }
       .hero-monogram { right: 1rem; bottom: 0.5rem; opacity: 0.8; }
+      .offer-stamp { width: 5.6rem; height: 5.6rem; top: 1rem; right: 1rem; }
+      .offer-stamp strong { font-size: 1.05rem; }
+      .offer-stamp span { font-size: 0.5rem; }
+      .footer-wordmark { white-space: normal; font-size: clamp(2rem, 12vw, 3.2rem); line-height: 0.95; }
       .hero-actions .btn { width: 100%; }
       .hero-foot { padding-bottom: 1.4rem; }
       .booking-card { border-radius: var(--radius-md); }
@@ -776,15 +823,21 @@ export function buildOfferPageHtml(input: OfferPageGeneratorInput): OfferPageDoc
         ${logoUrl ? `<span class="logo-plate"><img src="${escapeHtml(logoUrl)}" alt="${escapeHtml(companyName)}" onerror="this.parentElement.style.display='none'" /></span>` : ""}
         <span class="brand-name">${escapeHtml(companyName)}</span>
       </a>
+      <nav class="header-nav" aria-label="Seções da oferta">
+        <a href="#experiencia">A experiência</a>
+        <a href="#inclusoes">Inclusões</a>
+        <a href="#espaco">O espaço</a>
+        <a href="#condicoes">Condições</a>
+      </nav>
       ${cta.destination ? `<a class="header-cta" href="${escapeHtml(cta.destination)}" rel="noopener">${escapeHtml(cta.label)}</a>` : ""}
     </div>
   </header>
   <main>
     ${hero}
-    <section class="section story" aria-labelledby="story-title">
+    <section class="section story" id="experiencia" aria-labelledby="story-title">
       <div class="wrap story-grid">
         <div class="story-copy">
-          <p class="eyebrow">A experiência</p>
+          <p class="eyebrow">${sectionIndex("01", "A experiência")}</p>
           <h2 id="story-title">${escapeHtml(copy.subtitle ?? "Detalhes da oferta")}</h2>
           ${copy.description ? `<p class="lead">${escapeHtml(copy.description)}</p>` : ""}
           <p class="story-note">${brand.contact.whatsapp ? "Atendimento pelo WhatsApp oficial do hotel." : `Atendimento com ${escapeHtml(contactLabel)} pelo canal oficial.`}</p>
@@ -797,6 +850,7 @@ export function buildOfferPageHtml(input: OfferPageGeneratorInput): OfferPageDoc
     ${renderGallery(galleryMedia)}
     ${renderConditions(offer)}
     <section class="final" aria-labelledby="final-title">
+      <div class="final-ghost" aria-hidden="true">${escapeHtml(monogram)}</div>
       <div class="wrap final-inner">
         <div>
           <p class="eyebrow" style="color:rgba(255,255,255,.72)">${isInterest ? "Consulte disponibilidade" : "Reserve pelo canal oficial"}</p>
@@ -820,6 +874,7 @@ export function buildOfferPageHtml(input: OfferPageGeneratorInput): OfferPageDoc
         ${site ? `<a href="${escapeHtml(site)}" rel="noopener">${escapeHtml(site.replace(/^https?:\/\//, ""))}</a>` : `<span>Ref. ${escapeHtml(reference)}</span>`}
       </span>
     </div>
+    <div class="wrap footer-wordmark" aria-hidden="true">${escapeHtml(companyName)}</div>
   </footer>
   <div class="mobile-cta" role="region" aria-label="Resumo e reserva">
     <div class="mobile-cta-copy">

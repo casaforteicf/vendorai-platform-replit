@@ -120,7 +120,7 @@ export function fontStack(value: string | null | undefined, kind: "headline" | "
   const fallbackSans = 'Inter, "Segoe UI", system-ui, -apple-system, sans-serif';
   if (!raw) return kind === "headline" ? "'Playfair Display', " + fallbackSerif : fallbackSans;
   const family = raw.split(",")[0]!.replace(/["']/g, "").trim().slice(0, 60);
-  const knownGoogleSerif = /playfair|merriweather|lora|cormorant|libre baskerville|dm serif/i.test(lower);
+  const knownGoogleSerif = /playfair|fraunces|bodoni|merriweather|lora|cormorant|libre baskerville|dm serif|instrument serif/i.test(lower);
   const knownGoogleSans = /inter|montserrat|poppins|raleway|source sans|nunito|manrope|roboto/i.test(lower);
   if (knownGoogleSerif) return `"${family}", ${fallbackSerif}`;
   if (knownGoogleSans) return `"${family}", ${fallbackSans}`;
@@ -147,11 +147,11 @@ export function slugify(value: string): string {
 }
 
 const GOOGLE_FONT_NAMES = new Set([
-  "playfair display", "inter", "merriweather", "lora", "cormorant garamond",
+  "playfair display", "fraunces", "bodoni moda", "instrument serif", "inter", "merriweather", "lora", "cormorant garamond",
   "libre baskerville", "dm serif display", "montserrat", "poppins", "raleway",
   "source sans 3", "source sans pro", "nunito", "manrope", "roboto", "barlow",
   "barlow condensed", "space grotesk", "plus jakarta sans", "dm sans",
-  "ibm plex sans", "open sans", "work sans", "figtree", "outfit",
+  "ibm plex sans", "open sans", "work sans", "figtree", "outfit", "sora",
 ]);
 
 function firstFontFamily(value: string | null | undefined): string | null {

@@ -84,20 +84,22 @@ As imagens do seed são SVGs em data URI para não depender de upload prévio. E
 
 Logs resumidos em `docs/evidencias/OFFER-PAGE-20261208-testes.txt`.
 
-### Revisão de qualidade visual (2026-12-08, 2ª passada)
+### Revisão de qualidade visual (2026-12-08, 3ª passada — direção de arte)
 
-A primeira versão do template foi considerada genérica e com problemas visuais. O template foi refeito nesta direção:
+A primeira versão era estruturalmente correta, mas genérica. A versão final foi tratada como peça de agência:
 
-- hero full-bleed com foto/arte de fundo, sobreposição escura e título editorial;
-- cartão de reserva branco com preço, período e CTA, sem duplicar contagens;
-- faixa de fatos rápidos com ícones SVG (sem emojis);
-- inclusões em grade de 3 colunas no desktop;
-- galeria em mosaico com 2–3 fotos e legendas;
-- condições em seção própria, CTA final em bloco de marca e CTA fixo no celular;
-- fallback visual para imagens quebradas, tipografia com Google Fonts e `prefers-reduced-motion`;
-- validação de contraste/celular/CTA preservada.
+- **Fotografia real** no cenário de homologação (AJ: piscina ao entardecer, quarto, café da manhã; Hotel B: chalé na serra e quarto). Em produção entram apenas `media_assets` aprovados do tenant; as fotos do seed são de banco (Unsplash) e servem só para homologação.
+- **Tipografia autoral**: Fraunces + Manrope no AJ e Bodoni Moda + DM Sans no Hotel B, com Google Fonts e fallback local.
+- **Hero editorial** com carimbo circular do período (18—21 ABR / 2027), navegação por capítulos e fatos rápidos com ícones SVG.
+- **Cartão de reserva sobreposto** ao hero, criando profundidade entre a imagem e a seção “01 · A experiência”.
+- **Capítulos numerados** (01–04) como estrutura de leitura, não decoração.
+- **Faixa de inclusões em areia quente**, quebrando o monocromático do teal.
+- **Galeria em mosaico** com legendas e proporções estáveis; placeholders com gradiente da marca.
+- **CTA final** com monograma fantasma e **wordmark gigante no rodapé**.
+- **CTA fixo no celular**, foco visível, `prefers-reduced-motion`, fallback para imagem quebrada e `scroll-margin` para âncoras.
+- Validação de contraste/celular/CTA mantida no servidor.
 
-Evidência visual do template (mesmo gerador usado pela API, renderizado em Chrome headless):
+Evidência visual do template (mesmo gerador usado pela API, renderizado em Chrome/Puppeteer, com as imagens carregadas):
 
 - [390px — topo](../evidencias/OFFER-PAGE-AJ-390.png)
 - [390px — cartão de reserva](../evidencias/OFFER-PAGE-AJ-390-parte2.png)
@@ -106,13 +108,13 @@ Evidência visual do template (mesmo gerador usado pela API, renderizado em Chro
 - [1280px](../evidencias/OFFER-PAGE-AJ-1280.png)
 - [HTML gerado](../evidencias/OFFER-PAGE-AJ-preview.html)
 
-Segundo tenant (Hotel B Serra), com paleta terracota, Lora/Manrope, mídia e WhatsApp diferentes:
+Segundo tenant (Hotel B Serra), com paleta terracota, Bodoni/DM Sans, mídia e WhatsApp diferentes:
 
 - [390px](../evidencias/OFFER-PAGE-HOTELB-390.png)
 - [1280px](../evidencias/OFFER-PAGE-HOTELB-1280.png)
 - [HTML gerado](../evidencias/OFFER-PAGE-HOTELB-preview.html)
 
-Esses renders usam os dados do cenário AJ/Hotel B e a marca aprovada do seed, mas não passaram pelo banco nem pelo navegador autenticado do produto.
+Esses renders usam os dados do cenário AJ/Hotel B e a marca aprovada do seed, mas ainda não passaram pelo banco real nem pelo navegador autenticado do produto.
 
 ## 5. O que NÃO foi validado (honestidade de estado)
 
