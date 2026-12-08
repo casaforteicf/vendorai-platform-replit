@@ -397,6 +397,8 @@ export type InsumoCatalogo = {
   nome: string;
   unidade: string;
   codigo: string | null;
+  /** Preço por unidade base (g, ml, un), como string numérica do banco. */
+  precoUnitario?: string | number | null;
 };
 
 export type MapeamentoInsumoProduto = {

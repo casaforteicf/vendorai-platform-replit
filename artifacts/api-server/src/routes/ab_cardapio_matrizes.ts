@@ -8,8 +8,10 @@ import {
   abCardapioMatrizesTable,
   abCardapioQuantitativosTable,
   abCardapiosTable,
+  abBriffingPrevisoesTable,
   abFichasTecnicasTable,
   abOcupacaoDiariaTable,
+  insumosTable,
   abParametrosTable,
   abSobrasTable,
 } from "@workspace/db";
@@ -30,6 +32,7 @@ import {
 import { sugerirPercentual, type OcorrenciaSobra } from "../lib/ab/sugestao-porcentagem.js";
 import { dataBaseOcupacao } from "../lib/ab/ocupacao-servico.js";
 import { redistribuirGrupo } from "../lib/ab/percentual-grupo.js";
+import { custoDoComprado, quantidadeComprada } from "../lib/ab/comprado-custo.js";
 
 const router: IRouter = Router();
 
@@ -83,6 +86,8 @@ const corpoVinculo = z.object({
   fichaId: z.string().uuid().nullable().optional(),
   /** Item comprado pronto do fornecedor: dispensa ficha de produção. */
   comprado: z.boolean().optional(),
+  /** Insumo de compra (catálogo) do item comprado — base do custo. */
+  insumoId: z.string().uuid().nullable().optional(),
   item: z.string().trim().min(1).max(500).optional(),
   tipo: z.string().trim().min(1).max(120).optional(),
   posicao: z.string().trim().max(20).nullable().optional(),
@@ -380,6 +385,125 @@ router.get("/tenants/:tenantId/ab/cardapios/matrizes/:id", async (req, res) => {
   }
 });
 
+// GET /tenants/:tenantId/ab/comprados?data=AAAA-MM-DD&servico=almoco
+//
+// Itens comprados de fornecedor do dia: o que comprar/separar e quanto custa.
+// A base é a PREVISÃO confirmada do serviço (a mesma do custo projetado) —
+// porção por hóspede × adultos equivalentes. Sem previsão, sem porção, sem
+// insumo, sem preço ou com unidade incompatível, o item continua visível com
+// o motivo: nunca custo zero silencioso.
+router.get("/tenants/:tenantId/ab/comprados", async (req, res) => {
+  const tenantId = String(req.params.tenantId);
+  if (!abAllowed(req, tenantId)) return res.status(403).json({ error: "Forbidden" });
+  const filtro = z.object({
+    data: z.iso.date(),
+    servico: z.string().regex(/^[a-z_]{1,40}$/).optional(),
+  }).safeParse(req.query);
+  if (!filtro.success) return res.status(422).json({ error: "Filtro inválido", fields: camposInvalidos(filtro.error) });
+
+  try {
+    const dados = await withTenantTx(tenantId, async (tx) => {
+      const matrizes = await tx
+        .select()
+        .from(abCardapioMatrizesTable)
+        .where(and(
+          eq(abCardapioMatrizesTable.tenantId, tenantId),
+          eq(abCardapioMatrizesTable.finalidadeConfirmada, true),
+          eq(abCardapioMatrizesTable.status, "confirmada"),
+          filtro.data.servico ? eq(abCardapioMatrizesTable.servico, filtro.data.servico) : undefined,
+        ))
+        .orderBy(desc(abCardapioMatrizesTable.createdAt));
+
+      // Uma matriz por serviço: a confirmação mais recente é a vigente.
+      const porServico = new Map<string, typeof matrizes[number]>();
+      for (const matriz of matrizes) if (!porServico.has(matriz.servico)) porServico.set(matriz.servico, matriz);
+      if (porServico.size === 0) return { itens: [], pendencias: [], custoTotal: 0 };
+
+      const previsoes = await tx
+        .select()
+        .from(abBriffingPrevisoesTable)
+        .where(and(
+          eq(abBriffingPrevisoesTable.tenantId, tenantId),
+          eq(abBriffingPrevisoesTable.data, filtro.data.data),
+        ));
+      const previsaoPorServico = new Map(previsoes.map((previsao) => [previsao.servico, previsao]));
+
+      const matrizIds = [...porServico.values()].map((matriz) => matriz.id);
+      const comprados = await tx
+        .select()
+        .from(abCardapioMatrizItensTable)
+        .where(and(
+          eq(abCardapioMatrizItensTable.tenantId, tenantId),
+          inArray(abCardapioMatrizItensTable.matrizId, matrizIds),
+          eq(abCardapioMatrizItensTable.comprado, true),
+        ));
+      const insumoIds = [...new Set(comprados.map((item) => item.insumoId).filter((id): id is string => Boolean(id)))];
+      const insumos = insumoIds.length
+        ? await tx
+            .select({ id: insumosTable.id, nome: insumosTable.nome, unidade: insumosTable.unidade, precoUnitario: insumosTable.precoUnitario })
+            .from(insumosTable)
+            .where(and(eq(insumosTable.tenantId, tenantId), inArray(insumosTable.id, insumoIds)))
+        : [];
+      const insumoPorId = new Map(insumos.map((insumo) => [insumo.id, insumo]));
+
+      const diaSemana = diaSemanaISO(filtro.data.data);
+      const itens: Array<Record<string, unknown>> = [];
+      const pendencias: string[] = [];
+      let custoTotal = 0;
+
+      for (const matriz of porServico.values()) {
+        const previsao = previsaoPorServico.get(matriz.servico);
+        if (!previsao || previsao.ocupacao <= 0) {
+          pendencias.push(`${matriz.servico}: sem previsão de serviço para ${filtro.data.data} — comprados fora do cálculo.`);
+          continue;
+        }
+        const base = previsao.adultosEquivalentes === null ? previsao.ocupacao : Number(previsao.adultosEquivalentes);
+        for (const item of comprados.filter((linha) => linha.matrizId === matriz.id)) {
+          if (item.ativo === false) continue;
+          if (item.diaSemana !== null && item.diaSemana !== diaSemana) continue;
+
+          const qpp = item.quantidadePorPax === null ? null : Number(item.quantidadePorPax);
+          const quantidade = quantidadeComprada(base, qpp);
+          const insumo = item.insumoId ? insumoPorId.get(item.insumoId) : undefined;
+          const preco = insumo?.precoUnitario === null || insumo?.precoUnitario === undefined ? null : Number(insumo.precoUnitario);
+          const apurado = quantidade === null || quantidade <= 0
+            ? { custo: null, quantidadeNoInsumo: null, motivo: "porção por hóspede não informada" }
+            : insumo
+              ? custoDoComprado({ quantidade, medida: item.medida, unidadeInsumo: insumo.unidade, precoUnitario: preco })
+              : { custo: null, quantidadeNoInsumo: null, motivo: "item sem insumo de compra vinculado" };
+          if (apurado.motivo) pendencias.push(`${item.item}: ${apurado.motivo} — fora do custo.`);
+          if (apurado.custo !== null) custoTotal += apurado.custo;
+          itens.push({
+            matrizId: matriz.id,
+            matrizItemId: item.id,
+            servico: matriz.servico,
+            item: item.item,
+            secao: item.secao,
+            posicao: item.posicao,
+            base,
+            quantidade: quantidade ?? 0,
+            medida: item.medida ?? "unidade",
+            insumoId: insumo?.id ?? null,
+            insumoNome: insumo?.nome ?? null,
+            insumoUnidade: insumo?.unidade ?? null,
+            precoUnitario: preco,
+            quantidadeNoInsumo: apurado.quantidadeNoInsumo,
+            custo: apurado.custo,
+            motivo: apurado.motivo,
+          });
+        }
+      }
+
+      return { itens, pendencias: [...new Set(pendencias)], custoTotal: Math.round(custoTotal * 100) / 100 };
+    });
+
+    return res.json({ data: filtro.data.data, servico: filtro.data.servico ?? null, ...dados });
+  } catch (erro) {
+    console.error("[ab-matriz] comprados", erro);
+    return res.status(500).json({ error: "Não foi possível listar os itens comprados" });
+  }
+});
+
 // POST /tenants/:tenantId/ab/cardapios/matrizes/previa
 router.post("/tenants/:tenantId/ab/cardapios/matrizes/previa", async (req, res) => {
   const tenantId = String(req.params.tenantId);
@@ -560,17 +684,38 @@ router.patch("/tenants/:tenantId/ab/cardapios/matrizes/:id/itens/:itemId", async
         ficha = encontrada;
       }
 
+      const seraComprado = parsed.data.comprado ?? item.comprado;
+      if (parsed.data.insumoId) {
+        // Insumo só existe em item comprado — senão o custo ficaria ambíguo.
+        if (!seraComprado) return { erro: "insumo_sem_comprado" as const };
+        const [insumo] = await tx
+          .select({ id: insumosTable.id })
+          .from(insumosTable)
+          .where(and(
+            eq(insumosTable.tenantId, tenantId),
+            eq(insumosTable.id, parsed.data.insumoId),
+            eq(insumosTable.catalogo, "restaurante"),
+          ));
+        if (!insumo) return { erro: "insumo_de_outro_tenant" as const };
+      }
+
       const alteracoes: Record<string, unknown> = { updatedAt: new Date() };
       if (parsed.data.fichaId !== undefined) {
         alteracoes.fichaId = parsed.data.fichaId;
         // Ficha e "comprado" se excluem: vincular ficha devolve o item à produção.
-        if (parsed.data.fichaId !== null) alteracoes.comprado = false;
+        if (parsed.data.fichaId !== null) {
+          alteracoes.comprado = false;
+          alteracoes.insumoId = null;
+        }
       }
       if (parsed.data.comprado !== undefined) {
         alteracoes.comprado = parsed.data.comprado;
         // Comprado não tem ficha de produção: o vínculo anterior deixa de valer.
         if (parsed.data.comprado) alteracoes.fichaId = null;
+        // Deixou de ser comprado: o insumo de compra perde o sentido.
+        else alteracoes.insumoId = null;
       }
+      if (parsed.data.insumoId !== undefined) alteracoes.insumoId = parsed.data.insumoId;
       if (parsed.data.item !== undefined) alteracoes.item = parsed.data.item;
       if (parsed.data.tipo !== undefined) alteracoes.tipo = parsed.data.tipo;
       if (parsed.data.posicao !== undefined) alteracoes.posicao = parsed.data.posicao;
@@ -644,9 +789,14 @@ router.patch("/tenants/:tenantId/ab/cardapios/matrizes/:id/itens/:itemId", async
       };
     });
     if ("erro" in resultado) {
-      return resultado.erro === "nao_encontrado"
-        ? res.status(404).json({ error: "Item não encontrado" })
-        : res.status(422).json({ error: "A ficha informada não existe neste hotel" });
+      if (resultado.erro === "nao_encontrado") return res.status(404).json({ error: "Item não encontrado" });
+      if (resultado.erro === "insumo_sem_comprado") {
+        return res.status(422).json({ error: "Marque o item como comprado antes de escolher o insumo de compra." });
+      }
+      if (resultado.erro === "insumo_de_outro_tenant") {
+        return res.status(422).json({ error: "O insumo informado não existe no catálogo deste hotel" });
+      }
+      return res.status(422).json({ error: "A ficha informada não existe neste hotel" });
     }
     return res.json(resultado);
   } catch (erro) {
