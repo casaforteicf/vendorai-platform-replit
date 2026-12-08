@@ -1,3 +1,4 @@
+import fs from "node:fs";
 import { describe, expect, it } from "vitest";
 import type { OfferPageBrandSnapshot, OfferPageData } from "@workspace/db";
 import {
@@ -63,6 +64,7 @@ function doc(overrides: Partial<Parameters<typeof buildOfferPageHtml>[0]> = {}) 
 describe("geração da página de oferta", () => {
   it("aplica a identidade aprovada e mostra período, inclusões e CTA oficial", () => {
     const result = doc();
+    if (process.env.OFFER_PREVIEW_OUT) fs.writeFileSync(process.env.OFFER_PREVIEW_OUT, result.html);
     expect(result.validation.ok).toBe(true);
     expect(result.validation.blockers).toEqual([]);
     expect(result.html).toContain("#0E7490");
@@ -77,6 +79,9 @@ describe("geração da página de oferta", () => {
     expect(result.html).toContain("data-brand-state=\"approved\"");
     expect(result.html).not.toContain("Prévia neutra");
     expect(result.cta.channel).toBe("whatsapp");
+    expect(result.html).toContain('class="hero-facts"');
+    expect(result.html).toContain('class="mobile-cta"');
+    expect(result.html).not.toMatch(/[📅✓]/);
   });
 
   it("usa URL pública de mídia na versão publicada", () => {

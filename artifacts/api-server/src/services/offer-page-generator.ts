@@ -379,12 +379,49 @@ function resolvedMedia(
   return selected.map((id) => byId.get(id)).filter((media): media is { id: string; url: string; title: string } => Boolean(media));
 }
 
+function initials(value: string): string {
+  return value
+    .split(/\s+/)
+    .map((part) => part.replace(/[^A-Za-zÀ-ÿ0-9]/g, ""))
+    .filter(Boolean)
+    .slice(0, 2)
+    .map((part) => part[0]!.toUpperCase())
+    .join("");
+}
+
+const ICON_PATHS: Record<string, string> = {
+  calendar: '<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M16 3v4M8 3v4M3 11h18"/>',
+  check: '<path d="m5 12 4 4L19 6"/>',
+  whatsapp: '<path d="M21 11.5a8.5 8.5 0 0 1-12.6 7.4L3 21l2.2-5.2A8.5 8.5 0 1 1 21 11.5Z"/><path d="M8.5 9.5c.4 2.4 2.1 4.1 4.5 4.5"/>',
+  arrow: '<path d="M7 17 17 7M8 7h9v9"/>',
+  spark: '<path d="m12 3 1.6 4.4L18 9l-4.4 1.6L12 15l-1.6-4.4L6 9l4.4-1.6L12 3Z"/><path d="m19 15 .8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8L19 15Z"/>',
+  pin: '<path d="M20 10c0 6-8 12-8 12S4 16 4 10a8 8 0 1 1 16 0Z"/><circle cx="12" cy="10" r="2.5"/>',
+  shield: '<path d="M12 3 5 6v5c0 5 3.5 8.5 7 10 3.5-1.5 7-5 7-10V6l-7-3Z"/><path d="m9 12 2 2 4-4"/>',
+};
+
+function icon(name: keyof typeof ICON_PATHS, className = "icon"): string {
+  return `<svg class="${className}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICON_PATHS[name]}</svg>`;
+}
+
 function badgeForBrand(state: OfferPageBrandSnapshot["identityState"], published: boolean): string {
   if (state === "approved") return "";
   const label = published
     ? "Identidade neutra — marca em aprovação"
     : "Prévia neutra — identidade da marca ainda não aprovada";
-  return `<div class="neutral-note" role="status"><strong>${escapeHtml(label)}.</strong> A paleta, o logo e as fotos só entram após a aprovação do administrador do tenant.</div>`;
+  return `<div class="preview-note" role="status"><span class="preview-note-mark">${icon("spark", "icon icon-sm")}</span><p><strong>${escapeHtml(label)}.</strong> A paleta, o logo e as fotos só entram após a aprovação do administrador do tenant.</p></div>`;
+}
+
+function renderHeroFacts(offer: OfferPageData, period: string | null, inclusions: string[]): string {
+  const facts: string[] = [];
+  if (period) {
+    facts.push(`<span class="hero-fact">${icon("calendar", "icon icon-sm")}<span>${escapeHtml(period)}</span></span>`);
+  }
+  if (inclusions.length) {
+    const summary = inclusions.slice(0, 3).join(" · ");
+    facts.push(`<span class="hero-fact">${icon("check", "icon icon-sm")}<span>${escapeHtml(summary)}${inclusions.length > 3 ? ` · +${inclusions.length - 3}` : ""}</span></span>`);
+  }
+  if (!facts.length) return "";
+  return `<div class="hero-facts">${facts.join("")}</div>`;
 }
 
 function renderDailyRates(offer: OfferPageData): string {
@@ -398,8 +435,12 @@ function renderDailyRates(offer: OfferPageData): string {
     </li>`).join("");
   return `
     <section class="section rates" id="diarias" aria-labelledby="diarias-title">
-      <div class="wrap">
-        <h2 id="diarias-title">Diárias</h2>
+      <div class="wrap rates-grid">
+        <div class="section-heading">
+          <p class="eyebrow">Diárias</p>
+          <h2 id="diarias-title">Valores por período</h2>
+          <p class="section-note">Os valores abaixo são os cadastrados nesta oferta.</p>
+        </div>
         <ul class="rate-list">${rows}</ul>
       </div>
     </section>`;
@@ -408,13 +449,19 @@ function renderDailyRates(offer: OfferPageData): string {
 function renderInclusions(offer: OfferPageData): string {
   const inclusions = list(offer.inclusions);
   if (!inclusions.length) return "";
-  const items = inclusions.map((item) => `<li>${escapeHtml(item)}</li>`).join("");
+  const items = inclusions.map((item) => `
+    <li>
+      <span class="inclusion-check">${icon("check", "icon")}</span>
+      <span>${escapeHtml(item)}</span>
+    </li>`).join("");
   return `
     <section class="section inclusions" id="inclusoes" aria-labelledby="inclusoes-title">
       <div class="wrap">
-        <p class="eyebrow">O que está incluído</p>
-        <h2 id="inclusoes-title">Inclusões do pacote</h2>
-        <ul class="inclusion-list">${items}</ul>
+        <div class="section-heading section-heading-wide">
+          <p class="eyebrow">O que está incluído</p>
+          <h2 id="inclusoes-title">Tudo o que a sua estadia inclui</h2>
+        </div>
+        <ul class="inclusion-grid">${items}</ul>
       </div>
     </section>`;
 }
@@ -424,9 +471,14 @@ function renderConditions(offer: OfferPageData): string {
   if (!conditions.length) return "";
   return `
     <section class="section conditions" id="condicoes" aria-labelledby="condicoes-title">
-      <div class="wrap">
-        <h2 id="condicoes-title">Condições</h2>
-        <ul class="condition-list">${conditions.map((item) => `<li>${escapeHtml(item)}</li>`).join("")}</ul>
+      <div class="wrap conditions-grid">
+        <div class="section-heading">
+          <p class="eyebrow">Antes de reservar</p>
+          <h2 id="condicoes-title">Condições da oferta</h2>
+        </div>
+        <ul class="condition-list">
+          ${conditions.map((item) => `<li><span class="rule" aria-hidden="true"></span><span>${escapeHtml(item)}</span></li>`).join("")}
+        </ul>
       </div>
     </section>`;
 }
@@ -436,11 +488,18 @@ function renderGallery(media: Array<{ id: string; url: string; title: string }>)
   return `
     <section class="section gallery" aria-labelledby="galeria-title">
       <div class="wrap">
-        <h2 id="galeria-title">Fotos do tenant</h2>
-        <div class="gallery-grid">
-          ${media.map((item) => `
-            <figure>
-              <img src="${escapeHtml(item.url)}" alt="${escapeHtml(item.title)}" loading="lazy" decoding="async" />
+        <div class="gallery-head">
+          <div class="section-heading">
+            <p class="eyebrow">O espaço</p>
+            <h2 id="galeria-title">Por dentro da experiência</h2>
+          </div>
+          <p class="gallery-count">${media.length} ${media.length === 1 ? "foto" : "fotos"}</p>
+        </div>
+        <div class="gallery-mosaic gallery-count-${Math.min(media.length, 3)}">
+          ${media.map((item, index) => `
+            <figure class="gallery-item gallery-item-${index + 1}">
+              <img src="${escapeHtml(item.url)}" alt="${escapeHtml(item.title)}" loading="lazy" decoding="async" onerror="this.parentElement.style.display='none'" />
+              <figcaption>${escapeHtml(item.title)}</figcaption>
             </figure>`).join("")}
         </div>
       </div>
@@ -472,6 +531,7 @@ export function buildOfferPageHtml(input: OfferPageGeneratorInput): OfferPageDoc
       : item.url,
   }));
   const heroImage = media[0];
+  const galleryMedia = media.slice(1);
   const logoUrl = brand.logoUrl
     ? input.published && brand.logoAssetId && !brand.logoUrl.startsWith("data:")
       ? `/api/public/offer-pages/${encodeURIComponent(input.pageSlug)}/media/${encodeURIComponent(brand.logoAssetId)}`
@@ -490,28 +550,51 @@ export function buildOfferPageHtml(input: OfferPageGeneratorInput): OfferPageDoc
   const buttonText = readableTextColor(primary);
   const isInterest = pageType === "captacao_interesse";
   const fontLink = googleFontsHref(brand.typography.headline, brand.typography.body);
-
-  const quickFacts = [
-    period ? `<span class="fact"><span aria-hidden="true">📅</span> ${escapeHtml(period)}</span>` : "",
-    inclusions.length
-      ? `<span class="fact"><span aria-hidden="true">✓</span> ${escapeHtml(inclusions.slice(0, 3).join(" · "))}${inclusions.length > 3 ? ` · +${inclusions.length - 3}` : ""}</span>`
-      : "",
-  ].filter(Boolean).join("");
-
-  const priceBlock = price
-    ? `<div class="price-card">
-         <span class="price-label">${isInterest ? "Valor de referência" : "Valor do pacote"}</span>
-         <strong class="price-value">${escapeHtml(price)}</strong>
-       </div>`
-    : "";
-
+  const monogram = initials(companyName) || "V";
+  const heroFacts = renderHeroFacts(offer, period, inclusions);
+  const priceLabel = isInterest ? "Sob consulta" : "Valor do pacote";
+  const priceValue = price ?? (isInterest ? "Consulte a equipe" : "A confirmar");
   const ctaButton = cta.destination
-    ? `<a class="btn btn-primary" href="${escapeHtml(cta.destination)}" rel="noopener" data-cta-reference="${escapeHtml(reference)}">${escapeHtml(cta.label)}</a>`
+    ? `<a class="btn btn-solid" href="${escapeHtml(cta.destination)}" rel="noopener" data-cta-reference="${escapeHtml(reference)}">${escapeHtml(cta.label)} ${icon("arrow", "icon icon-sm")}</a>`
+    : `<span class="btn btn-disabled" aria-disabled="true">${escapeHtml(cta.label)}</span>`;
+  const heroCta = cta.destination
+    ? `<a class="btn btn-light" href="${escapeHtml(cta.destination)}" rel="noopener" data-cta-reference="${escapeHtml(reference)}">${escapeHtml(cta.label)} ${icon("arrow", "icon icon-sm")}</a>`
     : `<span class="btn btn-disabled" aria-disabled="true">${escapeHtml(cta.label)}</span>`;
 
-  const heroMedia = heroImage
-    ? `<figure class="hero-media"><img src="${escapeHtml(heroImage.url)}" alt="${escapeHtml(heroImage.title)}" loading="eager" decoding="async" /></figure>`
-    : `<div class="hero-media hero-art" aria-hidden="true"><span></span></div>`;
+  const heroVisual = heroImage
+    ? `<div class="hero-media"><img src="${escapeHtml(heroImage.url)}" alt="${escapeHtml(heroImage.title)}" loading="eager" decoding="async" onerror="this.parentElement.style.display='none'" /></div>`
+    : `<div class="hero-art" aria-hidden="true"><span class="hero-ring hero-ring-1"></span><span class="hero-ring hero-ring-2"></span><span class="hero-ring hero-ring-3"></span><span class="hero-monogram">${escapeHtml(monogram)}</span></div>`;
+
+  const hero = `
+    <section class="hero" aria-labelledby="offer-title">
+      ${heroVisual}
+      <div class="hero-shade" aria-hidden="true"></div>
+      <div class="hero-inner wrap">
+        <p class="hero-kicker">${isInterest ? "Consulta de disponibilidade" : "Pacote"}</p>
+        <h1 id="offer-title">${escapeHtml(copy.title)}</h1>
+        ${copy.subtitle ? `<p class="hero-subtitle">${escapeHtml(copy.subtitle)}</p>` : ""}
+        ${heroFacts}
+        <div class="hero-actions">
+          ${heroCta}
+          <a class="btn btn-ghost" href="#inclusoes">Ver o que inclui</a>
+        </div>
+      </div>
+      <div class="hero-foot wrap">
+        <span class="hero-company">${escapeHtml(companyName)}${brand.segment ? ` · ${escapeHtml(brand.segment)}` : ""}</span>
+        <span class="hero-reference">Ref. ${escapeHtml(reference)}</span>
+      </div>
+    </section>`;
+
+  const bookingCard = `
+    <aside class="booking-card" id="reservar" aria-label="Resumo da oferta">
+      <p class="booking-label">${escapeHtml(priceLabel)}</p>
+      <p class="booking-price">${escapeHtml(priceValue)}</p>
+      ${period ? `<p class="booking-period">${icon("calendar", "icon icon-sm")} ${escapeHtml(period)}</p>` : ""}
+      <div class="booking-divider" aria-hidden="true"></div>
+      ${ctaButton}
+      <p class="booking-note">${isInterest ? "A equipe confirma datas e valores pelo canal oficial." : "Reserva pelo canal oficial, com a referência desta oferta."}</p>
+      <p class="booking-reference">Ref. ${escapeHtml(reference)}</p>
+    </aside>`;
 
   const html = `<!DOCTYPE html>
 <html lang="pt-BR">
@@ -526,127 +609,225 @@ export function buildOfferPageHtml(input: OfferPageGeneratorInput): OfferPageDoc
   ${fontLink ? `<link rel="preconnect" href="https://fonts.googleapis.com" /><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin /><link rel="stylesheet" href="${escapeHtml(fontLink)}" />` : ""}
   <style>
     :root {
-      --brand-primary: ${escapeHtml(primary)};
-      --brand-secondary: ${escapeHtml(secondary)};
-      --brand-accent: ${escapeHtml(accent)};
-      --brand-on-primary: ${escapeHtml(buttonText)};
-      --brand-soft: color-mix(in srgb, ${escapeHtml(primary)} 8%, #FFFFFF);
+      --brand-primary: ${sanitizeCssValue(primary)};
+      --brand-secondary: ${sanitizeCssValue(secondary)};
+      --brand-accent: ${sanitizeCssValue(accent)};
+      --on-brand: ${sanitizeCssValue(buttonText)};
+      --paper: color-mix(in srgb, ${sanitizeCssValue(primary)} 4%, #FBFAF7);
+      --paper-deep: color-mix(in srgb, ${sanitizeCssValue(primary)} 8%, #F4F1EA);
+      --ink: #14201D;
+      --muted: #5C6761;
+      --line: color-mix(in srgb, ${sanitizeCssValue(primary)} 16%, #D8D3C8);
       --font-headline: ${sanitizeCssValue(brand.typography.headline)};
       --font-body: ${sanitizeCssValue(brand.typography.body)};
+      --font-mono: "SFMono-Regular", "Cascadia Code", "Roboto Mono", ui-monospace, monospace;
+      --shadow-card: 0 24px 60px -30px rgba(15, 32, 28, 0.35);
+      --radius-lg: 1.5rem;
+      --radius-md: 1rem;
+      --wrap: 1180px;
     }
     * { box-sizing: border-box; }
     html { scroll-behavior: smooth; }
-    body { margin: 0; font-family: var(--font-body); color: #111827; background: #F8FAFC; line-height: 1.65; -webkit-font-smoothing: antialiased; }
-    img { max-width: 100%; display: block; }
+    body { margin: 0; background: var(--paper); color: var(--ink); font-family: var(--font-body); line-height: 1.65; -webkit-font-smoothing: antialiased; padding-bottom: 0; }
+    img { display: block; max-width: 100%; }
     a { color: inherit; }
-    .wrap { width: min(1120px, 100% - 2rem); margin-inline: auto; }
-    .neutral-note { background: #FEF3C7; color: #78350F; padding: 0.75rem 1rem; font-size: 0.875rem; text-align: center; }
-    .site-header { background: #FFFFFF; border-bottom: 1px solid #E5E7EB; position: sticky; top: 0; z-index: 20; }
-    .site-header .wrap { display: flex; align-items: center; justify-content: space-between; gap: 1rem; padding-block: 0.85rem; }
-    .brand { display: flex; align-items: center; gap: 0.75rem; min-width: 0; }
-    .brand img { height: 2.5rem; width: auto; object-fit: contain; }
-    .brand-name { font-family: var(--font-headline); font-weight: 700; font-size: 1.05rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .wrap { width: min(var(--wrap), 100% - 2rem); margin-inline: auto; }
+    .icon { width: 1.15rem; height: 1.15rem; flex: 0 0 auto; }
+    .icon-sm { width: 0.95rem; height: 0.95rem; }
+    .preview-note { display: flex; align-items: flex-start; gap: 0.65rem; padding: 0.8rem 1rem; background: #FEF3C7; color: #78350F; font-size: 0.82rem; line-height: 1.45; }
+    .preview-note p { margin: 0; max-width: 70rem; }
+    .preview-note-mark { display: inline-flex; padding-top: 0.1rem; }
+    .site-header { position: sticky; top: 0; z-index: 40; background: color-mix(in srgb, var(--paper) 88%, transparent); border-bottom: 1px solid var(--line); backdrop-filter: blur(14px); }
+    .header-inner { display: flex; align-items: center; justify-content: space-between; gap: 1rem; padding-block: 0.7rem; }
+    .brand-lockup { display: flex; align-items: center; gap: 0.75rem; min-width: 0; text-decoration: none; }
+    .logo-plate { display: inline-flex; align-items: center; justify-content: center; background: #FFFFFF; border: 1px solid var(--line); border-radius: 0.55rem; padding: 0.45rem 0.6rem; min-height: 2.6rem; }
+    .logo-plate img { height: 1.8rem; width: auto; max-width: 7.5rem; object-fit: contain; }
+    .brand-name { font-family: var(--font-headline); font-size: 1.02rem; font-weight: 700; letter-spacing: -0.01em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
     .header-cta { display: none; }
-    .hero { padding-block: clamp(2rem, 6vw, 4.5rem); background: linear-gradient(160deg, var(--brand-soft), #FFFFFF 65%); }
-    .hero .wrap { display: grid; gap: 2rem; align-items: center; }
-    .hero-copy { max-width: 38rem; }
-    .eyebrow { margin: 0 0 0.5rem; color: var(--brand-primary); font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; font-size: 0.75rem; }
-    h1 { font-family: var(--font-headline); font-size: clamp(2rem, 5vw, 3.5rem); line-height: 1.08; margin: 0 0 0.75rem; letter-spacing: -0.02em; }
-    .subtitle { font-size: clamp(1.05rem, 2vw, 1.3rem); color: #374151; margin: 0 0 1rem; }
-    .description { color: #4B5563; margin: 0 0 1.25rem; }
-    .quick-facts { display: flex; flex-wrap: wrap; gap: 0.5rem; margin-bottom: 1.25rem; }
-    .fact { display: inline-flex; align-items: center; gap: 0.4rem; background: #FFFFFF; border: 1px solid #E5E7EB; border-radius: 999px; padding: 0.4rem 0.75rem; font-size: 0.85rem; }
-    .hero-actions { display: flex; flex-wrap: wrap; gap: 0.75rem; align-items: center; }
-    .btn { display: inline-flex; align-items: center; justify-content: center; min-height: 3rem; padding: 0.75rem 1.35rem; border-radius: 0.85rem; font-weight: 700; text-decoration: none; transition: transform 0.15s ease; }
-    .btn-primary { background: var(--brand-primary); color: var(--brand-on-primary); box-shadow: 0 10px 24px color-mix(in srgb, var(--brand-primary) 22%, transparent); }
-    .btn-primary:hover { transform: translateY(-1px); }
-    .btn-disabled { background: #E5E7EB; color: #6B7280; }
-    .reference { margin: 0.85rem 0 0; color: #6B7280; font-size: 0.8rem; }
-    .hero-media { margin: 0; border-radius: 1.25rem; overflow: hidden; aspect-ratio: 4 / 3; background: #E5E7EB; box-shadow: 0 20px 50px rgba(15, 23, 42, 0.14); }
+    .hero { position: relative; isolation: isolate; overflow: hidden; color: #FFFFFF; min-height: clamp(34rem, 74vh, 46rem); background: radial-gradient(120% 120% at 88% 8%, color-mix(in srgb, var(--brand-secondary) 78%, #FFFFFF) 0%, var(--brand-primary) 48%, #10201C 100%); display: flex; flex-direction: column; justify-content: flex-end; }
+    .hero::before, .hero::after { content: ""; position: absolute; border-radius: 50%; border: 1px solid rgba(255, 255, 255, 0.16); pointer-events: none; z-index: 0; }
+    .hero::before { width: 38rem; height: 38rem; right: -10rem; top: -13rem; }
+    .hero::after { width: 23rem; height: 23rem; right: -2rem; top: -5rem; border-color: rgba(255, 255, 255, 0.12); }
+    .hero-media, .hero-art, .hero-shade { position: absolute; inset: 0; }
+    .hero-media { z-index: 1; }
+    .hero-art { z-index: 0; }
+    .hero-shade { z-index: 2; }
     .hero-media img { width: 100%; height: 100%; object-fit: cover; }
-    .hero-art { background: linear-gradient(135deg, var(--brand-primary), var(--brand-secondary)); }
-    .hero-art span { display: block; width: 60%; height: 60%; margin: 20%; border: 1px solid rgba(255,255,255,0.25); border-radius: 2rem; }
-    .section { padding-block: clamp(2rem, 5vw, 3.5rem); }
-    .section h2 { font-family: var(--font-headline); font-size: clamp(1.5rem, 3vw, 2.2rem); margin: 0 0 1rem; }
-    .price-card { background: #FFFFFF; border: 1px solid #E5E7EB; border-top: 4px solid var(--brand-primary); border-radius: 1rem; padding: 1rem 1.25rem; display: inline-flex; flex-direction: column; gap: 0.2rem; margin-top: 0.5rem; }
-    .price-label { font-size: 0.8rem; text-transform: uppercase; letter-spacing: 0.08em; color: #6B7280; }
-    .price-value { font-size: 1.75rem; color: var(--brand-primary); }
-    .inclusions { background: #FFFFFF; }
-    .inclusion-list { list-style: none; padding: 0; margin: 0; display: grid; gap: 0.6rem; }
-    .inclusion-list li { position: relative; padding-left: 1.8rem; }
-    .inclusion-list li::before { content: "✓"; position: absolute; left: 0; color: var(--brand-primary); font-weight: 800; }
-    .rates { background: var(--brand-soft); }
-    .rate-list { list-style: none; padding: 0; margin: 0; display: grid; gap: 0.6rem; }
-    .rate-row { display: grid; grid-template-columns: 1fr auto; gap: 0.25rem 1rem; background: #FFFFFF; border: 1px solid #E5E7EB; border-radius: 0.9rem; padding: 0.9rem 1rem; }
-    .rate-note { grid-column: 1 / -1; color: #6B7280; font-size: 0.85rem; }
-    .rate-price { color: var(--brand-primary); }
-    .gallery-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.75rem; }
-    .gallery-grid figure { margin: 0; border-radius: 0.9rem; overflow: hidden; aspect-ratio: 4 / 3; background: #E5E7EB; }
-    .gallery-grid img { width: 100%; height: 100%; object-fit: cover; }
-    .conditions { background: #FFFFFF; }
-    .condition-list { margin: 0; padding-left: 1.1rem; color: #4B5563; }
-    .final-cta { background: var(--brand-primary); color: var(--brand-on-primary); padding-block: clamp(2.25rem, 5vw, 3.5rem); }
-    .final-cta h2 { color: inherit; margin-bottom: 0.5rem; }
-    .final-cta p { color: inherit; opacity: 0.9; margin: 0 0 1.25rem; }
-    .final-cta .btn { background: #FFFFFF; color: var(--brand-primary); }
-    .site-footer { background: #0F172A; color: #E5E7EB; padding-block: 2rem; font-size: 0.85rem; }
-    .site-footer .wrap { display: flex; flex-wrap: wrap; gap: 1rem; justify-content: space-between; }
-    .site-footer a { color: #F9FAFB; }
+    .hero-art { background: radial-gradient(120% 120% at 85% 10%, color-mix(in srgb, var(--brand-secondary) 90%, #FFFFFF) 0%, var(--brand-primary) 45%, #10201C 100%); overflow: hidden; }
+    .hero-ring { position: absolute; border: 1px solid rgba(255, 255, 255, 0.22); border-radius: 50%; }
+    .hero-ring-1 { width: 34rem; height: 34rem; right: -9rem; top: -8rem; }
+    .hero-ring-2 { width: 24rem; height: 24rem; right: -4rem; top: -3rem; border-color: rgba(255, 255, 255, 0.16); }
+    .hero-ring-3 { width: 14rem; height: 14rem; right: 1rem; top: 2rem; border-color: rgba(255, 255, 255, 0.12); }
+    .hero-monogram { position: absolute; right: 2.5rem; bottom: 1.5rem; font-family: var(--font-headline); font-size: clamp(7rem, 18vw, 15rem); line-height: 0.8; color: rgba(255, 255, 255, 0.14); letter-spacing: -0.07em; }
+    .hero-shade { background: linear-gradient(100deg, rgba(9, 20, 17, 0.86) 0%, rgba(9, 20, 17, 0.55) 45%, rgba(9, 20, 17, 0.18) 100%), linear-gradient(0deg, rgba(9, 20, 17, 0.55) 0%, transparent 45%); }
+    .hero-inner { position: relative; z-index: 3; padding-block: clamp(4rem, 10vw, 7rem) clamp(3rem, 6vw, 5rem); }
+    .hero-kicker { margin: 0 0 1rem; font-family: var(--font-mono); font-size: 0.72rem; letter-spacing: 0.18em; text-transform: uppercase; color: color-mix(in srgb, #FFFFFF 80%, var(--brand-accent)); }
+    h1 { margin: 0; font-family: var(--font-headline); font-weight: 600; font-size: clamp(2.6rem, 6.4vw, 5.4rem); line-height: 0.98; letter-spacing: -0.035em; max-width: 13ch; text-wrap: balance; }
+    .hero-subtitle { margin: 1.1rem 0 0; max-width: 38ch; font-size: clamp(1.05rem, 1.6vw, 1.3rem); line-height: 1.5; color: rgba(255, 255, 255, 0.9); }
+    .hero-facts { display: flex; flex-wrap: wrap; gap: 0.55rem; margin-top: 1.4rem; }
+    .hero-fact { display: inline-flex; align-items: center; gap: 0.5rem; padding: 0.48rem 0.8rem; border: 1px solid rgba(255, 255, 255, 0.28); border-radius: 999px; background: rgba(12, 25, 22, 0.28); backdrop-filter: blur(8px); font-size: 0.82rem; line-height: 1.25; }
+    .hero-actions { display: flex; flex-wrap: wrap; gap: 0.7rem; align-items: center; margin-top: 1.7rem; }
+    .btn { display: inline-flex; align-items: center; justify-content: center; gap: 0.5rem; min-height: 3rem; padding: 0.72rem 1.15rem; border-radius: 0.72rem; font-weight: 700; font-size: 0.9rem; line-height: 1; text-decoration: none; transition: transform 180ms ease, background 180ms ease, color 180ms ease, border-color 180ms ease; }
+    .btn:hover { transform: translateY(-1px); }
+    .btn-solid { background: var(--brand-primary); color: var(--on-brand); box-shadow: 0 14px 30px -18px color-mix(in srgb, var(--brand-primary) 80%, transparent); width: 100%; }
+    .btn-light { background: #FFFFFF; color: var(--brand-primary); }
+    .btn-ghost { border: 1px solid rgba(255, 255, 255, 0.4); color: #FFFFFF; background: rgba(255, 255, 255, 0.04); }
+    .btn-disabled { background: rgba(255, 255, 255, 0.16); color: rgba(255, 255, 255, 0.7); cursor: not-allowed; }
+    .hero-foot { position: relative; z-index: 3; display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0.5rem; padding-bottom: 1.1rem; font-family: var(--font-mono); font-size: 0.68rem; letter-spacing: 0.06em; text-transform: uppercase; color: rgba(255, 255, 255, 0.68); }
+    .section { padding-block: clamp(3.4rem, 7vw, 5.6rem); }
+    .eyebrow { margin: 0 0 0.65rem; font-family: var(--font-mono); font-size: 0.7rem; letter-spacing: 0.16em; text-transform: uppercase; color: var(--brand-primary); }
+    h2 { margin: 0; font-family: var(--font-headline); font-weight: 600; font-size: clamp(1.8rem, 3.2vw, 2.7rem); line-height: 1.08; letter-spacing: -0.025em; text-wrap: balance; }
+    .section-heading { max-width: 34rem; }
+    .section-heading-wide { max-width: 46rem; }
+    .section-note { margin: 0.75rem 0 0; color: var(--muted); font-size: 0.92rem; }
+    .story { padding-block: clamp(3rem, 6vw, 5rem); }
+    .story-grid { display: grid; gap: 2rem; align-items: start; }
+    .story-copy p.lead { margin: 1rem 0 0; max-width: 42rem; color: var(--muted); font-size: clamp(1rem, 1.35vw, 1.12rem); line-height: 1.75; }
+    .story-note { margin: 1.4rem 0 0; padding-top: 1rem; border-top: 1px solid var(--line); font-family: var(--font-mono); font-size: 0.68rem; letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted); }
+    .booking-card { background: #FFFFFF; border: 1px solid var(--line); border-radius: var(--radius-lg); padding: 1.35rem; box-shadow: var(--shadow-card); }
+    .booking-label { margin: 0; font-family: var(--font-mono); font-size: 0.66rem; letter-spacing: 0.14em; text-transform: uppercase; color: var(--muted); }
+    .booking-price { margin: 0.25rem 0 0; font-family: var(--font-headline); font-size: clamp(2.2rem, 3.4vw, 3rem); line-height: 1; letter-spacing: -0.03em; color: var(--brand-primary); }
+    .booking-period { display: flex; align-items: center; gap: 0.45rem; margin: 0.75rem 0 0; color: var(--muted); font-size: 0.85rem; }
+    .booking-divider { height: 1px; background: var(--line); margin: 1rem 0; }
+    .booking-note { margin: 0.75rem 0 0; color: var(--muted); font-size: 0.76rem; line-height: 1.5; }
+    .booking-reference { margin: 0.8rem 0 0; font-family: var(--font-mono); font-size: 0.64rem; color: var(--muted); word-break: break-word; }
+    .inclusions { background: var(--paper-deep); }
+    .inclusion-grid { display: grid; gap: 0.65rem; margin: 1.8rem 0 0; padding: 0; list-style: none; }
+    .inclusion-grid li { display: flex; align-items: flex-start; gap: 0.8rem; padding: 0.95rem 0; border-bottom: 1px solid var(--line); font-size: 0.98rem; }
+    .inclusion-check { display: inline-flex; align-items: center; justify-content: center; width: 1.7rem; height: 1.7rem; border-radius: 50%; background: color-mix(in srgb, var(--brand-primary) 12%, #FFFFFF); color: var(--brand-primary); flex: 0 0 auto; }
+    .gallery { background: var(--paper); }
+    .gallery-head { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 1rem; margin-bottom: 1.4rem; }
+    .gallery-count { margin: 0; font-family: var(--font-mono); font-size: 0.68rem; letter-spacing: 0.12em; text-transform: uppercase; color: var(--muted); }
+    .gallery-mosaic { display: grid; gap: 0.75rem; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .gallery-item { position: relative; margin: 0; overflow: hidden; border-radius: var(--radius-md); background: var(--paper-deep); aspect-ratio: 4 / 3; }
+    .gallery-item img { width: 100%; height: 100%; object-fit: cover; transition: transform 600ms cubic-bezier(0.22, 1, 0.36, 1); }
+    .gallery-item:hover img { transform: scale(1.035); }
+    .gallery-item figcaption { position: absolute; left: 0.8rem; bottom: 0.8rem; padding: 0.35rem 0.6rem; border-radius: 0.4rem; background: rgba(9, 20, 17, 0.72); color: #FFFFFF; font-size: 0.7rem; backdrop-filter: blur(6px); }
+    .gallery-count-1 { grid-template-columns: 1fr; }
+    .gallery-count-1 .gallery-item { aspect-ratio: 16 / 8; }
+    .gallery-count-2 .gallery-item { aspect-ratio: 4 / 3; }
+    .rates-grid, .conditions-grid { display: grid; gap: 2rem; align-items: start; }
+    .rate-list { margin: 0; padding: 0; list-style: none; border-top: 1px solid var(--line); }
+    .rate-row { display: grid; grid-template-columns: 1fr auto; gap: 0.25rem 1rem; padding: 1rem 0; border-bottom: 1px solid var(--line); }
+    .rate-label { font-weight: 600; }
+    .rate-price { color: var(--brand-primary); font-size: 1.05rem; }
+    .rate-note { grid-column: 1 / -1; color: var(--muted); font-size: 0.8rem; }
+    .condition-list { margin: 0; padding: 0; list-style: none; display: grid; gap: 0.9rem; }
+    .condition-list li { display: flex; gap: 0.8rem; align-items: flex-start; color: var(--muted); font-size: 0.95rem; }
+    .rule { width: 1.1rem; height: 1px; background: var(--brand-primary); flex: 0 0 auto; margin-top: 0.8rem; }
+    .final { background: linear-gradient(135deg, var(--brand-primary) 0%, color-mix(in srgb, var(--brand-primary) 55%, #0E1B18) 100%); color: #FFFFFF; padding-block: clamp(3rem, 7vw, 5.5rem); }
+    .final-inner { display: grid; gap: 1.2rem; align-items: end; }
+    .final h2 { color: #FFFFFF; font-size: clamp(2rem, 4vw, 3.4rem); max-width: 18ch; }
+    .final p { margin: 0; max-width: 44ch; color: rgba(255, 255, 255, 0.82); }
+    .final .btn { justify-self: start; background: #FFFFFF; color: var(--brand-primary); width: auto; }
+    .final-ref { font-family: var(--font-mono); font-size: 0.66rem; letter-spacing: 0.06em; color: rgba(255, 255, 255, 0.6); }
+    .footer { background: #0E1B18; color: rgba(255, 255, 255, 0.72); padding-block: 1.8rem; }
+    .footer-inner { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.8rem; font-size: 0.78rem; }
+    .footer-brand { display: flex; align-items: center; gap: 0.6rem; color: #FFFFFF; font-weight: 700; }
+    .footer-brand img { height: 1.4rem; width: auto; }
+    .footer-meta { display: flex; flex-wrap: wrap; gap: 0.8rem; }
+    .footer a { color: #FFFFFF; }
+    .mobile-cta { position: fixed; left: 0; right: 0; bottom: 0; z-index: 50; display: flex; align-items: center; justify-content: space-between; gap: 0.8rem; padding: 0.7rem 1rem calc(0.7rem + env(safe-area-inset-bottom)); background: rgba(255, 255, 255, 0.96); border-top: 1px solid var(--line); backdrop-filter: blur(14px); box-shadow: 0 -12px 30px -20px rgba(15, 32, 28, 0.35); }
+    .mobile-cta-copy { min-width: 0; }
+    .mobile-cta-label { margin: 0; font-family: var(--font-mono); font-size: 0.58rem; letter-spacing: 0.12em; text-transform: uppercase; color: var(--muted); }
+    .mobile-cta-price { margin: 0; font-family: var(--font-headline); font-size: 1.15rem; font-weight: 700; color: var(--brand-primary); white-space: nowrap; }
+    .mobile-cta .btn { width: auto; min-height: 2.8rem; padding-inline: 1rem; white-space: nowrap; }
+    a:focus-visible, .btn:focus-visible { outline: 3px solid color-mix(in srgb, var(--brand-accent) 70%, #FFFFFF); outline-offset: 3px; }
     @media (min-width: 768px) {
-      .hero .wrap { grid-template-columns: 1.05fr 0.95fr; }
-      .header-cta { display: inline-flex; min-height: 2.5rem; padding: 0.5rem 1rem; border-radius: 0.6rem; background: var(--brand-primary); color: var(--brand-on-primary); font-weight: 700; text-decoration: none; font-size: 0.85rem; }
-      .gallery-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+      .wrap { width: min(var(--wrap), 100% - 3.5rem); }
+      .header-cta { display: inline-flex; min-height: 2.5rem; padding: 0.55rem 0.9rem; border-radius: 0.55rem; background: var(--brand-primary); color: var(--on-brand); font-weight: 700; font-size: 0.8rem; text-decoration: none; }
+      .story-grid { grid-template-columns: minmax(0, 1.35fr) minmax(18rem, 0.65fr); gap: 3.5rem; align-items: center; }
+      .booking-card { position: sticky; top: 6rem; }
+      .inclusion-grid { grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr)); column-gap: 2.5rem; }
+      .gallery-mosaic { grid-template-columns: repeat(12, minmax(0, 1fr)); grid-auto-rows: 16rem; }
+      .gallery-count-1 { grid-auto-rows: auto; }
+      .gallery-count-1 .gallery-item { grid-column: span 12; aspect-ratio: 16 / 7; }
+      .gallery-count-2 .gallery-item-1 { grid-column: span 7; }
+      .gallery-count-2 .gallery-item-2 { grid-column: span 5; }
+      .gallery-count-3 .gallery-item-1 { grid-column: span 7; grid-row: span 2; }
+      .gallery-count-3 .gallery-item-2, .gallery-count-3 .gallery-item-3 { grid-column: span 5; }
+      .gallery-item { aspect-ratio: auto; }
+      .gallery-count-2 .gallery-item, .gallery-count-3 .gallery-item { aspect-ratio: auto; height: 100%; }
+      .rates-grid, .conditions-grid { grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.2fr); gap: 4rem; }
+      .final-inner { grid-template-columns: minmax(0, 1.5fr) auto; }
+      .final .btn { justify-self: end; }
+      .mobile-cta { display: none; }
     }
-    @media (prefers-reduced-motion: reduce) { * { scroll-behavior: auto !important; transition: none !important; } }
+    @media (max-width: 767px) {
+      body { padding-bottom: calc(4.8rem + env(safe-area-inset-bottom)); }
+      .hero { min-height: 35rem; }
+      .hero-monogram { right: 1rem; bottom: 0.5rem; opacity: 0.8; }
+      .hero-actions .btn { width: 100%; }
+      .hero-foot { padding-bottom: 1.4rem; }
+      .booking-card { border-radius: var(--radius-md); }
+      .gallery-count-2, .gallery-count-3 { grid-template-columns: 1fr; }
+      .gallery-count-2 .gallery-item, .gallery-count-3 .gallery-item { aspect-ratio: 4 / 3; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; scroll-behavior: auto !important; }
+    }
   </style>
 </head>
 <body data-offer-page="${escapeHtml(input.pageSlug)}" data-page-type="${escapeHtml(pageType)}" data-brand-state="${escapeHtml(brand.identityState)}">
   ${badgeForBrand(brand.identityState, Boolean(input.published))}
   <header class="site-header">
-    <div class="wrap">
-      <div class="brand">
-        ${logoUrl ? `<img src="${escapeHtml(logoUrl)}" alt="${escapeHtml(companyName)}" />` : ""}
+    <div class="wrap header-inner">
+      <a class="brand-lockup" href="#offer-title" aria-label="${escapeHtml(companyName)}">
+        ${logoUrl ? `<span class="logo-plate"><img src="${escapeHtml(logoUrl)}" alt="${escapeHtml(companyName)}" onerror="this.parentElement.style.display='none'" /></span>` : ""}
         <span class="brand-name">${escapeHtml(companyName)}</span>
-      </div>
+      </a>
       ${cta.destination ? `<a class="header-cta" href="${escapeHtml(cta.destination)}" rel="noopener">${escapeHtml(cta.label)}</a>` : ""}
     </div>
   </header>
   <main>
-    <section class="hero">
-      <div class="wrap">
-        <div class="hero-copy">
-          <p class="eyebrow">${isInterest ? "Consulta de disponibilidade" : "Pacote"}</p>
-          <h1>${escapeHtml(copy.title)}</h1>
-          ${copy.subtitle ? `<p class="subtitle">${escapeHtml(copy.subtitle)}</p>` : ""}
-          ${quickFacts ? `<div class="quick-facts">${quickFacts}</div>` : ""}
-          ${copy.description ? `<p class="description">${escapeHtml(copy.description)}</p>` : ""}
-          ${priceBlock}
-          <div class="hero-actions">${ctaButton}</div>
-          <p class="reference">Referência: ${escapeHtml(reference)}</p>
+    ${hero}
+    <section class="section story" aria-labelledby="story-title">
+      <div class="wrap story-grid">
+        <div class="story-copy">
+          <p class="eyebrow">A experiência</p>
+          <h2 id="story-title">${escapeHtml(copy.subtitle ?? "Detalhes da oferta")}</h2>
+          ${copy.description ? `<p class="lead">${escapeHtml(copy.description)}</p>` : ""}
+          <p class="story-note">${brand.contact.whatsapp ? "Atendimento pelo WhatsApp oficial do hotel." : `Atendimento com ${escapeHtml(contactLabel)} pelo canal oficial.`}</p>
         </div>
-        ${heroMedia}
+        ${bookingCard}
       </div>
     </section>
     ${renderInclusions(offer)}
     ${renderDailyRates(offer)}
-    ${renderGallery(media.slice(1))}
+    ${renderGallery(galleryMedia)}
     ${renderConditions(offer)}
-    <section class="final-cta">
-      <div class="wrap">
-        <h2>${isInterest ? "Consulte disponibilidade" : "Pronto para garantir?"}</h2>
-        <p>${isInterest
-          ? `Fale com ${escapeHtml(contactLabel)} para consultar datas e condições desta oferta.`
-          : `Fale com ${escapeHtml(contactLabel)} pelo canal oficial e informe a referência ${escapeHtml(reference)}.`}</p>
-        ${ctaButton}
+    <section class="final" aria-labelledby="final-title">
+      <div class="wrap final-inner">
+        <div>
+          <p class="eyebrow" style="color:rgba(255,255,255,.72)">${isInterest ? "Consulte disponibilidade" : "Reserve pelo canal oficial"}</p>
+          <h2 id="final-title">${isInterest ? "Consulte disponibilidade" : "Sua próxima pausa começa aqui."}</h2>
+          <p>${isInterest
+            ? `Fale com ${escapeHtml(contactLabel)} para consultar datas e condições desta oferta.`
+            : `Fale com ${escapeHtml(contactLabel)} pelo canal oficial e informe a referência ${escapeHtml(reference)}.`}</p>
+        </div>
+        <div>
+          ${ctaButton}
+          <p class="final-ref" style="margin-top:.8rem">Ref. ${escapeHtml(reference)}</p>
+        </div>
       </div>
     </section>
   </main>
-  <footer class="site-footer">
-    <div class="wrap">
-      <span>${escapeHtml(companyName)}${brand.segment ? ` · ${escapeHtml(brand.segment)}` : ""}</span>
-      <span>${site ? `<a href="${escapeHtml(site)}" rel="noopener">${escapeHtml(site.replace(/^https?:\/\//, ""))}</a>` : `Referência ${escapeHtml(reference)}`}</span>
+  <footer class="footer">
+    <div class="wrap footer-inner">
+      <span class="footer-brand">${logoUrl ? `<img src="${escapeHtml(logoUrl)}" alt="" onerror="this.style.display='none'" />` : ""}${escapeHtml(companyName)}</span>
+      <span class="footer-meta">
+        ${brand.segment ? `<span>${escapeHtml(brand.segment)}</span>` : ""}
+        ${site ? `<a href="${escapeHtml(site)}" rel="noopener">${escapeHtml(site.replace(/^https?:\/\//, ""))}</a>` : `<span>Ref. ${escapeHtml(reference)}</span>`}
+      </span>
     </div>
   </footer>
+  <div class="mobile-cta" role="region" aria-label="Resumo e reserva">
+    <div class="mobile-cta-copy">
+      <p class="mobile-cta-label">${escapeHtml(priceLabel)}</p>
+      <p class="mobile-cta-price">${escapeHtml(priceValue)}</p>
+    </div>
+    ${ctaButton}
+  </div>
 </body>
 </html>`;
 

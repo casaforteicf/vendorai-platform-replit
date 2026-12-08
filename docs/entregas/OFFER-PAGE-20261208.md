@@ -25,7 +25,7 @@ Entregar o fluxo de geração de páginas de oferta com a identidade visual e os
 | Carga de marca aprovada + contato oficial + mídia, extração de cores do logo como sugestão e aprovação única pelo administrador | `artifacts/api-server/src/services/offer-page-brand.ts` |
 | Importação de pacote/campanha, normalização, fontes por campo, seleção de oferta, CTA oficial e bloqueio de destino externo | `artifacts/api-server/src/services/offer-page-offer.ts` |
 | Extração de PDF/DOCX/TXT, comparação com o cadastro e aplicação somente dos campos confirmados | `artifacts/api-server/src/services/offer-page-document.ts` |
-| Template responsivo com tokens de marca, copy por IA com revisão de alegações, captação de interesse e validação (essenciais/contraste/celular/CTA/marca) | `artifacts/api-server/src/services/offer-page-generator.ts` |
+| Template editorial responsivo (hero imersivo, cartão de reserva, inclusões, galeria em mosaico, CTA fixo no celular) com tokens de marca, copy por IA com revisão de alegações, captação de interesse e validação (essenciais/contraste/celular/CTA/marca) | `artifacts/api-server/src/services/offer-page-generator.ts` |
 | Diferença entre revisões, reaplicação com preservação de ajustes manuais e resumo da comparação | `artifacts/api-server/src/services/offer-page-revisions.ts` |
 | Rotas de estúdio, aprovação, publicação, restauração, diff, documentos, marca e rota pública (`/api/public/offer-pages/:slug` + mídia pública) | `artifacts/api-server/src/routes/offer_pages.ts` |
 | Registro do router (tenant após auth; público antes do auth) | `artifacts/api-server/src/routes/index.ts` |
@@ -84,9 +84,24 @@ As imagens do seed são SVGs em data URI para não depender de upload prévio. E
 
 Logs resumidos em `docs/evidencias/OFFER-PAGE-20261208-testes.txt`.
 
+### Revisão de qualidade visual (2026-12-08, 2ª passada)
+
+A primeira versão do template foi considerada genérica e com problemas visuais. O template foi refeito nesta direção:
+
+- hero full-bleed com foto/arte de fundo, sobreposição escura e título editorial;
+- cartão de reserva branco com preço, período e CTA, sem duplicar contagens;
+- faixa de fatos rápidos com ícones SVG (sem emojis);
+- inclusões em grade de 3 colunas no desktop;
+- galeria em mosaico com 2–3 fotos e legendas;
+- condições em seção própria, CTA final em bloco de marca e CTA fixo no celular;
+- fallback visual para imagens quebradas, tipografia com Google Fonts e `prefers-reduced-motion`;
+- validação de contraste/celular/CTA preservada.
+
 Evidência visual do template (mesmo gerador usado pela API, renderizado em Chrome headless):
 
-- [390px](../evidencias/OFFER-PAGE-AJ-390.png)
+- [390px — topo](../evidencias/OFFER-PAGE-AJ-390.png)
+- [390px — cartão de reserva](../evidencias/OFFER-PAGE-AJ-390-parte2.png)
+- [390px — galeria](../evidencias/OFFER-PAGE-AJ-390-parte3.png)
 - [768px](../evidencias/OFFER-PAGE-AJ-768.png)
 - [1280px](../evidencias/OFFER-PAGE-AJ-1280.png)
 - [HTML gerado](../evidencias/OFFER-PAGE-AJ-preview.html)
@@ -97,7 +112,7 @@ Segundo tenant (Hotel B Serra), com paleta terracota, Lora/Manrope, mídia e Wha
 - [1280px](../evidencias/OFFER-PAGE-HOTELB-1280.png)
 - [HTML gerado](../evidencias/OFFER-PAGE-HOTELB-preview.html)
 
-Esses renders usam os dados do cenário AJ e a marca aprovada do seed, mas não passaram pelo banco nem pelo navegador autenticado do produto.
+Esses renders usam os dados do cenário AJ/Hotel B e a marca aprovada do seed, mas não passaram pelo banco nem pelo navegador autenticado do produto.
 
 ## 5. O que NÃO foi validado (honestidade de estado)
 

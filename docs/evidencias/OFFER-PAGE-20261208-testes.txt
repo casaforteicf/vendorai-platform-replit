@@ -76,19 +76,21 @@ Resultado:
   EXIT 0
 
 6) Render headless do template do AJ
-Comando: Chrome headless do container vendorai-prod-browser, abrindo o HTML
+Comando: Chrome/Puppeteer do container vendorai-prod-browser, abrindo o HTML
 gerado pelo serviço `buildOfferPageHtml` com os dados do AJ e a marca aprovada.
-Larguras: 390, 768 e 1280 px.
+Larguras: 390 (topo, cartão de reserva e galeria), 768 e 1280 px.
 Arquivos:
   docs/evidencias/OFFER-PAGE-AJ-390.png
+  docs/evidencias/OFFER-PAGE-AJ-390-parte2.png
+  docs/evidencias/OFFER-PAGE-AJ-390-parte3.png
   docs/evidencias/OFFER-PAGE-AJ-768.png
   docs/evidencias/OFFER-PAGE-AJ-1280.png
   docs/evidencias/OFFER-PAGE-AJ-preview.html
   docs/evidencias/OFFER-PAGE-HOTELB-390.png
   docs/evidencias/OFFER-PAGE-HOTELB-1280.png
   docs/evidencias/OFFER-PAGE-HOTELB-preview.html
-Resultado: render OK nas três larguras do AJ e em 390/1280 do Hotel B;
-cores, fontes, mídia e contato claramente distintos entre os tenants.
+Resultado: render OK; hero, cartão de reserva, inclusões, galeria e condições
+sem overflow horizontal. Cores, fontes, mídia e contato distintos entre tenants.
 Ressalva: não é o navegador autenticado do produto nem usa o banco real.
 
 7) Sintaxe da migration 578
