@@ -6,6 +6,7 @@ import { generateMediaPlan, MediaPlanError } from "../services/media-plan.js";
 import { alignMediaFunctionsInContent, enrichMediaPlanForPeriod } from "../services/media-plan-period.js";
 import { MEDIA_FUNCTION_VERSION } from "../services/media-channel-functions.js";
 import { ensureCampaignBrandCovers, generateCampaignCover } from "../services/media-plan-campaign-cover.js";
+import { planApprovalErrorMessage, planApprovalIssues } from "../lib/media-plan-approval.js";
 
 const router: IRouter = Router();
 
@@ -605,8 +606,14 @@ router.patch("/tenants/:tenantId/media-plan/:planId", async (req, res) => {
   nextConteudo = alignMediaFunctionsInContent(nextConteudo);
 
   if (parsed.data.aprovar === true) {
-    if (!hasRequiredMultichannelCoverage(nextConteudo)) {
-      res.status(422).json({ error: "O planejamento precisa estar completo em campanhas e canais antes da aprovação." });
+    // Aprovação não exige mais quatro famílias fixas de canal: exige campanha
+    // com canal e material previsto, e devolve exatamente o que falta.
+    const approvalIssues = planApprovalIssues(nextConteudo);
+    if (approvalIssues.length > 0) {
+      res.status(422).json({
+        error: planApprovalErrorMessage(approvalIssues),
+        issues: approvalIssues,
+      });
       return;
     }
     // Campanha aprovada não nasce sem identidade visual: a capa da marca é

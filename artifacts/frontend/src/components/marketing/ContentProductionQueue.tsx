@@ -5,6 +5,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { useToast } from "@/hooks/use-toast";
 import { buildJourneySteps, deriveJourneyPhase } from "@/lib/marketingJourney";
+import { canProducePiece, pieceProductionBlocker } from "@/lib/marketing/piece-production";
 import { deriveOperationalState, derivePieceAction, derivePieceMediaState } from "@workspace/vendor-brain/media-plan-execution";
 import {
   AlertTriangle,
@@ -1027,9 +1028,18 @@ export default function ContentProductionQueue({ tenantId }: { tenantId: string 
 
   async function generateDirectItem(item: CalendarItem, silent = false) {
     const currentPlan = planRef.current;
-    if (!currentPlan || currentPlan.conteudo.statusPlanejamento !== "aprovado") {
-      if (!silent) toast({ title: "Aprove o Plano de Mídia antes da produção", variant: "destructive" });
+    if (!currentPlan) {
+      if (!silent) toast({ title: "Plano de Mídia não encontrado", variant: "destructive" });
       return false;
+    }
+    // O material pode ser gerado antes da aprovação do plano: a aprovação é da
+    // peça, olhando o resultado. O plano aprovado é pré-requisito do lote, não
+    // desta geração individual.
+    if (currentPlan.conteudo.statusPlanejamento !== "aprovado" && !silent) {
+      toast({
+        title: "Gerando antes de aprovar o plano",
+        description: "A peça usa o briefing atual. Aprovar o planejamento depois libera o lote completo e a publicação.",
+      });
     }
     const campaign = campaignForItem(currentPlan, item);
     const generatedType = calendarTypeToGenerator(item.tipo);
@@ -1171,16 +1181,20 @@ export default function ContentProductionQueue({ tenantId }: { tenantId: string 
 
   function openExecutor(item: CalendarItem) {
     const currentPlan = planRef.current;
-    // Revisar/abrir uma ação que já foi aprovada ou gerada não deve depender do
-    // status global do plano. Um novo lote pode estar em revisão enquanto os
-    // materiais dos lotes anteriores continuam disponíveis para conferência.
-    // Itens novos continuam protegidos pelo status individual "planejado".
+    // O executor abre a partir do item, não do status global do plano: um novo
+    // lote em revisão não impede conferir/produzir peças de lotes anteriores.
+    // "planejado" também abre — gerar antes de aprovar é o fluxo pedido; a
+    // aprovação acontece na peça, olhando o resultado.
     if (!currentPlan) {
       toast({ title: "Plano de Mídia não encontrado", variant: "destructive" });
       return;
     }
-    if (!["aprovado", "gerado"].includes(item.status)) {
-      toast({ title: "Esta ação ainda precisa ser aprovada no lote atual", variant: "destructive" });
+    if (!canProducePiece(item.status)) {
+      toast({
+        title: "Esta peça não pode ser produzida agora",
+        description: pieceProductionBlocker(item.status) ?? undefined,
+        variant: "destructive",
+      });
       return;
     }
     const campaign = campaignForItem(currentPlan, item);
@@ -1294,14 +1308,6 @@ export default function ContentProductionQueue({ tenantId }: { tenantId: string 
       toast({
         title: "Preencha os campos obrigatórios",
         description: "Tema, data, canal e direcionamento precisam estar preenchidos.",
-        variant: "destructive",
-      });
-      return;
-    }
-    if (approveAfterSave && planRef.current?.conteudo.statusPlanejamento !== "aprovado") {
-      toast({
-        title: "Planejamento ainda não aprovado",
-        description: "Aprove primeiro a direção do Plano de Mídia. Você pode salvar esta edição agora sem liberar a produção.",
         variant: "destructive",
       });
       return;
@@ -1507,12 +1513,19 @@ export default function ContentProductionQueue({ tenantId }: { tenantId: string 
         headers: { ...authHeaders(), "Content-Type": "application/json" } as Record<string, string>,
         body: JSON.stringify({ patch: { campanhas: plan.conteudo.campanhas ?? [] }, aprovar: true }),
       });
-      const payload = await response.json().catch(() => ({})) as MediaPlan & { error?: string };
-      if (!response.ok) throw new Error(payload.error ?? "Não foi possível aprovar o planejamento.");
+      const payload = await response.json().catch(() => ({})) as MediaPlan & { error?: string; issues?: Array<{ message?: string }> };
+      if (!response.ok) {
+        // O servidor devolve o que falta (campanha/canal). Mostrar só o texto
+        // genérico deixava o usuário sem saber o que corrigir.
+        const details = (payload.issues ?? [])
+          .map((issue) => String(issue?.message ?? "").trim())
+          .filter(Boolean);
+        throw new Error(details.length > 0 ? details.join(" ") : (payload.error ?? "Não foi possível aprovar o planejamento."));
+      }
       await load();
       toast({
         title: "Planejamento aprovado",
-        description: "Agora você pode aprovar os conteúdos e liberar a produção.",
+        description: "As peças podem ser geradas em lote e a publicação segue o modo configurado. A aprovação final continua sendo de cada peça.",
       });
     } catch (error) {
       setPlanApprovalError(error instanceof Error ? error.message : "Não foi possível aprovar o planejamento.");
@@ -1663,7 +1676,8 @@ export default function ContentProductionQueue({ tenantId }: { tenantId: string 
             <div>
               <p className="text-sm font-semibold text-amber-950 dark:text-amber-200">O Plano de Mídia ainda está em revisão</p>
               <p className="text-xs text-amber-900 dark:text-amber-300">
-                Aprove o planejamento para liberar o botão <strong>Aprovar e liberar</strong> e a produção dos conteúdos.
+                Você já pode <strong>gerar peças individuais</strong> com o briefing atual e aprovar cada uma olhando o resultado.
+                Aprovar o planejamento é o que libera a produção em lote e a publicação.
               </p>
               {planApprovalError ? <p className="mt-1 text-xs font-medium text-red-700 dark:text-red-300">{planApprovalError}</p> : null}
             </div>
@@ -2140,7 +2154,8 @@ export default function ContentProductionQueue({ tenantId }: { tenantId: string 
                     </div>
                     {!planApproved && (
                       <p className="w-full text-[11px] font-medium text-amber-700 dark:text-amber-300">
-                        O Plano de Mídia ainda está em revisão: use <strong>Aprovar planejamento</strong> no aviso do topo da página para liberar a geração.
+                        O Plano de Mídia ainda está em revisão — esta peça pode ser gerada agora com o briefing atual.
+                        <strong> Aprovar planejamento</strong> (no aviso do topo) libera o lote e a publicação.
                       </p>
                     )}
                     <div className="flex items-center gap-2 flex-wrap">
@@ -2168,16 +2183,16 @@ export default function ContentProductionQueue({ tenantId }: { tenantId: string 
                         <Button
                           type="button"
                           size="sm"
-                          disabled={actionBusy === item.id || !planApproved}
+                          disabled={actionBusy === item.id}
                           onClick={async () => {
                             // Captura o rascunho antes de salvar: persistItemEditor fecha o editor.
                             const draft = editorDraft;
                             await persistItemEditor(item, false);
-                            await generateItem(draft
+                            await generateDirectItem(draft
                               ? { ...item, temaSugerido: draft.temaSugerido.trim(), canal: draft.canal.trim(), tipo: draft.tipo }
                               : item);
                           }}
-                          title={!planApproved ? "Aprove a direção do Plano de Mídia para gerar" : "Gera o material desta peça agora; a aprovação é feita depois, olhando a peça"}
+                          title="Gera o material desta peça agora; a aprovação é feita depois, olhando a peça"
                         >
                           {actionBusy === item.id ? <Loader2 className="h-3.5 w-3.5 mr-1 animate-spin" /> : <Sparkles className="h-3.5 w-3.5 mr-1" />}
                           Gerar material
@@ -2205,9 +2220,9 @@ export default function ContentProductionQueue({ tenantId }: { tenantId: string 
                           type="button"
                           size="sm"
                           variant="outline"
-                          disabled={actionBusy === item.id || !planApproved}
+                          disabled={actionBusy === item.id}
                           onClick={() => void persistItemEditor(item, true)}
-                          title={!planApproved ? "Aprove primeiro a direção do Plano de Mídia" : "Só marca o briefing como aprovado, sem gerar o material"}
+                          title="Só marca o briefing como aprovado, sem gerar o material"
                         >
                           {actionBusy === item.id ? <Loader2 className="h-3.5 w-3.5 mr-1 animate-spin" /> : <CheckCircle2 className="h-3.5 w-3.5 mr-1" />}
                           Aprovar briefing
