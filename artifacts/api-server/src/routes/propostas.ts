@@ -47,6 +47,8 @@ import { matchesApprovedBudget } from "../lib/budget-import-integrity.js";
 import { recordIntelligenceEvent } from "../services/customer-intelligence-history.js";
 import {
   defaultProposalBuilderTemplate,
+  isProposalTemplateAllowed,
+  proposalCatalogView,
   ensureTenantProposalBuilderTemplate,
   normalizeProposalBuilderTemplate,
   type ProposalBuilderTemplate,
@@ -323,16 +325,8 @@ router.get("/tenants/:tenantId/proposal-builder/templates", async (req, res) => 
     .limit(1);
 
   const discovery = (profile?.discoveryData ?? {}) as Record<string, unknown>;
-  const templates = Array.isArray(discovery.proposalBuilderTemplates)
-    ? discovery.proposalBuilderTemplates
-    : [];
-
   res.json({
-    templates,
-    activeTemplateId:
-      typeof discovery.activeProposalBuilderTemplateId === "string"
-        ? discovery.activeProposalBuilderTemplateId
-        : null,
+    ...proposalCatalogView(profile?.vertical, discovery),
     suggestedDefault: defaultProposalBuilderTemplate(profile?.vertical),
   });
 });
@@ -393,7 +387,7 @@ router.put("/tenants/:tenantId/proposal-builder/templates/:templateId", async (r
   const index = existing.findIndex((item) =>
     item && typeof item === "object" && String((item as Record<string, unknown>).id) === templateId
   );
-  if (index < 0) {
+  if (index < 0 || !isProposalTemplateAllowed(profile.vertical, existing[index])) {
     res.status(404).json({ error: "Proposal builder template not found" });
     return;
   }
@@ -404,9 +398,16 @@ router.put("/tenants/:tenantId/proposal-builder/templates/:templateId", async (r
   const updated: ProposalBuilderTemplate = {
     ...normalized,
     id: templateId,
+    vertical: typeof current.vertical === "string" ? current.vertical : fallback.vertical,
+    proposalKind: (current as Partial<ProposalBuilderTemplate>).proposalKind ?? fallback.proposalKind,
     createdAt: typeof current.createdAt === "string" ? current.createdAt : new Date().toISOString(),
     updatedAt: new Date().toISOString(),
   };
+
+  if (!isProposalTemplateAllowed(profile.vertical, updated)) {
+    res.status(422).json({ error: "Modelo incompatível com o segmento da empresa." });
+    return;
+  }
 
   const nextTemplates = existing.map((item, itemIndex) => {
     if (itemIndex === index) return updated;
@@ -430,7 +431,7 @@ router.put("/tenants/:tenantId/proposal-builder/templates/:templateId", async (r
     })
     .where(eq(businessProfilesTable.tenantId, tenantId));
 
-  res.json({ template: updated, templates: nextTemplates });
+  res.json({ template: updated, templates: proposalCatalogView(profile.vertical, { proposalBuilderTemplates: nextTemplates, activeProposalBuilderTemplateId: updated.isDefault ? updated.id : discovery.activeProposalBuilderTemplateId }).templates });
 });
 
 
@@ -455,7 +456,7 @@ router.post("/tenants/:tenantId/proposal-builder/templates/:templateId/duplicate
     ? discovery.proposalBuilderTemplates as ProposalBuilderTemplate[]
     : [];
   const current = existing.find((item) => item?.id === templateId);
-  if (!current) {
+  if (!current || !isProposalTemplateAllowed(profile.vertical, current)) {
     res.status(404).json({ error: "Proposal builder template not found" });
     return;
   }
@@ -489,7 +490,7 @@ router.post("/tenants/:tenantId/proposal-builder/templates/:templateId/duplicate
     updatedAt: new Date(),
   }).where(eq(businessProfilesTable.tenantId, tenantId));
 
-  res.status(201).json({ template: copy, templates: nextTemplates });
+  res.status(201).json({ template: copy, templates: proposalCatalogView(profile.vertical, { proposalBuilderTemplates: nextTemplates, activeProposalBuilderTemplateId: discovery.activeProposalBuilderTemplateId }).templates });
 });
 
 router.post("/tenants/:tenantId/proposal-builder/templates/:templateId/set-default", async (req, res) => {
@@ -511,7 +512,7 @@ router.post("/tenants/:tenantId/proposal-builder/templates/:templateId/set-defau
   const existing = Array.isArray(discovery.proposalBuilderTemplates)
     ? discovery.proposalBuilderTemplates as ProposalBuilderTemplate[]
     : [];
-  if (!existing.some((item) => item?.id === templateId)) {
+  if (!existing.some((item) => item?.id === templateId && isProposalTemplateAllowed(profile.vertical, item))) {
     res.status(404).json({ error: "Proposal builder template not found" });
     return;
   }
@@ -533,7 +534,7 @@ router.post("/tenants/:tenantId/proposal-builder/templates/:templateId/set-defau
 
   res.json({
     template: nextTemplates.find((item) => item.id === templateId),
-    templates: nextTemplates,
+    templates: proposalCatalogView(profile.vertical, { proposalBuilderTemplates: nextTemplates, activeProposalBuilderTemplateId: templateId }).templates,
     activeTemplateId: templateId,
   });
 });
@@ -560,7 +561,7 @@ router.post("/tenants/:tenantId/proposal-builder/templates/:templateId/modules/:
     ? discovery.proposalBuilderTemplates as ProposalBuilderTemplate[]
     : [];
   const template = existing.find((item) => item?.id === templateId);
-  if (!template) {
+  if (!template || !isProposalTemplateAllowed(profile.vertical, template)) {
     res.status(404).json({ error: "Proposal builder template not found" });
     return;
   }
@@ -666,7 +667,7 @@ router.post("/tenants/:tenantId/proposal-builder/templates/:templateId/modules/:
     ? discovery.proposalBuilderTemplates as ProposalBuilderTemplate[]
     : [];
   const template = existing.find((item) => item?.id === templateId);
-  if (!template) {
+  if (!template || !isProposalTemplateAllowed(profile.vertical, template)) {
     res.status(404).json({ error: "Proposal builder template not found" });
     return;
   }
@@ -749,7 +750,7 @@ router.post("/tenants/:tenantId/proposal-builder/templates/:templateId/modules/:
       updatedAt: new Date(),
     }).where(eq(businessProfilesTable.tenantId, tenantId));
 
-    res.json({ imageUrl, mediaAssetId: captured.assetId, templates: nextTemplates });
+    res.json({ imageUrl, mediaAssetId: captured.assetId, templates: proposalCatalogView(profile.vertical, { proposalBuilderTemplates: nextTemplates, activeProposalBuilderTemplateId: discovery.activeProposalBuilderTemplateId }).templates });
   } catch (err) {
     req.log.warn({ err, tenantId, templateId, moduleKey }, "proposal template module image generation failed");
     res.status(502).json({ error: err instanceof Error ? err.message : "Falha ao gerar imagem do bloco" });
