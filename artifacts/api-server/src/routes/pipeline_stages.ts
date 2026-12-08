@@ -211,8 +211,8 @@ function hasAccess(req: any, tenantId: string): boolean {
   return req.user?.platformRole === "super_admin" || req.user?.tenantId === tenantId;
 }
 
-function isAdmin(req: any): boolean {
-  return canManageCrmConfig(req);
+function isAdmin(req: any, tenantId: string): boolean {
+  return canManageCrmConfig(req, tenantId);
 }
 
 function parsePipeline(value: unknown): PipelineKey {
@@ -440,7 +440,7 @@ router.get("/tenants/:tenantId/pipeline-stages", async (req, res) => {
 router.post("/tenants/:tenantId/pipeline-stages", async (req, res) => {
   const tenantId = String(req.params.tenantId);
   if (!hasAccess(req, tenantId)) return res.status(403).json({ error: "Forbidden" });
-  if (!isAdmin(req)) return res.status(403).json({ error: "Apenas administradores podem criar etapas." });
+  if (!isAdmin(req, tenantId)) return res.status(403).json({ error: "Apenas administradores podem criar etapas." });
 
   const pipeline = parsePipeline(req.query.pipeline);
   const bodySchema = z.object({
@@ -520,7 +520,7 @@ router.post("/tenants/:tenantId/pipeline-stages", async (req, res) => {
 router.patch("/tenants/:tenantId/pipeline-stages/:id", async (req, res) => {
   const tenantId = String(req.params.tenantId);
   if (!hasAccess(req, tenantId)) return res.status(403).json({ error: "Forbidden" });
-  if (!isAdmin(req)) return res.status(403).json({ error: "Apenas administradores podem editar etapas." });
+  if (!isAdmin(req, tenantId)) return res.status(403).json({ error: "Apenas administradores podem editar etapas." });
 
   const parsed = updatePipelineStageSchema.safeParse(req.body);
   if (!parsed.success) return res.status(422).json({ error: parsed.error.message });
@@ -664,7 +664,7 @@ const deleteStageBodySchema = z.object({
 router.delete("/tenants/:tenantId/pipeline-stages/:id", async (req, res) => {
   const tenantId = String(req.params.tenantId);
   if (!hasAccess(req, tenantId)) return res.status(403).json({ error: "Forbidden" });
-  if (!isAdmin(req)) return res.status(403).json({ error: "Apenas administradores podem retirar etapas." });
+  if (!isAdmin(req, tenantId)) return res.status(403).json({ error: "Apenas administradores podem retirar etapas." });
 
   const parsedBody = deleteStageBodySchema.safeParse(req.body ?? {});
   if (!parsedBody.success) return res.status(422).json({ error: parsedBody.error.message });
@@ -744,7 +744,7 @@ router.delete("/tenants/:tenantId/pipeline-stages/:id", async (req, res) => {
 router.post("/tenants/:tenantId/pipeline-stages/reorder", async (req, res) => {
   const tenantId = String(req.params.tenantId);
   if (!hasAccess(req, tenantId)) return res.status(403).json({ error: "Forbidden" });
-  if (!isAdmin(req)) return res.status(403).json({ error: "Apenas administradores podem reordenar etapas." });
+  if (!isAdmin(req, tenantId)) return res.status(403).json({ error: "Apenas administradores podem reordenar etapas." });
 
   const parsed = z.object({
     pipeline: z.string().trim().min(1),

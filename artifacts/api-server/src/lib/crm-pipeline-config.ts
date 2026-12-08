@@ -16,11 +16,17 @@ import {
   type CrmPipelineKey,
 } from "@workspace/vendor-brain/crm-pipelines";
 
-/** Perfis de gestão do CRM. O acesso operacional continua nas rotas de negócio. */
-export function canManageCrmConfig(req: any): boolean {
-  return req.user?.platformRole === "super_admin"
-    || req.user?.platformRole === "tenant_admin"
-    || req.user?.userFunction === "administrador";
+/**
+ * Configuração do CRM é exclusiva do administrador do tenant.
+ *
+ * Super admin da plataforma NÃO altera pipeline/etapa de um tenant: ele pode
+ * ler (hasAccess), mas a configuração pertence ao tenant. Vale a função
+ * `administrador` do próprio tenant e o papel `tenant_admin`.
+ */
+export function canManageCrmConfig(req: any, tenantId?: string): boolean {
+  const user = req.user ?? {};
+  if (tenantId && user.tenantId !== tenantId) return false;
+  return user.platformRole === "tenant_admin" || user.userFunction === "administrador";
 }
 
 export function canAccessTenant(req: any, tenantId: string): boolean {

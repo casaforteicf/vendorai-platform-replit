@@ -45,7 +45,7 @@ Escopo funcional: **todos os tenants** (atuais e futuros) com acesso ao CRM. Nen
 
 ### 3.2 Permissões e consistência
 
-- `canManageCrmConfig` centraliza a permissão de gestão (super admin, `tenant_admin`, função `administrador`). Leitura continua liberada a quem tem acesso ao tenant; escrita valida tenant + permissão.
+- `canManageCrmConfig` centraliza a permissão de gestão: **somente o administrador do tenant** (`tenant_admin` ou função `administrador` do próprio tenant). O super admin da plataforma mantém leitura, mas **não altera** pipeline/etapa de um tenant.
 - Toda movimentação de etapa valida que o destino pertence ao **mesmo tenant e à mesma pipeline**.
 - Auditoria gravada em `erp_auditoria` (mecanismo existente, `writeConfigurationAudit`) com tenant, usuário, IP, antes/depois e movimentações.
 - `key` nunca muda: negócios, filtros, relatórios e automações continuam usando o identificador estável; renomear só troca o rótulo.
@@ -64,14 +64,14 @@ Escopo funcional: **todos os tenants** (atuais e futuros) com acesso ao CRM. Nen
 | 1 | Renomear/reordenar em 2 tenants, recarregar e confirmar independência | **Implementado**; persistência por `tenantId` + teste de montagem de abas por tenant. Homologação visual pendente |
 | 2 | Criar, arquivar e restaurar pipeline; visibilidade, negócios e histórico | **Implementado**; arquivamento preserva dados, `incluirArquivadas` e restauração; teste de abas oculta arquivada |
 | 3 | Renomear/mover etapa em uso, retirar com destino, migrar e auditar | **Implementado**; 9 testes de regras + transação de movimentação + auditoria |
-| 4 | Perfil operacional opera negócios; API recusa configuração | **Implementado**; `canManageCrmConfig` testado (recusa vendedor/tenant_user) e validação de tenant |
+| 4 | Perfil operacional opera negócios; API recusa configuração | **Implementado**; `canManageCrmConfig` testado (recusa vendedor/tenant_user, super admin e admin de outro tenant); escrita restrita ao admin do tenant |
 | 5 | Demonstrar e submeter para aprovação antes de publicar | **PR #4110 aberto para aprovação**; demonstração visual em homologação pendente de deploy da branch |
 
 ## 5. Validação executada
 
 | Verificação | Comando | Resultado |
 |---|---|---|
-| Testes de pipelines/permissões/retirada | `npx vitest run src/__tests__/crm-pipelines.test.ts` (API) | **10/10 passed** |
+| Testes de pipelines/permissões/retirada | `npx vitest run src/__tests__/crm-pipelines.test.ts` (API) | **12/12 passed** |
 | Testes de abas por tenant | `npx vitest run src/lib/crm/pipeline-tabs.test.ts` (frontend) | **3/3 passed** |
 | Typecheck API | `tsc -p tsconfig.launch-ci.json --noEmit` | **EXIT 0** |
 | Build API (gate real) | `node ./build.mjs` | **EXIT 0** |

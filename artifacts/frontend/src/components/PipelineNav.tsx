@@ -147,8 +147,9 @@ export function PipelineNav({ active }: { active: PipelineTab }) {
   const [, navigate] = useLocation();
   const { user, token } = useAuth();
   const tenantId = user?.tenantId ?? "";
-  const isAdmin = user?.platformRole === "super_admin"
-    || user?.platformRole === "tenant_admin"
+  // Configuração do CRM é do administrador do tenant; o super admin da
+  // plataforma não altera pipeline/etapa de um tenant.
+  const isAdmin = user?.platformRole === "tenant_admin"
     || user?.userFunction === "administrador";
   const [stagesOpen, setStagesOpen] = useState(false);
   const [manageOpen, setManageOpen] = useState(false);

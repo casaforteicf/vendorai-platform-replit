@@ -68,7 +68,7 @@ router.get("/tenants/:tenantId/crm/pipelines", async (req, res) => {
       pipelines,
       catalogo: CRM_PIPELINE_CATALOG,
       disponiveis: CRM_PIPELINE_CATALOG.filter((entry) => !existentes.has(entry.key)),
-      podeGerenciar: canManageCrmConfig(req),
+      podeGerenciar: canManageCrmConfig(req, tenantId),
     });
   } catch (error) {
     (req.log ?? console).error({ err: error, tenantId }, "crm-pipelines: falha ao listar pipelines");
@@ -80,7 +80,7 @@ router.get("/tenants/:tenantId/crm/pipelines", async (req, res) => {
 router.post("/tenants/:tenantId/crm/pipelines", async (req, res) => {
   const tenantId = String(req.params.tenantId);
   if (!canAccessTenant(req, tenantId)) return res.status(403).json({ error: "Forbidden" });
-  if (!canManageCrmConfig(req)) return forbidden(res);
+  if (!canManageCrmConfig(req, tenantId)) return forbidden(res);
 
   const body = z.object({
     key: pipelineKeySchema,
@@ -156,7 +156,7 @@ const patchBodySchema = z.object({
 router.patch("/tenants/:tenantId/crm/pipelines/:id", async (req, res) => {
   const tenantId = String(req.params.tenantId);
   if (!canAccessTenant(req, tenantId)) return res.status(403).json({ error: "Forbidden" });
-  if (!canManageCrmConfig(req)) return forbidden(res);
+  if (!canManageCrmConfig(req, tenantId)) return forbidden(res);
 
   const parsed = patchBodySchema.safeParse(req.body ?? {});
   if (!parsed.success) return res.status(422).json({ error: parsed.error.message });
@@ -224,7 +224,7 @@ router.patch("/tenants/:tenantId/crm/pipelines/:id", async (req, res) => {
 router.post("/tenants/:tenantId/crm/pipelines/reorder", async (req, res) => {
   const tenantId = String(req.params.tenantId);
   if (!canAccessTenant(req, tenantId)) return res.status(403).json({ error: "Forbidden" });
-  if (!canManageCrmConfig(req)) return forbidden(res);
+  if (!canManageCrmConfig(req, tenantId)) return forbidden(res);
 
   const parsed = z.object({ ids: z.array(z.string().min(1)).min(1).max(20) }).safeParse(req.body ?? {});
   if (!parsed.success) return res.status(422).json({ error: parsed.error.message });

@@ -27,10 +27,17 @@ describe("catálogo de pipelines do CRM", () => {
 });
 
 describe("permissão de gestão do CRM", () => {
-  it("aceita administradores do tenant e super admin", () => {
-    expect(canManageCrmConfig({ user: { platformRole: "tenant_admin" } })).toBe(true);
-    expect(canManageCrmConfig({ user: { userFunction: "administrador" } })).toBe(true);
-    expect(canManageCrmConfig({ user: { platformRole: "super_admin" } })).toBe(true);
+  it("aceita somente o administrador do tenant", () => {
+    expect(canManageCrmConfig({ user: { platformRole: "tenant_admin", tenantId: "t1" } }, "t1")).toBe(true);
+    expect(canManageCrmConfig({ user: { userFunction: "administrador", tenantId: "t1" } }, "t1")).toBe(true);
+  });
+
+  it("não deixa o super admin da plataforma alterar a configuração do tenant", () => {
+    expect(canManageCrmConfig({ user: { platformRole: "super_admin" } }, "t1")).toBe(false);
+  });
+
+  it("não deixa um admin de outro tenant alterar a configuração", () => {
+    expect(canManageCrmConfig({ user: { platformRole: "tenant_admin", tenantId: "t2" } }, "t1")).toBe(false);
   });
 
   it("recusa perfis operacionais", () => {
