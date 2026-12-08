@@ -746,7 +746,7 @@ export default function ProspectorClassic() {
     if (!nome) return "skipped" as const;
     if (!silent) setProspectingIndex(index);
     try {
-      const response = await enrich.mutateAsync({ data: { nomeEmpresa: nome, endereco: result.endereco ?? undefined, ...tenantField() } } as any);
+      const response = await enrich.mutateAsync({ data: { nomeEmpresa: nome, endereco: result.endereco ?? undefined, telefone: (result as any).telefone ?? undefined, ...tenantField() } } as any);
       setEnrichment(response.enrichment);
       if (!msgNomeEmpresa) setMsgNomeEmpresa(response.enrichment.nomeEmpresa ?? nome);
       const duplicate = Boolean((response as { isDuplicate?: boolean }).isDuplicate);
