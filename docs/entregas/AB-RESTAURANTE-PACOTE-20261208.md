@@ -5,6 +5,30 @@ Executivo. **Nada foi publicado**: todas as branches aguardam aprovação.
 
 ---
 
+## 0. Publicação (2026-12-08)
+
+**Publicado.** Registro com evidência:
+
+| Etapa | Evidência |
+|---|---|
+| PR do pacote | **#4112** — 18 commits, +4064/−661 |
+| Merge do pacote | **`024380d60c53cacef0dd74477b8b2a1aaa936a12`** |
+| PR do motor único (AB-51) | **#4121** |
+| Merge do AB-51 | **`35692532bc9e229a4b359ee5c8b819f860e48fd3`** |
+| Backend | imagem **`vendorai-api:main-35692532b`** em HOMOLOG e PROD; health **200** |
+| Frontend | release **`35692532`** publicado; bundle com "Operação do dia", "Revisar seleção", "Política de reposição", "Adjudicar itens" |
+| Rotas novas | `necessidades-selecao`, `ordens-compra/a-partir-necessidade`, `estoque/saldos/:insumoId` respondem **401** (existem) |
+| Rollback | imagens `*-prev-*` e release anterior no symlink |
+
+Conflitos resolvidos no merge do pacote: `docs/entregas/AB-36-…` (versão da main)
+e `routes/ab_planejamento.ts` (mantida a versão da main com itens comprados do
+#4111; a rota de seleção foi isolada e, no AB-51, os dois motores foram unificados).
+
+**Estado dos dados em produção:** 0 fichas, 0 cardápios, 0 matrizes, 0 previsões
+(1.001 insumos). O código está no ar; o catálogo operacional ainda não foi importado.
+
+---
+
 ## 1. Branches e ordem de merge
 
 Empilhadas — cada uma contém a anterior. O merge é **sequencial**:
