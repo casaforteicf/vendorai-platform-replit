@@ -22,11 +22,11 @@ CREATE TABLE IF NOT EXISTS crm_pipelines (
 CREATE UNIQUE INDEX IF NOT EXISTS crm_pipelines_tenant_key_uq ON crm_pipelines (tenant_id, key);
 CREATE INDEX IF NOT EXISTS crm_pipelines_tenant_order_idx ON crm_pipelines (tenant_id, ordem);
 
-ALTER TABLE crm_pipelines ENABLE ROW LEVEL SECURITY;
+-- Sem RLS: as demais tabelas do CRM (pipeline_stages, deals) isolam por
+-- tenant_id na consulta + checagem de acesso na rota. RLS aqui exigiria
+-- set_config('app.tenant_id') em toda query, o que as rotas do CRM não fazem.
+ALTER TABLE crm_pipelines DISABLE ROW LEVEL SECURITY;
 DROP POLICY IF EXISTS crm_pipelines_tenant_isolation ON crm_pipelines;
-CREATE POLICY crm_pipelines_tenant_isolation ON crm_pipelines
-  USING (tenant_id = current_setting('app.tenant_id', true))
-  WITH CHECK (tenant_id = current_setting('app.tenant_id', true));
 
 DO $$
 BEGIN
