@@ -979,6 +979,72 @@ export async function selecionarCotacao(
   return requisitar(auth, urlAb(auth, `/cotacoes/${encodeURIComponent(id)}/selecionar`), { method: "POST", body: JSON.stringify({ fornecedorId }) });
 }
 
+export type OfertaComparativo = {
+  fornecedorId: string;
+  fornecedorNome: string | null;
+  precoUnitario: number;
+  total: number;
+};
+
+export type ItemComparativo = {
+  itemId: string;
+  insumoNome: string;
+  quantidade: number;
+  unidade: string;
+  ofertas: OfertaComparativo[];
+  melhor: OfertaComparativo | null;
+};
+
+export type ComparativoCotacao = {
+  cotacao: { id: string; status: string; dataInicio: string; dataFim: string };
+  fornecedores: Array<{
+    id: string;
+    fornecedorId: string;
+    nome: string | null;
+    status: string;
+    valorTotal: string | null;
+    prazoEntregaDias: number | null;
+  }>;
+  itens: ItemComparativo[];
+};
+
+export async function obterComparativo(auth: AbAuth, id: string): Promise<ComparativoCotacao> {
+  return requisitar<ComparativoCotacao>(
+    auth,
+    urlAb(auth, `/cotacoes/${encodeURIComponent(id)}/comparativo`),
+  );
+}
+
+/** Resposta com preço por item — o que alimenta o comparativo. */
+export async function responderCotacaoPorItem(
+  auth: AbAuth,
+  id: string,
+  entrada: {
+    fornecedorId: string;
+    itens: Array<{ itemId: string; precoUnitario: number }>;
+    prazoEntregaDias?: number;
+    condicoesPagamento?: string | null;
+    observacao?: string | null;
+  },
+): Promise<{ ok: boolean; total: number }> {
+  return requisitar(auth, urlAb(auth, `/cotacoes/${encodeURIComponent(id)}/resposta-itens`), {
+    method: "POST",
+    body: JSON.stringify(entrada),
+  });
+}
+
+/** Fecha a cotação escolhendo fornecedor por item e gera uma ordem por fornecedor. */
+export async function adjudicarItens(
+  auth: AbAuth,
+  id: string,
+  itens: Array<{ itemId: string; fornecedorId: string }>,
+): Promise<{ ordens: string[] }> {
+  return requisitar(auth, urlAb(auth, `/cotacoes/${encodeURIComponent(id)}/adjudicar-itens`), {
+    method: "POST",
+    body: JSON.stringify({ itens }),
+  });
+}
+
 // ─── Planejamento integrado do restaurante ─────────────────────────────────
 
 export type NecessidadePlanejamento = {
