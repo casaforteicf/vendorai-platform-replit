@@ -1,0 +1,161 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Pacote Tiradentes 2027 | AJ Termas Hotel Iraí</title>
+  <meta name="description" content="Hospedagem, café da manhã e acesso às piscinas termais para curtir o feriado em família." />
+  <meta property="og:title" content="Pacote Tiradentes 2027" />
+  <meta property="og:description" content="Hospedagem, café da manhã e acesso às piscinas termais para curtir o feriado em família." />
+  <meta property="og:image" content="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSIxMjAwIiBoZWlnaHQ9IjgwMCIgdmlld0JveD0iMCAwIDEyMDAgODAwIj48cmVjdCB3aWR0aD0iMTAwJSIgaGVpZ2h0PSIxMDAlIiBmaWxsPSIjMTU1RTc1Ii8+PHRleHQgeD0iNTAlIiB5PSI1MiUiIGRvbWluYW50LWJhc2VsaW5lPSJtaWRkbGUiIHRleHQtYW5jaG9yPSJtaWRkbGUiIGZvbnQtZmFtaWx5PSJHZW9yZ2lhLHNlcmlmIiBmb250LXNpemU9IjE2MCIgZmlsbD0iI2ZmZiI+VGVybWFzPC90ZXh0Pjwvc3ZnPg==" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" /><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin /><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@400;500;600;700&amp;family=Inter:wght@400;500;600;700&amp;display=swap" />
+  <style>
+    :root {
+      --brand-primary: #0E7490;
+      --brand-secondary: #155E75;
+      --brand-accent: #0F766E;
+      --brand-on-primary: #FFFFFF;
+      --brand-soft: color-mix(in srgb, #0E7490 8%, #FFFFFF);
+      --font-headline: "Playfair Display", Georgia, serif;
+      --font-body: Inter, "Segoe UI", system-ui, sans-serif;
+    }
+    * { box-sizing: border-box; }
+    html { scroll-behavior: smooth; }
+    body { margin: 0; font-family: var(--font-body); color: #111827; background: #F8FAFC; line-height: 1.65; -webkit-font-smoothing: antialiased; }
+    img { max-width: 100%; display: block; }
+    a { color: inherit; }
+    .wrap { width: min(1120px, 100% - 2rem); margin-inline: auto; }
+    .neutral-note { background: #FEF3C7; color: #78350F; padding: 0.75rem 1rem; font-size: 0.875rem; text-align: center; }
+    .site-header { background: #FFFFFF; border-bottom: 1px solid #E5E7EB; position: sticky; top: 0; z-index: 20; }
+    .site-header .wrap { display: flex; align-items: center; justify-content: space-between; gap: 1rem; padding-block: 0.85rem; }
+    .brand { display: flex; align-items: center; gap: 0.75rem; min-width: 0; }
+    .brand img { height: 2.5rem; width: auto; object-fit: contain; }
+    .brand-name { font-family: var(--font-headline); font-weight: 700; font-size: 1.05rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .header-cta { display: none; }
+    .hero { padding-block: clamp(2rem, 6vw, 4.5rem); background: linear-gradient(160deg, var(--brand-soft), #FFFFFF 65%); }
+    .hero .wrap { display: grid; gap: 2rem; align-items: center; }
+    .hero-copy { max-width: 38rem; }
+    .eyebrow { margin: 0 0 0.5rem; color: var(--brand-primary); font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; font-size: 0.75rem; }
+    h1 { font-family: var(--font-headline); font-size: clamp(2rem, 5vw, 3.5rem); line-height: 1.08; margin: 0 0 0.75rem; letter-spacing: -0.02em; }
+    .subtitle { font-size: clamp(1.05rem, 2vw, 1.3rem); color: #374151; margin: 0 0 1rem; }
+    .description { color: #4B5563; margin: 0 0 1.25rem; }
+    .quick-facts { display: flex; flex-wrap: wrap; gap: 0.5rem; margin-bottom: 1.25rem; }
+    .fact { display: inline-flex; align-items: center; gap: 0.4rem; background: #FFFFFF; border: 1px solid #E5E7EB; border-radius: 999px; padding: 0.4rem 0.75rem; font-size: 0.85rem; }
+    .hero-actions { display: flex; flex-wrap: wrap; gap: 0.75rem; align-items: center; }
+    .btn { display: inline-flex; align-items: center; justify-content: center; min-height: 3rem; padding: 0.75rem 1.35rem; border-radius: 0.85rem; font-weight: 700; text-decoration: none; transition: transform 0.15s ease; }
+    .btn-primary { background: var(--brand-primary); color: var(--brand-on-primary); box-shadow: 0 10px 24px color-mix(in srgb, var(--brand-primary) 22%, transparent); }
+    .btn-primary:hover { transform: translateY(-1px); }
+    .btn-disabled { background: #E5E7EB; color: #6B7280; }
+    .reference { margin: 0.85rem 0 0; color: #6B7280; font-size: 0.8rem; }
+    .hero-media { margin: 0; border-radius: 1.25rem; overflow: hidden; aspect-ratio: 4 / 3; background: #E5E7EB; box-shadow: 0 20px 50px rgba(15, 23, 42, 0.14); }
+    .hero-media img { width: 100%; height: 100%; object-fit: cover; }
+    .hero-art { background: linear-gradient(135deg, var(--brand-primary), var(--brand-secondary)); }
+    .hero-art span { display: block; width: 60%; height: 60%; margin: 20%; border: 1px solid rgba(255,255,255,0.25); border-radius: 2rem; }
+    .section { padding-block: clamp(2rem, 5vw, 3.5rem); }
+    .section h2 { font-family: var(--font-headline); font-size: clamp(1.5rem, 3vw, 2.2rem); margin: 0 0 1rem; }
+    .price-card { background: #FFFFFF; border: 1px solid #E5E7EB; border-top: 4px solid var(--brand-primary); border-radius: 1rem; padding: 1rem 1.25rem; display: inline-flex; flex-direction: column; gap: 0.2rem; margin-top: 0.5rem; }
+    .price-label { font-size: 0.8rem; text-transform: uppercase; letter-spacing: 0.08em; color: #6B7280; }
+    .price-value { font-size: 1.75rem; color: var(--brand-primary); }
+    .inclusions { background: #FFFFFF; }
+    .inclusion-list { list-style: none; padding: 0; margin: 0; display: grid; gap: 0.6rem; }
+    .inclusion-list li { position: relative; padding-left: 1.8rem; }
+    .inclusion-list li::before { content: "✓"; position: absolute; left: 0; color: var(--brand-primary); font-weight: 800; }
+    .rates { background: var(--brand-soft); }
+    .rate-list { list-style: none; padding: 0; margin: 0; display: grid; gap: 0.6rem; }
+    .rate-row { display: grid; grid-template-columns: 1fr auto; gap: 0.25rem 1rem; background: #FFFFFF; border: 1px solid #E5E7EB; border-radius: 0.9rem; padding: 0.9rem 1rem; }
+    .rate-note { grid-column: 1 / -1; color: #6B7280; font-size: 0.85rem; }
+    .rate-price { color: var(--brand-primary); }
+    .gallery-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.75rem; }
+    .gallery-grid figure { margin: 0; border-radius: 0.9rem; overflow: hidden; aspect-ratio: 4 / 3; background: #E5E7EB; }
+    .gallery-grid img { width: 100%; height: 100%; object-fit: cover; }
+    .conditions { background: #FFFFFF; }
+    .condition-list { margin: 0; padding-left: 1.1rem; color: #4B5563; }
+    .final-cta { background: var(--brand-primary); color: var(--brand-on-primary); padding-block: clamp(2.25rem, 5vw, 3.5rem); }
+    .final-cta h2 { color: inherit; margin-bottom: 0.5rem; }
+    .final-cta p { color: inherit; opacity: 0.9; margin: 0 0 1.25rem; }
+    .final-cta .btn { background: #FFFFFF; color: var(--brand-primary); }
+    .site-footer { background: #0F172A; color: #E5E7EB; padding-block: 2rem; font-size: 0.85rem; }
+    .site-footer .wrap { display: flex; flex-wrap: wrap; gap: 1rem; justify-content: space-between; }
+    .site-footer a { color: #F9FAFB; }
+    @media (min-width: 768px) {
+      .hero .wrap { grid-template-columns: 1.05fr 0.95fr; }
+      .header-cta { display: inline-flex; min-height: 2.5rem; padding: 0.5rem 1rem; border-radius: 0.6rem; background: var(--brand-primary); color: var(--brand-on-primary); font-weight: 700; text-decoration: none; font-size: 0.85rem; }
+      .gallery-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    }
+    @media (prefers-reduced-motion: reduce) { * { scroll-behavior: auto !important; transition: none !important; } }
+  </style>
+</head>
+<body data-offer-page="pacote-tiradentes-2027-aj" data-page-type="pacote_completo" data-brand-state="approved">
+  
+  <header class="site-header">
+    <div class="wrap">
+      <div class="brand">
+        <img src="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSIzMjAiIGhlaWdodD0iMTIwIiB2aWV3Qm94PSIwIDAgMzIwIDEyMCI+PHJlY3Qgd2lkdGg9IjEwMCUiIGhlaWdodD0iMTAwJSIgZmlsbD0iIzBFNzQ5MCIvPjx0ZXh0IHg9IjUwJSIgeT0iNTIlIiBkb21pbmFudC1iYXNlbGluZT0ibWlkZGxlIiB0ZXh0LWFuY2hvcj0ibWlkZGxlIiBmb250LWZhbWlseT0iR2VvcmdpYSxzZXJpZiIgZm9udC1zaXplPSIyNCIgZmlsbD0iI2ZmZiI+QUogVEVSTUFTPC90ZXh0Pjwvc3ZnPg==" alt="AJ Termas Hotel Iraí" />
+        <span class="brand-name">AJ Termas Hotel Iraí</span>
+      </div>
+      <a class="header-cta" href="https://wa.me/5555999990000?text=Ol%C3%A1!%20Tenho%20interesse%20em%20Pacote%20Tiradentes%202027%20(ref%3A%20pacote%3Aaj-pacote-tiradentes-2027).%20Poderia%20confirmar%20disponibilidade%20e%20valores%3F" rel="noopener">Garantir minha reserva</a>
+    </div>
+  </header>
+  <main>
+    <section class="hero">
+      <div class="wrap">
+        <div class="hero-copy">
+          <p class="eyebrow">Pacote</p>
+          <h1>Pacote Tiradentes 2027</h1>
+          <p class="subtitle">Três dias nas termas de Iraí</p>
+          <div class="quick-facts"><span class="fact"><span aria-hidden="true">📅</span> 18/04/2027 a 21/04/2027</span><span class="fact"><span aria-hidden="true">✓</span> Hospedagem 2 noites · Café da manhã · Acesso às termas</span></div>
+          <p class="description">Hospedagem, café da manhã e acesso às piscinas termais para curtir o feriado em família.</p>
+          <div class="price-card">
+         <span class="price-label">Valor do pacote</span>
+         <strong class="price-value">R$ 1.890,00</strong>
+       </div>
+          <div class="hero-actions"><a class="btn btn-primary" href="https://wa.me/5555999990000?text=Ol%C3%A1!%20Tenho%20interesse%20em%20Pacote%20Tiradentes%202027%20(ref%3A%20pacote%3Aaj-pacote-tiradentes-2027).%20Poderia%20confirmar%20disponibilidade%20e%20valores%3F" rel="noopener" data-cta-reference="pacote:aj-pacote-tiradentes-2027">Garantir minha reserva</a></div>
+          <p class="reference">Referência: pacote:aj-pacote-tiradentes-2027</p>
+        </div>
+        <figure class="hero-media"><img src="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSIxMjAwIiBoZWlnaHQ9IjgwMCIgdmlld0JveD0iMCAwIDEyMDAgODAwIj48cmVjdCB3aWR0aD0iMTAwJSIgaGVpZ2h0PSIxMDAlIiBmaWxsPSIjMTU1RTc1Ii8+PHRleHQgeD0iNTAlIiB5PSI1MiUiIGRvbWluYW50LWJhc2VsaW5lPSJtaWRkbGUiIHRleHQtYW5jaG9yPSJtaWRkbGUiIGZvbnQtZmFtaWx5PSJHZW9yZ2lhLHNlcmlmIiBmb250LXNpemU9IjE2MCIgZmlsbD0iI2ZmZiI+VGVybWFzPC90ZXh0Pjwvc3ZnPg==" alt="Piscinas termais" loading="eager" decoding="async" /></figure>
+      </div>
+    </section>
+    
+    <section class="section inclusions" id="inclusoes" aria-labelledby="inclusoes-title">
+      <div class="wrap">
+        <p class="eyebrow">O que está incluído</p>
+        <h2 id="inclusoes-title">Inclusões do pacote</h2>
+        <ul class="inclusion-list"><li>Hospedagem 2 noites</li><li>Café da manhã</li><li>Acesso às termas</li></ul>
+      </div>
+    </section>
+    
+    
+    <section class="section gallery" aria-labelledby="galeria-title">
+      <div class="wrap">
+        <h2 id="galeria-title">Fotos do tenant</h2>
+        <div class="gallery-grid">
+          
+            <figure>
+              <img src="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSIxMjAwIiBoZWlnaHQ9IjgwMCIgdmlld0JveD0iMCAwIDEyMDAgODAwIj48cmVjdCB3aWR0aD0iMTAwJSIgaGVpZ2h0PSIxMDAlIiBmaWxsPSIjMEY3NjZFIi8+PHRleHQgeD0iNTAlIiB5PSI1MiUiIGRvbWluYW50LWJhc2VsaW5lPSJtaWRkbGUiIHRleHQtYW5jaG9yPSJtaWRkbGUiIGZvbnQtZmFtaWx5PSJHZW9yZ2lhLHNlcmlmIiBmb250LXNpemU9IjE2MCIgZmlsbD0iI2ZmZiI+UGlzY2luYTwvdGV4dD48L3N2Zz4=" alt="Piscina coberta" loading="lazy" decoding="async" />
+            </figure>
+        </div>
+      </div>
+    </section>
+    
+    <section class="section conditions" id="condicoes" aria-labelledby="condicoes-title">
+      <div class="wrap">
+        <h2 id="condicoes-title">Condições</h2>
+        <ul class="condition-list"><li>Reserva mediante disponibilidade</li><li>Pagamento em até 3x sem juros</li></ul>
+      </div>
+    </section>
+    <section class="final-cta">
+      <div class="wrap">
+        <h2>Pronto para garantir?</h2>
+        <p>Fale com AJ Termas pelo canal oficial e informe a referência pacote:aj-pacote-tiradentes-2027.</p>
+        <a class="btn btn-primary" href="https://wa.me/5555999990000?text=Ol%C3%A1!%20Tenho%20interesse%20em%20Pacote%20Tiradentes%202027%20(ref%3A%20pacote%3Aaj-pacote-tiradentes-2027).%20Poderia%20confirmar%20disponibilidade%20e%20valores%3F" rel="noopener" data-cta-reference="pacote:aj-pacote-tiradentes-2027">Garantir minha reserva</a>
+      </div>
+    </section>
+  </main>
+  <footer class="site-footer">
+    <div class="wrap">
+      <span>AJ Termas Hotel Iraí · Hotelaria</span>
+      <span><a href="https://ajtermas.com.br" rel="noopener">ajtermas.com.br</a></span>
+    </div>
+  </footer>
+</body>
+</html>

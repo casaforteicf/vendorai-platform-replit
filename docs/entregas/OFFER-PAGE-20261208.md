@@ -84,6 +84,15 @@ As imagens do seed são SVGs em data URI para não depender de upload prévio. E
 
 Logs resumidos em `docs/evidencias/OFFER-PAGE-20261208-testes.txt`.
 
+Evidência visual do template (mesmo gerador usado pela API, renderizado em Chrome headless):
+
+- [390px](../evidencias/OFFER-PAGE-AJ-390.png)
+- [768px](../evidencias/OFFER-PAGE-AJ-768.png)
+- [1280px](../evidencias/OFFER-PAGE-AJ-1280.png)
+- [HTML gerado](../evidencias/OFFER-PAGE-AJ-preview.html)
+
+Esses renders usam os dados do cenário AJ e a marca aprovada do seed, mas não passaram pelo banco nem pelo navegador autenticado do produto.
+
 ## 5. O que NÃO foi validado (honestidade de estado)
 
 - **A migration 578 foi validada sintaticamente/aplicada em um banco temporário isolado** (container de homologação), mas **não foi aplicada no banco real de homologação/produção**: não há credencial Supabase disponível e não foi usado produção como teste.

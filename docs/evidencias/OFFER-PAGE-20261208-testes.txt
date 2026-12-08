@@ -75,7 +75,19 @@ Resultado:
   ✓ built in 1m 54s
   EXIT 0
 
-6) Sintaxe da migration 578
+6) Render headless do template do AJ
+Comando: Chrome headless do container vendorai-prod-browser, abrindo o HTML
+gerado pelo serviço `buildOfferPageHtml` com os dados do AJ e a marca aprovada.
+Larguras: 390, 768 e 1280 px.
+Arquivos:
+  docs/evidencias/OFFER-PAGE-AJ-390.png
+  docs/evidencias/OFFER-PAGE-AJ-768.png
+  docs/evidencias/OFFER-PAGE-AJ-1280.png
+  docs/evidencias/OFFER-PAGE-AJ-preview.html
+Resultado: render OK nas três larguras; sem overflow horizontal visível.
+Ressalva: não é o navegador autenticado do produto nem usa o banco real.
+
+7) Sintaxe da migration 578
 Comando:
   docker exec vendorai-homolog-db psql -U vendorai_homolog -d offer_page_migration_check \
     -v ON_ERROR_STOP=1 -f /tmp/578.sql
@@ -88,7 +100,7 @@ Resultado:
   índices, FKs, RLS e políticas de leitura pública aplicadas.
   Banco temporário removido ao final.
 
-7) Limitações desta evidência
+8) Limitações desta evidência
 - Migration 578 não aplicada (sem credencial Supabase no ambiente).
 - Seed de homologação não executado.
 - Sem validação visual em navegador autenticado.
