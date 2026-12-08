@@ -2,7 +2,7 @@
 
 Identificador: **CRM-PIPELINES-01** · versão 1 · data: 2026-12-08
 Branch: `feat/crm-pipelines-tenant-20261208` (base `origin/main` `2b73de069`)
-Estado: **implementado e validado tecnicamente** (testes + tsc + build da API + Vite build + migration aplicada em homologação)
+Estado: **implementado e validado tecnicamente** (testes + tsc + build da API + Vite build + migration aplicada em homologação) · PR **#4110** · commit `996696453`
 
 ## 1. Objetivo e escopo autorizado
 
@@ -65,7 +65,7 @@ Escopo funcional: **todos os tenants** (atuais e futuros) com acesso ao CRM. Nen
 | 2 | Criar, arquivar e restaurar pipeline; visibilidade, negócios e histórico | **Implementado**; arquivamento preserva dados, `incluirArquivadas` e restauração; teste de abas oculta arquivada |
 | 3 | Renomear/mover etapa em uso, retirar com destino, migrar e auditar | **Implementado**; 9 testes de regras + transação de movimentação + auditoria |
 | 4 | Perfil operacional opera negócios; API recusa configuração | **Implementado**; `canManageCrmConfig` testado (recusa vendedor/tenant_user) e validação de tenant |
-| 5 | Demonstrar e submeter para aprovação antes de publicar | **PR aberto para aprovação**; demonstração visual em homologação pendente de deploy da branch |
+| 5 | Demonstrar e submeter para aprovação antes de publicar | **PR #4110 aberto para aprovação**; demonstração visual em homologação pendente de deploy da branch |
 
 ## 5. Validação executada
 
