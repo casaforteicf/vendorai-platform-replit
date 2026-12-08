@@ -1,0 +1,54 @@
+OFFER-PAGE-20261208 — aplicação em produção (banco)
+Data: 2026-12-08
+Banco: vendorai_migration_prepare (container vendorai-prod-db)
+Role do smoke: vendorai_app_login (RLS real)
+
+1) Backup lógico antes da mudança
+Arquivo local:
+  .backups/offer-pages-20261208/vendorai_migration_prepare_20261208-1628.dump
+Tamanho: 96 MB
+SHA-256:
+  0e7572637ca5eaf46114ea5f5865edc5767536429c041724506e86e68fe608b3
+Validação: pg_restore --list OK (8.130 entradas de TOC).
+
+2) Migration 578
+Checksum: d0e8998b213f767dd3fb6df69c624265bbb07264f9211037ba93d2167bd84b76
+Aplicação: psql -1 -v ON_ERROR_STOP=1
+Resultado: OK; offer_pages e offer_page_revisions criadas, RLS e políticas.
+Controle: vendorai_schema_migrations version 578.
+
+3) Seed no tenant real
+Tenant: 25632d04-dfba-4d51-a43a-554426b12096 (Aj termas irai)
+Resultado: 6 mídias, kit aprovado, categoria/produtos, pacote e página.
+Página: homolog-aj-page-tiradentes-2027 (slug pacote-tiradentes-2027-aj).
+
+4) E2E com a role restrita de produção
+O smoke usou APP_DATABASE_URL real da API de produção, com host ajustado
+para o IP do container no host. Usuário: vendorai_app_login.
+Resultados:
+  context  200 approved / Aj termas irai / sources 1
+  detail   200 pacote-tiradentes-2027-aj / pending 0
+  generate 201 blockers []
+  approve  200 approved
+  publish  201 /oferta/pacote-tiradentes-2027-aj
+  public   200 37.749 bytes / #F2CB16 / título / FAQ
+
+Revisões em produção:
+  1 preview approved
+  2 published published
+  published_revision_id 4459094d-1fbb-4889-8c5f-c5a5735b4384
+  published_at 2026-12-08 19:29:25 UTC
+
+5) Código
+Branch release/offer-pages pronta a partir da main atual, com build limpo:
+  API node build.mjs EXIT 0
+  frontend vite build EXIT 0
+  testes 46/46
+Push da branch feito. O merge na main exige PR (branch protegida); a API
+do GitHub está com rate limit até 19:46 UTC. O auto-deploy da Contabo só
+executa após o merge.
+
+6) Rollback
+Banco: restaurar o dump acima.
+Código: reverter o merge na main; o auto-deploy mantém release anterior
+do frontend e imagem anterior da API.
