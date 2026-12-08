@@ -10,6 +10,7 @@ import {
   materialObjectPath,
   normalizeMaterialMediaUrl,
   type MaterialTextDraft,
+  type MaterialTextField,
 } from "@/lib/marketing/material-edit";
 import { Image as ImageIcon, Library, Loader2, Save, Sparkles, Upload, X } from "lucide-react";
 
@@ -50,6 +51,7 @@ const normalizeMediaUrl = normalizeMaterialMediaUrl;
 export default function ContentMaterialEditor({
   tenantId,
   contentGenerationId,
+  calendarItemId,
   variationIndex,
   contentType,
   variation,
@@ -60,6 +62,7 @@ export default function ContentMaterialEditor({
 }: {
   tenantId: string;
   contentGenerationId: string;
+  calendarItemId?: string;
   variationIndex: number;
   contentType: string;
   variation: Record<string, unknown> | null;
@@ -74,6 +77,10 @@ export default function ContentMaterialEditor({
   const [busyImage, setBusyImage] = useState<string | null>(null);
   const [actionError, setActionError] = useState("");
   const [aiInstruction, setAiInstruction] = useState("");
+  const [textInstruction, setTextInstruction] = useState("");
+  const [textField, setTextField] = useState<MaterialTextField | "">("");
+  const [suggesting, setSuggesting] = useState(false);
+  const [suggestion, setSuggestion] = useState<{ field: MaterialTextField; text: string; original: string } | null>(null);
   const [libraryOpen, setLibraryOpen] = useState(false);
   const fileInputRef = useRef<HTMLInputElement | null>(null);
   const appendUploadRef = useRef(false);
@@ -96,6 +103,30 @@ export default function ContentMaterialEditor({
     () => assets.filter((asset) => asset.type === "image").slice(0, 12),
     [assets],
   );
+
+  async function suggestText() {
+    if (!calendarItemId || !textField || !textInstruction.trim() || suggesting) return;
+    const original = draft.fields[textField] ?? "";
+    setSuggesting(true);
+    setSuggestion(null);
+    try {
+      const response = await fetch(
+        `/api/tenants/${tenantId}/content-calendar/${calendarItemId}/material-suggestion`,
+        {
+          method: "POST",
+          headers: jsonHeaders(),
+          body: JSON.stringify({ field: textField, instruction: textInstruction.trim(), currentText: original }),
+        },
+      );
+      const body = await response.json() as { text?: string; error?: string };
+      if (!response.ok || !body.text) throw new Error(body.error ?? "Não foi possível sugerir uma alteração.");
+      setSuggestion({ field: textField, text: body.text, original });
+    } catch (error) {
+      toast({ title: "Sugestão indisponível", description: error instanceof Error ? error.message : "Tente novamente.", variant: "destructive" });
+    } finally {
+      setSuggesting(false);
+    }
+  }
 
   async function saveText() {
     if (!dirty || savingText) return;
@@ -276,6 +307,41 @@ export default function ContentMaterialEditor({
             <p className="rounded-md border border-dashed bg-background px-3 py-2 text-xs text-muted-foreground">
               Esta peça não tem texto estruturado editável. A imagem abaixo ainda pode ser trocada.
             </p>
+          )}
+
+          {calendarItemId && hasTextFields && (
+            <details className="rounded-md border bg-background p-3">
+              <summary className="cursor-pointer text-sm font-medium">Editar texto com a Vendi</summary>
+              <div className="mt-3 space-y-2">
+                <label className="block text-xs font-medium">
+                  Campo a alterar
+                  <select className="mt-1 block w-full rounded-md border bg-background p-2 text-sm" value={textField} onChange={(event) => setTextField(event.target.value as MaterialTextField | "")}>
+                    <option value="">Selecione o campo</option>
+                    {TEXT_FIELDS.filter(({ key }) => key in draft.fields).map(({ key, label }) => <option key={key} value={key}>{label}</option>)}
+                  </select>
+                </label>
+                <label className="block text-xs font-medium">
+                  O que você quer mudar?
+                  <textarea className="mt-1 block w-full rounded-md border bg-background p-2 text-sm" value={textInstruction} maxLength={1000} onChange={(event) => setTextInstruction(event.target.value)} placeholder="Ex.: Encurte a legenda e mantenha o convite para cotação." />
+                </label>
+                <Button size="sm" variant="outline" disabled={suggesting || !textField || !textInstruction.trim()} onClick={() => void suggestText()}>
+                  {suggesting ? "Preparando sugestão…" : "Ver sugestão"}
+                </Button>
+                {suggestion && (
+                  <div className="space-y-2 rounded-md border p-3 text-sm">
+                    <p className="font-medium">Sugestão da Vendi</p>
+                    <p className="whitespace-pre-wrap">{suggestion.text}</p>
+                    <Button size="sm" disabled={draft.fields[suggestion.field] !== suggestion.original} onClick={() => {
+                      setDraft((current) => ({ ...current, fields: { ...current.fields, [suggestion.field]: suggestion.text } }));
+                      setSuggestion(null);
+                    }}>Usar no rascunho</Button>
+                    {draft.fields[suggestion.field] !== suggestion.original && (
+                      <p className="text-xs text-muted-foreground">O campo mudou enquanto a sugestão era preparada. Peça uma nova sugestão.</p>
+                    )}
+                  </div>
+                )}
+              </div>
+            </details>
           )}
 
           {TEXT_FIELDS.filter((field) => field.key in draft.fields).map((field) => (
