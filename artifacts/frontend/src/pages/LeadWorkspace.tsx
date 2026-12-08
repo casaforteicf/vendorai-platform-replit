@@ -1079,11 +1079,11 @@ export default function LeadWorkspace() {
     )}
 
     {deal && canEditOwner && (
-      activeParticipation && !responsibilityEditorOpen ? (
+      !responsibilityEditorOpen ? (
         <div className="flex justify-end">
-          <Button type="button" variant="ghost" size="sm" className="h-8 text-muted-foreground" onClick={() => setResponsibilityEditorOpen(true)}>
+          <Button type="button" variant="ghost" size="sm" className="h-8 text-muted-foreground" aria-expanded={false} onClick={() => setResponsibilityEditorOpen(true)}>
             <Building2 className="mr-1.5 h-4 w-4" />
-            Responsável / empresa
+            {activeParticipation ? "Responsável / empresa" : "Outra empresa"}
           </Button>
         </div>
       ) : (
@@ -1098,9 +1098,17 @@ export default function LeadWorkspace() {
                       </div>
                       <p className="mt-1 text-xs text-muted-foreground">Compartilhe este negócio com uma empresa representante sem duplicar usuários entre tenants.</p>
                     </div>
+                    <div className="flex flex-wrap items-center gap-2">
+                      <Button type="button" variant="outline" size="sm" onClick={() => navigate("/ecosystem-hub/new")}>
+                        Cadastrar nova empresa
+                      </Button>
+                      <Button type="button" variant="ghost" size="sm" aria-expanded={true} onClick={() => setResponsibilityEditorOpen(false)}>
+                        Recolher
+                      </Button>
+                    </div>
                   </div>
-        
-                  <div className="rounded-lg border border-border/70 p-3 space-y-3 mb-3">
+
+                  <div hidden={ownerPartnerships.length === 0} className="rounded-lg border border-border/70 p-3 space-y-3 mb-3">
                     <p className="text-sm font-semibold">Encaminhar para outra empresa</p>
                     <p className="text-xs text-muted-foreground">Compartilhe com empresa parceira sem criar outro lead. A origem permanece vinculada.</p>
                     <Select value={forwardPartnershipId} onValueChange={setForwardPartnershipId}>
@@ -1142,7 +1150,7 @@ export default function LeadWorkspace() {
                   </div>
 
                   {ownerPartnerships.length === 0 ? (
-                    <p className="text-sm text-muted-foreground">Nenhuma empresa representante ativa foi vinculada a este tenant.</p>
+                    <p className="text-sm text-muted-foreground">Nenhuma empresa parceira ativa vinculada.</p>
                   ) : (
                     <div className="grid gap-3 lg:grid-cols-[1.3fr_1fr_160px_auto] lg:items-end">
                       <div className="space-y-1.5">
