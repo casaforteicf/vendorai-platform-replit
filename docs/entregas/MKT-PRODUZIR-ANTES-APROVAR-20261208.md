@@ -2,7 +2,7 @@
 
 Identificador: **MKT-PRODUZIR-ANTES-APROVAR-2** · versão 1 · data: 2026-12-08
 Branch: `fix/mkt-produzir-antes-aprovar` (base `origin/main` `416b02c0f`)
-Estado: **implementado e validado tecnicamente** (testes + tsc + build da API + Vite build)
+Estado: **implementado e validado tecnicamente** (testes + tsc + build da API + Vite build) · PR **#4096**
 
 ## 1. Origem (prints do solicitante)
 
@@ -83,13 +83,13 @@ sendo o `vite build`, que passou sem erro.
 
 ## 6. Homologação e publicação
 
-- Homologação na Contabo: **pendente**.
+- Homologação na Contabo: **pendente** (PR #4096, commit `8b0532751`).
 - Merge/deploy em produção: **pendente** (exige autorização e promoção, não é efeito de push).
 - Nada foi mergeado ou publicado por este lote.
 
 ## 7. Pendências e próximo passo
 
-1. Abrir PR e revisar.
+1. PR **#4096** aberto — aguardando revisão.
 2. Homologar em ambiente isolado: gerar peça de um item `site` planejado, aprovar plano com
    campanha incompleta (deve listar o canal) e depois completar/aprovar.
 3. Após homologação aprovada, promover conforme processo padrão.
