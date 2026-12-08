@@ -2,7 +2,7 @@
 
 Identificador: **CRM-PIPELINES-01** · versão 1 · data: 2026-12-08
 Branch: `feat/crm-pipelines-tenant-20261208` (base `origin/main` `2b73de069`)
-Estado: **implementado e validado tecnicamente** (testes + tsc + build da API + Vite build + migration aplicada em homologação) · PR **#4110** · commit `996696453`
+Estado: **publicado** (2026-12-08) · PRs **#4110** (lote) e **#4117** (limpeza) · squash `390a82ac6` + `67ee4ce2` · backend `main-390a82ac6`, frontend release `67ee4ce2`
 
 ## 1. Objetivo e escopo autorizado
 
@@ -65,7 +65,7 @@ Escopo funcional: **todos os tenants** (atuais e futuros) com acesso ao CRM. Nen
 | 2 | Criar, arquivar e restaurar pipeline; visibilidade, negócios e histórico | **Implementado**; arquivamento preserva dados, `incluirArquivadas` e restauração; teste de abas oculta arquivada |
 | 3 | Renomear/mover etapa em uso, retirar com destino, migrar e auditar | **Implementado**; 9 testes de regras + transação de movimentação + auditoria |
 | 4 | Perfil operacional opera negócios; API recusa configuração | **Implementado**; `canManageCrmConfig` testado (recusa vendedor/tenant_user, super admin e admin de outro tenant); escrita restrita ao admin do tenant |
-| 5 | Demonstrar e submeter para aprovação antes de publicar | **PR #4110 aberto para aprovação**; demonstração visual em homologação pendente de deploy da branch |
+| 5 | Demonstrar e submeter para aprovação antes de publicar | **Aprovado pelo solicitante e publicado**; gestão restrita ao admin do tenant; verificação de deploy na seção 6 |
 
 ## 5. Validação executada
 
@@ -79,21 +79,30 @@ Escopo funcional: **todos os tenants** (atuais e futuros) com acesso ao CRM. Nen
 | Migration em homologação e produção | `psql` em `vendorai-homolog-db` e `vendorai_migration_prepare` | **aplicada**; 11 colunas; `vendorai_app_login` lê e insere (teste com rollback) |
 | Revalidação no merge com `origin/main` `78bcf8ea7` | `tsc` + `node build.mjs` | **EXIT 0** |
 
-## 6. Migration e promoção (atenção)
+## 6. Promoção executada e evidências
 
-A produção **não aplica migrations no boot** (schema gerenciado). Antes de publicar este lote:
+Sequência real executada em 2026-12-08:
 
-1. aplicar `lib/db/migrations/202612081500_crm_pipelines.sql` no banco de produção com o pipeline privilegiado (mesmo SQL já validado em homologação);
-2. só então promover o merge/deploy.
+1. Migration aplicada em homologação (`vendorai-homolog-db`) e no banco de runtime de produção (`vendorai_migration_prepare`, usuário `vendorai_prod`).
+2. Sem RLS nesta tabela (mesmo padrão de `pipeline_stages`/`deals`): isolamento por `tenant_id` em toda consulta + checagem de acesso na rota. Validado com `SET ROLE vendorai_app_login` + `INSERT`/`SELECT` em transação com rollback.
+3. PR #4110 mergeado por squash (`390a82ac6`); PR #4117 removeu arquivos temporários que entraram por engano (`67ee4ce2`).
+4. Auto-deploy na Contabo concluiu:
+   - backend `OK 20261208-171401 imagem=vendorai-api:main-390a82ac6`;
+   - frontend `OK 20261208-172401 frontend=67ee4ce236776623f2ac04225f60504c64482662`.
+5. Verificações em produção:
+   - `/api/auth/healthz` em produção e homologação: **200**;
+   - `GET /api/tenants/demo/crm/pipelines` sem token: **401** (rota montada e protegida);
+   - bundle da API contém os símbolos do catálogo (`CRM_PIPELINE`);
+   - release do frontend (`PipelineNav-local-Cw_JE1qG.js`) contém **“Gerenciar pipelines”** e é servido por `app.appvendorai.com` (200).
 
-Sem a migration, a tela continua funcionando com as abas padrão (fallback), mas Gerenciar pipelines retorna erro até a tabela existir.
+> Observação de infraestrutura: o banco de runtime da produção é `vendorai_migration_prepare` no container `vendorai-prod-db` (não `vendorai_prod`). A tabela foi criada no banco correto.
 
 ## 7. Pendências e riscos conhecidos
 
-- **Demonstração visual** (prints de Gerenciar pipelines/Configurar etapas) depende de homologação da branch; não foi feita nesta sessão por não haver acesso autenticado ao app em ambiente de teste.
+- **Demonstração visual**: não capturei prints por não haver sessão autenticada no ambiente; os controles já estão em produção e podem ser conferidos em CRM → Negócios com o admin do tenant.
 - Retirar uma etapa **do sistema que não seja entrada nem ganho/perdido** é permitido (com migração). A etapa de entrada (`novo`, `pedido_confirmado`, `chamado_cliente`, `aquecimento_lead`, `parceiro_identificado`, `identificada`) é protegida porque novos registros nascem nela. Automações que comparam a `key` literal deixam de disparar para aquela etapa — comportamento esperado ao retirá-la; ganho/perdido permanecem protegidas.
 - `PATCH` de etapa não tem controle otimista por versão (apenas pipelines e reordenações têm); edições simultâneas de rótulo seguem “última grava vence”. Registrado como próximo passo.
-- Nada foi mergeado nem publicado por este lote.
+- Publicado. A demonstração visual fica disponível em CRM → Negócios para o administrador do tenant (Ctrl+Shift+R para atualizar o bundle).
 
 ## 8. Arquivos principais
 
