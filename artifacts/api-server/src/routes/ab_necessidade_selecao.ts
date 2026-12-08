@@ -1,7 +1,7 @@
 import { Router, type IRouter } from "express";
 import { z } from "zod/v4";
 import { abAllowed, camposInvalidos, withTenantTx } from "../lib/ab/escopo.js";
-import { calcularNecessidadeDoPeriodo } from "../lib/ab/necessidade-cardapio.js";
+import { calcularNecessidadeDoPeriodo } from "../lib/ab/necessidade-planejamento.js";
 
 const router: IRouter = Router();
 
@@ -16,10 +16,10 @@ const SERVICOS = ["cafe_manha", "lanche_manha", "almoco", "lanche_tarde", "janta
  * 24/12 e o almoço de 25/12 **sem** o café da manhã. Com intervalo de datas o
  * café entraria junto.
  *
- * Limite conhecido: este cálculo usa `lib/ab/necessidade-cardapio.ts` e **não**
- * considera itens "comprados de fornecedor" (que o cálculo por intervalo passou
- * a somar). Enquanto os dois motores não forem unificados, a compra da seleção
- * pode ficar menor que a do intervalo nesses itens — registrado em AB-51.
+ * Usa o MESMO motor do cálculo por intervalo
+ * (`lib/ab/necessidade-planejamento.ts`), inclusive itens comprados de
+ * fornecedor. A diferença entre as duas rotas é só o filtro: intervalo de datas
+ * × seleção explícita de ocorrências (AB-51).
  */
 router.post("/tenants/:tenantId/ab/planejamento/necessidades-selecao", async (req, res) => {
   const tenantId = String(req.params.tenantId);

@@ -9,7 +9,7 @@ import {
   type AbStatusOrdemCompra,
 } from "@workspace/db";
 import { executarMotorPreditivo } from "../jobs/abEstoquePreditivo.js";
-import { calcularNecessidadeDoPeriodo } from "../lib/ab/necessidade-cardapio.js";
+import { calcularNecessidadeDoPeriodo } from "../lib/ab/necessidade-planejamento.js";
 import {
   abAllowed,
   camposInvalidos,
