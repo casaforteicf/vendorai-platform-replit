@@ -2521,6 +2521,7 @@ function getStageNamesForSystem(system: ConstructionSystem) {
 
 const ETAPAS_OBRA_SUGERIDAS = getStageNamesForSystem("icf");
 
+const HOTEL_BUDGET_GROUPS = ["Hospedagem", "Alimentação", "Experiências", "Eventos", "Adicionais"];
 const GENERIC_BUDGET_GROUPS = ["Produtos", "Serviços", "Pacotes", "Adicionais"];
 
 function normalizeBudgetVertical(value: unknown) {
@@ -2857,14 +2858,25 @@ function newFreeItem(): FreeItem {
       },
     });
     const tenantBusinessProfile = businessProfile as any;
-    const isConstructionTenant = isConstructionBudgetProfile(tenantBusinessProfile);
-    const genericBudgetGroups = getGenericBudgetGroups(tenantBusinessProfile?.vertical);
+    const isHotelTenant = /\b(hotel\w*|hospedagem|pousada|resort|hospitality)\b/.test(
+      normalizeBudgetVertical(tenantBusinessProfile?.vertical),
+    );
+    const isConstructionTenant = !isHotelTenant && isConstructionBudgetProfile(tenantBusinessProfile);
+    const genericBudgetGroups = isHotelTenant
+      ? HOTEL_BUDGET_GROUPS
+      : getGenericBudgetGroups(tenantBusinessProfile?.vertical);
     const budgetSectionLabel = isConstructionTenant ? "Etapa" : "Grupo";
     const budgetSectionLabelPlural = isConstructionTenant ? "Etapas" : "Grupos";
   
     // mode
     const [mode, setMode] = useState<"catalogo" | "livre" | "template" | "importar">("catalogo");
     const [selectedTemplateSlug, setSelectedTemplateSlug] = useState<string>("");
+    useEffect(() => {
+      if (isHotelTenant && mode === "template") {
+        setMode("catalogo");
+        setSelectedTemplateSlug("");
+      }
+    }, [isHotelTenant, mode]);
     const [constructionSystem, setConstructionSystem] = useState<ConstructionSystem>("icf");
     const persistedValidatorContext = (editingProposta as any)?.apresentacao?.validatorContext as
       | { scopeTypes?: string[]; constructionSystem?: string }
@@ -3167,7 +3179,7 @@ function newFreeItem(): FreeItem {
     const { data: propostaTemplates = [] } = useListPropostaTemplates(tenantId, {
       query: {
         queryKey: getListPropostaTemplatesQueryKey(tenantId),
-        enabled: !!tenantId && open,
+        enabled: !!tenantId && open && !isHotelTenant && !businessProfileLoading,
         refetchOnWindowFocus: false,
         refetchOnReconnect: false,
         staleTime: 300_000,
@@ -4689,6 +4701,7 @@ function newFreeItem(): FreeItem {
 
   // ── submit ────────────────────────────────────────────────────────────────
   function onSubmit(vals: PropostaFormValues, stayOpen = false, openPrint = false) {
+    if (businessProfileLoading) return;
     printAfterSaveRef.current = openPrint;
     if (!stayOpen && integrityReport?.blockers) {
       const firstBlocker = integrityReport.issues.find((issue) => issue.severity === "blocker");
@@ -5001,6 +5014,7 @@ function newFreeItem(): FreeItem {
   }
 
   function onSubmitTemplate(vals: PropostaFormValues) {
+    if (isHotelTenant || businessProfileLoading) return;
     if (!selectedTemplateSlug) {
       toast({ title: "Selecione um template de plano", variant: "destructive" });
       return;
@@ -5070,7 +5084,9 @@ function newFreeItem(): FreeItem {
         }}
       >
         <DialogHeader>
-          <DialogTitle>{editingProposta ? "Editar Orçamento" : "Novo Orçamento"}</DialogTitle>
+          <DialogTitle>
+            {editingProposta ? "Editar Orçamento" : "Novo Orçamento"}{isHotelTenant ? " de Hotelaria" : ""}
+          </DialogTitle>
         </DialogHeader>
 
         <Form {...form}>
@@ -5144,7 +5160,7 @@ function newFreeItem(): FreeItem {
               <p className="text-xs text-muted-foreground mt-0.5">Use um modelo pronto, selecione produtos ou composições, ou informe itens livres.</p>
             </div>
             <div className="flex rounded-lg border overflow-hidden text-sm">
-              {!editingProposta && (
+              {!editingProposta && !isHotelTenant && !businessProfileLoading && (
                 <button
                   type="button"
                   onClick={() => setMode("template")}
@@ -5179,7 +5195,7 @@ function newFreeItem(): FreeItem {
             </div>
 
             {/* ── TEMPLATE MODE ─────────────────────────────────────────────── */}
-            {mode === "template" && (
+            {mode === "template" && !isHotelTenant && (
               <div className="space-y-3">
                 <p className="text-sm text-muted-foreground">Escolha um modelo pronto para criar o orçamento com itens e valores pré-configurados. Você poderá revisar antes de enviar.</p>
                 {selectedTemplateSlug ? (
@@ -5619,17 +5635,52 @@ function newFreeItem(): FreeItem {
               </div>
             )}
 
-            {mode === "catalogo" && (
+            {isHotelTenant && mode !== "template" && (
+              <Card className="border-primary/20 bg-primary/[0.02]">
+                <CardHeader className="pb-3">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <CardTitle className="text-base">Detalhes da hospedagem ou do evento</CardTitle>
+                    <Badge variant="outline">Modelo oficial · Hotelaria</Badge>
+                  </div>
+                </CardHeader>
+                <CardContent className="grid gap-4 lg:grid-cols-2">
+                  <label className="space-y-1.5">
+                    <span className="text-sm font-medium">Perfil e número de hóspedes ou participantes</span>
+                    <Textarea value={projectDescription} onChange={(event) => setProjectDescription(event.target.value)}
+                      placeholder="Ex.: excursão de agência com 35 adultos e 5 crianças" />
+                  </label>
+                  <label className="space-y-1.5">
+                    <span className="text-sm font-medium">Acomodações e serviços incluídos</span>
+                    <Textarea value={descriptiveMemorial} onChange={(event) => setDescriptiveMemorial(event.target.value)}
+                      placeholder="Ex.: quartos duplos, 2 diárias, café da manhã e acesso às piscinas" />
+                  </label>
+                  <label className="space-y-1.5">
+                    <span className="text-sm font-medium">Serviços cobrados à parte</span>
+                    <Textarea value={excludedItemsText} onChange={(event) => setExcludedItemsText(event.target.value)}
+                      placeholder="Ex.: bebidas e transporte, um por linha" />
+                  </label>
+                  <label className="space-y-1.5">
+                    <span className="text-sm font-medium">Condições de reserva e cancelamento</span>
+                    <Textarea value={warrantyTerms} onChange={(event) => setWarrantyTerms(event.target.value)}
+                      placeholder="Informe o prazo para confirmar a reserva, alterações e cancelamento." />
+                  </label>
+                </CardContent>
+              </Card>
+            )}
+
+            {mode === "catalogo" && !isHotelTenant && !businessProfileLoading && (
               <Card className="border-primary/20 bg-primary/[0.02]">
                 <CardHeader className="pb-3">
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <CardTitle className="text-base">Apresentação da proposta</CardTitle>
                     <Badge variant="outline" className="border-primary/30 bg-primary/5 text-primary">
-                      Modelo oficial · Construção
+                      {isConstructionTenant ? "Modelo oficial · Construção" : "Modelo comercial"}
                     </Badge>
                   </div>
                   <p className="text-xs text-muted-foreground">
-                    O orçamento é a fonte única da proposta. O modelo oficial organiza capa, resumo executivo, etapas, fases, escopo técnico, cronograma, físico-financeiro, condições comerciais e Portal do Cliente sem alterar os cálculos internos.
+                    {isConstructionTenant
+                      ? "O modelo organiza etapas, escopo técnico, cronograma e condições comerciais."
+                      : "Defina como apresentar os grupos e as condições comerciais na proposta."}
                   </p>
                 </CardHeader>
                 <CardContent className="space-y-4">
@@ -6550,7 +6601,7 @@ function newFreeItem(): FreeItem {
             </div>
 
             {/* Cobrança Recorrente Mensal */}
-            <div className="rounded-lg border border-border p-3 space-y-3">
+            <div hidden={isHotelTenant && !watchRecorrente} className="rounded-lg border border-border p-3 space-y-3">
               <FormField control={form.control} name="recorrente" render={({ field }) => (
                 <FormItem>
                   <div className="flex items-center justify-between gap-2">
@@ -6625,8 +6676,8 @@ function newFreeItem(): FreeItem {
                 )} />
                 <FormField control={form.control} name="prazoEntrega" render={({ field }) => (
                   <FormItem>
-                    <FormLabel>Prazo de Entrega <span className="text-muted-foreground text-xs">(opcional)</span></FormLabel>
-                    <FormControl><Input placeholder="Ex: 7 dias úteis" {...field} value={field.value ?? ""} /></FormControl>
+                    <FormLabel>{isHotelTenant ? "Check-in, check-out ou data do evento" : "Prazo de Entrega"} <span className="text-muted-foreground text-xs">(opcional)</span></FormLabel>
+                    <FormControl><Input placeholder={isHotelTenant ? "Ex.: 24/12/2026 a 26/12/2026" : "Ex: 7 dias úteis"} {...field} value={field.value ?? ""} /></FormControl>
                     <FormMessage />
                   </FormItem>
                 )} />
