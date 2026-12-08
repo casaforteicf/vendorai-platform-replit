@@ -169,6 +169,10 @@ router.get("/tenants/:tenantId/ab/demanda", async (req, res) => {
                 saidas: ocupacao.saidas,
                 funcionarios: ocupacao.funcionarios,
                 eventos: ocupacao.eventos,
+                // A previsão da recepção também alimenta a demanda; sem expor
+                // aqui a tela mostrava "—" enquanto o cálculo usava 72 + 30.
+                previsaoAdultos: ocupacao.previsaoAdultos,
+                previsaoCriancas: ocupacao.previsaoCriancas,
               }
             : null,
           servicos,

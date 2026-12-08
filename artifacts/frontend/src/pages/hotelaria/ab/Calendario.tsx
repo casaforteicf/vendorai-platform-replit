@@ -16,7 +16,24 @@ import { Button } from "@/components/ui/button";
 import ServicoDialog from "@/pages/hotelaria/ab/ServicoDialog";
 
 type Celula = { menu: string | null; pessoas: number | null; equivalentes: number | null };
-type Dia = { data: string; servicos: Record<string, Celula>; ocupacao?: { adultos: number | null; criancas: number | null } | null };
+type Dia = {
+  data: string;
+  servicos: Record<string, Celula>;
+  ocupacao?: { adultos: number | null; criancas: number | null; previsaoAdultos?: number | null; previsaoCriancas?: number | null } | null;
+};
+
+/** Ocupação real ou a previsão da recepção — o que existir primeiro. */
+function ocupacaoDoDia(dia: Dia): { texto: string; previsto: boolean } | null {
+  const o = dia.ocupacao;
+  if (!o) return null;
+  if (o.adultos !== null && o.adultos !== undefined) {
+    return { texto: `${o.adultos} adultos + ${o.criancas ?? 0} crianças`, previsto: false };
+  }
+  if (o.previsaoAdultos !== null && o.previsaoAdultos !== undefined) {
+    return { texto: `previsto: ${o.previsaoAdultos} + ${o.previsaoCriancas ?? 0}`, previsto: true };
+  }
+  return null;
+}
 type Resposta = { inicio: string; dias: number; days: Dia[] };
 
 const SERVICOS: Array<{ chave: CardapioServico; rotulo: string; hora: string }> = [
@@ -181,7 +198,7 @@ export default function Calendario() {
       </p>
 
       {(() => {
-        const semOcupacao = (dados?.days ?? []).filter((dia) => !dia.ocupacao);
+        const semOcupacao = (dados?.days ?? []).filter((dia) => !ocupacaoDoDia(dia!));
         if (semOcupacao.length === 0) return null;
         return (
           <div className="rounded-lg border border-amber-500/30 bg-amber-500/10 p-3 text-sm text-amber-900 dark:text-amber-200">
@@ -239,10 +256,13 @@ export default function Calendario() {
                         <span className={`mt-1 block text-xs ${celula?.pessoas == null ? "text-amber-700 dark:text-amber-300" : "text-muted-foreground"}`}>
                           {celula?.pessoas != null
                             ? `${celula.pessoas} pessoas`
-                            : dia.ocupacao
+                            : ocupacaoDoDia(dia)
                               ? "sem previsão · confirme a demanda"
                               : "sem ocupação"}
                         </span>
+                        {ocupacaoDoDia(dia)?.previsto ? (
+                          <span className="mt-0.5 block text-[10px] text-sky-700 dark:text-sky-300">{ocupacaoDoDia(dia)?.texto}</span>
+                        ) : null}
                       </button>
                     </td>
                   );

@@ -665,6 +665,8 @@ router.get("/tenants/:tenantId/ab/calendario", async (req, res) => {
         data: abOcupacaoDiariaTable.data,
         adultos: abOcupacaoDiariaTable.adultos,
         criancas: abOcupacaoDiariaTable.criancas,
+        previsaoAdultos: abOcupacaoDiariaTable.previsaoAdultos,
+        previsaoCriancas: abOcupacaoDiariaTable.previsaoCriancas,
       }).from(abOcupacaoDiariaTable).where(and(
         eq(abOcupacaoDiariaTable.tenantId, tenantId),
         gte(abOcupacaoDiariaTable.data, inicio),
@@ -690,7 +692,12 @@ router.get("/tenants/:tenantId/ab/calendario", async (req, res) => {
           data,
           servicos,
           ocupacao: ocupacao
-            ? { adultos: ocupacao.adultos, criancas: ocupacao.criancas }
+            ? {
+                adultos: ocupacao.adultos,
+                criancas: ocupacao.criancas,
+                previsaoAdultos: ocupacao.previsaoAdultos,
+                previsaoCriancas: ocupacao.previsaoCriancas,
+              }
             : null,
         });
       }

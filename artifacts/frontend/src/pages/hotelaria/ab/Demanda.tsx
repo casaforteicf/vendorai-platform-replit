@@ -27,7 +27,15 @@ type Servico = {
 
 type Dia = {
   data: string;
-  ocupacao: { adultos: number | null; criancas: number | null; uh: number | null; funcionarios: number | null; eventos: number | null } | null;
+  ocupacao: {
+    adultos: number | null;
+    criancas: number | null;
+    uh: number | null;
+    funcionarios: number | null;
+    eventos: number | null;
+    previsaoAdultos?: number | null;
+    previsaoCriancas?: number | null;
+  } | null;
   servicos: Record<string, Servico>;
 };
 
@@ -207,7 +215,11 @@ export default function Demanda() {
                 <tr key={dia.data} className="border-t">
                   <td className="p-2 font-medium">{formatarDataBR(dia.data)}</td>
                   <td className="p-2 text-xs text-muted-foreground">
-                    {dia.ocupacao ? `${formatarNumero(dia.ocupacao.adultos)} adultos + ${formatarNumero(dia.ocupacao.criancas)} crianças` : "Sem ocupação"}
+                    {dia.ocupacao?.adultos !== null && dia.ocupacao?.adultos !== undefined
+                      ? `${formatarNumero(dia.ocupacao.adultos)} adultos + ${formatarNumero(dia.ocupacao.criancas)} crianças`
+                      : dia.ocupacao?.previsaoAdultos !== null && dia.ocupacao?.previsaoAdultos !== undefined
+                        ? `previsto: ${formatarNumero(dia.ocupacao.previsaoAdultos)} adultos + ${formatarNumero(dia.ocupacao.previsaoCriancas)} crianças`
+                        : "Sem ocupação"}
                   </td>
                   {servicos.map((servico) => {
                     const item = dia.servicos[servico];
