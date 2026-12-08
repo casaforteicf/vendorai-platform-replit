@@ -75,7 +75,20 @@ Resultado:
   ✓ built in 1m 54s
   EXIT 0
 
-6) Limitações desta evidência
+6) Sintaxe da migration 578
+Comando:
+  docker exec vendorai-homolog-db psql -U vendorai_homolog -d offer_page_migration_check \
+    -v ON_ERROR_STOP=1 -f /tmp/578.sql
+Ambiente: banco temporário offer_page_migration_check (criado e removido no
+container de homologação; nenhuma tabela de homologação foi alterada).
+
+Resultado:
+  MIGRATION_OK
+  Tabelas offer_pages e offer_page_revisions criadas, colunas, checks,
+  índices, FKs, RLS e políticas de leitura pública aplicadas.
+  Banco temporário removido ao final.
+
+7) Limitações desta evidência
 - Migration 578 não aplicada (sem credencial Supabase no ambiente).
 - Seed de homologação não executado.
 - Sem validação visual em navegador autenticado.

@@ -79,13 +79,14 @@ As imagens do seed são SVGs em data URI para não depender de upload prévio. E
 | Gate de bundle da API | `node ./build.mjs` (em `artifacts/api-server`) | **EXIT 0** |
 | Typecheck dos arquivos novos | `tsc -p tsconfig.launch-ci.json --noEmit` filtrado por `offer-page|offer_pages|schema/offer` | **0 erros nos arquivos do lote** (o repositório tem erros pré-existentes de dependências em outros arquivos) |
 | Tipo do frontend nos arquivos do lote | `tsc -p tsconfig.json --noEmit` filtrado por `OfferPage|Pacotes(` | **0 erros** |
-| Build do frontend | `npx vite build --config vite.config.ts` | **EXIT 0** (1m54s) |
+| Build do frontend | `npx vite build --config vite.config.ts` | **EXIT 0** (1m43s) |
+| Sintaxe/aplicação da migration 578 | `psql -v ON_ERROR_STOP=1 -f 578_offer_brand_pages.sql` em banco temporário no container de homologação | **OK**: tabelas, checks, índices, FKs, RLS e políticas criadas; banco temporário removido |
 
 Logs resumidos em `docs/evidencias/OFFER-PAGE-20261208-testes.txt`.
 
 ## 5. O que NÃO foi validado (honestidade de estado)
 
-- **Migration 578 não foi aplicada** em nenhum banco nesta sessão: não há credencial Supabase disponível no ambiente e não foi usado o banco de produção como teste.
+- **A migration 578 foi validada sintaticamente/aplicada em um banco temporário isolado** (container de homologação), mas **não foi aplicada no banco real de homologação/produção**: não há credencial Supabase disponível e não foi usado produção como teste.
 - **Seed não foi executado**; o cenário AJ/Hotel B está pronto, mas depende de um banco de homologação migrado.
 - **Sem navegador autenticado**: não houve conferência visual real em 390/768/1280px, nem publicação de uma página no endereço público.
 - **Sem deploy**: nada foi mergeado, publicado ou promovido. A branch contém apenas o lote.
