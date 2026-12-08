@@ -425,6 +425,23 @@ export async function listarInsumos(auth: AbAuth): Promise<InsumoCatalogo[]> {
   return resposta.insumos ?? [];
 }
 
+export type ProdutoEstoque = {
+  produtoCatalogoId: string;
+  nome: string;
+  sku: string | null;
+  unidadeEstoque: string;
+  /** Nulo quando o hotel ainda não tem saldo de estoque apurado. */
+  saldoAtual: number | null;
+};
+
+export async function listarProdutosEstoque(auth: AbAuth): Promise<ProdutoEstoque[]> {
+  const resposta = await requisitar<{ produtos: ProdutoEstoque[] }>(
+    auth,
+    urlAb(auth, "/insumo-produto/produtos"),
+  );
+  return resposta.produtos ?? [];
+}
+
 export async function listarMapeamentos(auth: AbAuth): Promise<MapeamentoInsumoProduto[]> {
   const resposta = await requisitar<{ mapeamentos: MapeamentoInsumoProduto[] }>(
     auth,
@@ -512,7 +529,6 @@ export type Recebimento = {
   quantidade: string;
   unidade: string;
   insumoId?: string | null;
-  produtoCatalogoId?: string | null;
   ordemId?: string | null;
   ordemItemId?: string | null;
   /** Calculado no servidor — nunca enviado pelo cliente. */
@@ -963,6 +979,72 @@ export async function selecionarCotacao(
   return requisitar(auth, urlAb(auth, `/cotacoes/${encodeURIComponent(id)}/selecionar`), { method: "POST", body: JSON.stringify({ fornecedorId }) });
 }
 
+export type OfertaComparativo = {
+  fornecedorId: string;
+  fornecedorNome: string | null;
+  precoUnitario: number;
+  total: number;
+};
+
+export type ItemComparativo = {
+  itemId: string;
+  insumoNome: string;
+  quantidade: number;
+  unidade: string;
+  ofertas: OfertaComparativo[];
+  melhor: OfertaComparativo | null;
+};
+
+export type ComparativoCotacao = {
+  cotacao: { id: string; status: string; dataInicio: string; dataFim: string };
+  fornecedores: Array<{
+    id: string;
+    fornecedorId: string;
+    nome: string | null;
+    status: string;
+    valorTotal: string | null;
+    prazoEntregaDias: number | null;
+  }>;
+  itens: ItemComparativo[];
+};
+
+export async function obterComparativo(auth: AbAuth, id: string): Promise<ComparativoCotacao> {
+  return requisitar<ComparativoCotacao>(
+    auth,
+    urlAb(auth, `/cotacoes/${encodeURIComponent(id)}/comparativo`),
+  );
+}
+
+/** Resposta com preço por item — o que alimenta o comparativo. */
+export async function responderCotacaoPorItem(
+  auth: AbAuth,
+  id: string,
+  entrada: {
+    fornecedorId: string;
+    itens: Array<{ itemId: string; precoUnitario: number }>;
+    prazoEntregaDias?: number;
+    condicoesPagamento?: string | null;
+    observacao?: string | null;
+  },
+): Promise<{ ok: boolean; total: number }> {
+  return requisitar(auth, urlAb(auth, `/cotacoes/${encodeURIComponent(id)}/resposta-itens`), {
+    method: "POST",
+    body: JSON.stringify(entrada),
+  });
+}
+
+/** Fecha a cotação escolhendo fornecedor por item e gera uma ordem por fornecedor. */
+export async function adjudicarItens(
+  auth: AbAuth,
+  id: string,
+  itens: Array<{ itemId: string; fornecedorId: string }>,
+): Promise<{ ordens: string[] }> {
+  return requisitar(auth, urlAb(auth, `/cotacoes/${encodeURIComponent(id)}/adjudicar-itens`), {
+    method: "POST",
+    body: JSON.stringify({ itens }),
+  });
+}
+
 // ─── Planejamento integrado do restaurante ─────────────────────────────────
 
 export type NecessidadePlanejamento = {
@@ -1097,6 +1179,85 @@ export async function gerarOrdemCompra(
     urlAb(auth, "/ordens-compra/gerar"),
     { method: "POST", body: JSON.stringify(opcoes) },
   );
+}
+
+export type OcorrenciaSelecionada = { data: string; servico: string };
+
+export type NecessidadeSelecao = {
+  dias: Array<{
+    data: string;
+    servico: string;
+    ocupacao: number;
+    adultosEquivalentes: number;
+    menu: string;
+  }>;
+  necessidades: Array<{
+    insumoId: string;
+    insumoNome: string;
+    unidade: string;
+    necessario: number;
+    disponivel: number;
+    comprar: number;
+  }>;
+  avisos: string[];
+  metodoCalculo?: string;
+};
+
+/** Necessidade somente das ocorrências escolhidas (data + serviço). */
+export async function calcularNecessidadesSelecao(
+  auth: AbAuth,
+  ocorrencias: OcorrenciaSelecionada[],
+): Promise<NecessidadeSelecao> {
+  return requisitar<NecessidadeSelecao>(auth, urlAb(auth, "/planejamento/necessidades-selecao"), {
+    method: "POST",
+    body: JSON.stringify({ ocorrencias }),
+  });
+}
+
+export type NecessidadeResumo = {
+  dias: number;
+  insumos: number;
+  itensAComprar: number;
+};
+
+/** Gera a ordem `sugerida` a partir do cardápio × previsão − estoque. */
+export async function gerarOrdemDaNecessidade(
+  auth: AbAuth,
+  opcoes: {
+    dataInicio?: string;
+    dataFim?: string;
+    ocorrencias?: Array<{ data: string; servico: string }>;
+    fornecedor?: string | null;
+    observacao?: string | null;
+  },
+): Promise<{
+  ordem: OrdemCompra;
+  reutilizada: boolean;
+  avisos: string[];
+  calculo: NecessidadeResumo;
+}> {
+  return requisitar(auth, urlAb(auth, "/ordens-compra/a-partir-necessidade"), {
+    method: "POST",
+    body: JSON.stringify(opcoes),
+  });
+}
+
+export type PoliticaEstoque = {
+  estoqueMinimo?: number;
+  pontoPedido?: number;
+  leadTimeDias?: number;
+};
+
+/** Política de reposição do insumo (saldo não é escrito por aqui). */
+export async function salvarPoliticaEstoque(
+  auth: AbAuth,
+  insumoId: string,
+  politica: PoliticaEstoque,
+): Promise<{ insumoId: string; unidade: string; saldoAtual: number; estoqueMinimo: number; pontoPedido: number; leadTimeDias: number }> {
+  return requisitar(auth, urlAb(auth, `/estoque/saldos/${encodeURIComponent(insumoId)}`), {
+    method: "PATCH",
+    body: JSON.stringify(politica),
+  });
 }
 
 export async function atualizarOrdemCompra(

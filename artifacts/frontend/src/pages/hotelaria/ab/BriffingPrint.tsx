@@ -115,7 +115,29 @@ export default function BriffingPrint() {
   const dias = [...new Set((params.get("dias") ?? "").split(",").filter(dataValida))].sort().slice(0, 31);
   const avulso = params.get("data") ?? "";
   if (dias.length === 0) dias.push(dataValida(avulso) ? avulso : hojeISO());
-  return <ImpressaoPorData key={dias.join(",")} dias={dias} mensal={params.has("dias") || params.get("origem") === "mensal"} />;
+
+  /**
+   * Seleção explícita de ocorrências para impressão em lote:
+   * `?sel=2026-12-24:jantar,2026-12-25:almoco`. Quando presente, cada dia
+   * imprime SOMENTE os serviços marcados — o café da manhã que ficou fora da
+   * seleção não aparece (briefing §"Reunião de datas e compras").
+   */
+  const porData = new Map<string, string[]>();
+  for (const par of (params.get("sel") ?? "").split(",")) {
+    const [data, servico] = par.split(":");
+    if (!dataValida(data ?? "") || !servico) continue;
+    porData.set(data!, [...(porData.get(data!) ?? []), servico]);
+  }
+  const temSelecao = porData.size > 0;
+
+  return (
+    <ImpressaoPorData
+      key={dias.join(",")}
+      dias={dias}
+      mensal={params.has("dias") || params.get("origem") === "mensal"}
+      selecaoPorData={temSelecao ? porData : undefined}
+    />
+  );
 }
 
 function dataValida(data: string): boolean {
@@ -124,7 +146,15 @@ function dataValida(data: string): boolean {
   return Number.isFinite(date.getTime()) && date.toISOString().slice(0, 10) === data;
 }
 
-function ImpressaoPorData({ dias, mensal }: { dias: string[]; mensal: boolean }) {
+function ImpressaoPorData({
+  dias,
+  mensal,
+  selecaoPorData,
+}: {
+  dias: string[];
+  mensal: boolean;
+  selecaoPorData?: Map<string, string[]>;
+}) {
   const { user, token } = useAuth();
   const tenantId = user?.tenantId ?? "";
   const auth = useMemo<AbAuth>(() => ({ token: token ?? "", tenantId }), [token, tenantId]);
@@ -167,17 +197,39 @@ function ImpressaoPorData({ dias, mensal }: { dias: string[]; mensal: boolean })
       {!erro && !carregado ? <p role="status">Carregando fichas técnicas…</p> : null}
       {carregado ? dias.map((data, indice) => (
         <div key={data} id={`dia-${data}`} className={indice > 0 ? "print-break mt-5 print:mt-0" : undefined}>
-          <DiaImpresso data={data} fichas={fichas} auth={auth} refeicoes={refeicoes} aoCarregar={marcarDia} />
+          <DiaImpresso
+            data={data}
+            fichas={fichas}
+            auth={auth}
+            refeicoes={refeicoes}
+            aoCarregar={marcarDia}
+            selecionadosIniciais={selecaoPorData?.get(data)}
+          />
         </div>
       )) : null}
     </div>
   );
 }
 
-function DiaImpresso({ data, fichas, auth, refeicoes, aoCarregar }: { data: string; fichas: FichaTecnica[]; auth: AbAuth; refeicoes: ReturnType<typeof useServicosRefeicao>["servicos"]; aoCarregar: (data: string) => void }) {
+function DiaImpresso({
+  data,
+  fichas,
+  auth,
+  refeicoes,
+  aoCarregar,
+  selecionadosIniciais,
+}: {
+  data: string;
+  fichas: FichaTecnica[];
+  auth: AbAuth;
+  refeicoes: ReturnType<typeof useServicosRefeicao>["servicos"];
+  aoCarregar: (data: string) => void;
+  /** Serviços escolhidos na revisão de seleção; ausente = todos. */
+  selecionadosIniciais?: string[];
+}) {
   const [editarServico, setEditarServico] = useState<CardapioServico | null>(null);
   const [versaoDia, setVersaoDia] = useState(0);
-  const [selecionados, setSelecionados] = useState<string[] | null>(null);
+  const [selecionados, setSelecionados] = useState<string[] | null>(selecionadosIniciais ?? null);
 
   const [previsoes, setPrevisoes] = useState<BriffingPrevisao[]>([]);
   const [cardapios, setCardapios] = useState<Cardapio[]>([]);

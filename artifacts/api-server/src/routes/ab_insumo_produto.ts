@@ -1,5 +1,5 @@
 import { Router, type IRouter } from "express";
-import { and, asc, eq } from "drizzle-orm";
+import { and, asc, eq, sql } from "drizzle-orm";
 import { z } from "zod/v4";
 import {
   abInsumoProdutoTable,
@@ -52,6 +52,86 @@ router.get("/tenants/:tenantId/ab/insumos", async (req, res) => {
   } catch (e) {
     console.error("[ab-insumos] list", e);
     return res.status(500).json({ error: "Could not list insumos" });
+  }
+});
+
+// ── GET /tenants/:tenantId/ab/insumo-produto/produtos ────────────────────────
+//
+// Catálogo real de produtos de estoque do hotel. Existe porque a tela de
+// mapeamento mostrava uma lista fixa (mock): sem esta rota ela não enxergava os
+// produtos do tenant e o de-para era gravado às cegas.
+//
+// O saldo vem de `hotel_stock_location_balances` juntado a `inventory_items`.
+// Quando o tenant não tem o estoque HOTEL-01 migrado, a rota devolve o catálogo
+// com saldo nulo em vez de falhar — a tela mostra "sem saldo apurado".
+router.get("/tenants/:tenantId/ab/insumo-produto/produtos", async (req, res) => {
+  const t = String(req.params.tenantId);
+  if (!abAllowed(req, t)) return res.status(403).json({ error: "Forbidden" });
+
+  const semSaldo = async () =>
+    withTenantTx(t, async (tx) =>
+      tx
+        .select({
+          id: produtosCatalogoTable.id,
+          nome: produtosCatalogoTable.nome,
+          sku: produtosCatalogoTable.sku,
+          unidade: produtosCatalogoTable.unidade,
+        })
+        .from(produtosCatalogoTable)
+        .where(and(eq(produtosCatalogoTable.tenantId, t), eq(produtosCatalogoTable.ativo, true)))
+        .orderBy(asc(produtosCatalogoTable.nome))
+        .limit(500),
+    );
+
+  try {
+    const comSaldo = await withTenantTx(t, async (tx) => {
+      const resultado = await tx.execute(sql`
+        SELECT p.id::text                    AS id,
+               p.nome                        AS nome,
+               p.sku                         AS sku,
+               p.unidade                     AS unidade,
+               COALESCE(SUM(b.quantidade), 0)::text AS saldo
+          FROM produtos_catalogo p
+          LEFT JOIN inventory_items inv
+            ON inv.tenant_id = p.tenant_id AND inv.produto_id = p.id
+          LEFT JOIN hotel_stock_location_balances b
+            ON b.tenant_id = inv.tenant_id AND b.inventory_item_id = inv.id
+         WHERE p.tenant_id = ${t} AND p.ativo = true
+         GROUP BY p.id, p.nome, p.sku, p.unidade
+         ORDER BY p.nome
+         LIMIT 500
+      `);
+      return (resultado as unknown as {
+        rows: Array<{ id: string; nome: string; sku: string | null; unidade: string; saldo: string }>;
+      }).rows ?? [];
+    });
+
+    const produtos = comSaldo.map((linha) => ({
+      produtoCatalogoId: linha.id,
+      nome: linha.nome,
+      sku: linha.sku,
+      unidadeEstoque: linha.unidade,
+      saldoAtual: Number(linha.saldo),
+    }));
+    return res.json({ produtos });
+  } catch (e) {
+    // Sem as tabelas de estoque do hotel, ainda é útil listar o catálogo.
+    try {
+      const catalogo = await semSaldo();
+      return res.json({
+        produtos: catalogo.map((linha) => ({
+          produtoCatalogoId: linha.id,
+          nome: linha.nome,
+          sku: linha.sku,
+          unidadeEstoque: linha.unidade,
+          saldoAtual: null,
+        })),
+        aviso: "Estoque do hotel não apurado: catálogo listado sem saldo.",
+      });
+    } catch (erro) {
+      console.error("[ab-insumo-produto] produtos", erro);
+      return res.status(500).json({ error: "Não foi possível listar os produtos do estoque" });
+    }
   }
 });
 

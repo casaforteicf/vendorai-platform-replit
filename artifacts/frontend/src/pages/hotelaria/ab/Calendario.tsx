@@ -91,6 +91,17 @@ export default function Calendario() {
    * aqui — ela só existe depois de receber as respostas e escolher o vencedor
    * em Cotações.
    */
+  /**
+   * A revisão precisa da seleção explícita. O calendário marca DATAS; a tela de
+   * revisão abre os serviços de cada data. Guardamos em sessionStorage para não
+   * perder a seleção ao voltar do calendário.
+   */
+  function revisarSelecao() {
+    if (selecionados.length === 0) return;
+    window.sessionStorage.setItem("ab:selecao-compra", JSON.stringify({ datas: selecionados }));
+    window.location.href = "/hotelaria/restaurante/revisar-selecao";
+  }
+
   async function abrirOrcamento() {
     if (selecionados.length === 0) return;
     setOrcamentoAberto(true);
@@ -155,13 +166,18 @@ export default function Calendario() {
           <Button variant="outline" size="sm" onClick={() => setInicio(somarDias(inicio, -7))}><ChevronLeft className="h-4 w-4" />Anterior</Button>
           <Button variant="outline" size="sm" onClick={() => setInicio(segundaISO(new Date()))}>Hoje</Button>
           <Button variant="outline" size="sm" onClick={() => setInicio(somarDias(inicio, 7))}>Próxima<ChevronRight className="h-4 w-4" /></Button>
+          <Button variant="outline" size="sm" disabled={selecionados.length === 0} onClick={revisarSelecao}>
+            Revisar seleção{selecionados.length > 0 ? ` (${selecionados.length})` : ""}
+          </Button>
           <Button size="sm" disabled={selecionados.length === 0} onClick={() => void abrirOrcamento()}>
             Solicitar orçamento{selecionados.length > 0 ? ` (${selecionados.length})` : ""}
           </Button>
         </div>
       </div>
       <p className="text-xs text-muted-foreground">
-        Marque os dias na coluna da semana para pedir orçamento. A ordem de compra só é gerada depois da análise das respostas em Cotações.
+        Marque os dias na coluna da semana. <strong>Revisar seleção</strong> escolhe as refeições de cada dia e
+        calcula a compra; <strong>Solicitar orçamento</strong> pede preço aos fornecedores. A ordem só nasce
+        depois da análise das respostas em Cotações.
       </p>
 
       {(() => {

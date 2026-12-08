@@ -16,6 +16,9 @@ import { converterDeBase, ErroConversao } from "./unidades.js";
  *  3. **Escolha do item de estoque**: um insumo pode estar ligado a vários
  *     produtos (`ab_insumo_produto`). A rotina prefere o item que tem saldo
  *     suficiente convertido — nunca mistura unidades diferentes na mesma soma.
+ *  4. **Consumo real**: a baixa grava o agregado diário em `ab_historico_consumo`
+ *     (origem `producao`). Sem esse registro o motor preditivo calcula média
+ *     zero e a sugestão de compra nunca aparece (achado 5.3 do AB-40).
  */
 
 export type LinhaSaldoEstoque = {
@@ -259,6 +262,19 @@ export async function darBaixaNaRequisicao(params: {
              AND inventory_item_id = ${alocacao.inventoryItemId}
         `);
       }
+
+      // 5.1 Consumo real do dia: agregado idempotente por (insumo, data, origem).
+      // Soma ao invés de sobrescrever — duas requisições do mesmo insumo no dia
+      // são duas saídas de verdade.
+      await tx.execute(sql`
+        INSERT INTO ab_historico_consumo
+          (id, tenant_id, insumo_id, data, quantidade, unidade, origem)
+        VALUES
+          (${crypto.randomUUID()}, ${tenantId}, ${insumoId}, CURRENT_DATE,
+           ${String(quantidadeBase)}, ${unidadeBase}, 'producao')
+        ON CONFLICT (tenant_id, insumo_id, data, origem)
+        DO UPDATE SET quantidade = ab_historico_consumo.quantidade + EXCLUDED.quantidade
+      `);
 
       // 6. Registra o rastro da baixa na requisição.
       await tx

@@ -9,6 +9,7 @@ import {
   type AbStatusOrdemCompra,
 } from "@workspace/db";
 import { executarMotorPreditivo } from "../jobs/abEstoquePreditivo.js";
+import { calcularNecessidadeDoPeriodo } from "../lib/ab/necessidade-cardapio.js";
 import {
   abAllowed,
   camposInvalidos,
@@ -166,6 +167,155 @@ router.post("/tenants/:tenantId/ab/ordens-compra/gerar", async (req, res) => {
     return res.status(500).json({ error: "Não foi possível gerar a ordem de compra" });
   }
 });
+
+// ── POST /tenants/:tenantId/ab/ordens-compra/a-partir-necessidade ───────────
+//
+// Gera a ordem `sugerida` a partir do cardápio do período × previsão − estoque.
+// É o caminho que faltava: o cálculo de necessidade existia como GET e nada
+// criava compra a partir dele (achado 5.1 do AB-40). Não aprova nem envia nada
+// — a ordem nasce em `sugerida` para o gerente revisar.
+router.post("/tenants/:tenantId/ab/ordens-compra/a-partir-necessidade", async (req, res) => {
+  const tenantId = String(req.params.tenantId);
+  if (!abAllowed(req, tenantId, true)) return res.status(403).json({ error: "Forbidden" });
+
+  const input = z
+    .object({
+      dataInicio: dataISO.optional(),
+      dataFim: dataISO.optional(),
+      /** Seleção explícita de ocorrências; tem precedência sobre o intervalo. */
+      ocorrencias: z
+        .array(z.object({ data: dataISO, servico: z.string().trim().min(1).max(40) }).strict())
+        .min(1)
+        .max(200)
+        .optional(),
+      fornecedor: z.string().trim().max(120).nullable().optional(),
+      observacao: z.string().trim().max(200).nullable().optional(),
+    })
+    .strict()
+    .safeParse(req.body ?? {});
+  if (!input.success) {
+    return res.status(422).json({ error: "Parâmetros inválidos", fields: camposInvalidos(input.error) });
+  }
+  if (!input.data.ocorrencias && (!input.data.dataInicio || !input.data.dataFim)) {
+    return res.status(422).json({ error: "Informe o período ou a seleção de ocorrências" });
+  }
+  if (input.data.dataInicio && input.data.dataFim && input.data.dataFim < input.data.dataInicio) {
+    return res.status(422).json({ error: "Data final menor que a inicial" });
+  }
+
+  const datasSelecao = (input.data.ocorrencias ?? []).map((item) => item.data).sort();
+  const inicio = input.data.dataInicio ?? datasSelecao[0]!;
+  const fim = input.data.dataFim ?? datasSelecao.at(-1)!;
+  const observacao =
+    input.data.observacao ??
+    (input.data.ocorrencias
+      ? `Seleção · ${input.data.ocorrencias.length} ocorrência(s)`
+      : `Cardápio · ${inicio.split("-").reverse().join("/")} a ${fim.split("-").reverse().join("/")}`);
+
+  try {
+    const resultado = await withTenantTx(tenantId, async (tx) => {
+      const calculo = await calcularNecessidadeDoPeriodo(tx, tenantId, {
+        dataInicio: input.data.dataInicio,
+        dataFim: input.data.dataFim,
+        ...(input.data.ocorrencias ? { ocorrencias: input.data.ocorrencias } : {}),
+      });
+
+      const elegiveis = calculo.necessidades.filter((item) => item.comprar > 0);
+      const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+      const comId = elegiveis.filter((item) => uuid.test(item.insumoId));
+      const semId = elegiveis.filter((item) => !uuid.test(item.insumoId));
+
+      const avisos = [...calculo.avisos];
+      if (semId.length > 0) {
+        avisos.push(
+          `${semId.length} insumo(s) sem cadastro no catálogo (nome livre na ficha) ficaram fora da ordem.`,
+        );
+      }
+      if (calculo.dias.length === 0) {
+        return {
+          erro: "Cálculo pendente · faltam cardápio e previsão de público no período",
+          avisos,
+          pendencias: "Confirme a previsão dos serviços com cardápio no Planejamento mensal.",
+        } as const;
+      }
+      if (comId.length === 0) {
+        return {
+          erro: "Cálculo pendente · faltam fichas e porções",
+          avisos,
+          pendencias:
+            "Vincule ficha técnica aos pratos e informe porções por hóspede antes de gerar a ordem.",
+        } as const;
+      }
+
+      // Idempotência pela observação: repetir o clique devolve a ordem existente.
+      await tx.execute(
+        sql`SELECT pg_advisory_xact_lock(hashtextextended(${`ordem-necessidade:${tenantId}:${observacao}`}, 0))`,
+      );
+      const [existente] = await tx
+        .select({ id: abOrdensCompraTable.id })
+        .from(abOrdensCompraTable)
+        .where(
+          and(
+            eq(abOrdensCompraTable.tenantId, tenantId),
+            eq(abOrdensCompraTable.observacao, observacao),
+            eq(abOrdensCompraTable.status, "sugerida"),
+          ),
+        )
+        .limit(1);
+      if (existente) {
+        const ordem = await carregarOrdem(tx, tenantId, existente.id);
+        return { ordem, reutilizada: true as const, avisos, calculo: resumoCalculo(calculo) } as const;
+      }
+
+      const [criada] = await tx
+        .insert(abOrdensCompraTable)
+        .values({
+          tenantId,
+          coberturaInicio: inicio,
+          coberturaFim: fim,
+          status: "sugerida",
+          fornecedor: input.data.fornecedor ?? null,
+          observacao,
+        })
+        .returning();
+
+      await tx.insert(abOrdemCompraItensTable).values(
+        comId.map((item) => ({
+          tenantId,
+          ordemId: criada!.id,
+          insumoId: item.insumoId,
+          insumoNome: item.insumoNome,
+          quantidade: String(item.comprar),
+          unidade: item.unidade,
+          custoEstimado: null,
+        })),
+      );
+
+      const ordem = await carregarOrdem(tx, tenantId, criada!.id);
+      return { ordem, reutilizada: false as const, avisos, calculo: resumoCalculo(calculo) } as const;
+    });
+
+    if ("erro" in resultado) {
+      return res.status(422).json({
+        error: resultado.erro,
+        avisos: resultado.avisos,
+        pendencias: resultado.pendencias,
+      });
+    }
+    return res.status(201).json(resultado);
+  } catch (erro) {
+    console.error("[ab-ordens] necessidade", erro);
+    return res.status(500).json({ error: "Não foi possível gerar a ordem de compra" });
+  }
+});
+
+function resumoCalculo(calculo: Awaited<ReturnType<typeof calcularNecessidadeDoPeriodo>>) {
+  return {
+    dias: calculo.dias.length,
+    insumos: calculo.necessidades.length,
+    itensAComprar: calculo.necessidades.filter((item) => item.comprar > 0).length,
+  };
+}
 
 // ── POST /tenants/:tenantId/ab/ordens-compra — compra manual ─────────────────
 router.post("/tenants/:tenantId/ab/ordens-compra", async (req, res) => {

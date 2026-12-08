@@ -6,6 +6,7 @@ import {
   atualizarItemOrdemCompra,
   atualizarOrdemCompra,
   gerarOrdemCompra,
+  gerarOrdemDaNecessidade,
   listarOrdensCompra,
   mensagemDoErro,
   removerItemOrdemCompra,
@@ -95,27 +96,72 @@ export default function OrdensCompra() {
     void carregar();
   }, [carregar]);
 
-  async function gerar() {
+  function cobertura(): { inicio: string; fim: string } | null {
+    const dias = Number(diasCobertura);
+    if (!Number.isFinite(dias) || dias <= 0) {
+      setErro("Informe os dias de cobertura (maior que zero).");
+      return null;
+    }
+    const inicio = dataReferencia || hojeISO();
+    const fim = new Date(`${inicio}T12:00:00Z`);
+    fim.setUTCDate(fim.getUTCDate() + Math.round(dias) - 1);
+    return { inicio, fim: fim.toISOString().slice(0, 10) };
+  }
+
+  /** Caminho principal: necessidade do cardápio × previsão − estoque. */
+  async function gerarPorCardapio() {
     setErro(null);
     setAviso(null);
     setResumo(null);
-    const cobertura = Number(diasCobertura);
-    if (!Number.isFinite(cobertura) || cobertura <= 0) {
-      setErro("Informe os dias de cobertura (maior que zero).");
-      return;
+    const periodo = cobertura();
+    if (!periodo) return;
+
+    setGerando(true);
+    try {
+      const resultado = await gerarOrdemDaNecessidade(auth, {
+        dataInicio: periodo.inicio,
+        dataFim: periodo.fim,
+      });
+      setSelecionada(resultado.ordem);
+      setAviso(
+        [
+          resultado.reutilizada
+            ? "Ordem já existente para este período — reaproveitada."
+            : "Ordem sugerida criada a partir do cardápio para revisão.",
+          `${resultado.calculo.itensAComprar} insumo(s) a comprar em ${resultado.calculo.dias} dia(s) de cardápio.`,
+          ...resultado.avisos,
+        ].join(" "),
+      );
+      await carregar();
+    } catch (falha) {
+      setErro(mensagemDoErro(falha));
+    } finally {
+      setGerando(false);
     }
+  }
+
+  /** Caminho alternativo: política de estoque mínimo / ponto de pedido. */
+  async function gerarPorEstoque() {
+    setErro(null);
+    setAviso(null);
+    setResumo(null);
+    const periodo = cobertura();
+    if (!periodo) return;
+
     setGerando(true);
     try {
       const resultado = await gerarOrdemCompra(auth, {
-        ...(dataReferencia ? { dataReferencia } : {}),
-        diasCobertura: cobertura,
+        dataReferencia: periodo.inicio,
+        diasCobertura: Number(diasCobertura),
       });
       setResumo(resultado.resumo);
       if (resultado.ordem) {
         setSelecionada(resultado.ordem);
         setAviso("Ordem de compra disponível para revisão.");
       } else {
-        setAviso("Nenhum insumo abaixo do ponto de pedido. Nada a comprar.");
+        setAviso(
+          "Nenhum insumo abaixo do ponto de pedido. Configure a política de reposição em Estoque e registre consumo para o motor ter base.",
+        );
       }
       await carregar();
     } catch (falha) {
@@ -215,9 +261,14 @@ export default function OrdensCompra() {
           Dias de cobertura
           <input type="number" min="1" max="365" className="mt-1 block w-32 rounded-md border p-2" value={diasCobertura} onChange={(event) => setDiasCobertura(event.target.value)} />
         </label>
-        <button type="button" disabled={gerando} className="rounded-md border px-3 py-2 text-sm" onClick={() => void gerar()}>
-          {gerando ? "Gerando..." : "Gerar ordem pelo estoque"}
-        </button>
+        <div className="flex flex-wrap items-end gap-2">
+          <button type="button" disabled={gerando} className="rounded-md bg-primary px-3 py-2 text-sm text-primary-foreground disabled:opacity-60" onClick={() => void gerarPorCardapio()}>
+            {gerando ? "Gerando..." : "Gerar pelo cardápio"}
+          </button>
+          <button type="button" disabled={gerando} className="rounded-md border px-3 py-2 text-sm" onClick={() => void gerarPorEstoque()}>
+            Gerar pelo estoque mínimo
+          </button>
+        </div>
         <label className="text-sm">
           Filtrar status
           <select className="mt-1 block rounded-md border p-2" value={filtro} onChange={(event) => setFiltro(event.target.value as OrdemCompraStatus | "")}>

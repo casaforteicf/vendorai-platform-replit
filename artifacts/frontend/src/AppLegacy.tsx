@@ -111,6 +111,7 @@ const HotelDashboard = lazy(() => import("@/pages/hotelaria/HotelDashboard"));
 const HotelManutencao = lazy(() => import("@/pages/hotelaria/Manutencao"));
 const RestaurantDashboard = lazy(() => import("@/pages/hotelaria/RestaurantDashboard"));
 const AbCalendario = lazy(() => import("@/pages/hotelaria/ab/Calendario"));
+const AbRevisaoSelecao = lazy(() => import("@/pages/hotelaria/ab/RevisaoSelecao"));
 const RestaurantIngredientes = lazy(() => import("@/pages/hotelaria/ab/Ingredientes"));
 const RestaurantImportar = lazy(() => import("@/pages/hotelaria/ab/Importar"));
 const RestaurantOcupacao = lazy(() => import("@/pages/hotelaria/ab/Ocupacao"));
@@ -140,7 +141,6 @@ const AbFichaTecnica = lazy(() => import("@/pages/hotelaria/ab/FichaTecnica"));
 const AbMapeamentoInsumos = lazy(() => import("@/pages/hotelaria/ab/MapeamentoInsumos"));
 const AbRecebimento = lazy(() => import("@/pages/hotelaria/ab/Recebimento"));
 const AbRequisicao = lazy(() => import("@/pages/hotelaria/ab/Requisicao"));
-const AbDashboardCmv = lazy(() => import("@/pages/hotelaria/ab/DashboardCMV"));
 const AbAlertas = lazy(() => import("@/pages/hotelaria/ab/Alertas"));
 const AbRecomendacoes = lazy(() => import("@/pages/hotelaria/ab/Recomendacoes"));
 const AbDemanda = lazy(() => import("@/pages/hotelaria/ab/Demanda"));
@@ -767,6 +767,7 @@ function AppRoutes() {
         <Route path="/hotelaria/escalas">{() => <ProtectedRoute component={HotelEscalas} />}</Route>
         <Route path="/hotelaria/restaurante">{() => <ProtectedRoute component={RestaurantDashboard} />}</Route>
         <Route path="/hotelaria/restaurante/calendario">{() => <ProtectedRoute component={AbCalendario} />}</Route>
+        <Route path="/hotelaria/restaurante/revisar-selecao">{() => <ProtectedRoute component={AbRevisaoSelecao} />}</Route>
         <Route path="/hotelaria/restaurante/receitas">{() => <ProtectedRoute component={AbFichaTecnica} />}</Route>
         <Route path="/hotelaria/restaurante/custos">{() => <ProtectedRoute component={() => <AbFinanceiro aba="custos" />} />}</Route>
         <Route path="/hotelaria/restaurante/ingredientes">{() => <ProtectedRoute component={RestaurantIngredientes} />}</Route>
@@ -832,7 +833,7 @@ function AppRoutes() {
         <Route path="/hotelaria/ab/mapeamento">{() => <ProtectedRoute component={AbMapeamentoInsumos} />}</Route>
         <Route path="/hotelaria/ab/recebimento">{() => <ProtectedRoute component={AbRecebimento} />}</Route>
         <Route path="/hotelaria/ab/requisicao">{() => <ProtectedRoute component={AbRequisicao} />}</Route>
-        <Route path="/hotelaria/ab/cmv">{() => <ProtectedRoute component={AbDashboardCmv} />}</Route>
+        <Route path="/hotelaria/ab/cmv"><RedirectPage to="/hotelaria/restaurante/cmv" /></Route>
         <Route path="/erp/captura">{() => <ProtectedRoute component={ErpCapture} />}</Route>
         <Route path="/erp">{() => <ProtectedRoute component={GestaoErp} />}</Route>
         <Route path="/faturamento"><RedirectPage to="/configuracoes" /></Route>

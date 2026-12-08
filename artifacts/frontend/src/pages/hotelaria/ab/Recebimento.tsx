@@ -33,27 +33,9 @@ import {
  * nada: a API recalcula FEFO e status no POST. Se divergirem, vale o servidor —
  * é ele que grava o registro auditável.
  *
- * O catálogo real vem dos insumos do restaurante; o mock fica apenas como
- * fallback visual enquanto a lista carrega (e nos testes de tela).
+ * O catálogo vem da API. Falha ao carregar vira erro visível: registrar
+ * recebimento contra insumo fictício seria pior do que bloquear a tela.
  */
-
-const INSUMOS_MOCK = [
-  {
-    id: "11111111-1111-4111-8111-111111111111",
-    nome: "Carne de Gado — Patinho",
-    unidade: "g",
-  },
-  {
-    id: "22222222-2222-4222-8222-222222222222",
-    nome: "Queijo Mussarela",
-    unidade: "g",
-  },
-  {
-    id: "33333333-3333-4333-8333-333333333333",
-    nome: "Alface Crespa",
-    unidade: "un",
-  },
-] as const;
 
 const ESTILO_ETIQUETA: Record<EtiquetaFefo, { card: string; chip: string }> = {
   verde: {
@@ -84,7 +66,7 @@ type Formulario = {
 };
 
 const FORM_VAZIO: Formulario = {
-  insumoId: INSUMOS_MOCK[0].id,
+  insumoId: "",
   notaFiscal: "",
   fornecedor: "",
   lote: "",
@@ -109,7 +91,8 @@ export default function Recebimento() {
   const auth = useMemo<AbAuth>(() => ({ token: token ?? "", tenantId }), [token, tenantId]);
 
   const [form, setForm] = useState<Formulario>(FORM_VAZIO);
-  const [insumos, setInsumos] = useState<InsumoRecebimento[]>(INSUMOS_MOCK.map((item) => ({ ...item, categoria: null })));
+  const [insumos, setInsumos] = useState<InsumoRecebimento[]>([]);
+  const [carregandoCatalogo, setCarregandoCatalogo] = useState(true);
   const [pedidos, setPedidos] = useState<EntregaPendente[]>([]);
   const [enviando, setEnviando] = useState(false);
   const [erro, setErro] = useState<string | null>(null);
@@ -123,19 +106,26 @@ export default function Recebimento() {
   useEffect(() => {
     if (!tenantId || !token) return;
     let cancelado = false;
+    setCarregandoCatalogo(true);
     void Promise.all([listarInsumosRecebimento(auth), listarEntregasPendentes(auth)])
       .then(([listaInsumos, listaPedidos]) => {
         if (cancelado) return;
-        if (listaInsumos.length > 0) {
-          setInsumos(listaInsumos);
-          setForm((atual) => listaInsumos.some((item) => item.id === atual.insumoId)
-            ? atual
-            : { ...atual, insumoId: listaInsumos[0]!.id });
-        }
+        setInsumos(listaInsumos);
         setPedidos(listaPedidos);
+        setForm((atual) => listaInsumos.some((item) => item.id === atual.insumoId)
+          ? atual
+          : { ...atual, insumoId: listaInsumos[0]?.id ?? "" });
+        setErro(null);
       })
-      .catch(() => {
-        // O mock inicial mantém a tela útil em ambientes sem catálogo.
+      .catch((falha) => {
+        if (cancelado) return;
+        // Sem catálogo real não há recebimento: o erro precisa aparecer.
+        // Antes a falha era engolida e a tela seguia com insumo fictício.
+        setInsumos([]);
+        setErro(`Não foi possível carregar o catálogo de insumos: ${mensagemDoErro(falha)}`);
+      })
+      .finally(() => {
+        if (!cancelado) setCarregandoCatalogo(false);
       });
     return () => { cancelado = true; };
   }, [auth, tenantId, token]);
@@ -314,14 +304,26 @@ export default function Recebimento() {
                   id="insumo"
                   value={form.insumoId}
                   onChange={(e) => atualizar({ insumoId: e.target.value })}
-                  className="block h-10 w-full rounded-md border bg-background px-3 text-sm"
+                  disabled={carregandoCatalogo || insumos.length === 0}
+                  className="block h-10 w-full rounded-md border bg-background px-3 text-sm disabled:opacity-60"
                 >
+                  {insumos.length === 0 && (
+                    <option value="">
+                      {carregandoCatalogo ? "Carregando insumos…" : "Nenhum insumo disponível"}
+                    </option>
+                  )}
                   {insumos.map((item) => (
                     <option key={item.id} value={item.id}>
                       {item.nome} · {item.unidade}
                     </option>
                   ))}
                 </select>
+                {!carregandoCatalogo && insumos.length === 0 && (
+                  <p role="alert" className="text-xs text-red-700 dark:text-red-300">
+                    Cadastre os ingredientes em Restaurante → Ingredientes antes de receber
+                    mercadoria.
+                  </p>
+                )}
               </div>
 
               <div className="space-y-1.5">

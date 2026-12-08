@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import HotelModulesNav from "../HotelModulesNav";
 import { useAuth } from "@/contexts/AuthContext";
 import { Badge } from "@/components/ui/badge";
@@ -16,7 +16,14 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { formatarDataBR, hojeISO } from "@/lib/ab/datas";
-import { criarSobra, mensagemDoErro, type AbAuth, type SobraInput } from "@/lib/ab/client";
+import {
+  criarSobra,
+  listarInsumos,
+  mensagemDoErro,
+  type AbAuth,
+  type InsumoCatalogo,
+  type SobraInput,
+} from "@/lib/ab/client";
 
 /**
  * Controle de sobras e desperdício — A&B.
@@ -42,12 +49,6 @@ const MOTIVOS = [
 
 type Motivo = (typeof MOTIVOS)[number]["valor"];
 
-const INSUMOS = [
-  { insumoId: "i-arroz", insumoNome: "Arroz" },
-  { insumoId: "i-bife", insumoNome: "Bife" },
-  { insumoId: "i-salada", insumoNome: "Salada" },
-] as const;
-
 type Linha = {
   insumoId: string;
   insumoNome: string;
@@ -57,8 +58,15 @@ type Linha = {
   foto: string | null;
 };
 
-function linhasVazias(): Linha[] {
-  return INSUMOS.map((insumo) => ({ ...insumo, pesoKg: "", motivo: "", foto: null }));
+/** Uma linha por ingrediente do catálogo do Restaurante (API). */
+function linhasDe(insumos: InsumoCatalogo[]): Linha[] {
+  return insumos.map((insumo) => ({
+    insumoId: insumo.id,
+    insumoNome: insumo.nome,
+    pesoKg: "",
+    motivo: "",
+    foto: null,
+  }));
 }
 
 const NUMERO = new Intl.NumberFormat("pt-BR", { maximumFractionDigits: 3 });
@@ -74,10 +82,19 @@ export default function Sobras() {
   const auth = useMemo<AbAuth>(() => ({ token: token ?? "", tenantId }), [token, tenantId]);
 
   const [data, setData] = useState(hojeISO());
-  const [linhas, setLinhas] = useState<Linha[]>(linhasVazias);
+  const [insumos, setInsumos] = useState<InsumoCatalogo[]>([]);
+  const [linhas, setLinhas] = useState<Linha[]>([]);
+  const [busca, setBusca] = useState("");
+  const [carregando, setCarregando] = useState(true);
   const [erro, setErro] = useState<string | null>(null);
   const [aviso, setAviso] = useState<string | null>(null);
   const [enviando, setEnviando] = useState(false);
+
+  const linhasFiltradas = useMemo(() => {
+    const termo = busca.trim().toLowerCase();
+    if (!termo) return linhas;
+    return linhas.filter((linha) => linha.insumoNome.toLowerCase().includes(termo));
+  }, [busca, linhas]);
 
   const comSobra = linhas.filter((linha) => paraKg(linha.pesoKg) > 0);
   const totalKg = comSobra.reduce((soma, linha) => soma + paraKg(linha.pesoKg), 0);
@@ -88,8 +105,27 @@ export default function Sobras() {
     );
   }
 
+  const carregar = useCallback(async () => {
+    if (!tenantId || !token) return;
+    setCarregando(true);
+    try {
+      const catalogo = await listarInsumos(auth);
+      setInsumos(catalogo);
+      setLinhas(linhasDe(catalogo));
+      setErro(null);
+    } catch (falha) {
+      setErro(`Não foi possível carregar os ingredientes: ${mensagemDoErro(falha)}`);
+    } finally {
+      setCarregando(false);
+    }
+  }, [auth, tenantId, token]);
+
+  useEffect(() => {
+    void carregar();
+  }, [carregar]);
+
   function limpar() {
-    setLinhas(linhasVazias());
+    setLinhas(linhasDe(insumos));
     setErro(null);
   }
 
@@ -174,7 +210,7 @@ export default function Sobras() {
         <CardHeader className="gap-1">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <CardTitle>Registro do dia</CardTitle>
-            <Badge variant="outline">Insumos de exemplo</Badge>
+            <Badge variant="outline">{insumos.length} insumo(s) do catálogo</Badge>
           </div>
           <CardDescription>
             O peso e o motivo são gravados na API. O <strong>anexo ainda não é enviado</strong> —
@@ -209,6 +245,34 @@ export default function Sobras() {
               </div>
             </div>
 
+            <div className="max-w-sm">
+              <Label htmlFor="busca-sobras">Buscar ingrediente</Label>
+              <Input
+                id="busca-sobras"
+                value={busca}
+                onChange={(e) => setBusca(e.target.value)}
+                placeholder="Ex.: arroz"
+                className="mt-1.5"
+              />
+            </div>
+
+            {carregando && (
+              <p className="py-4 text-center text-sm text-muted-foreground">Carregando ingredientes…</p>
+            )}
+
+            {!carregando && insumos.length === 0 && !erro && (
+              <div className="rounded-lg border border-dashed p-6 text-center text-sm text-muted-foreground">
+                <p>Nenhum ingrediente cadastrado no Restaurante.</p>
+                <p className="mt-1">
+                  Cadastre em{" "}
+                  <a href="/hotelaria/restaurante/ingredientes" className="font-medium text-primary underline">
+                    Restaurante → Ingredientes
+                  </a>{" "}
+                  para registrar sobras.
+                </p>
+              </div>
+            )}
+
             <Table>
               <TableCaption className="sr-only">
                 Insumos do dia, peso da sobra, motivo e foto de evidência
@@ -222,7 +286,7 @@ export default function Sobras() {
                 </TableRow>
               </TableHeader>
               <TableBody>
-                {linhas.map((linha) => (
+                {linhasFiltradas.map((linha) => (
                   <TableRow key={linha.insumoId}>
                     <TableCell className="font-medium">{linha.insumoNome}</TableCell>
 
