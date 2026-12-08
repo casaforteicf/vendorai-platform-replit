@@ -38,6 +38,7 @@ const GRUPOS: Grupo[] = [
       { href: "/hotelaria/restaurante/ocupacao/importar-imagem", nome: "Importar ocupação (imagem)", descricao: "Foto/print com revisão", alias: ["/hotelaria/ab/ocupacao/importar-imagem"] },
       { href: "/hotelaria/restaurante/demanda", nome: "Previsão de demanda", descricao: "Adesão e equivalentes" },
       { href: "/hotelaria/restaurante/planejamento-mensal", nome: "Planejamento mensal", descricao: "Hóspedes, briefing e compras", alias: ["/hotelaria/ab/planejamento-mensal"] },
+      { href: "/hotelaria/restaurante/planejamento", nome: "Planejamento integrado", descricao: "Hóspedes, necessidade e compra do período", alias: ["/hotelaria/ab/planejamento"] },
       { href: "/hotelaria/restaurante/cardapios", nome: "Cardápios", descricao: "Menu por data e serviço", alias: ["/hotelaria/ab/cardapios"] },
       { href: "/hotelaria/restaurante/cardapios-modelos", nome: "Modelos de cardápio", descricao: "Grade semanal", alias: ["/hotelaria/ab/cardapios-modelos"] },
       { href: "/hotelaria/restaurante/cardapios-matriz", nome: "Matriz semanal importada", descricao: "Documento original e fichas", alias: ["/hotelaria/ab/cardapios-matriz"] },
