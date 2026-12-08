@@ -19,12 +19,14 @@ import { useAuth } from "@/contexts/AuthContext";
 import {
   listarInsumos,
   listarMapeamentos,
+  listarProdutosEstoque,
   mensagemDoErro,
   removerMapeamento,
   salvarMapeamento,
   type AbAuth,
   type InsumoCatalogo,
   type MapeamentoInsumoProduto,
+  type ProdutoEstoque,
 } from "@/lib/ab/client";
 
 /**
@@ -36,44 +38,15 @@ import {
  * que o produto "ARROZ T1 5kg" é o insumo "Arroz", e o saldo nunca chega no
  * motor.
  *
- * Estado atual: o catálogo antigo é MOCK (não há endpoint de produtos), mas a
- * gravação é real (`POST /ab/insumo-produto`) e a lista de insumos vem da API —
- * senão a tela não teria como salvar nada de verdade.
+ * Estado atual: o catálogo de produtos vem da API (`GET /ab/insumo-produto/produtos`),
+ * que lê `produtos_catalogo` e soma o saldo de `hotel_stock_location_balances`.
+ * Quando o hotel ainda não tem estoque apurado, a lista aparece com saldo
+ * "sem saldo apurado" — nunca com número inventado.
  */
 
-/** Catálogo de estoque de exemplo. Trocar pela API quando o endpoint existir. */
-const PRODUTOS_ESTOQUE_MOCK = [
-  {
-    produtoCatalogoId: "11111111-1111-4111-8111-111111111111",
-    nome: "ARROZ T1 5kg",
-    sku: "ARR-T1-5",
-    unidadeEstoque: "saco",
-    saldoAtual: 12,
-  },
-  {
-    produtoCatalogoId: "22222222-2222-4222-8222-222222222222",
-    nome: "Bife de patinho",
-    sku: "BF-PAT",
-    unidadeEstoque: "kg",
-    saldoAtual: 8.5,
-  },
-  {
-    produtoCatalogoId: "33333333-3333-4333-8333-333333333333",
-    nome: "Alface crespa",
-    sku: "ALF-CR",
-    unidadeEstoque: "un",
-    saldoAtual: 14,
-  },
-  {
-    produtoCatalogoId: "44444444-4444-4444-8444-444444444444",
-    nome: "Óleo de soja 900ml",
-    sku: "OL-SO-900",
-    unidadeEstoque: "caixa",
-    saldoAtual: 6,
-  },
-] as const;
-
-/** Unidades que convertem sozinhas para a base (sem fator de embalagem). */
+/**
+ * Unidades que convertem sozinhas para a base (sem fator de embalagem).
+ */
 const UNIDADES_METRICAS = new Set(["g", "gr", "grama", "gramas", "kg", "quilo", "quilos", "kilo", "kilos", "mg", "ml", "mililitro", "mililitros", "l", "lt", "litro", "litros", "un", "und", "unid", "unidade"]);
 
 function ehMetrica(unidade: string): boolean {
@@ -96,6 +69,7 @@ export default function MapeamentoInsumos() {
   const auth = useMemo<AbAuth>(() => ({ token: token ?? "", tenantId }), [token, tenantId]);
 
   const [insumos, setInsumos] = useState<InsumoCatalogo[]>([]);
+  const [produtos, setProdutos] = useState<ProdutoEstoque[]>([]);
   const [mapeamentos, setMapeamentos] = useState<MapeamentoInsumoProduto[]>([]);
   const [rascunho, setRascunho] = useState<Record<string, Rascunho>>({});
   const [carregando, setCarregando] = useState(false);
@@ -108,12 +82,17 @@ export default function MapeamentoInsumos() {
     setCarregando(true);
     setErro(null);
     try {
-      const [catalogo, atuais] = await Promise.all([listarInsumos(auth), listarMapeamentos(auth)]);
+      const [catalogo, atuais, estoque] = await Promise.all([
+        listarInsumos(auth),
+        listarMapeamentos(auth),
+        listarProdutosEstoque(auth),
+      ]);
       setInsumos(catalogo);
       setMapeamentos(atuais);
+      setProdutos(estoque);
 
       const inicial: Record<string, Rascunho> = {};
-      for (const produto of PRODUTOS_ESTOQUE_MOCK) {
+      for (const produto of estoque) {
         const existente = atuais.find((m) => m.produtoCatalogoId === produto.produtoCatalogoId);
         inicial[produto.produtoCatalogoId] = {
           insumoId: existente?.insumoId ?? "",
@@ -153,7 +132,7 @@ export default function MapeamentoInsumos() {
       return;
     }
 
-    const produto = PRODUTOS_ESTOQUE_MOCK.find((p) => p.produtoCatalogoId === produtoId);
+    const produto = produtos.find((p) => p.produtoCatalogoId === produtoId);
     const fatorTexto = linha.fator.trim();
     const fator = fatorTexto ? Number(fatorTexto.replace(",", ".")) : null;
 
@@ -203,7 +182,7 @@ export default function MapeamentoInsumos() {
     }
   }
 
-  const mapeados = PRODUTOS_ESTOQUE_MOCK.filter((p) => mapeamentoDo(p.produtoCatalogoId)).length;
+  const mapeados = produtos.filter((p) => mapeamentoDo(p.produtoCatalogoId)).length;
 
   return (
     <main className="mx-auto max-w-6xl space-y-5 p-4 sm:p-8">
@@ -226,12 +205,12 @@ export default function MapeamentoInsumos() {
           <div className="flex flex-wrap items-center justify-between gap-2">
             <CardTitle>Produtos do estoque</CardTitle>
             <Badge variant="outline">
-              {mapeados} de {PRODUTOS_ESTOQUE_MOCK.length} mapeados
+              {mapeados} de {produtos.length} mapeados
             </Badge>
           </div>
           <CardDescription>
-            Catálogo de exemplo (mock). A gravação é real em{" "}
-            <code className="text-xs">ab_insumo_produto</code>; os insumos vêm da API.
+            Catálogo de produtos do estoque do hotel. O de-para é gravado em{" "}
+            <code className="text-xs">ab_insumo_produto</code>.
           </CardDescription>
         </CardHeader>
 
@@ -257,6 +236,19 @@ export default function MapeamentoInsumos() {
             </p>
           )}
 
+          {!carregando && produtos.length === 0 && !erro && (
+            <div className="mb-3 rounded-lg border border-dashed p-6 text-center text-sm text-muted-foreground">
+              <p>Nenhum produto no catálogo de estoque deste hotel.</p>
+              <p className="mt-1">
+                Cadastre os produtos em{" "}
+                <Link href="/estoque" className="font-medium text-primary underline">
+                  Estoque
+                </Link>{" "}
+                para poder ligá-los aos ingredientes do Restaurante.
+              </p>
+            </div>
+          )}
+
           {!carregando && insumos.length === 0 && !erro && (
             <div className="rounded-lg border border-dashed p-6 text-center text-sm text-muted-foreground">
               <p>Nenhum ingrediente do Restaurante cadastrado.</p>
@@ -270,7 +262,7 @@ export default function MapeamentoInsumos() {
             </div>
           )}
 
-          {!carregando && insumos.length > 0 && (
+          {!carregando && insumos.length > 0 && produtos.length > 0 && (
             <Table>
               <TableCaption className="sr-only">
                 Produtos do estoque e o insumo correspondente no A&amp;B
@@ -285,7 +277,7 @@ export default function MapeamentoInsumos() {
                 </TableRow>
               </TableHeader>
               <TableBody>
-                {PRODUTOS_ESTOQUE_MOCK.map((produto) => {
+                {produtos.map((produto) => {
                   const linha = rascunho[produto.produtoCatalogoId] ?? { insumoId: "", fator: "" };
                   const mapeado = mapeamentoDo(produto.produtoCatalogoId);
                   const metrica = ehMetrica(produto.unidadeEstoque);
@@ -299,7 +291,13 @@ export default function MapeamentoInsumos() {
                       </TableCell>
 
                       <TableCell className="whitespace-nowrap tabular-nums">
-                        {NUMERO.format(produto.saldoAtual)} {produto.unidadeEstoque}
+                        {produto.saldoAtual === null ? (
+                          <span className="text-muted-foreground">Sem saldo apurado</span>
+                        ) : (
+                          <>
+                            {NUMERO.format(produto.saldoAtual)} {produto.unidadeEstoque}
+                          </>
+                        )}
                       </TableCell>
 
                       <TableCell>

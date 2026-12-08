@@ -25,6 +25,7 @@ const GRUPOS: Grupo[] = [
   {
     nome: "Gestão",
     itens: [
+      { href: "/hotelaria/restaurante/calendario", nome: "Operação do dia", descricao: "Calendário, refeições e eventos da data" },
       { href: "/hotelaria/restaurante", nome: "Serviços de hoje", descricao: "Público, base de produção e indicadores do dia" },
       { href: "/hotelaria/restaurante/alertas", nome: "Central de alertas", descricao: "Riscos e pendências" },
       { href: "/hotelaria/restaurante/recomendacoes", nome: "Recomendações do Vendi", descricao: "Ações priorizadas" },
@@ -40,6 +41,7 @@ const GRUPOS: Grupo[] = [
       { href: "/hotelaria/restaurante/cardapios", nome: "Cardápios", descricao: "Menu por data e serviço", alias: ["/hotelaria/ab/cardapios"] },
       { href: "/hotelaria/restaurante/cardapios-modelos", nome: "Modelos de cardápio", descricao: "Grade semanal", alias: ["/hotelaria/ab/cardapios-modelos"] },
       { href: "/hotelaria/restaurante/cardapios-matriz", nome: "Matriz semanal importada", descricao: "Documento original e fichas", alias: ["/hotelaria/ab/cardapios-matriz"] },
+      { href: "/hotelaria/restaurante/briffing", nome: "Briefing do dia", descricao: "Separação e pendências por serviço", alias: ["/hotelaria/ab/briffing"] },
       { href: "/hotelaria/restaurante/producao", nome: "Programação de produção", descricao: "Ordens, lotes e conflitos" },
       { href: "/hotelaria/restaurante/escalas", nome: "Escalas e equipe", descricao: "Extras e produtividade" },
     ],
@@ -84,10 +86,10 @@ const GRUPOS: Grupo[] = [
     nome: "Configurações",
     itens: [
       { href: "/hotelaria/restaurante/configuracoes", nome: "Parâmetros e metas", descricao: "Adesão, gramatura, CMV" },
-      { href: "/hotelaria/restaurante/horarios", nome: "Horários e regras", descricao: "Serviço, janela, bloqueios" },
       { href: "/hotelaria/restaurante/servicos", nome: "Serviços e horários", descricao: "Renomear e horários", alias: ["/hotelaria/ab/servicos"] },
       { href: "/hotelaria/restaurante/permissoes", nome: "Permissões", descricao: "Perfis e acesso" },
       { href: "/hotelaria/restaurante/cargos", nome: "Cargos de A&B", descricao: "Funções operacionais", alias: ["/hotelaria/ab/cargos"] },
+      { href: "/hotelaria/restaurante/equipe", nome: "Equipe", descricao: "Colaboradores e funções", alias: ["/hotelaria/ab/equipe"] },
     ],
   },
 ];

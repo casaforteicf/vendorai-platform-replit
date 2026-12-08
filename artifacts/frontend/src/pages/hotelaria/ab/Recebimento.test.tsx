@@ -11,7 +11,14 @@ const { criarRecebimentoMock } = vi.hoisted(() => ({ criarRecebimentoMock: vi.fn
 
 vi.mock("@/lib/ab/client", () => ({
   criarRecebimento: criarRecebimentoMock,
-  listarInsumosRecebimento: vi.fn(async () => []),
+  listarInsumosRecebimento: vi.fn(async () => [
+    {
+      id: "11111111-1111-4111-8111-111111111111",
+      nome: "Carne de Gado — Patinho",
+      unidade: "g",
+      categoria: "Carnes",
+    },
+  ]),
   listarEntregasPendentes: vi.fn(async () => []),
   mensagemDoErro: (erro: unknown) => (erro instanceof Error ? erro.message : String(erro)),
 }));
@@ -25,6 +32,12 @@ function emDias(dias: number): string {
   const local = new Date(agora.getTime() - agora.getTimezoneOffset() * 60_000);
   local.setDate(local.getDate() + dias);
   return local.toISOString().slice(0, 10);
+}
+
+/** Renderiza e espera o catálogo da API — o formulário só nasce com insumo real. */
+async function renderCarregado() {
+  render(<Recebimento />);
+  await screen.findByRole("option", { name: /Carne de Gado/ });
 }
 
 function preencherValidade(valor: string) {
@@ -78,7 +91,7 @@ describe("Recebimento — tela", () => {
 
   it("alerta risco sanitário quando a carne vem acima de -12 °C", async () => {
     const usuario = userEvent.setup();
-    render(<Recebimento />);
+    await renderCarregado();
 
     await usuario.type(screen.getByLabelText(/Temperatura/), "-5");
 
@@ -88,7 +101,7 @@ describe("Recebimento — tela", () => {
 
   it("não alerta com carne dentro do limite", async () => {
     const usuario = userEvent.setup();
-    render(<Recebimento />);
+    await renderCarregado();
 
     await usuario.type(screen.getByLabelText(/Temperatura/), "-18");
 
@@ -96,7 +109,7 @@ describe("Recebimento — tela", () => {
   });
 
   it("recusa registrar sem nota fiscal", async () => {
-    render(<Recebimento />);
+    await renderCarregado();
     preencherValidade(emDias(40));
 
     await userEvent.click(screen.getByRole("button", { name: "Registrar Entrada" }));
@@ -107,7 +120,7 @@ describe("Recebimento — tela", () => {
 
   it("registra enviando quantidade numérica, temperatura e unidade", async () => {
     const usuario = userEvent.setup();
-    render(<Recebimento />);
+    await renderCarregado();
 
     await usuario.type(screen.getByLabelText(/Nota fiscal/), "12345");
     await usuario.type(screen.getByLabelText(/Lote/), "L-2026-11");

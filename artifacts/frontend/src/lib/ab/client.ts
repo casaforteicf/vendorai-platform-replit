@@ -423,6 +423,23 @@ export async function listarInsumos(auth: AbAuth): Promise<InsumoCatalogo[]> {
   return resposta.insumos ?? [];
 }
 
+export type ProdutoEstoque = {
+  produtoCatalogoId: string;
+  nome: string;
+  sku: string | null;
+  unidadeEstoque: string;
+  /** Nulo quando o hotel ainda não tem saldo de estoque apurado. */
+  saldoAtual: number | null;
+};
+
+export async function listarProdutosEstoque(auth: AbAuth): Promise<ProdutoEstoque[]> {
+  const resposta = await requisitar<{ produtos: ProdutoEstoque[] }>(
+    auth,
+    urlAb(auth, "/insumo-produto/produtos"),
+  );
+  return resposta.produtos ?? [];
+}
+
 export async function listarMapeamentos(auth: AbAuth): Promise<MapeamentoInsumoProduto[]> {
   const resposta = await requisitar<{ mapeamentos: MapeamentoInsumoProduto[] }>(
     auth,
@@ -510,7 +527,6 @@ export type Recebimento = {
   quantidade: string;
   unidade: string;
   insumoId?: string | null;
-  produtoCatalogoId?: string | null;
   ordemId?: string | null;
   ordemItemId?: string | null;
   /** Calculado no servidor — nunca enviado pelo cliente. */

@@ -140,7 +140,6 @@ const AbFichaTecnica = lazy(() => import("@/pages/hotelaria/ab/FichaTecnica"));
 const AbMapeamentoInsumos = lazy(() => import("@/pages/hotelaria/ab/MapeamentoInsumos"));
 const AbRecebimento = lazy(() => import("@/pages/hotelaria/ab/Recebimento"));
 const AbRequisicao = lazy(() => import("@/pages/hotelaria/ab/Requisicao"));
-const AbDashboardCmv = lazy(() => import("@/pages/hotelaria/ab/DashboardCMV"));
 const AbAlertas = lazy(() => import("@/pages/hotelaria/ab/Alertas"));
 const AbRecomendacoes = lazy(() => import("@/pages/hotelaria/ab/Recomendacoes"));
 const AbDemanda = lazy(() => import("@/pages/hotelaria/ab/Demanda"));
@@ -832,7 +831,7 @@ function AppRoutes() {
         <Route path="/hotelaria/ab/mapeamento">{() => <ProtectedRoute component={AbMapeamentoInsumos} />}</Route>
         <Route path="/hotelaria/ab/recebimento">{() => <ProtectedRoute component={AbRecebimento} />}</Route>
         <Route path="/hotelaria/ab/requisicao">{() => <ProtectedRoute component={AbRequisicao} />}</Route>
-        <Route path="/hotelaria/ab/cmv">{() => <ProtectedRoute component={AbDashboardCmv} />}</Route>
+        <Route path="/hotelaria/ab/cmv"><RedirectPage to="/hotelaria/restaurante/cmv" /></Route>
         <Route path="/erp/captura">{() => <ProtectedRoute component={ErpCapture} />}</Route>
         <Route path="/erp">{() => <ProtectedRoute component={GestaoErp} />}</Route>
         <Route path="/faturamento"><RedirectPage to="/configuracoes" /></Route>

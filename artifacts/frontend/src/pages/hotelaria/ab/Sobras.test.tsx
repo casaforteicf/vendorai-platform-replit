@@ -8,27 +8,41 @@ vi.mock("@/contexts/AuthContext", () => ({
   useAuth: () => ({ user: { tenantId: "hotel-1" }, token: "token-de-teste" }),
 }));
 
-const { criarSobraMock } = vi.hoisted(() => ({ criarSobraMock: vi.fn() }));
+const { criarSobraMock, listarInsumosMock } = vi.hoisted(() => ({
+  criarSobraMock: vi.fn(),
+  listarInsumosMock: vi.fn(),
+}));
 
 vi.mock("@/lib/ab/client", () => ({
   criarSobra: criarSobraMock,
+  listarInsumos: listarInsumosMock,
   mensagemDoErro: (erro: unknown) => (erro instanceof Error ? erro.message : String(erro)),
 }));
 
 import Sobras from "./Sobras";
 
-function preencherPeso(nome: string, valor: string) {
-  return userEvent.type(screen.getByLabelText(`Peso da sobra de ${nome}`), valor);
+const INSUMOS = [
+  { id: "i-arroz", nome: "Arroz", unidade: "kg", codigo: null },
+  { id: "i-bife", nome: "Bife", unidade: "kg", codigo: null },
+  { id: "i-salada", nome: "Salada", unidade: "kg", codigo: null },
+];
+
+/** Renderiza e espera o catálogo da API chegar — a tela nasce vazia. */
+async function renderCarregado() {
+  render(<Sobras />);
+  await screen.findByLabelText("Peso da sobra de Arroz");
 }
 
 describe("Sobras — tela", () => {
   beforeEach(() => {
     criarSobraMock.mockReset();
     criarSobraMock.mockResolvedValue({ id: "sobra-1" });
+    listarInsumosMock.mockReset();
+    listarInsumosMock.mockResolvedValue(INSUMOS);
   });
 
-  it("renderiza a tela com os três insumos e o botão de registrar", () => {
-    render(<Sobras />);
+  it("renderiza os insumos vindos da API e o botão de registrar", async () => {
+    await renderCarregado();
 
     expect(
       screen.getByRole("heading", { name: "Controle de Sobras e Desperdício" }),
@@ -39,15 +53,15 @@ describe("Sobras — tela", () => {
     expect(screen.getByRole("button", { name: "Registrar Sobras" })).toBeInTheDocument();
   });
 
-  it("preenche a data com o dia de hoje", () => {
-    render(<Sobras />);
+  it("preenche a data com o dia de hoje", async () => {
+    await renderCarregado();
 
     const campo = screen.getByLabelText(/Data/) as HTMLInputElement;
     expect(campo.value).toMatch(/^\d{4}-\d{2}-\d{2}$/);
   });
 
-  it("oferece os três motivos de sobra em cada insumo", () => {
-    render(<Sobras />);
+  it("oferece os três motivos de sobra em cada insumo", async () => {
+    await renderCarregado();
 
     expect(screen.getByLabelText("Motivo da sobra de Arroz")).toBeInTheDocument();
     expect(screen.getAllByRole("option", { name: "Erro de produção" })).toHaveLength(3);
@@ -55,8 +69,18 @@ describe("Sobras — tela", () => {
     expect(screen.getAllByRole("option", { name: "Validade vencida" })).toHaveLength(3);
   });
 
-  it("mostra o nome do arquivo anexado", async () => {
+  it("avisa quando o catálogo está vazio em vez de mostrar insumo de exemplo", async () => {
+    listarInsumosMock.mockResolvedValue([]);
     render(<Sobras />);
+
+    expect(
+      await screen.findByText("Nenhum ingrediente cadastrado no Restaurante."),
+    ).toBeInTheDocument();
+    expect(screen.queryByLabelText("Peso da sobra de Arroz")).toBeNull();
+  });
+
+  it("mostra o nome do arquivo anexado", async () => {
+    await renderCarregado();
 
     await userEvent.upload(
       screen.getByLabelText("Foto de Arroz"),
@@ -67,7 +91,7 @@ describe("Sobras — tela", () => {
   });
 
   it("não chama a API sem peso informado", async () => {
-    render(<Sobras />);
+    await renderCarregado();
 
     await userEvent.click(screen.getByRole("button", { name: "Registrar Sobras" }));
 
@@ -76,9 +100,9 @@ describe("Sobras — tela", () => {
   });
 
   it("exige motivo quando há peso", async () => {
-    render(<Sobras />);
+    await renderCarregado();
 
-    await preencherPeso("Arroz", "2");
+    await userEvent.type(screen.getByLabelText("Peso da sobra de Arroz"), "2");
     await userEvent.click(screen.getByRole("button", { name: "Registrar Sobras" }));
 
     expect(screen.getByRole("alert")).toHaveTextContent(/motivo da sobra de: Arroz/);
@@ -87,7 +111,7 @@ describe("Sobras — tela", () => {
 
   it("grava via API e limpa os campos", async () => {
     const usuario = userEvent.setup();
-    render(<Sobras />);
+    await renderCarregado();
 
     await usuario.type(screen.getByLabelText("Peso da sobra de Arroz"), "2");
     await usuario.selectOptions(screen.getByLabelText("Motivo da sobra de Arroz"), "sobra_buffet");
@@ -112,7 +136,7 @@ describe("Sobras — tela", () => {
       .mockResolvedValueOnce({ id: "sobra-2" });
 
     const usuario = userEvent.setup();
-    render(<Sobras />);
+    await renderCarregado();
 
     await usuario.type(screen.getByLabelText("Peso da sobra de Arroz"), "1");
     await usuario.selectOptions(screen.getByLabelText("Motivo da sobra de Arroz"), "erro_producao");
