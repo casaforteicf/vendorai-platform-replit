@@ -234,3 +234,13 @@ git show origin/main:artifacts/api-server/src/jobs/abEstoqueSync.ts             
 git show origin/main:lib/db/migrations/540_hotel_06_folio_checkout.sql             # kind CHECK
 git show origin/main:artifacts/frontend/src/pages/hotelaria/ab/Recebimento.tsx     # INSUMOS_MOCK
 ```
+
+---
+
+## 13. Rodapé de rastreabilidade
+
+- **Branch**: `docs/ab-40-diagnostico-20261208`, criada de `origin/main` @ `98179eef0`.
+- **Commits**: `8704fb5ae` — cria este documento (única alteração do lote).
+- **Arquivos alterados**: `docs/entregas/AB-40-DIAGNOSTICO-20261208.md` (novo).
+- **Sem alteração de código, migration, schema ou configuração.**
+- **Sem deploy, sem publicação, sem tocar produção.**
