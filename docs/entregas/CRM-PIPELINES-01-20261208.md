@@ -30,7 +30,7 @@ Escopo funcional: **todos os tenants** (atuais e futuros) com acesso ao CRM. Nen
 
 ### 3.1 Modelo e API
 
-- Nova tabela **`crm_pipelines`** (`lib/db/schema/crm_pipelines.ts` + migration `202612081500_crm_pipelines.sql`): `tenant_id`, `key` estável, `label`, `ordem`, `is_system`, `archived_at/by`, `versao`, timestamps; índice único `(tenant_id, key)`, RLS por tenant e grant para `vendorai_app_login`.
+- Nova tabela **`crm_pipelines`** (`lib/db/schema/crm_pipelines.ts` + migration `202612081500_crm_pipelines.sql`): `tenant_id`, `key` estável, `label`, `ordem`, `is_system`, `archived_at/by`, `versao`, timestamps; índice único `(tenant_id, key)` e grant para `vendorai_app_login`. Sem RLS: como as demais tabelas do CRM, o isolamento é feito por `tenant_id` em toda consulta + checagem de acesso na rota (evita exigir `set_config('app.tenant_id')` em cada query).
 - Provisionamento preguiçoso (`ensureTenantPipelines`): tenant novo recebe o padrão do CRM; tenant existente recebe as pipelines que já usa. Personalizações nunca são sobrescritas; renomear/reordenar não altera a `key`.
 - Endpoints novos:
   - `GET /tenants/:tenantId/crm/pipelines?incluirArquivadas=1` — lista com impacto, catálogo e módulos disponíveis para criar;
@@ -76,7 +76,7 @@ Escopo funcional: **todos os tenants** (atuais e futuros) com acesso ao CRM. Nen
 | Typecheck API | `tsc -p tsconfig.launch-ci.json --noEmit` | **EXIT 0** |
 | Build API (gate real) | `node ./build.mjs` | **EXIT 0** |
 | Build frontend | `vite build` | **EXIT 0** |
-| Migration em homologação | `psql` em `vendorai-homolog-db` | **aplicada**; tabela com 11 colunas e RLS habilitada |
+| Migration em homologação e produção | `psql` em `vendorai-homolog-db` e `vendorai_migration_prepare` | **aplicada**; 11 colunas; `vendorai_app_login` lê e insere (teste com rollback) |
 | Revalidação no merge com `origin/main` `78bcf8ea7` | `tsc` + `node build.mjs` | **EXIT 0** |
 
 ## 6. Migration e promoção (atenção)
