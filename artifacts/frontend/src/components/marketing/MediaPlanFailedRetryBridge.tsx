@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { createPortal } from "react-dom";
 import { Loader2, RefreshCw } from "lucide-react";
+import { mediaPlanAdDraftSettings } from "./MediaPlanAutoProductionBridge";
 
 const USER_CACHE_KEY = "vendorai_user_cache";
 const OVERRIDE_KEY = "vendorai_sa_tenant_override";
@@ -285,6 +286,7 @@ export function MediaPlanFailedRetryBridge() {
         const caption = String(variation?.caption ?? variation?.text ?? item.temaSugerido);
         const hook = String(variation?.hook ?? caption.split(/[.!?\n]/)[0] ?? item.temaSugerido).trim();
         const images = extractImages(variation);
+        const { destination, campaignControl } = mediaPlanAdDraftSettings(plan, calendar, campaign, item);
         const response = await fetch(`/api/tenants/${tid}/ads/campaigns`, {
           method: "POST",
           headers: headers(true),
@@ -295,9 +297,9 @@ export function MediaPlanFailedRetryBridge() {
             itemTipo: "livre",
             itemLabel: item.temaSugerido.slice(0, 180),
             modo: "unico",
-            destinoClique: "whatsapp",
+            destinoClique: destination,
             orcamentoDiario: "0.00",
-            segmentacao: { mediaPlanDraft: { source: "media-plan", requiresBudgetBeforePublish: true, generatedAt: new Date().toISOString() } },
+            segmentacao: { campaignControl, mediaPlanDraft: { source: "media-plan", requiresBudgetBeforePublish: true, generatedAt: new Date().toISOString() } },
             creativeDraft: { headlines: [hook, item.temaSugerido, campaign.produtoServico].filter(Boolean), descriptions: [caption, campaign.mensagemCentral].filter(Boolean), imagens: images.slice(0, 10) },
           }),
         });
@@ -348,7 +350,7 @@ export function MediaPlanFailedRetryBridge() {
       await patchProject(project, { materializationStatus: "failed", executorKind: item.tipo, executorDetail: error instanceof Error ? error.message : "Falha na nova tentativa" }).catch(() => undefined);
       throw error;
     }
-  }, [generate, patchCalendar, patchProject, plan, projectByItem, tid]);
+  }, [calendar, generate, patchCalendar, patchProject, plan, projectByItem, tid]);
 
   const retryAll = useCallback(async () => {
     if (running || failedItems.length === 0) return;
