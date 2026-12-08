@@ -476,6 +476,7 @@ function resolveTenantId(req: Express.Request, bodyTenantId?: string): string {
 const enrichBodySchema = z.object({
   nomeEmpresa: z.string().min(2, "Informe o nome da empresa"),
   endereco: z.string().optional(),
+  telefone: z.string().optional(),
   cnpj: z.string().optional(),
   instagram: z.string().optional(),
   leadId: z.string().optional(),
@@ -487,21 +488,22 @@ router.post("/prospector/enrich", async (req, res) => {
   if (!parsed.success) {
     return res.status(400).json({ error: "Dados inválidos", details: parsed.error.flatten() });
   }
-  const { nomeEmpresa, endereco, cnpj, instagram, leadId, tenantId: bodyTenantId } = parsed.data;
+  const { nomeEmpresa, endereco, telefone: telefoneInformado, cnpj, instagram, leadId, tenantId: bodyTenantId } = parsed.data;
   const tenantId = resolveTenantId(req, bodyTenantId);
   if (leadId) await assertLeadInTenant(leadId, tenantId);
 
-  // 1. Google Places lookup (cota por tenant)
-  await checkApiQuota(tenantId, "google_places", req.log);
+  // 1. Google Places lookup (cota por tenant) — opcional quando a chave não existe.
+  const temPlaces = Boolean(process.env["GOOGLE_PLACES_API_KEY"]);
+  if (temPlaces) await checkApiQuota(tenantId, "google_places", req.log);
   const query = endereco ? `${nomeEmpresa} ${endereco}` : nomeEmpresa;
-  const place = await searchPlace(query, req.log);
+  const place = temPlaces ? await searchPlace(query, req.log) : null;
 
   // 2. ReceitaWS (apenas quando um CNPJ é informado)
   const receita = cnpj ? await fetchReceita(cnpj, req.log) : null;
 
   const nome = receita?.nomeFantasia ?? place?.nomeEmpresa ?? nomeEmpresa;
   const ender = place?.endereco ?? endereco ?? null;
-  const telefone = place?.telefone ?? receita?.telefone ?? null;
+  const telefone = place?.telefone ?? telefoneInformado ?? receita?.telefone ?? null;
   const whatsapp = deriveWhatsapp(telefone);
   const igHandle = instagram ?? null;
   const site = place?.siteOficial ?? null;
