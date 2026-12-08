@@ -337,15 +337,10 @@ export function DealParticipantsCard({
 
   return (
     <>
-      {hasParticipants ? (
-        <div className="flex justify-end">
-          <Button type="button" size="sm" variant="ghost" className="h-8 text-muted-foreground" onClick={() => setOpen(true)}>
-            <UserRound className="mr-1.5 h-4 w-4" />
-            Envolvidos ({people.length + companies.length})
-          </Button>
-        </div>
-      ) : (
-              <Card className="border-border/70 shadow-sm">
+      {participantsQuery.isLoading ? (
+        <div className="flex items-center gap-2 text-xs text-muted-foreground"><Loader2 className="h-4 w-4 animate-spin" />Carregando envolvidos…</div>
+      ) : hasParticipants ? (
+      <Card className="border-border/70 shadow-sm">
         <CardContent className="p-4">
           <div className="flex flex-wrap items-start justify-between gap-3">
             <div>
@@ -363,13 +358,6 @@ export function DealParticipantsCard({
             </Button>
           </div>
 
-          {participantsQuery.isLoading ? (
-            <div className="mt-4 flex items-center gap-2 text-sm text-muted-foreground"><Loader2 className="h-4 w-4 animate-spin" />Carregando...</div>
-          ) : people.length === 0 && companies.length === 0 ? (
-            <p className="mt-4 rounded-lg border border-dashed p-4 text-sm text-muted-foreground">
-              Nenhum envolvido adicional. Um consumidor final pode ser atendido diretamente, sem empresa.
-            </p>
-          ) : (
             <div className="mt-4 grid gap-2">
               {companies.map((company) => (
                 <div key={company.relationId} className="flex items-center justify-between gap-3 rounded-lg border p-3">
@@ -408,9 +396,14 @@ export function DealParticipantsCard({
                 );
               })}
             </div>
-          )}
         </CardContent>
       </Card>
+      ) : (
+        <div className="flex justify-end">
+          <Button type="button" size="sm" variant="outline" onClick={() => setOpen(true)}>
+            <Link2 className="mr-1.5 h-4 w-4" />Vincular contato ou empresa
+          </Button>
+        </div>
       )}
 
       <Dialog open={open} onOpenChange={(next) => { setOpen(next); if (!next) resetForm(); }}>
