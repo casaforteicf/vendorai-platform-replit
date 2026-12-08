@@ -15,6 +15,10 @@ type DemandaServico = {
   adultosEquivalentes: number | null;
   atendimentosPrevistos: number | null;
   confirmado: boolean;
+  dataReferencia?: string;
+  cardapios?: number;
+  pendenciasFicha?: number;
+  equivalentesConfirmados?: number | null;
 };
 
 type Dashboard = {
@@ -76,6 +80,17 @@ function Barra({ valores, rotulo }: { valores: number[]; rotulo: string }) {
 }
 
 export default function RestaurantDashboard() {
+  const [data, setData] = useState(hojeISO());
+  const [gestao, setGestao] = useState(false);
+  return <PainelRestaurante key={gestao ? "gestao" : data} data={data} setData={setData} gestao={gestao} setGestao={setGestao} />;
+}
+
+function PainelRestaurante({ data, setData, gestao, setGestao }: {
+  data: string;
+  setData: (data: string) => void;
+  gestao: boolean;
+  setGestao: (gestao: boolean) => void;
+}) {
   const { user, token } = useAuth();
   const tenantId = user?.tenantId ?? "";
   const auth = useMemo<AbAuth>(() => ({ token: token ?? "", tenantId }), [token, tenantId]);
@@ -91,7 +106,7 @@ export default function RestaurantDashboard() {
     setCarregando(true);
     setErro(null);
     try {
-      setDados(await abFetch<Dashboard>(auth, "/dashboard"));
+      setDados(await abFetch<Dashboard>(auth, gestao ? "/dashboard" : `/dashboard?data=${encodeURIComponent(data)}`));
     } catch (falha) {
       setErro(mensagemApi(falha));
     } finally {
@@ -102,7 +117,7 @@ export default function RestaurantDashboard() {
   useEffect(() => {
     void carregar();
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [auth.token, auth.tenantId]);
+  }, [auth.token, auth.tenantId, data, gestao]);
 
   async function recalcularAlertas() {
     setRecalculo("rodando");
@@ -240,15 +255,15 @@ export default function RestaurantDashboard() {
       <header className="flex flex-wrap items-start justify-between gap-3">
         <div>
           <p className="text-xs font-medium uppercase tracking-wide text-muted-foreground">Hotelaria · Alimentos e bebidas</p>
-          <h1 className="text-2xl font-semibold tracking-tight sm:text-3xl">Dashboard gerencial do restaurante</h1>
+          <h1 className="text-2xl font-semibold tracking-tight sm:text-3xl">{gestao ? "Visão gerencial do restaurante" : "Operação do dia"}</h1>
           <p className="text-sm text-muted-foreground">
             {dados ? `Dados operacionais de ${formatarDataBR(dados.data)}. Indicadores sem base aparecem como “não apurado”.` : "Carregando indicadores operacionais."}
           </p>
         </div>
         <div className="flex flex-wrap gap-2">
-          <button type="button" onClick={() => void recalcularAlertas()} disabled={recalculo === "rodando"} className="inline-flex items-center gap-2 rounded-lg border px-3 py-2 text-sm hover:bg-muted disabled:opacity-60">
+          {gestao ? <button type="button" onClick={() => void recalcularAlertas()} disabled={recalculo === "rodando"} className="inline-flex items-center gap-2 rounded-lg border px-3 py-2 text-sm hover:bg-muted disabled:opacity-60">
             <AlertTriangle className="h-4 w-4" /> {recalculo === "rodando" ? "Recalculando..." : recalculo === "ok" ? "Alertas atualizados" : "Recalcular alertas"}
-          </button>
+          </button> : null}
           <button type="button" onClick={() => void carregar()} disabled={carregando} className="inline-flex items-center gap-2 rounded-lg border px-3 py-2 text-sm hover:bg-muted disabled:opacity-60">
             <RefreshCw className={`h-4 w-4 ${carregando ? "animate-spin" : ""}`} /> Atualizar
           </button>
@@ -256,6 +271,19 @@ export default function RestaurantDashboard() {
       </header>
 
       <RestaurantModulesNav />
+      <div className="flex flex-wrap items-center gap-2 border-b pb-3">
+        <button type="button" aria-pressed={!gestao} onClick={() => setGestao(false)} className={`rounded-md border px-3 py-2 text-sm ${!gestao ? "bg-primary text-primary-foreground" : "bg-card"}`}>Operação do dia</button>
+        <button type="button" aria-pressed={gestao} onClick={() => setGestao(true)} className={`rounded-md border px-3 py-2 text-sm ${gestao ? "bg-primary text-primary-foreground" : "bg-card"}`}>Visão gerencial</button>
+        {!gestao ? <>
+          <label className="flex items-center gap-2 text-sm">Data da operação
+            <input type="date" value={data} className="rounded-md border bg-card px-2 py-1" onChange={(e) => {
+              if (e.target.value && e.target.validity.valid) setData(e.target.value);
+            }} />
+          </label>
+          <Link className="rounded-md border bg-card px-3 py-2 text-sm" href={`/hotelaria/restaurante/planejamento-mensal?mes=${data.slice(0, 7)}&dia=${data}`}>Selecionar dias para compras e impressão</Link>
+          <Link className="rounded-md border bg-card px-3 py-2 text-sm" href={`/hotelaria/restaurante/briffing/imprimir?data=${data}&origem=operacao`}>Fichas de produção do dia</Link>
+        </> : null}
+      </div>
 
       {!tenantId || !token ? <p role="status" className="rounded-lg border p-3 text-sm text-muted-foreground">Aguardando contexto de acesso ao hotel.</p> : null}
       {erro && <p role="alert" className="rounded-lg border border-red-500/30 bg-red-500/10 p-3 text-sm text-red-800 dark:text-red-300">{erro}</p>}
@@ -263,10 +291,11 @@ export default function RestaurantDashboard() {
       {dados && servicoAberto ? <ServicoDialog key={`${dados.data}:${servicoAberto.servico}`} auth={auth}
         data={dados.data} servico={servicoAberto.servico}
         rotulo={refeicoes.find((item) => item.chave === servicoAberto.servico)?.rotulo ?? ROTULOS_SERVICO[servicoAberto.servico]}
-        previsto={servicoAberto.pessoasReais}
-        equivalentesPrevistos={servicoAberto.adultosEquivalentes}
+        previsto={servicoAberto.atendimentosPrevistos}
+        ocupacaoReferencia={servicoAberto.pessoasReais} dataReferencia={servicoAberto.dataReferencia}
+        equivalentesPrevistos={servicoAberto.equivalentesConfirmados ?? null}
         fechar={() => setServicoAberto(null)} aoSalvar={() => void carregar()} /> : null}
-      {dados ? (
+      {!gestao && dados ? (
         <section aria-label="Serviços do dia" className="rounded-xl border bg-card p-4">
           <div className="flex flex-wrap items-start justify-between gap-2">
             <div>
@@ -307,11 +336,11 @@ export default function RestaurantDashboard() {
                   </div>
                   <dl className="mt-2 grid grid-cols-2 gap-1 text-sm">
                     <div>
-                      <dt className="text-xs text-muted-foreground">Pessoas</dt>
+                      <dt className="text-xs text-muted-foreground">Ocupação de referência{item.dataReferencia ? ` · ${formatarDataBR(item.dataReferencia)}` : ""}</dt>
                       <dd className="tabular-nums">{item.pessoasReais === null ? "—" : formatarNumero(item.pessoasReais)}</dd>
                     </div>
                     <div>
-                      <dt className="text-xs text-muted-foreground">Base de produção</dt>
+                      <dt className="text-xs text-muted-foreground">Adultos equivalentes · referência</dt>
                       <dd className="tabular-nums">{item.adultosEquivalentes === null ? "—" : formatarNumero(item.adultosEquivalentes, 1)}</dd>
                     </div>
                   </dl>
@@ -321,6 +350,10 @@ export default function RestaurantDashboard() {
                       : `${formatarNumero(item.atendimentosPrevistos)} atendimento(s) previsto(s)`}
                     {item.confirmado ? " · previsão confirmada" : ""}
                   </p>
+                  {item.cardapios !== undefined ? <p className="mt-1 text-xs text-muted-foreground">
+                    {item.cardapios ? `${item.cardapios} cardápio(s) na data` : "Sem cardápio aplicado"}
+                    {item.pendenciasFicha ? ` · ${item.pendenciasFicha} ficha(s) pendente(s)` : ""}
+                  </p> : null}
                   <span className="mt-2 block text-sm font-semibold text-primary">Abrir e editar serviço →</span>
                 </button>
               );
@@ -329,6 +362,7 @@ export default function RestaurantDashboard() {
         </section>
       ) : null}
 
+      {gestao ? <>
       <section aria-label="Indicadores" className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
         {kpis.map((kpi) => {
           const Icone = kpi.icone;
@@ -458,6 +492,7 @@ export default function RestaurantDashboard() {
           </div>
         </section>
       )}
+      </> : null}
     </main>
   );
 }
