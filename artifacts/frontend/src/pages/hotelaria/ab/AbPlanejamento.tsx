@@ -208,7 +208,10 @@ export default function AbPlanejamento() {
               <tbody>
                 {dados?.necessidades.map((item) => (
                   <tr key={item.insumoId} className="border-b">
-                    <td className="py-1">{item.insumoNome}</td>
+                    <td className="py-1">
+                      {item.insumoNome}
+                      {item.comprados ? <span className="block text-xs text-muted-foreground">{item.comprados.toLocaleString("pt-BR")} de comprados</span> : null}
+                    </td>
                     <td>{item.necessario} {item.unidade}</td>
                     <td>{item.disponivel} {item.unidade}</td>
                     <td className={item.comprar > 0 ? "font-medium text-amber-700 dark:text-amber-300" : ""}>{item.comprar} {item.unidade}</td>

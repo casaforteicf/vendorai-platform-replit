@@ -1,15 +1,20 @@
 import { Router, type IRouter } from "express";
-import { and, asc, eq, gte, inArray, lte } from "drizzle-orm";
+import { and, asc, eq, gte, inArray, lte, sql } from "drizzle-orm";
 import { z } from "zod/v4";
 import {
   abBriffingPrevisoesTable,
   abCardapioItensTable,
+  abCardapioMatrizItensTable,
+  abCardapioMatrizesTable,
   abCardapiosTable,
   abEstoqueInsumosTable,
   abFichaInsumosTable,
   abFichasTecnicasTable,
+  insumosTable,
 } from "@workspace/db";
 import { abAllowed, camposInvalidos, withTenantTx } from "../lib/ab/escopo.js";
+import { quantidadeComprada, quantidadeNaUnidadeDoInsumo } from "../lib/ab/comprado-custo.js";
+import { diaSemanaISO } from "../lib/ab/quantitativo-cardapio.js";
 
 const router: IRouter = Router();
 
@@ -69,6 +74,8 @@ type Necessidade = {
   necessario: number;
   disponivel: number;
   comprar: number;
+  /** Quanto do necessário vem de item comprado de fornecedor. */
+  comprados: number;
 };
 
 router.get("/tenants/:tenantId/ab/planejamento/necessidades", async (req, res) => {
@@ -129,6 +136,30 @@ router.get("/tenants/:tenantId/ab/planejamento/necessidades", async (req, res) =
         : [];
       const saldos = await tx.select().from(abEstoqueInsumosTable).where(eq(abEstoqueInsumosTable.tenantId, tenantId));
 
+      // Comprados de fornecedor: matriz confirmada + previsão do dia dão a
+      // quantidade a comprar, exatamente como no planejamento por ficha.
+      const matrizes = await tx
+        .select()
+        .from(abCardapioMatrizesTable)
+        .where(and(
+          eq(abCardapioMatrizesTable.tenantId, tenantId),
+          eq(abCardapioMatrizesTable.finalidadeConfirmada, true),
+          eq(abCardapioMatrizesTable.status, "confirmada"),
+        ))
+        .orderBy(sql`${abCardapioMatrizesTable.createdAt} DESC`);
+      const matrizPorServico = new Map<string, typeof matrizes[number]>();
+      for (const matriz of matrizes) if (!matrizPorServico.has(matriz.servico)) matrizPorServico.set(matriz.servico, matriz);
+      const matrizIds = [...matrizPorServico.values()].map((matriz) => matriz.id);
+      const comprados = matrizIds.length
+        ? await tx.select().from(abCardapioMatrizItensTable).where(and(
+            eq(abCardapioMatrizItensTable.tenantId, tenantId),
+            inArray(abCardapioMatrizItensTable.matrizId, matrizIds),
+            eq(abCardapioMatrizItensTable.comprado, true),
+          ))
+        : [];
+      const catalogo = await tx.select().from(insumosTable).where(eq(insumosTable.tenantId, tenantId));
+      const catalogoPorId = new Map(catalogo.map((item) => [item.id, item]));
+
       const porFicha = new Map(fichas.map((ficha) => [ficha.id, ficha]));
       const insumosPorFicha = new Map<string, typeof insumos>();
       for (const insumo of insumos) {
@@ -170,10 +201,52 @@ router.get("/tenants/:tenantId/ab/planejamento/necessidades", async (req, res) =
               necessario: 0,
               disponivel: insumo.insumoId ? saldoPorInsumo.get(insumo.insumoId) ?? 0 : 0,
               comprar: 0,
+              comprados: 0,
             };
             atual.necessario += quantidade;
             acumulado.set(chave, atual);
           }
+        }
+      }
+
+      const avisosComprados: string[] = [];
+      for (const previsao of previsoes) {
+        if (previsao.ocupacao <= 0) continue;
+        const matriz = matrizPorServico.get(previsao.servico);
+        if (!matriz) continue;
+        const base = previsao.adultosEquivalentes == null ? previsao.ocupacao : Number(previsao.adultosEquivalentes);
+        const dia = diaSemanaISO(previsao.data);
+        for (const item of comprados.filter((linha) => linha.matrizId === matriz.id)) {
+          if (item.ativo === false) continue;
+          if (item.diaSemana !== null && item.diaSemana !== dia) continue;
+          const quantidade = quantidadeComprada(base, item.quantidadePorPax === null ? null : Number(item.quantidadePorPax));
+          if (quantidade === null || quantidade <= 0) {
+            avisosComprados.push(`${previsao.data} · ${previsao.servico}: ${item.item} sem porção por hóspede — fora da compra.`);
+            continue;
+          }
+          const insumo = item.insumoId ? catalogoPorId.get(item.insumoId) : undefined;
+          if (!insumo) {
+            avisosComprados.push(`${previsao.data} · ${previsao.servico}: ${item.item} sem insumo no catálogo — fora da compra.`);
+            continue;
+          }
+          const quantidadeBase = quantidadeNaUnidadeDoInsumo(quantidade, item.medida, insumo.unidade);
+          if (quantidadeBase === null) {
+            avisosComprados.push(`${previsao.data} · ${previsao.servico}: ${item.item} com unidade incompatível (${item.medida} × ${insumo.unidade}) — fora da compra.`);
+            continue;
+          }
+          const chave = `${insumo.id}|${insumo.unidade}`;
+          const atual = acumulado.get(chave) ?? {
+            insumoId: insumo.id,
+            insumoNome: insumo.nome,
+            unidade: insumo.unidade,
+            necessario: 0,
+            disponivel: saldoPorInsumo.get(insumo.id) ?? 0,
+            comprar: 0,
+            comprados: 0,
+          };
+          atual.necessario += quantidadeBase;
+          atual.comprados += quantidadeBase;
+          acumulado.set(chave, atual);
         }
       }
 
@@ -182,9 +255,20 @@ router.get("/tenants/:tenantId/ab/planejamento/necessidades", async (req, res) =
         necessario: Number(item.necessario.toFixed(3)),
         disponivel: Number(item.disponivel.toFixed(3)),
         comprar: Number(Math.max(0, item.necessario - item.disponivel).toFixed(3)),
+        comprados: Number((item.comprados ?? 0).toFixed(3)),
       })).sort((a, b) => a.insumoNome.localeCompare(b.insumoNome));
 
-      return { dias, necessidades, proteinaPorAdulto: proteina, acompanhamentoPorAdulto: acompanhamento, metodoCalculo: "porcoes_por_pax", avisos: ["Gramaturas de categoria não aplicadas: rendimento final das fichas precisa ser validado."] };
+      return {
+        dias,
+        necessidades,
+        proteinaPorAdulto: proteina,
+        acompanhamentoPorAdulto: acompanhamento,
+        metodoCalculo: "porcoes_por_pax",
+        avisos: [
+          "Gramaturas de categoria não aplicadas: rendimento final das fichas precisa ser validado.",
+          ...avisosComprados,
+        ],
+      };
     });
     return res.json(resultado);
   } catch (erro) {
