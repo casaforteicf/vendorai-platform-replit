@@ -41,6 +41,9 @@ export async function tenantContextMiddleware(
   const release = () => {
     if (released) return;
     released = true;
+    // Espera a fila da requisição terminar antes de limpar o GUC e devolver
+    // a conexão ao pool. Sem isso, a próxima requisição poderia herdar o
+    // tenant desta em uma conexão reutilizada.
     void state.queue
       .catch(() => undefined)
       .then(() => client.query("RESET app.tenant_id"))
@@ -55,6 +58,8 @@ export async function tenantContextMiddleware(
 export function scopedQuery(sqlText: string, params?: unknown[]) {
   const state = storage.getStore();
   if (!state) return pool.query(sqlText, params as never[]);
+  // Um PoolClient não aceita consultas concorrentes. Serializamos a fila da
+  // requisição para que Promise.all em serviços continue seguro sob RLS.
   const run = state.queue.then(() => state.client.query(sqlText, params as never[]));
   state.queue = run.catch(() => undefined);
   return run;
