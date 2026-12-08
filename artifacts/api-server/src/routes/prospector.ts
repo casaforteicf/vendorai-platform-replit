@@ -492,11 +492,19 @@ router.post("/prospector/enrich", async (req, res) => {
   const tenantId = resolveTenantId(req, bodyTenantId);
   if (leadId) await assertLeadInTenant(leadId, tenantId);
 
-  // 1. Google Places lookup (cota por tenant) — opcional quando a chave não existe.
+  // 1. Google Places lookup (cota por tenant) — opcional e tolerante a falha.
   const temPlaces = Boolean(process.env["GOOGLE_PLACES_API_KEY"]);
-  if (temPlaces) await checkApiQuota(tenantId, "google_places", req.log);
   const query = endereco ? `${nomeEmpresa} ${endereco}` : nomeEmpresa;
-  const place = temPlaces ? await searchPlace(query, req.log) : null;
+  let place: Awaited<ReturnType<typeof searchPlace>> | null = null;
+  if (temPlaces) {
+    try {
+      await checkApiQuota(tenantId, "google_places", req.log);
+      place = await searchPlace(query, req.log);
+    } catch (error) {
+      req.log.warn({ err: error }, "prospector/enrich: Places indisponível; segue com os dados informados");
+      place = null;
+    }
+  }
 
   // 2. ReceitaWS (apenas quando um CNPJ é informado)
   const receita = cnpj ? await fetchReceita(cnpj, req.log) : null;
@@ -803,9 +811,16 @@ router.post("/prospector/search", async (req, res) => {
   }>;
   let fonte: "google_places" | "google_maps" = "google_places";
   try {
+    let viaPlaces = false;
     if (process.env["GOOGLE_PLACES_API_KEY"]) {
-      places = await searchPlaces(query, maxResults, req.log, geo);
-    } else {
+      try {
+        places = await searchPlaces(query, maxResults, req.log, geo);
+        viaPlaces = true;
+      } catch (error) {
+        req.log.warn({ err: error }, "prospector/search: Places falhou; usando Maps");
+      }
+    }
+    if (!viaPlaces) {
       fonte = "google_maps";
       const maps = await scrapeGoogleMaps({ atividade, localidade, maxResults });
       places = maps.results.map((item) => ({
