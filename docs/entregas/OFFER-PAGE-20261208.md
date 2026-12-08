@@ -1,0 +1,127 @@
+# OFFER-PAGE-20261208 — Geração automática de páginas com a marca do tenant
+
+Atualização: 2026-12-08 · Versão: 1.0 · Branch: `feat/offer-page-brand-generator`
+Base: `32dc7f4ab` (worktree com alterações de outros lotes preservadas, não commitadas).
+Estado: **validado tecnicamente (build + testes locais)**. **Homologação e publicação pendentes** — não houve acesso à base Supabase de produção/homologação nem à Contabo nesta sessão.
+
+## 1. Objetivo e escopo autorizado
+
+Entregar o fluxo de geração de páginas de oferta com a identidade visual e os dados comerciais do tenant ativo, cobrindo:
+
+1. carga automática da marca aprovada (logo, paleta, tipografia, tom de voz e mídia) e do canal oficial de atendimento;
+2. carga da oferta a partir de pacote/campanha em contexto, com seleção quando houver mais de uma e conferência de documentos anexados;
+3. geração de página responsiva com tokens de marca, período/inclusões no topo e CTA com o canal cadastrado + referência da oferta;
+4. validação antes da publicação (pendências de marca/oferta, contraste, celular, destino do CTA, campos essenciais por tipo de página, aprovação explícita e captação de interesse);
+5. correção de páginas existentes via “Reaplicar marca e dados”, com preservação de ajustes manuais, indicação do que muda, histórico de revisões, comparação com a publicação e restauração.
+
+## 2. O que foi implementado
+
+### 2.1 Backend
+
+| Item | Arquivo |
+|---|---|
+| Tabelas `offer_pages` e `offer_page_revisions` (prévia e publicação separadas, RLS por tenant, FKs, índices) | `lib/db/src/schema/offer_pages.ts`, `lib/db/migrations/578_offer_brand_pages.sql` |
+| Carga de marca aprovada + contato oficial + mídia, extração de cores do logo como sugestão e aprovação única pelo administrador | `artifacts/api-server/src/services/offer-page-brand.ts` |
+| Importação de pacote/campanha, normalização, fontes por campo, seleção de oferta, CTA oficial e bloqueio de destino externo | `artifacts/api-server/src/services/offer-page-offer.ts` |
+| Extração de PDF/DOCX/TXT, comparação com o cadastro e aplicação somente dos campos confirmados | `artifacts/api-server/src/services/offer-page-document.ts` |
+| Template responsivo com tokens de marca, copy por IA com revisão de alegações, captação de interesse e validação (essenciais/contraste/celular/CTA/marca) | `artifacts/api-server/src/services/offer-page-generator.ts` |
+| Diferença entre revisões, reaplicação com preservação de ajustes manuais e resumo da comparação | `artifacts/api-server/src/services/offer-page-revisions.ts` |
+| Rotas de estúdio, aprovação, publicação, restauração, diff, documentos, marca e rota pública (`/api/public/offer-pages/:slug` + mídia pública) | `artifacts/api-server/src/routes/offer_pages.ts` |
+| Registro do router | `artifacts/api-server/src/routes/index.ts` |
+| Export do schema | `lib/db/src/schema/index.ts` |
+
+Decisões de implementação relevantes:
+
+- **Prévia ≠ publicação.** `offer_page_revisions.kind` separa `preview` de `published`; publicar cria uma nova revisão publicada e marca a anterior como `superseded`. Regenerar ou reaplicar nunca altera o HTML público sem nova aprovação.
+- **Marca não aprovada = prévia neutra identificada.** Cores extraídas do logo ficam em `metadata.logoColorSuggestions` até a aprovação; a renderização usa a paleta neutra e mostra o aviso. Pacote completo exige marca aprovada; captação de interesse pode publicar em identidade neutra identificada.
+- **Dados comerciais estruturados.** Datas, preço, diárias e inclusões vêm dos campos estruturados. A IA só escreve título/subtítulo/descrição/CTA e tem as alegações numéricas/promocionais varridas contra os fatos da oferta.
+- **Contato oficial.** O CTA é derivado de `whatsapp_connections` (ou telefone/e-mail do perfil) e sempre inclui a referência da oferta. Destino divergente do número oficial é corrigido e sinalizado; domínio externo é rejeitado.
+- **Fontes por campo.** `field_sources` registra `pacote`, `campanha`, `marca`, `documento`, `manual`, `contato_oficial` ou `ausente`, exibido como pendência no editor.
+- **Mídia pública.** A versão publicada reescreve fotos/logo para `/api/public/offer-pages/:slug/media/:assetId`, que só entrega assets da revisão publicada e do tenant dono.
+
+### 2.2 Frontend
+
+| Item | Arquivo |
+|---|---|
+| Estúdio de páginas: lista, criação por pacote/campanha, editor, prévia em 390/768/1280px, pendências, validação, aprovação, publicação, histórico, diff, restauração, documentos e aprovação de marca | `artifacts/frontend/src/pages/OfferPages.tsx` |
+| Endereço público `/oferta/:slug` (HTML publicado em iframe de documento inteiro) | `artifacts/frontend/src/pages/OfferPagePublic.tsx` |
+| Rotas `/paginas` (protegida) e `/oferta/:slug` (pública) | `artifacts/frontend/src/AppLegacy.tsx` |
+| Entrada “Páginas de oferta” no menu e item no allowlist de verticais | `artifacts/frontend/src/components/layout/SidebarLayoutLegacy.tsx` |
+| Botão “Gerar página” em cada pacote, levando o `pacoteId` em contexto | `artifacts/frontend/src/pages/Pacotes.tsx` |
+
+### 2.3 Cenário de homologação
+
+`scripts/seed-offer-pages-homolog.sql` cria, de forma idempotente e **somente para homologação**:
+
+- **AJ Termas Hotel Iraí** (`homolog-aj-termas`): marca aprovada teal (#0E7490), Playfair Display/Inter, tom acolhedor/familiar, WhatsApp `+55 55 99999-0000`, duas fotos aprovadas e o **Pacote Tiradentes 2027** (18–21/04/2027, R$ 1.890,00) com página `pacote-tiradentes-2027-aj`;
+- **Hotel B Serra** (`homolog-hotel-b`): paleta terracota (#7C2D12), Lora/Manrope, tom sofisticado, WhatsApp `+55 11 98888-7777`, foto própria e página `pacote-inverno-2027-hotel-b`.
+
+As imagens do seed são SVGs em data URI para não depender de upload prévio. Em um tenant real, a mesma marca é montada pelo editor (“Importar / aprovar marca”) usando a biblioteca de mídia existente.
+
+## 3. Aceite — mapeamento e evidência
+
+| Critério de aceite | Evidência local | Situação |
+|---|---|---|
+| Gerar página do AJ com identidade aprovada, somente dados cadastrados e WhatsApp correto | Testes `resolveBrandProfile` (marca aprovada + WhatsApp), `buildOfferPageHtml` (cor, tipografia, período, inclusões, `wa.me/5555999990000`) e seed do AJ | **Validado em teste unitário**; falta execução no navegador/homologação |
+| Conferir sob diferentes larguras de tela | Preview com 390/768/1280px; template com `viewport` e breakpoint; validação de celular no servidor | **Validado em build/teste**; falta conferência visual humana |
+| Segundo tenant com paleta, fontes, mídia e contato diferentes e isolamento | Seed do Hotel B + testes `resolveBrandProfile` com dois fixtures e teste de loader comprovando que todas as 5 consultas usam o `tenantId` pedido | **Validado em teste unitário**; falta execução no navegador |
+| Remover dado obrigatório e conferir pendência + captação de interesse | Teste “bloqueia pacote completo sem período, valor e inclusões” e “permite prévia de captação de interesse com dados faltantes” | **Validado em teste unitário** |
+| Reaplicar marca, comparar versões, preservar ajustes manuais e aprovar antes de atualizar o endereço | Testes de `reapplyOfferPage`/`compareRevisionConfigs` + testes de rota “publica prévia aprovada criando revisão publicada separada”, “recusa publicar prévia não aprovada” e “aprova prévia sem publicar” | **Validado em teste unitário/contrato de rota**; falta homologação |
+
+## 4. Testes e gates executados
+
+| Verificação | Comando | Resultado |
+|---|---|---|
+| Suíte do lote (7 arquivos) | `npx vitest run src/services/offer-page-*.test.ts src/routes/offer_pages.test.ts` | **42/42 passando** |
+| Gate de bundle da API | `node ./build.mjs` (em `artifacts/api-server`) | **EXIT 0** |
+| Typecheck dos arquivos novos | `tsc -p tsconfig.launch-ci.json --noEmit` filtrado por `offer-page|offer_pages|schema/offer` | **0 erros nos arquivos do lote** (o repositório tem erros pré-existentes de dependências em outros arquivos) |
+| Tipo do frontend nos arquivos do lote | `tsc -p tsconfig.json --noEmit` filtrado por `OfferPage|Pacotes(` | **0 erros** |
+| Build do frontend | `npx vite build --config vite.config.ts` | **EXIT 0** (1m54s) |
+
+Logs resumidos em `docs/evidencias/OFFER-PAGE-20261208-testes.txt`.
+
+## 5. O que NÃO foi validado (honestidade de estado)
+
+- **Migration 578 não foi aplicada** em nenhum banco nesta sessão: não há credencial Supabase disponível no ambiente e não foi usado o banco de produção como teste.
+- **Seed não foi executado**; o cenário AJ/Hotel B está pronto, mas depende de um banco de homologação migrado.
+- **Sem navegador autenticado**: não houve conferência visual real em 390/768/1280px, nem publicação de uma página no endereço público.
+- **Sem deploy**: nada foi mergeado, publicado ou promovido. A branch contém apenas o lote.
+- A suíte completa da API (`tsc` global) continua com erros pré-existentes de dependências (`api-client-react` sem `dist`, `drizzle-orm` duplicado); o gate efetivo de bundle passou.
+
+## 6. Próximos passos para homologação
+
+1. Aplicar a migration 578 no banco de homologação (`pnpm --filter @workspace/db migrate` ou o processo padrão da Contabo) e conferir as políticas RLS.
+2. Executar `scripts/seed-offer-pages-homolog.sql` em homologação.
+3. Entrar como administrador do AJ, abrir `/pacotes` → **Gerar página** do Pacote Tiradentes 2027, gerar prévia, aprovar e publicar; conferir `/oferta/pacote-tiradentes-2027-aj` em 390/768/1280px.
+4. Repetir com o Hotel B e confirmar que marca, mídia e WhatsApp não se misturam.
+5. Editar a página publicada, reaplicar marca/dados, comparar com a publicação, aprovar e republicar; restaurar uma revisão anterior e conferir o endereço público.
+6. Registrar prints em `docs/evidencias/` e atualizar este documento para **homologado**.
+
+## 7. Arquivos alterados/criados
+
+- `lib/db/migrations/578_offer_brand_pages.sql` (novo)
+- `lib/db/src/schema/offer_pages.ts` (novo)
+- `lib/db/src/schema/index.ts`
+- `artifacts/api-server/src/routes/index.ts`
+- `artifacts/api-server/src/routes/offer_pages.ts` (novo)
+- `artifacts/api-server/src/routes/offer_pages.test.ts` (novo)
+- `artifacts/api-server/src/services/offer-page-tokens.ts` (novo)
+- `artifacts/api-server/src/services/offer-page-brand.ts` (novo)
+- `artifacts/api-server/src/services/offer-page-brand.test.ts` (novo)
+- `artifacts/api-server/src/services/offer-page-brand.loader.test.ts` (novo)
+- `artifacts/api-server/src/services/offer-page-offer.ts` (novo)
+- `artifacts/api-server/src/services/offer-page-offer.test.ts` (novo)
+- `artifacts/api-server/src/services/offer-page-document.ts` (novo)
+- `artifacts/api-server/src/services/offer-page-document.test.ts` (novo)
+- `artifacts/api-server/src/services/offer-page-generator.ts` (novo)
+- `artifacts/api-server/src/services/offer-page-generator.test.ts` (novo)
+- `artifacts/api-server/src/services/offer-page-revisions.ts` (novo)
+- `artifacts/api-server/src/services/offer-page-revisions.test.ts` (novo)
+- `artifacts/frontend/src/pages/OfferPages.tsx` (novo)
+- `artifacts/frontend/src/pages/OfferPagePublic.tsx` (novo)
+- `artifacts/frontend/src/AppLegacy.tsx`
+- `artifacts/frontend/src/components/layout/SidebarLayoutLegacy.tsx`
+- `artifacts/frontend/src/pages/Pacotes.tsx`
+- `scripts/seed-offer-pages-homolog.sql` (novo)
+- `docs/entregas/OFFER-PAGE-20261208.md` (novo)
+- `docs/evidencias/OFFER-PAGE-20261208-testes.txt` (novo)

@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { Link } from "wouter";
 import { useAuth } from "@/contexts/AuthContext";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { Card, CardContent } from "@/components/ui/card";
@@ -11,7 +12,7 @@ import { Switch } from "@/components/ui/switch";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { useToast } from "@/hooks/use-toast";
-import { PackagePlus, Plus, Loader2, Search, X, Trash2, Pencil } from "lucide-react";
+import { PackagePlus, Plus, Loader2, Search, X, Trash2, Pencil, Globe2 } from "lucide-react";
 
 function authHeaders() {
   const token = localStorage.getItem("vendorai_token");
@@ -151,6 +152,9 @@ export default function Pacotes() {
                   {p.descricao && <p className="text-xs text-muted-foreground mt-0.5">{p.descricao}</p>}
                 </div>
                 <div className="flex gap-1.5 shrink-0">
+                  <Button size="sm" variant="outline" asChild title="Gerar página com a marca do tenant">
+                    <Link href={`/paginas?pacoteId=${encodeURIComponent(p.id)}`}><Globe2 className="h-3.5 w-3.5" /><span className="ml-1 hidden sm:inline">Gerar página</span></Link>
+                  </Button>
                   <Button size="sm" variant="ghost" onClick={() => openEdit(p)}><Pencil className="h-3.5 w-3.5" /></Button>
                   <Button size="sm" variant="ghost" className="text-destructive" disabled={deleteMutation.isPending} onClick={() => { if (!deleteMutation.isPending) deleteMutation.mutate(p.id); }}>
                     {deleteMutation.isPending && deleteMutation.variables === p.id ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Trash2 className="h-3.5 w-3.5" />}
