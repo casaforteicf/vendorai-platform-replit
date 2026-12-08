@@ -77,6 +77,7 @@ Escopo funcional: **todos os tenants** (atuais e futuros) com acesso ao CRM. Nen
 | Build API (gate real) | `node ./build.mjs` | **EXIT 0** |
 | Build frontend | `vite build` | **EXIT 0** |
 | Migration em homologação | `psql` em `vendorai-homolog-db` | **aplicada**; tabela com 11 colunas e RLS habilitada |
+| Revalidação no merge com `origin/main` `78bcf8ea7` | `tsc` + `node build.mjs` | **EXIT 0** |
 
 ## 6. Migration e promoção (atenção)
 
