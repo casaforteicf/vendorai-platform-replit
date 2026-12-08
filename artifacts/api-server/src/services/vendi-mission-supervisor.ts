@@ -197,6 +197,7 @@ export async function executeVendiMission(input: {
   const approved = new Set(input.approvedToolIds ?? []);
   const outputs: Array<Record<string, unknown>> = [];
   let recoveryCount = 0;
+  const configurationSkips: Array<{ toolId: string; message: string }> = [];
   const maxRecoveries = 3;
   let adaptiveReplanCount = 0;
   const maxAdaptiveReplans = 3;
@@ -396,6 +397,25 @@ export async function executeVendiMission(input: {
         error: message,
       });
 
+      // Fonte sem configuração (ex.: GOOGLE_PLACES_API_KEY) não deve derrubar a
+      // missão inteira: registra o aviso e segue para as capacidades que existem.
+      const configurationMissing = /(API_KEY|não configurad|nao configurad|not configured|MISSING_CONFIG)/i.test(message);
+      if (configurationMissing) {
+        configurationSkips.push({ toolId: tool.id, message });
+        await appendEvent({
+          tenantId: input.tenantId,
+          missionId: mission.id,
+          sequence: sequence++,
+          type: "error",
+          toolId: tool.id,
+          status: "skipped",
+          toolInput: step.input,
+          output: { stepIndex, configurationMissing: true },
+          error: message,
+        });
+        continue;
+      }
+
       if (recoveryCount < maxRecoveries) {
         recoveryCount++;
         try {
@@ -485,6 +505,7 @@ export async function executeVendiMission(input: {
     outputs,
     executedSteps: outputs.length,
     recoveryCount,
+    configurationSkips,
     adaptiveReplanCount,
     verification: {
       allExecutedStepsSucceeded: outputs.every((item) => item.ok === true),
@@ -496,7 +517,9 @@ export async function executeVendiMission(input: {
     .set({
       status: "completed",
       result,
-      lastError: null,
+      lastError: configurationSkips.length
+        ? `Concluída com avisos: ${configurationSkips.map((item) => `${item.toolId}: ${item.message}`).join("; ")}`
+        : null,
       completedAt: new Date(),
       updatedAt: new Date(),
     })

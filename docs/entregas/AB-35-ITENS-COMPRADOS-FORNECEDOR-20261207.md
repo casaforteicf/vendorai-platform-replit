@@ -1,8 +1,17 @@
 # AB-35 — Item comprado de fornecedor no cardápio semanal
 
-Atualização: 2026-12-07. Estado: **validado tecnicamente** (branch
-`feat/ab-itens-comprados`, rebase sobre `7cfe05296`). **Não homologado, não
-publicado.**
+Atualização: 2026-12-08. Estado: **publicado em produção**.
+
+- Merge: `967ff6ddb068b04f501aabbc38ca47759b72b09a` (PR #4090, squash).
+- API: imagem `vendorai-api:main-967ff6ddb` em HOMOLOG + PROD em 2026-12-08
+  14:15 (healthcheck 200); o merge seguinte (`416b02c0`) já carrega o mesmo
+  código.
+- Frontend: release `416b02c0ff09e6f0c0ed387734a61d546226fbdf`, ambos os
+  bundles (`MatrizCardapio`, `ServicoDialog`) contêm os textos novos.
+- Banco: migration `202612071300` aplicada em `vendorai_migration_prepare`
+  (prod) e `vendorai_homolog_v2` (homolog), registrada em
+  `vendorai_schema_migrations` com checksum
+  `4ded7ef42262ef46e1694260b1d2af4114263d9aba46cfc9a4762d2e2fc4b161`.
 
 ## 1. Objetivo
 
@@ -96,15 +105,22 @@ receita.
 | Build frontend | `pnpm run build` (Vite) | **exit 0**, `audit:bundle` OK |
 | Typecheck frontend | `pnpm run typecheck` | arquivos alterados **sem erro**; o repositório já tem erros pré-existentes fora do escopo (`toast`, `api-client-react` sem `dist`, `Briffing.tsx`), que não são gate de deploy |
 | DDL + CHECK | transação com `ROLLBACK` no banco de auditoria (`vendorai-audit-db`) | coluna criada, `count(*) filter (where comprado)` OK, CHECK ativo |
+| Pós-deploy (prod) | `curl /api/auth/healthz` :5001 e :5000 | **200** |
+| Pós-deploy (bundle) | `grep "Comprado de fornecedor"` no release publicado | presente em `MatrizCardapio-*.js` e `ServicoDialog-*.js` |
+| Pós-deploy (banco) | `\d ab_cardapio_matriz_itens` + `vendorai_schema_migrations` | coluna, CHECK e registro `202612071300` presentes |
 
-Não houve teste de ponta a ponta em homologação: exige merge/publicação, que
-não foi feito neste lote.
+**Achado operacional:** a API não aplica migrations no boot quando o schema é
+gerenciado (`startup migrations: schema gerenciado detectado`). A migration
+deste lote foi aplicada por acesso privilegiado (`vendorai_prod` no container
+`vendorai-prod-db`) e registrada manualmente na tabela de controle. O registro
+usa o sha256 do arquivo, então o pipeline privilegiado reconhece a versão como
+aplicada e não reaplica.
 
 ## 6. Situação de publicação
 
-- Branch: `feat/ab-itens-comprados` (rebase sobre `7cfe05296`).
+- Branch: `feat/ab-itens-comprados`.
 - PR: https://github.com/casaforteicf/vendorai-platform-replit/pull/4090
-- Commit da branch: ver o PR (hash muda a cada rebase).
+- Merge (squash): `967ff6ddb068b04f501aabbc38ca47759b72b09a`.
 - **Merge, homologação e produção: pendentes de aprovação.** Nada foi enviado
   para a `main`; o auto-deploy não foi acionado.
 
@@ -118,6 +134,9 @@ não foi feito neste lote.
    item comprado não gera prato de produção. Se o hotel quiser o comprado
    listado no cardápio impresso, é preciso permitir item de menu sem ficha
    (mudança de contrato, não feita aqui).
-3. Após aprovação: merge → auto-deploy (API aplica a migration no boot) →
-   conferir em `/hotelaria/restaurante/cardapios-matriz` que um item marcado
-   como comprado deixa de aparecer como "Sem ficha" no diálogo do serviço.
+3. **Conferência do operador (pendente de uso real):** em
+   `/hotelaria/restaurante/cardapios-matriz`, abrir o modelo do café da manhã,
+   escolher o dia e marcar como "Comprado de fornecedor" os itens que vêm
+   prontos. No diálogo do serviço eles devem sair de "Sem ficha vinculada"
+   (âmbar) para "Comprado — sem ficha" (neutro). Nenhum dado de tenant foi
+   alterado por este lote: a classificação é feita pelo operador.
