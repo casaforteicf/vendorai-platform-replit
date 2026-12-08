@@ -2,6 +2,11 @@ import { VendorBackButton } from "@/components/ui/back-button";
 import { useState, useEffect, useRef } from "react";
 import { useParams, useLocation } from "wouter";
 import { useRelativeTime } from "@/hooks/useRelativeTime";
+import {
+  applyLeadEnrichment,
+  enrichmentSummary,
+  type LeadEnrichmentResult,
+} from "@/lib/crm/lead-enrichment";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useAuth } from "@/contexts/AuthContext";
 import { useToast } from "@/hooks/use-toast";
@@ -112,6 +117,7 @@ import {
   Users,
   DollarSign,
   Wand2,
+  Instagram,
   Send,
   Tag,
   Wrench,
@@ -536,8 +542,12 @@ export default function LeadDetail() {
     urgencia: "",
     logoUrl: "",
     websiteUrl: "",
+    instagramHandle: "",
     extraFields: [] as Array<{ key: string; value: string }>,
   });
+  const [enrichingLead, setEnrichingLead] = useState(false);
+  const [leadEnrichment, setLeadEnrichment] = useState<LeadEnrichmentResult | null>(null);
+  const [leadEnrichmentError, setLeadEnrichmentError] = useState("");
   const { data: crmCompaniesData } = useQuery<{ items: CompanyListItem[] }>({
     queryKey: ["crm-companies", tenantId],
     enabled: Boolean(tenantId && editingLeadDados),
@@ -577,6 +587,7 @@ export default function LeadDetail() {
       urgencia: lead.urgencia ?? "",
       logoUrl: (lead as any).logoUrl ?? "",
       websiteUrl: (lead as any).websiteUrl ?? "",
+      instagramHandle: (lead as any).instagramHandle ?? "",
       extraFields,
     });
     setEditingLeadDados(true);
@@ -653,15 +664,40 @@ export default function LeadDetail() {
     }
   }
 
+  async function runLeadEnrichment() {
+    if (!id || enrichingLead) return;
+    setEnrichingLead(true);
+    setLeadEnrichmentError("");
+    try {
+      const response = await fetch(`${getBase()}/api/leads/${id}/enrich`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json", Authorization: `Bearer ${getToken()}` },
+        body: JSON.stringify({
+          empresa: leadDadosDraft.empresa.trim() || undefined,
+          cnpj: leadDadosDraft.cnpj.replace(/\D/g, "") || undefined,
+          endereco: leadDadosDraft.endereco.trim() || undefined,
+          websiteUrl: leadDadosDraft.websiteUrl.trim() || undefined,
+          instagramHandle: leadDadosDraft.instagramHandle.trim() || undefined,
+        }),
+      });
+      const payload = await response.json().catch(() => ({})) as Partial<LeadEnrichmentResult> & { error?: string };
+      if (!response.ok) throw new Error(payload.error ?? "Não foi possível buscar os dados do lead.");
+      const result = payload as LeadEnrichmentResult;
+      const applied = applyLeadEnrichment(leadDadosDraft, result);
+      setLeadEnrichment(result);
+      setLeadDadosDraft(applied.draft);
+      toast({ title: "Dados do lead buscados", description: enrichmentSummary(applied) });
+    } catch (error) {
+      const message = error instanceof Error ? error.message : "Tente novamente.";
+      setLeadEnrichmentError(message);
+      toast({ title: "Busca de dados falhou", description: message, variant: "destructive" });
+    } finally {
+      setEnrichingLead(false);
+    }
+  }
+
   async function saveLeadDados() {
     if (!id) return;
-    const metadataAtual = (((lead as any)?.metadata ?? {}) as Record<string, unknown>);
-    const metadataEditavel = Object.fromEntries(
-      leadDadosDraft.extraFields
-        .map((item) => [item.key.trim(), item.value.trim()] as const)
-        .filter(([key, value]) => key && value && !INTERNAL_PROSPECTOR_METADATA_KEYS.has(key)),
-    );
-
     setIsUpdatingLeadDados(true);
     try {
       const leadResponse = await fetch(`${getBase()}/api/leads/${id}`, {
@@ -678,6 +714,7 @@ export default function LeadDetail() {
           urgencia: leadDadosDraft.urgencia || null,
           logoUrl: leadDadosDraft.logoUrl || null,
           websiteUrl: leadDadosDraft.websiteUrl || null,
+          instagramHandle: leadDadosDraft.instagramHandle.trim().replace(/^@+/, "") || null,
           // Metadata de auditoria é protegida pelo backend e não deve seguir no PATCH comum.
         }),
       });
@@ -704,6 +741,21 @@ export default function LeadDetail() {
         const payload = await response.json().catch(() => ({}));
         if (!response.ok) throw new Error((payload as any)?.error ?? "Falha ao cadastrar/vincular empresa");
         setCompanyContext(payload as CompanyContext);
+      }
+
+      // Dados adicionais vivem no metadata do lead; a rota genérica bloqueia
+      // metadata de propósito, então a gravação usa a rota dedicada.
+      const additionalFields = leadDadosDraft.extraFields
+        .map((item) => ({ key: item.key.trim(), value: item.value.trim() }))
+        .filter((item) => item.key && item.value);
+      const res = await fetch(`${getBase()}/api/leads/${id}/dados-adicionais`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json", Authorization: `Bearer ${getToken()}` },
+        body: JSON.stringify({ fields: additionalFields }),
+      });
+      if (!res.ok) {
+        const metadataPayload = await res.json().catch(() => ({}));
+        throw new Error(`O cadastro foi salvo, mas os dados adicionais não: ${(metadataPayload as any)?.error ?? "falha ao gravar"}`);
       }
 
       await Promise.all([
@@ -3891,6 +3943,69 @@ export default function LeadDetail() {
             <DialogTitle>Editar cadastro do lead</DialogTitle>
           </DialogHeader>
           <div className="space-y-5 py-2">
+            <div className="rounded-lg border border-primary/25 bg-primary/5 p-3">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div className="min-w-0">
+                  <p className="flex items-center gap-1.5 text-sm font-medium">
+                    <Sparkles className="h-4 w-4 text-primary" />
+                    Buscar dados do lead
+                  </p>
+                  <p className="mt-0.5 text-[11px] text-muted-foreground">
+                    Consulta CNPJ (Receita), site, Google e Instagram. Preenche só o que está vazio — você revisa antes de salvar.
+                  </p>
+                </div>
+                <Button type="button" size="sm" variant="outline" disabled={enrichingLead} onClick={() => void runLeadEnrichment()}>
+                  {enrichingLead ? <Loader2 className="mr-1.5 h-3.5 w-3.5 animate-spin" /> : <Wand2 className="mr-1.5 h-3.5 w-3.5" />}
+                  {enrichingLead ? "Buscando…" : "Buscar dados"}
+                </Button>
+              </div>
+              {leadEnrichmentError && (
+                <p className="mt-2 text-[11px] text-destructive" role="alert">{leadEnrichmentError}</p>
+              )}
+              {leadEnrichment && (
+                <div className="mt-3 space-y-2 rounded-md border bg-background p-2.5">
+                  <div className="flex items-center justify-between gap-2">
+                    <p className="text-xs font-semibold">Fontes consultadas</p>
+                    <span className="text-[10px] text-muted-foreground">
+                      {new Date(leadEnrichment.generatedAt).toLocaleString("pt-BR")}
+                    </span>
+                  </div>
+                  <div className="grid gap-1.5 sm:grid-cols-2">
+                    {leadEnrichment.sources.map((source) => (
+                      <div key={source.id} className="flex items-start gap-1.5 text-[11px]">
+                        {source.status === "ok"
+                          ? <CheckCircle2 className="mt-0.5 h-3 w-3 shrink-0 text-emerald-600 dark:text-emerald-300" />
+                          : source.status === "empty"
+                            ? <Clock className="mt-0.5 h-3 w-3 shrink-0 text-muted-foreground" />
+                            : <AlertTriangle className="mt-0.5 h-3 w-3 shrink-0 text-amber-600 dark:text-amber-300" />}
+                        <div className="min-w-0">
+                          <span className="font-medium">{source.label}</span>
+                          <span className="text-muted-foreground">
+                            {" — "}
+                            {source.status === "ok"
+                              ? source.detail ?? "encontrado"
+                              : source.detail ?? (source.status === "empty" ? "sem dado" : "indisponível agora")}
+                          </span>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                  {leadEnrichment.evidence.length > 0 && (
+                    <div className="border-t pt-2">
+                      <p className="mb-1 text-[10px] uppercase tracking-wide text-muted-foreground">Evidências encontradas</p>
+                      <div className="flex flex-wrap gap-1.5">
+                        {leadEnrichment.evidence.slice(0, 8).map((item, index) => (
+                          <span key={`${item.source}-${index}`} className="max-w-full truncate rounded border bg-muted/40 px-1.5 py-0.5 text-[10px]">
+                            <span className="font-medium">{item.label}:</span> {item.value}
+                          </span>
+                        ))}
+                      </div>
+                    </div>
+                  )}
+                </div>
+              )}
+            </div>
+
             <div className="rounded-lg border bg-muted/20 p-4">
               <div className="mb-3 flex items-center gap-2">
                 <UserRound className="h-4 w-4 text-primary" />
@@ -4030,6 +4145,11 @@ export default function LeadDetail() {
                 <div className="space-y-1.5">
                   <label className="text-sm font-medium">URL do site</label>
                   <Input placeholder="https://www.cliente.com.br" value={leadDadosDraft.websiteUrl} onChange={(e) => setLeadDadosDraft((d) => ({ ...d, websiteUrl: e.target.value }))} />
+                </div>
+                <div className="space-y-1.5">
+                  <label className="text-sm font-medium flex items-center gap-1.5"><Instagram className="h-4 w-4 text-muted-foreground" />Instagram</label>
+                  <Input placeholder="@perfil" value={leadDadosDraft.instagramHandle} onChange={(e) => setLeadDadosDraft((d) => ({ ...d, instagramHandle: e.target.value }))} />
+                  <p className="text-[11px] text-muted-foreground">Buscado no site/Google; métricas do perfil exigem a conexão do Instagram do tenant.</p>
                 </div>
                 <div className="space-y-1.5">
                   <label className="text-sm font-medium">Logo do cliente</label>

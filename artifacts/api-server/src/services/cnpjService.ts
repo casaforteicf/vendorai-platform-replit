@@ -134,21 +134,147 @@ async function parseBrasilApiResponse(data: Record<string, unknown>): Promise<Cn
   };
 }
 
-export async function getCompanyByCnpj(cnpj: string): Promise<CnpjCompany | null> {
+/**
+ * Converte o payload do ReceitaWS para o formato "Receita" usado pelo parser.
+ * O ReceitaWS é a última alternativa quando BrasilAPI/minhareceita bloqueiam
+ * o IP do servidor (já aconteceu em produção: 403/429).
+ */
+function receitaWsToReceitaPayload(data: Record<string, unknown>): Record<string, unknown> {
+  const atividade = Array.isArray(data.atividade_principal)
+    ? (data.atividade_principal[0] as Record<string, unknown> | undefined)
+    : undefined;
+  const secundarias = Array.isArray(data.atividades_secundarias)
+    ? (data.atividades_secundarias as Array<Record<string, unknown>>)
+    : [];
+  const telefone = String(data.telefone ?? "").replace(/\D/g, "");
+  return {
+    cnpj: String(data.cnpj ?? ""),
+    razao_social: String(data.nome ?? ""),
+    nome_fantasia: data.fantasia ? String(data.fantasia) : null,
+    cnae_fiscal: String(atividade?.code ?? "").replace(/\D/g, ""),
+    cnae_fiscal_descricao: String(atividade?.text ?? ""),
+    cnaes_secundarios: secundarias.map((item) => ({
+      codigo: String(item.code ?? "").replace(/\D/g, ""),
+      descricao: String(item.text ?? ""),
+    })),
+    descricao_tipo_de_logradouro: "",
+    logradouro: String(data.logradouro ?? ""),
+    numero: String(data.numero ?? ""),
+    complemento: data.complemento ? String(data.complemento) : null,
+    bairro: String(data.bairro ?? ""),
+    municipio: String(data.municipio ?? ""),
+    uf: String(data.uf ?? ""),
+    cep: String(data.cep ?? "").replace(/\D/g, ""),
+    ddd_telefone_1: telefone,
+    email: data.email ? String(data.email) : null,
+    data_inicio_atividade: String(data.abertura ?? ""),
+    porte: String(data.porte ?? ""),
+    capital_social: data.capital_social ? Number(String(data.capital_social).replace(/\./g, "").replace(",", ".")) : null,
+    descricao_situacao_cadastral: String(data.situacao ?? ""),
+    qsa: Array.isArray(data.qsa)
+      ? (data.qsa as Array<Record<string, unknown>>).map((socio) => ({
+        nome_socio: String(socio.nome ?? ""),
+        qualificacao_socio: String(socio.qual ?? ""),
+      }))
+      : [],
+  };
+}
+
+/** Converte o payload da publica.cnpj.ws (estrutura própria) para o formato Receita. */
+function publicaCnpjToReceitaPayload(data: Record<string, unknown>): Record<string, unknown> {
+  const estabelecimento = (data.estabelecimento ?? {}) as Record<string, unknown>;
+  const atividade = (estabelecimento.atividade_principal ?? {}) as Record<string, unknown>;
+  const secundarias = Array.isArray(estabelecimento.atividades_secundarias)
+    ? (estabelecimento.atividades_secundarias as Array<Record<string, unknown>>)
+    : [];
+  const cidade = (estabelecimento.cidade ?? {}) as Record<string, unknown>;
+  const estado = (estabelecimento.estado ?? {}) as Record<string, unknown>;
+  const porte = (data.porte ?? {}) as Record<string, unknown>;
+  const socios = Array.isArray(data.socios) ? (data.socios as Array<Record<string, unknown>>) : [];
+  return {
+    cnpj: String(estabelecimento.cnpj ?? data.cnpj_raiz ?? ""),
+    razao_social: String(data.razao_social ?? ""),
+    nome_fantasia: estabelecimento.nome_fantasia ? String(estabelecimento.nome_fantasia) : null,
+    cnae_fiscal: String(atividade.subclasse ?? "").replace(/\D/g, ""),
+    cnae_fiscal_descricao: String(atividade.descricao ?? ""),
+    cnaes_secundarios: secundarias.map((item) => ({
+      codigo: String(item.subclasse ?? item.id ?? "").replace(/\D/g, ""),
+      descricao: String(item.descricao ?? ""),
+    })),
+    descricao_tipo_de_logradouro: String(estabelecimento.tipo_logradouro ?? ""),
+    logradouro: String(estabelecimento.logradouro ?? ""),
+    numero: String(estabelecimento.numero ?? ""),
+    complemento: estabelecimento.complemento ? String(estabelecimento.complemento) : null,
+    bairro: String(estabelecimento.bairro ?? ""),
+    municipio: String(cidade.nome ?? ""),
+    uf: String(estado.sigla ?? ""),
+    cep: String(estabelecimento.cep ?? "").replace(/\D/g, ""),
+    ddd_telefone_1: `${String(estabelecimento.ddd1 ?? "")}${String(estabelecimento.telefone1 ?? "")}`.replace(/\D/g, ""),
+    email: estabelecimento.email ? String(estabelecimento.email) : null,
+    data_inicio_atividade: String(estabelecimento.data_inicio_atividade ?? ""),
+    porte: String(porte.descricao ?? ""),
+    capital_social: data.capital_social != null ? Number(data.capital_social) : null,
+    descricao_situacao_cadastral: String(estabelecimento.situacao_cadastral ?? ""),
+    qsa: socios.map((socio) => ({
+      nome_socio: String(socio.nome ?? ""),
+      qualificacao_socio: String((socio.qualificacao_socio as Record<string, unknown> | undefined)?.descricao ?? ""),
+    })),
+  };
+}
+
+type CnpjSource = {
+  id: string;
+  url: (clean: string) => string;
+  parse: (data: Record<string, unknown>) => Record<string, unknown>;
+};
+
+/**
+ * Fontes gratuitas, em ordem de preferência. A BrasilAPI bloqueia o IP de
+ * produção (403) e às vezes responde 429; minhareceita usa o mesmo formato e
+ * respondeu 200 no mesmo IP. As duas seguintes existem para o serviço não
+ * depender de uma única fonte.
+ */
+const CNPJ_SOURCES: CnpjSource[] = [
+  { id: "brasilapi", url: (clean) => `https://brasilapi.com.br/api/cnpj/v1/${clean}`, parse: (data) => data },
+  { id: "minhareceita", url: (clean) => `https://minhareceita.org/${clean}`, parse: (data) => data },
+  { id: "receitaws", url: (clean) => `https://receitaws.com.br/v1/cnpj/${clean}`, parse: receitaWsToReceitaPayload },
+  { id: "publica-cnpj-ws", url: (clean) => `https://publica.cnpj.ws/cnpj/${clean}`, parse: publicaCnpjToReceitaPayload },
+];
+
+async function fetchCnpjFromSource(source: CnpjSource, clean: string): Promise<CnpjCompany | null> {
+  const res = await fetch(source.url(clean), {
+    headers: { "Accept": "application/json" },
+    signal: AbortSignal.timeout(8_000),
+  });
+  if (!res.ok) return null;
+  const raw = await res.json() as Record<string, unknown>;
+  if (String(raw["status"] ?? "").toUpperCase() === "ERROR") return null;
+  const parsed = await parseBrasilApiResponse(source.parse(raw));
+  return parsed.razaoSocial ? parsed : null;
+}
+
+/**
+ * Consulta o CNPJ na Receita usando fontes públicas gratuitas em cascata.
+ * Devolve também qual fonte respondeu para o chamador registrar procedência.
+ */
+export async function resolveCompanyByCnpj(cnpj: string): Promise<{ company: CnpjCompany; source: string } | null> {
   const clean = normalizeCnpj(cnpj);
   if (clean.length !== 14) return null;
 
-  try {
-    const res = await fetch(`https://brasilapi.com.br/api/cnpj/v1/${clean}`, {
-      headers: { "Accept": "application/json" },
-      signal: AbortSignal.timeout(10_000),
-    });
-    if (!res.ok) return null;
-    const data = await res.json() as Record<string, unknown>;
-    return parseBrasilApiResponse(data);
-  } catch {
-    return null;
+  for (const source of CNPJ_SOURCES) {
+    try {
+      const company = await fetchCnpjFromSource(source, clean);
+      if (company) return { company, source: source.id };
+    } catch {
+      // Fonte fora do ar/bloqueada: tenta a próxima.
+    }
   }
+  return null;
+}
+
+export async function getCompanyByCnpj(cnpj: string): Promise<CnpjCompany | null> {
+  const resolved = await resolveCompanyByCnpj(cnpj);
+  return resolved?.company ?? null;
 }
 
 // ── CNPJá API — bulk CNAE search (requires CNPJ_API_KEY) ──────────────────
