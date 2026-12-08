@@ -53,7 +53,12 @@ function diasAtras(iso: string, dias: number): string {
 router.get("/tenants/:tenantId/ab/dashboard", async (req, res) => {
   const tenantId = String(req.params.tenantId);
   if (!abAllowed(req, tenantId)) return res.status(403).json({ error: "Forbidden" });
-  const hoje = hojeISO();
+  const data = z.string().regex(/^\d{4}-\d{2}-\d{2}$/).refine((valor) => {
+    const dia = new Date(`${valor}T12:00:00Z`);
+    return Number.isFinite(dia.getTime()) && dia.toISOString().slice(0, 10) === valor;
+  }).optional().safeParse(req.query.data);
+  if (!data.success) return res.status(422).json({ error: "Data operacional inválida" });
+  const hoje = data.data ?? hojeISO();
   const inicioMes = `${hoje.slice(0, 7)}-01`;
 
   try {
@@ -181,13 +186,24 @@ router.get("/tenants/:tenantId/ab/dashboard", async (req, res) => {
         }
       : null;
 
+    const fichasPorId = new Map(dados.fichas.map((item) => [item.id, item]));
     const demandaPorServico = SERVICOS_ALIMENTACAO.map((servico) => {
       const previsao = dados.previsoesHoje.find((item) => item.servico === servico);
+      const dataReferencia = servicoUsaDiaAnterior(servico) ? diaAnterior(hoje) : hoje;
       const ocupacaoServico = servicoUsaDiaAnterior(servico) ? dados.ocupacaoOntem : dados.ocupacaoHoje;
+      const menusServico = dados.menusHoje.filter((menu) => menu.servico === servico);
+      const ids = new Set(menusServico.map((menu) => menu.id));
+      const pendenciasFicha = dados.itensMenuHoje.filter((item) => {
+        if (!ids.has(item.cardapioId)) return false;
+        const ficha = fichasPorId.get(item.fichaId);
+        return !ficha || ficha.status !== "validada";
+      }).length;
+      const equivalentesConfirmados = previsao?.adultosEquivalentes == null ? null : Number(previsao.adultosEquivalentes);
       if (!ocupacaoServico) {
         return {
           servico,
-          fonte: "sem_ocupacao" as const,
+          fonte: previsao ? "confirmada" as const : "sem_ocupacao" as const,
+          dataReferencia, cardapios: menusServico.length, pendenciasFicha, equivalentesConfirmados,
           pessoasReais: null,
           adultosEquivalentes: null,
           atendimentosPrevistos: previsao?.ocupacao ?? null,
@@ -213,6 +229,7 @@ router.get("/tenants/:tenantId/ab/dashboard", async (req, res) => {
       return {
         servico,
         fonte: previsao ? "confirmada" as const : demanda.adesao === null ? "parametro_pendente" as const : "calculada" as const,
+        dataReferencia, cardapios: menusServico.length, pendenciasFicha, equivalentesConfirmados,
         pessoasReais: demanda.pessoas,
         adultosEquivalentes: demanda.adultosEquivalentes,
         atendimentosPrevistos: previsao?.ocupacao ?? (demanda.pessoasPrevistas === null ? null : Math.round(demanda.pessoasPrevistas)),
@@ -341,7 +358,6 @@ router.get("/tenants/:tenantId/ab/dashboard", async (req, res) => {
     };
 
     // ── Produção e cardápio ─────────────────────────────────────────────
-    const fichasPorId = new Map(dados.fichas.map((item) => [item.id, item]));
     const pratosSemFicha = dados.itensMenuHoje.filter((item) => {
       const ficha = fichasPorId.get(item.fichaId);
       return !ficha || ["pendente", "rascunho"].includes(ficha.status);

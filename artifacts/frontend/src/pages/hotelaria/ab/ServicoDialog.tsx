@@ -16,6 +16,8 @@ type Props = {
   servico: CardapioServico;
   rotulo: string;
   previsto?: number | null;
+  ocupacaoReferencia?: number | null;
+  dataReferencia?: string;
   equivalentesPrevistos?: number | null;
   fechar: () => void;
   aoSalvar: () => void;
@@ -82,11 +84,8 @@ export default function ServicoDialog(props: Props) {
       setFichas(receitas);
       setPrevisao(previsoes[0] ?? null);
       if (previsoes[0]) {
-        // A previsão pode estar defasada em relação à demanda calculada da
-        // ocupação. Quando o dashboard já traz o número atual, ele é a base do
-        // ajuste; a previsão antiga só serve de fallback.
-        if (previsto == null) setPessoas(String(previsoes[0].ocupacao));
-        if (equivalentesPrevistos == null) setEquivalentes(previsoes[0].adultosEquivalentes ?? "");
+        setPessoas(String(previsoes[0].ocupacao));
+        setEquivalentes(previsoes[0].adultosEquivalentes ?? "");
       }
       abrirMenu(cardapios[0]);
       setCarregouDados(true);
@@ -262,8 +261,12 @@ export default function ServicoDialog(props: Props) {
             <div className="space-y-4">
               <section className="rounded-xl border p-4">
                 <h2 className="font-semibold">Previsão do serviço</h2>
+                {props.ocupacaoReferencia != null ? <p className="mt-1 text-sm text-muted-foreground">
+                  Ocupação de referência: {props.ocupacaoReferencia.toLocaleString("pt-BR")} pessoas
+                  {props.dataReferencia ? ` · ${formatarDataBR(props.dataReferencia)}` : ""}
+                </p> : null}
                 <div className="mt-3 grid gap-3 sm:grid-cols-2">
-                  <Campo label="Pessoas previstas"><input type="number" min="0" max="100000" step="1" className={inputClass} value={pessoas} disabled={salvando} onChange={(e) => setPessoas(e.target.value)} /></Campo>
+                  <Campo label={previsao ? "Pessoas previstas · confirmação salva" : "Pessoas previstas · a confirmar"}><input type="number" min="0" max="100000" step="1" className={inputClass} value={pessoas} disabled={salvando} onChange={(e) => setPessoas(e.target.value)} /></Campo>
                   <Campo label="Adultos equivalentes" dica="Opcional. Se vazio, usa o total de pessoas."><input type="number" min="0" step="0.001" max={total} className={inputClass} value={equivalentes} disabled={salvando} onChange={(e) => setEquivalentes(e.target.value)} /></Campo>
                 </div>
                 <button type="button" className={`mt-3 ${botaoPrimarioClass}`} disabled={!pessoasValidas || salvando || !previsaoAlterada} onClick={() => void salvarPessoas()}>Salvar previsão do serviço</button>
