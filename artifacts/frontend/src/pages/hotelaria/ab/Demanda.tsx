@@ -161,7 +161,7 @@ export default function Demanda() {
   return (
     <AbPage
       titulo="Previsão de demanda"
-      descricao="Pessoas reais, adultos equivalentes e atendimentos por serviço. A adesão só é aplicada quando o hotel configura; campo sem parâmetro não vira 100%."
+      descricao="Pessoas reais, adultos equivalentes e atendimentos por serviço. Adesão configurada é respeitada; serviço sem parâmetro usa 100% — a mesma regra do briefing automático."
       erro={erro}
       aviso={aviso}
       acoes={<Link href="/hotelaria/restaurante/configuracoes" className={botaoClass}>Configurar adesão e equivalência</Link>}

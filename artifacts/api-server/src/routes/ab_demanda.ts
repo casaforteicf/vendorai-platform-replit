@@ -39,9 +39,12 @@ const SERVICOS = SERVICOS_ALIMENTACAO;
 type Config = ConfiguracaoRestaurante;
 
 function parametrosDemanda(config: Config, servico: string) {
+  // Adesão não configurada usa 100% — a MESMA regra do briefing automático.
+  // Sem isso, o serviço sem adesão devolvia "sem previsão" e a tela ficava
+  // zerada, como se não houvesse ocupação (era o caso de almoço e jantar).
   return {
     servico: servico as (typeof SERVICOS)[number],
-    adesao: percentualParaFracao(numeroParametro(config, "demanda.adesao", servico)),
+    adesao: percentualParaFracao(numeroParametro(config, "demanda.adesao", servico)) ?? 1,
     equivalenciaInfantil: percentualParaFracao(numeroParametro(config, "demanda.equivalencia_infantil", servico)),
     margemSeguranca: percentualParaFracao(numeroParametro(config, "demanda.margem_seguranca", servico)),
   };
