@@ -135,6 +135,23 @@ export default function RevisaoSelecao() {
     void calcular();
   }, [calcular]);
 
+  /**
+   * Impressão em lote: leva a seleção explícita para a tela de impressão.
+   * Sem o parâmetro `sel`, a impressão mostraria todos os serviços do dia.
+   */
+  function imprimirSelecao() {
+    if (ocorrencias.length === 0) {
+      setErro("Selecione pelo menos uma refeição ou evento.");
+      return;
+    }
+    const datas = [...new Set(ocorrencias.map((item) => item.data))].sort();
+    const sel = ocorrencias.map((item) => `${item.data}:${item.servico}`).join(",");
+    window.open(
+      `/hotelaria/restaurante/briffing/imprimir?dias=${datas.join(",")}&sel=${encodeURIComponent(sel)}`,
+      "_blank",
+    );
+  }
+
   async function gerarOrdem() {
     setErro(null);
     setAviso(null);
@@ -289,13 +306,23 @@ export default function RevisaoSelecao() {
                   ? `${aComprar.length} insumo(s) com falta. A ordem nasce sugerida e não é enviada ao fornecedor.`
                   : "Sem falta de insumo para a seleção."}
               </p>
-              <Button
-                type="button"
-                disabled={gerando || ocorrencias.length === 0}
-                onClick={() => void gerarOrdem()}
-              >
-                {gerando ? "Gerando…" : "Revisar ordem sugerida"}
-              </Button>
+              <div className="flex flex-wrap gap-2">
+                <Button
+                  type="button"
+                  variant="outline"
+                  disabled={ocorrencias.length === 0}
+                  onClick={imprimirSelecao}
+                >
+                  Imprimir selecionadas
+                </Button>
+                <Button
+                  type="button"
+                  disabled={gerando || ocorrencias.length === 0}
+                  onClick={() => void gerarOrdem()}
+                >
+                  {gerando ? "Gerando…" : "Revisar ordem sugerida"}
+                </Button>
+              </div>
             </div>
           </section>
         </div>
