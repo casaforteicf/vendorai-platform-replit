@@ -21,6 +21,7 @@ import { resolverTenantPorChave, type TenantLinha } from "../lib/tenant-key.js";
 
 import { createLiveBrowserSession, getLiveBrowserHandoff, startLiveBrowserMission } from "../services/browser-live-session.js";
 import { executeDevAutonomousWork } from "./dev_agent_autonomy.js";
+import { scrapeGoogleMaps } from "../services/prospector-maps.js";
 
 const router: IRouter = Router();
 
@@ -519,6 +520,25 @@ router.get("/internal/browser-mcp/code-task/:id", (req, res) => {
     return;
   }
   res.json({ ok: true, job: { ...job, task: job.task.slice(0, 200) } });
+});
+
+router.post("/internal/browser-mcp/maps-scrape", async (req, res) => {
+  const parsed = z.object({
+    atividade: z.string().min(2).max(200),
+    localidade: z.string().min(2).max(200),
+    maxResults: z.number().int().min(1).max(20).optional(),
+  }).strict().safeParse(req.body);
+  if (!parsed.success) {
+    res.status(422).json({ error: "invalid_maps_scrape", details: parsed.error.flatten() });
+    return;
+  }
+  try {
+    const data = await scrapeGoogleMaps(parsed.data);
+    res.json({ ok: true, ...data });
+  } catch (error) {
+    console.error(JSON.stringify({ type: "maps_scrape_failed", error: error instanceof Error ? error.message : "unknown" }));
+    res.status(503).json({ error: "maps_scrape_unavailable" });
+  }
 });
 
 router.get("/internal/browser-mcp/status", (_req, res) => {
