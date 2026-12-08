@@ -1,7 +1,18 @@
 # AB-38 — Compras: unidades legíveis, exclusão/compra pontual e categorias
 
-Atualização: 2026-12-08. Estado: **implementado e validado tecnicamente**
-(publicação na seção 6 após o deploy).
+Atualização: 2026-12-08. Estado: **publicado em produção**.
+
+- PR: #4128 (merge `e43c4b3d5`).
+- API: imagem `vendorai-api:main-48268644e` em HOMOLOG + PROD; healthcheck
+  **200**; `GET .../restaurante/ingredientes/categorias` = 401 sem token.
+- Frontend: release `48268644e`; `PlanejamentoMensal-*.js` contém "Comprar só
+  este" e "de comprados".
+- Banco: migration `202612081600` aplicada em produção e homologação,
+  registrada em `vendorai_schema_migrations`.
+- Cobertura da taxonomia medida nos **357 nomes reais** de ingredientes de
+  ficha: **348 classificados (97,5%)**; os 9 restantes (pães, hambúrguer,
+  sorvete, amêndoas, aroma de fumaça, "Ingredientes a definir") não têm
+  categoria na planilha e ficam para o cadastro manual.
 
 ## 1. Objetivo
 
@@ -90,12 +101,14 @@ comprar um item isolado, e não tinha a taxonomia de insumos do hotel.
 
 ## 6. Publicação
 
-A preencher após o merge/deploy:
-
-- PR e commit:
-- Imagem da API:
-- Release do frontend:
-- Healthcheck:
+| O que | Evidência |
+|---|---|
+| PR | #4128 (`e43c4b3d5`) |
+| API | `vendorai-api:main-48268644e` em HOMOLOG + PROD |
+| Frontend | release `48268644e` |
+| Healthcheck | `:5001`/`:5000` = 200 |
+| Migration | `202612081600` em prod e homolog |
+| Cobertura | 348/357 nomes reais (97,5%) |
 
 ## 7. Pendências
 
