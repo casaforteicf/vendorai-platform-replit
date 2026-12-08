@@ -15,6 +15,7 @@ Na revisão de uma peça já gerada, dar opção de **editar o material** — te
 | Trocar a imagem por upload próprio | Concluído |
 | Escolher imagem da Biblioteca do tenant | Concluído |
 | Gerar nova imagem com IA na própria peça | Concluído |
+| Orientar a IA na nova imagem (ex.: trocar o texto que está na arte) | Concluído |
 | Remover imagem / adicionar página em carrossel | Concluído |
 | Rastro de autoria da edição (`result.manualEdit`) | Concluído |
 | Peça aprovada volta para revisão ao ser editada | Concluído |
@@ -41,7 +42,7 @@ Na revisão de uma peça já gerada, dar opção de **editar o material** — te
 1. **Texto:** `PATCH .../variations/:idx/text` altera só os campos enviados (hook, caption, text, cta, hashtags) na variação existente. Campo que a peça não exibe é recusado (422). Hashtags são normalizadas (trim, sem vazias, sem repetidas, até 40).
 2. **Autoria:** a resposta grava `result.manualEdit = { variationIndex, fields, at, by }`; a prévia mostra "Editado manualmente em … por …".
 3. **Aprovação:** se a peça estava `aprovado`, a edição devolve o item do calendário para `gerado` (volta para revisão) — no backend para texto e na fila para imagem, para que nunca fique "aprovado" um material diferente do aprovado.
-4. **Imagem:** usa as rotas que já existiam — `PATCH .../variations/:idx/image` (upload/Biblioteca), `POST .../generate-image` e `.../regenerate-image` (IA), `DELETE .../image?imageIndex=` (remover). Nenhuma rota de storage mudou.
+4. **Imagem:** usa as rotas que já existiam — `PATCH .../variations/:idx/image` (upload/Biblioteca), `POST .../generate-image` e `.../regenerate-image` (IA, com a orientação digitada em `observations`), `DELETE .../image?imageIndex=` (remover). Nenhuma rota de storage mudou.
 5. **Histórico:** cada edição registra a versão `content_manual_edit` no projeto de mídia da peça (mesmo histórico usado por geração/aprovação).
 
 ## Impacto e dependências
@@ -62,7 +63,7 @@ Base: worktree isolada `/root/vendorai-platform-replit/.worktrees/mkt-editar-mat
 | Build real do backend (esbuild) | `node ./build.mjs` | **EXIT 0** (`dist/index.mjs` gerado) |
 | Teste das regras de texto (API) | `pnpm exec vitest run src/lib/content-material.test.ts` | **5/5 passam** |
 | Build real do frontend (Vite) | `pnpm run build` | **EXIT 0** + `audit:bundle` dentro do orçamento |
-| Testes do frontend (novos) | `pnpm exec vitest run src/lib/marketing/material-edit.test.ts src/components/marketing/ContentMaterialEditor.test.tsx` | **10/10 passam** |
+| Testes do frontend (novos) | `pnpm exec vitest run src/lib/marketing/material-edit.test.ts src/components/marketing/ContentMaterialEditor.test.tsx` | **11/11 passam** |
 | Tipos do frontend | `pnpm run typecheck` | 283 erros **pré-existentes** na base; **0** nos arquivos alterados (confirmado por filtro) |
 | UI integrity | `pnpm run audit:ui` | **0 achados** nos arquivos novos; gate continua vermelho pelo passivo da base (207 vs baseline 170; 66 vs 56) |
 | Tenant isolation | `pnpm run audit:tenant:baseline` | Rota nova marcada `// tenant-audit: reviewed ...` e **não** listada; total 1001 vs baseline 580 é passivo pré-existente da base |

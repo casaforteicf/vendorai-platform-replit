@@ -73,6 +73,7 @@ export default function ContentMaterialEditor({
   const [savingText, setSavingText] = useState(false);
   const [busyImage, setBusyImage] = useState<string | null>(null);
   const [actionError, setActionError] = useState("");
+  const [aiInstruction, setAiInstruction] = useState("");
   const [libraryOpen, setLibraryOpen] = useState(false);
   const fileInputRef = useRef<HTMLInputElement | null>(null);
   const appendUploadRef = useRef(false);
@@ -218,7 +219,10 @@ export default function ContentMaterialEditor({
           {
             method: "POST",
             headers: jsonHeaders(),
-            body: JSON.stringify(images.length > 0 ? { imageCount: 1 } : {}),
+            body: JSON.stringify({
+            imageCount: 1,
+            observations: aiInstruction.trim() || undefined,
+          }),
           },
         );
         const body = await response.json().catch(() => ({})) as { error?: string };
@@ -442,6 +446,17 @@ export default function ContentMaterialEditor({
                   )}
                 </div>
               )}
+
+              <label className="block">
+                <span className="text-[11px] text-muted-foreground">Orientação para a IA (opcional)</span>
+                <input
+                  className="mt-1 h-8 w-full rounded-md border bg-background px-2 text-xs outline-none focus:ring-2 focus:ring-primary/30"
+                  value={aiInstruction}
+                  maxLength={600}
+                  onChange={(event) => setAiInstruction(event.target.value)}
+                  placeholder="Ex.: troque o texto da imagem por “Pacotes 2027”"
+                />
+              </label>
 
               <Button
                 type="button"

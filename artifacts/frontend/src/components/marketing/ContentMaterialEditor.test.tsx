@@ -75,4 +75,30 @@ describe("ContentMaterialEditor", () => {
     expect(screen.getByRole("button", { name: /gerar outra com ia/i })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: /remover imagem 1/i })).toBeInTheDocument();
   });
-});
+
+  it("envia a orientação do usuário ao regenerar a imagem com IA", async () => {
+    const fetchMock = vi.fn().mockResolvedValue({
+      ok: true,
+      json: async () => ({ success: true, imageUrl: "/api/storage/objects/x.jpg" }),
+    });
+    vi.stubGlobal("fetch", fetchMock);
+
+    render(
+      <ContentMaterialEditor
+        {...baseProps}
+        variation={{ caption: "Peça", hashtags: [], imageUrl: "/objects/atual.jpg" }}
+      />,
+    );
+
+    fireEvent.change(screen.getByPlaceholderText(/troque o texto da imagem/i), {
+      target: { value: "troque o texto para Pacotes 2027" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: /gerar outra com ia/i }));
+
+    await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(1));
+
+    const [url, init] = fetchMock.mock.calls[0] as [string, RequestInit];
+    expect(url).toBe("/api/tenants/tenant-a/content/gen-1/variations/0/regenerate-image");
+    expect(JSON.parse(String(init.body))).toMatchObject({ observations: "troque o texto para Pacotes 2027" });
+  });
+})
