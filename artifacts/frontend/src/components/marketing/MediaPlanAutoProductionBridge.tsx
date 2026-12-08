@@ -264,6 +264,35 @@ function specialAdCategory(text: string) {
   return "NONE";
 }
 
+export function mediaPlanAdDraftSettings(
+  plan: MediaPlan,
+  calendar: CalendarItem[],
+  campaign: MediaPlanCampaign,
+  item: CalendarItem,
+) {
+  // Objetivo, destino e janela vêm do plano/canal; nunca de constante fixa.
+  const objective = resolveAdObjective(campaign, item);
+  const destination = resolveAdDestination(campaign, item);
+  const flight = resolveAdFlightWindow(campaign, planStartDate(plan, calendar), item.dataAgendada);
+  const specialCategory = specialAdCategory(`${campaign.produtoServico} ${campaign.nome} ${item.temaSugerido}`);
+  return {
+    destination,
+    campaignControl: {
+      objective,
+      startDate: flight.startDate,
+      endDate: flight.endDate,
+      totalBudget: 0,
+      specialAdCategory: specialCategory,
+      // Objetivo de contato/conversão não pode declarar medição por
+      // clique (a rota rejeita). Awareness/visita usam cliques.
+      conversionTracking: objective === "awareness" || objective === "visit"
+        ? { mode: "clicks" as const, confirmed: true }
+        : { mode: "vendorai" as const, confirmed: true },
+      automation: { autoPauseNoResults: true, allowBudgetIncrease: false },
+    },
+  };
+}
+
 export function MediaPlanAutoProductionBridge() {
   const tenantId = currentTenantId();
   const [pathname, setPathname] = useState(() => window.location.pathname);
@@ -653,11 +682,7 @@ export function MediaPlanAutoProductionBridge() {
     const hook = String(variation.hook ?? caption.split(/[.!?\n]/)[0] ?? item.temaSugerido).trim();
     const images = extractImages(variation);
     if (visual && images.length === 0) throw new Error("O criativo do anúncio ficou sem imagem.");
-    // Objetivo, destino e janela vêm do plano/canal; nunca de constante fixa.
-    const objective = resolveAdObjective(campaign, item);
-    const destination = resolveAdDestination(campaign, item);
-    const flight = resolveAdFlightWindow(campaign, planStartDate(plan!, calendar), item.dataAgendada);
-    const specialCategory = specialAdCategory(`${campaign.produtoServico} ${campaign.nome} ${item.temaSugerido}`);
+    const { destination, campaignControl } = mediaPlanAdDraftSettings(plan!, calendar, campaign, item);
     const context = marketingContext(plan!, campaign, item);
     const adResponse = await fetch(`/api/tenants/${tenantId}/ads/campaigns`, {
       method: "POST",
@@ -673,19 +698,7 @@ export function MediaPlanAutoProductionBridge() {
         orcamentoDiario: "0.00",
         segmentacao: {
           marketingContext: context,
-          campaignControl: {
-            objective,
-            startDate: flight.startDate,
-            endDate: flight.endDate,
-            totalBudget: 0,
-            specialAdCategory: specialCategory,
-            // Objetivo de contato/conversão não pode declarar medição por
-            // clique (a rota rejeita). Awareness/visita usam cliques.
-            conversionTracking: objective === "awareness" || objective === "visit"
-              ? { mode: "clicks" as const, confirmed: true }
-              : { mode: "vendorai" as const, confirmed: true },
-            automation: { autoPauseNoResults: true, allowBudgetIncrease: false },
-          },
+          campaignControl,
           mediaPlanDraft: { source: "media-plan", requiresBudgetBeforePublish: true, generatedAt: new Date().toISOString() },
         },
         creativeDraft: {
