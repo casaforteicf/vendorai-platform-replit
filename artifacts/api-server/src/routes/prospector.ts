@@ -1,4 +1,5 @@
 import { Router, type IRouter } from "express";
+import { scrapeGoogleMaps } from "../services/prospector-maps.js";
 import type { Logger } from "pino";
 import { z } from "zod/v4";
 import { and, asc, eq, desc, or, sql, inArray, isNotNull } from "drizzle-orm";
@@ -790,13 +791,34 @@ router.post("/prospector/search", async (req, res) => {
 
   const query = `${atividade.trim()} em ${localidade.trim()}`;
 
-  let places: Awaited<ReturnType<typeof searchPlaces>>;
+  let places: Array<{
+    nomeEmpresa: string;
+    endereco: string | null;
+    telefone: string | null;
+    rating: number | null;
+    reviewCount: number | null;
+    siteOficial: string | null;
+  }>;
+  let fonte: "google_places" | "google_maps" = "google_places";
   try {
-    places = await searchPlaces(query, maxResults, req.log, geo);
+    if (process.env["GOOGLE_PLACES_API_KEY"]) {
+      places = await searchPlaces(query, maxResults, req.log, geo);
+    } else {
+      fonte = "google_maps";
+      const maps = await scrapeGoogleMaps({ atividade, localidade, maxResults });
+      places = maps.results.map((item) => ({
+        nomeEmpresa: item.nome,
+        endereco: item.endereco,
+        telefone: item.telefone,
+        rating: null,
+        reviewCount: null,
+        siteOficial: item.site,
+      }));
+    }
   } catch (err: unknown) {
     const status = (err as { status?: number }).status ?? 502;
-    const message = err instanceof Error ? err.message : "Erro ao buscar no Google Places";
-    req.log.error({ err }, "prospector/search: searchPlaces failed");
+    const message = err instanceof Error ? err.message : "Erro ao buscar empresas";
+    req.log.error({ err }, "prospector/search: busca falhou");
     return res.status(status).json({ error: message });
   }
 
@@ -812,7 +834,7 @@ router.post("/prospector/search", async (req, res) => {
       siteOficial: p.siteOficial,
     }));
 
-  return res.status(200).json({ query, total: results.length, results, geoApplied: geo ?? null });
+  return res.status(200).json({ query, total: results.length, results, source: fonte, geoApplied: geo ?? null });
 });
 
 
