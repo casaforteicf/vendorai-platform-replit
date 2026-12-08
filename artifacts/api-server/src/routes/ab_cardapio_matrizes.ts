@@ -81,6 +81,8 @@ const corpoEdicao = z.object({
 
 const corpoVinculo = z.object({
   fichaId: z.string().uuid().nullable().optional(),
+  /** Item comprado pronto do fornecedor: dispensa ficha de produção. */
+  comprado: z.boolean().optional(),
   item: z.string().trim().min(1).max(500).optional(),
   tipo: z.string().trim().min(1).max(120).optional(),
   posicao: z.string().trim().max(20).nullable().optional(),
@@ -335,6 +337,7 @@ router.get("/tenants/:tenantId/ab/cardapios/matrizes", async (req, res) => {
           secao: abCardapioMatrizItensTable.secao,
           total: sql<number>`count(*)::int`,
           vinculados: sql<number>`count(${abCardapioMatrizItensTable.fichaId})::int`,
+          comprados: sql<number>`count(*) filter (where ${abCardapioMatrizItensTable.comprado})::int`,
         })
         .from(abCardapioMatrizItensTable)
         .where(eq(abCardapioMatrizItensTable.tenantId, tenantId))
@@ -347,6 +350,7 @@ router.get("/tenants/:tenantId/ab/cardapios/matrizes", async (req, res) => {
           resumo: {
             itens: doModelo.reduce((soma, item) => soma + item.total, 0),
             vinculados: doModelo.reduce((soma, item) => soma + item.vinculados, 0),
+            comprados: doModelo.reduce((soma, item) => soma + item.comprados, 0),
             buffet: doModelo.find((item) => item.secao === "buffet")?.total ?? 0,
             churrasco: doModelo.find((item) => item.secao === "churrasco")?.total ?? 0,
             saladas: doModelo.find((item) => item.secao === "saladas")?.total ?? 0,
@@ -557,7 +561,16 @@ router.patch("/tenants/:tenantId/ab/cardapios/matrizes/:id/itens/:itemId", async
       }
 
       const alteracoes: Record<string, unknown> = { updatedAt: new Date() };
-      if (parsed.data.fichaId !== undefined) alteracoes.fichaId = parsed.data.fichaId;
+      if (parsed.data.fichaId !== undefined) {
+        alteracoes.fichaId = parsed.data.fichaId;
+        // Ficha e "comprado" se excluem: vincular ficha devolve o item à produção.
+        if (parsed.data.fichaId !== null) alteracoes.comprado = false;
+      }
+      if (parsed.data.comprado !== undefined) {
+        alteracoes.comprado = parsed.data.comprado;
+        // Comprado não tem ficha de produção: o vínculo anterior deixa de valer.
+        if (parsed.data.comprado) alteracoes.fichaId = null;
+      }
       if (parsed.data.item !== undefined) alteracoes.item = parsed.data.item;
       if (parsed.data.tipo !== undefined) alteracoes.tipo = parsed.data.tipo;
       if (parsed.data.posicao !== undefined) alteracoes.posicao = parsed.data.posicao;
@@ -592,6 +605,7 @@ router.patch("/tenants/:tenantId/ab/cardapios/matrizes/:id/itens/:itemId", async
             tipo: abCardapioMatrizItensTable.tipo,
             porcentagem: abCardapioMatrizItensTable.porcentagem,
             quantidadePorPax: abCardapioMatrizItensTable.quantidadePorPax,
+            comprado: abCardapioMatrizItensTable.comprado,
           })
           .from(abCardapioMatrizItensTable)
           .where(and(
@@ -604,12 +618,14 @@ router.patch("/tenants/:tenantId/ab/cardapios/matrizes/:id/itens/:itemId", async
           posicao: item.posicao,
           tipo: item.tipo,
           quantidadePorPax: item.quantidadePorPax === null ? null : Number(item.quantidadePorPax),
+          comprado: item.comprado,
         });
         const doGrupo = irmaos.filter((irmao) => grupoDoItem({
           secao: irmao.secao,
           posicao: irmao.posicao,
           tipo: irmao.tipo,
           quantidadePorPax: irmao.quantidadePorPax === null ? null : Number(irmao.quantidadePorPax),
+          comprado: irmao.comprado,
         }) === grupo);
         const soma = doGrupo.reduce((total, irmao) => total + Number(irmao.porcentagem ?? 0), 0);
         if (Math.abs(soma - 100) > 0.01) {
@@ -620,9 +636,11 @@ router.patch("/tenants/:tenantId/ab/cardapios/matrizes/:id/itens/:itemId", async
       return {
         item: atualizado,
         ficha,
-        aviso: ficha && ficha.status !== "validada"
-          ? `A ficha "${ficha.nome}" está com status "${ficha.status}" e não libera compra até ser validada.`
-          : avisoGrupo,
+        aviso: atualizado.comprado
+          ? "Item marcado como comprado de fornecedor: dispensa ficha técnica e fica fora do briefing de produção."
+          : ficha && ficha.status !== "validada"
+            ? `A ficha "${ficha.nome}" está com status "${ficha.status}" e não libera compra até ser validada.`
+            : avisoGrupo,
       };
     });
     if ("erro" in resultado) {
@@ -721,11 +739,13 @@ router.post("/tenants/:tenantId/ab/cardapios/matrizes/:id/gerar-cardapio", async
       for (const item of doDia) {
         if (!vinculados.has(item.fichaId)) vinculados.set(item.fichaId, item);
       }
+      const compradosDoDia = matriz.itens.filter((item: any) => item.diaSemana === diaSemana && item.comprado);
       if (vinculados.size === 0) {
         return {
           erro: "sem_fichas" as const,
+          comprados: compradosDoDia.length,
           pendentes: matriz.itens
-            .filter((item: any) => item.diaSemana === diaSemana)
+            .filter((item: any) => item.diaSemana === diaSemana && !item.comprado)
             .map((item: any) => ({ item: item.item, secao: item.secao, motivo: "Sem ficha técnica vinculada" })),
         };
       }
@@ -787,8 +807,9 @@ router.post("/tenants/:tenantId/ab/cardapios/matrizes/:id/gerar-cardapio", async
         servico: matriz.servico,
         data: parsed.data.data,
         criados: itens.length,
+        comprados: compradosDoDia.length,
         pendentes: matriz.itens
-          .filter((item: any) => item.diaSemana === diaSemana && !item.fichaId)
+          .filter((item: any) => item.diaSemana === diaSemana && !item.fichaId && !item.comprado)
           .map((item: any) => ({ item: item.item, secao: item.secao, motivo: "Sem ficha técnica vinculada" })),
       };
     });
@@ -802,8 +823,9 @@ router.post("/tenants/:tenantId/ab/cardapios/matrizes/:id/gerar-cardapio", async
         return res.status(409).json({ error: "Já existe cardápio com este nome/data/serviço", cardapioId: resultado.cardapioId });
       }
       return res.status(422).json({
-        error: "Nenhum item do dia tem ficha técnica vinculada. Vincule fichas antes de gerar o cardápio.",
+        error: "Nenhum item do dia tem ficha de produção vinculada. Itens comprados de fornecedor não geram cardápio — vincule a ficha dos pratos produzidos.",
         pendentes: resultado.pendentes,
+        comprados: resultado.comprados,
       });
     }
     return res.status(201).json(resultado);
@@ -853,19 +875,24 @@ router.post("/tenants/:tenantId/ab/cardapios/matrizes/:id/gerar-periodo", async 
       let criados = 0;
       let pulados = 0;
       let totalGramas = 0;
+      let comprados = 0;
       const criadas: string[] = [];
       const ignoradas: string[] = [];
       const avisosQuantitativo: string[] = [];
 
       for (const data of dias) {
         const diaSemana = new Date(`${data}T12:00:00Z`).getUTCDay() || 7;
+        const compradosDoDia = matriz.itens.filter(
+          (item: any) => item.ativo !== false && item.diaSemana === diaSemana && item.comprado,
+        );
+        comprados += compradosDoDia.length;
         const porFicha = new Map<string, any>();
         for (const item of matriz.itens) {
           if (item.ativo !== false && item.diaSemana === diaSemana && item.fichaId && fichaPorId.has(item.fichaId) && !porFicha.has(item.fichaId)) porFicha.set(item.fichaId, item);
         }
         if (porFicha.size === 0) {
           pulados += 1;
-          ignoradas.push(`${data}: sem ficha vinculada`);
+          ignoradas.push(`${data}: sem ficha de produção vinculada${compradosDoDia.length ? ` (${compradosDoDia.length} comprado(s) de fornecedor)` : ""}`);
           continue;
         }
 
@@ -930,6 +957,7 @@ router.post("/tenants/:tenantId/ab/cardapios/matrizes/:id/gerar-periodo", async 
         criados,
         pulados,
         criadas,
+        comprados,
         ignoradas: ignoradas.slice(0, 15),
         servico: matriz.servico,
         totalGramas,
@@ -1099,6 +1127,9 @@ router.get("/tenants/:tenantId/ab/cardapios/matrizes/:id/sugestoes", async (req,
 
       const sugestoes = [];
       for (const item of matriz.itens) {
+        // Comprado não é rateado por gramatura: sobra de item comprado não
+        // ajusta percentual de produção.
+        if (item.comprado) continue;
         const porcentagem = item.porcentagem === null ? null : Number(item.porcentagem);
         if (porcentagem === null) continue;
         const doItem = quantitativos.filter((linha) => linha.matrizItemId === item.id);
@@ -1182,6 +1213,7 @@ router.post("/tenants/:tenantId/ab/cardapios/matrizes/:id/sugestoes/aplicar", as
       // grupo que divide a mesma gramatura.
       const grupos = new Map<string, { rotulo: string; itens: any[] }>();
       for (const item of matriz.itens) {
+        if (item.comprado) continue;
         const grupo = grupoDoItem({
           secao: item.secao,
           posicao: item.posicao,

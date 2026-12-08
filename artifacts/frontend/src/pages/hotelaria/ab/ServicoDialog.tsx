@@ -29,7 +29,7 @@ type CustoServico = {
 };
 
 type MatrizSemanal = { id: string; nome: string; servico: string; finalidadeConfirmada: boolean; status: string };
-type PratoDaMatriz = { id: string; item: string; diaSemana: number | null; fichaId: string | null; ativo?: boolean };
+type PratoDaMatriz = { id: string; item: string; diaSemana: number | null; fichaId: string | null; comprado?: boolean; ativo?: boolean };
 
 type Linha = Omit<CardapioItemInput, "porcoesPorPax" | "percentualRateio"> & { porcoesPorPax: string; percentualRateio: string };
 
@@ -284,14 +284,17 @@ export default function ServicoDialog(props: Props) {
                       {pratosMatriz?.length ? <ul className="divide-y">
                         {pratosMatriz.map((prato) => <li key={prato.id} className="flex justify-between gap-2 py-1.5 text-sm">
                           <span>{prato.item}</span>
-                          {!prato.fichaId ? <span className="text-amber-800 dark:text-amber-200">Sem ficha vinculada</span> : null}
+                          {prato.comprado
+                            ? <span className="text-muted-foreground">Comprado — sem ficha</span>
+                            : !prato.fichaId ? <span className="text-amber-800 dark:text-amber-200">Sem ficha vinculada</span> : null}
                         </li>)}
                       </ul> : <p className="text-sm text-muted-foreground">{pratosMatriz ? "O modelo não tem pratos para este dia da semana." : erroMatriz ? "Prévia indisponível." : "Carregando pratos…"}</p>}
                       {!menus.length ? <button type="button" className={botaoPrimarioClass}
                         disabled={salvando || !pratosMatriz?.some((prato) => prato.fichaId)} onClick={() => void usarCardapioSemanal()}>
                         Usar cardápio semanal nesta data
                       </button> : null}
-                      {pratosMatriz?.some((prato) => !prato.fichaId) ? <p className="text-sm text-muted-foreground">Pratos sem ficha aparecem na prévia. Vincule as fichas na matriz para incluí-los no briefing e no custo.</p> : null}
+                      {pratosMatriz?.some((prato) => !prato.fichaId && !prato.comprado) ? <p className="text-sm text-muted-foreground">Pratos de produção sem ficha aparecem na prévia. Vincule as fichas na matriz para incluí-los no briefing e no custo.</p> : null}
+                      {pratosMatriz?.some((prato) => prato.comprado) ? <p className="text-sm text-muted-foreground">Itens marcados como comprados de fornecedor não exigem ficha e ficam fora do briefing de produção.</p> : null}
                       <a href="/hotelaria/restaurante/cardapios-matriz" className="inline-block text-sm font-medium text-primary underline">Abrir matrizes semanais</a>
                     </div>
                   </details>

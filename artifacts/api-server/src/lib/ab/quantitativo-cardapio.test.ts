@@ -135,6 +135,63 @@ describe("quantitativo — porção por hóspede (confeitaria)", () => {
   });
 });
 
+describe("quantitativo — item comprado de fornecedor", () => {
+  it("comprado usa a porção por hóspede e fica fora do rateio de gramatura", () => {
+    const resultado = calcularQuantitativo({
+      itens: [
+        item({ id: "proteina", posicao: "1", porcentagem: 100, item: "Bife" }),
+        item({
+          id: "chips",
+          posicao: "2",
+          tipo: "ESTUFA",
+          comprado: true,
+          quantidadePorPax: 2,
+          medida: "unidade",
+          item: "Chips",
+        }),
+      ],
+      diaSemana: 1,
+      paxHospedes: 100,
+      paxRefeitorio: 0,
+    });
+
+    const comprado = resultado.itens.find((linha) => linha.matrizItemId === "chips")!;
+    expect(comprado.grupo).toBe("comprado");
+    expect(comprado.quantidade).toBe(200); // 100 pax × 2 unidades
+    expect(comprado.quantidadeG).toBeNull();
+    expect(comprado.pendencias).toEqual([]);
+    // A proteína continua sozinha no rateio: 100% e sem aviso de soma.
+    expect(resultado.grupos.map((grupo) => grupo.grupo)).toEqual(["proteina"]);
+    expect(resultado.grupos[0]?.percentualTotal).toBe(100);
+    expect(resultado.avisos).toEqual([]);
+  });
+
+  it("comprado sem porção por hóspede fica pendente, não vira zero silencioso", () => {
+    const resultado = calcularQuantitativo({
+      itens: [item({ id: "coxinha", comprado: true, quantidadePorPax: null, medida: "unidade", item: "Coxinha" })],
+      diaSemana: 1,
+      paxHospedes: 50,
+      paxRefeitorio: 0,
+    });
+    const linha = resultado.itens[0]!;
+    expect(linha.quantidade).toBe(0);
+    expect(linha.quantidadeG).toBeNull();
+    expect(linha.pendencias[0]).toContain("Comprado de fornecedor");
+  });
+
+  it("comprado do refeitório usa o pax de colaboradores", () => {
+    const resultado = calcularQuantitativo({
+      itens: [item({ id: "suco", secao: "refeitorio", posicao: "9", comprado: true, quantidadePorPax: 1, medida: "litro", item: "Suco" })],
+      diaSemana: 1,
+      paxHospedes: 500,
+      paxRefeitorio: 40,
+    });
+    expect(resultado.itens[0]?.quantidade).toBe(40); // 40 colaboradores × 1 L
+    expect(resultado.itens[0]?.base).toBe(40);
+    expect(resultado.itens[0]?.quantidadeG).toBeNull();
+  });
+});
+
 describe("quantitativo — dia e ocupação", () => {
   it("só o dia pedido entra, mas churrasco e saladas valem para todos", () => {
     const resultado = calcularQuantitativo({
@@ -190,5 +247,10 @@ describe("grupo do item", () => {
     expect(grupoDoItem({ secao: "buffet", posicao: "20", tipo: "Cebola na chapa", quantidadePorPax: null })).toBe("sem_gramatura");
     expect(grupoDoItem({ secao: "refeitorio", posicao: "2", tipo: "ACOMPANHAMENTO 1", quantidadePorPax: null })).toBe("refeitorio_acompanhamento");
     expect(grupoDoItem({ secao: "refeitorio", posicao: "6", tipo: "SALADA 1", quantidadePorPax: null })).toBe("refeitorio_salada");
+  });
+
+  it("comprado vence posição e tipo: o item não é produzido", () => {
+    expect(grupoDoItem({ secao: "buffet", posicao: "1", tipo: "Gado", quantidadePorPax: null, comprado: true })).toBe("comprado");
+    expect(grupoDoItem({ secao: "buffet", posicao: "9", tipo: "Arroz", quantidadePorPax: 0.5, comprado: true })).toBe("comprado");
   });
 });

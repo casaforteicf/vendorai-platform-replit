@@ -22,6 +22,8 @@ type ItemMatriz = {
   item: string;
   destinoSobra: string | null;
   fichaId?: string | null;
+  /** Comprado pronto do fornecedor: sem ficha de produção. */
+  comprado?: boolean;
   porcentagem?: string | number | null;
   quantidadePorPax?: string | number | null;
   medida?: string | null;
@@ -107,7 +109,7 @@ type MatrizResumo = {
   observacao: string | null;
   createdAt: string;
   confirmadoEm: string | null;
-  resumo: { itens: number; vinculados: number; buffet: number; churrasco: number; saladas: number; refeitorio: number };
+  resumo: { itens: number; vinculados: number; comprados: number; buffet: number; churrasco: number; saladas: number; refeitorio: number };
 };
 
 type MatrizDetalhe = Omit<MatrizResumo, "resumo"> & { versao: number; itens: ItemMatriz[] };
@@ -141,6 +143,9 @@ const SECOES = [
   ["refeitorio", "Refeitório"],
 ] as const;
 
+/** Valor sentinela do seletor de ficha para "comprado de fornecedor". */
+const COMPRADO = "__comprado";
+
 const ROTULOS_GRUPO: Record<string, string> = {
   proteina: "Proteína",
   acompanhamento: "Acompanhamento",
@@ -149,6 +154,7 @@ const ROTULOS_GRUPO: Record<string, string> = {
   refeitorio_acompanhamento: "Acompanhamento (refeitório)",
   refeitorio_salada: "Salada (refeitório)",
   porcao_por_pax: "Porção por hóspede",
+  comprado: "Comprado de fornecedor",
   sem_gramatura: "Sem gramatura",
 };
 
@@ -392,21 +398,30 @@ export default function MatrizCardapioPage() {
     }
   }
 
-  async function vincular(item: ItemMatriz, fichaId: string) {
+  async function vincular(item: ItemMatriz, valor: string) {
     if (!detalhe || !item.id) return;
+    // O seletor tem três estados: sem ficha, comprado de fornecedor ou ficha.
+    const comprado = valor === COMPRADO;
+    const fichaId = comprado || valor === "" ? null : valor;
     setErro(null);
     setAviso(null);
     try {
       const resposta = await abFetch<{ ficha: Ficha | null; aviso: string | null }>(
         auth,
         `/cardapios/matrizes/${detalhe.id}/itens/${item.id}`,
-        { method: "PATCH", body: JSON.stringify({ fichaId: fichaId || null }) },
+        { method: "PATCH", body: JSON.stringify(comprado ? { comprado: true } : { fichaId, comprado: false }) },
       );
       setDetalhe({
         ...detalhe,
-        itens: detalhe.itens.map((atual) => (atual.id === item.id ? { ...atual, fichaId: fichaId || null } : atual)),
+        itens: detalhe.itens.map((atual) => (atual.id === item.id ? { ...atual, fichaId, comprado } : atual)),
       });
-      setAviso(resposta.aviso ?? (fichaId ? `Ficha vinculada a "${item.item}".` : "Vínculo removido."));
+      // Comprado muda o grupo do cálculo (porção por hóspede) e o resumo da
+      // lista; o quantitativo do dia precisa ser recalculado na hora.
+      void carregarQuantitativo(detalhe.id, dataCalc);
+      void carregarLista();
+      setAviso(resposta.aviso ?? (comprado
+        ? `"${item.item}" marcado como comprado de fornecedor.`
+        : fichaId ? `Ficha vinculada a "${item.item}".` : "Vínculo removido."));
     } catch (falha) {
       setErro(mensagemApi(falha));
     }
@@ -735,7 +750,7 @@ export default function MatrizCardapioPage() {
         <div className="overflow-x-auto">
           <table className="w-full min-w-[980px] text-sm">
             <thead className="text-left text-muted-foreground">
-              <tr><th className="p-2">Nome</th><th className="p-2">Origem</th><th className="p-2">Serviço</th><th className="p-2">Status</th><th className="p-2">Itens</th><th className="p-2">Fichas vinculadas</th><th className="p-2">Criada em</th><th className="p-2">Ação</th></tr>
+              <tr><th className="p-2">Nome</th><th className="p-2">Origem</th><th className="p-2">Serviço</th><th className="p-2">Status</th><th className="p-2">Itens</th><th className="p-2">Fichas / comprados</th><th className="p-2">Criada em</th><th className="p-2">Ação</th></tr>
             </thead>
             <tbody>
               {matrizes.length === 0 ? <TabelaVazia colunas={8} mensagem="Nenhuma matriz importada ainda." /> : matrizes.map((matriz) => (
@@ -749,7 +764,10 @@ export default function MatrizCardapioPage() {
                     </span>
                   </td>
                   <td className="p-2 tabular-nums">{matriz.resumo.itens}</td>
-                  <td className="p-2 tabular-nums">{matriz.resumo.vinculados}/{matriz.resumo.itens}</td>
+                  <td className="p-2 tabular-nums">
+                    {matriz.resumo.vinculados}/{matriz.resumo.itens}
+                    {matriz.resumo.comprados > 0 ? <span className="block text-xs text-muted-foreground">{matriz.resumo.comprados} comprado(s)</span> : null}
+                  </td>
                   <td className="p-2 text-xs">{new Date(matriz.createdAt).toLocaleString("pt-BR")}</td>
                   <td className="p-2"><button type="button" className={botaoClass} onClick={() => void abrir(matriz.id)}>Abrir</button></td>
                 </tr>
@@ -852,12 +870,17 @@ export default function MatrizCardapioPage() {
                         item: linha.item,
                         destinoSobra: null,
                       };
-                      const porcao = linha.grupo === "porcao_por_pax";
+                      // Comprado também é dimensionado por porção por hóspede:
+                      // a quantidade é a da compra, não a da produção.
+                      const porcao = linha.grupo === "porcao_por_pax" || linha.grupo === "comprado";
                       const pesado = quantitativo.sobras[linha.matrizItemId];
                       return (
                         <tr key={linha.matrizItemId} className="border-t align-top">
                           <td className="p-2">
                             <input className={inputClass} defaultValue={linha.item} onBlur={(evento) => void editarItem(item, evento.target.value)} />
+                            {item.comprado ? (
+                              <span className="mt-1 inline-block rounded-full border px-2 py-0.5 text-xs text-muted-foreground">Comprado de fornecedor</span>
+                            ) : null}
                             {linha.pendencias.length > 0 ? (
                               <span className="mt-1 block text-xs text-amber-700 dark:text-amber-300">{linha.pendencias[0]}</span>
                             ) : null}
@@ -904,8 +927,13 @@ export default function MatrizCardapioPage() {
                           </td>
                           <td className="p-2 tabular-nums">{porcao ? `${linha.quantidade} ${linha.medida}` : quilo(linha.quantidadeG)}</td>
                           <td className="p-2">
-                            <select className={inputClass} value={item.fichaId ?? ""} onChange={(evento) => void vincular(item, evento.target.value)}>
+                            <select
+                              className={inputClass}
+                              value={item.comprado ? COMPRADO : item.fichaId ?? ""}
+                              onChange={(evento) => void vincular(item, evento.target.value)}
+                            >
                               <option value="">— Sem ficha —</option>
+                              <option value={COMPRADO}>— Comprado de fornecedor (sem ficha) —</option>
                               {fichasOrdenadas.map((ficha) => (
                                 <option key={ficha.id} value={ficha.id}>{ficha.nome}{ficha.status !== "validada" ? ` (${ficha.status})` : ""}</option>
                               ))}
