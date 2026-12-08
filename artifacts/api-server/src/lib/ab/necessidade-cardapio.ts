@@ -70,10 +70,6 @@ export async function calcularNecessidadeDoPeriodo(
   tenantId: string,
   opcoes: OpcoesNecessidade,
 ): Promise<ResultadoNecessidade> {
-  const chaves = opcoes.ocorrencias
-    ? new Set(opcoes.ocorrencias.map((item) => `${item.data}|${item.servico}`))
-    : null;
-
   // Intervalo do SQL: vem das opções ou dos extremos da seleção explícita.
   const datasSelecionadas = (opcoes.ocorrencias ?? []).map((item) => item.data).sort();
   const dataInicio = opcoes.dataInicio ?? datasSelecionadas[0] ?? "";
@@ -151,6 +147,40 @@ export async function calcularNecessidadeDoPeriodo(
     .select()
     .from(abEstoqueInsumosTable)
     .where(eq(abEstoqueInsumosTable.tenantId, tenantId));
+
+  return calcularNecessidadesDe(
+    { menus, previsoes, itens, fichas, insumos, saldos },
+    opcoes,
+  );
+}
+
+export type DadosNecessidade = {
+  menus: Array<typeof abCardapiosTable.$inferSelect>;
+  previsoes: Array<typeof abBriffingPrevisoesTable.$inferSelect>;
+  itens: Array<typeof abCardapioItensTable.$inferSelect>;
+  fichas: Array<typeof abFichasTecnicasTable.$inferSelect>;
+  insumos: Array<typeof abFichaInsumosTable.$inferSelect>;
+  saldos: Array<typeof abEstoqueInsumosTable.$inferSelect>;
+};
+
+/**
+ * Cálculo puro da necessidade. Sem banco, sem tenant: recebe as linhas já
+ * carregadas. Extraído para ser testável — a regra de seleção por ocorrência é
+ * o coração do fluxo "Revisar datas e serviços" e precisa de teste próprio.
+ */
+export function calcularNecessidadesDe(
+  dados: DadosNecessidade,
+  opcoes: OpcoesNecessidade,
+): ResultadoNecessidade {
+  const { menus, previsoes, itens, fichas, insumos, saldos } = dados;
+  const chaves = opcoes.ocorrencias
+    ? new Set(opcoes.ocorrencias.map((item) => `${item.data}|${item.servico}`))
+    : null;
+
+  // Aviso de seleção vazia continua valendo para o caminho puro.
+  if (chaves && chaves.size === 0) {
+    return { dias: [], necessidades: [], avisos: ["Nenhuma ocorrência selecionada."] };
+  }
 
   const porFicha = new Map(fichas.map((ficha) => [ficha.id, ficha]));
   const insumosPorFicha = new Map<string, typeof insumos>();
