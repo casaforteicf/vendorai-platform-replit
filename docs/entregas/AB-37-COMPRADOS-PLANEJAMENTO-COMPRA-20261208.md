@@ -1,7 +1,16 @@
 # AB-37 — Comprados entram no planejamento de compra e cotação
 
-Atualização: 2026-12-08. Estado: **implementado e validado tecnicamente**
-(publicação registrada na seção 6 após o deploy).
+Atualização: 2026-12-08. Estado: **publicado em produção**.
+
+- PR: #4111 (merge `499a9e100`).
+- API: imagem `vendorai-api:main-024380d60` em HOMOLOG + PROD; healthcheck
+  **200**; rotas `/ab/comprados` e `/ab/planejamento/necessidades` respondem
+  **401** sem token (montadas e protegidas).
+- Frontend: release `5e2b36e88` já traz "de comprados" em `AbPlanejamento` e
+  `PlanejamentoMensal`.
+- Sem migration neste lote.
+- O merge grande de A&B (`b5c1047c2`, AB-41..50) preservou explicitamente os
+  comprados do #4111.
 
 ## 1. Objetivo
 
@@ -68,12 +77,14 @@ de compra nem entravam na cotação.
 
 ## 6. Publicação
 
-A preencher após o merge/deploy:
-
-- PR e commit de merge:
-- Imagem da API em HOMOLOG + PROD:
-- Release do frontend:
-- Healthcheck:
+| O que | Evidência |
+|---|---|
+| PR | #4111 (`499a9e100`) |
+| API | `vendorai-api:main-024380d60` em HOMOLOG + PROD |
+| Frontend | release `5e2b36e88` (contém "N de comprados") |
+| Healthcheck | `:5001`/`:5000` = 200 |
+| Rotas | `/ab/comprados` e `/ab/planejamento/necessidades` = 401 sem token |
+| Migration | nenhuma (usa `comprado`/`insumo_id` do AB-35/36) |
 
 ## 7. Pendências e próximo passo
 
