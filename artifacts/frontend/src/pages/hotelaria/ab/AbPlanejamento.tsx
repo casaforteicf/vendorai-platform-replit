@@ -13,6 +13,7 @@ import {
   type CardapioServico,
   type RespostaPlanejamento,
 } from "@/lib/ab/client";
+import { formatarQuantidadeCompra } from "@/lib/ab/unidades-compra";
 import { hojeISO } from "@/lib/ab/datas";
 
 const SERVICOS: Array<{ valor: CardapioServico; rotulo: string }> = [
@@ -210,11 +211,12 @@ export default function AbPlanejamento() {
                   <tr key={item.insumoId} className="border-b">
                     <td className="py-1">
                       {item.insumoNome}
-                      {item.comprados ? <span className="block text-xs text-muted-foreground">{item.comprados.toLocaleString("pt-BR")} de comprados</span> : null}
+                      {item.categoria ? <span className="block text-xs text-muted-foreground">{item.categoria}{item.subcategoria ? ` · ${item.subcategoria}` : ""}</span> : null}
+                      {item.comprados ? <span className="block text-xs text-muted-foreground">{formatarQuantidadeCompra(item.comprados, item.unidade)} de comprados</span> : null}
                     </td>
-                    <td>{item.necessario} {item.unidade}</td>
-                    <td>{item.disponivel} {item.unidade}</td>
-                    <td className={item.comprar > 0 ? "font-medium text-amber-700 dark:text-amber-300" : ""}>{item.comprar} {item.unidade}</td>
+                    <td>{formatarQuantidadeCompra(item.necessario, item.unidade)}</td>
+                    <td>{formatarQuantidadeCompra(item.disponivel, item.unidade)}</td>
+                    <td className={item.comprar > 0 ? "font-medium text-amber-700 dark:text-amber-300" : ""}>{formatarQuantidadeCompra(item.comprar, item.unidade)}</td>
                   </tr>
                 ))}
               </tbody>

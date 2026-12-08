@@ -29,6 +29,7 @@ import {
 import { distribuirMensal, semanaDe } from "../lib/ab/planejamento-mensal.js";
 import { quantidadeComprada, quantidadeNaUnidadeDoInsumo } from "../lib/ab/comprado-custo.js";
 import { diaSemanaISO } from "../lib/ab/quantitativo-cardapio.js";
+import { classificarInsumo } from "../lib/ab/categorias-insumo.js";
 
 const router: IRouter = Router();
 const dataISO = z.iso.date();
@@ -474,6 +475,7 @@ router.get("/tenants/:tenantId/ab/planejamento/compras-mensal", async (req, res)
         const seguranca = Number((necessario * segurancaPct).toFixed(3));
         const comprarBruto = Math.max(0, necessario + seguranca - estoque - pedidos);
         const cadastro = item.insumoId ? catalogoPorId.get(item.insumoId) : undefined;
+        const classificacao = classificarInsumo(item.insumoNome, cadastro?.categoria, cadastro?.subcategoria);
         const unidadeCompativel = cadastro?.unidade === item.unidade;
         const embalagem = cadastro?.embalagemQuantidade ? Number(cadastro.embalagemQuantidade) : null;
         const minimo = cadastro?.quantidadeMinimaCompra ? Number(cadastro.quantidadeMinimaCompra) : null;
@@ -484,6 +486,8 @@ router.get("/tenants/:tenantId/ab/planejamento/compras-mensal", async (req, res)
           insumoId: item.insumoId,
           insumoNome: item.insumoNome,
           unidade: item.unidade,
+          categoria: classificacao?.categoria ?? null,
+          subcategoria: classificacao?.subcategoria ?? null,
           necessario,
           comprados: Number(item.comprados.toFixed(3)),
           estoque,
