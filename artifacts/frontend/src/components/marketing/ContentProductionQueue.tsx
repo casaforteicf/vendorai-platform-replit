@@ -2022,7 +2022,16 @@ export default function ContentProductionQueue({ tenantId }: { tenantId: string 
                     </Button>
                   )}
                   {item.contentGenerationId && isDirect && (
-                    <Button type="button" size="sm" variant="ghost" className="h-7 text-xs" onClick={() => setExpandedItemId(expanded ? null : item.id)}>
+                    <Button
+                      type="button"
+                      size="sm"
+                      variant="ghost"
+                      className="h-7 text-xs"
+                      onClick={() => {
+                        setExpandedItemId(expanded ? null : item.id);
+                        if (expanded) setEditingMaterialId((current) => (current === item.id ? null : current));
+                      }}
+                    >
                       <Eye className="h-3 w-3 mr-1" />{expanded ? "Fechar" : "Revisar"}
                     </Button>
                   )}
