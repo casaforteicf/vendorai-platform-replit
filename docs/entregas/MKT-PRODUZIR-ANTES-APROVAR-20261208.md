@@ -75,7 +75,8 @@ Novo módulo `artifacts/api-server/src/lib/media-plan-approval.ts`:
 | Testes da produção da peça | `npx vitest run src/lib/marketing/piece-production.test.ts` (em `artifacts/frontend`) | **3/3 passed** |
 | Typecheck da API | `../../node_modules/.bin/tsc -p tsconfig.launch-ci.json --noEmit` | **EXIT 0** |
 | Build da API (gate real) | `node ./build.mjs` | **EXIT 0** |
-| Build do frontend | `npx vite build --config vite.config.ts` | **EXIT 0** (1m17s, após a mudança do ContentHub) |
+| Build do frontend | `npx vite build --config vite.config.ts` | **EXIT 0** (1m46s) |
+| Revalidação no resultado do merge com `origin/main` `98179eef0` | tsc + `node build.mjs` + `vite build` | **EXIT 0** nos três |
 
 Observação: `tsc -p tsconfig.json` do frontend não está limpo em `main` (TS6305 de project
 references não buildadas e erros antigos em telas não relacionadas). O gate do frontend segue
