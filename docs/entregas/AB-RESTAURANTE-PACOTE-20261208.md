@@ -5,6 +5,30 @@ Executivo. **Nada foi publicado**: todas as branches aguardam aprovação.
 
 ---
 
+## 0. Publicação (2026-12-08)
+
+**Aprovado e publicado.** Registro com evidência:
+
+| Etapa | Evidência |
+|---|---|
+| PR | **#4112** — `feat/ab-46-impressao-lote` → `main`, 18 commits, +4064/−661 |
+| Merge | commit **`024380d60c53cacef0dd74477b8b2a1aaa936a12`** na `main` |
+| Backend | imagem `vendorai-api:main-390a82ac6` em HOMOLOG e PROD; `/api/auth/healthz` = **200** |
+| Frontend | release `67ee4ce236776623f2ac04225f60504c64482662` publicado em `/var/www/vendorai-app/current` |
+| Bundle novo | contém "Operação do dia", "Revisar seleção", "Política de reposição", "Adjudicar itens" |
+| Rotas novas | `/ab/planejamento/necessidades-selecao` e `/ab/ordens-compra/a-partir-necessidade` respondem **401** (existem, exigem auth) |
+| Rollback | imagens anteriores preservadas (`*-prev-*`) e release anterior no symlink |
+
+Conflitos resolvidos no merge: `docs/entregas/AB-36-…` (mantida a versão da main) e
+`routes/ab_planejamento.ts` (mantida a versão da main com itens comprados do
+#4111; a rota de seleção foi isolada em `ab_necessidade_selecao.ts`).
+
+**Limite conhecido:** o cálculo por seleção usa `lib/ab/necessidade-cardapio.ts`
+e **não** soma itens "comprados de fornecedor", que o cálculo por intervalo
+passou a somar no #4111. Unificar os dois motores é o próximo passo (AB-51).
+
+---
+
 ## 1. Branches e ordem de merge
 
 Empilhadas — cada uma contém a anterior. O merge é **sequencial**:
