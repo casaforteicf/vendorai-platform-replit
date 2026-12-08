@@ -84,7 +84,11 @@ Arquivos:
   docs/evidencias/OFFER-PAGE-AJ-768.png
   docs/evidencias/OFFER-PAGE-AJ-1280.png
   docs/evidencias/OFFER-PAGE-AJ-preview.html
-Resultado: render OK nas três larguras; sem overflow horizontal visível.
+  docs/evidencias/OFFER-PAGE-HOTELB-390.png
+  docs/evidencias/OFFER-PAGE-HOTELB-1280.png
+  docs/evidencias/OFFER-PAGE-HOTELB-preview.html
+Resultado: render OK nas três larguras do AJ e em 390/1280 do Hotel B;
+cores, fontes, mídia e contato claramente distintos entre os tenants.
 Ressalva: não é o navegador autenticado do produto nem usa o banco real.
 
 7) Sintaxe da migration 578

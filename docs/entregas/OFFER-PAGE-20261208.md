@@ -91,6 +91,12 @@ Evidência visual do template (mesmo gerador usado pela API, renderizado em Chro
 - [1280px](../evidencias/OFFER-PAGE-AJ-1280.png)
 - [HTML gerado](../evidencias/OFFER-PAGE-AJ-preview.html)
 
+Segundo tenant (Hotel B Serra), com paleta terracota, Lora/Manrope, mídia e WhatsApp diferentes:
+
+- [390px](../evidencias/OFFER-PAGE-HOTELB-390.png)
+- [1280px](../evidencias/OFFER-PAGE-HOTELB-1280.png)
+- [HTML gerado](../evidencias/OFFER-PAGE-HOTELB-preview.html)
+
 Esses renders usam os dados do cenário AJ e a marca aprovada do seed, mas não passaram pelo banco nem pelo navegador autenticado do produto.
 
 ## 5. O que NÃO foi validado (honestidade de estado)
