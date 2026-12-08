@@ -48,6 +48,8 @@ export const insumosTable = pgTable("insumos", {
   fabricante: text("fabricante"),
   especificacaoTecnica: jsonb("especificacao_tecnica").$type<Record<string, unknown> | null>(),
   categoria: text("categoria"),
+  /** Subcategoria da taxonomia de A&B (ex.: "Carnes bovinas", "Queijos"). */
+  subcategoria: text("subcategoria"),
   codigo: text("codigo"),
   /** Separa o catálogo de alimentos/B&B do catálogo de construção. */
   catalogo: text("catalogo").notNull().default("construcao"),
@@ -172,6 +174,8 @@ export const comprasObrasTable = pgTable("compras_obras", {
   ambiente: text("ambiente"),
   disciplina: text("disciplina"),
   categoria: text("categoria"),
+  /** Subcategoria da taxonomia de A&B (ex.: "Carnes bovinas", "Queijos"). */
+  subcategoria: text("subcategoria"),
   fornecedor: text("fornecedor"),
   quantidade: numeric("quantidade", { precision: 15, scale: 4 }),
   unidade: text("unidade").notNull().default("un"),

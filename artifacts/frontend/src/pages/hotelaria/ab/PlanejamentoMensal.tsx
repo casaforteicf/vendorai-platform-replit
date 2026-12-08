@@ -4,6 +4,7 @@ import { CalendarRange, ClipboardList, Loader2, Package, RefreshCw, Users } from
 import { useAuth } from "@/contexts/AuthContext";
 import { criarOrdemCompraManual, type AbAuth } from "@/lib/ab/client";
 import { abFetch, mensagemApi } from "@/lib/ab/http";
+import { formatarQuantidadeCompra, totaisPorUnidade } from "@/lib/ab/unidades-compra";
 import { AbPage, botaoClass, botaoPrimarioClass, Campo, Card, inputClass, TabelaVazia } from "@/components/ab/AbPage";
 
 /**
@@ -23,6 +24,8 @@ type Compra = {
   necessario: number;
   /** Quanto do necessário vem de item comprado de fornecedor. */
   comprados?: number;
+  categoria?: string | null;
+  subcategoria?: string | null;
   estoque: number;
   pedidosEmAberto: number;
   estoqueSeguranca: number;
@@ -102,6 +105,9 @@ export default function PlanejamentoMensal() {
   const [matrizes, setMatrizes] = useState<Matriz[]>([]);
   const [selecao, setSelecao] = useState<Record<string, string>>({});
   const [compras, setCompras] = useState<Compras | null>(null);
+  /** Linhas removidas da ordem desta seleção (chave insumo+unidade). */
+  const [excluidos, setExcluidos] = useState<Set<string>>(new Set());
+  const [filtroCategoria, setFiltroCategoria] = useState("");
   const [erro, setErro] = useState<string | null>(null);
   const [aviso, setAviso] = useState<string | null>(null);
   const [ocupado, setOcupado] = useState<string | null>(null);
@@ -215,11 +221,46 @@ export default function PlanejamentoMensal() {
       const resposta = await abFetch<Compras>(auth, `/planejamento/compras-mensal?${params}`);
       setDatasDaCompra(datas);
       setCompras(resposta);
+      setExcluidos(new Set());
+      setFiltroCategoria("");
       return `Compras calculadas para ${resposta.diasComCardapio} dia(s) com cardápio e previsão.`;
     });
   }
 
-  const itensComprar = compras?.porInsumo.filter((item) => item.comprar > 0) ?? [];
+  async function comprarSoEste(item: Compra) {
+    if (ocupado !== null) return;
+    if (!item.insumoId || item.catalogoPendente || !item.unidadeCompativel) {
+      setErro("Este item precisa de insumo vinculado ao catálogo e unidade compatível para a compra pontual.");
+      return;
+    }
+    if (item.comprar <= 0) {
+      setErro("Este insumo não tem quantidade a comprar.");
+      return;
+    }
+    setOcupado("pontual");
+    setErro(null);
+    setAviso(null);
+    try {
+      const ordem = await criarOrdemCompraManual(auth, {
+        itens: [{ insumoId: item.insumoId, quantidade: item.comprar, unidade: item.unidade }],
+      });
+      setAviso(`Compra pontual de ${item.insumoNome} criada com ${ordem.itens.length} item(ns). Revise e aprove em Compras.`);
+    } catch (falha) {
+      setErro(mensagemApi(falha));
+    } finally {
+      setOcupado(null);
+    }
+  }
+
+  const chaveItem = (item: Compra) => `${item.insumoId ?? item.insumoNome}|${item.unidade}`;
+  const itensComprar = (compras?.porInsumo ?? [])
+    .filter((item) => item.comprar > 0)
+    .filter((item) => !excluidos.has(chaveItem(item)));
+  const categoriasDisponiveis = [...new Set((compras?.porInsumo ?? []).map((item) => item.categoria).filter(Boolean))] as string[];
+  const linhasVisiveis = (compras?.porInsumo ?? []).filter((item) => !filtroCategoria || item.categoria === filtroCategoria);
+  const linhasIncluidas = linhasVisiveis.filter((item) => !excluidos.has(chaveItem(item)));
+  const totalNecessario = totaisPorUnidade(linhasIncluidas.map((item) => ({ valor: item.necessario, unidade: item.unidade })));
+  const totalComprar = totaisPorUnidade(linhasIncluidas.map((item) => ({ valor: item.comprar, unidade: item.unidade })));
   const podeCriar = Boolean(datasDaCompra.length && compras
     && compras.diasComCardapio === datasDaCompra.length && compras.diasPendentes?.length === 0
     && compras.servicosPendentes?.length === 0 && itensComprar.length > 0 && itensComprar.length <= 200
@@ -325,40 +366,71 @@ export default function PlanejamentoMensal() {
             ) : null}
             <div className="mb-3 grid gap-2 sm:grid-cols-2 lg:grid-cols-4">
               {[
-                ["Necessário", compras.totais.necessario],
-                ["Comprar", compras.totais.comprar],
-                ["Insumos", compras.itens],
-                ["Sem catálogo", compras.totais.semCatalogo],
+                ["Necessário", totalNecessario],
+                ["Comprar", totalComprar],
+                ["Insumos", String(linhasIncluidas.length)],
+                ["Sem catálogo", String(linhasIncluidas.filter((item) => item.catalogoPendente).length)],
               ].map(([rotulo, valor]) => (
                 <div key={String(rotulo)} className="rounded-lg border bg-muted/20 p-3">
                   <p className="text-xs text-muted-foreground">{rotulo}</p>
-                  <p className="text-xl font-semibold tabular-nums">{Number(valor).toLocaleString("pt-BR")}</p>
+                  <p className="text-xl font-semibold tabular-nums">{valor}</p>
                 </div>
               ))}
             </div>
             {compras.avisos.length > 0 ? <ul className="mb-3 list-disc rounded border border-amber-200 bg-amber-50 p-3 pl-8 text-sm text-amber-900">{compras.avisos.map((item) => <li key={item}>{item}</li>)}</ul> : null}
+            <div className="mb-2 flex flex-wrap items-center gap-2">
+              <label className="text-sm">Categoria
+                <select className={`${inputClass} ml-2`} value={filtroCategoria} onChange={(evento) => setFiltroCategoria(evento.target.value)}>
+                  <option value="">Todas</option>
+                  {categoriasDisponiveis.map((categoria) => <option key={categoria} value={categoria}>{categoria}</option>)}
+                </select>
+              </label>
+              <span className="text-sm text-muted-foreground">{excluidos.size ? `${excluidos.size} item(ns) fora da ordem` : "Todos os itens entram na ordem"}</span>
+              {excluidos.size ? <button type="button" className={botaoClass} onClick={() => setExcluidos(new Set())}>Restaurar todos</button> : null}
+            </div>
             <div className="overflow-x-auto">
               <table className="w-full min-w-[1000px] text-sm">
                 <thead className="text-left text-muted-foreground">
-                  <tr><th className="p-2">Insumo</th><th className="p-2">Un.</th><th className="p-2">Necessário</th><th className="p-2">Estoque</th><th className="p-2">Em pedido</th><th className="p-2">Segurança</th><th className="p-2">Comprar</th><th className="p-2">Média/dia</th><th className="p-2">Semanas</th></tr>
+                  <tr><th className="p-2">Insumo</th><th className="p-2">Categoria</th><th className="p-2">Un.</th><th className="p-2">Necessário</th><th className="p-2">Estoque</th><th className="p-2">Em pedido</th><th className="p-2">Segurança</th><th className="p-2">Comprar</th><th className="p-2">Média/dia</th><th className="p-2">Semanas</th><th className="p-2">Ações</th></tr>
                 </thead>
                 <tbody>
-                  {compras.porInsumo.length === 0 ? <TabelaVazia colunas={9} mensagem="Sem cardápio + previsão no mês. Gere briefings e cardápios primeiro." /> : compras.porInsumo.map((item) => (
-                    <tr key={`${item.insumoId ?? item.insumoNome}|${item.unidade}`} className="border-t align-top">
+                  {compras.porInsumo.length === 0 ? <TabelaVazia colunas={11} mensagem="Sem cardápio + previsão no mês. Gere briefings e cardápios primeiro." /> : linhasVisiveis.map((item) => {
+                    const chave = chaveItem(item);
+                    const excluido = excluidos.has(chave);
+                    const podePontual = Boolean(item.insumoId && !item.catalogoPendente && item.unidadeCompativel && item.comprar > 0);
+                    return (
+                    <tr key={chave} className={`border-t align-top ${excluido ? "opacity-50" : ""}`}>
                       <td className="p-2 font-medium">
                         {item.insumoNome}{item.catalogoPendente ? <span className="ml-1 text-xs text-amber-700">(sem catálogo)</span> : null}
-                        {item.comprados ? <span className="block text-xs text-muted-foreground">{item.comprados.toLocaleString("pt-BR")} de comprados</span> : null}
+                        {item.comprados ? <span className="block text-xs text-muted-foreground">{formatarQuantidadeCompra(item.comprados, item.unidade)} de comprados</span> : null}
+                        {excluido ? <span className="ml-1 text-xs font-semibold text-destructive">fora da ordem</span> : null}
                       </td>
+                      <td className="p-2 text-xs">{item.categoria ?? "—"}{item.subcategoria ? <span className="block text-muted-foreground">{item.subcategoria}</span> : null}</td>
                       <td className="p-2">{item.unidade}{item.insumoId && !item.unidadeCompativel ? <span className="ml-1 text-xs text-amber-700">(conferir unidade)</span> : null}</td>
-                      <td className="p-2 tabular-nums">{item.necessario.toLocaleString("pt-BR")}</td>
-                      <td className="p-2 tabular-nums">{item.estoque.toLocaleString("pt-BR")}</td>
-                      <td className="p-2 tabular-nums">{item.pedidosEmAberto.toLocaleString("pt-BR")}</td>
-                      <td className="p-2 tabular-nums">{item.estoqueSeguranca.toLocaleString("pt-BR")}</td>
-                      <td className="p-2 font-semibold tabular-nums">{item.comprar.toLocaleString("pt-BR")}</td>
-                      <td className="p-2 tabular-nums">{item.mediaDiaria.toLocaleString("pt-BR")}</td>
-                      <td className="p-2 text-xs text-muted-foreground">{item.porSemana.map((semana) => `${semana.semana}: ${semana.quantidade.toLocaleString("pt-BR")}`).join(" · ")}</td>
+                      <td className="p-2 tabular-nums">{formatarQuantidadeCompra(item.necessario, item.unidade)}</td>
+                      <td className="p-2 tabular-nums">{formatarQuantidadeCompra(item.estoque, item.unidade)}</td>
+                      <td className="p-2 tabular-nums">{formatarQuantidadeCompra(item.pedidosEmAberto, item.unidade)}</td>
+                      <td className="p-2 tabular-nums">{formatarQuantidadeCompra(item.estoqueSeguranca, item.unidade)}</td>
+                      <td className="p-2 font-semibold tabular-nums">{formatarQuantidadeCompra(item.comprar, item.unidade)}</td>
+                      <td className="p-2 tabular-nums">{formatarQuantidadeCompra(item.mediaDiaria, item.unidade)}</td>
+                      <td className="p-2 text-xs text-muted-foreground">{item.porSemana.map((semana) => `${semana.semana}: ${formatarQuantidadeCompra(semana.quantidade, item.unidade)}`).join(" · ")}</td>
+                      <td className="p-2">
+                        <div className="flex flex-col gap-1">
+                          <button type="button" className={`${botaoClass} text-xs`} onClick={() => setExcluidos((atual) => {
+                            const proximo = new Set(atual);
+                            if (proximo.has(chave)) proximo.delete(chave);
+                            else proximo.add(chave);
+                            return proximo;
+                          })}>
+                            {excluido ? "Restaurar" : "Excluir"}
+                          </button>
+                          <button type="button" className={`${botaoClass} text-xs`} disabled={!podePontual || ocupado !== null} onClick={() => void comprarSoEste(item)}>
+                            {ocupado === "pontual" ? "…" : "Comprar só este"}
+                          </button>
+                        </div>
+                      </td>
                     </tr>
-                  ))}
+                  );})}
                 </tbody>
               </table>
             </div>

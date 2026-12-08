@@ -3,6 +3,7 @@ import { and, asc, eq, ilike } from "drizzle-orm";
 import { z } from "zod/v4";
 import { insumosTable } from "@workspace/db";
 import { abAllowed, camposInvalidos, withTenantTx } from "../lib/ab/escopo.js";
+import { listarCategorias } from "../lib/ab/categorias-insumo.js";
 
 const router: IRouter = Router();
 
@@ -25,6 +26,7 @@ const corpoIngrediente = z.object({
   unidade: z.string().trim().min(1).max(50),
   precoUnitario: decimal.nullable().optional(),
   categoria: z.string().trim().max(255).nullable().optional(),
+  subcategoria: z.string().trim().max(255).nullable().optional(),
   codigo: z.string().trim().max(100).nullable().optional(),
   descricao: z.string().trim().max(2000).nullable().optional(),
   fornecedorPreferencial: z.string().trim().max(255).nullable().optional(),
@@ -41,6 +43,7 @@ function selectIngrediente() {
     unidade: insumosTable.unidade,
     precoUnitario: insumosTable.precoUnitario,
     categoria: insumosTable.categoria,
+    subcategoria: insumosTable.subcategoria,
     codigo: insumosTable.codigo,
     descricao: insumosTable.descricao,
     fornecedorPreferencial: insumosTable.fornecedorPreferencial,
@@ -50,6 +53,14 @@ function selectIngrediente() {
     updatedAt: insumosTable.updatedAt,
   };
 }
+
+// GET /tenants/:tenantId/restaurante/ingredientes/categorias
+// Taxonomia usada pelos seletores da tela. É estática: não depende de dados.
+router.get("/tenants/:tenantId/restaurante/ingredientes/categorias", async (req, res) => {
+  const tenantId = String(req.params.tenantId);
+  if (!abAllowed(req, tenantId)) return res.status(403).json({ error: "Forbidden" });
+  return res.json({ categorias: listarCategorias() });
+});
 
 router.get("/tenants/:tenantId/restaurante/ingredientes", async (req, res) => {
   const tenantId = String(req.params.tenantId);
@@ -102,6 +113,7 @@ router.post("/tenants/:tenantId/restaurante/ingredientes", async (req, res) => {
         unidade: input.data.unidade,
         precoUnitario: input.data.precoUnitario ?? null,
         categoria: input.data.categoria ?? null,
+        subcategoria: input.data.subcategoria ?? null,
         codigo: input.data.codigo ?? null,
         descricao: input.data.descricao ?? null,
         fornecedorPreferencial: input.data.fornecedorPreferencial ?? null,
