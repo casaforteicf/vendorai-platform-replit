@@ -9,9 +9,15 @@ const router: IRouter = Router();
 /**
  * Gatilho interno do motor preditivo (AB-03 / FASE 3).
  *
- * Não é rota de usuário: é chamada pelo cron do servidor ou por operação
- * assistida, autenticada por `x-internal-key` (`AB_PREDICTIVE_KEY`). Sem a
- * variável configurada, responde 503 — nunca fica aberta por omissão.
+ * Não é rota de usuário: é operação assistida autenticada por `x-internal-key`
+ * (`AB_PREDICTIVE_KEY`). Sem a variável configurada, responde 503 — nunca fica
+ * aberta por omissão.
+ *
+ * **Escopo obrigatório:** as três rotas exigem `tenantIds`. Antes, omitir o
+ * campo fazia o job rodar para TODOS os tenants e criar ordem de compra em
+ * qualquer hotel — o gatilho HTTP não pode ter esse alcance (AB-40, risco de
+ * isolamento). A varredura completa continua no cron em processo
+ * (`index.ts`), que chama o job direto, sem passar por HTTP.
  */
 function requireInternalKey(req: any, res: any, next: any) {
   const configurada = process.env["AB_PREDICTIVE_KEY"];
@@ -26,7 +32,9 @@ function requireInternalKey(req: any, res: any, next: any) {
 
 const corpo = z
   .object({
-    tenantIds: z.array(z.string().min(1)).max(500).optional(),
+    /** Obrigatório: o gatilho HTTP é sempre por hotel. A varredura de todos os
+     * tenants continua existindo, mas só no cron em processo — nunca por esta rota. */
+    tenantIds: z.array(z.string().min(1)).min(1).max(500),
     janelaDias: z.number().int().min(1).max(365).optional(),
     diasCobertura: z.number().int().min(1).max(365).optional(),
     dataReferencia: z
@@ -63,7 +71,9 @@ router.post("/internal/ab/estoque/preditivo", requireInternalKey, async (req, re
  */
 const corpoSync = z
   .object({
-    tenantIds: z.array(z.string().min(1)).max(500).optional(),
+    /** Obrigatório: o gatilho HTTP é sempre por hotel. A varredura de todos os
+     * tenants continua existindo, mas só no cron em processo — nunca por esta rota. */
+    tenantIds: z.array(z.string().min(1)).min(1).max(500),
     dryRun: z.boolean().optional(),
   })
   .strict();
@@ -93,7 +103,9 @@ router.post("/internal/ab/estoque/sync", requireInternalKey, async (req, res) =>
  */
 const corpoReprocesso = z
   .object({
-    tenantIds: z.array(z.string().min(1)).max(500).optional(),
+    /** Obrigatório: o gatilho HTTP é sempre por hotel. A varredura de todos os
+     * tenants continua existindo, mas só no cron em processo — nunca por esta rota. */
+    tenantIds: z.array(z.string().min(1)).min(1).max(500),
     limite: z.number().int().min(1).max(2000).optional(),
   })
   .strict();

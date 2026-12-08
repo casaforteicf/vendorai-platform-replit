@@ -1,5 +1,5 @@
 import { Router, type IRouter } from "express";
-import { and, asc, eq, gte, inArray, lte } from "drizzle-orm";
+import { and, asc, eq, gte, inArray, lte, sql } from "drizzle-orm";
 import { z } from "zod/v4";
 import {
   abBriffingPrevisoesTable,
@@ -526,6 +526,12 @@ router.post("/tenants/:tenantId/ab/producao/gerar", async (req, res) => {
       if (menus.length === 0) return { erro: "Nenhum cardápio ativo para a data/serviço", status: 422 as const, pendencias: [] as string[] };
       const menu = menus[0]!;
 
+      // Serializa gerações concorrentes do mesmo dia/serviço: sem isso, dois
+      // cliques criam duas ordens para a mesma ficha (achado de idempotência).
+      await tx.execute(
+        sql`SELECT pg_advisory_xact_lock(hashtextextended(${`producao:${tenantId}:${entrada.data.data}:${entrada.data.servico}`}, 0))`,
+      );
+
       const itens = await tx.select().from(abCardapioItensTable)
         .where(and(eq(abCardapioItensTable.tenantId, tenantId), eq(abCardapioItensTable.cardapioId, menu.id)));
       const fichaIds = itens.map((item) => item.fichaId);
@@ -555,6 +561,7 @@ router.post("/tenants/:tenantId/ab/producao/gerar", async (req, res) => {
       const base = previsao.adultosEquivalentes === null ? previsao.ocupacao : Number(previsao.adultosEquivalentes);
       const pendencias: string[] = [];
       const criadas: string[] = [];
+      const jaExistentes: string[] = [];
       const inicioServico = `${entrada.data.data}T${horario}`;
       const duracao = numeroParametro(config, "producao.duracao_padrao_min", entrada.data.servico) ?? 90;
 
@@ -596,6 +603,25 @@ router.post("/tenants/:tenantId/ab/producao/gerar", async (req, res) => {
           }
         }
 
+        // Idempotência por (data, serviço, ficha): gerar de novo devolve a ordem
+        // existente em vez de duplicar a produção do mesmo prato.
+        const [existente] = await tx
+          .select({ id: abProducaoOrdensTable.id })
+          .from(abProducaoOrdensTable)
+          .where(
+            and(
+              eq(abProducaoOrdensTable.tenantId, tenantId),
+              eq(abProducaoOrdensTable.data, entrada.data.data),
+              eq(abProducaoOrdensTable.servico, entrada.data.servico),
+              eq(abProducaoOrdensTable.fichaId, ficha.id),
+            ),
+          )
+          .limit(1);
+        if (existente) {
+          jaExistentes.push(existente.id);
+          continue;
+        }
+
         const [ordem] = await tx.insert(abProducaoOrdensTable).values({
           tenantId,
           data: entrada.data.data,
@@ -616,11 +642,18 @@ router.post("/tenants/:tenantId/ab/producao/gerar", async (req, res) => {
         criadas.push(ordem!.id);
       }
 
+      if (jaExistentes.length > 0) {
+        pendencias.push(
+          `${jaExistentes.length} prato(s) já tinham ordem nesta data/serviço — reaproveitadas, sem duplicar.`,
+        );
+      }
+
       return {
         cardapio: menu.nome,
         baseEquivalentes: base,
         ordensCriadas: criadas.length,
         ordens: criadas,
+        ordensReaproveitadas: jaExistentes.length,
         pendencias: [...new Set(pendencias)],
       };
     });

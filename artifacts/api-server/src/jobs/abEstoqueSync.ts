@@ -32,6 +32,8 @@ export type ResumoAbSync = {
   tenantsAvaliados: number;
   linhasLidas: number;
   insumosAtualizados: number;
+  /** Linhas de `ab_estoque_insumos` ignoradas porque o insumo já veio do produto mapeado. */
+  insumosComEspelhoIgnorado: number;
   produtosSemMapa: Array<{ tenantId: string; produtoId: string }>;
   errosConversao: Array<{ tenantId: string; produtoId: string; erro: string }>;
   erros: Array<{ tenantId: string; erro: string }>;
@@ -66,6 +68,7 @@ export async function sincronizarSaldosAb(opcoes: OpcoesAbSync = {}): Promise<Re
     tenantsAvaliados: 0,
     linhasLidas: 0,
     insumosAtualizados: 0,
+    insumosComEspelhoIgnorado: 0,
     produtosSemMapa: [],
     errosConversao: [],
     erros: [],
@@ -162,6 +165,15 @@ export async function sincronizarSaldosAb(opcoes: OpcoesAbSync = {}): Promise<Re
               produtoId: `insumo:${linha.insumo_id}`,
               erro: `Insumo com unidade base inválida: "${linha.unidade_insumo ?? ""}"`,
             });
+            continue;
+          }
+          // Um insumo pode estar nas DUAS representações: o produto mapeado em
+          // `hotel_stock_location_balances` e o espelho em `ab_estoque_insumos`.
+          // Somar as duas conta o mesmo estoque duas vezes e infla o saldo
+          // (achado 5.4 do AB-40). Quando existe produto mapeado, ele é a
+          // verdade física; o espelho só entra para insumo SEM produto mapeado.
+          if (porInsumo.has(linha.insumo_id)) {
+            resumo.insumosComEspelhoIgnorado += 1;
             continue;
           }
           const atual = porInsumo.get(linha.insumo_id) ?? { unidade, total: 0 };

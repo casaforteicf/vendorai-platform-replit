@@ -468,6 +468,8 @@ const corpoTransferencia = z.object({
   origemId: z.string().uuid(),
   destinoId: z.string().uuid(),
   motivo: z.string().trim().max(500).nullable().optional(),
+  /** Repetir a mesma chave devolve a transferência já feita em vez de duplicar. */
+  idempotencyKey: z.string().trim().min(8).max(120).optional(),
   itens: z.array(z.object({
     insumoId: z.string().uuid(),
     quantidade: z.number().positive().max(100_000_000),
@@ -488,6 +490,29 @@ router.post("/tenants/:tenantId/ab/estoque/transferencias", async (req, res) => 
          WHERE tenant_id = ${tenantId} AND id IN (${entrada.data.origemId}, ${entrada.data.destinoId}) AND active = true
       `));
       if (posicoes.length !== 2) throw new Error("POSICAO_INVALIDA");
+
+      // Idempotência: a mesma chave não cria uma segunda transferência. A
+      // referência fica gravada nos dois movimentos para permitir a busca.
+      if (entrada.data.idempotencyKey) {
+        const anterior = linhas<{ transferencia_id: string | null }>(await tx.execute(sql`
+          SELECT transferencia_id
+            FROM ab_estoque_movimentos
+           WHERE tenant_id = ${tenantId}
+             AND referencia = ${entrada.data.idempotencyKey}
+             AND tipo = 'transferencia_saida'
+           LIMIT 1
+        `));
+        if (anterior[0]?.transferencia_id) {
+          return {
+            transferenciaId: anterior[0].transferencia_id,
+            movimentos: [],
+            itens: entrada.data.itens.length,
+            valorTotal: 0,
+            idempotente: true,
+            observacao: "Transferência já registrada para esta chave — nada foi duplicado",
+          };
+        }
+      }
 
       const transferenciaId = crypto.randomUUID();
       let valorTotal = 0;
@@ -511,6 +536,7 @@ router.post("/tenants/:tenantId/ab/estoque/transferencias", async (req, res) => 
           unidade: insumo.unidade,
           custoUnitario: custo,
           transferenciaId,
+          referencia: entrada.data.idempotencyKey ?? null,
           motivo: entrada.data.motivo ?? null,
           createdBy: req.user?.sub ?? null,
         });
@@ -524,6 +550,7 @@ router.post("/tenants/:tenantId/ab/estoque/transferencias", async (req, res) => 
           unidade: insumo.unidade,
           custoUnitario: custo,
           transferenciaId,
+          referencia: entrada.data.idempotencyKey ?? null,
           motivo: entrada.data.motivo ?? null,
           createdBy: req.user?.sub ?? null,
         });
