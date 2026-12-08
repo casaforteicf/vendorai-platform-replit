@@ -1,0 +1,68 @@
+OFFER-PAGE-20261208 — aplicação em homologação
+Data: 2026-12-08
+Banco: vendorai_homolog_v2 (container vendorai-homolog-db)
+Produção: NÃO tocada.
+
+1) Backup lógico antes da mudança
+Comando:
+  docker exec vendorai-homolog-db pg_dump -U vendorai_homolog \
+    -d vendorai_homolog_v2 -Fc \
+    -f /tmp/vendorai_homolog_v2_20261208-1608.dump
+Arquivo local:
+  .backups/offer-pages-20261208/vendorai_homolog_v2_20261208-1608.dump
+Tamanho: 95 MB
+SHA-256:
+  adc67c4d0e1584901d7b55ac9aa7c7b3db6c34d555e1607c03ae8a615f0b339a
+Validação: pg_restore --list OK (7.176 entradas de TOC).
+
+2) Migration 578
+Arquivo: lib/db/migrations/578_offer_brand_pages.sql
+Checksum: d0e8998b213f767dd3fb6df69c624265bbb07264f9211037ba93d2167bd84b76
+Aplicação: psql -1 -v ON_ERROR_STOP=1 em vendorai_homolog_v2
+Resultado: OK; tabelas offer_pages e offer_page_revisions, índices, checks,
+FKs, RLS e políticas públicas criadas.
+Registro em vendorai_schema_migrations:
+  version 578 | name offer brand pages | applied_at 2026-12-08 19:06:23 UTC
+
+3) Seed do cenário AJ no tenant real
+Arquivo: scripts/seed-offer-pages-aj-homolog.sql
+Tenant: 25632d04-dfba-4d51-a43a-554426b12096 (Aj termas irai)
+Resultado:
+  6 mídias públicas (logo + 5 fotos do site oficial)
+  kit homolog-aj-page-kit aprovado, logoBackdrop #1A2E40
+  categoria + 3 produtos + pacote homolog-aj-pacote-tiradentes-2027
+  página homolog-aj-page-tiradentes-2027 (slug pacote-tiradentes-2027-aj)
+
+4) Fluxo E2E via API local apontando para o banco de homologação
+Script: rota real importada (offerPagesRouter + publicOfferPagesRouter),
+auth simulada de tenant_admin do AJ. Nenhum mock de banco.
+Resultados:
+  context 200 | marca approved | Aj termas irai | 1 fonte de oferta
+  list 200 | pacote-tiradentes-2027-aj
+  detail 200 | pending 0
+  generate 201 | blockers []
+  approve 200 | state approved
+  publish 201 | /oferta/pacote-tiradentes-2027-aj
+  public 200 | 37.749 bytes | #F2CB16 presente | título presente | FAQ presente
+
+Revisões no banco:
+  1 preview approved
+  2 published superseded
+  3 preview approved
+  4 published published
+  published_revision_id = e2e3a667-3984-4ee8-bc08-cf1e75b502fb
+  published_at = 2026-12-08 19:09:39 UTC
+
+5) O que NÃO foi aplicado
+- O container vendorai-homolog-api continua rodando a imagem antiga
+  vendorai-api:main-8ab8a55b4, que não contém as rotas/UI deste lote.
+- O frontend estático de homologação/produção não foi atualizado.
+- Não houve merge na main, deploy de produção ou troca de container.
+- A validação visual no navegador autenticado do produto continua pendente
+  até o release do código no ambiente de homologação.
+
+6) Segurança
+- Backup lógico verificado antes da migration.
+- Nenhuma operação em produção.
+- Migration e seed idempotentes.
+- Seed usa o tenant real do AJ, sem criar tenant duplicado.

@@ -1,0 +1,451 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Pacote Inverno 2027 | Hotel B Serra</title>
+  <meta name="description" content="Dois dias para desacelerar com hospedagem, café colonial e uma trilha guiada." />
+  <meta property="og:title" content="Pacote Inverno 2027" />
+  <meta property="og:description" content="Dois dias para desacelerar com hospedagem, café colonial e uma trilha guiada." />
+  <meta property="og:image" content="https://images.unsplash.com/photo-1542718610-a1d656d1884c?auto=format&amp;fit=crop&amp;w=1800&amp;q=85" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" /><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin /><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bodoni+Moda:wght@400;500;600;700&amp;family=DM+Sans:wght@400;500;600;700&amp;display=swap" />
+  <style>
+    :root {
+      --brand-primary: #7C2D12;
+      --brand-secondary: #9A3412;
+      --brand-accent: #C2410C;
+      --on-brand: #FFFFFF;
+      --brand-deep: #9A3412;
+      --brand-strong: #9A3412;
+      --paper: color-mix(in srgb, #7C2D12 3%, #FBFAF7);
+      --paper-deep: color-mix(in srgb, #7C2D12 7%, #F4F1EA);
+      --ink: #9A3412;
+      --muted: color-mix(in srgb, #9A3412 58%, #FFFFFF);
+      --line: color-mix(in srgb, #9A3412 18%, #D8D3C8);
+      --sand: color-mix(in srgb, #7C2D12 12%, #FBF8EE);
+      --font-headline: "Bodoni Moda", Georgia, serif;
+      --font-body: DM Sans, "Segoe UI", system-ui, sans-serif;
+      --font-mono: "SFMono-Regular", "Cascadia Code", "Roboto Mono", ui-monospace, monospace;
+      --shadow-card: 0 24px 60px -30px rgba(15, 32, 28, 0.35);
+      --radius-lg: 1.5rem;
+      --radius-md: 1rem;
+      --wrap: 1180px;
+    }
+    * { box-sizing: border-box; }
+    html { scroll-behavior: smooth; }
+    body { margin: 0; background: var(--paper); color: var(--ink); font-family: var(--font-body); line-height: 1.65; -webkit-font-smoothing: antialiased; padding-bottom: 0; }
+    img { display: block; max-width: 100%; }
+    a { color: inherit; }
+    .wrap { width: min(var(--wrap), 100% - 2rem); margin-inline: auto; }
+    .icon { width: 1.15rem; height: 1.15rem; flex: 0 0 auto; }
+    .icon-sm { width: 0.95rem; height: 0.95rem; }
+    .preview-note { display: flex; align-items: flex-start; gap: 0.65rem; padding: 0.8rem 1rem; background: #FEF3C7; color: #78350F; font-size: 0.82rem; line-height: 1.45; }
+    .preview-note p { margin: 0; max-width: 70rem; }
+    .preview-note-mark { display: inline-flex; padding-top: 0.1rem; }
+    .site-header { position: sticky; top: 0; z-index: 40; background: color-mix(in srgb, var(--paper) 88%, transparent); border-bottom: 1px solid var(--line); backdrop-filter: blur(14px); }
+    .header-inner { display: flex; align-items: center; justify-content: space-between; gap: 1rem; padding-block: 0.7rem; }
+    .brand-lockup { display: flex; align-items: center; gap: 0.75rem; min-width: 0; text-decoration: none; }
+    .logo-plate { display: inline-flex; align-items: center; justify-content: center; background: #FFFFFF; border: 1px solid var(--line); border-radius: 0.55rem; padding: 0.45rem 0.6rem; min-height: 2.6rem; }
+    .logo-plate img { height: 1.8rem; width: auto; max-width: 7.5rem; object-fit: contain; }
+    .brand-name { font-family: var(--font-headline); font-size: 1.02rem; font-weight: 700; letter-spacing: -0.01em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: var(--ink); }
+    .header-cta { display: none; }
+    .header-nav { display: none; }
+    .hero { position: relative; isolation: isolate; overflow: hidden; color: #FFFFFF; min-height: clamp(34rem, 74vh, 46rem); background: linear-gradient(135deg, var(--brand-secondary) 0%, var(--brand-deep) 100%); display: flex; flex-direction: column; justify-content: flex-end; }
+    .hero::before, .hero::after { content: ""; position: absolute; border-radius: 50%; border: 1px solid rgba(255, 255, 255, 0.16); pointer-events: none; z-index: 0; }
+    .hero::before { width: 38rem; height: 38rem; right: -10rem; top: -13rem; }
+    .hero::after { width: 23rem; height: 23rem; right: -2rem; top: -5rem; border-color: rgba(255, 255, 255, 0.12); }
+    .hero-media, .hero-art, .hero-shade { position: absolute; inset: 0; }
+    .hero-media { z-index: 1; }
+    .hero-art { z-index: 0; }
+    .hero-shade { z-index: 2; }
+    .hero-media img { width: 100%; height: 100%; object-fit: cover; }
+    .hero-art { background: radial-gradient(120% 120% at 85% 10%, color-mix(in srgb, var(--brand-secondary) 82%, #FFFFFF) 0%, var(--brand-primary) 48%, var(--brand-deep) 100%); overflow: hidden; }
+    .hero-ring { position: absolute; border: 1px solid rgba(255, 255, 255, 0.22); border-radius: 50%; }
+    .hero-ring-1 { width: 34rem; height: 34rem; right: -9rem; top: -8rem; }
+    .hero-ring-2 { width: 24rem; height: 24rem; right: -4rem; top: -3rem; border-color: rgba(255, 255, 255, 0.16); }
+    .hero-ring-3 { width: 14rem; height: 14rem; right: 1rem; top: 2rem; border-color: rgba(255, 255, 255, 0.12); }
+    .hero-monogram { position: absolute; right: 2.5rem; bottom: 1.5rem; font-family: var(--font-headline); font-size: clamp(7rem, 18vw, 15rem); line-height: 0.8; color: rgba(255, 255, 255, 0.14); letter-spacing: -0.07em; }
+    .hero-shade { background: linear-gradient(100deg, color-mix(in srgb, var(--brand-deep) 24%, #050607) 0%, color-mix(in srgb, var(--brand-deep) 16%, #050607) 48%, rgba(5, 6, 7, 0.18) 100%), linear-gradient(0deg, rgba(5, 6, 7, 0.62) 0%, transparent 48%); }
+    .hero-inner { position: relative; z-index: 3; padding-block: clamp(4rem, 10vw, 7rem) clamp(3rem, 6vw, 5rem); }
+    .hero-kicker { margin: 0 0 1rem; font-family: var(--font-mono); font-size: 0.72rem; letter-spacing: 0.18em; text-transform: uppercase; color: color-mix(in srgb, #FFFFFF 80%, var(--brand-accent)); }
+    h1 { margin: 0; font-family: var(--font-headline); font-weight: 600; font-size: clamp(2.6rem, 6.4vw, 5.4rem); line-height: 0.98; letter-spacing: -0.035em; max-width: 13ch; text-wrap: balance; }
+    .hero-subtitle { margin: 1.1rem 0 0; max-width: 38ch; font-size: clamp(1.05rem, 1.6vw, 1.3rem); line-height: 1.5; color: rgba(255, 255, 255, 0.9); }
+    .hero-facts { display: flex; flex-wrap: wrap; gap: 0.55rem; margin-top: 1.4rem; }
+    .hero-fact { display: inline-flex; align-items: center; gap: 0.5rem; padding: 0.48rem 0.8rem; border: 1px solid rgba(255, 255, 255, 0.28); border-radius: 999px; background: rgba(12, 25, 22, 0.28); backdrop-filter: blur(8px); font-size: 0.82rem; line-height: 1.25; }
+    .hero-actions { display: flex; flex-wrap: wrap; gap: 0.7rem; align-items: center; margin-top: 1.7rem; }
+    .btn { display: inline-flex; align-items: center; justify-content: center; gap: 0.5rem; min-height: 3rem; padding: 0.72rem 1.15rem; border-radius: 0.72rem; font-weight: 700; font-size: 0.9rem; line-height: 1; text-decoration: none; transition: transform 180ms ease, background 180ms ease, color 180ms ease, border-color 180ms ease; }
+    .btn:hover { transform: translateY(-1px); }
+    .btn-solid { background: var(--brand-primary); color: var(--on-brand); box-shadow: 0 14px 30px -18px color-mix(in srgb, var(--brand-primary) 80%, transparent); width: 100%; }
+    .btn-light { background: #FFFFFF; color: var(--brand-strong); }
+    .btn-ghost { border: 1px solid rgba(255, 255, 255, 0.4); color: #FFFFFF; background: rgba(255, 255, 255, 0.04); }
+    .btn-disabled { background: rgba(255, 255, 255, 0.16); color: rgba(255, 255, 255, 0.7); cursor: not-allowed; }
+    .hero-foot { position: relative; z-index: 3; display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0.5rem; padding-bottom: 1.1rem; font-family: var(--font-mono); font-size: 0.68rem; letter-spacing: 0.06em; text-transform: uppercase; color: rgba(255, 255, 255, 0.68); }
+    .offer-stamp { position: absolute; z-index: 3; top: 2.2rem; right: max(2rem, calc((100vw - var(--wrap)) / 2)); width: 7.2rem; height: 7.2rem; border: 1px solid rgba(255, 255, 255, 0.45); border-radius: 50%; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 0.1rem; color: #FFFFFF; transform: rotate(7deg); background: rgba(9, 20, 17, 0.2); backdrop-filter: blur(8px); text-align: center; }
+    .offer-stamp span { font-family: var(--font-mono); font-size: 0.58rem; letter-spacing: 0.1em; text-transform: uppercase; }
+    .offer-stamp strong { font-family: var(--font-headline); font-size: 1.45rem; line-height: 1; font-weight: 500; }
+    .section { padding-block: clamp(3.4rem, 7vw, 5.6rem); }
+    section[id] { scroll-margin-top: 5rem; }
+    .eyebrow { margin: 0 0 0.65rem; font-family: var(--font-mono); font-size: 0.7rem; letter-spacing: 0.16em; text-transform: uppercase; color: var(--brand-strong); }
+    .section-index { display: inline-block; margin-right: 0.65rem; padding-right: 0.65rem; border-right: 1px solid color-mix(in srgb, var(--brand-strong) 35%, transparent); opacity: 0.6; }
+    h2 { margin: 0; font-family: var(--font-headline); font-weight: 600; font-size: clamp(1.8rem, 3.2vw, 2.7rem); line-height: 1.08; letter-spacing: -0.025em; text-wrap: balance; }
+    .section-heading { max-width: 34rem; }
+    .section-heading-wide { max-width: 46rem; }
+    .section-note { margin: 0.75rem 0 0; color: var(--muted); font-size: 0.92rem; }
+    .story { padding-block: clamp(3rem, 6vw, 5rem); }
+    .story-grid { display: grid; gap: 2rem; align-items: start; }
+    .story-copy p.lead { margin: 1rem 0 0; max-width: 42rem; color: var(--muted); font-size: clamp(1rem, 1.35vw, 1.12rem); line-height: 1.75; }
+    .story-note { margin: 1.4rem 0 0; padding-top: 1rem; border-top: 1px solid var(--line); font-family: var(--font-mono); font-size: 0.68rem; letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted); }
+    .booking-card { background: #FFFFFF; border: 1px solid var(--line); border-radius: var(--radius-lg); padding: 1.35rem; box-shadow: var(--shadow-card); }
+    .booking-label { margin: 0; font-family: var(--font-mono); font-size: 0.66rem; letter-spacing: 0.14em; text-transform: uppercase; color: var(--muted); }
+    .booking-price { margin: 0.25rem 0 0; font-family: var(--font-headline); font-size: clamp(2.2rem, 3.4vw, 3rem); line-height: 1; letter-spacing: -0.03em; color: var(--brand-strong); }
+    .booking-period { display: flex; align-items: center; gap: 0.45rem; margin: 0.75rem 0 0; color: var(--muted); font-size: 0.85rem; }
+    .booking-divider { height: 1px; background: var(--line); margin: 1rem 0; }
+    .booking-note { margin: 0.75rem 0 0; color: var(--muted); font-size: 0.76rem; line-height: 1.5; }
+    .booking-reference { margin: 0.8rem 0 0; font-family: var(--font-mono); font-size: 0.64rem; color: var(--muted); word-break: break-word; }
+    .inclusions { background: var(--sand); }
+    .inclusion-grid { display: grid; gap: 0.65rem; margin: 1.8rem 0 0; padding: 0; list-style: none; }
+    .inclusion-grid li { display: flex; align-items: flex-start; gap: 0.8rem; padding: 0.95rem 0; border-bottom: 1px solid var(--line); font-size: 0.98rem; }
+    .inclusion-check { display: inline-flex; align-items: center; justify-content: center; width: 1.7rem; height: 1.7rem; border-radius: 50%; background: rgba(255, 255, 255, 0.72); color: var(--brand-strong); flex: 0 0 auto; }
+    .gallery { background: var(--paper); }
+    .stay-block { margin-bottom: 2.2rem; }
+    .subhead { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 0.6rem; margin-bottom: 0.9rem; }
+    .subhead h3, .gallery-head h3 { margin: 0; font-family: var(--font-headline); font-size: clamp(1.25rem, 2vw, 1.6rem); letter-spacing: -0.02em; }
+    .subhead p { margin: 0; color: var(--muted); font-size: 0.85rem; }
+    .stay-grid { display: grid; gap: 0.8rem; grid-template-columns: 1fr; }
+    .stay-card { border: 1px solid var(--line); border-radius: var(--radius-md); overflow: hidden; background: #FFFFFF; }
+    .stay-card figure { margin: 0; aspect-ratio: 4 / 3; overflow: hidden; background: linear-gradient(135deg, color-mix(in srgb, var(--brand-primary) 16%, #EFE7DA), var(--paper-deep)); }
+    .stay-card img { width: 100%; height: 100%; object-fit: cover; }
+    .stay-card div { padding: 0.9rem 1rem; }
+    .stay-card h4 { margin: 0; font-family: var(--font-headline); font-size: 1.05rem; }
+    .stay-card p { margin: 0.15rem 0 0; color: var(--muted); font-size: 0.78rem; }
+    .gallery-head { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 1rem; margin-bottom: 1.4rem; }
+    .gallery-count { margin: 0; font-family: var(--font-mono); font-size: 0.68rem; letter-spacing: 0.12em; text-transform: uppercase; color: var(--muted); }
+    .gallery-mosaic { display: grid; gap: 0.75rem; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .gallery-item { position: relative; margin: 0; overflow: hidden; border-radius: var(--radius-md); background: linear-gradient(135deg, color-mix(in srgb, var(--brand-primary) 16%, #EFE7DA), var(--paper-deep)); aspect-ratio: 4 / 3; }
+    .gallery-item img { width: 100%; height: 100%; object-fit: cover; transition: transform 600ms cubic-bezier(0.22, 1, 0.36, 1); }
+    .gallery-item:hover img { transform: scale(1.035); }
+    .gallery-item figcaption { position: absolute; left: 0.8rem; bottom: 0.8rem; padding: 0.35rem 0.6rem; border-radius: 0.4rem; background: rgba(9, 20, 17, 0.72); color: #FFFFFF; font-size: 0.7rem; backdrop-filter: blur(6px); }
+    .gallery-count-1 { grid-template-columns: 1fr; }
+    .gallery-count-1 .gallery-item { aspect-ratio: 16 / 8; }
+    .gallery-count-2 .gallery-item { aspect-ratio: 4 / 3; }
+    .gallery-many { display: flex; gap: 0.75rem; overflow-x: auto; scroll-snap-type: x mandatory; padding-bottom: 0.4rem; -webkit-overflow-scrolling: touch; }
+    .gallery-many .gallery-item { flex: 0 0 min(80vw, 24rem); aspect-ratio: 4 / 3; scroll-snap-align: start; }
+    .gallery-many::-webkit-scrollbar { height: 6px; }
+    .gallery-many::-webkit-scrollbar-thumb { background: color-mix(in srgb, var(--brand-strong) 30%, #FFFFFF); border-radius: 99px; }
+    .location { background: var(--paper-deep); }
+    .location-grid { display: grid; gap: 1.6rem; align-items: center; }
+    .location-copy h2 { font-size: clamp(2rem, 4vw, 3.2rem); }
+    .location-address { margin: 0.8rem 0 0; color: var(--muted); max-width: 34rem; }
+    .location-link { display: inline-flex; align-items: center; gap: 0.45rem; margin-top: 1.1rem; font-weight: 700; color: var(--brand-strong); text-decoration: none; border-bottom: 1px solid currentColor; padding-bottom: 0.15rem; }
+    .location-art { position: relative; min-height: 18rem; border-radius: var(--radius-lg); overflow: hidden; background: radial-gradient(120% 120% at 70% 25%, color-mix(in srgb, var(--brand-primary) 38%, #FFFFFF) 0%, color-mix(in srgb, var(--brand-secondary) 24%, #FFFFFF) 55%, var(--paper) 100%); border: 1px solid var(--line); }
+    .location-map { position: absolute; inset: 0; width: 100%; height: 100%; color: var(--brand-strong); }
+    .location-ring { position: absolute; border: 1px solid color-mix(in srgb, var(--brand-strong) 24%, transparent); border-radius: 50%; }
+    .location-ring-1 { width: 20rem; height: 20rem; right: -5rem; top: -6rem; }
+    .location-ring-2 { width: 12rem; height: 12rem; right: 1rem; top: -1rem; }
+    .location-pin { position: absolute; left: 50%; top: 44%; transform: translate(-50%, -50%); display: inline-flex; align-items: center; justify-content: center; width: 3.2rem; height: 3.2rem; border-radius: 50%; background: var(--brand-primary); color: var(--on-brand); box-shadow: 0 10px 30px color-mix(in srgb, var(--brand-strong) 28%, transparent); }
+    .location-pin .icon { width: 1.25rem; height: 1.25rem; }
+    .location-label { position: absolute; left: 50%; bottom: 1.2rem; transform: translateX(-50%); padding: 0.35rem 0.7rem; border-radius: 99px; background: rgba(255, 255, 255, 0.8); color: var(--brand-strong); font-family: var(--font-mono); font-size: 0.62rem; letter-spacing: 0.1em; text-transform: uppercase; }
+    .faq { background: var(--paper); }
+    .faq-grid { display: grid; gap: 1.5rem; align-items: start; }
+    .faq-list { border-top: 1px solid var(--line); }
+    .faq-item { border-bottom: 1px solid var(--line); }
+    .faq-item summary { display: flex; align-items: center; justify-content: space-between; gap: 1rem; padding: 1rem 0; cursor: pointer; list-style: none; font-weight: 700; }
+    .faq-item summary::-webkit-details-marker { display: none; }
+    .faq-icon { font-family: var(--font-mono); font-size: 1.1rem; color: var(--brand-strong); transition: transform 180ms ease; }
+    .faq-item[open] .faq-icon { transform: rotate(45deg); }
+    .faq-answer { padding: 0 0 1.1rem; color: var(--muted); font-size: 0.92rem; line-height: 1.65; }
+    .faq-answer p { margin: 0; }
+    .faq-answer ul { margin: 0; padding-left: 1.1rem; }
+    .rates-grid, .conditions-grid { display: grid; gap: 2rem; align-items: start; }
+    .rate-list { margin: 0; padding: 0; list-style: none; border-top: 1px solid var(--line); }
+    .rate-row { display: grid; grid-template-columns: 1fr auto; gap: 0.25rem 1rem; padding: 1rem 0; border-bottom: 1px solid var(--line); }
+    .rate-label { font-weight: 600; }
+    .rate-price { color: var(--brand-strong); font-size: 1.05rem; }
+    .rate-note { grid-column: 1 / -1; color: var(--muted); font-size: 0.8rem; }
+    .condition-list { margin: 0; padding: 0; list-style: none; display: grid; gap: 0.9rem; }
+    .condition-list li { display: flex; gap: 0.8rem; align-items: flex-start; color: var(--muted); font-size: 0.95rem; }
+    .rule { width: 1.1rem; height: 1px; background: var(--brand-primary); flex: 0 0 auto; margin-top: 0.8rem; }
+    .final { position: relative; overflow: hidden; background: linear-gradient(135deg, var(--brand-deep) 0%, color-mix(in srgb, var(--brand-deep) 70%, #000000) 100%); color: #FFFFFF; padding-block: clamp(3rem, 7vw, 5.5rem); }
+    .final-ghost { position: absolute; right: -0.05em; bottom: -0.32em; font-family: var(--font-headline); font-size: clamp(12rem, 32vw, 26rem); line-height: 0.75; color: rgba(255, 255, 255, 0.06); pointer-events: none; }
+    .final-inner { position: relative; z-index: 1; display: grid; gap: 1.2rem; align-items: end; }
+    .final h2 { color: #FFFFFF; font-size: clamp(2rem, 4vw, 3.4rem); max-width: 18ch; }
+    .final p { margin: 0; max-width: 44ch; color: rgba(255, 255, 255, 0.82); }
+    .final .btn { justify-self: start; width: auto; }
+    .final-ref { font-family: var(--font-mono); font-size: 0.66rem; letter-spacing: 0.06em; color: rgba(255, 255, 255, 0.6); }
+    .footer { background: var(--brand-deep); color: rgba(255, 255, 255, 0.72); padding-block: 1.8rem; }
+    .footer-inner { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.8rem; font-size: 0.78rem; }
+    .footer-brand { display: flex; align-items: center; gap: 0.6rem; color: #FFFFFF; font-weight: 700; }
+    .footer-brand img { height: 1.4rem; width: auto; }
+    .footer-meta { display: flex; flex-wrap: wrap; gap: 0.8rem; }
+    .footer a { color: #FFFFFF; }
+    .footer-wordmark { margin-top: 1.4rem; padding-top: 1.2rem; border-top: 1px solid rgba(255, 255, 255, 0.12); font-family: var(--font-headline); font-size: clamp(2.6rem, 8vw, 6.8rem); line-height: 0.82; letter-spacing: -0.045em; color: rgba(255, 255, 255, 0.11); overflow: hidden; white-space: nowrap; text-overflow: clip; }
+    .mobile-cta { position: fixed; left: 0; right: 0; bottom: 0; z-index: 50; display: flex; align-items: center; justify-content: space-between; gap: 0.8rem; padding: 0.7rem 1rem calc(0.7rem + env(safe-area-inset-bottom)); background: rgba(255, 255, 255, 0.96); border-top: 1px solid var(--line); backdrop-filter: blur(14px); box-shadow: 0 -12px 30px -20px rgba(15, 32, 28, 0.35); }
+    .mobile-cta-copy { min-width: 0; }
+    .mobile-cta-label { margin: 0; font-family: var(--font-mono); font-size: 0.58rem; letter-spacing: 0.12em; text-transform: uppercase; color: var(--muted); }
+    .mobile-cta-price { margin: 0; font-family: var(--font-headline); font-size: 1.15rem; font-weight: 700; color: var(--brand-primary); white-space: nowrap; }
+    .mobile-cta .btn { width: auto; min-height: 2.8rem; padding-inline: 1rem; white-space: nowrap; }
+    a:focus-visible, .btn:focus-visible { outline: 3px solid color-mix(in srgb, var(--brand-accent) 70%, #FFFFFF); outline-offset: 3px; }
+    @media (min-width: 768px) {
+      .wrap { width: min(var(--wrap), 100% - 3.5rem); }
+      .header-cta { display: inline-flex; min-height: 2.5rem; padding: 0.55rem 0.9rem; border-radius: 0.55rem; background: var(--brand-primary); color: var(--on-brand); font-weight: 700; font-size: 0.8rem; text-decoration: none; }
+      .story-grid { grid-template-columns: minmax(0, 1.35fr) minmax(18rem, 0.65fr); gap: 3.5rem; align-items: center; }
+      .story { padding-top: 0; }
+      .story-grid { margin-top: -5.5rem; position: relative; z-index: 3; align-items: start; }
+      .story-copy { padding-top: 6.8rem; }
+      .booking-card { position: relative; top: auto; }
+      .hero-reference { display: none; }
+      .inclusion-grid { grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr)); column-gap: 2.5rem; }
+      .gallery-mosaic { grid-template-columns: repeat(12, minmax(0, 1fr)); grid-auto-rows: 16rem; }
+      .gallery-count-1 { grid-auto-rows: auto; }
+      .gallery-count-1 .gallery-item { grid-column: span 12; aspect-ratio: 16 / 7; }
+      .gallery-count-2 .gallery-item-1 { grid-column: span 7; }
+      .gallery-count-2 .gallery-item-2 { grid-column: span 5; }
+      .gallery-count-3 .gallery-item-1 { grid-column: span 7; grid-row: span 2; }
+      .gallery-count-3 .gallery-item-2, .gallery-count-3 .gallery-item-3 { grid-column: span 5; }
+      .gallery-item { aspect-ratio: auto; }
+      .gallery-count-2 .gallery-item, .gallery-count-3 .gallery-item { aspect-ratio: auto; height: 100%; }
+      .rates-grid, .conditions-grid { grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.2fr); gap: 4rem; }
+      .stay-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1rem; }
+      .location-grid { grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr); gap: 4rem; }
+      .faq-grid { grid-template-columns: minmax(0, 0.75fr) minmax(0, 1.25fr); gap: 4rem; }
+      .gallery-many .gallery-item { flex-basis: 22rem; }
+      .final-inner { grid-template-columns: minmax(0, 1.5fr) auto; }
+      .final .btn { justify-self: end; }
+      .mobile-cta { display: none; }
+    }
+    @media (min-width: 1024px) {
+      .header-nav { display: flex; align-items: center; gap: 1.4rem; margin-left: auto; margin-right: 1.2rem; font-family: var(--font-mono); font-size: 0.64rem; letter-spacing: 0.08em; text-transform: uppercase; }
+      .header-nav a { text-decoration: none; color: var(--muted); }
+      .header-nav a:hover { color: var(--brand-strong); }
+    }
+    @media (max-width: 767px) {
+      body { padding-bottom: calc(4.8rem + env(safe-area-inset-bottom)); }
+      .hero { min-height: 35rem; }
+      .hero-monogram { right: 1rem; bottom: 0.5rem; opacity: 0.8; }
+      .offer-stamp { width: 5.6rem; height: 5.6rem; top: 1rem; right: 1rem; }
+      .offer-stamp strong { font-size: 1.05rem; }
+      .offer-stamp span { font-size: 0.5rem; }
+      .footer-wordmark { white-space: normal; font-size: clamp(2rem, 12vw, 3.2rem); line-height: 0.95; }
+      .hero-actions .btn { width: 100%; }
+      .hero-foot { padding-bottom: 1.4rem; }
+      .booking-card { border-radius: var(--radius-md); }
+      .gallery-count-2, .gallery-count-3 { grid-template-columns: 1fr; }
+      .gallery-count-2 .gallery-item, .gallery-count-3 .gallery-item { aspect-ratio: 4 / 3; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; scroll-behavior: auto !important; }
+    }
+  </style>
+</head>
+<body data-offer-page="pacote-inverno-2027-hotel-b" data-page-type="pacote_completo" data-brand-state="approved">
+
+  <header class="site-header">
+    <div class="wrap header-inner">
+      <a class="brand-lockup" href="#offer-title" aria-label="Hotel B Serra">
+        <span class="logo-plate"><img src="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSIzMjAiIGhlaWdodD0iMTIwIiB2aWV3Qm94PSIwIDAgMzIwIDEyMCI+PHJlY3Qgd2lkdGg9IjEwMCUiIGhlaWdodD0iMTAwJSIgZmlsbD0iIzdDMkQxMiIvPjx0ZXh0IHg9IjUwJSIgeT0iNTIlIiBkb21pbmFudC1iYXNlbGluZT0ibWlkZGxlIiB0ZXh0LWFuY2hvcj0ibWlkZGxlIiBmb250LWZhbWlseT0iR2VvcmdpYSxzZXJpZiIgZm9udC1zaXplPSIyNCIgZmlsbD0iI2ZmZiI+SE9URUwgQjwvdGV4dD48L3N2Zz4=" alt="Hotel B Serra" onerror="this.parentElement.style.display='none'" /></span>
+        <span class="brand-name">Hotel B Serra</span>
+      </a>
+      <nav class="header-nav" aria-label="Seções da oferta">
+        <a href="#experiencia">A experiência</a>
+        <a href="#inclusoes">Inclusões</a>
+        <a href="#espaco">O espaço</a>
+        <a href="#condicoes">Condições</a>
+      </nav>
+      <a class="header-cta" href="https://wa.me/5511988887777?text=Ol%C3%A1!%20Tenho%20interesse%20em%20Pacote%20Inverno%202027%20(ref%3A%20manual%3Ahotel-b-inverno-2027).%20Poderia%20confirmar%20disponibilidade%20e%20valores%3F" rel="noopener">Garantir minha reserva</a>
+    </div>
+  </header>
+  <main>
+
+    <section class="hero" aria-labelledby="offer-title">
+      <div class="hero-media"><img src="https://images.unsplash.com/photo-1542718610-a1d656d1884c?auto=format&amp;fit=crop&amp;w=1800&amp;q=85" alt="Chalé na serra" loading="eager" fetchpriority="high" decoding="async" onerror="this.parentElement.style.display='none'" /></div>
+      <div class="hero-shade" aria-hidden="true"></div>
+      <div class="offer-stamp" aria-hidden="true"><span>10—12 JUN</span><strong>2027</strong></div>
+      <div class="hero-inner wrap">
+        <p class="hero-kicker">Pacote</p>
+        <h1 id="offer-title">Pacote Inverno 2027</h1>
+        <p class="hero-subtitle">Lareira, vinho e trilhas na serra</p>
+        <div class="hero-facts"><span class="hero-fact"><svg class="icon icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M16 3v4M8 3v4M3 11h18"/></svg><span>10/06/2027 a 12/06/2027</span></span><span class="hero-fact"><svg class="icon icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12 4 4L19 6"/></svg><span>Hospedagem 2 noites · Café colonial · Trilha guiada</span></span></div>
+        <div class="hero-actions">
+          <a class="btn btn-light" href="https://wa.me/5511988887777?text=Ol%C3%A1!%20Tenho%20interesse%20em%20Pacote%20Inverno%202027%20(ref%3A%20manual%3Ahotel-b-inverno-2027).%20Poderia%20confirmar%20disponibilidade%20e%20valores%3F" rel="noopener" data-cta-reference="manual:hotel-b-inverno-2027">Garantir minha reserva <svg class="icon icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 17 17 7M8 7h9v9"/></svg></a>
+          <a class="btn btn-ghost" href="#inclusoes">Ver o que inclui</a>
+        </div>
+      </div>
+      <div class="hero-foot wrap">
+        <span class="hero-company">Hotel B Serra · Hotelaria</span>
+        <span class="hero-reference">Ref. manual:hotel-b-inverno-2027</span>
+      </div>
+    </section>
+    <section class="section story" id="experiencia" aria-labelledby="story-title">
+      <div class="wrap story-grid">
+        <div class="story-copy">
+          <p class="eyebrow"><span class="section-index" aria-hidden="true">01</span>A experiência</p>
+          <h2 id="story-title">Lareira, vinho e trilhas na serra</h2>
+          <p class="lead">Dois dias para desacelerar com hospedagem, café colonial e uma trilha guiada.</p>
+          <p class="story-note">Atendimento pelo WhatsApp oficial do hotel.</p>
+        </div>
+
+    <aside class="booking-card" id="reservar" aria-label="Resumo da oferta">
+      <p class="booking-label">Valor do pacote</p>
+      <p class="booking-price">R$ 2.450,00</p>
+      <p class="booking-period"><svg class="icon icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M16 3v4M8 3v4M3 11h18"/></svg> 10/06/2027 a 12/06/2027</p>
+      <div class="booking-divider" aria-hidden="true"></div>
+      <a class="btn btn-solid" href="https://wa.me/5511988887777?text=Ol%C3%A1!%20Tenho%20interesse%20em%20Pacote%20Inverno%202027%20(ref%3A%20manual%3Ahotel-b-inverno-2027).%20Poderia%20confirmar%20disponibilidade%20e%20valores%3F" rel="noopener" data-cta-reference="manual:hotel-b-inverno-2027">Garantir minha reserva <svg class="icon icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 17 17 7M8 7h9v9"/></svg></a>
+      <p class="booking-note">Reserva pelo canal oficial, com a referência desta oferta.</p>
+      <p class="booking-reference">Ref. manual:hotel-b-inverno-2027</p>
+    </aside>
+      </div>
+    </section>
+
+    <section class="section inclusions" id="inclusoes" aria-labelledby="inclusoes-title">
+      <div class="wrap">
+        <div class="section-heading section-heading-wide">
+          <p class="eyebrow"><span class="section-index" aria-hidden="true">02</span>O que está incluído</p>
+          <h2 id="inclusoes-title">Tudo o que a sua estadia inclui</h2>
+        </div>
+        <ul class="inclusion-grid">
+    <li>
+      <span class="inclusion-check"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12 4 4L19 6"/></svg></span>
+      <span>Hospedagem 2 noites</span>
+    </li>
+    <li>
+      <span class="inclusion-check"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12 4 4L19 6"/></svg></span>
+      <span>Café colonial</span>
+    </li>
+    <li>
+      <span class="inclusion-check"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12 4 4L19 6"/></svg></span>
+      <span>Trilha guiada</span>
+    </li></ul>
+      </div>
+    </section>
+
+
+    <section class="section gallery" id="espaco" aria-labelledby="galeria-title">
+      <div class="wrap">
+        <div class="gallery-head">
+          <div class="section-heading">
+            <p class="eyebrow"><span class="section-index" aria-hidden="true">03</span>O espaço</p>
+            <h2 id="galeria-title">Por dentro da experiência</h2>
+          </div>
+          <p class="gallery-count">1 foto</p>
+        </div>
+        <div class="stay-block">
+        <div class="subhead">
+          <h3>Onde você vai ficar</h3>
+          <p>Ambientes do hotel incluídos na experiência.</p>
+        </div>
+        <div class="stay-grid">
+
+            <article class="stay-card">
+              <figure><img src="https://images.unsplash.com/photo-1611892440504-42a792e24d32?auto=format&amp;fit=crop&amp;w=1400&amp;q=82" alt="Quarto com lareira" loading="lazy" decoding="async" onerror="this.parentElement.style.display='none'" /></figure>
+              <div><h4>Quarto com lareira</h4><p>Acomodação do hotel</p></div>
+            </article>
+        </div>
+      </div>
+
+      </div>
+    </section>
+
+    <section class="section conditions" id="condicoes" aria-labelledby="condicoes-title">
+      <div class="wrap conditions-grid">
+        <div class="section-heading">
+          <p class="eyebrow"><span class="section-index" aria-hidden="true">04</span>Antes de reservar</p>
+          <h2 id="condicoes-title">Condições da oferta</h2>
+        </div>
+        <ul class="condition-list">
+          <li><span class="rule" aria-hidden="true"></span><span>Reserva mediante disponibilidade</span></li>
+        </ul>
+      </div>
+    </section>
+
+    <section class="section location" id="localizacao" aria-labelledby="localizacao-title">
+      <div class="wrap location-grid">
+        <div class="location-copy">
+          <p class="eyebrow">Localização</p>
+          <h2 id="localizacao-title">Gramado, RS</h2>
+          <p class="location-address">Consulte o endereço completo com a equipe.</p>
+          <a class="location-link" href="https://www.google.com/maps/search/?api=1&amp;query=Gramado%2C%20RS" target="_blank" rel="noopener">Abrir no mapa <svg class="icon icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 17 17 7M8 7h9v9"/></svg></a>
+        </div>
+        <div class="location-art" aria-hidden="true">
+          <svg class="location-map" viewBox="0 0 600 400" fill="none" preserveAspectRatio="none">
+            <path d="M-30 330 C 90 250, 180 350, 300 270 S 470 190, 640 240" stroke="currentColor" stroke-width="2" opacity=".22"/>
+            <path d="M-30 240 C 100 170, 210 260, 330 195 S 500 120, 640 170" stroke="currentColor" stroke-width="1.5" opacity=".16"/>
+            <path d="M120 440 C 180 310, 90 250, 190 130 S 280 -20, 230 -40" stroke="currentColor" stroke-width="1.5" opacity=".14"/>
+            <path d="M430 440 C 400 330, 470 260, 420 150 S 360 20, 390 -30" stroke="currentColor" stroke-width="1.5" opacity=".12"/>
+            <circle cx="300" cy="196" r="3" fill="currentColor" opacity=".5"/>
+            <circle cx="300" cy="196" r="46" stroke="currentColor" stroke-width="1" opacity=".18"/>
+          </svg>
+          <span class="location-ring location-ring-1"></span>
+          <span class="location-ring location-ring-2"></span>
+          <span class="location-pin"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 10c0 6-8 12-8 12S4 16 4 10a8 8 0 1 1 16 0Z"/><circle cx="12" cy="10" r="2.5"/></svg></span>
+          <span class="location-label">Gramado</span>
+        </div>
+      </div>
+    </section>
+
+    <section class="section faq" id="faq" aria-labelledby="faq-title">
+      <div class="wrap faq-grid">
+        <div class="section-heading">
+          <p class="eyebrow">Perguntas frequentes</p>
+          <h2 id="faq-title">Antes de reservar</h2>
+        </div>
+        <div class="faq-list">
+
+            <details class="faq-item">
+              <summary><span>O que está incluído?</span><span class="faq-icon" aria-hidden="true">+</span></summary>
+              <div class="faq-answer"><li>Hospedagem 2 noites</li><li>Café colonial</li><li>Trilha guiada</li></div>
+            </details>
+            <details class="faq-item">
+              <summary><span>Qual é o período da oferta?</span><span class="faq-icon" aria-hidden="true">+</span></summary>
+              <div class="faq-answer"><p>10/06/2027 a 12/06/2027.</p></div>
+            </details>
+            <details class="faq-item">
+              <summary><span>Como faço a reserva?</span><span class="faq-icon" aria-hidden="true">+</span></summary>
+              <div class="faq-answer"><p>Pelo WhatsApp oficial do hotel, com a referência desta oferta.</p></div>
+            </details>
+            <details class="faq-item">
+              <summary><span>Quais são as condições?</span><span class="faq-icon" aria-hidden="true">+</span></summary>
+              <div class="faq-answer"><ul><li>Reserva mediante disponibilidade</li></ul></div>
+            </details>
+            <details class="faq-item">
+              <summary><span>Onde fica?</span><span class="faq-icon" aria-hidden="true">+</span></summary>
+              <div class="faq-answer"><p>Gramado, RS. <a href="https://hotelbserra.com.br" rel="noopener">Ver no site</a>.</p></div>
+            </details>
+        </div>
+      </div>
+    </section>
+    <section class="final" aria-labelledby="final-title">
+      <div class="final-ghost" aria-hidden="true">HB</div>
+      <div class="wrap final-inner">
+        <div>
+          <p class="eyebrow" style="color:rgba(255,255,255,.72)">Reserve pelo canal oficial</p>
+          <h2 id="final-title">Sua próxima pausa começa aqui.</h2>
+          <p>Fale com Hotel B Serra pelo canal oficial e informe a referência manual:hotel-b-inverno-2027.</p>
+        </div>
+        <div>
+          <a class="btn btn-final" style="background:#FFFFFF;color:#9A3412" href="https://wa.me/5511988887777?text=Ol%C3%A1!%20Tenho%20interesse%20em%20Pacote%20Inverno%202027%20(ref%3A%20manual%3Ahotel-b-inverno-2027).%20Poderia%20confirmar%20disponibilidade%20e%20valores%3F" rel="noopener" data-cta-reference="manual:hotel-b-inverno-2027">Garantir minha reserva <svg class="icon icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 17 17 7M8 7h9v9"/></svg></a>
+          <p class="final-ref" style="margin-top:.8rem">Ref. manual:hotel-b-inverno-2027</p>
+        </div>
+      </div>
+    </section>
+  </main>
+  <footer class="footer">
+    <div class="wrap footer-inner">
+      <span class="footer-brand"><img src="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSIzMjAiIGhlaWdodD0iMTIwIiB2aWV3Qm94PSIwIDAgMzIwIDEyMCI+PHJlY3Qgd2lkdGg9IjEwMCUiIGhlaWdodD0iMTAwJSIgZmlsbD0iIzdDMkQxMiIvPjx0ZXh0IHg9IjUwJSIgeT0iNTIlIiBkb21pbmFudC1iYXNlbGluZT0ibWlkZGxlIiB0ZXh0LWFuY2hvcj0ibWlkZGxlIiBmb250LWZhbWlseT0iR2VvcmdpYSxzZXJpZiIgZm9udC1zaXplPSIyNCIgZmlsbD0iI2ZmZiI+SE9URUwgQjwvdGV4dD48L3N2Zz4=" alt="" onerror="this.style.display='none'" />Hotel B Serra</span>
+      <span class="footer-meta">
+        <span>Hotelaria</span>
+        <a href="https://wa.me/5511988887777?text=Ol%C3%A1!%20Gostaria%20de%20falar%20sobre%20Pacote%20Inverno%202027." rel="noopener">WhatsApp</a>
+        <a href="mailto:contato@hotelbserra.com.br">contato@hotelbserra.com.br</a>
+        <a href="https://hotelbserra.com.br" rel="noopener">hotelbserra.com.br</a>
+      </span>
+    </div>
+    <div class="wrap footer-wordmark" aria-hidden="true">Hotel B Serra</div>
+  </footer>
+  <div class="mobile-cta" role="region" aria-label="Resumo e reserva">
+    <div class="mobile-cta-copy">
+      <p class="mobile-cta-label">Valor do pacote</p>
+      <p class="mobile-cta-price">R$ 2.450,00</p>
+    </div>
+    <a class="btn btn-solid" href="https://wa.me/5511988887777?text=Ol%C3%A1!%20Tenho%20interesse%20em%20Pacote%20Inverno%202027%20(ref%3A%20manual%3Ahotel-b-inverno-2027).%20Poderia%20confirmar%20disponibilidade%20e%20valores%3F" rel="noopener" data-cta-reference="manual:hotel-b-inverno-2027">Garantir minha reserva <svg class="icon icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 17 17 7M8 7h9v9"/></svg></a>
+  </div>
+</body>
+</html>

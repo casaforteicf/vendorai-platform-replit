@@ -473,6 +473,7 @@ export function SidebarLayout({ children, arqdorVisible = false }: { children: R
     { name: "Plano de mídia", href: "/marketing/plano-de-midia", icon: Target, sellerHidden: true, section: "crm", fn: ["administrador", "outro"] as UserFunction[] },
     { name: "Anúncios", href: "/ads", icon: Megaphone, sellerHidden: true, section: "crm", fn: ["administrador", "outro"] as UserFunction[] },
     { name: "Pacotes",       href: "/pacotes",       icon: PackagePlus,     sellerHidden: false, section: "crm", fn: ["vendedor", "financeiro", "administrador", "outro"] as UserFunction[] },
+    { name: "Páginas de oferta", href: "/paginas", icon: Globe, sellerHidden: false, section: "crm", fn: ["vendedor", "administrador", "outro"] as UserFunction[] },
     { name: "Gestão ERP",    href: "/erp",           icon: WalletCards,     sellerHidden: false, section: "crm", fn: ["vendedor", "financeiro", "administrador", "outro"] as UserFunction[] },
     { name: "Agentes",       href: "/agents/config", icon: Bot,           sellerHidden: true,  section: "crm", fn: ["administrador"] as UserFunction[] },
     { name: "Vendi · Operações", href: "/vendi/operacoes", icon: Zap, sellerHidden: true, section: "crm", fn: ["administrador"] as UserFunction[] },
@@ -546,7 +547,7 @@ export function SidebarLayout({ children, arqdorVisible = false }: { children: R
     "/conversations", "/agenda", "/propostas", "/catalogo", "/campanhas", "/campanhas-nova",
     "/agents/config", "/base-conhecimento", "/analytics", "/usuarios", "/configuracoes", "/faq",
     "/guia-implantacao", "/scout", "/scout/regras", "/scout/oportunidades", "/scout/pipeline",
-    "/praca-perguntas", "/erp", "/ads", "/content", "/marketing/plano-de-midia",
+    "/praca-perguntas", "/erp", "/ads", "/content", "/marketing/plano-de-midia", "/paginas",
   ];
 
   // Baldes de nicho já cobrem o que os antigos allowlists cobriam --

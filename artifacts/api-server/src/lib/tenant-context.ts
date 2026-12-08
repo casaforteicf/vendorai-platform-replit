@@ -1,6 +1,69 @@
+import { AsyncLocalStorage } from "node:async_hooks";
+import type { NextFunction, Request, Response } from "express";
 import type { PoolClient } from "pg";
 import { db, pool } from "@workspace/db";
 import { sql } from "drizzle-orm";
+
+/**
+ * Contexto de banco por requisição autenticada.
+ *
+ * Tabelas com RLS exigem `app.tenant_id` na conexão. O middleware reserva uma
+ * conexão, fixa o tenant e o `scopedQuery` a reutiliza durante a requisição.
+ * A fila interna serializa consultas: um PoolClient não aceita queries
+ * concorrentes, e vários serviços usam Promise.all.
+ */
+type TenantDbContext = { client: PoolClient; queue: Promise<unknown> };
+const storage = new AsyncLocalStorage<TenantDbContext>();
+
+export async function tenantContextMiddleware(
+  req: Request,
+  res: Response,
+  next: NextFunction,
+): Promise<void> {
+  const tenantId = String(req.params["tenantId"] ?? req.user?.tenantId ?? "").trim();
+  if (!tenantId) {
+    next();
+    return;
+  }
+  let client: PoolClient;
+  try {
+    client = await pool.connect();
+    await client.query(
+      "SELECT set_config('app.tenant_id', $1, false), set_config('app.is_super_admin', 'false', false)",
+      [tenantId],
+    );
+  } catch (error) {
+    next(error);
+    return;
+  }
+  let released = false;
+  const state: TenantDbContext = { client, queue: Promise.resolve() };
+  const release = () => {
+    if (released) return;
+    released = true;
+    // Espera a fila da requisição terminar antes de limpar o GUC e devolver
+    // a conexão ao pool. Sem isso, a próxima requisição poderia herdar o
+    // tenant desta em uma conexão reutilizada.
+    void state.queue
+      .catch(() => undefined)
+      .then(() => client.query("RESET app.tenant_id"))
+      .catch(() => undefined)
+      .finally(() => client.release());
+  };
+  res.once("finish", release);
+  res.once("close", release);
+  storage.run(state, () => next());
+}
+
+export function scopedQuery(sqlText: string, params?: unknown[]) {
+  const state = storage.getStore();
+  if (!state) return pool.query(sqlText, params as never[]);
+  // Um PoolClient não aceita consultas concorrentes. Serializamos a fila da
+  // requisição para que Promise.all em serviços continue seguro sob RLS.
+  const run = state.queue.then(() => state.client.query(sqlText, params as never[]));
+  state.queue = run.catch(() => undefined);
+  return run;
+}
 
 /**
  * Executa um bloco em transação com o tenant fixado para a RLS.
