@@ -53,6 +53,30 @@ export const CRM_PIPELINE_ENTRY_STAGE: Record<CrmPipelineKey, string> = {
   scout: "identificada",
 };
 
+/**
+ * Etapas terminais/semânticas que não podem ser retiradas: ganho/perdido e
+ * entrega sustentam cálculos, relatórios e automações; o mesmo vale para o
+ * encerramento dos fluxos operacionais, de relacionamento e do Scout.
+ */
+export const CRM_PIPELINE_TERMINAL_STAGES: Record<CrmPipelineKey, readonly string[]> = {
+  comercial: ["ganho", "perdido", "entregue"],
+  execucao: ["concluido", "cancelado"],
+  suporte: ["concluido", "fechamento_assistencia", "cancelado"],
+  aquecimento: ["aquecimento_retomado", "inativo"],
+  parceiros: ["parceiro_ativo", "inativo"],
+  scout: ["convertida", "descartada"],
+};
+
+export function crmPipelineTerminalStages(pipeline: CrmPipelineKey): ReadonlySet<string> {
+  return new Set(CRM_PIPELINE_TERMINAL_STAGES[pipeline] ?? []);
+}
+
+/** Entrada e terminais são protegidas: retirá-las quebra criação/cálculo. */
+export function isProtectedCrmStage(pipeline: CrmPipelineKey, stageKey: string): boolean {
+  return CRM_PIPELINE_ENTRY_STAGE[pipeline] === stageKey
+    || crmPipelineTerminalStages(pipeline).has(stageKey);
+}
+
 export function crmPipelineCatalogOrder(keys: readonly string[]): string[] {
   const rank = new Map(CRM_PIPELINE_KEYS.map((key, index) => [key, index]));
   return [...keys].sort((a, b) => (rank.get(a as CrmPipelineKey) ?? 999) - (rank.get(b as CrmPipelineKey) ?? 999));

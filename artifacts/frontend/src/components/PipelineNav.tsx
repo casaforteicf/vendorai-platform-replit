@@ -35,7 +35,7 @@ import { DataLoadError } from "@/components/DataLoadError";
 import { readApiFailure } from "@/lib/apiFailure";
 import { MediaAssetPicker, type MediaPickerAsset } from "@/components/media/MediaAssetPicker";
 import { CrmPipelineManager, type CrmPipelineRow, type CrmPipelineCatalogEntry } from "@/components/CrmPipelineManager";
-import { CRM_PIPELINE_CATALOG, CRM_PIPELINE_ENTRY_STAGE } from "@workspace/vendor-brain/crm-pipelines";
+import { CRM_PIPELINE_CATALOG, isProtectedCrmStage } from "@workspace/vendor-brain/crm-pipelines";
 import { buildPipelineTabs } from "@/lib/crm/pipeline-tabs";
 import "./pipeline-layout.css";
 
@@ -516,18 +516,10 @@ function PipelineStageManager({
   }
 
   async function remove(stage: PipelineStageSummary) {
-    if (stage.key === CRM_PIPELINE_ENTRY_STAGE[pipeline] && stage.key !== "ganho" && stage.key !== "perdido") {
+    if (stage.isSystem || isProtectedCrmStage(pipeline, stage.key)) {
       toast({
-        title: "Etapa de entrada da pipeline",
-        description: "Novos negócios nascem nesta etapa; renomeie-a em vez de retirá-la.",
-        variant: "destructive",
-      });
-      return;
-    }
-    if (stage.key === "ganho" || stage.key === "perdido") {
-      toast({
-        title: "Etapa de ganho/perdido protegida",
-        description: "Ela sustenta os cálculos e automações do CRM. Você pode renomeá-la, mas não retirá-la.",
+        title: "Etapa protegida",
+        description: "Entrada, ganho, perdido, entrega e encerramentos sustentam a criação de registros, os cálculos e as automações. Renomeie em vez de retirar.",
         variant: "destructive",
       });
       return;
@@ -1366,14 +1358,12 @@ function PipelineStageManager({
                         type="button"
                         size="icon"
                         variant="ghost"
-                        title={
-                          stage.key === "ganho" || stage.key === "perdido"
-                            ? "Etapa de ganho/perdido é protegida"
-                            : stage.key === CRM_PIPELINE_ENTRY_STAGE[pipeline]
-                              ? "Etapa de entrada da pipeline é protegida"
-                              : "Retirar etapa (movendo os registros, se houver)"
-                        }
-                        disabled={Boolean(saving) || stage.key === "ganho" || stage.key === "perdido" || stage.key === CRM_PIPELINE_ENTRY_STAGE[pipeline]}
+                        title={stage.isSystem
+                          ? "Etapa padrão do sistema: renomeie/reordene em vez de retirar"
+                          : isProtectedCrmStage(pipeline, stage.key)
+                            ? "Etapa protegida (entrada, ganho/perdido, entrega ou encerramento)"
+                            : "Retirar etapa (movendo os registros, se houver)"}
+                        disabled={Boolean(saving) || Boolean(stage.isSystem) || isProtectedCrmStage(pipeline, stage.key)}
                         onClick={() => void remove(stage)}
                       >
                         {isSaving ? <Loader2 className="h-4 w-4 animate-spin" /> : <Trash2 className="h-4 w-4" />}

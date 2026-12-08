@@ -59,6 +59,34 @@ describe("retirada de etapa com movimentação", () => {
     if (!decision.ok) expect(decision.code).toBe("PIPELINE_TERMINAL_STAGE_PROTECTED");
   });
 
+  it("não retira etapa padrão do sistema (renomear/reordenar continua)", () => {
+    const decision = validateStageRemoval({
+      stageKey: "qualificado",
+      pipeline: "comercial",
+      isSystem: true,
+      negocios: 0,
+      destinos,
+    });
+    expect(decision.ok).toBe(false);
+    if (!decision.ok) expect(decision.code).toBe("PIPELINE_SYSTEM_STAGE_PROTECTED");
+  });
+
+  it("protege entrega e demais etapas terminais (ganho/perdido/entrega)", () => {
+    for (const stageKey of ["ganho", "perdido", "entregue"]) {
+      const decision = validateStageRemoval({ stageKey, pipeline: "comercial", negocios: 0, destinos });
+      expect(decision.ok).toBe(false);
+      if (!decision.ok) expect(decision.code).toBe("PIPELINE_TERMINAL_STAGE_PROTECTED");
+    }
+  });
+
+  it("protege encerramentos das pipelines operacionais e do Scout", () => {
+    for (const [pipeline, stageKey] of [["execucao", "concluido"], ["suporte", "fechamento_assistencia"], ["scout", "convertida"]] as const) {
+      const decision = validateStageRemoval({ stageKey, pipeline, negocios: 0, destinos });
+      expect(decision.ok).toBe(false);
+      if (!decision.ok) expect(decision.code).toBe("PIPELINE_TERMINAL_STAGE_PROTECTED");
+    }
+  });
+
   it("protege a etapa de entrada da pipeline", () => {
     const decision = validateStageRemoval({ stageKey: "novo", pipeline: "comercial", negocios: 0, destinos });
     expect(decision.ok).toBe(false);
