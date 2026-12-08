@@ -416,7 +416,7 @@ function ConversationMessages({
   );
 }
 
-export default function LeadDetail() {
+export default function LeadDetail({ embedded = false }: { embedded?: boolean }) {
   const { id } = useParams<{ id: string }>();
   const { user } = useAuth();
   const tenantId = user?.tenantId ?? "";
@@ -2067,70 +2067,38 @@ export default function LeadDetail() {
 
   return (
     <div className="space-y-6">
-      {/* Header */}
-      <div className="flex items-center gap-4">
-        <Button
-          variant="ghost"
-          size="sm"
-          onClick={() => setLocation("/leads")}
-          data-testid="button-back-leads"
-          className="text-muted-foreground"
-        >
-          <ArrowLeft className="h-4 w-4 mr-1" />
-          Leads
-        </Button>
-      </div>
+      {!embedded && (
+        <div className="flex items-center gap-4">
+          <Button
+            variant="ghost"
+            size="sm"
+            onClick={() => setLocation("/leads")}
+            data-testid="button-back-leads"
+            className="text-muted-foreground"
+          >
+            <ArrowLeft className="h-4 w-4 mr-1" />
+            Leads
+          </Button>
+        </div>
+      )}
 
       <div className="flex flex-col sm:flex-row sm:items-center gap-3">
-        <div className="flex-1">
-          <h1 className="text-2xl font-bold tracking-tight">
-            {lead.nome || lead.empresa || lead.email || (
-              <span className="text-muted-foreground italic font-normal">Sem nome</span>
+        {!embedded && (
+          <div className="flex-1">
+            <h1 className="text-2xl font-bold tracking-tight">
+              {lead.nome || lead.empresa || lead.email || (
+                <span className="text-muted-foreground italic font-normal">Sem nome</span>
+              )}
+            </h1>
+            {lead.empresa && lead.empresa !== lead.nome && (
+              <p className="text-sm text-muted-foreground mt-0.5 flex items-center gap-1">
+                <Building2 className="h-3.5 w-3.5" />
+                {lead.empresa}
+              </p>
             )}
-          </h1>
-          {lead.empresa && (
-            <p className="text-sm text-muted-foreground mt-0.5 flex items-center gap-1">
-              <Building2 className="h-3.5 w-3.5" />
-              {lead.empresa}
-            </p>
-          )}
-        </div>
+          </div>
+        )}
         <div className="flex items-center gap-2 flex-wrap">
-          <Button
-            size="sm"
-            variant="outline"
-            className="gap-1.5"
-            onClick={() => {
-              if (orcamentoExistente) {
-                const returnTo = `/leads/${id}`;
-                setLocation(
-                  `/propostas?edit=${encodeURIComponent(orcamentoExistente.id)}&returnTo=${encodeURIComponent(returnTo)}`
-                );
-                return;
-              }
-              setPropostaModalOpen(true);
-            }}
-            disabled={propostasLoading || dealPropostasLoading}
-            data-testid="btn-new-budget"
-          >
-            <FileText className="h-4 w-4" />
-            {orcamentoExistente ? "Abrir orçamento" : "Gerar orçamento"}
-          </Button>
-          <Button
-            size="sm"
-            variant="outline"
-            className="gap-1.5"
-            onClick={() => {
-              setLeadWorkspaceTab("proposta");
-              requestAnimationFrame(() => {
-                document.getElementById("lead-workspace-tabs")?.scrollIntoView({ behavior: "smooth", block: "start" });
-              });
-            }}
-            data-testid="btn-open-proposals"
-          >
-            <Sparkles className="h-4 w-4" />
-            Propostas
-          </Button>
           <Button
             size="sm"
             className="bg-[#25D366] hover:bg-[#1ebe5d] text-white gap-1.5"
@@ -2185,13 +2153,15 @@ export default function LeadDetail() {
               Classificar como Não Lead
             </Button>
           )}
-          <Badge
-            variant="outline"
-            className={STATUS_STYLES[lead.status] ?? ""}
-            data-testid="badge-lead-status"
-          >
-            {STATUS_LABELS[lead.status] ?? lead.status}
-          </Badge>
+          {!embedded && (
+            <Badge
+              variant="outline"
+              className={STATUS_STYLES[lead.status] ?? ""}
+              data-testid="badge-lead-status"
+            >
+              {STATUS_LABELS[lead.status] ?? lead.status}
+            </Badge>
+          )}
         </div>
       </div>
 
@@ -2202,7 +2172,7 @@ export default function LeadDetail() {
           <Card data-testid="card-lead-dados">
             <CardHeader className="pb-3">
               <CardTitle className="text-sm font-semibold flex items-center justify-between">
-                <span>Dados do Lead</span>
+                <span>Contato e empresa</span>
                 <button
                   onClick={openLeadDadosEdit}
                   className="text-muted-foreground hover:text-foreground"
@@ -2322,6 +2292,14 @@ export default function LeadDetail() {
             </CardContent>
           </Card>
 
+          <details className="rounded-lg border bg-card">
+            <summary className="cursor-pointer px-4 py-3 text-sm font-medium">Detalhes cadastrais</summary>
+            <div className="space-y-3 px-3 pb-3">
+              {embedded && (
+                <p className="text-xs text-muted-foreground">
+                  Status do lead: <Badge variant="outline" className={STATUS_STYLES[lead.status] ?? ""}>{STATUS_LABELS[lead.status] ?? lead.status}</Badge>
+                </p>
+              )}
           {(lead as any).tipoPessoa === "juridica" && (
             <Card data-testid="card-company-context">
               <CardHeader className="pb-3">
@@ -2770,6 +2748,8 @@ export default function LeadDetail() {
               })()}
             </CardContent>
           </Card>
+            </div>
+          </details>
 
           {/* Customer Intelligence */}
           <Card data-testid="card-customer-intelligence">

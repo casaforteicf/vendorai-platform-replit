@@ -100,6 +100,7 @@ export * from "./restaurante_cardapio";
 export * from "./restaurante_pedidos";
 export * from "./supermercado_campanhas";
 export * from "./generated_sites";
+export * from "./offer_pages";
 export * from "./commerce_checkout_sessions";
 export * from "./acquisition_budget_orchestrator";
 export * from "./site_generation_jobs";

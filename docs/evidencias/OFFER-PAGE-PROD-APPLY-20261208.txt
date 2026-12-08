@@ -1,0 +1,75 @@
+OFFER-PAGE-20261208 — aplicação em produção
+Data: 2026-12-08
+Banco: vendorai_migration_prepare (container vendorai-prod-db)
+Role do smoke: vendorai_app_login (RLS real)
+Código em produção: main @ ec159fdfe35388567e8df575ed84ff960f293eb3
+Frontend publicado: 4d93ded4fe965f0f1597a9f94f3200edf86bca36
+PR: https://github.com/casaforteicf/vendorai-platform-replit/pull/4131 (merge 09d69a52d)
+
+1) Backup lógico antes da mudança
+Arquivo local:
+  .backups/offer-pages-20261208/vendorai_migration_prepare_20261208-1628.dump
+Tamanho: 96 MB
+SHA-256:
+  0e7572637ca5eaf46114ea5f5865edc5767536429c041724506e86e68fe608b3
+Validação: pg_restore --list OK (8.130 entradas de TOC).
+
+2) Migration 578
+Checksum: d0e8998b213f767dd3fb6df69c624265bbb07264f9211037ba93d2167bd84b76
+Aplicação: psql -1 -v ON_ERROR_STOP=1
+Resultado: OK; offer_pages e offer_page_revisions criadas, RLS e políticas.
+Controle: vendorai_schema_migrations version 578.
+
+3) Seed no tenant real
+Tenant: 25632d04-dfba-4d51-a43a-554426b12096 (AJ Termas Hotel Iraí)
+Resultado: 6 mídias, kit aprovado, categoria/produtos, pacote e página.
+Página: homolog-aj-page-tiradentes-2027 (slug pacote-tiradentes-2027-aj).
+Pacote de produção: aj-pacote-tiradentes-2027.
+Referência exibida: pacote:aj-pacote-tiradentes-2027.
+
+4) E2E com a role restrita de produção
+O smoke usou APP_DATABASE_URL real da API de produção, com host ajustado
+para o IP do container no host. Usuário: vendorai_app_login.
+Resultados:
+  context  200 approved / AJ Termas Hotel Iraí / sources 1
+  detail   200 pacote-tiradentes-2027-aj / pending 0
+  generate 201 blockers []
+  approve  200 approved
+  publish  201 /oferta/pacote-tiradentes-2027-aj
+  public   200 41.543 bytes / #F2CB16 / título / localização / FAQ
+
+Revisões em produção (final):
+  1 preview approved
+  2 published superseded
+  3 preview approved
+  4 published superseded
+  5 preview approved
+  6 published published
+  published_revision_id 9173c172-9550-4abe-8baf-afdd2b3accdb
+  published_at 2026-12-08 20:14:08 UTC
+
+5) Deploy
+- Build limpo no worktree isolado: API `node build.mjs` EXIT 0,
+  frontend `vite build` EXIT 0, 46/46 testes.
+- Merge na main via PR #4131 (squash).
+- Auto-deploy Contabo:
+  backend 20261208-205601, imagem vendorai-api:main-ec159fdfe;
+  frontend 20261208-211107, release 4d93ded4f.
+- Healthcheck produção e homologação: 200 {"status":"ok"}.
+- Containers: vendorai-prod-api-final e vendorai-homolog-api na imagem
+  vendorai-api:main-ec159fdfe.
+- Rota pública na API de produção: 200.
+- Rota SPA /oferta/pacote-tiradentes-2027-aj: 200 (index).
+- Mídia pública: 302 para a foto oficial no site do AJ.
+
+6) URL pública
+https://app.appvendorai.com/oferta/pacote-tiradentes-2027-aj
+
+Evidências visuais:
+  docs/evidencias/OFFER-PAGE-PROD-AJ-1280.png
+  docs/evidencias/OFFER-PAGE-PROD-AJ-390.png
+
+7) Rollback
+Banco: restaurar o dump acima.
+Código: reverter o merge na main; o auto-deploy mantém a release anterior
+do frontend e a imagem anterior da API.

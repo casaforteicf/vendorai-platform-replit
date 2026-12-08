@@ -376,14 +376,13 @@ export function OrcamentoRevisoesCard({ leadId, tenantId, dealId, onCreateBudget
               Orçamentos, negociações e revisões
               {baseOrcamentos.length > 0 && <Badge variant="outline" className="text-xs">{baseOrcamentos.length}</Badge>}
             </span>
-            <Button size="sm" variant="outline" className="h-9 w-full text-xs gap-1 sm:h-7 sm:w-auto" onClick={openBudgetCreation}>
-              <Plus className="h-3 w-3" />
-              Novo orçamento
-            </Button>
+            {!isLoading && !loadingOrcamentos && hasOrcamento && (
+              <Button size="sm" variant="outline" className="h-9 w-full text-xs gap-1 sm:h-7 sm:w-auto" onClick={openBudgetCreation}>
+                <Plus className="h-3 w-3" />
+                Novo orçamento
+              </Button>
+            )}
           </CardTitle>
-          <p className="text-xs text-muted-foreground pt-1">
-            O orçamento base e todas as rodadas de negociação ficam no mesmo histórico, sem duplicar informações em cards separados.
-          </p>
         </CardHeader>
 
         <CardContent className="min-w-0 overflow-hidden">

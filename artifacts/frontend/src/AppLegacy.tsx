@@ -68,6 +68,8 @@ const PracaRounds = lazy(() => import("@/pages/PracaRounds"));
 const PracaQuotes = lazy(() => import("@/pages/PracaQuotes"));
 const PracaOrders = lazy(() => import("@/pages/PracaOrders"));
 const Pacotes            = lazy(() => import("@/pages/Pacotes"));
+const OfferPages         = lazy(() => import("@/pages/OfferPages"));
+const OfferPagePublic    = lazy(() => import("@/pages/OfferPagePublic"));
 const ContentAutopilot   = lazy(() => import("@/pages/ContentAutopilot"));
 const Ads                = lazy(() => import("@/pages/Ads"));
 const PlanoMidia         = lazy(() => import("@/pages/PlanoMidia"));
@@ -690,6 +692,7 @@ function AppRoutes() {
         <Route path="/portal/obra/:token"><PublicRoute component={PortalObra} /></Route>
         <Route path="/obra/campo/:obraId">{() => <ObraCampo />}</Route>
         <Route path="/p/:token">{() => <PublicProposta />}</Route>
+        <Route path="/oferta/:slug"><RouteContentBoundary><OfferPagePublic /></RouteContentBoundary></Route>
         <Route path="/diagnostico-negocio/:token">{() => <PublicDiagnosticoNegocio />}</Route>
         <Route path="/rastreio/:id">{() => <RastreioFrete />}</Route>
         <Route path="/acompanhar-entrega/:token">{() => <AcompanharEntrega />}</Route>
@@ -752,6 +755,7 @@ function AppRoutes() {
         <Route path="/praca/cotacoes">{() => <ProtectedRoute component={PracaQuotes} />}</Route>
         <Route path="/praca/pedidos">{() => <ProtectedRoute component={PracaOrders} />}</Route>
         <Route path="/pacotes">{() => <ProtectedRoute component={Pacotes} />}</Route>
+        <Route path="/paginas">{() => <ProtectedRoute component={OfferPages} />}</Route>
         <Route path="/content-autopilot">{() => <ProtectedRoute component={ContentAutopilot} />}</Route>
         <Route path="/ads">{() => <ProtectedRoute component={Ads} />}</Route>
         <Route path="/marketing/plano-de-midia">{() => <ProtectedRoute component={PlanoMidia} />}</Route>
@@ -805,13 +809,13 @@ function AppRoutes() {
         <Route path="/hotelaria/restaurante/desperdicios">{() => <ProtectedRoute component={AbDesperdicios} />}</Route>
         <Route path="/hotelaria/restaurante/qualidade">{() => <ProtectedRoute component={AbQualidade} />}</Route>
         <Route path="/hotelaria/restaurante/configuracoes">{() => <ProtectedRoute component={() => <AbConfiguracoes />} />}</Route>
-        <Route path="/hotelaria/restaurante/horarios">{() => <ProtectedRoute component={() => <AbConfiguracoes grupos={["producao", "horarios", "operacao"]} titulo="Horários e regras" descricao="Horário de serviço, janela da cozinha, fuso e bloqueio de ficha incompleta. Valores usados pela programação e pelo fechamento." />} />}</Route>
         <Route path="/hotelaria/restaurante/permissoes">{() => <ProtectedRoute component={AbPermissoes} />}</Route>
         <Route path="/hotelaria/restaurante/mapeamento">{() => <ProtectedRoute component={AbMapeamentoInsumos} />}</Route>
         <Route path="/hotelaria/restaurante/cargos">{() => <ProtectedRoute component={AbCargos} />}</Route>
         <Route path="/hotelaria/restaurante/equipe">{() => <ProtectedRoute component={AbEquipe} />}</Route>
         <Route path="/hotelaria/restaurante/cotacoes">{() => <ProtectedRoute component={AbCotacoes} />}</Route>
         <Route path="/hotelaria/restaurante/planejamento">{() => <ProtectedRoute component={AbPlanejamento} />}</Route>
+        <Route path="/hotelaria/ab/planejamento">{() => <ProtectedRoute component={AbPlanejamento} />}</Route>
         <Route path="/hotelaria/receitas">{() => <ProtectedRoute component={HotelReceitas} />}</Route>
         <Route path="/hotelaria/tarifas">{() => <ProtectedRoute component={HotelTarifas} />}</Route>
         <Route path="/hotelaria/recepcao">{() => <ProtectedRoute component={HotelRecepcao} />}</Route>
