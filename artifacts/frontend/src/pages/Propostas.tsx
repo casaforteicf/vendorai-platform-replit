@@ -4702,6 +4702,11 @@ function newFreeItem(): FreeItem {
   // ── submit ────────────────────────────────────────────────────────────────
   function onSubmit(vals: PropostaFormValues, stayOpen = false, openPrint = false) {
     if (businessProfileLoading) return;
+    if (isHotelTenant && !stayOpen && !vals.validadeAte) {
+      form.setError("validadeAte", { type: "required", message: "Informe até quando a cotação é válida." });
+      form.setFocus("validadeAte");
+      return;
+    }
     printAfterSaveRef.current = openPrint;
     if (!stayOpen && integrityReport?.blockers) {
       const firstBlocker = integrityReport.issues.find((issue) => issue.severity === "blocker");
@@ -5085,7 +5090,9 @@ function newFreeItem(): FreeItem {
       >
         <DialogHeader>
           <DialogTitle>
-            {editingProposta ? "Editar Orçamento" : "Novo Orçamento"}{isHotelTenant ? " de Hotelaria" : ""}
+            {isHotelTenant
+              ? editingProposta ? "Editar Cotação de Hospedagem" : "Nova Cotação de Hospedagem"
+              : editingProposta ? "Editar Orçamento" : "Novo Orçamento"}
           </DialogTitle>
         </DialogHeader>
 
@@ -5638,10 +5645,7 @@ function newFreeItem(): FreeItem {
             {isHotelTenant && mode !== "template" && (
               <Card className="border-primary/20 bg-primary/[0.02]">
                 <CardHeader className="pb-3">
-                  <div className="flex flex-wrap items-center justify-between gap-2">
-                    <CardTitle className="text-base">Detalhes da hospedagem ou do evento</CardTitle>
-                    <Badge variant="outline">Modelo oficial · Hotelaria</Badge>
-                  </div>
+                  <CardTitle className="text-base">Hospedagem ou evento</CardTitle>
                 </CardHeader>
                 <CardContent className="grid gap-4 lg:grid-cols-2">
                   <label className="space-y-1.5">
@@ -5650,9 +5654,9 @@ function newFreeItem(): FreeItem {
                       placeholder="Ex.: excursão de agência com 35 adultos e 5 crianças" />
                   </label>
                   <label className="space-y-1.5">
-                    <span className="text-sm font-medium">Acomodações e serviços incluídos</span>
+                    <span className="text-sm font-medium">Acomodação, regime e serviços inclusos</span>
                     <Textarea value={descriptiveMemorial} onChange={(event) => setDescriptiveMemorial(event.target.value)}
-                      placeholder="Ex.: quartos duplos, 2 diárias, café da manhã e acesso às piscinas" />
+                      placeholder="Ex.: acomodação Master, All Inclusive Standard e acesso às piscinas" />
                   </label>
                   <label className="space-y-1.5">
                     <span className="text-sm font-medium">Serviços cobrados à parte</span>
@@ -5662,7 +5666,7 @@ function newFreeItem(): FreeItem {
                   <label className="space-y-1.5">
                     <span className="text-sm font-medium">Condições de reserva e cancelamento</span>
                     <Textarea value={warrantyTerms} onChange={(event) => setWarrantyTerms(event.target.value)}
-                      placeholder="Informe o prazo para confirmar a reserva, alterações e cancelamento." />
+                      placeholder="Informe confirmação, cancelamento, remarcação e condições em caso de não comparecimento." />
                   </label>
                 </CardContent>
               </Card>
@@ -6586,15 +6590,20 @@ function newFreeItem(): FreeItem {
             <div className="grid grid-cols-2 gap-3">
               <FormField control={form.control} name="validadeAte" render={({ field }) => (
                 <FormItem>
-                  <FormLabel>Validade da proposta <span className="text-muted-foreground text-xs">(opcional)</span></FormLabel>
+                  <FormLabel>
+                    {isHotelTenant ? "Validade da cotação" : "Validade da proposta"}{" "}
+                    <span className="text-muted-foreground text-xs">
+                      {isHotelTenant ? "(obrigatória para concluir)" : "(opcional)"}
+                    </span>
+                  </FormLabel>
                   <FormControl><Input type="date" {...field} value={field.value ?? ""} /></FormControl>
                   <FormMessage />
                 </FormItem>
               )} />
               <FormField control={form.control} name="observacoes" render={({ field }) => (
                 <FormItem>
-                  <FormLabel>Observações <span className="text-muted-foreground text-xs">(opcional)</span></FormLabel>
-                  <FormControl><Input placeholder="Notas para o lead…" {...field} value={field.value ?? ""} /></FormControl>
+                  <FormLabel>{isHotelTenant ? "Mensagem ao hóspede" : "Observações"} <span className="text-muted-foreground text-xs">(opcional)</span></FormLabel>
+                  <FormControl><Input placeholder={isHotelTenant ? "Mensagem que pode aparecer na cotação" : "Notas para o lead…"} {...field} value={field.value ?? ""} /></FormControl>
                   <FormMessage />
                 </FormItem>
               )} />
@@ -6880,7 +6889,9 @@ function newFreeItem(): FreeItem {
               </Button>
               <Button type="submit" className="sm:flex-1" disabled={isPending || integrityLoading || Boolean(integrityReport?.blockers)}>
                 {isPending && <Loader2 className="h-4 w-4 mr-2 animate-spin" />}
-                {editingProposta ? "Salvar Orçamento" : "Criar Orçamento"}
+                {isHotelTenant
+                  ? editingProposta ? "Salvar cotação" : "Criar cotação"
+                  : editingProposta ? "Salvar Orçamento" : "Criar Orçamento"}
               </Button>
             </div>
           </form>
