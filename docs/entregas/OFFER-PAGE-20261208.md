@@ -2,6 +2,7 @@
 
 Atualização: 2026-12-08 · Versão: 1.0 · Branch: `feat/offer-page-brand-generator`
 Base: `32dc7f4ab` (worktree com alterações de outros lotes preservadas, não commitadas).
+Commits do lote: `90c7c2353` e `1c32fd8c4` (+ ajustes finais de robustez).
 Estado: **validado tecnicamente (build + testes locais)**. **Homologação e publicação pendentes** — não houve acesso à base Supabase de produção/homologação nem à Contabo nesta sessão.
 
 ## 1. Objetivo e escopo autorizado
@@ -36,7 +37,7 @@ Decisões de implementação relevantes:
 - **Marca não aprovada = prévia neutra identificada.** Cores extraídas do logo ficam em `metadata.logoColorSuggestions` até a aprovação; a renderização usa a paleta neutra e mostra o aviso. Pacote completo exige marca aprovada; captação de interesse pode publicar em identidade neutra identificada.
 - **Dados comerciais estruturados.** Datas, preço, diárias e inclusões vêm dos campos estruturados. A IA só escreve título/subtítulo/descrição/CTA e tem as alegações numéricas/promocionais varridas contra os fatos da oferta.
 - **Contato oficial.** O CTA é derivado de `whatsapp_connections` (ou telefone/e-mail do perfil) e sempre inclui a referência da oferta. Destino divergente do número oficial é corrigido e sinalizado; domínio externo é rejeitado.
-- **Fontes por campo.** `field_sources` registra `pacote`, `campanha`, `marca`, `documento`, `manual`, `contato_oficial` ou `ausente`, exibido como pendência no editor.
+- **Fontes por campo e rastreabilidade.** `field_sources` registra `pacote`, `campanha`, `marca`, `documento`, `manual`, `contato_oficial` ou `ausente`, exibido como pendência no editor. Cada revisão guarda `sourceRef` (tipo, id e versão da oferta) e o snapshot da marca (kit, versão, logo e IDs de mídia).
 - **Mídia pública.** A versão publicada reescreve fotos/logo para `/api/public/offer-pages/:slug/media/:assetId`, que só entrega assets da revisão publicada e do tenant dono.
 
 ### 2.2 Frontend
@@ -72,7 +73,7 @@ As imagens do seed são SVGs em data URI para não depender de upload prévio. E
 
 | Verificação | Comando | Resultado |
 |---|---|---|
-| Suíte do lote (7 arquivos) | `npx vitest run src/services/offer-page-*.test.ts src/routes/offer_pages.test.ts` | **44/44 passando** |
+| Suíte do lote (7 arquivos) | `npx vitest run src/services/offer-page-*.test.ts src/routes/offer_pages.test.ts` | **45/45 passando** |
 | Gate de bundle da API | `node ./build.mjs` (em `artifacts/api-server`) | **EXIT 0** |
 | Typecheck dos arquivos novos | `tsc -p tsconfig.launch-ci.json --noEmit` filtrado por `offer-page|offer_pages|schema/offer` | **0 erros nos arquivos do lote** (o repositório tem erros pré-existentes de dependências em outros arquivos) |
 | Tipo do frontend nos arquivos do lote | `tsc -p tsconfig.json --noEmit` filtrado por `OfferPage|Pacotes(` | **0 erros** |

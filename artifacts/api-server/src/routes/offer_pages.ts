@@ -28,7 +28,6 @@ import {
   deterministicOfferCopy,
   generateOfferCopyWithAI,
   getPendingOfferFields,
-  validateOfferPage,
   type OfferPageCopy,
 } from "../services/offer-page-generator.js";
 import {
@@ -531,7 +530,14 @@ router.post("/tenants/:tenantId/offer-pages/:pageId/generate", async (req, res) 
     ? await fetchRevision(tenantId, page.id, String(page.draft_revision_id))
     : null;
   const previousConfig = previous?.config as OfferPageRevisionConfig | undefined;
-  const manualFields = [...new Set([...(previousConfig?.manualFields ?? []), ...merged.changedFields])];
+  const manualFromSources = Object.entries(fieldSources)
+    .filter(([, source]) => source === "manual")
+    .map(([field]) => field);
+  const manualFields = [...new Set([
+    ...(previousConfig?.manualFields ?? []),
+    ...manualFromSources,
+    ...merged.changedFields,
+  ])];
 
   const config: OfferPageRevisionConfig = {
     pageType,
@@ -782,20 +788,15 @@ router.post("/tenants/:tenantId/offer-pages/:pageId/revisions/:revisionId/restor
   const source = await fetchRevision(tenantId, page.id, String(req.params["revisionId"]));
   if (!source) return status(res, 404, "Revisão não encontrada");
 
+  const restoredDocument = await rebuildRevision(String(page.slug), source.config as OfferPageRevisionConfig);
   const restored = await insertRevision({
     tenantId,
     pageId: page.id,
     kind: "preview",
     state: "restored",
-    config: source.config as OfferPageRevisionConfig,
-    html: String(source.html ?? ""),
-    validation: (source.validation as OfferPageValidation) ?? validateOfferPage({
-      pageType: (source.config as OfferPageRevisionConfig).pageType,
-      offer: (source.config as OfferPageRevisionConfig).offer,
-      brand: (source.config as OfferPageRevisionConfig).brand,
-      cta: (source.config as OfferPageRevisionConfig).cta,
-      html: String(source.html ?? ""),
-    }),
+    config: restoredDocument.config,
+    html: restoredDocument.document.html,
+    validation: restoredDocument.document.validation,
     parentRevisionId: source.id,
     createdByUserId: userId(req),
   });
@@ -959,7 +960,8 @@ publicRouter.get("/public/offer-pages/:slug/media/:assetId", async (req, res) =>
        FROM offer_pages p
        JOIN offer_page_revisions r
          ON r.id = p.published_revision_id AND r.tenant_id = p.tenant_id
-      WHERE p.slug = $1 AND p.status = 'published'
+       JOIN tenants t ON t.id = p.tenant_id
+      WHERE p.slug = $1 AND p.status = 'published' AND t.status = 'active'
       LIMIT 1`,
     [slug],
   );
@@ -1005,7 +1007,8 @@ publicRouter.get("/public/offer-pages/:slug", async (req, res) => {
        FROM offer_pages p
        JOIN offer_page_revisions r
          ON r.id = p.published_revision_id AND r.tenant_id = p.tenant_id
-      WHERE p.slug = $1 AND p.status = 'published'
+       JOIN tenants t ON t.id = p.tenant_id
+      WHERE p.slug = $1 AND p.status = 'published' AND t.status = 'active'
       LIMIT 1`,
     [slug],
   );

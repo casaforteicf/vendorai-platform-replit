@@ -17,7 +17,7 @@ Comando:
 
 Resultado:
   Test Files  7 passed (7)
-  Tests       44 passed (44)
+  Tests       45 passed (45)
   Duration    ~27s
 
 Cobertura funcional dos testes:

@@ -93,7 +93,10 @@ export function reapplyOfferPage(input: {
   preserved: OfferPageRevisionDiff[];
   manualFields: string[];
 } {
-  const manualFields = [...new Set(input.previous.manualFields)].filter(Boolean);
+  const manualFromSources = Object.entries(input.previous.fieldSources ?? {})
+    .filter(([, source]) => source === "manual")
+    .map(([field]) => field);
+  const manualFields = [...new Set([...(input.previous.manualFields ?? []), ...manualFromSources])].filter(Boolean);
   const nextOffer: OfferPageData = { ...input.offer };
   const preserved: OfferPageRevisionDiff[] = [];
 

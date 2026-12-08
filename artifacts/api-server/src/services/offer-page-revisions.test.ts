@@ -114,4 +114,17 @@ describe("reaplicar marca e dados", () => {
     expect(result.preserved).toEqual([]);
     expect(result.changes).toEqual([]);
   });
+
+  it("considera fonte manual mesmo quando manualFields ainda não foi materializado", () => {
+    const previous = { ...base, manualFields: [], fieldSources: { ...base.fieldSources, conditions: "manual" as const } };
+    const result = reapplyOfferPage({
+      previous,
+      brand: brandA,
+      offer: { ...base.offer, conditions: ["Outra condição vinda da fonte"] },
+      cta: base.cta,
+    });
+    expect(result.config.offer.conditions).toEqual(["Sujeito a disponibilidade"]);
+    expect(result.preserved.some((item) => item.field === "conditions")).toBe(true);
+    expect(result.manualFields).toContain("conditions");
+  });
 });
