@@ -40,6 +40,19 @@ export function crmPipelineHref(key: string): string {
  * Ponto de entrada visual: a pipeline comercial é o padrão do CRM e as demais
  * mantêm a ordem atual das abas.
  */
+/**
+ * Etapa de entrada (default) de cada pipeline. Novos negócios/cards nascem
+ * nesta etapa; retirá-la deixaria registros numa etapa inexistente.
+ */
+export const CRM_PIPELINE_ENTRY_STAGE: Record<CrmPipelineKey, string> = {
+  comercial: "novo",
+  execucao: "pedido_confirmado",
+  suporte: "chamado_cliente",
+  aquecimento: "aquecimento_lead",
+  parceiros: "parceiro_identificado",
+  scout: "identificada",
+};
+
 export function crmPipelineCatalogOrder(keys: readonly string[]): string[] {
   const rank = new Map(CRM_PIPELINE_KEYS.map((key, index) => [key, index]));
   return [...keys].sort((a, b) => (rank.get(a as CrmPipelineKey) ?? 999) - (rank.get(b as CrmPipelineKey) ?? 999));

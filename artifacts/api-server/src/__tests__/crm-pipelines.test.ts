@@ -52,6 +52,12 @@ describe("retirada de etapa com movimentação", () => {
     if (!decision.ok) expect(decision.code).toBe("PIPELINE_TERMINAL_STAGE_PROTECTED");
   });
 
+  it("protege a etapa de entrada da pipeline", () => {
+    const decision = validateStageRemoval({ stageKey: "novo", pipeline: "comercial", negocios: 0, destinos });
+    expect(decision.ok).toBe(false);
+    if (!decision.ok) expect(decision.code).toBe("PIPELINE_ENTRY_STAGE_PROTECTED");
+  });
+
   it("retira etapa vazia sem exigir destino", () => {
     expect(validateStageRemoval({ stageKey: "proposta", negocios: 0, destinos }))
       .toEqual({ ok: true, destinoKey: null });

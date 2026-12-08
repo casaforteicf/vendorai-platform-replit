@@ -71,7 +71,7 @@ Escopo funcional: **todos os tenants** (atuais e futuros) com acesso ao CRM. Nen
 
 | Verificação | Comando | Resultado |
 |---|---|---|
-| Testes de pipelines/permissões/retirada | `npx vitest run src/__tests__/crm-pipelines.test.ts` (API) | **9/9 passed** |
+| Testes de pipelines/permissões/retirada | `npx vitest run src/__tests__/crm-pipelines.test.ts` (API) | **10/10 passed** |
 | Testes de abas por tenant | `npx vitest run src/lib/crm/pipeline-tabs.test.ts` (frontend) | **3/3 passed** |
 | Typecheck API | `tsc -p tsconfig.launch-ci.json --noEmit` | **EXIT 0** |
 | Build API (gate real) | `node ./build.mjs` | **EXIT 0** |
@@ -91,7 +91,7 @@ Sem a migration, a tela continua funcionando com as abas padrão (fallback), mas
 ## 7. Pendências e riscos conhecidos
 
 - **Demonstração visual** (prints de Gerenciar pipelines/Configurar etapas) depende de homologação da branch; não foi feita nesta sessão por não haver acesso autenticado ao app em ambiente de teste.
-- Retirar uma etapa **do sistema que não seja ganho/perdido** é permitido (com migração). Automações que comparam a `key` literal deixam de disparar para aquela etapa — comportamento esperado ao retirá-la; ganho/perdido permanecem protegidas.
+- Retirar uma etapa **do sistema que não seja entrada nem ganho/perdido** é permitido (com migração). A etapa de entrada (`novo`, `pedido_confirmado`, `chamado_cliente`, `aquecimento_lead`, `parceiro_identificado`, `identificada`) é protegida porque novos registros nascem nela. Automações que comparam a `key` literal deixam de disparar para aquela etapa — comportamento esperado ao retirá-la; ganho/perdido permanecem protegidas.
 - `PATCH` de etapa não tem controle otimista por versão (apenas pipelines e reordenações têm); edições simultâneas de rótulo seguem “última grava vence”. Registrado como próximo passo.
 - Nada foi mergeado nem publicado por este lote.
 

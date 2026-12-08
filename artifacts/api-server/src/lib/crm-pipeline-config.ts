@@ -9,6 +9,7 @@ import {
 } from "@workspace/db";
 import {
   CRM_PIPELINE_CATALOG,
+  CRM_PIPELINE_ENTRY_STAGE,
   CRM_PIPELINE_KEYS,
   crmPipelineDefaultLabel,
   isCrmPipelineKey,
@@ -260,10 +261,18 @@ export type StageRemovalDecision =
 export function validateStageRemoval(input: {
   stageKey: string;
   stageLabel?: string;
+  pipeline?: CrmPipelineKey;
   negocios: number;
   destinos: Array<{ key: string; label: string }>;
   destinoKey?: string | null;
 }): StageRemovalDecision {
+  if (input.pipeline && CRM_PIPELINE_ENTRY_STAGE[input.pipeline] === input.stageKey) {
+    return {
+      ok: false,
+      code: "PIPELINE_ENTRY_STAGE_PROTECTED",
+      error: "Esta é a etapa de entrada da pipeline: novos negócios nascem nela. Renomeie ou mantenha a etapa; para trocar a entrada, crie a etapa desejada e ajuste o fluxo antes.",
+    };
+  }
   if (isTerminalStageKey(input.stageKey)) {
     return {
       ok: false,

@@ -687,12 +687,13 @@ router.delete("/tenants/:tenantId/pipeline-stages/:id", async (req, res) => {
   const decision = validateStageRemoval({
     stageKey: stage.key,
     stageLabel: stage.label,
+    pipeline,
     negocios,
     destinos,
     destinoKey: parsedBody.data?.destinoKey ?? null,
   });
   if (!decision.ok) {
-    const status = decision.code === "PIPELINE_TERMINAL_STAGE_PROTECTED"
+    const status = decision.code === "PIPELINE_TERMINAL_STAGE_PROTECTED" || decision.code === "PIPELINE_ENTRY_STAGE_PROTECTED"
       ? 403
       : negocios > 0 && !parsedBody.data?.destinoKey
         ? 409
