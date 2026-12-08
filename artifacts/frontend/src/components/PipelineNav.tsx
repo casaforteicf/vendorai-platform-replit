@@ -35,7 +35,7 @@ import { DataLoadError } from "@/components/DataLoadError";
 import { readApiFailure } from "@/lib/apiFailure";
 import { MediaAssetPicker, type MediaPickerAsset } from "@/components/media/MediaAssetPicker";
 import { CrmPipelineManager, type CrmPipelineRow, type CrmPipelineCatalogEntry } from "@/components/CrmPipelineManager";
-import { CRM_PIPELINE_CATALOG, isProtectedCrmStage } from "@workspace/vendor-brain/crm-pipelines";
+import { CRM_PIPELINE_CATALOG } from "@workspace/vendor-brain/crm-pipelines";
 import { buildPipelineTabs } from "@/lib/crm/pipeline-tabs";
 import "./pipeline-layout.css";
 
@@ -516,14 +516,6 @@ function PipelineStageManager({
   }
 
   async function remove(stage: PipelineStageSummary) {
-    if (stage.isSystem || isProtectedCrmStage(pipeline, stage.key)) {
-      toast({
-        title: "Etapa protegida",
-        description: "Entrada, ganho, perdido, entrega e encerramentos sustentam a criação de registros, os cálculos e as automações. Renomeie em vez de retirar.",
-        variant: "destructive",
-      });
-      return;
-    }
     try {
       const impact = await customFetch<{ impacto: { negocios: number }; destinos: Array<{ key: string; label: string }> }>(
         `/api/tenants/${tenantId}/pipeline-stages/${stage.id}/impacto`,
@@ -1358,12 +1350,8 @@ function PipelineStageManager({
                         type="button"
                         size="icon"
                         variant="ghost"
-                        title={stage.isSystem
-                          ? "Etapa padrão do sistema: renomeie/reordene em vez de retirar"
-                          : isProtectedCrmStage(pipeline, stage.key)
-                            ? "Etapa protegida (entrada, ganho/perdido, entrega ou encerramento)"
-                            : "Retirar etapa (movendo os registros, se houver)"}
-                        disabled={Boolean(saving) || Boolean(stage.isSystem) || isProtectedCrmStage(pipeline, stage.key)}
+                        title="Retirar etapa (movendo os registros, se houver)"
+                        disabled={Boolean(saving)}
                         onClick={() => void remove(stage)}
                       >
                         {isSaving ? <Loader2 className="h-4 w-4 animate-spin" /> : <Trash2 className="h-4 w-4" />}
@@ -1401,7 +1389,7 @@ function PipelineStageManager({
                 ))}
               </select>
               <span className="mt-1 block text-[11px] text-muted-foreground">
-                Ganho/perdido não aparecem: movê-los mudaria o resultado sem registro de fechamento.
+                Os registros são movidos para a etapa escolhida na mesma transação da retirada.
               </span>
             </label>
           )}

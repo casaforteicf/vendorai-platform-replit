@@ -1056,6 +1056,8 @@ export type NecessidadePlanejamento = {
   comprar: number;
   /** Quanto do necessário vem de item comprado de fornecedor. */
   comprados?: number;
+  categoria?: string | null;
+  subcategoria?: string | null;
 };
 
 export type RespostaPlanejamento = {

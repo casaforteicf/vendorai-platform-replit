@@ -12,6 +12,7 @@ import {
 } from "@workspace/db";
 import { withTenantTx } from "./escopo.js";
 import { quantidadeComprada, quantidadeNaUnidadeDoInsumo } from "./comprado-custo.js";
+import { classificarInsumo } from "./categorias-insumo.js";
 import { diaSemanaISO } from "./quantitativo-cardapio.js";
 
 /**
@@ -39,6 +40,9 @@ export type Necessidade = {
   comprar: number;
   /** Quanto do necessário vem de item comprado de fornecedor. */
   comprados: number;
+  /** Taxonomia do insumo (cadastro vence; senão, nome). */
+  categoria: string | null;
+  subcategoria: string | null;
 };
 
 export type DiaNecessidade = {
@@ -275,13 +279,19 @@ export function calcularNecessidade(
     }
   }
 
-  const necessidades = [...acumulado.values()].map((item) => ({
-    ...item,
-    necessario: Number(item.necessario.toFixed(3)),
-    disponivel: Number(item.disponivel.toFixed(3)),
-    comprar: Number(Math.max(0, item.necessario - item.disponivel).toFixed(3)),
-    comprados: Number((item.comprados ?? 0).toFixed(3)),
-  })).sort((a, b) => a.insumoNome.localeCompare(b.insumoNome));
+  const necessidades = [...acumulado.values()].map((item) => {
+    const cadastro = catalogoPorId.get(item.insumoId);
+    const classificacao = classificarInsumo(item.insumoNome, cadastro?.categoria, cadastro?.subcategoria);
+    return {
+      ...item,
+      categoria: classificacao?.categoria ?? null,
+      subcategoria: classificacao?.subcategoria ?? null,
+      necessario: Number(item.necessario.toFixed(3)),
+      disponivel: Number(item.disponivel.toFixed(3)),
+      comprar: Number(Math.max(0, item.necessario - item.disponivel).toFixed(3)),
+      comprados: Number((item.comprados ?? 0).toFixed(3)),
+    };
+  }).sort((a, b) => a.insumoNome.localeCompare(b.insumoNome));
 
   const avisos = [
     "Gramaturas de categoria não aplicadas: rendimento final das fichas precisa ser validado.",

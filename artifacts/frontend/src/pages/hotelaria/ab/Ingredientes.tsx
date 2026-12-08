@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { Link } from "wouter";
 import { Download, Plus, Search, Trash2 } from "lucide-react";
 import { useAuth } from "@/contexts/AuthContext";
-import { criarOrdemCompraManual } from "@/lib/ab/client";
+import { criarOrdemCompraManual, type AbAuth } from "@/lib/ab/client";
 import RestaurantModulesNav from "../RestaurantModulesNav";
 
 type Ingrediente = {
@@ -11,6 +11,7 @@ type Ingrediente = {
   unidade: string;
   precoUnitario: string | null;
   categoria: string | null;
+  subcategoria: string | null;
   codigo: string | null;
   descricao: string | null;
   fornecedorPreferencial: string | null;
@@ -23,6 +24,7 @@ const vazio = {
   unidade: "g",
   precoUnitario: "",
   categoria: "",
+  subcategoria: "",
   codigo: "",
   descricao: "",
   fornecedorPreferencial: "",
@@ -35,6 +37,7 @@ export default function Ingredientes() {
   const tenantId = user?.tenantId ?? "";
   const base = tenantId ? `/api/tenants/${encodeURIComponent(tenantId)}/restaurante/ingredientes` : "";
   const headers = useMemo(() => ({ Authorization: `Bearer ${token ?? ""}` }), [token]);
+  const auth = useMemo<AbAuth>(() => ({ token: token ?? "", tenantId }), [token, tenantId]);
 
   const [ingredientes, setIngredientes] = useState<Ingrediente[]>([]);
   const [busca, setBusca] = useState("");
@@ -46,6 +49,7 @@ export default function Ingredientes() {
   const [aviso, setAviso] = useState<string | null>(null);
   const [comprar, setComprar] = useState<Record<string, string>>({});
   const [gerandoCompra, setGerandoCompra] = useState(false);
+  const [categorias, setCategorias] = useState<Array<{ nome: string; subcategorias: string[] }>>([]);
 
   const carregar = useCallback(async () => {
     if (!tenantId || !token) return;
@@ -64,6 +68,14 @@ export default function Ingredientes() {
 
   useEffect(() => { void carregar(); }, [carregar]);
 
+  useEffect(() => {
+    if (!tenantId || !token) return;
+    void fetch(`${base}/categorias`, { headers, cache: "no-store" })
+      .then((resposta) => resposta.json())
+      .then((corpo) => setCategorias(corpo?.categorias ?? []))
+      .catch(() => setCategorias([]));
+  }, [base, headers, tenantId, token]);
+
   function editar(ingrediente: Ingrediente) {
     setEditandoId(ingrediente.id);
     setForm({
@@ -71,6 +83,7 @@ export default function Ingredientes() {
       unidade: ingrediente.unidade,
       precoUnitario: ingrediente.precoUnitario ?? "",
       categoria: ingrediente.categoria ?? "",
+      subcategoria: ingrediente.subcategoria ?? "",
       codigo: ingrediente.codigo ?? "",
       descricao: ingrediente.descricao ?? "",
       fornecedorPreferencial: ingrediente.fornecedorPreferencial ?? "",
@@ -106,6 +119,7 @@ export default function Ingredientes() {
         unidade: unidadeBase,
         precoUnitario: precoBase,
         categoria: form.categoria.trim() || null,
+        subcategoria: form.subcategoria.trim() || null,
         codigo: form.codigo.trim() || null,
         descricao: form.descricao.trim() || null,
         fornecedorPreferencial: form.fornecedorPreferencial.trim() || null,
@@ -155,13 +169,14 @@ export default function Ingredientes() {
   }
 
   function exportarCsv() {
-    const cabecalho = ["nome", "unidade", "preco_medio", "fornecedor", "categoria", "codigo", "descricao"];
+    const cabecalho = ["nome", "unidade", "preco_medio", "fornecedor", "categoria", "subcategoria", "codigo", "descricao"];
     const linhas = ingredientes.map((item) => [
       item.nome,
       item.unidade,
       item.precoUnitario ?? "",
       item.fornecedorPreferencial ?? "",
       item.categoria ?? "",
+      item.subcategoria ?? "",
       item.codigo ?? "",
       item.descricao ?? "",
     ]);
@@ -238,7 +253,27 @@ export default function Ingredientes() {
           <label className="block text-sm">Fornecedor preferencial
             <input className="mt-1 w-full rounded-md border p-2" placeholder="Ex.: Distribuidora Central" value={form.fornecedorPreferencial} onChange={(event) => setForm((current) => ({ ...current, fornecedorPreferencial: event.target.value }))} />
           </label>
-          <label className="block text-sm">Categoria<input className="mt-1 w-full rounded-md border p-2" value={form.categoria} onChange={(event) => setForm((current) => ({ ...current, categoria: event.target.value }))} /></label>
+          <label className="block text-sm">Categoria
+            <select
+              className="mt-1 w-full rounded-md border p-2"
+              value={form.categoria}
+              onChange={(event) => setForm((current) => ({ ...current, categoria: event.target.value, subcategoria: "" }))}
+            >
+              <option value="">— Sem categoria —</option>
+              {categorias.map((categoria) => <option key={categoria.nome} value={categoria.nome}>{categoria.nome}</option>)}
+            </select>
+          </label>
+          <label className="block text-sm">Subcategoria
+            <select
+              className="mt-1 w-full rounded-md border p-2"
+              value={form.subcategoria}
+              disabled={!form.categoria}
+              onChange={(event) => setForm((current) => ({ ...current, subcategoria: event.target.value }))}
+            >
+              <option value="">— Sem subcategoria —</option>
+              {(categorias.find((categoria) => categoria.nome === form.categoria)?.subcategorias ?? []).map((sub) => <option key={sub} value={sub}>{sub}</option>)}
+            </select>
+          </label>
           <label className="block text-sm">Código<input className="mt-1 w-full rounded-md border p-2" value={form.codigo} onChange={(event) => setForm((current) => ({ ...current, codigo: event.target.value }))} /></label>
           <div className="grid grid-cols-2 gap-2">
             <label className="block text-sm">Marca<input className="mt-1 w-full rounded-md border p-2" value={form.marca} onChange={(event) => setForm((current) => ({ ...current, marca: event.target.value }))} /></label>
@@ -299,7 +334,7 @@ export default function Ingredientes() {
                   <div>
                   <strong>{ingrediente.nome}</strong>
                   <p className="text-xs text-muted-foreground">
-                    {ingrediente.unidade} · {ingrediente.precoUnitario ? `R$ ${ingrediente.precoUnitario}` : "sem preço"}{ingrediente.categoria ? ` · ${ingrediente.categoria}` : ""}{ingrediente.codigo ? ` · ${ingrediente.codigo}` : ""}
+                    {ingrediente.unidade} · {ingrediente.precoUnitario ? `R$ ${ingrediente.precoUnitario}` : "sem preço"}{ingrediente.categoria ? ` · ${ingrediente.categoria}` : ""}{ingrediente.subcategoria ? ` / ${ingrediente.subcategoria}` : ""}{ingrediente.codigo ? ` · ${ingrediente.codigo}` : ""}
                   </p>
                   {(ingrediente.fornecedorPreferencial || ingrediente.marca || ingrediente.fabricante) && (
                     <p className="text-xs text-muted-foreground">

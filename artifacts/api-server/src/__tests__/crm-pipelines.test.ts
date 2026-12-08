@@ -1,9 +1,5 @@
 import { describe, expect, it } from "vitest";
-import {
-  canManageCrmConfig,
-  isTerminalStageKey,
-  validateStageRemoval,
-} from "../lib/crm-pipeline-config";
+import { canManageCrmConfig, validateStageRemoval } from "../lib/crm-pipeline-config";
 import { CRM_PIPELINE_CATALOG, crmPipelineCatalogOrder, crmPipelineHref, isCrmPipelineKey } from "@workspace/vendor-brain/crm-pipelines";
 
 describe("catálogo de pipelines do CRM", () => {
@@ -50,74 +46,26 @@ describe("retirada de etapa com movimentação", () => {
   const destinos = [
     { key: "qualificado", label: "Qualificado" },
     { key: "negociacao", label: "Negociação" },
+    { key: "entregue", label: "Entregue" },
   ];
 
-  it("protege ganho e perdido para não quebrar a semântica", () => {
-    expect(isTerminalStageKey("ganho")).toBe(true);
-    const decision = validateStageRemoval({ stageKey: "perdido", negocios: 0, destinos });
-    expect(decision.ok).toBe(false);
-    if (!decision.ok) expect(decision.code).toBe("PIPELINE_TERMINAL_STAGE_PROTECTED");
-  });
-
-  it("não retira etapa padrão do sistema (renomear/reordenar continua)", () => {
-    const decision = validateStageRemoval({
-      stageKey: "qualificado",
-      pipeline: "comercial",
-      isSystem: true,
-      negocios: 0,
-      destinos,
-    });
-    expect(decision.ok).toBe(false);
-    if (!decision.ok) expect(decision.code).toBe("PIPELINE_SYSTEM_STAGE_PROTECTED");
-  });
-
-  it("protege entrega e demais etapas terminais (ganho/perdido/entrega)", () => {
-    for (const stageKey of ["ganho", "perdido", "entregue"]) {
-      const decision = validateStageRemoval({ stageKey, pipeline: "comercial", negocios: 0, destinos });
-      expect(decision.ok).toBe(false);
-      if (!decision.ok) expect(decision.code).toBe("PIPELINE_TERMINAL_STAGE_PROTECTED");
+  it("permite retirar qualquer etapa, inclusive padrão do sistema", () => {
+    for (const stageKey of ["qualificado", "ganho", "perdido", "entregue", "novo"]) {
+      expect(validateStageRemoval({ stageKey, pipeline: "comercial", isSystem: true, negocios: 0, destinos }))
+        .toEqual({ ok: true, destinoKey: null });
     }
   });
 
-  it("protege encerramentos das pipelines operacionais e do Scout", () => {
-    for (const [pipeline, stageKey] of [["execucao", "concluido"], ["suporte", "fechamento_assistencia"], ["scout", "convertida"]] as const) {
-      const decision = validateStageRemoval({ stageKey, pipeline, negocios: 0, destinos });
-      expect(decision.ok).toBe(false);
-      if (!decision.ok) expect(decision.code).toBe("PIPELINE_TERMINAL_STAGE_PROTECTED");
-    }
-  });
-
-  it("protege a etapa de entrada da pipeline", () => {
-    const decision = validateStageRemoval({ stageKey: "novo", pipeline: "comercial", negocios: 0, destinos });
-    expect(decision.ok).toBe(false);
-    if (!decision.ok) expect(decision.code).toBe("PIPELINE_ENTRY_STAGE_PROTECTED");
-  });
-
-  it("retira etapa vazia sem exigir destino", () => {
-    expect(validateStageRemoval({ stageKey: "proposta", negocios: 0, destinos }))
-      .toEqual({ ok: true, destinoKey: null });
-  });
-
-  it("exige destino quando há negócios na etapa", () => {
-    const decision = validateStageRemoval({ stageKey: "proposta", negocios: 3, destinos });
+  it("exige destino quando há registros na etapa", () => {
+    const decision = validateStageRemoval({ stageKey: "entregue", pipeline: "comercial", isSystem: true, negocios: 2, destinos });
     expect(decision.ok).toBe(false);
     if (!decision.ok) expect(decision.code).toBe("PIPELINE_STAGE_INVALID_DESTINATION");
   });
 
-  it("aceita destino ativo da mesma pipeline e devolve a chave", () => {
-    expect(validateStageRemoval({ stageKey: "proposta", negocios: 3, destinos, destinoKey: "negociacao" }))
+  it("aceita qualquer outra etapa da pipeline como destino", () => {
+    expect(validateStageRemoval({ stageKey: "entregue", pipeline: "comercial", negocios: 2, destinos, destinoKey: "negociacao" }))
       .toEqual({ ok: true, destinoKey: "negociacao" });
-  });
-
-  it("recusa mover negócios para ganho/perdido sem fechamento", () => {
-    const decision = validateStageRemoval({
-      stageKey: "proposta",
-      negocios: 3,
-      destinos: [{ key: "ganho", label: "Ganho" }],
-      destinoKey: "ganho",
-    });
-    // ganho não entra em `destinos` pela regra; a chave inválida é recusada.
-    expect(decision.ok).toBe(false);
-    if (!decision.ok) expect(["PIPELINE_STAGE_INVALID_DESTINATION", "PIPELINE_STAGE_TERMINAL_DESTINATION"]).toContain(decision.code);
+    expect(validateStageRemoval({ stageKey: "entregue", pipeline: "comercial", negocios: 2, destinos, destinoKey: "inexistente" }))
+      .toEqual({ ok: false, code: "PIPELINE_STAGE_INVALID_DESTINATION", error: expect.any(String) });
   });
 });
