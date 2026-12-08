@@ -49,6 +49,7 @@ ordem gera conflito — a pilha é linear.
 | AB-45 | exit 0 | exit 0 | 150/150 | 0 nos arquivos do lote | exit 0 |
 | AB-46 | — | — | — | 0 nos arquivos do lote | exit 0 |
 | AB-47 | exit 0 | exit 0 | **157/157** | — | — |
+| AB-49 | — | — | — | 0 nos arquivos do lote | exit 0 |
 
 ¹ O frontend tem ~1000 erros **pré-existentes** de `main` (resolução de
 `lib/*/dist` e tipos implícitos em arquivos fora do A&B). Nenhum lote adicionou
@@ -56,6 +57,9 @@ erro nos arquivos que tocou; o AB-41 ainda removeu 5 (tipo duplicado em
 `Recebimento`).
 
 ² AB-41 rodou 17 testes de tela (`Sobras` 9 + `Recebimento` 8) além dos motores.
+
+³ Suíte de tela A&B completa após AB-49: **95/95** em 12 arquivos
+(`vitest run src/pages/hotelaria/ab src/lib/ab`).
 
 ---
 

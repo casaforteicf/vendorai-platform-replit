@@ -7,18 +7,27 @@ vi.mock("@/contexts/AuthContext", () => ({
   useAuth: () => ({ user: { tenantId: "hotel-1" }, token: "token-de-teste" }),
 }));
 
-const { INSUMOS, listarInsumosMock, listarMapeamentosMock, salvarMapeamentoMock } = vi.hoisted(() => ({
+const { INSUMOS, PRODUTOS, listarInsumosMock, listarMapeamentosMock, listarProdutosMock, salvarMapeamentoMock } = vi.hoisted(() => ({
   INSUMOS: [
     { id: "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa", nome: "Arroz", unidade: "g", codigo: "INS-ARR" },
     { id: "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb", nome: "Bife", unidade: "g", codigo: null },
   ],
+  // Catálogo real devolvido pela API (era mock fixo na tela até o AB-41).
+  PRODUTOS: [
+    { produtoCatalogoId: "11111111-1111-4111-8111-111111111111", nome: "ARROZ T1 5kg", sku: "ARR-T1-5", unidadeEstoque: "saco", saldoAtual: 12 },
+    { produtoCatalogoId: "22222222-2222-4222-8222-222222222222", nome: "Bife de patinho", sku: "BF-PAT", unidadeEstoque: "kg", saldoAtual: 8.5 },
+    { produtoCatalogoId: "33333333-3333-4333-8333-333333333333", nome: "Alface crespa", sku: "ALF-CR", unidadeEstoque: "un", saldoAtual: 14 },
+    { produtoCatalogoId: "44444444-4444-4444-8444-444444444444", nome: "Óleo de soja 900ml", sku: "OL-SO-900", unidadeEstoque: "caixa", saldoAtual: 6 },
+  ],
   listarInsumosMock: vi.fn(),
   listarMapeamentosMock: vi.fn(),
+  listarProdutosMock: vi.fn(),
   salvarMapeamentoMock: vi.fn(),
 }));
 
 vi.mock("@/lib/ab/client", () => ({
   listarInsumos: listarInsumosMock,
+  listarProdutosEstoque: listarProdutosMock,
   listarMapeamentos: listarMapeamentosMock,
   salvarMapeamento: salvarMapeamentoMock,
   removerMapeamento: vi.fn(),
@@ -34,6 +43,7 @@ describe("MapeamentoInsumos — tela", () => {
   beforeEach(() => {
     listarInsumosMock.mockReset().mockResolvedValue(INSUMOS);
     listarMapeamentosMock.mockReset().mockResolvedValue([]);
+    listarProdutosMock.mockReset().mockResolvedValue(PRODUTOS);
     salvarMapeamentoMock.mockReset().mockResolvedValue({ id: "map-1" });
   });
 
