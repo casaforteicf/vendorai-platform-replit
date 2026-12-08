@@ -54,28 +54,6 @@ const guidance: Record<string, [string, string]> = {
   perdido: ["Encerrado", "Programar tentativa de reativação"],
 };
 
-const pipelineDisplayLabel: Record<string, string> = {
-  novo: "Novo",
-  qualificado: "Qualificado",
-  proposta: "Orçamento",
-  negociacao: "Negociação",
-  conferencia_estoque: "Fechamento",
-  contrato: "Contrato",
-  ganho: "Pedido",
-  perdido: "Perdido",
-};
-
-const pipelineDotClass: Record<string, string> = {
-  novo: "bg-muted",
-  qualificado: "bg-blue-500/15",
-  proposta: "bg-violet-600",
-  negociacao: "bg-amber-500/15",
-  conferencia_estoque: "bg-indigo-600",
-  contrato: "bg-sky-600",
-  ganho: "bg-emerald-500/15",
-  perdido: "bg-red-500/15",
-};
-
 const hiddenFromCommercialFlow = new Set(["em_aquecimento", "em_execucao", "entregue", "parceiro"]);
 
 type CommercialPartnershipSnap = {
@@ -331,11 +309,6 @@ export default function LeadWorkspace() {
   const stages = useMemo(() => [...(configuredStages.length ? configuredStages : fallbackStages)].sort((a, b) => (a.ordem ?? 0) - (b.ordem ?? 0)), [configuredStages]);
   const currentIndex = stages.findIndex((s) => s.key === deal?.etapa);
   const currentStage = stages[currentIndex];
-  const visualStages = useMemo(() => {
-    const commercial = stages.filter((stage) => !hiddenFromCommercialFlow.has(stage.key));
-    if (currentStage && !commercial.some((stage) => stage.key === currentStage.key)) return [currentStage, ...commercial];
-    return commercial;
-  }, [currentStage, stages]);
   const initialNext = requestedStage ?? stages[currentIndex + 1]?.key ?? "";
   const pending = useMemo(() => activities
     .filter((a) => ["pendente", "planejado"].includes(a.status) && (!deal || !a.dealId || a.dealId === deal.id))
@@ -1285,34 +1258,6 @@ export default function LeadWorkspace() {
               </div>
             </div>
           )}
-        </CardContent>
-      </Card>
-    )}
-
-    {deal && visualStages.length > 0 && (
-      <Card className="border-border/70 shadow-sm">
-        <CardContent className="p-2.5">
-          <div className="overflow-x-auto pb-1">
-            <div className="flex min-w-max gap-2">
-              {visualStages.map((stage) => {
-                const active = stage.key === deal.etapa;
-                const displayLabel = pipelineDisplayLabel[stage.key] ?? stage.label;
-                return (
-                  <div
-                    key={stage.key}
-                    data-testid={`pipeline-stage-${stage.key}`}
-                    className={`w-[174px] rounded-lg border px-3 py-2.5 transition-colors ${active ? "border-primary/50 bg-primary/[0.035] ring-1 ring-primary/10" : "border-border/70 bg-card"}`}
-                  >
-                    <div className="flex items-center gap-2">
-                      <span className={`h-2 w-2 shrink-0 rounded-full ${pipelineDotClass[stage.key] ?? "bg-muted-foreground"}`} />
-                      <span className={`truncate text-sm font-semibold ${active ? "text-primary" : "text-foreground"}`}>{displayLabel}</span>
-                    </div>
-                    <p className="mt-1 truncate pl-4 text-[11px] text-muted-foreground">{guidance[stage.key]?.[0] ?? "Etapa comercial"}</p>
-                  </div>
-                );
-              })}
-            </div>
-          </div>
         </CardContent>
       </Card>
     )}
