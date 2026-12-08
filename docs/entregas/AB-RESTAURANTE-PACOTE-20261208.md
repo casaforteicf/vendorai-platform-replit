@@ -1,0 +1,115 @@
+# Pacote Restaurante A&B — índice para aprovação (2026-12-08)
+
+Consolida os seis lotes executados a partir do diagnóstico AB-40 e do Briefing
+Executivo. **Nada foi publicado**: todas as branches aguardam aprovação.
+
+---
+
+## 1. Branches e ordem de merge
+
+Empilhadas — cada uma contém a anterior. O merge é **sequencial**:
+
+| Ordem | Branch | Commit final | Conteúdo |
+|---|---|---|---|
+| 1 | `feat/ab-41-operacional` | `2e892be9c` | órfãs no menu, CMV único, fim do dado falso |
+| 2 | `feat/ab-42-compra` | `f66841a7a` | necessidade → OC, política de estoque, consumo real |
+| 3 | `feat/ab-43-cotacoes` | `ad5d81c0b` | cotações com proposta por item e adjudicação |
+| 4 | `feat/ab-44-integridade` | `9044f82d9` | escopo de tenant, double count, idempotência |
+| 5 | `feat/ab-45-revisao-selecao` | `ab717a0da` | seleção por ocorrência → revisão → ordem |
+| 6 | `feat/ab-46-impressao-lote` | `cf484519f` | impressão em lote respeitando a seleção |
+
+Todas compartilham `artifacts/frontend/src/lib/ab/client.ts`. Mergear fora de
+ordem gera conflito — a pilha é linear.
+
+---
+
+## 2. O que mudou para o usuário
+
+| Antes | Depois |
+|---|---|
+| Calendário, Briefing e Equipe existiam sem entrada no menu | **"Operação do dia"**, **"Briefing do dia"** e **"Equipe"** no menu |
+| Duas telas de CMV com números diferentes | **uma** tela de CMV; `/hotelaria/ab/cmv` redireciona |
+| Recebimento, Sobras e Mapeamento decidiam com dado falso | catálogo **real** da API; falha vira erro visível |
+| "Gerar ordem" no Compras voltava vazia | **"Gerar pelo cardápio"** cria ordem a partir de cardápio × previsão − estoque, com bloqueio falado |
+| Cotações só listavam | proposta **por item**, comparativo e **adjudicação item a item** |
+| Seleção do calendário era um intervalo de datas | seleção **por ocorrência** (data + serviço) até a ordem e a impressão |
+| Impressão em lote imprimia todos os serviços | imprime **somente as ocorrências marcadas** |
+| Motor de compra sem base (política 0, consumo 0) | política de reposição editável + consumo gravado na baixa |
+
+---
+
+## 3. Evidência de validação por lote
+
+| Lote | API `tsc` | API `build.mjs` | `vitest src/lib/ab` | Frontend `tsc`¹ | `vite build` |
+|---|---|---|---|---|---|
+| AB-41 | exit 0 | exit 0 | 150/150² | 0 nos arquivos do lote | exit 0 |
+| AB-42 | exit 0 | exit 0 | 150/150 | 0 nos arquivos do lote | exit 0 |
+| AB-43 | — | — | — | 0 nos arquivos do lote | exit 0 |
+| AB-44 | exit 0 | exit 0 | 150/150 | — | — |
+| AB-45 | exit 0 | exit 0 | 150/150 | 0 nos arquivos do lote | exit 0 |
+| AB-46 | — | — | — | 0 nos arquivos do lote | exit 0 |
+
+¹ O frontend tem ~1000 erros **pré-existentes** de `main` (resolução de
+`lib/*/dist` e tipos implícitos em arquivos fora do A&B). Nenhum lote adicionou
+erro nos arquivos que tocou; o AB-41 ainda removeu 5 (tipo duplicado em
+`Recebimento`).
+
+² AB-41 rodou 17 testes de tela (`Sobras` 9 + `Recebimento` 8) além dos motores.
+
+---
+
+## 4. O que NÃO foi validado (e por quê)
+
+1. **Nenhuma rota nova foi executada contra banco.** As validações são de tipos,
+   bundle e motores puros. As rotas de AB-42 (necessidade→OC, política),
+   AB-44 (sync, idempotência) e AB-45 (necessidades-selecao) só provam compilar.
+2. **Nenhuma homologação visual.** Nada foi aberto em navegador com dados reais.
+3. **Divergência de dados do AB-40 não resolvida**: AB-29 registra 313 fichas no
+   tenant e AB-34 afirma "0 fichas em produção". Continua exigindo consulta ao
+   banco de produção.
+4. **FEFO por lote não implementado.** Não existe saldo por lote
+   (`hotel_stock_location_balances` não tem lote/validade; `ab_estoque_movimentos`
+   é razão, não saldo). Fazer isso direito é migration nova + baixa por lote —
+   lote próprio, não remendo.
+5. **AB-44 muda contrato de rota interna**: `/internal/ab/estoque/*` agora exige
+   `tenantIds`; chamada manual sem o campo recebe 422.
+
+---
+
+## 5. Como validar em homologação antes do merge
+
+1. Subir a branch 6 (contém todas) na Contabo de homologação — **sem tocar
+   produção**.
+2. Rodar as migrations pendentes (AB-41 a AB-46 não criam migration; a base já
+   tem o schema necessário).
+3. Cenários mínimos:
+   - `/hotelaria/restaurante` → menu mostra "Operação do dia", "Briefing do dia", "Equipe".
+   - Compras → "Gerar pelo cardápio" com período sem cardápio: deve retornar
+     **"Cálculo pendente · faltam cardápio e previsão"** (não ordem vazia).
+   - Estoque → salvar política de um insumo → "Gerar pelo estoque mínimo".
+   - Cotações → registrar preços de 2 fornecedores → comparativo marca o menor →
+     adjudicar itens → ordens `sugerida` aparecem em Compras.
+   - Calendário → marcar 2 datas → "Revisar seleção" → desmarcar uma refeição →
+     conferir que ela não entra na compra → "Imprimir selecionadas".
+4. Registrar tenant, dados usados e resultado por cenário (briefing §5.3).
+
+---
+
+## 6. Rollback
+
+Nada foi mergeado, então o rollback é descartar as branches. Se um dia forem
+publicadas: o deploy da Contabo mantém a imagem anterior
+(`DEPLOY_IMAGE=<imagem-anterior>`) e o release de frontend anterior no symlink
+`current`.
+
+---
+
+## 7. Próximos passos sugeridos
+
+| Passo | Depende de |
+|---|---|
+| Homologação dos 6 lotes na Contabo | autorização de deploy em homolog |
+| Aprovação e merge 41→46 | decisão do Marcos |
+| Teste de integração das rotas novas | banco de homologação |
+| FEFO por lote (migration + baixa por lote) | decisão de produto + schema |
+| Conferir contagem real de fichas em produção | acesso ao banco |
