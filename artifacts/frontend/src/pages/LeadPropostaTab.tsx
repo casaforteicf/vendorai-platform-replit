@@ -1,3 +1,4 @@
+import { DIALOG_AMPLO_STYLE } from "@/lib/dialogLayout";
 import { useState, useEffect, useRef } from "react";
 import { Link } from "wouter";
 import { useToast } from "@/hooks/use-toast";
@@ -4085,7 +4086,7 @@ export default function LeadPropostaTab({ leadId, tenantId, lead, onCreateBudget
       {/* Studio de Propostas — construtor visual por empresa */}
       <Dialog open={proposalBuilderEditorOpen} onOpenChange={setProposalBuilderEditorOpen}>
         <DialogContent
-          style={{ width: "96vw", maxWidth: "96vw", height: "94vh", maxHeight: "94vh" }}
+          style={DIALOG_AMPLO_STYLE}
           className="h-[94vh] w-[calc(100vw-24px)] max-w-none overflow-hidden p-0 sm:h-[94vh] sm:w-[calc(100vw-32px)] sm:max-w-[calc(100vw-32px)] sm:p-0 xl:w-[96vw] xl:max-w-[96vw]"
         >
           <div className="flex h-full min-h-0 flex-col">
@@ -5452,7 +5453,7 @@ export default function LeadPropostaTab({ leadId, tenantId, lead, onCreateBudget
       </Dialog>
 
       <Dialog open={refineOpen} onOpenChange={setRefineOpen}>
-        <DialogContent className="max-w-lg">
+        <DialogContent style={DIALOG_AMPLO_STYLE} className="max-w-lg">
           <DialogHeader>
             <DialogTitle className="flex items-center gap-2">
               <Sparkles className="h-4 w-4 text-violet-500" />

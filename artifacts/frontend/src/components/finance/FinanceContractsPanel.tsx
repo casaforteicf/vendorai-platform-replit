@@ -1,3 +1,4 @@
+import { DIALOG_AMPLO_STYLE } from "@/lib/dialogLayout";
 import { useMemo, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { CalendarClock, FileSignature, Loader2, RefreshCw, ShieldCheck, TriangleAlert } from "lucide-react";
@@ -149,7 +150,7 @@ export default function FinanceContractsPanel({ tenantId }: { tenantId: string }
     </Card>
 
     <Dialog open={Boolean(editing)} onOpenChange={(open) => !open && setEditing(null)}>
-      <DialogContent>
+      <DialogContent style={DIALOG_AMPLO_STYLE}>
         <DialogHeader><DialogTitle>Gerenciar ciclo do contrato</DialogTitle></DialogHeader>
         {editing && <form className="space-y-3" onSubmit={(event) => {
           event.preventDefault();

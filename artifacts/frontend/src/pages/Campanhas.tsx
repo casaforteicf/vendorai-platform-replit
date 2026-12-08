@@ -1,3 +1,4 @@
+import { DIALOG_AMPLO_STYLE } from "@/lib/dialogLayout";
 import { useEffect, useRef, useState } from "react";
 import { MarketingContextSelector, type MarketingContextValue } from "@/components/marketing/MarketingContextSelector";
 import { useAuth } from "@/contexts/AuthContext";
@@ -792,7 +793,7 @@ function CampaignModal({
 
   return (
     <Dialog open={open} onOpenChange={(o) => !o && (step === "preview" ? onDescartar() : handleClose())}>
-      <DialogContent className="max-w-lg max-h-[90vh] overflow-y-auto">
+      <DialogContent style={DIALOG_AMPLO_STYLE} className="max-w-lg max-h-[90vh] overflow-y-auto">
         <DialogHeader>
           <DialogTitle>
             {isEdit

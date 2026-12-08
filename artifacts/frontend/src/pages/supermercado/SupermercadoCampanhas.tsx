@@ -1,3 +1,4 @@
+import { DIALOG_AMPLO_STYLE } from "@/lib/dialogLayout";
 import { useState } from "react";
 import { useAuth } from "@/contexts/AuthContext";
 import {
@@ -255,7 +256,7 @@ export default function SupermercadoCampanhas() {
 
       {/* Create/Edit Dialog */}
       <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
-        <DialogContent className="max-w-lg">
+        <DialogContent style={DIALOG_AMPLO_STYLE} className="max-w-lg">
           <DialogHeader>
             <DialogTitle>{editTarget ? "Editar Campanha" : "Nova Campanha"}</DialogTitle>
           </DialogHeader>

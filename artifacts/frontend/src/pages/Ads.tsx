@@ -1,3 +1,4 @@
+import { DIALOG_AMPLO_STYLE } from "@/lib/dialogLayout";
 import { useEffect, useState } from "react";
 import { useAuth } from "@/contexts/AuthContext";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
@@ -1452,7 +1453,7 @@ export default function Ads() {
       )}
 
       <Dialog open={open} onOpenChange={setOpen}>
-        <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto">
+        <DialogContent style={DIALOG_AMPLO_STYLE} className="max-w-2xl max-h-[90vh] overflow-y-auto">
           <DialogHeader><DialogTitle>Nova campanha</DialogTitle></DialogHeader>
           <TooltipProvider delayDuration={300}>
           <div className="space-y-4">
@@ -1821,7 +1822,7 @@ export default function Ads() {
         </DialogContent>
       </Dialog>
       <Dialog open={!!historyCampaignId} onOpenChange={(value) => !value && setHistoryCampaignId(null)}>
-        <DialogContent className="max-w-lg max-h-[80vh] overflow-y-auto">
+        <DialogContent style={DIALOG_AMPLO_STYLE} className="max-w-lg max-h-[80vh] overflow-y-auto">
           <DialogHeader><DialogTitle>Histórico da campanha</DialogTitle></DialogHeader>
           <div className="space-y-2">
             {campaignHistory.length === 0 ? <p className="text-sm text-muted-foreground">Nenhuma ação registrada ainda.</p> : campaignHistory.map((event) => (

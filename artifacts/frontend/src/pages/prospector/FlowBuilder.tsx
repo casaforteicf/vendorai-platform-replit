@@ -35,6 +35,7 @@ import {
 } from "@/components/ui/alert-dialog";
 import { Spinner } from "@/components/ui/spinner";
 import { ChevronDown, ChevronUp, GitBranch, Plus, Trash2, UploadCloud } from "lucide-react";
+import { DIALOG_AMPLO_STYLE } from "@/lib/dialogLayout";
 
 // ── Types ─────────────────────────────────────────────────────────────────────
 
@@ -889,7 +890,7 @@ export default function FlowBuilder() {
 
       {/* ── Dialog: Novo Fluxo ── */}
       <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
-        <DialogContent className="sm:max-w-md">
+        <DialogContent style={DIALOG_AMPLO_STYLE} className="sm:max-w-md">
           <DialogHeader>
             <DialogTitle>Novo Fluxo</DialogTitle>
           </DialogHeader>

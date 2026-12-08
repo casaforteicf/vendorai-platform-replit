@@ -1,3 +1,4 @@
+import { DIALOG_AMPLO_STYLE } from "@/lib/dialogLayout";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Link } from "wouter";
 import { useAuth } from "@/contexts/AuthContext";
@@ -1386,7 +1387,7 @@ function NewPageDialog(input: {
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-lg">
+      <DialogContent style={DIALOG_AMPLO_STYLE} className="max-w-lg">
         <DialogHeader>
           <DialogTitle>Nova página de oferta</DialogTitle>
           <DialogDescription>Comece de um pacote ou campanha para importar os campos estruturados já cadastrados.</DialogDescription>

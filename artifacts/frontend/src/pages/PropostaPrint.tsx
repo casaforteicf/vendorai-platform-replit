@@ -1,3 +1,4 @@
+import { DIALOG_AMPLO_STYLE } from "@/lib/dialogLayout";
 import { CompleteBudgetPrint } from "@/components/CompleteBudgetPrint";
 import { useEffect, useState } from "react";
 import { useParams, useLocation } from "wouter";
@@ -920,7 +921,7 @@ export default function PropostaPrint() {
 
       {/* ── Edit Dialog ────────────────────────────────────────────────────── */}
       <Dialog open={editOpen} onOpenChange={setEditOpen}>
-        <DialogContent className="w-full sm:max-w-2xl p-0 flex flex-col max-h-[90vh] overflow-hidden">
+        <DialogContent style={DIALOG_AMPLO_STYLE} className="w-full sm:max-w-2xl p-0 flex flex-col max-h-[90vh] overflow-hidden">
           <DialogHeader className="px-6 py-4 border-b shrink-0">
             <DialogTitle>Editar Orçamento</DialogTitle>
           </DialogHeader>
