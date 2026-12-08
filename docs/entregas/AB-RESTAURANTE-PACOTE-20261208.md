@@ -16,7 +16,7 @@ Empilhadas — cada uma contém a anterior. O merge é **sequencial**:
 | 3 | `feat/ab-43-cotacoes` | `ad5d81c0b` | cotações com proposta por item e adjudicação |
 | 4 | `feat/ab-44-integridade` | `9044f82d9` | escopo de tenant, double count, idempotência |
 | 5 | `feat/ab-45-revisao-selecao` | `ab717a0da` | seleção por ocorrência → revisão → ordem |
-| 6 | `feat/ab-46-impressao-lote` | `cf484519f` | impressão em lote respeitando a seleção |
+| 6 | `feat/ab-46-impressao-lote` | `d2b74d121` | impressão em lote (AB-46) + teste da seleção por ocorrência (AB-47) |
 
 Todas compartilham `artifacts/frontend/src/lib/ab/client.ts`. Mergear fora de
 ordem gera conflito — a pilha é linear.
@@ -48,6 +48,7 @@ ordem gera conflito — a pilha é linear.
 | AB-44 | exit 0 | exit 0 | 150/150 | — | — |
 | AB-45 | exit 0 | exit 0 | 150/150 | 0 nos arquivos do lote | exit 0 |
 | AB-46 | — | — | — | 0 nos arquivos do lote | exit 0 |
+| AB-47 | exit 0 | exit 0 | **157/157** | — | — |
 
 ¹ O frontend tem ~1000 erros **pré-existentes** de `main` (resolução de
 `lib/*/dist` e tipos implícitos em arquivos fora do A&B). Nenhum lote adicionou

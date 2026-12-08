@@ -1,7 +1,9 @@
 # AB-47 — Teste da regra de seleção por ocorrência (extração da função pura)
 
 Atualização: 2026-12-08. **Versão 1.0.**
-Branch: `feat/ab-47-teste-selecao` (empilhada em `feat/ab-46-impressao-lote`).
+Branch: `feat/ab-46-impressao-lote` (mesma branch do AB-46; o commit deste lote
+é `d2b74d121`). Mantida na mesma branch para não reescrever histórico já
+publicado.
 Estado: **implementado e validado tecnicamente**. Não homologado, não publicado.
 
 ---
