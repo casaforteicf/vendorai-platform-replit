@@ -17,7 +17,7 @@ import { planejarAcompanhamento } from "../services/orquestradorAcompanhamento.j
 import { invalidateStageAccessCache } from "../lib/crm-stage-access.js";
 import {
   canManageCrmConfig,
-  isTerminalStageKey,
+  isProtectedStageKey,
   moveStageRecords,
   stageUsageCount,
   validateStageRemoval,
@@ -640,13 +640,13 @@ router.get("/tenants/:tenantId/pipeline-stages/:id/impacto", async (req, res) =>
     .where(and(eq(pipelineStagesTable.tenantId, tenantId), eq(pipelineStagesTable.pipeline, pipeline)))
     .orderBy(asc(pipelineStagesTable.ordem));
   const destinos = siblings
-    .filter((row) => row.key !== stage.key && !isTerminalStageKey(row.key))
-    .map((row) => ({ ...row, terminal: isTerminalStageKey(row.key) }));
+    .filter((row) => row.key !== stage.key && !isProtectedStageKey(pipeline, row.key))
+    .map((row) => ({ ...row, terminal: false }));
 
   return res.json({
     etapa: { id: stage.id, key: stage.key, label: stage.label, isSystem: stage.isSystem },
     impacto: { negocios },
-    terminalProtegida: isTerminalStageKey(stage.key),
+    terminalProtegida: isProtectedStageKey(pipeline, stage.key),
     destinos,
   });
 });
@@ -682,18 +682,19 @@ router.delete("/tenants/:tenantId/pipeline-stages/:id", async (req, res) => {
     .from(pipelineStagesTable)
     .where(and(eq(pipelineStagesTable.tenantId, tenantId), eq(pipelineStagesTable.pipeline, pipeline)))
     .orderBy(asc(pipelineStagesTable.ordem));
-  const destinos = siblings.filter((row) => row.key !== stage.key && !isTerminalStageKey(row.key));
+  const destinos = siblings.filter((row) => row.key !== stage.key && !isProtectedStageKey(pipeline, row.key));
 
   const decision = validateStageRemoval({
     stageKey: stage.key,
     stageLabel: stage.label,
     pipeline,
+    isSystem: stage.isSystem,
     negocios,
     destinos,
     destinoKey: parsedBody.data?.destinoKey ?? null,
   });
   if (!decision.ok) {
-    const status = decision.code === "PIPELINE_TERMINAL_STAGE_PROTECTED" || decision.code === "PIPELINE_ENTRY_STAGE_PROTECTED"
+    const status = decision.code === "PIPELINE_TERMINAL_STAGE_PROTECTED" || decision.code === "PIPELINE_ENTRY_STAGE_PROTECTED" || decision.code === "PIPELINE_SYSTEM_STAGE_PROTECTED"
       ? 403
       : negocios > 0 && !parsedBody.data?.destinoKey
         ? 409
