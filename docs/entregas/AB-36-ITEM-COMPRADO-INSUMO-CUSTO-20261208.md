@@ -1,8 +1,18 @@
 # AB-36 — Item comprado: insumo de compra, custo no serviço e lista de compra
 
-Atualização: 2026-12-08. Estado: **implementado e validado tecnicamente**.
-Publicação: em andamento no merge deste lote (evidência preenchida após o
-deploy — ver seção 6).
+Atualização: 2026-12-08. Estado: **publicado em produção**.
+
+- PRs: #4101 (merge `aaac99c1a`) e #4102 (merge `00f649de4`, mesmo conteúdo).
+- API: imagem `vendorai-api:main-aaac99c1a` em HOMOLOG + PROD; release
+  seguinte `a18b7858b` mantém o mesmo código.
+- Frontend: release `a18b7858b1a40fadc12edc41db23724bbf8e070e`; bundles de
+  `ServicoDialog` e `BriffingPrint` contêm os textos novos.
+- Banco: migration `202612081200` aplicada em `vendorai_migration_prepare`
+  (prod) e `vendorai_homolog_v2` (homolog), registrada em
+  `vendorai_schema_migrations` com checksum
+  `d9b7d5bdc0a250b0d3625be4e8f69d33f4b533e75d6a062c0be5adf73b4e3b7b`.
+- Healthcheck: `:5001` e `:5000` = **200**; `GET /ab/comprados` sem token =
+  **401** (rota montada, protegida).
 
 ## 1. Objetivo
 
@@ -95,13 +105,16 @@ sem entrar na demanda de produção.
 
 ## 6. Publicação
 
-A preencher após o merge/deploy:
+| O que | Evidência |
+|---|---|
+| PRs | #4101 (`aaac99c1a`) e #4102 (`00f649de4`, duplicado idêntico) |
+| API | `vendorai-api:main-aaac99c1a` em HOMOLOG + PROD (release seguinte `a18b7858b`) |
+| Frontend | release `a18b7858b`; `ServicoDialog-*.js` e `BriffingPrint-*.js` com os textos novos |
+| Banco | `202612081200` registrada em prod e homolog, checksum `d9b7d5bdc0a2…` |
+| Healthcheck | `:5001`/`:5000` = 200; `/ab/comprados` sem token = 401 |
 
-- PR e commit de merge:
-- Imagem da API em HOMOLOG + PROD:
-- Release do frontend:
-- `vendorai_schema_migrations` com `202612081200`:
-- Healthcheck:
+A migration foi aplicada **antes** do deploy de propósito: o código novo faz
+`select *` na matriz e a coluna precisa existir para não haver janela de erro.
 
 ## 7. Pendências e próximo passo
 
