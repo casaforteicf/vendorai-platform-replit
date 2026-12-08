@@ -9,12 +9,9 @@ import {
 } from "@workspace/db";
 import {
   CRM_PIPELINE_CATALOG,
-  CRM_PIPELINE_ENTRY_STAGE,
   CRM_PIPELINE_KEYS,
   crmPipelineDefaultLabel,
-  crmPipelineTerminalStages,
   isCrmPipelineKey,
-  isProtectedCrmStage,
   type CrmPipelineKey,
 } from "@workspace/vendor-brain/crm-pipelines";
 
@@ -33,17 +30,6 @@ export function canManageCrmConfig(req: any, tenantId?: string): boolean {
 
 export function canAccessTenant(req: any, tenantId: string): boolean {
   return req.user?.platformRole === "super_admin" || req.user?.tenantId === tenantId;
-}
-
-const TERMINAL_STAGES = new Set(["ganho", "perdido"]);
-
-export function isTerminalStageKey(key: string): boolean {
-  return TERMINAL_STAGES.has(key);
-}
-
-/** Protegida = etapa de entrada ou terminal/semântica da pipeline. */
-export function isProtectedStageKey(pipeline: CrmPipelineKey, key: string): boolean {
-  return isProtectedCrmStage(pipeline, key);
 }
 
 /** Pipelines que já têm configuração/uso e precisam aparecer para o tenant. */
@@ -280,29 +266,9 @@ export function validateStageRemoval(input: {
   destinos: Array<{ key: string; label: string }>;
   destinoKey?: string | null;
 }): StageRemovalDecision {
-  if (input.pipeline && CRM_PIPELINE_ENTRY_STAGE[input.pipeline] === input.stageKey) {
-    return {
-      ok: false,
-      code: "PIPELINE_ENTRY_STAGE_PROTECTED",
-      error: "Esta é a etapa de entrada da pipeline: novos negócios nascem nela. Renomeie ou mantenha a etapa; para trocar a entrada, crie a etapa desejada e ajuste o fluxo antes.",
-    };
-  }
-  const terminalSet = input.pipeline ? crmPipelineTerminalStages(input.pipeline) : TERMINAL_STAGES;
-  if (terminalSet.has(input.stageKey)) {
-    return {
-      ok: false,
-      code: "PIPELINE_TERMINAL_STAGE_PROTECTED",
-      error: "Esta etapa sustenta cálculos, relatórios ou automações do CRM (ganho/perdido/entrega/encerramento) e não pode ser retirada. Você pode renomeá-la.",
-    };
-  }
-  if (input.isSystem) {
-    return {
-      ok: false,
-      code: "PIPELINE_SYSTEM_STAGE_PROTECTED",
-      error: "Etapas padrão do sistema não podem ser retiradas: elas mantêm as chaves usadas por automações e relatórios. Renomeie ou reordene; a retirada vale para etapas criadas pelo tenant.",
-    };
-  }
-
+  // Qualquer etapa pode ser retirada. Quando há registros, o destino é
+  // obrigatório e precisa ser outra etapa da mesma pipeline; a movimentação
+  // acontece na mesma transação da retirada.
   if (input.negocios <= 0) return { ok: true, destinoKey: null };
 
   const destino = input.destinos.find((item) => item.key === input.destinoKey);
@@ -310,14 +276,7 @@ export function validateStageRemoval(input: {
     return {
       ok: false,
       code: "PIPELINE_STAGE_INVALID_DESTINATION",
-      error: "Escolha uma etapa ativa de destino na mesma pipeline para mover os registros antes de retirar.",
-    };
-  }
-  if ((input.pipeline ? crmPipelineTerminalStages(input.pipeline) : TERMINAL_STAGES).has(destino.key)) {
-    return {
-      ok: false,
-      code: "PIPELINE_STAGE_TERMINAL_DESTINATION",
-      error: "A etapa de destino não pode ser ganho/perdido — isso mudaria o resultado dos negócios sem registro de fechamento.",
+      error: "Escolha uma etapa de destino na mesma pipeline para mover os registros antes de retirar.",
     };
   }
   return { ok: true, destinoKey: destino.key };

@@ -17,7 +17,6 @@ import { planejarAcompanhamento } from "../services/orquestradorAcompanhamento.j
 import { invalidateStageAccessCache } from "../lib/crm-stage-access.js";
 import {
   canManageCrmConfig,
-  isProtectedStageKey,
   moveStageRecords,
   stageUsageCount,
   validateStageRemoval,
@@ -355,24 +354,24 @@ async function ensureSystemStages(tenantId: string, pipeline: PipelineKey) {
   const visibleStages = () =>
     stages.filter((stage) => !stage.isSystem || desiredKeys.has(stage.key));
 
-  const existingKeys = new Set(stages.map((stage) => stage.key));
-  const missing = desiredSystemStages.filter((stage) => !existingKeys.has(stage.key));
-  if (missing.length === 0) return visibleStages();
+  // Semeadura só na primeira configuração da pipeline. Depois disso, a lista é
+  // do tenant: etapa retirada não volta sozinha (o tenant pode remover,
+  // adicionar e renomear livremente).
+  if (stages.length > 0) return visibleStages();
 
   try {
     await db
       .insert(pipelineStagesTable)
       .values(
-        missing.map((stage) => ({
+        desiredSystemStages.map((stage) => ({
           ...stage,
           tenantId,
           pipeline,
           isSystem: true,
         })),
-      );
+      )
+      .onConflictDoNothing();
   } catch (err) {
-    // Duas abas podem semear ao mesmo tempo. A unicidade
-    // (tenant_id, pipeline, key) protege contra duplicidade.
     logger.warn({ err, tenantId, pipeline }, "pipeline-stages: falha ao semear; buscando de novo");
   }
 
@@ -639,14 +638,12 @@ router.get("/tenants/:tenantId/pipeline-stages/:id/impacto", async (req, res) =>
     .from(pipelineStagesTable)
     .where(and(eq(pipelineStagesTable.tenantId, tenantId), eq(pipelineStagesTable.pipeline, pipeline)))
     .orderBy(asc(pipelineStagesTable.ordem));
-  const destinos = siblings
-    .filter((row) => row.key !== stage.key && !isProtectedStageKey(pipeline, row.key))
-    .map((row) => ({ ...row, terminal: false }));
+  const destinos = siblings.filter((row) => row.key !== stage.key);
 
   return res.json({
     etapa: { id: stage.id, key: stage.key, label: stage.label, isSystem: stage.isSystem },
     impacto: { negocios },
-    terminalProtegida: isProtectedStageKey(pipeline, stage.key),
+    terminalProtegida: false,
     destinos,
   });
 });
@@ -682,7 +679,7 @@ router.delete("/tenants/:tenantId/pipeline-stages/:id", async (req, res) => {
     .from(pipelineStagesTable)
     .where(and(eq(pipelineStagesTable.tenantId, tenantId), eq(pipelineStagesTable.pipeline, pipeline)))
     .orderBy(asc(pipelineStagesTable.ordem));
-  const destinos = siblings.filter((row) => row.key !== stage.key && !isProtectedStageKey(pipeline, row.key));
+  const destinos = siblings.filter((row) => row.key !== stage.key);
 
   const decision = validateStageRemoval({
     stageKey: stage.key,
@@ -694,11 +691,7 @@ router.delete("/tenants/:tenantId/pipeline-stages/:id", async (req, res) => {
     destinoKey: parsedBody.data?.destinoKey ?? null,
   });
   if (!decision.ok) {
-    const status = decision.code === "PIPELINE_TERMINAL_STAGE_PROTECTED" || decision.code === "PIPELINE_ENTRY_STAGE_PROTECTED" || decision.code === "PIPELINE_SYSTEM_STAGE_PROTECTED"
-      ? 403
-      : negocios > 0 && !parsedBody.data?.destinoKey
-        ? 409
-        : 422;
+    const status = negocios > 0 && !parsedBody.data?.destinoKey ? 409 : 422;
     return res.status(status).json({
       error: decision.error,
       code: decision.code,
