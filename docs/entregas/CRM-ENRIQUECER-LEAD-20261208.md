@@ -87,7 +87,10 @@ Também foi encontrado um problema de produto no mesmo formulário: os **“Dado
 
 ## Estado
 
+- Branch: `feat/crm-enriquecer-lead` (base `origin/main` @ `e43c4b3d5`), commit `8ca0d0922`.
 - Implementado e **validado tecnicamente** (builds + testes acima).
+- **PR pendente de abertura**: a API do GitHub atingiu o limite de 5.000 req/hora do token no momento de abrir (`reset` 2026-12-08 20:46 UTC / 17:46 -03). Enquanto isso, o PR pode ser aberto por:
+  https://github.com/casaforteicf/vendorai-platform-replit/compare/main...feat/crm-enriquecer-lead?expand=1
 - **Sem homologação** e sem merge: aguarda autorização, conforme a regra de produção imutável.
 - Sem migração de banco (metadata já existe; nenhuma coluna nova).
 - Rollback: reverter o commit/PR.
