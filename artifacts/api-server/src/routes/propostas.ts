@@ -49,6 +49,7 @@ import {
   defaultProposalBuilderTemplate,
   isProposalTemplateAllowed,
   proposalCatalogView,
+  proposalCatalogSegment,
   ensureTenantProposalBuilderTemplate,
   normalizeProposalBuilderTemplate,
   type ProposalBuilderTemplate,
@@ -2470,6 +2471,15 @@ router.post("/propostas/:id/accept-manual", async (req, res) => {
   });
 });
 
+async function usesHotelBudget(tenantId: string) {
+  const [profile] = await db
+    .select({ vertical: businessProfilesTable.vertical })
+    .from(businessProfilesTable)
+    .where(eq(businessProfilesTable.tenantId, tenantId))
+    .limit(1);
+  return proposalCatalogSegment(profile?.vertical) === "hotel";
+}
+
 // ── GET /tenants/:tenantId/proposta-templates ─────────────────────────────────
 router.get("/tenants/:tenantId/proposta-templates", async (req, res) => {
   // tenant-audit: reviewed same-tenant or super_admin guard runs before tenant-scoped data access
@@ -2477,6 +2487,11 @@ router.get("/tenants/:tenantId/proposta-templates", async (req, res) => {
 
   if (req.user?.platformRole !== "super_admin" && req.user?.tenantId !== tenantId) {
     res.status(403).json({ error: "Access denied" });
+    return;
+  }
+
+  if (await usesHotelBudget(tenantId)) {
+    res.json([]);
     return;
   }
 
@@ -2517,6 +2532,11 @@ router.post("/tenants/:tenantId/propostas/from-template", async (req, res) => {
 
   if (req.user?.platformRole !== "super_admin" && req.user?.tenantId !== tenantId) {
     res.status(403).json({ error: "Access denied" });
+    return;
+  }
+
+  if (await usesHotelBudget(tenantId)) {
+    res.status(422).json({ error: "Use o orçamento de Hotelaria para esta empresa." });
     return;
   }
 

@@ -1,5 +1,5 @@
 import { Router, type IRouter } from "express";
-import { and, desc, eq, inArray } from "drizzle-orm";
+import { and, desc, eq, inArray, isNull, or } from "drizzle-orm";
 import { z } from "zod/v4";
 import {
   db,
@@ -41,6 +41,11 @@ import { campaignNameFromPilar, normalizeLabel as normalizeMediaPlanLabel } from
 import type { ChannelId } from "@workspace/vendor-brain/platform-foundation";
 import { applyBrandFrame, generateHighlightCover } from "../services/brandFrame.js";
 import { renderMarketingCreative } from "../services/marketingCreativeFrame.js";
+import {
+  VARIATION_TEXT_FIELDS,
+  applyVariationTextPatch,
+  type VariationTextPatch,
+} from "../lib/content-material.js";
 import { captureGeneratedMedia } from "../services/media-library.js";
 import { generateMarketingCopy } from "../services/marketingCopyGenerator.js";
 import { applyBrandToGeneration } from "../services/marketingBrandApplication.js";
@@ -843,6 +848,109 @@ router.patch("/tenants/:tenantId/content/:contentId/variations/:idx/image", asyn
     originalMediaUrl: body.data.field === "coverUrl" ? mediaUrl : undefined,
     field: body.data.field,
     imageUrls: responseImageUrls,
+  });
+});
+
+const variationTextBodySchema = z.object({
+  hook: z.string().max(6000).optional(),
+  caption: z.string().max(12000).optional(),
+  text: z.string().max(6000).optional(),
+  cta: z.string().max(600).optional(),
+  hashtags: z.array(z.string().trim().min(1).max(120)).max(40).optional(),
+});
+
+/**
+ * PATCH .../variations/:idx/text — edição manual do texto da peça.
+ *
+ * Corrige a variação existente (legenda, gancho, CTA, hashtags) em vez de criar
+ * uma nova versão: é o ajuste que o revisor faz antes de aprovar. Registra
+ * autoria em `result.manualEdit` e devolve peças já aprovadas para revisão,
+ * porque texto alterado não pode continuar aprovado por engano.
+ */
+router.patch("/tenants/:tenantId/content/:contentId/variations/:idx/text", async (req, res) => { // tenant-audit: reviewed same-tenant/Super Admin guard immediately below
+  const tenantId = String(req.params["tenantId"]);
+  const contentId = String(req.params["contentId"]);
+  const idx = parseInt(String(req.params["idx"]), 10);
+
+  if (req.user?.platformRole !== "super_admin" && req.user?.tenantId !== tenantId) {
+    res.status(403).json({ error: "Acesso negado" }); return;
+  }
+  if (!Number.isInteger(idx) || idx < 0) {
+    res.status(400).json({ error: "Variação inválida" }); return;
+  }
+
+  const body = variationTextBodySchema.safeParse(req.body);
+  if (!body.success) {
+    res.status(422).json({ error: "Texto inválido. Revise os campos e tente novamente." }); return;
+  }
+
+  const [gen] = await db
+    .select()
+    .from(contentGenerationsTable)
+    .where(and(eq(contentGenerationsTable.id, contentId), eq(contentGenerationsTable.tenantId, tenantId)))
+    .limit(1);
+
+  if (!gen) { res.status(404).json({ error: "Conteúdo não encontrado" }); return; }
+
+  const variations = [...gen.result.variations] as Array<Record<string, unknown>>;
+  const current = variations[idx];
+  if (!current || typeof current !== "object" || Array.isArray(current)) {
+    res.status(400).json({ error: "Variação inválida" }); return;
+  }
+
+  const patch: VariationTextPatch = {};
+  for (const field of VARIATION_TEXT_FIELDS) {
+    const value = body.data[field];
+    if (value !== undefined) patch[field] = value;
+  }
+
+  const applied = applyVariationTextPatch(current, patch);
+  if (!applied.ok) {
+    res.status(422).json({ error: applied.error });
+    return;
+  }
+
+  const editedFields = applied.fields;
+  variations[idx] = applied.next;
+
+  // Peça editada deixa de estar aprovada: o material que foi aprovado não é
+  // mais o material que está salvo. Variação 0 também cobre o vínculo sem índice.
+  const approvedReset = await db
+    .update(contentCalendarItemsTable)
+    .set({ status: "gerado", updatedAt: new Date() })
+    .where(and(
+      eq(contentCalendarItemsTable.tenantId, tenantId),
+      eq(contentCalendarItemsTable.contentGenerationId, contentId),
+      eq(contentCalendarItemsTable.status, "aprovado"),
+      idx === 0
+        ? or(eq(contentCalendarItemsTable.variationIdx, idx), isNull(contentCalendarItemsTable.variationIdx))
+        : eq(contentCalendarItemsTable.variationIdx, idx),
+    ))
+    .returning({ id: contentCalendarItemsTable.id });
+
+  const manualEdit = {
+    variationIndex: idx,
+    fields: [...editedFields],
+    at: new Date().toISOString(),
+    by: req.user?.email ?? req.user?.sub ?? null,
+  };
+
+  await db
+    .update(contentGenerationsTable)
+    .set({
+      result: {
+        ...gen.result,
+        variations: variations as unknown as typeof gen.result.variations,
+        manualEdit,
+      },
+    })
+    .where(eq(contentGenerationsTable.id, contentId));
+
+  res.json({
+    success: true,
+    variation: variations[idx],
+    manualEdit,
+    approvalReset: approvedReset.length,
   });
 });
 
