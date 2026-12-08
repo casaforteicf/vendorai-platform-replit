@@ -23,9 +23,25 @@ type Props = {
 
 type CustoServico = {
   custoIngredientes: number;
-  itens: { prato: string; custoTotal: number; porcoes: number }[];
+  itens: { prato: string; custoTotal: number; porcoes: number; origem?: "ficha" | "comprado"; unidade?: string | null }[];
   servico: string | null;
   pendenciasIngredientes: string[];
+};
+
+type CompradoDoDia = {
+  matrizId: string;
+  matrizItemId: string;
+  item: string;
+  quantidade: number;
+  medida: string;
+  base: number;
+  insumoId: string | null;
+  insumoNome: string | null;
+  insumoUnidade: string | null;
+  precoUnitario: number | null;
+  quantidadeNoInsumo: number | null;
+  custo: number | null;
+  motivo: string | null;
 };
 
 type MatrizSemanal = { id: string; nome: string; servico: string; finalidadeConfirmada: boolean; status: string };
@@ -54,6 +70,8 @@ export default function ServicoDialog(props: Props) {
   const [salvando, setSalvando] = useState(false);
   const [erro, setErro] = useState<string | null>(null);
   const [aviso, setAviso] = useState<string | null>(null);
+  const [comprados, setComprados] = useState<CompradoDoDia[]>([]);
+  const [pendenciasComprados, setPendenciasComprados] = useState<string[]>([]);
   const [custo, setCusto] = useState<CustoServico | null>(null);
   const [erroCusto, setErroCusto] = useState<string | null>(null);
   const [versaoCusto, setVersaoCusto] = useState(0);
@@ -109,6 +127,23 @@ export default function ServicoDialog(props: Props) {
       }
       setCusto(resposta);
     }).catch((falha) => { if (ativo) setErroCusto(mensagemDoErro(falha)); });
+    return () => { ativo = false; };
+  }, [auth, data, servico, versaoCusto]);
+
+  useEffect(() => {
+    let ativo = true;
+    const params = new URLSearchParams({ data, servico });
+    void abFetch<{ itens: CompradoDoDia[]; pendencias: string[] }>(auth, `/comprados?${params}`)
+      .then((resposta) => {
+        if (!ativo) return;
+        setComprados(resposta.itens ?? []);
+        setPendenciasComprados(resposta.pendencias ?? []);
+      })
+      .catch(() => {
+        if (!ativo) return;
+        setComprados([]);
+        setPendenciasComprados([]);
+      });
     return () => { ativo = false; };
   }, [auth, data, servico, versaoCusto]);
 
@@ -359,7 +394,7 @@ export default function ServicoDialog(props: Props) {
               <section className="rounded-xl border p-4">
                 <h2 className="font-semibold">Custo estimado do serviço</h2>
                 <p className="mt-2 text-2xl font-semibold">{custo?.itens.length && (custo.custoIngredientes > 0 || custo.pendenciasIngredientes.length === 0) ? formatarMoeda(custo.custoIngredientes) : "Não apurado"}</p>
-                <p className="text-sm text-muted-foreground">Ingredientes dos cardápios salvos para esta refeição.</p>
+                <p className="text-sm text-muted-foreground">Ingredientes das fichas + itens comprados desta refeição.</p>
                 {custo?.itens.length && custo.custoIngredientes > 0 && previsao && previsao.ocupacao > 0 ? (
                   <p className="mt-1 text-sm">{formatarMoeda(custo.custoIngredientes / previsao.ocupacao)} por pessoa · {custo.pendenciasIngredientes.length ? "custo parcial" : "estimativa"}</p>
                 ) : null}
@@ -370,12 +405,40 @@ export default function ServicoDialog(props: Props) {
                   <summary className="cursor-pointer text-sm font-medium">Ver custo estimado por prato</summary>
                   <ul className="mt-2 divide-y">
                     {custo.itens.map((item, indice) => <li key={`${item.prato}:${indice}`} className="flex justify-between gap-2 py-1.5 text-sm">
-                      <span>{item.prato} · {item.porcoes.toLocaleString("pt-BR")} porções</span>
+                      <span>{item.prato} · {item.porcoes.toLocaleString("pt-BR")} {item.origem === "comprado" ? (item.unidade ?? "unidade") : "porções"}</span>
                       <span className="shrink-0">{item.custoTotal > 0 ? formatarMoeda(item.custoTotal) : "Sem custo apurado"}</span>
                     </li>)}
                   </ul>
                 </details> : null}
               </section>
+              {comprados.length ? (
+                <section className="rounded-xl border p-4">
+                  <h2 className="font-semibold">Itens comprados (comprar)</h2>
+                  <p className="mt-1 text-sm text-muted-foreground">Chegam prontos do fornecedor: entram na compra e no custo, não no briefing de produção.</p>
+                  <ul className="mt-2 divide-y">
+                    {comprados.map((item) => (
+                      <li key={item.matrizItemId} className="flex justify-between gap-2 py-1.5 text-sm">
+                        <span>
+                          {item.item}
+                          <span className="block text-xs text-muted-foreground">
+                            {item.insumoNome ?? "Sem insumo vinculado"}
+                            {item.insumoNome && item.medida ? ` · cardápio em ${item.medida}` : ""}
+                          </span>
+                        </span>
+                        <span className="shrink-0 text-right">
+                          {item.quantidade.toLocaleString("pt-BR")} {item.medida}
+                          <span className="block text-xs text-muted-foreground">{item.custo !== null ? formatarMoeda(item.custo) : "Sem custo"}</span>
+                        </span>
+                      </li>
+                    ))}
+                  </ul>
+                  {pendenciasComprados.length ? (
+                    <ul className="mt-2 list-disc pl-5 text-sm text-muted-foreground">
+                      {pendenciasComprados.map((pendencia) => <li key={pendencia}>{pendencia}</li>)}
+                    </ul>
+                  ) : null}
+                </section>
+              ) : null}
               <section className="rounded-xl border p-4">
                 <h2 className="font-semibold">Briefing do cardápio em edição</h2>
                 {pessoasValidas ? <p className="mt-1 text-sm text-muted-foreground">Base de produção: {base.toLocaleString("pt-BR")}</p> : <p className="mt-1 text-sm">Informe uma previsão válida para calcular.</p>}

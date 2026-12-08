@@ -501,6 +501,12 @@ export const abCardapioMatrizItensTable = pgTable(
      * briefing da cozinha. Substitui o vínculo de ficha — nunca convive com ele.
      */
     comprado: boolean("comprado").notNull().default(false),
+    /**
+     * Insumo de compra do item comprado (catálogo `insumos`, preço por unidade
+     * base). Só faz sentido com `comprado=true`: é ele que transforma a
+     * quantidade em custo. Sem FK dura, como o vínculo de ficha.
+     */
+    insumoId: text("insumo_id"),
     /** Fatia do grupo (0..100). Obrigatório para item rateado por gramatura. */
     porcentagem: numeric("porcentagem", { precision: 7, scale: 4 }),
     /**
@@ -541,6 +547,11 @@ export const abCardapioMatrizItensTable = pgTable(
       "ab_cardapio_matriz_itens_comprado_ficha_check",
       sql`NOT ${table.comprado} OR ${table.fichaId} IS NULL`,
     ),
+    check(
+      "ab_cardapio_matriz_itens_comprado_insumo_check",
+      sql`${table.comprado} OR ${table.insumoId} IS NULL`,
+    ),
+    index("ab_cardapio_matriz_itens_insumo_idx").on(table.tenantId, table.insumoId),
   ],
 );
 
