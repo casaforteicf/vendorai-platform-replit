@@ -25,9 +25,9 @@ Na revisão de uma peça já gerada, dar opção de **editar o material** — te
 
 ## Branch, commits e arquivos
 
-- Branch: `feat/mkt-editar-material-peca` (base `origin/main` @ `35692532b`).
-- Commits: ver `git log feat/mkt-editar-material-peca` (o merge squash consolida em um commit na main).
-- PR: ver seção "Entrega".
+- Branch: `feat/mkt-editar-material-peca` (base `origin/main` @ `35692532b`, com merge da main `8ab8a55b4`).
+- Commit da implementação: `46d003a38` — `feat(mkt): editar texto e imagem da peça na revisão`.
+- PR: [#4123](https://github.com/casaforteicf/vendorai-platform-replit/pull/4123) (aberto, aguardando revisão/merge).
 - Arquivos alterados:
   - `artifacts/api-server/src/routes/content.ts` — rota `PATCH /tenants/:tenantId/content/:contentId/variations/:idx/text`.
   - `artifacts/api-server/src/lib/content-material.ts` (+ `.test.ts`) — regras da edição de texto.
@@ -70,6 +70,7 @@ Base: worktree isolada `/root/vendorai-platform-replit/.worktrees/mkt-editar-mat
 ## Homologação, aprovação e publicação
 
 - Estado: **validado tecnicamente** (build + testes acima), **sem homologação**.
+- O resultado do merge com a main atual (`8ab8a55b4`) foi revalidado: `tsc` launch-ci **EXIT 0**, `build.mjs` **EXIT 0**, `vite build` **EXIT 0**.
 - Deploy/homologação na Contabo: pendente (depende de merge na main; auto-deploy só ocorre no merge).
 - Produção: não tocada.
 - Rollback previsto: reverter o commit/PR; nenhuma migração aplicada, então rollback é só código.
