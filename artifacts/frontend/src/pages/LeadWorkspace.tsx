@@ -1270,37 +1270,17 @@ export default function LeadWorkspace() {
               <div className="flex flex-wrap items-center gap-2">
                 <BrainCircuit className="h-4 w-4 text-primary" />
                 <span className="text-sm font-semibold">Inteligência do Cliente</span>
-                {fullIntelligence.health.score != null && (
-                  <Badge variant="secondary" className="h-5 px-2 text-[11px]">
-                    Saúde {fullIntelligence.health.score}/100
-                  </Badge>
-                )}
-                {fullIntelligence.health.trend && (
-                  <Badge variant="outline" className="h-5 px-2 text-[11px]">
-                    {fullIntelligence.health.trend === "melhorando" ? "↑ Melhorando" : fullIntelligence.health.trend === "piorando" ? "↓ Piorando" : "→ Estável"}
-                  </Badge>
-                )}
-                {fullIntelligence.health.confidence != null && (
-                  <span className="text-[11px] text-muted-foreground">Confiança {fullIntelligence.health.confidence}%</span>
-                )}
               </div>
-              <div className="mt-3 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+              <div className="mt-2">
                 <div>
-                  <p className="text-[11px] font-medium uppercase tracking-wide text-muted-foreground">Risco principal</p>
-                  <p className="mt-1 text-sm font-medium">{fullIntelligence.health.riskType?.replace(/_/g, " ") ?? "Sem risco relevante"}</p>
-                  {fullIntelligence.health.riskLevel && <p className="text-xs text-muted-foreground">Nível: {fullIntelligence.health.riskLevel}</p>}
-                </div>
-                <div className="sm:col-span-1 lg:col-span-2">
-                  <p className="text-[11px] font-medium uppercase tracking-wide text-muted-foreground">Próxima melhor ação</p>
+                  <p className="text-xs text-muted-foreground">Próxima ação sugerida</p>
                   <p className="mt-1 text-sm font-medium">{fullIntelligence.health.nextBestAction ?? "Aguardando dados suficientes para recomendar uma ação."}</p>
                   {fullIntelligence.health.nextBestActionReason && <p className="mt-0.5 text-xs text-muted-foreground">{fullIntelligence.health.nextBestActionReason}</p>}
                 </div>
               </div>
               <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-2 text-[11px] text-muted-foreground">
-                <span>{fullIntelligence.events.length} evento(s) no histórico inteligente</span>
-                <span>{fullIntelligence.facts.length} conhecimento(s) estruturado(s)</span>
                 <Button type="button" size="sm" variant="ghost" className="h-7 px-2 text-xs text-primary" onClick={() => setIntelligenceOpen(true)}>
-                  Ver inteligência completa
+                  Ver análise
                 </Button>
               </div>
             </div>
@@ -1340,7 +1320,7 @@ export default function LeadWorkspace() {
 
     <div className="[&>div>div:first-child]:hidden [&_[data-testid=section-journey-stage]]:hidden">
       <Suspense fallback={<div className="min-h-[220px]" aria-hidden="true" />}>
-        <LeadDetail />
+        <LeadDetail embedded />
       </Suspense>
     </div>
 
