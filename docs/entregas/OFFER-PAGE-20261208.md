@@ -72,7 +72,7 @@ As imagens do seed são SVGs em data URI para não depender de upload prévio. E
 
 | Verificação | Comando | Resultado |
 |---|---|---|
-| Suíte do lote (7 arquivos) | `npx vitest run src/services/offer-page-*.test.ts src/routes/offer_pages.test.ts` | **42/42 passando** |
+| Suíte do lote (7 arquivos) | `npx vitest run src/services/offer-page-*.test.ts src/routes/offer_pages.test.ts` | **44/44 passando** |
 | Gate de bundle da API | `node ./build.mjs` (em `artifacts/api-server`) | **EXIT 0** |
 | Typecheck dos arquivos novos | `tsc -p tsconfig.launch-ci.json --noEmit` filtrado por `offer-page|offer_pages|schema/offer` | **0 erros nos arquivos do lote** (o repositório tem erros pré-existentes de dependências em outros arquivos) |
 | Tipo do frontend nos arquivos do lote | `tsc -p tsconfig.json --noEmit` filtrado por `OfferPage|Pacotes(` | **0 erros** |

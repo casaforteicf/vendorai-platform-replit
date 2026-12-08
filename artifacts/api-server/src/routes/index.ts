@@ -261,7 +261,7 @@ import adminAtlasCrmRouter from "./admin_atlas_crm.js";
 import adminAtlasDecisionsRouter from "./admin_atlas_decisions.js";
 import adminAtlasKpisRouter from "./admin_atlas_kpis.js";
 import pacotesRouter from "./pacotes";
-import offerPagesRouter from "./offer_pages";
+import offerPagesRouter, { publicOfferPagesRouter } from "./offer_pages";
 import mlStatusRouter from "./ml_status";
 import internalScoutSignalRouter from "./internal_scout_signal";
 import internalRemoteControlRouter from "./internal_remote_control.js";
@@ -336,6 +336,7 @@ router.use(publicAgentSimulatorRouter);
 router.use(smartDeliveryPublicRouter);
 router.use(publicDeliveryRuntimeRouter);
 router.use(publicSupportRouter);
+router.use(publicOfferPagesRouter);
 
 router.use(arqdorPublicLinkRouter);
 router.use(servicosPublicRouter);

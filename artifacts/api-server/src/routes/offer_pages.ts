@@ -45,6 +45,7 @@ import { compareRevisionConfigs, reapplyOfferPage, summarizeRevisionDiff } from 
 import { slugify } from "../services/offer-page-tokens.js";
 
 const router: IRouter = Router();
+const publicRouter: IRouter = Router();
 const upload = multer({
   storage: multer.memoryStorage(),
   limits: { fileSize: 12 * 1024 * 1024, files: 1 },
@@ -536,6 +537,7 @@ router.post("/tenants/:tenantId/offer-pages/:pageId/generate", async (req, res) 
     pageType,
     offer: merged.offer,
     brand: snapshot,
+    sourceRef: { type: String(page.source_type), id: page.source_id ? String(page.source_id) : null, version: page.source_version ? String(page.source_version) : null },
     fieldSources,
     manualFields,
     cta: document.cta,
@@ -622,6 +624,11 @@ router.post("/tenants/:tenantId/offer-pages/:pageId/reapply", async (req, res) =
     fieldSources,
     cta: { ...provisionalCta, label: previousConfig.cta.label || provisionalCta.label },
   });
+  reapplied.config.sourceRef = {
+    type: String(page.source_type),
+    id: page.source_id ? String(page.source_id) : null,
+    version: page.source_version ? String(page.source_version) : null,
+  };
   const document = await rebuildRevision(String(page.slug), reapplied.config);
 
   const revision = await insertRevision({
@@ -944,7 +951,7 @@ router.delete("/tenants/:tenantId/offer-pages/:pageId", async (req, res) => {
  * Mídia pública de uma página publicada. Só entrega assets que fazem parte
  * daquela revisão publicada e do tenant dono da página.
  */
-router.get("/public/offer-pages/:slug/media/:assetId", async (req, res) => {
+publicRouter.get("/public/offer-pages/:slug/media/:assetId", async (req, res) => {
   const slug = String(req.params["slug"] ?? "");
   const assetId = String(req.params["assetId"] ?? "");
   const pageResult = await pool.query(
@@ -958,9 +965,10 @@ router.get("/public/offer-pages/:slug/media/:assetId", async (req, res) => {
   );
   if (!pageResult.rowCount) return res.status(404).send("Página não publicada.");
   const pageRow = pageResult.rows[0];
-  const config = record(pageRow.config) as unknown as OfferPageRevisionConfig;
-  const allowed = (config.brand?.mediaAssetIds ?? []).includes(assetId)
-    || config.brand?.logoAssetId === assetId;
+  const config = record(pageRow.config) as unknown as Partial<OfferPageRevisionConfig>;
+  const snapshot = config.brand;
+  const allowed = (snapshot?.mediaAssetIds ?? []).includes(assetId)
+    || snapshot?.logoAssetId === assetId;
   if (!allowed) return res.status(404).send("Mídia não publicada nesta página.");
 
   const assetResult = await pool.query(
@@ -989,7 +997,7 @@ router.get("/public/offer-pages/:slug/media/:assetId", async (req, res) => {
  * Rota pública: serve SOMENTE a revisão publicada. A prévia nunca fica
  * acessível sem autenticação.
  */
-router.get("/public/offer-pages/:slug", async (req, res) => {
+publicRouter.get("/public/offer-pages/:slug", async (req, res) => {
   const slug = String(req.params["slug"] ?? "");
   const result = await pool.query(
     `SELECT p.tenant_id, p.slug, p.name, p.status, p.published_revision_id,
@@ -1015,4 +1023,5 @@ router.get("/public/offer-pages/:slug", async (req, res) => {
   res.send(String(row.html ?? ""));
 });
 
+export { publicRouter as publicOfferPagesRouter };
 export default router;

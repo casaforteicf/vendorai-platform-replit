@@ -518,12 +518,22 @@ export async function suggestBrandPaletteFromLogo(input: {
 
   let palette: string[] = [];
   try {
-    const { ObjectStorageService } = await import("../lib/objectStorage.js");
-    const storage = new ObjectStorageService();
-    const file = await storage.getObjectEntityFile(storageUrl);
-    const response = await storage.downloadObject(file, 120);
-    const buffer = Buffer.from(await response.arrayBuffer());
-    palette = await extractPaletteFromImage(buffer);
+    let buffer: Buffer | null = null;
+    if (storageUrl.startsWith("data:")) {
+      const comma = storageUrl.indexOf(",");
+      const meta = storageUrl.slice(0, comma);
+      const payload = storageUrl.slice(comma + 1);
+      buffer = meta.includes(";base64")
+        ? Buffer.from(payload, "base64")
+        : Buffer.from(decodeURIComponent(payload), "utf8");
+    } else {
+      const { ObjectStorageService } = await import("../lib/objectStorage.js");
+      const storage = new ObjectStorageService();
+      const file = await storage.getObjectEntityFile(storageUrl);
+      const response = await storage.downloadObject(file, 120);
+      buffer = Buffer.from(await response.arrayBuffer());
+    }
+    if (buffer) palette = await extractPaletteFromImage(buffer);
   } catch {
     palette = [];
   }

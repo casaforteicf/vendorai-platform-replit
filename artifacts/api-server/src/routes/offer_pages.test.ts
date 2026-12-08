@@ -3,7 +3,7 @@ import request from "supertest";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { pool } from "@workspace/db";
 import type { OfferPageRevisionConfig } from "@workspace/db";
-import offerPagesRouter from "./offer_pages";
+import offerPagesRouter, { publicOfferPagesRouter } from "./offer_pages";
 
 const brand = {
   brandKitId: "kit-1",
@@ -114,6 +114,14 @@ describe("rotas de página de oferta", () => {
     revisions = [baseRevision()];
     vi.spyOn(pool, "query").mockImplementation((async (sql: string, params?: unknown[]) => {
       const text = String(sql).replace(/\s+/g, " ").trim();
+      if (/FROM offer_pages p JOIN offer_page_revisions r/i.test(text)) {
+        const published = revisions.find((row) => row.kind === "published");
+        if (!published || page.status !== "published") return { rowCount: 0, rows: [] };
+        return {
+          rowCount: 1,
+          rows: [{ tenant_id: "tenant-1", slug: page.slug, name: page.name, status: page.status, published_revision_id: published.id, html: published.html, published_at: new Date(), config }],
+        };
+      }
       if (/FROM offer_pages WHERE tenant_id = \$1 AND id = \$2/i.test(text)) {
         return { rowCount: 1, rows: [page] };
       }
@@ -227,6 +235,23 @@ describe("rotas de página de oferta", () => {
       .post("/tenants/tenant-1/offer-pages/page-1/publish")
       .send({ revisionId: "rev-1" });
     expect(response.status).toBe(403);
+  });
+
+  it("serve a página publicada sem autenticação", async () => {
+    page.status = "published";
+    revisions.push({ ...baseRevision("published"), id: "rev-pub", kind: "published", html: "<html>publicado</html>" });
+    const app = express();
+    app.use(publicOfferPagesRouter);
+    const response = await request(app).get("/public/offer-pages/pacote-tiradentes-2027");
+    expect(response.status).toBe(200);
+    expect(response.text).toContain("publicado");
+  });
+
+  it("não serve prévia nem página não publicada na rota pública", async () => {
+    const app = express();
+    app.use(publicOfferPagesRouter);
+    const response = await request(app).get("/public/offer-pages/pacote-tiradentes-2027");
+    expect(response.status).toBe(404);
   });
 
   it("bloqueia acesso a outra página de outro tenant", async () => {

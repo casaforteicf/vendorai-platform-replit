@@ -145,3 +145,34 @@ export function slugify(value: string): string {
     .replace(/^-+|-+$/g, "")
     .slice(0, 70);
 }
+
+const GOOGLE_FONT_NAMES = new Set([
+  "playfair display", "inter", "merriweather", "lora", "cormorant garamond",
+  "libre baskerville", "dm serif display", "montserrat", "poppins", "raleway",
+  "source sans 3", "source sans pro", "nunito", "manrope", "roboto", "barlow",
+  "barlow condensed", "space grotesk", "plus jakarta sans", "dm sans",
+  "ibm plex sans", "open sans", "work sans", "figtree", "outfit",
+]);
+
+function firstFontFamily(value: string | null | undefined): string | null {
+  const family = String(value ?? "").split(",")[0]?.replace(/["']/g, "").trim();
+  return family && family.toLowerCase() !== "system-ui" ? family : null;
+}
+
+/** Link do Google Fonts apenas para famílias conhecidas; fallback local segue valendo. */
+export function googleFontsHref(headline: string | null | undefined, body: string | null | undefined): string | null {
+  const families = [firstFontFamily(headline), firstFontFamily(body)]
+    .filter((family): family is string => Boolean(family))
+    .filter((family, index, all) => all.indexOf(family) === index)
+    .filter((family) => GOOGLE_FONT_NAMES.has(family.toLowerCase()));
+  if (!families.length) return null;
+  const query = families
+    .map((family) => `family=${encodeURIComponent(family).replace(/%20/g, "+")}:wght@400;500;600;700`)
+    .join("&");
+  return `https://fonts.googleapis.com/css2?${query}&display=swap`;
+}
+
+/** Remove caracteres que poderiam fechar a declaração CSS. */
+export function sanitizeCssValue(value: unknown): string {
+  return String(value ?? "").replace(/[<>{};\\]/g, "").slice(0, 300);
+}

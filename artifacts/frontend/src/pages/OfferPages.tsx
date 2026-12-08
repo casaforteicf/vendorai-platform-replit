@@ -1080,6 +1080,9 @@ function BrandDialog(input: {
           <DialogDescription>Reaproveite o logo e as fotos já autorizados no tenant. Cores extraídas do logo ficam como sugestão até a aprovação do administrador.</DialogDescription>
         </DialogHeader>
         <div className="space-y-4">
+          <p className="rounded-lg bg-muted/50 p-2 text-xs text-muted-foreground">
+            Precisa de um material novo? <Link href="/configuracoes?tab=marketing" className="font-medium text-primary underline">Envie no Kit da Marca</Link> e volte para aprovar aqui.
+          </p>
           <div className="space-y-1.5">
             <Label>Logo da biblioteca</Label>
             <select value={logoAssetId} onChange={(event) => setLogoAssetId(event.target.value)} className="h-10 w-full rounded-md border bg-background px-3 text-sm">

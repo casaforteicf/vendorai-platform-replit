@@ -103,6 +103,8 @@ export interface OfferPageRevisionConfig {
   pageType: OfferPageType;
   offer: OfferPageData;
   brand: OfferPageBrandSnapshot;
+  /** Origem comercial usada nesta revisão (id e versão do cadastro). */
+  sourceRef?: { type: string; id: string | null; version: string | null };
   fieldSources: Record<string, OfferPageFieldSource>;
   manualFields: string[];
   cta: {

@@ -67,6 +67,8 @@ describe("geração da página de oferta", () => {
     expect(result.validation.blockers).toEqual([]);
     expect(result.html).toContain("#0E7490");
     expect(result.html).toContain("Playfair Display");
+    expect(result.html).toContain("fonts.googleapis.com/css2");
+    expect(result.html).not.toContain("--font-headline: &quot;");
     expect(result.html).toContain("18/04/2027 a 21/04/2027");
     expect(result.html).toContain("Café da manhã");
     expect(result.html).toContain("wa.me/5555999990000");

@@ -23,7 +23,9 @@ import {
 import {
   contrastRatio,
   escapeHtml,
+  googleFontsHref,
   readableTextColor,
+  sanitizeCssValue,
 } from "./offer-page-tokens.js";
 
 export interface OfferPageCopy {
@@ -487,6 +489,7 @@ export function buildOfferPageHtml(input: OfferPageGeneratorInput): OfferPageDoc
   const accent = brand.accentColor;
   const buttonText = readableTextColor(primary);
   const isInterest = pageType === "captacao_interesse";
+  const fontLink = googleFontsHref(brand.typography.headline, brand.typography.body);
 
   const quickFacts = [
     period ? `<span class="fact"><span aria-hidden="true">📅</span> ${escapeHtml(period)}</span>` : "",
@@ -520,6 +523,7 @@ export function buildOfferPageHtml(input: OfferPageGeneratorInput): OfferPageDoc
   <meta property="og:title" content="${escapeHtml(copy.title)}" />
   <meta property="og:description" content="${escapeHtml((copy.description ?? copy.title).slice(0, 180))}" />
   ${heroImage ? `<meta property="og:image" content="${escapeHtml(heroImage.url)}" />` : ""}
+  ${fontLink ? `<link rel="preconnect" href="https://fonts.googleapis.com" /><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin /><link rel="stylesheet" href="${escapeHtml(fontLink)}" />` : ""}
   <style>
     :root {
       --brand-primary: ${escapeHtml(primary)};
@@ -527,8 +531,8 @@ export function buildOfferPageHtml(input: OfferPageGeneratorInput): OfferPageDoc
       --brand-accent: ${escapeHtml(accent)};
       --brand-on-primary: ${escapeHtml(buttonText)};
       --brand-soft: color-mix(in srgb, ${escapeHtml(primary)} 8%, #FFFFFF);
-      --font-headline: ${escapeHtml(brand.typography.headline)};
-      --font-body: ${escapeHtml(brand.typography.body)};
+      --font-headline: ${sanitizeCssValue(brand.typography.headline)};
+      --font-body: ${sanitizeCssValue(brand.typography.body)};
     }
     * { box-sizing: border-box; }
     html { scroll-behavior: smooth; }
