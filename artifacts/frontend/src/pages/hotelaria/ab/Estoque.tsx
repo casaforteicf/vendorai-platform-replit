@@ -19,6 +19,7 @@ export default function Estoque() {
   const [totalValor, setTotalValor] = useState(0);
   const [semPreco, setSemPreco] = useState(0);
   const [locationId, setLocationId] = useState("");
+  const [busca, setBusca] = useState("");
   const [erro, setErro] = useState<string | null>(null);
   const [aviso, setAviso] = useState<string | null>(null);
   const [carregando, setCarregando] = useState(false);
@@ -99,6 +100,12 @@ export default function Estoque() {
     }
   }
 
+  const saldosVisiveis = useMemo(() => {
+    const termo = busca.trim().toLowerCase();
+    if (!termo) return saldos;
+    return saldos.filter((saldo) => saldo.insumoNome.toLowerCase().includes(termo));
+  }, [busca, saldos]);
+
   async function avaliar() {
     setErro(null);
     setAviso(null);
@@ -147,11 +154,23 @@ export default function Estoque() {
       </div>
 
       <Card titulo="Saldos por insumo" descricao="Disponível = quantidade − reservas ativas. Item com saldo abaixo do mínimo aparece destacado.">
+        <div className="mb-3 max-w-sm">
+          <label className="text-xs text-muted-foreground" htmlFor="busca-saldos">
+            Buscar insumo
+          </label>
+          <input
+            id="busca-saldos"
+            value={busca}
+            onChange={(event) => setBusca(event.target.value)}
+            placeholder="Ex.: arroz"
+            className={`${inputClass} mt-1`}
+          />
+        </div>
         <div className="overflow-x-auto">
           <table className="w-full min-w-[760px] text-sm">
             <thead className="text-left text-muted-foreground"><tr><th className="p-2">Insumo</th><th className="p-2">Unidade</th><th className="p-2">Saldo</th><th className="p-2">Reservado</th><th className="p-2">Disponível</th><th className="p-2">Preço</th><th className="p-2">Valor</th></tr></thead>
             <tbody>
-              {saldos.map((saldo) => (
+              {saldosVisiveis.map((saldo) => (
                 <tr key={`${saldo.locationId}-${saldo.insumoId}`} className={`border-t ${saldo.estoqueMinimo !== null && saldo.disponivel < saldo.estoqueMinimo ? "bg-amber-500/10" : ""}`}>
                   <td className="p-2 font-medium">{saldo.insumoNome}</td>
                   <td className="p-2">{saldo.unidade}</td>
@@ -162,7 +181,12 @@ export default function Estoque() {
                   <td className="p-2 tabular-nums">{formatarMoeda(saldo.valor)}</td>
                 </tr>
               ))}
-              {saldos.length === 0 && <TabelaVazia colunas={7} mensagem="Nenhum saldo de insumo nesta posição/filtro." />}
+              {saldosVisiveis.length === 0 && (
+                <TabelaVazia
+                  colunas={7}
+                  mensagem={busca ? `Nenhum insumo com "${busca}".` : "Nenhum saldo de insumo nesta posição/filtro."}
+                />
+              )}
             </tbody>
           </table>
         </div>

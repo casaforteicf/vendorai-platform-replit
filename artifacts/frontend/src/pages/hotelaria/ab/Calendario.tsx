@@ -197,7 +197,7 @@ export default function Calendario() {
         );
       })()}
 
-      <div className="overflow-x-auto rounded-xl border bg-card">
+      <div className="hidden overflow-x-auto rounded-xl border bg-card md:block">
         <table className="w-full min-w-[760px] text-sm">
           <thead>
             <tr className="border-b bg-muted/40">
@@ -251,6 +251,66 @@ export default function Calendario() {
             ))}
           </tbody>
         </table>
+      </div>
+
+      {/* Mobile: a tabela de 7 colunas vira lista de dias; o dia abre no painel. */}
+      <div className="space-y-3 md:hidden">
+        {(dados?.days ?? []).map((dia) => (
+          <div key={dia.data} className="rounded-xl border bg-card p-3">
+            <label className="flex items-center justify-between gap-2">
+              <span className="text-sm font-medium capitalize">{formatarDia(dia.data)}</span>
+              <input
+                type="checkbox"
+                checked={selecionados.includes(dia.data)}
+                onChange={() => alternarDia(dia.data)}
+                aria-label={`Selecionar ${formatarDataBR(dia.data)} para orçamento`}
+              />
+            </label>
+            <div className="mt-2 divide-y">
+              {SERVICOS.map((servico) => {
+                const celula = dia.servicos[servico.chave];
+                return (
+                  <button
+                    key={`${dia.data}-${servico.chave}-m`}
+                    type="button"
+                    onClick={() =>
+                      setAberto({
+                        data: dia.data,
+                        servico: servico.chave,
+                        rotulo: servico.rotulo,
+                        pessoas: celula?.pessoas ?? null,
+                        equivalentes: celula?.equivalentes ?? null,
+                      })
+                    }
+                    className="flex w-full items-center justify-between gap-2 py-2 text-left"
+                  >
+                    <span className="min-w-0">
+                      <span className="block text-sm font-medium">{servico.rotulo}</span>
+                      <span className="text-xs text-muted-foreground">{servico.hora}</span>
+                    </span>
+                    <span className="shrink-0 text-right text-xs">
+                      <span className={`block truncate ${celula?.menu ? "text-foreground" : "text-muted-foreground"}`}>
+                        {celula?.menu ?? "Sem cardápio"}
+                      </span>
+                      <span className={celula?.pessoas == null ? "text-amber-700 dark:text-amber-300" : "text-muted-foreground"}>
+                        {celula?.pessoas != null
+                          ? `${celula.pessoas} pessoas`
+                          : dia.ocupacao
+                            ? "sem previsão"
+                            : "sem ocupação"}
+                      </span>
+                    </span>
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+        ))}
+        {(dados?.days.length ?? 0) === 0 && (
+          <p className="rounded-lg border border-dashed p-4 text-center text-sm text-muted-foreground">
+            Nenhum dia nesta semana.
+          </p>
+        )}
       </div>
 
       {aberto ? (
