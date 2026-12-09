@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { Link } from "wouter";
-import HotelModulesNav from "../HotelModulesNav";
+import RestaurantModulesNav from "@/pages/hotelaria/RestaurantModulesNav";
 import { useAuth } from "@/contexts/AuthContext";
 import {
   atualizarCardapio,
@@ -209,7 +209,7 @@ export default function Cardapios() {
 
   return (
     <main className="space-y-5 p-4 md:p-6">
-      <HotelModulesNav />
+      <RestaurantModulesNav />
       <header>
         <h1 className="text-2xl font-semibold">Cardápios · A&amp;B</h1>
         <p className="text-sm text-muted-foreground">
@@ -218,7 +218,7 @@ export default function Cardapios() {
         </p>
         <div className="mt-2 flex flex-wrap gap-2">
           <Link href="/hotelaria/restaurante/cardapios-modelos" className="inline-flex rounded-md border px-3 py-1.5 text-sm hover:bg-muted">
-            Modelos de cardápio e grade semanal
+            Modelos antigos (grade semanal)
           </Link>
           <Link href="/hotelaria/restaurante/importar?tipo=receitas" className="inline-flex rounded-md border px-3 py-1.5 text-sm hover:bg-muted">
             Importar receitas

@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { Link } from "wouter";
-import HotelModulesNav from "../HotelModulesNav";
+import RestaurantModulesNav from "@/pages/hotelaria/RestaurantModulesNav";
 import { useAuth } from "@/contexts/AuthContext";
 import {
   atualizarEquipe,
@@ -127,7 +127,7 @@ export default function AbEquipe() {
 
   return (
     <main className="mx-auto max-w-5xl space-y-5 p-4 sm:p-8">
-      <HotelModulesNav />
+      <RestaurantModulesNav />
       <header>
         <p className="text-xs font-medium uppercase tracking-wide text-muted-foreground">Hotelaria · A&amp;B</p>
         <h1 className="mt-1 text-2xl font-semibold">Equipe e escala</h1>

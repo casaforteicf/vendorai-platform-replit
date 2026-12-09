@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { Link } from "wouter";
-import HotelModulesNav from "../HotelModulesNav";
+import RestaurantModulesNav from "@/pages/hotelaria/RestaurantModulesNav";
 import { useAuth } from "@/contexts/AuthContext";
 import {
   adjudicarItens,
@@ -209,7 +209,7 @@ export default function AbCotacoes() {
 
   return (
     <main className="mx-auto max-w-6xl space-y-5 p-4 sm:p-8">
-      <HotelModulesNav />
+      <RestaurantModulesNav />
       <header>
         <p className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
           Hotelaria · A&amp;B

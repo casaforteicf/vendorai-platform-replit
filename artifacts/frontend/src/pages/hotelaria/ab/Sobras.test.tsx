@@ -3,7 +3,7 @@ import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 
 // A navegação do módulo depende do Router do wouter; o alvo aqui é a tela.
-vi.mock("../HotelModulesNav", () => ({ default: () => null }));
+vi.mock("@/pages/hotelaria/RestaurantModulesNav", () => ({ default: () => null }));
 vi.mock("@/contexts/AuthContext", () => ({
   useAuth: () => ({ user: { tenantId: "hotel-1" }, token: "token-de-teste" }),
 }));
