@@ -3,7 +3,7 @@ import { and, asc, eq, ilike } from "drizzle-orm";
 import { z } from "zod/v4";
 import { insumosTable } from "@workspace/db";
 import { abAllowed, camposInvalidos, withTenantTx } from "../lib/ab/escopo.js";
-import { listarCategorias } from "../lib/ab/categorias-insumo.js";
+import { classificarInsumo, listarCategorias } from "../lib/ab/categorias-insumo.js";
 
 const router: IRouter = Router();
 
@@ -98,6 +98,12 @@ router.post("/tenants/:tenantId/restaurante/ingredientes", async (req, res) => {
     return res.status(422).json({ error: "Ingrediente inválido", fields: camposInvalidos(input.error) });
   }
 
+  const classificacao = classificarInsumo(input.data.nome, input.data.categoria, input.data.subcategoria);
+  if (!classificacao) return res.status(422).json({ error: "Selecione um segmento alimentar válido." });
+  if (classificacao.categoria === "Proteína" && (!classificacao.subcategoria || /a definir/i.test(classificacao.subcategoria))) {
+    return res.status(422).json({ error: "Selecione o tipo de proteína e o corte utilizado." });
+  }
+
   try {
     const ingrediente = await withTenantTx(tenantId, async (tx) => {
       const [existente] = await tx
@@ -112,8 +118,8 @@ router.post("/tenants/:tenantId/restaurante/ingredientes", async (req, res) => {
         nome: input.data.nome,
         unidade: input.data.unidade,
         precoUnitario: input.data.precoUnitario ?? null,
-        categoria: input.data.categoria ?? null,
-        subcategoria: input.data.subcategoria ?? null,
+        categoria: classificacao.categoria,
+        subcategoria: classificacao.subcategoria,
         codigo: input.data.codigo ?? null,
         descricao: input.data.descricao ?? null,
         fornecedorPreferencial: input.data.fornecedorPreferencial ?? null,
@@ -142,9 +148,35 @@ router.put("/tenants/:tenantId/restaurante/ingredientes/:id", async (req, res) =
   if (Object.keys(input.data).length === 0) return res.status(422).json({ error: "Nada para atualizar" });
 
   try {
-    const row = await withTenantTx(tenantId, async (tx) => (
-      await tx.update(insumosTable).set({ ...input.data, catalogo: "restaurante" }).where(and(eq(insumosTable.tenantId, tenantId), eq(insumosTable.id, id))).returning(selectIngrediente())
-    )[0]);
+    const row = await withTenantTx(tenantId, async (tx) => {
+      const [atual] = await tx.select({
+        nome: insumosTable.nome,
+        categoria: insumosTable.categoria,
+        subcategoria: insumosTable.subcategoria,
+      }).from(insumosTable).where(and(eq(insumosTable.tenantId, tenantId), eq(insumosTable.id, id))).limit(1);
+      if (!atual) return null;
+
+      const camposClassificacao = ["nome", "categoria", "subcategoria"];
+      const reclassificar = camposClassificacao.some((campo) => campo in input.data);
+      let dados = { ...input.data, catalogo: "restaurante" as const };
+      if (reclassificar) {
+        const classificacao = classificarInsumo(
+          input.data.nome ?? atual.nome,
+          input.data.categoria === undefined ? atual.categoria : input.data.categoria,
+          input.data.subcategoria === undefined ? atual.subcategoria : input.data.subcategoria,
+        );
+        if (!classificacao) return { erro: "Selecione um segmento alimentar válido." as const };
+        if (classificacao.categoria === "Proteína" && (!classificacao.subcategoria || /a definir/i.test(classificacao.subcategoria))) {
+          return { erro: "Selecione o tipo de proteína e o corte utilizado." as const };
+        }
+        dados = { ...dados, categoria: classificacao.categoria, subcategoria: classificacao.subcategoria };
+      }
+      return (await tx.update(insumosTable).set(dados).where(and(
+        eq(insumosTable.tenantId, tenantId),
+        eq(insumosTable.id, id),
+      )).returning(selectIngrediente()))[0] ?? null;
+    });
+    if (row && "erro" in row) return res.status(422).json({ error: row.erro });
     return row ? res.json(row) : res.status(404).json({ error: "Ingrediente não encontrado" });
   } catch (error) {
     console.error("[restaurante-ingredientes] update", error);

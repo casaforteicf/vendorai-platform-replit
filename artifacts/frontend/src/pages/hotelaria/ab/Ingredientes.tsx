@@ -105,6 +105,11 @@ export default function Ingredientes() {
     setErro(null);
     setAviso(null);
     if (!form.nome.trim()) { setErro("Informe o nome do ingrediente."); return; }
+    if (!form.categoria.trim()) { setErro("Selecione o segmento alimentar do ingrediente."); return; }
+    if (form.categoria === "Proteína" && (!form.subcategoria.trim() || /a definir/i.test(form.subcategoria))) {
+      setErro("Selecione o tipo de proteína e, no caso de carne bovina, o corte que será usado.");
+      return;
+    }
     if (!["g", "kg", "ml", "l", "un"].includes(form.unidade)) { setErro("A unidade precisa ser g, kg, ml, L ou un."); return; }
     const preco = form.precoUnitario.trim();
     if (preco && !/^\d+(\.\d+)?$/.test(preco.replace(",", "."))) { setErro("Preço inválido."); return; }
@@ -260,20 +265,21 @@ export default function Ingredientes() {
               value={form.categoria}
               onChange={(event) => setForm((current) => ({ ...current, categoria: event.target.value, subcategoria: "" }))}
             >
-              <option value="">— Sem categoria —</option>
+              <option value="">— Selecione o segmento alimentar —</option>
               {categorias.map((categoria) => <option key={categoria.nome} value={categoria.nome}>{categoria.nome}</option>)}
             </select>
           </label>
-          <label className="block text-sm">Subcategoria
+          <label className="block text-sm">{form.categoria === "Proteína" ? "Tipo de proteína / corte *" : "Subcategoria"}
             <select
               className="mt-1 w-full rounded-md border p-2"
               value={form.subcategoria}
               disabled={!form.categoria}
               onChange={(event) => setForm((current) => ({ ...current, subcategoria: event.target.value }))}
             >
-              <option value="">— Sem subcategoria —</option>
+              <option value="">— Selecione —</option>
               {(categorias.find((categoria) => categoria.nome === form.categoria)?.subcategorias ?? []).map((sub) => <option key={sub} value={sub}>{sub}</option>)}
             </select>
+            {form.categoria === "Proteína" ? <span className="mt-1 block text-xs text-muted-foreground">Para “Carne bovina”, selecione o corte utilizado (por exemplo: alcatra, patinho, costela ou picanha).</span> : null}
           </label>
           <label className="block text-sm">Código<input className="mt-1 w-full rounded-md border p-2" value={form.codigo} onChange={(event) => setForm((current) => ({ ...current, codigo: event.target.value }))} /></label>
           <div className="grid grid-cols-2 gap-2">
