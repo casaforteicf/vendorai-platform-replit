@@ -85,14 +85,32 @@ Também foi encontrado um problema de produto no mesmo formulário: os **“Dado
 3. Fontes públicas de CNPJ têm limite de requisições; a cascata reduz o risco, e a falha é mostrada ao usuário (nunca preenche dado inventado).
 4. Enriquecimento não altera cadastro sozinho: sempre passa pelo “Salvar cadastro”.
 
-## Estado
+## Estado: publicado em produção
 
-- Branch: `feat/crm-enriquecer-lead` (base `origin/main` @ `e43c4b3d5`), commit `8ca0d0922`; merge da main atual (`48ec6bb25`) em `17c2359b9`.
-- PR: [#4140](https://github.com/casaforteicf/vendorai-platform-replit/pull/4140) (aberto, aguardando revisão/merge).
-- Implementado e **validado tecnicamente** (builds + testes acima).
-- Resultado do merge revalidado em 2026-12-08 21:54 UTC (base `48ec6bb25`) e novamente em 2026-12-09 14:17 UTC (base `e575b17f6`, 3 commits novos): `tsc` launch-ci **EXIT 0**, `build.mjs` **EXIT 0**, testes da API **18/18**, `vite build` **EXIT 0**.
-- **Sem homologação** e sem merge: aguarda autorização, conforme a regra de produção imutável.
+- Branch: `feat/crm-enriquecer-lead` (base `origin/main` @ `e43c4b3d5`), commit `8ca0d0922`.
+- PR: [#4140](https://github.com/casaforteicf/vendorai-platform-replit/pull/4140) — **mergeado** (squash) em **2026-12-09 13:53:58 UTC**, commit `19facf337`.
+- Deploy automático: backend `vendorai-api:main-8555d9f3d` (commit `8555d9f3d`, que contém `19facf337`) com status `OK 20261209-145601`; frontend release `19facf337...` com status `OK 20261209-145401` (symlink `current` aponta para ele).
+- Validação do resultado do merge antes do merge: 2026-12-09 14:17 UTC (base `e575b17f6`): `tsc` launch-ci **EXIT 0**, `build.mjs` **EXIT 0**, testes da API **18/18**, `vite build` **EXIT 0**.
+
+### Evidência em produção (pós-deploy, 2026-12-09 14:07 UTC)
+
+| Verificação | Resultado |
+|---|---|
+| Healthcheck `GET /api/auth/healthz` | **200** |
+| Bundle da API contém `leads/:id/enrich` | **1 ocorrência** |
+| Bundle da API contém `dados-adicionais` | **1 ocorrência** |
+| `POST /api/leads/x/enrich` sem token | **401** `Missing or invalid authorization header` (rota registrada; 404 significaria ausente) |
+| `PATCH /api/leads/x/dados-adicionais` sem token | **401** idem |
+| Release do frontend contém “Buscar dados do lead” | `LeadDetail-local-DXKfErVM.js` no release `19facf337...` |
+
+### Como testar
+
+1. Abrir um lead → **Editar cadastro do lead** → **Buscar dados** (no topo).
+2. No lead da Vianatur (sem CNPJ/site): a busca tenta Google/Instagram pelo nome; com CNPJ, traz Receita + site + redes.
+3. Conferir “Fontes consultadas” e as evidências; os campos vazios são preenchidos e o que já estava digitado é mantido.
+4. **Salvar cadastro** grava inclusive os “Dados adicionais”.
+
 - Sem migração de banco (metadata já existe; nenhuma coluna nova).
-- Rollback: reverter o commit/PR.
+- Rollback: reverter o commit `19facf337` ou voltar o symlink/`DEPLOY_IMAGE` para a imagem anterior (`vendorai-api:main-e575b17f6`).
 
 Atualizado em: 2026-12-08.
