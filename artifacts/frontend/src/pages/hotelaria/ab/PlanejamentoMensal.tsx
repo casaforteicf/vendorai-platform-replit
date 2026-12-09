@@ -253,6 +253,7 @@ export default function PlanejamentoMensal() {
   }
 
   const chaveItem = (item: Compra) => `${item.insumoId ?? item.insumoNome}|${item.unidade}`;
+  const corteProteinaPendente = (item: Compra) => item.categoria === "Proteína" && /a definir/i.test(item.subcategoria ?? "");
   const itensComprar = (compras?.porInsumo ?? [])
     .filter((item) => item.comprar > 0)
     .filter((item) => !excluidos.has(chaveItem(item)));
@@ -264,7 +265,7 @@ export default function PlanejamentoMensal() {
   const podeCriar = Boolean(datasDaCompra.length && compras
     && compras.diasComCardapio === datasDaCompra.length && compras.diasPendentes?.length === 0
     && compras.servicosPendentes?.length === 0 && itensComprar.length > 0 && itensComprar.length <= 200
-    && itensComprar.every((item) => item.insumoId && !item.catalogoPendente && item.unidadeCompativel)
+    && itensComprar.every((item) => item.insumoId && !item.catalogoPendente && item.unidadeCompativel && !corteProteinaPendente(item))
     && new Set(itensComprar.map((item) => item.insumoId)).size === itensComprar.length);
 
   async function criarOrdem() {
@@ -397,7 +398,7 @@ export default function PlanejamentoMensal() {
                   {compras.porInsumo.length === 0 ? <TabelaVazia colunas={11} mensagem="Sem cardápio + previsão no mês. Gere briefings e cardápios primeiro." /> : linhasVisiveis.map((item) => {
                     const chave = chaveItem(item);
                     const excluido = excluidos.has(chave);
-                    const podePontual = Boolean(item.insumoId && !item.catalogoPendente && item.unidadeCompativel && item.comprar > 0);
+                    const podePontual = Boolean(item.insumoId && !item.catalogoPendente && item.unidadeCompativel && !corteProteinaPendente(item) && item.comprar > 0);
                     return (
                     <tr key={chave} className={`border-t align-top ${excluido ? "opacity-50" : ""}`}>
                       <td className="p-2 font-medium">
@@ -405,7 +406,7 @@ export default function PlanejamentoMensal() {
                         {item.comprados ? <span className="block text-xs text-muted-foreground">{formatarQuantidadeCompra(item.comprados, item.unidade)} de comprados</span> : null}
                         {excluido ? <span className="ml-1 text-xs font-semibold text-destructive">fora da ordem</span> : null}
                       </td>
-                      <td className="p-2 text-xs">{item.categoria ?? "—"}{item.subcategoria ? <span className="block text-muted-foreground">{item.subcategoria}</span> : null}</td>
+                      <td className="p-2 text-xs">{item.categoria ?? "—"}{item.subcategoria ? <span className="block text-muted-foreground">{item.subcategoria}</span> : null}{corteProteinaPendente(item) ? <Link className="mt-1 block text-xs font-medium text-amber-700 underline" href="/hotelaria/restaurante/ingredientes">Definir tipo/corte no cadastro</Link> : null}</td>
                       <td className="p-2">{item.unidade}{item.insumoId && !item.unidadeCompativel ? <span className="ml-1 text-xs text-amber-700">(conferir unidade)</span> : null}</td>
                       <td className="p-2 tabular-nums">{formatarQuantidadeCompra(item.necessario, item.unidade)}</td>
                       <td className="p-2 tabular-nums">{formatarQuantidadeCompra(item.estoque, item.unidade)}</td>
