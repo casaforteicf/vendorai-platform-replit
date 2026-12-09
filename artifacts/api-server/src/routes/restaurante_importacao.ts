@@ -13,6 +13,7 @@ import {
 } from "@workspace/db";
 import { abAllowed, camposInvalidos, withTenantTx } from "../lib/ab/escopo.js";
 import { interpretarImportacaoIA, mimeDoArquivo } from "../lib/importacao-ia.js";
+import { classificarInsumo } from "../lib/ab/categorias-insumo.js";
 
 const router: IRouter = Router();
 
@@ -1035,6 +1036,7 @@ router.post("/tenants/:tenantId/restaurante/importacoes/confirmar", async (req, 
     if (input.data.tipo === "ingredientes") {
       for (const item of input.data.itens) {
         try {
+          const classificacao = classificarInsumo(item.nome, item.categoria);
           await withTenantTx(tenantId, async (tx) => {
             const [existente] = await tx
               .select({ id: insumosTable.id })
@@ -1046,12 +1048,18 @@ router.post("/tenants/:tenantId/restaurante/importacoes/confirmar", async (req, 
                 catalogo: "restaurante",
                 unidade: item.unidade,
                 precoUnitario: item.precoUnitario ?? null,
-                categoria: item.categoria ?? null,
+                categoria: classificacao?.categoria ?? null,
+                subcategoria: classificacao?.subcategoria ?? null,
                 updatedAt: new Date(),
               }).where(eq(insumosTable.id, existente.id));
               resultado.atualizados += 1;
             } else {
-              await tx.insert(insumosTable).values({ tenantId, catalogo: "restaurante", nome: item.nome, unidade: item.unidade, precoUnitario: item.precoUnitario ?? null, categoria: item.categoria ?? null });
+              await tx.insert(insumosTable).values({
+                tenantId, catalogo: "restaurante", nome: item.nome, unidade: item.unidade,
+                precoUnitario: item.precoUnitario ?? null,
+                categoria: classificacao?.categoria ?? null,
+                subcategoria: classificacao?.subcategoria ?? null,
+              });
               resultado.criados += 1;
             }
           });
