@@ -6,7 +6,7 @@ import { Card, CardContent } from "@/components/ui/card";
 import { useToast } from "@/hooks/use-toast";
 import { buildJourneySteps, deriveJourneyPhase } from "@/lib/marketingJourney";
 import { canProducePiece, pieceProductionBlocker } from "@/lib/marketing/piece-production";
-import { materialVariationOf } from "@/lib/marketing/material-edit";
+import { materialImagesOf, materialVariationOf } from "@/lib/marketing/material-edit";
 import { deriveOperationalState, derivePieceAction, derivePieceMediaState } from "@workspace/vendor-brain/media-plan-execution";
 import ContentMaterialEditor from "./ContentMaterialEditor";
 import {
@@ -139,6 +139,7 @@ interface ContentGeneration {
   theme: string;
   result?: {
     variations?: unknown[];
+    mediaPolicy?: { source?: string };
     automation?: Record<string, unknown> | null;
     manualEdit?: { at?: string; by?: string | null; fields?: string[] } | null;
   } | null;
@@ -394,7 +395,7 @@ function pieceMediaFor(item: CalendarItem, generation?: ContentGeneration) {
     hasGeneration: Boolean(item.contentGenerationId) && !String(item.contentGenerationId).startsWith("producing:"),
     isVideo,
     hasFinalVideo: generationHasFinalVideo(generation),
-    hasVisual: true,
+    hasVisual: generation?.result?.mediaPolicy?.source !== "hotel_library" || materialImagesOf(materialVariationOf(generation, item.variationIdx ?? 0)).length > 0,
   });
 }
 
@@ -2309,6 +2310,7 @@ export default function ContentProductionQueue({ tenantId }: { tenantId: string 
                   tenantId={tenantId}
                   contentGenerationId={generation.id}
                   calendarItemId={item.id}
+                  hotelPhotosOnly={generation.result?.mediaPolicy?.source === "hotel_library"}
                   variationIndex={item.variationIdx ?? 0}
                   contentType={item.tipo}
                   variation={materialVariationOf(generation, item.variationIdx ?? 0)}

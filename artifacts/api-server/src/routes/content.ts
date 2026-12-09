@@ -1,5 +1,5 @@
 import { Router, type IRouter } from "express";
-import { and, desc, eq, inArray, isNull, or } from "drizzle-orm";
+import { and, desc, eq, inArray, isNull, or, sql } from "drizzle-orm";
 import { z } from "zod/v4";
 import {
   db,
@@ -49,6 +49,7 @@ import {
 import { captureGeneratedMedia } from "../services/media-library.js";
 import { generateMarketingCopy } from "../services/marketingCopyGenerator.js";
 import { applyBrandToGeneration } from "../services/marketingBrandApplication.js";
+import { HOTEL_PHOTOS_REQUIRED, selectHotelLibraryPhotos, tenantUsesHotelPhotos } from "../services/marketing-hotel-media.js";
 import { ObjectStorageService } from "../lib/objectStorage.js";
 import {
   normalizeInstagramCoverSource,
@@ -405,12 +406,22 @@ router.post("/tenants/:tenantId/content/generate", async (req, res) => {
     },
   };
 
+  const hotelPhotosOnly = await tenantUsesHotelPhotos(tenantId);
+  const libraryPhotos = hotelPhotosOnly && ["feed", "stories", "linkedin"].includes(type)
+    ? await selectHotelLibraryPhotos(
+      tenantId,
+      theme,
+      plannerContext?.tipo === "carrossel" ? 4 : imageCount,
+      [...postMaterialUrls, ...referenceImageUrls],
+    )
+    : [];
+
   let result: { result: { variations: unknown[] }; tokensUsed: number };
   try {
     if (type === "feed") {
-      result = await generateFeedContent(generationProfile ?? {}, tenantId, theme, productName, variations, imageCount, productExtra, referenceImageUrls.length > 0 ? referenceImageUrls : undefined, aspectRatio ?? undefined, strategy);
+      result = await generateFeedContent(generationProfile ?? {}, tenantId, theme, productName, variations, imageCount, productExtra, hotelPhotosOnly ? libraryPhotos : referenceImageUrls.length > 0 ? referenceImageUrls : undefined, aspectRatio ?? undefined, strategy);
     } else if (type === "stories") {
-      result = await generateStoriesContent(generationProfile ?? {}, tenantId, theme, productName, variations, imageCount, productExtra, referenceImageUrls.length > 0 ? referenceImageUrls : undefined, aspectRatio ?? undefined, strategy);
+      result = await generateStoriesContent(generationProfile ?? {}, tenantId, theme, productName, variations, imageCount, productExtra, hotelPhotosOnly ? libraryPhotos : referenceImageUrls.length > 0 ? referenceImageUrls : undefined, aspectRatio ?? undefined, strategy);
     } else if (type === "linkedin") {
       result = await generateLinkedInContent(generationProfile ?? {}, tenantId, theme, productName, variations, productExtra, strategy);
     } else if (type === "youtube") {
@@ -425,19 +436,24 @@ router.post("/tenants/:tenantId/content/generate", async (req, res) => {
   }
 
   // Se o cliente enviou fotos como "Material", injeta direto nas variações (sem gerar via IA)
-  if (postMaterialUrls && postMaterialUrls.length > 0) {
+  const finalImageUrls = hotelPhotosOnly ? libraryPhotos : postMaterialUrls;
+  if (hotelPhotosOnly || finalImageUrls.length > 0) {
     const varArray = result.result.variations as Array<Record<string, unknown>>;
     for (const v of varArray) {
-      v["imageUrls"] = postMaterialUrls;
-      v["imageUrl"] = postMaterialUrls[0] ?? null;
+      v["imageUrls"] = finalImageUrls.length ? finalImageUrls : undefined;
+      v["imageUrl"] = finalImageUrls[0] ?? null;
+      if (hotelPhotosOnly) v["imageSource"] = "upload";
     }
   }
 
   const videoType = ["reels", "tiktok", "youtube_short", "youtube_video"].includes(type)
     || ["reels", "tiktok", "youtube_short", "youtube_video"].includes(plannerContext?.tipo ?? "");
+  const generationResult = hotelPhotosOnly
+    ? { ...result.result, mediaPolicy: { source: "hotel_library", photoUrls: libraryPhotos } }
+    : result.result;
   const finalResult = plannerContext
     ? {
-        ...result.result,
+        ...generationResult,
         contextAudit: {
           source: "validated-media-plan",
           tenantId,
@@ -477,7 +493,7 @@ router.post("/tenants/:tenantId/content/generate", async (req, res) => {
           producedAt: new Date().toISOString(),
         },
       }
-    : result.result;
+    : generationResult;
 
   let saved: typeof contentGenerationsTable.$inferSelect | undefined;
   try {
@@ -684,6 +700,11 @@ router.post("/tenants/:tenantId/content/:contentId/variations/:idx/generate-imag
     .safeParse(req.body ?? {});
   const tierImagem = tierPedido.success ? tierPedido.data.tier : undefined;
 
+  if (await tenantUsesHotelPhotos(tenantId)) {
+    res.status(422).json({ error: HOTEL_PHOTOS_REQUIRED, code: "HOTEL_LIBRARY_ONLY" });
+    return;
+  }
+
   const [gen] = await db
     .select()
     .from(contentGenerationsTable)
@@ -810,8 +831,17 @@ router.patch("/tenants/:tenantId/content/:contentId/variations/:idx/image", asyn
         framed: false,
       };
     } else {
-      responseImageUrls = [mediaUrl];
-      variations[idx] = { ...variation, imageUrl: mediaUrl, imageUrls: undefined, imageSource: "upload", framed: false };
+      const hotelPhotosOnly = await tenantUsesHotelPhotos(tenantId);
+      responseImageUrls = hotelPhotosOnly
+        ? [mediaUrl, ...(variation.imageUrls ?? []).slice(1).filter((url) => url !== mediaUrl)]
+        : [mediaUrl];
+      variations[idx] = {
+        ...variation,
+        imageUrl: mediaUrl,
+        imageUrls: responseImageUrls.length > 1 ? responseImageUrls : undefined,
+        imageSource: "upload",
+        framed: false,
+      };
     }
   } else if (body.data.field === "videoUrl") {
     variations[idx] = { ...variation, videoUrl: mediaUrl };
@@ -1137,6 +1167,11 @@ router.post("/tenants/:tenantId/content/:contentId/variations/:idx/reel-cover/ge
     return;
   }
 
+  if (await tenantUsesHotelPhotos(tenantId)) {
+    res.status(422).json({ error: HOTEL_PHOTOS_REQUIRED, code: "HOTEL_LIBRARY_ONLY" });
+    return;
+  }
+
   const body = reelCoverGenerateBodySchema.safeParse(req.body ?? {});
   if (!body.success) {
     res.status(422).json({ error: "Orientação inválida para geração da capa." });
@@ -1276,28 +1311,55 @@ router.delete("/tenants/:tenantId/content/:contentId/variations/:idx/image", asy
 
   if (!gen) { res.status(404).json({ error: "Conteúdo não encontrado" }); return; }
 
-  const imageIndexRaw = req.query["imageIndex"];
-  const imageIndex = imageIndexRaw !== undefined ? parseInt(String(imageIndexRaw), 10) : null;
-
-  const variations = [...gen.result.variations] as (typeof gen.result.variations[number] & { imageUrl?: string | null; imageUrls?: string[] })[];
-  if (!variations[idx]) { res.status(400).json({ error: "Variação inválida" }); return; }
-
-  const v = variations[idx] as typeof variations[number] & { imageUrl?: string | null; imageUrls?: string[] };
-
-  if (imageIndex !== null && !isNaN(imageIndex)) {
-    const currentUrls: string[] = v.imageUrls ?? (v.imageUrl ? [v.imageUrl] : []);
-    const newUrls = currentUrls.filter((_, i) => i !== imageIndex);
-    variations[idx] = { ...v, imageUrl: newUrls[0] ?? null, imageUrls: newUrls.length > 1 ? newUrls : undefined } as typeof variations[number];
-  } else {
-    variations[idx] = { ...v, imageUrl: null, imageUrls: undefined } as typeof variations[number];
+  const batch = req.body?.imageUrls;
+  const imageIndex = req.query["imageIndex"];
+  const variations = [...gen.result.variations] as Array<Record<string, unknown>>;
+  const variation = variations[idx];
+  if (!variation) { res.status(400).json({ error: "Variação inválida" }); return; }
+  const currentUrls = Array.isArray(variation["imageUrls"])
+    ? variation["imageUrls"] as string[]
+    : typeof variation["imageUrl"] === "string" ? [variation["imageUrl"]] : [];
+  let remaining: string[] = [];
+  if (batch !== undefined) {
+    const selected = z.array(z.string().min(1)).min(1).max(10).safeParse(batch);
+    if (!selected.success) { res.status(422).json({ error: "Selecione as imagens a remover." }); return; }
+    const selectedUrls = new Set(selected.data);
+    remaining = currentUrls.filter((url) => !selectedUrls.has(url));
+  } else if (imageIndex !== undefined) {
+    const index = Number(imageIndex);
+    if (!/^\d+$/.test(String(imageIndex)) || !currentUrls[index]) {
+      res.status(422).json({ error: "A imagem selecionada não está mais na peça." });
+      return;
+    }
+    remaining = currentUrls.filter((_, position) => position !== index);
   }
+  if (remaining.length === currentUrls.length) { res.json({ success: true, imageUrls: remaining }); return; }
 
-  await db
-    .update(contentGenerationsTable)
-    .set({ result: { variations } })
-    .where(eq(contentGenerationsTable.id, contentId));
+  variations[idx] = { ...variation, imageUrl: remaining[0] ?? null, imageUrls: remaining.length > 1 ? remaining : undefined };
+  const updated = await db.transaction(async (tx) => {
+    const [saved] = await tx.update(contentGenerationsTable)
+      .set({ result: { ...gen.result, variations } })
+      .where(and(
+        eq(contentGenerationsTable.tenantId, tenantId),
+        eq(contentGenerationsTable.id, contentId),
+        sql`${contentGenerationsTable.result}::jsonb = ${JSON.stringify(gen.result)}::jsonb`,
+      ))
+      .returning({ id: contentGenerationsTable.id });
+    if (!saved) return false;
 
-  res.json({ success: true });
+    await tx.update(contentCalendarItemsTable)
+      .set({ status: "gerado", updatedAt: new Date() })
+      .where(and(
+        eq(contentCalendarItemsTable.tenantId, tenantId),
+        eq(contentCalendarItemsTable.contentGenerationId, contentId),
+        eq(contentCalendarItemsTable.status, "aprovado"),
+        idx === 0 ? or(eq(contentCalendarItemsTable.variationIdx, idx), isNull(contentCalendarItemsTable.variationIdx))
+          : eq(contentCalendarItemsTable.variationIdx, idx),
+      ));
+    return true;
+  });
+  if (!updated) { res.status(409).json({ error: "O material mudou. Reabra a peça e selecione as imagens novamente." }); return; }
+  res.json({ success: true, imageUrls: remaining });
 });
 
 router.post("/tenants/:tenantId/content/:contentId/publish-instagram", async (req, res) => {
@@ -1794,6 +1856,11 @@ router.post("/tenants/:tenantId/content/:contentId/variations/:idx/regenerate-im
     imageCount: z.coerce.number().int().min(1).max(10).default(1),
     referenceImageUrl: z.string().optional(),
   });
+  if (await tenantUsesHotelPhotos(tenantId)) {
+    res.status(422).json({ error: HOTEL_PHOTOS_REQUIRED, code: "HOTEL_LIBRARY_ONLY" });
+    return;
+  }
+
   const body = bodySchema.safeParse(req.body);
   if (!body.success) {
     res.status(422).json({ error: body.error.message });
