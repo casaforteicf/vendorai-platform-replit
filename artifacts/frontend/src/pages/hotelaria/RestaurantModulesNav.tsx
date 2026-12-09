@@ -1,4 +1,6 @@
 import { Link, useLocation } from "wouter";
+import { useContext } from "react";
+import { HotelariaLayoutContext } from "./HotelariaLayoutContext";
 
 /**
  * Navegação do Restaurante (A&B) — shell de 7 DESTINOS com abas.
@@ -27,6 +29,7 @@ export const DESTINOS: Destino[] = [
   {
     nome: "Operação",
     itens: [
+      { href: "/hotelaria/restaurante", nome: "Painel operacional", descricao: "Visão geral do restaurante" },
       { href: "/hotelaria/restaurante/calendario", nome: "Operação do dia", descricao: "Calendário, refeições e eventos" },
       { href: "/hotelaria/restaurante/hoje", nome: "Serviços de hoje", descricao: "Público e base de produção" },
       { href: "/hotelaria/restaurante/ocupacao", nome: "Ocupação", descricao: "Hóspedes por dia e serviço" },
@@ -117,6 +120,9 @@ function itemAtual(local: string): Item | undefined {
 
 export default function RestaurantModulesNav() {
   const [location] = useLocation();
+  const shellProvidesNavigation = useContext(HotelariaLayoutContext);
+
+  if (shellProvidesNavigation) return null;
 
   const atual = itemAtual(location);
   const destinoAtual =

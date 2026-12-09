@@ -6,6 +6,7 @@ import { TooltipProvider } from "@/components/ui/tooltip";
 import { AuthProvider, useAuth } from "@/contexts/AuthContext";
 import { lazy, Suspense, useEffect, useState } from "react";
 import { RouteContentErrorBoundary } from "@/components/RouteContentErrorBoundary";
+import { HotelariaPage } from "@/pages/hotelaria/HotelariaShell";
 import {
   useGetTenant,
   getGetTenantQueryKey,
@@ -477,6 +478,10 @@ function ProtectedRoute({ component: Component, ...rest }: any) {
   );
 }
 
+function HotelariaProtectedRoute({ component: Component }: any) {
+  return <ProtectedRoute component={() => <HotelariaPage component={Component} />} />;
+}
+
 function FullscreenProtectedRoute({ component: Component, ...rest }: any) {
   const { token, user, isLoading } = useAuth();
   const [, setLocation] = useLocation();
@@ -765,80 +770,80 @@ function AppRoutes() {
         <Route path="/campanhas-nova"><LegacyCampaignHubRedirect /></Route>
         <Route path="/campanhas"><RedirectPage to="/content?tab=campanhas&view=organicas" /></Route>
         <Route path="/estoque">{() => <ProtectedRoute component={Estoque} />}</Route>
-        <Route path="/hotelaria">{() => <ProtectedRoute component={HotelDashboard} />}</Route>
-        <Route path="/hotelaria/hospedagem">{() => <ProtectedRoute component={HotelRecepcao} />}</Route>
-        <Route path="/hotelaria/diarias">{() => <ProtectedRoute component={HotelTarifas} />}</Route>
-        <Route path="/hotelaria/manutencao">{() => <ProtectedRoute component={HotelManutencao} />}</Route>
-        <Route path="/hotelaria/escalas">{() => <ProtectedRoute component={HotelEscalas} />}</Route>
-        <Route path="/hotelaria/restaurante">{() => <ProtectedRoute component={AbCalendario} />}</Route>
-        <Route path="/hotelaria/restaurante/hoje">{() => <ProtectedRoute component={RestaurantDashboard} />}</Route>
-        <Route path="/hotelaria/restaurante/calendario">{() => <ProtectedRoute component={AbCalendario} />}</Route>
-        <Route path="/hotelaria/restaurante/revisar-selecao">{() => <ProtectedRoute component={AbRevisaoSelecao} />}</Route>
-        <Route path="/hotelaria/restaurante/receitas">{() => <ProtectedRoute component={AbFichaTecnica} />}</Route>
-        <Route path="/hotelaria/restaurante/custos">{() => <ProtectedRoute component={() => <AbFinanceiro aba="custos" />} />}</Route>
-        <Route path="/hotelaria/restaurante/ingredientes">{() => <ProtectedRoute component={RestaurantIngredientes} />}</Route>
-        <Route path="/hotelaria/restaurante/importar">{() => <ProtectedRoute component={RestaurantImportar} />}</Route>
-        <Route path="/hotelaria/restaurante/ocupacao">{() => <ProtectedRoute component={RestaurantOcupacao} />}</Route>
-        <Route path="/hotelaria/restaurante/briffing/imprimir">{() => <ProtectedRoute component={BriffingPrint} />}</Route>
-        <Route path="/hotelaria/restaurante/briffing/cozimento">{() => <ProtectedRoute component={BriefingCozimento} />}</Route>
-        <Route path="/hotelaria/restaurante/cardapios">{() => <ProtectedRoute component={AbCardapios} />}</Route>
-        <Route path="/hotelaria/restaurante/cardapios-modelos">{() => <ProtectedRoute component={AbCardapiosModelos} />}</Route>
-        <Route path="/hotelaria/restaurante/cardapios-matriz">{() => <ProtectedRoute component={AbMatrizCardapio} />}</Route>
-        <Route path="/hotelaria/restaurante/receitas/importar">{() => <ProtectedRoute component={AbImportarReceitaPdf} />}</Route>
-        <Route path="/hotelaria/restaurante/ocupacao/importar-imagem">{() => <ProtectedRoute component={AbImportarOcupacaoImagem} />}</Route>
-        <Route path="/hotelaria/restaurante/planejamento-mensal">{() => <ProtectedRoute component={AbPlanejamentoMensal} />}</Route>
-        <Route path="/hotelaria/restaurante/revisao-demanda">{() => <ProtectedRoute component={AbRevisaoDemanda} />}</Route>
-        <Route path="/hotelaria/restaurante/servicos">{() => <ProtectedRoute component={AbServicosHorarios} />}</Route>
-        <Route path="/hotelaria/ab/servicos">{() => <ProtectedRoute component={AbServicosHorarios} />}</Route>
-        <Route path="/hotelaria/restaurante/briffing">{() => <ProtectedRoute component={AbBriffing} />}</Route>
-        <Route path="/hotelaria/restaurante/sobras">{() => <ProtectedRoute component={AbSobras} />}</Route>
-        <Route path="/hotelaria/restaurante/compras">{() => <ProtectedRoute component={AbOrdensCompra} />}</Route>
-        <Route path="/hotelaria/restaurante/recebimento">{() => <ProtectedRoute component={AbRecebimento} />}</Route>
-        <Route path="/hotelaria/restaurante/requisicao">{() => <ProtectedRoute component={AbRequisicao} />}</Route>
-        <Route path="/hotelaria/restaurante/cmv">{() => <ProtectedRoute component={() => <AbFinanceiro aba="cmv" />} />}</Route>
-        <Route path="/hotelaria/restaurante/lucratividade">{() => <ProtectedRoute component={() => <AbFinanceiro aba="lucratividade" />} />}</Route>
-        <Route path="/hotelaria/restaurante/alertas">{() => <ProtectedRoute component={AbAlertas} />}</Route>
-        <Route path="/hotelaria/restaurante/recomendacoes">{() => <ProtectedRoute component={AbRecomendacoes} />}</Route>
-        <Route path="/hotelaria/restaurante/demanda">{() => <ProtectedRoute component={AbDemanda} />}</Route>
-        <Route path="/hotelaria/restaurante/producao">{() => <ProtectedRoute component={AbProducao} />}</Route>
-        <Route path="/hotelaria/restaurante/escalas">{() => <ProtectedRoute component={AbEscalasExtras} />}</Route>
-        <Route path="/hotelaria/restaurante/catalogo">{() => <ProtectedRoute component={AbCatalogoReceitas} />}</Route>
-        <Route path="/hotelaria/restaurante/equipamentos">{() => <ProtectedRoute component={AbEquipamentos} />}</Route>
-        <Route path="/hotelaria/restaurante/estoque">{() => <ProtectedRoute component={AbEstoque} />}</Route>
-        <Route path="/hotelaria/restaurante/transferencias">{() => <ProtectedRoute component={AbTransferencias} />}</Route>
-        <Route path="/hotelaria/restaurante/inventarios">{() => <ProtectedRoute component={AbInventarios} />}</Route>
-        <Route path="/hotelaria/restaurante/consumo">{() => <ProtectedRoute component={AbConsumo} />}</Route>
-        <Route path="/hotelaria/restaurante/desperdicios">{() => <ProtectedRoute component={AbDesperdicios} />}</Route>
-        <Route path="/hotelaria/restaurante/qualidade">{() => <ProtectedRoute component={AbQualidade} />}</Route>
-        <Route path="/hotelaria/restaurante/configuracoes">{() => <ProtectedRoute component={() => <AbConfiguracoes />} />}</Route>
-        <Route path="/hotelaria/restaurante/permissoes">{() => <ProtectedRoute component={AbPermissoes} />}</Route>
-        <Route path="/hotelaria/restaurante/mapeamento">{() => <ProtectedRoute component={AbMapeamentoInsumos} />}</Route>
-        <Route path="/hotelaria/restaurante/cargos">{() => <ProtectedRoute component={AbCargos} />}</Route>
-        <Route path="/hotelaria/restaurante/equipe">{() => <ProtectedRoute component={AbEquipe} />}</Route>
-        <Route path="/hotelaria/restaurante/cotacoes">{() => <ProtectedRoute component={AbCotacoes} />}</Route>
-        <Route path="/hotelaria/restaurante/planejamento">{() => <ProtectedRoute component={AbPlanejamento} />}</Route>
-        <Route path="/hotelaria/ab/planejamento">{() => <ProtectedRoute component={AbPlanejamento} />}</Route>
-        <Route path="/hotelaria/receitas">{() => <ProtectedRoute component={HotelReceitas} />}</Route>
-        <Route path="/hotelaria/tarifas">{() => <ProtectedRoute component={HotelTarifas} />}</Route>
-        <Route path="/hotelaria/recepcao">{() => <ProtectedRoute component={HotelRecepcao} />}</Route>
-        <Route path="/hotelaria/planejamento">{() => <ProtectedRoute component={HotelPlanejamento} />}</Route>
-        <Route path="/hotelaria/ab/cargos">{() => <ProtectedRoute component={AbCargos} />}</Route>
-        <Route path="/hotelaria/ab/equipe">{() => <ProtectedRoute component={AbEquipe} />}</Route>
-        <Route path="/hotelaria/ab/cotacoes">{() => <ProtectedRoute component={AbCotacoes} />}</Route>
-        <Route path="/hotelaria/ab/briffing">{() => <ProtectedRoute component={AbBriffing} />}</Route>
-        <Route path="/hotelaria/ab/cardapios">{() => <ProtectedRoute component={AbCardapios} />}</Route>
-        <Route path="/hotelaria/ab/cardapios-modelos">{() => <ProtectedRoute component={AbCardapiosModelos} />}</Route>
-        <Route path="/hotelaria/ab/cardapios-matriz">{() => <ProtectedRoute component={AbMatrizCardapio} />}</Route>
-        <Route path="/hotelaria/ab/receitas/importar">{() => <ProtectedRoute component={AbImportarReceitaPdf} />}</Route>
-        <Route path="/hotelaria/ab/ocupacao/importar-imagem">{() => <ProtectedRoute component={AbImportarOcupacaoImagem} />}</Route>
-        <Route path="/hotelaria/ab/planejamento-mensal">{() => <ProtectedRoute component={AbPlanejamentoMensal} />}</Route>
-        <Route path="/hotelaria/ab/revisao-demanda">{() => <ProtectedRoute component={AbRevisaoDemanda} />}</Route>
-        <Route path="/hotelaria/ab/ordens-compra">{() => <ProtectedRoute component={AbOrdensCompra} />}</Route>
-        <Route path="/hotelaria/ab/sobras">{() => <ProtectedRoute component={AbSobras} />}</Route>
-        <Route path="/hotelaria/ab/fichas-tecnicas">{() => <ProtectedRoute component={AbFichaTecnica} />}</Route>
-        <Route path="/hotelaria/ab/mapeamento">{() => <ProtectedRoute component={AbMapeamentoInsumos} />}</Route>
-        <Route path="/hotelaria/ab/recebimento">{() => <ProtectedRoute component={AbRecebimento} />}</Route>
-        <Route path="/hotelaria/ab/requisicao">{() => <ProtectedRoute component={AbRequisicao} />}</Route>
+        <Route path="/hotelaria">{() => <HotelariaProtectedRoute component={HotelDashboard} />}</Route>
+        <Route path="/hotelaria/hospedagem">{() => <HotelariaProtectedRoute component={HotelRecepcao} />}</Route>
+        <Route path="/hotelaria/diarias">{() => <HotelariaProtectedRoute component={HotelTarifas} />}</Route>
+        <Route path="/hotelaria/manutencao">{() => <HotelariaProtectedRoute component={HotelManutencao} />}</Route>
+        <Route path="/hotelaria/escalas">{() => <HotelariaProtectedRoute component={HotelEscalas} />}</Route>
+        <Route path="/hotelaria/restaurante">{() => <HotelariaProtectedRoute component={RestaurantDashboard} />}</Route>
+        <Route path="/hotelaria/restaurante/hoje">{() => <HotelariaProtectedRoute component={RestaurantDashboard} />}</Route>
+        <Route path="/hotelaria/restaurante/calendario">{() => <HotelariaProtectedRoute component={AbCalendario} />}</Route>
+        <Route path="/hotelaria/restaurante/revisar-selecao">{() => <HotelariaProtectedRoute component={AbRevisaoSelecao} />}</Route>
+        <Route path="/hotelaria/restaurante/receitas">{() => <HotelariaProtectedRoute component={AbFichaTecnica} />}</Route>
+        <Route path="/hotelaria/restaurante/custos">{() => <HotelariaProtectedRoute component={() => <AbFinanceiro aba="custos" />} />}</Route>
+        <Route path="/hotelaria/restaurante/ingredientes">{() => <HotelariaProtectedRoute component={RestaurantIngredientes} />}</Route>
+        <Route path="/hotelaria/restaurante/importar">{() => <HotelariaProtectedRoute component={RestaurantImportar} />}</Route>
+        <Route path="/hotelaria/restaurante/ocupacao">{() => <HotelariaProtectedRoute component={RestaurantOcupacao} />}</Route>
+        <Route path="/hotelaria/restaurante/briffing/imprimir">{() => <HotelariaProtectedRoute component={BriffingPrint} />}</Route>
+        <Route path="/hotelaria/restaurante/briffing/cozimento">{() => <HotelariaProtectedRoute component={BriefingCozimento} />}</Route>
+        <Route path="/hotelaria/restaurante/cardapios">{() => <HotelariaProtectedRoute component={AbCardapios} />}</Route>
+        <Route path="/hotelaria/restaurante/cardapios-modelos">{() => <HotelariaProtectedRoute component={AbCardapiosModelos} />}</Route>
+        <Route path="/hotelaria/restaurante/cardapios-matriz">{() => <HotelariaProtectedRoute component={AbMatrizCardapio} />}</Route>
+        <Route path="/hotelaria/restaurante/receitas/importar">{() => <HotelariaProtectedRoute component={AbImportarReceitaPdf} />}</Route>
+        <Route path="/hotelaria/restaurante/ocupacao/importar-imagem">{() => <HotelariaProtectedRoute component={AbImportarOcupacaoImagem} />}</Route>
+        <Route path="/hotelaria/restaurante/planejamento-mensal">{() => <HotelariaProtectedRoute component={AbPlanejamentoMensal} />}</Route>
+        <Route path="/hotelaria/restaurante/revisao-demanda">{() => <HotelariaProtectedRoute component={AbRevisaoDemanda} />}</Route>
+        <Route path="/hotelaria/restaurante/servicos">{() => <HotelariaProtectedRoute component={AbServicosHorarios} />}</Route>
+        <Route path="/hotelaria/ab/servicos">{() => <HotelariaProtectedRoute component={AbServicosHorarios} />}</Route>
+        <Route path="/hotelaria/restaurante/briffing">{() => <HotelariaProtectedRoute component={AbBriffing} />}</Route>
+        <Route path="/hotelaria/restaurante/sobras">{() => <HotelariaProtectedRoute component={AbSobras} />}</Route>
+        <Route path="/hotelaria/restaurante/compras">{() => <HotelariaProtectedRoute component={AbOrdensCompra} />}</Route>
+        <Route path="/hotelaria/restaurante/recebimento">{() => <HotelariaProtectedRoute component={AbRecebimento} />}</Route>
+        <Route path="/hotelaria/restaurante/requisicao">{() => <HotelariaProtectedRoute component={AbRequisicao} />}</Route>
+        <Route path="/hotelaria/restaurante/cmv">{() => <HotelariaProtectedRoute component={() => <AbFinanceiro aba="cmv" />} />}</Route>
+        <Route path="/hotelaria/restaurante/lucratividade">{() => <HotelariaProtectedRoute component={() => <AbFinanceiro aba="lucratividade" />} />}</Route>
+        <Route path="/hotelaria/restaurante/alertas">{() => <HotelariaProtectedRoute component={AbAlertas} />}</Route>
+        <Route path="/hotelaria/restaurante/recomendacoes">{() => <HotelariaProtectedRoute component={AbRecomendacoes} />}</Route>
+        <Route path="/hotelaria/restaurante/demanda">{() => <HotelariaProtectedRoute component={AbDemanda} />}</Route>
+        <Route path="/hotelaria/restaurante/producao">{() => <HotelariaProtectedRoute component={AbProducao} />}</Route>
+        <Route path="/hotelaria/restaurante/escalas">{() => <HotelariaProtectedRoute component={AbEscalasExtras} />}</Route>
+        <Route path="/hotelaria/restaurante/catalogo">{() => <HotelariaProtectedRoute component={AbCatalogoReceitas} />}</Route>
+        <Route path="/hotelaria/restaurante/equipamentos">{() => <HotelariaProtectedRoute component={AbEquipamentos} />}</Route>
+        <Route path="/hotelaria/restaurante/estoque">{() => <HotelariaProtectedRoute component={AbEstoque} />}</Route>
+        <Route path="/hotelaria/restaurante/transferencias">{() => <HotelariaProtectedRoute component={AbTransferencias} />}</Route>
+        <Route path="/hotelaria/restaurante/inventarios">{() => <HotelariaProtectedRoute component={AbInventarios} />}</Route>
+        <Route path="/hotelaria/restaurante/consumo">{() => <HotelariaProtectedRoute component={AbConsumo} />}</Route>
+        <Route path="/hotelaria/restaurante/desperdicios">{() => <HotelariaProtectedRoute component={AbDesperdicios} />}</Route>
+        <Route path="/hotelaria/restaurante/qualidade">{() => <HotelariaProtectedRoute component={AbQualidade} />}</Route>
+        <Route path="/hotelaria/restaurante/configuracoes">{() => <HotelariaProtectedRoute component={() => <AbConfiguracoes />} />}</Route>
+        <Route path="/hotelaria/restaurante/permissoes">{() => <HotelariaProtectedRoute component={AbPermissoes} />}</Route>
+        <Route path="/hotelaria/restaurante/mapeamento">{() => <HotelariaProtectedRoute component={AbMapeamentoInsumos} />}</Route>
+        <Route path="/hotelaria/restaurante/cargos">{() => <HotelariaProtectedRoute component={AbCargos} />}</Route>
+        <Route path="/hotelaria/restaurante/equipe">{() => <HotelariaProtectedRoute component={AbEquipe} />}</Route>
+        <Route path="/hotelaria/restaurante/cotacoes">{() => <HotelariaProtectedRoute component={AbCotacoes} />}</Route>
+        <Route path="/hotelaria/restaurante/planejamento">{() => <HotelariaProtectedRoute component={AbPlanejamento} />}</Route>
+        <Route path="/hotelaria/ab/planejamento">{() => <HotelariaProtectedRoute component={AbPlanejamento} />}</Route>
+        <Route path="/hotelaria/receitas">{() => <HotelariaProtectedRoute component={HotelReceitas} />}</Route>
+        <Route path="/hotelaria/tarifas">{() => <HotelariaProtectedRoute component={HotelTarifas} />}</Route>
+        <Route path="/hotelaria/recepcao">{() => <HotelariaProtectedRoute component={HotelRecepcao} />}</Route>
+        <Route path="/hotelaria/planejamento">{() => <HotelariaProtectedRoute component={HotelPlanejamento} />}</Route>
+        <Route path="/hotelaria/ab/cargos">{() => <HotelariaProtectedRoute component={AbCargos} />}</Route>
+        <Route path="/hotelaria/ab/equipe">{() => <HotelariaProtectedRoute component={AbEquipe} />}</Route>
+        <Route path="/hotelaria/ab/cotacoes">{() => <HotelariaProtectedRoute component={AbCotacoes} />}</Route>
+        <Route path="/hotelaria/ab/briffing">{() => <HotelariaProtectedRoute component={AbBriffing} />}</Route>
+        <Route path="/hotelaria/ab/cardapios">{() => <HotelariaProtectedRoute component={AbCardapios} />}</Route>
+        <Route path="/hotelaria/ab/cardapios-modelos">{() => <HotelariaProtectedRoute component={AbCardapiosModelos} />}</Route>
+        <Route path="/hotelaria/ab/cardapios-matriz">{() => <HotelariaProtectedRoute component={AbMatrizCardapio} />}</Route>
+        <Route path="/hotelaria/ab/receitas/importar">{() => <HotelariaProtectedRoute component={AbImportarReceitaPdf} />}</Route>
+        <Route path="/hotelaria/ab/ocupacao/importar-imagem">{() => <HotelariaProtectedRoute component={AbImportarOcupacaoImagem} />}</Route>
+        <Route path="/hotelaria/ab/planejamento-mensal">{() => <HotelariaProtectedRoute component={AbPlanejamentoMensal} />}</Route>
+        <Route path="/hotelaria/ab/revisao-demanda">{() => <HotelariaProtectedRoute component={AbRevisaoDemanda} />}</Route>
+        <Route path="/hotelaria/ab/ordens-compra">{() => <HotelariaProtectedRoute component={AbOrdensCompra} />}</Route>
+        <Route path="/hotelaria/ab/sobras">{() => <HotelariaProtectedRoute component={AbSobras} />}</Route>
+        <Route path="/hotelaria/ab/fichas-tecnicas">{() => <HotelariaProtectedRoute component={AbFichaTecnica} />}</Route>
+        <Route path="/hotelaria/ab/mapeamento">{() => <HotelariaProtectedRoute component={AbMapeamentoInsumos} />}</Route>
+        <Route path="/hotelaria/ab/recebimento">{() => <HotelariaProtectedRoute component={AbRecebimento} />}</Route>
+        <Route path="/hotelaria/ab/requisicao">{() => <HotelariaProtectedRoute component={AbRequisicao} />}</Route>
         <Route path="/hotelaria/ab/cmv"><RedirectPage to="/hotelaria/restaurante/cmv" /></Route>
         <Route path="/erp/captura">{() => <ProtectedRoute component={ErpCapture} />}</Route>
         <Route path="/erp">{() => <ProtectedRoute component={GestaoErp} />}</Route>

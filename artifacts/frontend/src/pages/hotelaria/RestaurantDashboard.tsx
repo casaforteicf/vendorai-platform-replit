@@ -5,7 +5,6 @@ import { useAuth } from "@/contexts/AuthContext";
 import { type AbAuth, type CardapioServico } from "@/lib/ab/client";
 import { abFetch, formatarDataBR, formatarMoeda, formatarNumero, hojeISO, mensagemApi } from "@/lib/ab/http";
 import ServicoDialog from "./ab/ServicoDialog";
-import RestaurantModulesNav from "./RestaurantModulesNav";
 import { useServicosRefeicao, nomeRefeicao } from "@/lib/ab/servicos";
 
 type DemandaServico = {
@@ -236,13 +235,13 @@ export default function RestaurantDashboard() {
   ];
 
   return (
-    <main className="w-full min-w-0 space-y-5 p-4 sm:p-6">
-      <header className="flex flex-wrap items-start justify-between gap-3">
+    <main className="w-full min-w-0 space-y-5 p-3 sm:p-6">
+      <header className="flex flex-wrap items-start justify-between gap-3 rounded-2xl border bg-card px-5 py-4 shadow-sm">
         <div>
-          <p className="text-xs font-medium uppercase tracking-wide text-muted-foreground">Hotelaria · Alimentos e bebidas</p>
-          <h1 className="text-2xl font-semibold tracking-tight sm:text-3xl">Dashboard gerencial do restaurante</h1>
+          <p className="text-xs font-semibold uppercase tracking-[.12em] text-primary">Hotelaria · Alimentos e bebidas</p>
+          <h1 className="text-2xl font-semibold tracking-tight sm:text-3xl">Central operacional do restaurante</h1>
           <p className="text-sm text-muted-foreground">
-            {dados ? `Dados operacionais de ${formatarDataBR(dados.data)}. Indicadores sem base aparecem como “não apurado”.` : "Carregando indicadores operacionais."}
+            {dados ? `Operação de ${formatarDataBR(dados.data)} · indicadores sem base aparecem como “não apurado”.` : "Acompanhe os serviços, produção, compras e custos do restaurante."}
           </p>
         </div>
         <div className="flex flex-wrap gap-2">
@@ -254,8 +253,6 @@ export default function RestaurantDashboard() {
           </button>
         </div>
       </header>
-
-      <RestaurantModulesNav />
 
       {!tenantId || !token ? <p role="status" className="rounded-lg border p-3 text-sm text-muted-foreground">Aguardando contexto de acesso ao hotel.</p> : null}
       {erro && <p role="alert" className="rounded-lg border border-red-500/30 bg-red-500/10 p-3 text-sm text-red-800 dark:text-red-300">{erro}</p>}
