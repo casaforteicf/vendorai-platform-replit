@@ -19,6 +19,7 @@ Para proteína, o cadastro exige uma subcategoria específica. Carne bovina sem 
 - Quantitativo do cardápio passou a agrupar pela nova categoria alimentar.
 - Ingredientes importados gravam categoria e subcategoria classificadas.
 - Cadastro e edição da API validam segmento alimentar e impedem proteína sem tipo/corte definido.
+- Planejamento mensal exibe atalho para corrigir o corte pendente e bloqueia compra pontual/ordem sugerida enquanto a proteína não estiver especificada.
 - Formulário de ingredientes exige categoria e destaca a seleção de tipo/corte.
 - Atualizadas as expectativas dos testes unitários da taxonomia.
 
@@ -30,6 +31,7 @@ Para proteína, o cadastro exige uma subcategoria específica. Carne bovina sem 
 - `artifacts/api-server/src/routes/restaurante_importacao.ts`
 - `artifacts/api-server/src/routes/restaurante_ingredientes.ts`
 - `artifacts/frontend/src/pages/hotelaria/ab/Ingredientes.tsx`
+- `artifacts/frontend/src/pages/hotelaria/ab/PlanejamentoMensal.tsx`
 
 ## Impactos e dependências
 
