@@ -195,7 +195,7 @@ function CampaignExecutionWorkspace({ mediaPlanId, campaignId }: { mediaPlanId: 
         headers: { ...authHeaders(), "Content-Type": "application/json" },
         body: JSON.stringify({ patch: { campanhas } }),
       });
-      const body = await response.json().catch(() => ({})) as MediaPlan & { error?: string };
+      const body = await response.json().catch(() => ({})) as MediaPlan & { error?: string; coverSource?: string };
       if (!response.ok) throw new Error(body.error || "Não foi possível salvar a capa.");
       setPlan(body);
     } catch (error) {
@@ -216,10 +216,10 @@ function CampaignExecutionWorkspace({ mediaPlanId, campaignId }: { mediaPlanId: 
         headers: { ...authHeaders(), "Content-Type": "application/json" },
         body: JSON.stringify({}),
       });
-      const body = await response.json().catch(() => ({})) as MediaPlan & { error?: string };
+      const body = await response.json().catch(() => ({})) as MediaPlan & { error?: string; coverSource?: string };
       if (!response.ok) throw new Error(body.error || "Não foi possível gerar a capa com IA.");
       setPlan(body);
-      setCoverNotice("Capa gerada pela IA a partir do briefing. Troque se quiser outra direção visual.");
+      setCoverNotice(body.coverSource === "library" ? "Capa selecionada na Biblioteca de mídias." : "Capa gerada pela IA a partir do briefing.");
     } catch (error) {
       setError(error instanceof Error ? error.message : "Não foi possível gerar a capa com IA.");
     } finally {

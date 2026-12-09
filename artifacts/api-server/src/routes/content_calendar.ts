@@ -1256,6 +1256,18 @@ router.patch("/content-calendar/:id", async (req, res) => {
     return;
   }
 
+  if (parsed.data.status === "aprovado" && existing.contentGenerationId && ["feed", "carrossel", "stories", "linkedin_post"].includes(existing.tipo)) {
+    const [generation] = await db.select({ result: contentGenerationsTable.result })
+      .from(contentGenerationsTable)
+      .where(and(eq(contentGenerationsTable.id, existing.contentGenerationId), eq(contentGenerationsTable.tenantId, existing.tenantId)))
+      .limit(1);
+    const policy = (generation?.result as { mediaPolicy?: { source?: string } } | undefined)?.mediaPolicy;
+    if (policy?.source === "hotel_library" && !generationHasVisual(generation?.result)) {
+      res.status(422).json({ error: "Selecione pelo menos uma foto da Biblioteca antes de aprovar." });
+      return;
+    }
+  }
+
   // Reels/Shorts só podem ser aprovados com o arquivo final de vídeo. Sem isso
   // o item entrava na fila de publicação e falhava sem aviso claro na tela.
   if (

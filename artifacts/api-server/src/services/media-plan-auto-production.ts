@@ -1,3 +1,4 @@
+import { HOTEL_PHOTOS_REQUIRED, selectHotelLibraryPhotos, tenantUsesHotelPhotos } from "./marketing-hotel-media.js";
 import { and, asc, desc, eq, inArray, isNotNull, isNull, lt, sql } from "drizzle-orm";
 import {
   agentConfigsTable,
@@ -295,6 +296,7 @@ async function generateDraft(input: {
   }
 
   const result = generated.result as GenerationResultRecord;
+  const hotelPhotosOnly = await tenantUsesHotelPhotos(input.tenantId);
   const variations = Array.isArray(result.variations) ? result.variations : [];
   if (!variations[0]) throw new Error("content_generation_empty_variation");
 
@@ -302,7 +304,10 @@ async function generateDraft(input: {
     const imageCount = input.tipo === "carrossel" ? 4 : 1;
     const imageType = input.tipo === "stories" ? "stories" : "feed";
     let imageUrls: string[] = [];
-    try {
+    if (hotelPhotosOnly) {
+      imageUrls = await selectHotelLibraryPhotos(input.tenantId, input.theme, imageCount);
+      if (imageUrls.length === 0) throw new Error(HOTEL_PHOTOS_REQUIRED);
+    } else try {
       imageUrls = await generateImagesForContent(
         generationProfile,
         input.tenantId,
@@ -362,6 +367,7 @@ async function generateDraft(input: {
     result: {
       ...result,
       variations,
+      ...(hotelPhotosOnly ? { mediaPolicy: { source: "hotel_library" } } : {}),
       contextAudit: {
         source: "validated-media-plan-worker",
         tenantId: input.tenantId,
