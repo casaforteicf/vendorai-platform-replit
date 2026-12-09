@@ -68,6 +68,10 @@ export const CATEGORIAS_INSUMO: CategoriaInsumo[] = [
     ],
   },
   {
+    nome: "Confeitaria e sobremesas",
+    subcategorias: ["Bolos e tortas", "Doces e sobremesas", "Pães e confeitaria"],
+  },
+  {
     nome: "Bebidas",
     subcategorias: [
       "Água",
@@ -107,6 +111,7 @@ const LATICINIOS = "Laticínios e ovos";
 const HORTIFRUTI = "Hortifruti";
 const MERCEARIA = "Mercearia";
 const BEBIDAS = "Bebidas";
+const CONFEITARIA = "Confeitaria e sobremesas";
 const PRODUCAO = "Produção interna";
 
 /**
@@ -150,7 +155,8 @@ const REGRAS: Regra[] = [
   { teste: /massa|macarrao|spaghetti|fettuccine|rigatoni|lasanha|capeletti|rondeli|tortilha|nhoque|penne|ravioli|canelone|talharim|tortei/, categoria: MERCEARIA, subcategoria: "Massas, tortilhas e massas recheadas" },
   { teste: /farinha|fermento|polvilho|amido|maisena|fuba/, categoria: MERCEARIA, subcategoria: "Farinhas, amidos e fermentos" },
   { teste: /azeite|\boleo\b|oleo vegetal|gordura/, categoria: MERCEARIA, subcategoria: "Óleos e azeites" },
-  { teste: /acucar|\bmel\b|melado|geleia|doce de leite|goiabada|chocolate|cacau/, categoria: MERCEARIA, subcategoria: "Açúcares, mel e doces" },
+  { teste: /bolo|torta|pudim|mousse|cheesecake|sorvete|gelato|sobremesa|panetone|brigadeiro|doce de leite|goiabada/, categoria: CONFEITARIA, subcategoria: "Doces e sobremesas" },
+  { teste: /acucar|\bmel\b|melado|geleia|chocolate|cacau/, categoria: MERCEARIA, subcategoria: "Açúcares, mel e doces" },
   { teste: /\bsal\b|sal grosso|pimenta|paprica|canela|cominho|oregano|louro|tempero|curry|acafrao|noz moscada|colorau/, categoria: MERCEARIA, subcategoria: "Sal e temperos secos" },
 
   { teste: /agua/, categoria: BEBIDAS, subcategoria: "Água" },
