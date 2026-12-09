@@ -4,7 +4,7 @@
 - **Atualizado em:** 2026-12-09
 - **Estado:** implementado sem validação técnica
 - **Branch:** `feat/restaurante-segmentos-cortes-insumos`
-- **PR:** a abrir após finalizar o lote
+- **PR:** #4148 (https://github.com/casaforteicf/vendorai-platform-replit/pull/4148)
 
 ## Objetivo e escopo
 
@@ -39,7 +39,7 @@ Compras usam o classificador de insumos do planejamento de necessidade, então p
 
 ## Validação e publicação
 
-- Testes, checagem de tipos, build e homologação: pendentes; ainda não executados.
+- Testes, checagem de tipos, build e homologação: pendentes; a solicitação de teste isolado retornou `OPERATOR_POLICY_MISSING`.
 - Merge: pendente de revisão/validação.
 - Produção: não publicado.
 - Próximo passo: executar validação isolada na Contabo conforme o fluxo operacional e, após aprovação, seguir o processo de promoção homologação → produção.
