@@ -164,6 +164,16 @@ function gramaturasDosParametros(
 ): GramaturasModelo {
   return {
     proteina: numeroParametro(config, "buffet.gramatura.proteina", servico) ?? 300,
+    friosEmbutidos: numeroParametro(config, "buffet.gramatura.frios_embutidos", servico),
+    sobremesas: numeroParametro(config, "buffet.gramatura.sobremesas", servico),
+    cereais: numeroParametro(config, "buffet.gramatura.cereais", servico),
+    leguminosas: numeroParametro(config, "buffet.gramatura.leguminosas", servico),
+    massas: numeroParametro(config, "buffet.gramatura.massas", servico),
+    raizesTuberculos: numeroParametro(config, "buffet.gramatura.raizes_tuberculos", servico),
+    hortalicas: numeroParametro(config, "buffet.gramatura.hortalicas", servico),
+    folhas: numeroParametro(config, "buffet.gramatura.folhas", servico),
+    frutas: numeroParametro(config, "buffet.gramatura.frutas", servico),
+    laticiniosOvos: numeroParametro(config, "buffet.gramatura.laticinios_ovos", servico),
     acompanhamento: numeroParametro(config, "buffet.gramatura.acompanhamento", servico) ?? 150,
     salada: numeroParametro(config, "buffet.gramatura.salada", servico) ?? 60,
     refeitorioProteina: numeroParametro(config, "refeitorio.gramatura.proteina", servico) ?? 150,

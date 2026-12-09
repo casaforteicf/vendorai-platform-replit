@@ -150,6 +150,16 @@ const COMPRADO = "__comprado";
 
 const ROTULOS_GRUPO: Record<string, string> = {
   proteina: "Proteína",
+  frios_embutidos: "Frios e embutidos",
+  sobremesas: "Doces e sobremesas",
+  cereais: "Cereais e grãos",
+  leguminosas: "Feijões e leguminosas",
+  massas: "Massas e massas recheadas",
+  raizes_tuberculos: "Raízes e tubérculos",
+  hortalicas: "Legumes e hortaliças",
+  folhas: "Folhas e verduras",
+  frutas: "Frutas",
+  laticinios_ovos: "Laticínios e ovos",
   acompanhamento: "Acompanhamento",
   salada: "Salada",
   refeitorio_proteina: "Proteína (refeitório)",
@@ -159,6 +169,23 @@ const ROTULOS_GRUPO: Record<string, string> = {
   comprado: "Comprado de fornecedor",
   sem_gramatura: "Sem gramatura",
 };
+
+const CLASSIFICACOES_MANUAIS = [
+  "Automático",
+  "Proteína",
+  "Frios e embutidos",
+  "Sobremesas",
+  "Cereais e grãos",
+  "Leguminosas",
+  "Massas",
+  "Raízes e tubérculos",
+  "Legumes e hortaliças",
+  "Folhas",
+  "Frutas",
+  "Laticínios e ovos",
+  "Acompanhamento",
+  "Salada",
+] as const;
 
 /** Próxima data (hoje incluso) que cai no dia da semana ISO 1..7. */
 function proximaData(diaSemana: number): string {
@@ -446,6 +473,26 @@ export default function MatrizCardapioPage() {
         itens: detalhe.itens.map((atual) => (atual.id === item.id ? { ...atual, insumoId: insumoId || null } : atual)),
       });
       if (resposta.aviso) setAviso(resposta.aviso);
+    } catch (falha) {
+      setErro(mensagemApi(falha));
+    }
+  }
+
+  async function editarClassificacao(item: ItemMatriz, tipo: string) {
+    if (!detalhe || !item.id || tipo === item.tipo) return;
+    setErro(null);
+    try {
+      const resposta = await abFetch<{ item: ItemMatriz }>(
+        auth,
+        `/cardapios/matrizes/${detalhe.id}/itens/${item.id}`,
+        { method: "PATCH", body: JSON.stringify({ tipo }) },
+      );
+      setDetalhe({
+        ...detalhe,
+        itens: detalhe.itens.map((atual) => (atual.id === item.id ? resposta.item : atual)),
+      });
+      await carregarQuantitativo(detalhe.id, dataCalc);
+      setAviso(`Classificação de "${item.item}" atualizada.`);
     } catch (falha) {
       setErro(mensagemApi(falha));
     }
@@ -911,7 +958,20 @@ export default function MatrizCardapioPage() {
                             ) : null}
                           </td>
                           <td className="p-2 text-xs text-muted-foreground">
-                            {ROTULOS_GRUPO[linha.grupo] ?? linha.grupo}
+                            <span>{ROTULOS_GRUPO[linha.grupo] ?? linha.grupo}</span>
+                            <select
+                              aria-label={`Classificação alimentar de ${linha.item}`}
+                              className={`${inputClass} mt-1 min-w-[190px] text-xs`}
+                              value={item.tipo}
+                              onChange={(evento) => void editarClassificacao(item, evento.target.value)}
+                            >
+                              {!CLASSIFICACOES_MANUAIS.includes(item.tipo as typeof CLASSIFICACOES_MANUAIS[number])
+                                ? <option value={item.tipo}>Automática · {item.tipo || "tipo original"}</option>
+                                : null}
+                              {CLASSIFICACOES_MANUAIS.map((classificacao) => (
+                                <option key={classificacao} value={classificacao}>{classificacao}</option>
+                              ))}
+                            </select>
                             {linha.posicao ? ` · pos. ${linha.posicao}` : ""}
                             {linha.diaSemana === null ? " · todos os dias" : ""}
                           </td>

@@ -23,8 +23,20 @@
  *    de gramatura nem no briefing da cozinha.
  */
 
+import { classificarPorNome, normalizarNome } from "./categorias-insumo.js";
+
 export const GRUPOS_QUANTITATIVO = [
   "proteina",
+  "frios_embutidos",
+  "sobremesas",
+  "cereais",
+  "leguminosas",
+  "massas",
+  "raizes_tuberculos",
+  "hortalicas",
+  "folhas",
+  "frutas",
+  "laticinios_ovos",
   "acompanhamento",
   "salada",
   "refeitorio_proteina",
@@ -38,7 +50,17 @@ export const GRUPOS_QUANTITATIVO = [
 export type GrupoQuantitativo = (typeof GRUPOS_QUANTITATIVO)[number];
 
 export const ROTULO_GRUPO: Record<GrupoQuantitativo, string> = {
-  proteina: "Proteína (buffet)",
+  proteina: "Proteínas",
+  frios_embutidos: "Frios e embutidos",
+  sobremesas: "Doces e sobremesas",
+  cereais: "Cereais e grãos",
+  leguminosas: "Feijões e leguminosas",
+  massas: "Massas e massas recheadas",
+  raizes_tuberculos: "Raízes e tubérculos",
+  hortalicas: "Legumes e hortaliças",
+  folhas: "Folhas e verduras",
+  frutas: "Frutas",
+  laticinios_ovos: "Laticínios e ovos",
   acompanhamento: "Acompanhamento (buffet)",
   salada: "Salada",
   refeitorio_proteina: "Proteína (refeitório)",
@@ -52,6 +74,16 @@ export const ROTULO_GRUPO: Record<GrupoQuantitativo, string> = {
 /** Grupos que dividem a gramatura entre os itens por percentual. */
 const GRUPOS_RATEADOS: GrupoQuantitativo[] = [
   "proteina",
+  "frios_embutidos",
+  "sobremesas",
+  "cereais",
+  "leguminosas",
+  "massas",
+  "raizes_tuberculos",
+  "hortalicas",
+  "folhas",
+  "frutas",
+  "laticinios_ovos",
   "acompanhamento",
   "salada",
   "refeitorio_proteina",
@@ -76,6 +108,16 @@ export interface ItemModeloQuantitativo {
 
 export interface GramaturasModelo {
   proteina: number;
+  friosEmbutidos: number | null;
+  sobremesas: number | null;
+  cereais: number | null;
+  leguminosas: number | null;
+  massas: number | null;
+  raizesTuberculos: number | null;
+  hortalicas: number | null;
+  folhas: number | null;
+  frutas: number | null;
+  laticiniosOvos: number | null;
   acompanhamento: number;
   salada: number;
   refeitorioProteina: number;
@@ -86,6 +128,16 @@ export interface GramaturasModelo {
 export const GRAMATURAS_PADRAO: GramaturasModelo = {
   // valores aprovados na missão e usados na planilha do hotel
   proteina: 300,
+  friosEmbutidos: null,
+  sobremesas: null,
+  cereais: null,
+  leguminosas: null,
+  massas: null,
+  raizesTuberculos: null,
+  hortalicas: null,
+  folhas: null,
+  frutas: null,
+  laticiniosOvos: null,
   acompanhamento: 150,
   salada: 60,
   refeitorioProteina: 150,
@@ -160,28 +212,94 @@ function numeroPosicao(posicao: string | null): number | null {
   return achado ? Number(achado[0]) : null;
 }
 
+const GRUPO_POR_TIPO_MANUAL: Record<string, GrupoQuantitativo> = {
+  "proteina": "proteina",
+  "proteinas": "proteina",
+  "frios e embutidos": "frios_embutidos",
+  "sobremesas": "sobremesas",
+  "doces e sobremesas": "sobremesas",
+  "cereais e graos": "cereais",
+  "graos": "cereais",
+  "leguminosas": "leguminosas",
+  "feijoes e leguminosas": "leguminosas",
+  "massas": "massas",
+  "massas tortilhas e massas recheadas": "massas",
+  "raizes e tuberculos": "raizes_tuberculos",
+  "legumes e hortalicas": "hortalicas",
+  "folhas": "folhas",
+  "folhas e verduras": "folhas",
+  "frutas": "frutas",
+  "laticinios e ovos": "laticinios_ovos",
+  "acompanhamento": "acompanhamento",
+  "salada": "salada",
+};
+
+function grupoPelaClassificacao(texto: string): GrupoQuantitativo | null {
+  const classificacao = classificarPorNome(texto);
+  if (!classificacao) return null;
+  switch (classificacao.subcategoria) {
+    case "Carnes bovinas":
+    case "Carnes suínas":
+    case "Aves":
+    case "Pescados":
+    case "Frutos do mar":
+      return "proteina";
+    case "Bacon e toucinho":
+    case "Presuntos e carnes curadas":
+    case "Salames":
+    case "Linguiças e embutidos":
+    case "Outros frios":
+      return "frios_embutidos";
+    case "Doces e sobremesas":
+      return "sobremesas";
+    case "Cereais e grãos":
+      return "cereais";
+    case "Leguminosas":
+      return "leguminosas";
+    case "Massas, tortilhas e massas recheadas":
+      return "massas";
+    case "Raízes e tubérculos":
+      return "raizes_tuberculos";
+    case "Legumes e hortaliças":
+      return "hortalicas";
+    case "Folhas":
+    case "Ervas frescas e aromáticos":
+      return "folhas";
+    case "Frutas":
+      return "frutas";
+    case "Queijos":
+    case "Leite e derivados":
+    case "Ovos":
+      return "laticinios_ovos";
+    default:
+      return null;
+  }
+}
+
 /**
- * Grupo de cálculo do item.
- *
- * No buffet a posição manda (1–5 proteína, 6–18 acompanhamento, 19+ guarnição
- * de churrasco sem gramatura). O tipo é só fallback — texto livre não é
- * confiável o bastante para decidir sozinho.
+ * Classifica primeiro pelo alimento identificado no nome/tipo do cardápio.
+ * Quando não há correspondência, preserva a regra legada de posição como
+ * fallback. O tipo pode trazer uma correção manual, por exemplo "Leguminosas".
  */
-export function grupoDoItem(item: Pick<ItemModeloQuantitativo, "secao" | "posicao" | "tipo" | "quantidadePorPax" | "comprado">): GrupoQuantitativo {
-  // Comprado vem antes de tudo: o item não é produzido, então posição de
-  // buffet e gramatura não dizem nada sobre ele — só a porção por hóspede.
+export function grupoDoItem(item: Pick<ItemModeloQuantitativo, "secao" | "posicao" | "tipo" | "item" | "quantidadePorPax" | "comprado">): GrupoQuantitativo {
   if (item.comprado) return "comprado";
-
   if (item.quantidadePorPax !== null && item.quantidadePorPax !== undefined) return "porcao_por_pax";
-
-  if (item.secao === "saladas") return "salada";
-  if (item.secao === "churrasco") return "sem_gramatura";
-
   if (item.secao === "refeitorio") {
     if (/salada/i.test(item.tipo)) return "refeitorio_salada";
     if (/prote/i.test(item.tipo)) return "refeitorio_proteina";
     return "refeitorio_acompanhamento";
   }
+
+  const tipoManual = GRUPO_POR_TIPO_MANUAL[normalizarNome(item.tipo ?? "")];
+  if (tipoManual) return tipoManual;
+
+  if (item.secao === "saladas") return "salada";
+  if (item.secao === "churrasco") return "sem_gramatura";
+
+  const texto = `${item.tipo ?? ""} ${item.item ?? ""}`;
+  const classificado = grupoPelaClassificacao(texto);
+  if (classificado) return classificado;
+  if (TIPO_PROTEINA.test(texto)) return "proteina";
 
   const posicao = numeroPosicao(item.posicao);
   if (posicao !== null) {
@@ -189,13 +307,33 @@ export function grupoDoItem(item: Pick<ItemModeloQuantitativo, "secao" | "posica
     if (posicao >= 6 && posicao <= 18) return "acompanhamento";
     return "sem_gramatura";
   }
-  return TIPO_PROTEINA.test(item.tipo) ? "proteina" : "acompanhamento";
+  return "acompanhamento";
 }
 
 export function gramaturaDoGrupo(grupo: GrupoQuantitativo, gramaturas: GramaturasModelo): number | null {
   switch (grupo) {
     case "proteina":
       return gramaturas.proteina;
+    case "frios_embutidos":
+      return gramaturas.friosEmbutidos;
+    case "sobremesas":
+      return gramaturas.sobremesas;
+    case "cereais":
+      return gramaturas.cereais;
+    case "leguminosas":
+      return gramaturas.leguminosas;
+    case "massas":
+      return gramaturas.massas;
+    case "raizes_tuberculos":
+      return gramaturas.raizesTuberculos;
+    case "hortalicas":
+      return gramaturas.hortalicas;
+    case "folhas":
+      return gramaturas.folhas;
+    case "frutas":
+      return gramaturas.frutas;
+    case "laticinios_ovos":
+      return gramaturas.laticiniosOvos;
     case "acompanhamento":
       return gramaturas.acompanhamento;
     case "salada":
@@ -397,7 +535,8 @@ export function calcularQuantitativo(entrada: {
     }
 
     const totalGrupoG = arredondar(base * (gramatura ?? 0), 3);
-    const quantidadeG = arredondar((totalGrupoG * item.porcentagem) / 100, 3);
+    const quantidadeG = gramatura === null ? 0 : arredondar((totalGrupoG * item.porcentagem) / 100, 3);
+    if (gramatura === null) pendencias.push(`Gramatura por pessoa de ${ROTULO_GRUPO[grupo]} não configurada.`);
     atual.total += item.porcentagem;
     porGrupo.set(grupo, atual);
 
@@ -431,6 +570,9 @@ export function calcularQuantitativo(entrada: {
 
     // Não bloqueia: o operador está editando. Mas o desvio precisa ser visível,
     // porque percentual que soma 147% produz 47% a mais do que a gramatura diz.
+    if (gramatura === null) {
+      avisos.push(`${ROTULO_GRUPO[grupo]}: configure a gramatura por pessoa antes de gerar produção e compras.`);
+    }
     if (calculados.some((item) => item.porcentagem !== null) && Math.abs(percentualTotal - 100) > tolerancia) {
       avisos.push(
         `${ROTULO_GRUPO[grupo]}: os percentuais somam ${arredondar(percentualTotal, 2)}% (o esperado é 100%).`,
