@@ -23,7 +23,7 @@
  *    de gramatura nem no briefing da cozinha.
  */
 
-import { classificarPorNome } from "./categorias-insumo.js";
+import { classificarPorNome, normalizarNome } from "./categorias-insumo.js";
 
 export const GRUPOS_QUANTITATIVO = [
   "proteina",
@@ -202,6 +202,25 @@ function numeroPosicao(posicao: string | null): number | null {
   return achado ? Number(achado[0]) : null;
 }
 
+const GRUPO_POR_TIPO_MANUAL: Record<string, GrupoQuantitativo> = {
+  "proteina": "proteina",
+  "proteinas": "proteina",
+  "cereais e graos": "cereais",
+  "graos": "cereais",
+  "leguminosas": "leguminosas",
+  "feijoes e leguminosas": "leguminosas",
+  "massas": "massas",
+  "massas tortilhas e massas recheadas": "massas",
+  "raizes e tuberculos": "raizes_tuberculos",
+  "legumes e hortalicas": "hortalicas",
+  "folhas": "folhas",
+  "folhas e verduras": "folhas",
+  "frutas": "frutas",
+  "laticinios e ovos": "laticinios_ovos",
+  "acompanhamento": "acompanhamento",
+  "salada": "salada",
+};
+
 function grupoPelaClassificacao(texto: string): GrupoQuantitativo | null {
   const classificacao = classificarPorNome(texto);
   if (!classificacao) return null;
@@ -252,6 +271,9 @@ export function grupoDoItem(item: Pick<ItemModeloQuantitativo, "secao" | "posica
     if (/prote/i.test(item.tipo)) return "refeitorio_proteina";
     return "refeitorio_acompanhamento";
   }
+
+  const tipoManual = GRUPO_POR_TIPO_MANUAL[normalizarNome(item.tipo ?? "")];
+  if (tipoManual) return tipoManual;
 
   const texto = `${item.tipo ?? ""} ${item.item ?? ""}`;
   const classificado = grupoPelaClassificacao(texto);
