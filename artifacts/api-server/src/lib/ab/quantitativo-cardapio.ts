@@ -198,7 +198,7 @@ const TIPO_PROTEINA = /gado|carne|frango|peixe|su[ií]no|cordeiro|prote[ií]na/i
 
 function numeroPosicao(posicao: string | null): number | null {
   if (!posicao) return null;
-  const achado = posicao.match(/^\\d+$/);
+  const achado = posicao.match(/^\d+$/);
   return achado ? Number(achado[0]) : null;
 }
 
