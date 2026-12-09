@@ -237,42 +237,22 @@ const GRUPO_POR_TIPO_MANUAL: Record<string, GrupoQuantitativo> = {
 function grupoPelaClassificacao(texto: string): GrupoQuantitativo | null {
   const classificacao = classificarPorNome(texto);
   if (!classificacao) return null;
-  switch (classificacao.subcategoria) {
-    case "Carnes bovinas":
-    case "Carnes suínas":
-    case "Aves":
-    case "Pescados":
-    case "Frutos do mar":
-      return "proteina";
-    case "Bacon e toucinho":
-    case "Presuntos e carnes curadas":
-    case "Salames":
-    case "Linguiças e embutidos":
-    case "Outros frios":
-      return "frios_embutidos";
-    case "Doces e sobremesas":
-      return "sobremesas";
-    case "Cereais e grãos":
-      return "cereais";
-    case "Leguminosas":
-      return "leguminosas";
-    case "Massas, tortilhas e massas recheadas":
-      return "massas";
-    case "Raízes e tubérculos":
-      return "raizes_tuberculos";
-    case "Legumes e hortaliças":
+  switch (classificacao.categoria) {
+    case "Proteína": return "proteina";
+    case "Frios e embutidos": return "frios_embutidos";
+    case "Doces e sobremesas": return "sobremesas";
+    case "Cereais e grãos": return "cereais";
+    case "Leguminosas": return "leguminosas";
+    case "Massas e farináceos": return "massas";
+    case "Verduras e legumes":
+      if (/raiz|tuberculo/i.test(classificacao.subcategoria)) return "raizes_tuberculos";
+      if (/folha|erva/i.test(classificacao.subcategoria)) return "folhas";
       return "hortalicas";
-    case "Folhas":
-    case "Ervas frescas e aromáticos":
-      return "folhas";
-    case "Frutas":
-      return "frutas";
-    case "Queijos":
-    case "Leite e derivados":
-    case "Ovos":
-      return "laticinios_ovos";
-    default:
-      return null;
+    case "Frutas": return "frutas";
+    case "Laticínios e ovos": return "laticinios_ovos";
+    case "Saladas": return "salada";
+    case "Guarnições": return "acompanhamento";
+    default: return null;
   }
 }
 
