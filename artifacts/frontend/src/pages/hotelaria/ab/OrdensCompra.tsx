@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { Link } from "wouter";
-import HotelModulesNav from "../HotelModulesNav";
+import RestaurantModulesNav from "@/pages/hotelaria/RestaurantModulesNav";
 import { useAuth } from "@/contexts/AuthContext";
 import {
   atualizarItemOrdemCompra,
@@ -240,7 +240,7 @@ export default function OrdensCompra() {
 
   return (
     <main className="space-y-5 p-4 md:p-6">
-      <HotelModulesNav />
+      <RestaurantModulesNav />
       <header>
         <h1 className="text-2xl font-semibold">Ordens de compra · A&amp;B</h1>
         <p className="text-sm text-muted-foreground">

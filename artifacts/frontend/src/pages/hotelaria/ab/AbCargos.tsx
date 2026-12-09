@@ -1,6 +1,6 @@
 import { useMemo, useRef, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import HotelModulesNav from "../HotelModulesNav";
+import RestaurantModulesNav from "@/pages/hotelaria/RestaurantModulesNav";
 import { useAuth } from "@/contexts/AuthContext";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -205,7 +205,7 @@ export default function AbCargos() {
 
   return (
     <main className="mx-auto max-w-5xl space-y-5 p-4 sm:p-8">
-      <HotelModulesNav />
+      <RestaurantModulesNav />
 
       <header className="space-y-1">
         <p className="text-xs font-medium uppercase tracking-wide text-muted-foreground">

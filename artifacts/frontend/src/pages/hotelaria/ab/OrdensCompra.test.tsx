@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 
-vi.mock("../HotelModulesNav", () => ({ default: () => null }));
+vi.mock("@/pages/hotelaria/RestaurantModulesNav", () => ({ default: () => null }));
 vi.mock("@/contexts/AuthContext", () => ({
   useAuth: () => ({ user: { tenantId: "hotel-1" }, token: "token-de-teste" }),
 }));

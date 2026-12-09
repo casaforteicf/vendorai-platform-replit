@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { Link } from "wouter";
 import { Plus, Trash2 } from "lucide-react";
-import HotelModulesNav from "../HotelModulesNav";
+import RestaurantModulesNav from "@/pages/hotelaria/RestaurantModulesNav";
 import { useAuth } from "@/contexts/AuthContext";
 import {
   atualizarModeloCardapio,
@@ -206,7 +206,7 @@ export default function CardapiosModelos() {
 
   return (
     <main className="space-y-5 p-4 md:p-6">
-      <HotelModulesNav />
+      <RestaurantModulesNav />
       <header>
         <h1 className="text-2xl font-semibold">Modelos de cardápio e grade semanal</h1>
         <p className="text-sm text-muted-foreground">

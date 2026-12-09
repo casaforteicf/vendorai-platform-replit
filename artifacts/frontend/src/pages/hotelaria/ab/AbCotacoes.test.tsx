@@ -5,7 +5,7 @@ import userEvent from "@testing-library/user-event";
 vi.mock("wouter", () => ({
   Link: ({ children, href }: { children: React.ReactNode; href: string }) => <a href={href}>{children}</a>,
 }));
-vi.mock("../HotelModulesNav", () => ({ default: () => null }));
+vi.mock("@/pages/hotelaria/RestaurantModulesNav", () => ({ default: () => null }));
 vi.mock("@/contexts/AuthContext", () => ({
   useAuth: () => ({ user: { tenantId: "hotel-1" }, token: "token-de-teste" }),
 }));
