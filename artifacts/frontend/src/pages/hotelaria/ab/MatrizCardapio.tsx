@@ -169,6 +169,7 @@ const ROTULOS_GRUPO: Record<string, string> = {
 };
 
 const CLASSIFICACOES_MANUAIS = [
+  "Automático",
   "Proteína",
   "Cereais e grãos",
   "Leguminosas",
