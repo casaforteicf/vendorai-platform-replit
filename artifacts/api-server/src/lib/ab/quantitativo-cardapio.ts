@@ -27,6 +27,8 @@ import { classificarPorNome, normalizarNome } from "./categorias-insumo.js";
 
 export const GRUPOS_QUANTITATIVO = [
   "proteina",
+  "frios_embutidos",
+  "sobremesas",
   "cereais",
   "leguminosas",
   "massas",
@@ -49,6 +51,8 @@ export type GrupoQuantitativo = (typeof GRUPOS_QUANTITATIVO)[number];
 
 export const ROTULO_GRUPO: Record<GrupoQuantitativo, string> = {
   proteina: "Proteínas",
+  frios_embutidos: "Frios e embutidos",
+  sobremesas: "Doces e sobremesas",
   cereais: "Cereais e grãos",
   leguminosas: "Feijões e leguminosas",
   massas: "Massas e massas recheadas",
@@ -70,6 +74,8 @@ export const ROTULO_GRUPO: Record<GrupoQuantitativo, string> = {
 /** Grupos que dividem a gramatura entre os itens por percentual. */
 const GRUPOS_RATEADOS: GrupoQuantitativo[] = [
   "proteina",
+  "frios_embutidos",
+  "sobremesas",
   "cereais",
   "leguminosas",
   "massas",
@@ -102,6 +108,8 @@ export interface ItemModeloQuantitativo {
 
 export interface GramaturasModelo {
   proteina: number;
+  friosEmbutidos: number | null;
+  sobremesas: number | null;
   cereais: number | null;
   leguminosas: number | null;
   massas: number | null;
@@ -120,6 +128,8 @@ export interface GramaturasModelo {
 export const GRAMATURAS_PADRAO: GramaturasModelo = {
   // valores aprovados na missão e usados na planilha do hotel
   proteina: 300,
+  friosEmbutidos: null,
+  sobremesas: null,
   cereais: null,
   leguminosas: null,
   massas: null,
@@ -205,6 +215,9 @@ function numeroPosicao(posicao: string | null): number | null {
 const GRUPO_POR_TIPO_MANUAL: Record<string, GrupoQuantitativo> = {
   "proteina": "proteina",
   "proteinas": "proteina",
+  "frios e embutidos": "frios_embutidos",
+  "sobremesas": "sobremesas",
+  "doces e sobremesas": "sobremesas",
   "cereais e graos": "cereais",
   "graos": "cereais",
   "leguminosas": "leguminosas",
@@ -231,6 +244,14 @@ function grupoPelaClassificacao(texto: string): GrupoQuantitativo | null {
     case "Pescados":
     case "Frutos do mar":
       return "proteina";
+    case "Bacon e toucinho":
+    case "Presuntos e carnes curadas":
+    case "Salames":
+    case "Linguiças e embutidos":
+    case "Outros frios":
+      return "frios_embutidos";
+    case "Doces e sobremesas":
+      return "sobremesas";
     case "Cereais e grãos":
       return "cereais";
     case "Leguminosas":
@@ -293,6 +314,10 @@ export function gramaturaDoGrupo(grupo: GrupoQuantitativo, gramaturas: Gramatura
   switch (grupo) {
     case "proteina":
       return gramaturas.proteina;
+    case "frios_embutidos":
+      return gramaturas.friosEmbutidos;
+    case "sobremesas":
+      return gramaturas.sobremesas;
     case "cereais":
       return gramaturas.cereais;
     case "leguminosas":
