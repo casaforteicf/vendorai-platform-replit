@@ -1,3 +1,4 @@
+import { confirmar } from "@/components/ab/Confirmar";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { Link } from "wouter";
 import RestaurantModulesNav from "@/pages/hotelaria/RestaurantModulesNav";
@@ -175,7 +176,7 @@ export default function OrdensCompra() {
     // H08: o controle fica bloqueado durante a requisição. Duas solicitações
     // concorrentes do mesmo clique não podem gerar duas alterações.
     if (mudandoStatus) return;
-    if (status === "cancelada" && !window.confirm(`Confirmar status "${rotuloStatus(status)}"?`)) return;
+    if (status === "cancelada" && !(await confirmar(`Confirmar status "${rotuloStatus(status)}"?`))) return;
     setMudandoStatus(true);
     setErro(null);
     try {
@@ -217,7 +218,7 @@ export default function OrdensCompra() {
   }
 
   async function removerItem(ordem: OrdemCompra, item: OrdemCompraItem) {
-    if (!window.confirm(`Remover "${item.insumoNome}" da ordem?`)) return;
+    if (!(await confirmar(`Remover "${item.insumoNome}" da ordem?`))) return;
     setErro(null);
     try {
       const atualizada = await removerItemOrdemCompra(auth, ordem.id, item.id);

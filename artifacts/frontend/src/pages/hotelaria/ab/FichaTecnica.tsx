@@ -1,3 +1,4 @@
+import { confirmar } from "@/components/ab/Confirmar";
 // FichaTecnica.tsx
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { Plus, Trash2, Save, X, ChefHat, ClipboardList, Pencil } from 'lucide-react';
@@ -171,7 +172,7 @@ export default function FichaTecnica() {
   };
 
   const excluir = async (ficha: FichaSalva) => {
-    if (!window.confirm(`Excluir a ficha "${ficha.nome}"?`)) return;
+    if (!(await confirmar(`Excluir a ficha "${ficha.nome}"?`))) return;
     setErro(null);
     try {
       await excluirFicha(auth, ficha.id);

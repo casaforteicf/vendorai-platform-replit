@@ -1,4 +1,5 @@
 import { Switch, Route, Router as WouterRouter, useLocation } from "wouter";
+import { ConfirmadorGlobal } from "@/components/ab/Confirmar";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { Toaster } from "@/components/ui/toaster";
 import { TooltipProvider } from "@/components/ui/tooltip";
@@ -970,6 +971,7 @@ function AppRoutes() {
         <Route path="/questionario/:tenantSlug"><Questionario /></Route>
         <Route component={NotFound} />
       </Switch>
+      <ConfirmadorGlobal />
     </Suspense>
   );
 }

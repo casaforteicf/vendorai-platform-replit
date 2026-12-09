@@ -1,3 +1,4 @@
+import { confirmar } from "@/components/ab/Confirmar";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { Link } from "wouter";
 import RestaurantModulesNav from "@/pages/hotelaria/RestaurantModulesNav";
@@ -189,7 +190,7 @@ export default function AbCotacoes() {
 
   async function escolherTudo(fornecedorId: string, nome: string | null) {
     if (!selecionada) return;
-    if (!window.confirm(`Escolher ${nome ?? fornecedorId} para TODOS os itens e gerar a ordem?`)) return;
+    if (!(await confirmar(`Escolher ${nome ?? fornecedorId} para TODOS os itens e gerar a ordem?`))) return;
     setErro(null);
     setOcupado(true);
     try {
