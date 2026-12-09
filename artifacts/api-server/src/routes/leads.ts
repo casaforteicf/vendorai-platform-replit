@@ -59,7 +59,9 @@ import { reserveUniqueItem } from "../services/item-reservation.js";
 import { recordAdCampaignEvent } from "../services/adCampaignIntelligence.js";
 import { signAttachmentFolderUnlockToken } from "../lib/jwt.js";
 import { leadRegistrationMetadata, normalizeInstagramHandle, normalizeLeadEmail, normalizeLeadName } from "../lib/lead-registration-standard.js";
-import { decideLeadReadAccess, decideLeadWriteAccess, findRepresentativeLeadAccess } from "../lib/lead-access.js";
+import { decideLeadReadAccess, decideLeadWriteAccess, findRepresentativeLeadAccess, resolveLeadWriteAccess } from "../lib/lead-access.js";
+import { enrichLead } from "../services/lead-enrichment.js";
+import { mergeLeadMetadata } from "../lib/lead-metadata.js";
 import { ObjectStorageService, ObjectNotFoundError } from "../lib/objectStorage.js";
 import { attachmentUnlockCookieName,
   isAttachmentFolderSchemaMissingError, requestCanAccessLockedObject, syncProtectedObjectsForLead } from "../lib/attachment-folder-access.js";
@@ -1595,6 +1597,132 @@ router.patch("/leads/:id", async (req, res) => {
 });
 
 // CRM-06: catálogo restrito de operadores da empresa que já responde pelo lead.
+const enrichLeadBodySchema = z.object({
+  cnpj: z.string().max(30).optional().nullable(),
+  empresa: z.string().max(200).optional().nullable(),
+  endereco: z.string().max(400).optional().nullable(),
+  websiteUrl: z.string().max(600).optional().nullable(),
+  instagramHandle: z.string().max(160).optional().nullable(),
+});
+
+/**
+ * POST /leads/:id/enrich — busca dados públicos do lead (Receita/CNPJ, site,
+ * Google e Instagram) e devolve o que encontrou para o usuário revisar no
+ * formulário. Não grava nada: o save continua pelo fluxo normal (PATCH + dados
+ * adicionais), então a IA/robô nunca altera cadastro sem confirmação humana.
+ */
+router.post("/leads/:id/enrich", async (req, res) => {
+  const access = await resolveLeadWriteAccess(req, String(req.params.id));
+  if (!access.ok) {
+    res.status(access.status).json({ error: access.message, code: access.code });
+    return;
+  }
+
+  const parsed = enrichLeadBodySchema.safeParse(req.body ?? {});
+  if (!parsed.success) {
+    res.status(422).json({ error: "Dados inválidos para enriquecer o lead." });
+    return;
+  }
+
+  const [lead] = await db
+    .select({
+      id: leadsTable.id,
+      nome: leadsTable.nome,
+      empresa: leadsTable.empresa,
+      documento: leadsTable.documento,
+      endereco: leadsTable.endereco,
+      websiteUrl: leadsTable.websiteUrl,
+      instagramHandle: leadsTable.instagramHandle,
+      dadosPj: leadsTable.dadosPj,
+    })
+    .from(leadsTable)
+    .where(eq(leadsTable.id, access.lead.id))
+    .limit(1);
+  if (!lead) {
+    res.status(404).json({ error: "Lead não encontrado." });
+    return;
+  }
+
+  const dadosPj = lead.dadosPj && typeof lead.dadosPj === "object" && !Array.isArray(lead.dadosPj)
+    ? lead.dadosPj as Record<string, unknown>
+    : {};
+  const cnpjFromLead = typeof dadosPj["cnpj"] === "string" && dadosPj["cnpj"] ? dadosPj["cnpj"] : lead.documento;
+
+  try {
+    const result = await enrichLead({
+      cnpj: parsed.data.cnpj ?? cnpjFromLead,
+      empresa: parsed.data.empresa ?? lead.empresa ?? lead.nome,
+      endereco: parsed.data.endereco ?? lead.endereco,
+      websiteUrl: parsed.data.websiteUrl ?? lead.websiteUrl,
+      instagramHandle: parsed.data.instagramHandle ?? lead.instagramHandle,
+    }, req.log);
+    res.json({ leadId: lead.id, ...result });
+  } catch (error) {
+    req.log.error({ err: error, leadId: lead.id }, "leads/enrich: falha no enriquecimento");
+    res.status(502).json({ error: "Não foi possível buscar os dados agora. Tente novamente em instantes." });
+  }
+});
+
+const leadMetadataBodySchema = z.object({
+  fields: z.array(z.object({
+    key: z.string().max(60),
+    value: z.string().max(2_000),
+  })).max(50),
+});
+
+/**
+ * PATCH /leads/:id/dados-adicionais — grava os "Dados adicionais" do cadastro.
+ * A rota genérica bloqueia `metadata` (auditoria/vínculos do Prospector); esta
+ * aceita somente os campos livres e preserva chaves internas e valores
+ * estruturados. Sem isso, o que o usuário digitava nesse bloco era perdido.
+ */
+router.patch("/leads/:id/dados-adicionais", async (req, res) => {
+  const access = await resolveLeadWriteAccess(req, String(req.params.id));
+  if (!access.ok) {
+    res.status(access.status).json({ error: access.message, code: access.code });
+    return;
+  }
+
+  const parsed = leadMetadataBodySchema.safeParse(req.body ?? {});
+  if (!parsed.success) {
+    res.status(422).json({ error: "Dados adicionais inválidos." });
+    return;
+  }
+
+  const [lead] = await db
+    .select({ metadata: leadsTable.metadata })
+    .from(leadsTable)
+    .where(eq(leadsTable.id, access.lead.id))
+    .limit(1);
+  if (!lead) {
+    res.status(404).json({ error: "Lead não encontrado." });
+    return;
+  }
+
+  const current = lead.metadata && typeof lead.metadata === "object" && !Array.isArray(lead.metadata)
+    ? lead.metadata as Record<string, unknown>
+    : {};
+  const merged = mergeLeadMetadata(current, parsed.data.fields);
+  if (!merged.ok) {
+    res.status(422).json({ error: merged.error });
+    return;
+  }
+
+  const [updated] = await db
+    .update(leadsTable)
+    .set({ metadata: merged.metadata, updatedAt: new Date() })
+    .where(eq(leadsTable.id, access.lead.id))
+    .returning({ id: leadsTable.id, metadata: leadsTable.metadata });
+
+  res.json({
+    id: updated?.id ?? access.lead.id,
+    metadata: updated?.metadata ?? merged.metadata,
+    added: merged.added,
+    updated: merged.updated,
+    removed: merged.removed,
+  });
+});
+
 router.get("/leads/:id/representative-operators", async (req, res) => {
   if (req.user?.platformRole !== "super_admin" && req.user?.platformRole !== "tenant_admin") {
     res.status(403).json({ error: "Somente administradores podem listar operadores." }); return;
