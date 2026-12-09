@@ -3,7 +3,7 @@ import { and, asc, eq, ilike } from "drizzle-orm";
 import { z } from "zod/v4";
 import { insumosTable } from "@workspace/db";
 import { abAllowed, camposInvalidos, withTenantTx } from "../lib/ab/escopo.js";
-import { listarCategorias } from "../lib/ab/categorias-insumo.js";
+import { classificarInsumo, listarCategorias } from "../lib/ab/categorias-insumo.js";
 
 const router: IRouter = Router();
 
@@ -98,6 +98,12 @@ router.post("/tenants/:tenantId/restaurante/ingredientes", async (req, res) => {
     return res.status(422).json({ error: "Ingrediente inválido", fields: camposInvalidos(input.error) });
   }
 
+  const classificacao = classificarInsumo(input.data.nome, input.data.categoria, input.data.subcategoria);
+  if (!classificacao) return res.status(422).json({ error: "Selecione um segmento alimentar válido." });
+  if (classificacao.categoria === "Proteína" && (!classificacao.subcategoria || /a definir/i.test(classificacao.subcategoria))) {
+    return res.status(422).json({ error: "Selecione o tipo de proteína e o corte utilizado." });
+  }
+
   try {
     const ingrediente = await withTenantTx(tenantId, async (tx) => {
       const [existente] = await tx
@@ -112,8 +118,8 @@ router.post("/tenants/:tenantId/restaurante/ingredientes", async (req, res) => {
         nome: input.data.nome,
         unidade: input.data.unidade,
         precoUnitario: input.data.precoUnitario ?? null,
-        categoria: input.data.categoria ?? null,
-        subcategoria: input.data.subcategoria ?? null,
+        categoria: classificacao.categoria,
+        subcategoria: classificacao.subcategoria,
         codigo: input.data.codigo ?? null,
         descricao: input.data.descricao ?? null,
         fornecedorPreferencial: input.data.fornecedorPreferencial ?? null,
