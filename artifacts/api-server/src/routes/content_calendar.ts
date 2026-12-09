@@ -34,6 +34,7 @@ import { burnOverlayOnVideo } from "../services/marketingVideoOverlay.js";
 import { callOpenAI } from "../lib/ai-gateway.js";
 import { modeloDeCopy } from "../lib/content-generation.js";
 import {
+  guidedCarouselIssue,
   deriveOperationalState,
   derivePieceAction,
   derivePieceMediaState,
@@ -346,6 +347,7 @@ type PieceRow = {
   dataAgendada: string | null;
   contentIdPublicado: string | null;
   generationResult: unknown;
+  variationIdx: number | null;
   createdAt: string | null;
   updatedAt: string | null;
 };
@@ -361,7 +363,8 @@ function derivePieceView(
   const isVideo = isVideoCalendarType(row.tipo);
   const hasFinalVideo = generationHasFinalVideo(row.generationResult as { variations?: unknown; automation?: unknown } | null);
   const visualRequired = VISUAL_REQUIRED_TYPES.has(row.tipo);
-  const hasVisual = !visualRequired || generationHasVisual(row.generationResult);
+  const carouselIssue = row.tipo === "carrossel" ? guidedCarouselIssue(row.generationResult, row.variationIdx ?? 0) : null;
+  const hasVisual = !carouselIssue && (!visualRequired || generationHasVisual(row.generationResult));
   const state = deriveOperationalState({
     calendarStatus: row.status,
     hasGeneration,
@@ -419,6 +422,7 @@ async function loadPieceContext(tenantId: string, pieceId?: string) {
       dataAgendada: contentCalendarItemsTable.dataAgendada,
       contentIdPublicado: contentCalendarItemsTable.contentIdPublicado,
       generationResult: contentGenerationsTable.result,
+      variationIdx: contentCalendarItemsTable.variationIdx,
       createdAt: contentCalendarItemsTable.createdAt,
       updatedAt: contentCalendarItemsTable.updatedAt,
       materializationStatus: mediaProjectsTable.context,
@@ -608,9 +612,9 @@ router.post("/tenants/:tenantId/marketing/pieces/:id/transition", async (req, re
     });
     return;
   }
-  if (parsed.data.action === "approve" && piece.media !== "ready") {
+  if (parsed.data.action === "approve" && (piece.carouselIssue || piece.media !== "ready")) {
     res.status(422).json({
-      error: "A mídia final ainda não está pronta. Gere ou monte o vídeo antes de aprovar.",
+      error: piece.carouselIssue ?? "A mídia final ainda não está pronta. Gere ou monte o vídeo antes de aprovar.",
       code: "MEDIA_NOT_READY",
     });
     return;
@@ -1224,6 +1228,7 @@ router.patch("/content-calendar/:id", async (req, res) => {
       tenantId: contentCalendarItemsTable.tenantId,
       status: contentCalendarItemsTable.status,
       tipo: contentCalendarItemsTable.tipo,
+      variationIdx: contentCalendarItemsTable.variationIdx,
       contentGenerationId: contentCalendarItemsTable.contentGenerationId,
     })
     .from(contentCalendarItemsTable)
@@ -1254,6 +1259,21 @@ router.patch("/content-calendar/:id", async (req, res) => {
       code: "MARKETING_BATCH_PERMISSION_REQUIRED",
     });
     return;
+  }
+
+  const approvedGenerationId = parsed.data.contentGenerationId === undefined
+    ? existing.contentGenerationId
+    : parsed.data.contentGenerationId;
+  if (parsed.data.status === "aprovado" && (parsed.data.tipo ?? existing.tipo) === "carrossel" && approvedGenerationId) {
+    const [generation] = await db.select({ result: contentGenerationsTable.result })
+      .from(contentGenerationsTable)
+      .where(and(eq(contentGenerationsTable.id, approvedGenerationId), eq(contentGenerationsTable.tenantId, existing.tenantId)))
+      .limit(1);
+    const issue = guidedCarouselIssue(generation?.result, parsed.data.variationIdx ?? existing.variationIdx ?? 0);
+    if (issue) {
+      res.status(422).json({ error: issue, code: "CAROUSEL_NOT_READY" });
+      return;
+    }
   }
 
   // Reels/Shorts só podem ser aprovados com o arquivo final de vídeo. Sem isso

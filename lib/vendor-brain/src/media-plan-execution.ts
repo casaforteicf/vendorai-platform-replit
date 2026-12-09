@@ -540,3 +540,25 @@ export function siteMatchesCampaign(
   const candidates = [normalizeForMatch(site.name), normalizeForMatch(site.slug)].filter(Boolean);
   return candidates.some((candidate) => candidate.includes(target) || target.includes(candidate));
 }
+
+export const GUIDED_CAROUSEL_CARD_COUNT = 4;
+
+export function countCarouselImages(variation: unknown): number {
+  if (typeof variation !== "object" || variation === null) return 0;
+  const { imageUrl, imageUrls } = variation as { imageUrl?: unknown; imageUrls?: unknown };
+  const urls = Array.isArray(imageUrls) && imageUrls.length ? imageUrls : [imageUrl];
+  return new Set(urls.filter((url): url is string => typeof url === "string" && !!url.trim()).map((url) => url.trim())).size;
+}
+
+export function guidedCarouselIssue(result: unknown, variationIndex = 0): string | null {
+  if (typeof result !== "object" || result === null) return null;
+  const { contextAudit, variations } = result as {
+    contextAudit?: { expectedCarouselCards?: number };
+    variations?: unknown[];
+  };
+  if (contextAudit?.expectedCarouselCards !== GUIDED_CAROUSEL_CARD_COUNT) return null;
+  const actual = countCarouselImages(Array.isArray(variations) ? variations[variationIndex] : null);
+  return actual === GUIDED_CAROUSEL_CARD_COUNT
+    ? null
+    : `O carrossel tem ${actual} imagens distintas. Ajuste para ${GUIDED_CAROUSEL_CARD_COUNT} antes de aprovar.`;
+}

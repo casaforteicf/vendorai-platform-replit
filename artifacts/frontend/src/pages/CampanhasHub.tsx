@@ -154,7 +154,7 @@ function CampaignExecutionWorkspace({ mediaPlanId, campaignId }: { mediaPlanId: 
 
   const productionItems = useMemo(() => selectedItems.filter((item) => item.status === "gerado"), [selectedItems]);
   const overdueItems = useMemo(
-    () => selectedItems.filter((item) => item.status !== "publicado" && new Date(item.dataAgendada).getTime() < Date.now()),
+    () => selectedItems.filter((item) => !["publicado", "recusado", "pulado"].includes(item.status) && new Date(item.dataAgendada).getTime() < Date.now()),
     [selectedItems],
   );
 
@@ -243,17 +243,17 @@ function CampaignExecutionWorkspace({ mediaPlanId, campaignId }: { mediaPlanId: 
     if (overdueItems.length > 0) return {
       title: "Revisar as datas da campanha",
       description: `${overdueItems.length} ação(ões) passaram da data planejada. Abra as ações para ajustar as datas antes de publicar.`,
-      action: "Revisar ações",
+      action: "Revisar ações", filter: "overdue",
     };
     if (summary.production > 0) return {
       title: "Acompanhar os materiais",
       description: "Veja quais peças estão em produção ou prontas para editar e aprovar.",
-      action: "Abrir materiais",
+      action: "Abrir materiais", filter: "review",
     };
     if (summary.ready > 0) return {
       title: "Escolher a primeira peça",
       description: "Confira o tema, produza uma peça e revise o resultado antes de seguir com as demais.",
-      action: "Escolher peça",
+      action: "Escolher peça", filter: "ready",
     };
     return { title: "Acompanhar resultados", description: "As ações desta campanha já foram publicadas ou concluídas.", action: "Ver resultados" };
   }, [summary, overdueItems.length]);
@@ -272,7 +272,7 @@ function CampaignExecutionWorkspace({ mediaPlanId, campaignId }: { mediaPlanId: 
 
   function handlePrimaryAction() {
     if (nextStep.action !== "Ver resultados") {
-      setLocation(executionUrl("conteudos"));
+      setLocation(executionUrl("conteudos", nextStep.filter ? { materialFilter: nextStep.filter } : {}));
       return;
     }
     setLocation("/content?tab=resultados");

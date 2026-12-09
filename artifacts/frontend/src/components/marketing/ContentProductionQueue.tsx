@@ -7,7 +7,7 @@ import { useToast } from "@/hooks/use-toast";
 import { buildJourneySteps, deriveJourneyPhase } from "@/lib/marketingJourney";
 import { canProducePiece, pieceProductionBlocker } from "@/lib/marketing/piece-production";
 import { materialVariationOf } from "@/lib/marketing/material-edit";
-import { deriveOperationalState, derivePieceAction, derivePieceMediaState } from "@workspace/vendor-brain/media-plan-execution";
+import { GUIDED_CAROUSEL_CARD_COUNT, guidedCarouselIssue, deriveOperationalState, derivePieceAction, derivePieceMediaState } from "@workspace/vendor-brain/media-plan-execution";
 import ContentMaterialEditor from "./ContentMaterialEditor";
 import {
   AlertTriangle,
@@ -139,6 +139,7 @@ interface ContentGeneration {
   theme: string;
   result?: {
     variations?: unknown[];
+    contextAudit?: { generationBrief?: { model: string; direction: string; references: string[] } };
     automation?: Record<string, unknown> | null;
     manualEdit?: { at?: string; by?: string | null; fields?: string[] } | null;
   } | null;
@@ -399,7 +400,9 @@ function pieceMediaFor(item: CalendarItem, generation?: ContentGeneration) {
 }
 
 function pieceActionFor(item: CalendarItem, generation?: ContentGeneration) {
-  return derivePieceAction(operationalCode(item), pieceMediaFor(item, generation));
+  const action = derivePieceAction(operationalCode(item), pieceMediaFor(item, generation));
+  const issue = item.tipo === "carrossel" ? guidedCarouselIssue(generation?.result, item.variationIdx ?? 0) : null;
+  return issue && action.code === "approve" ? { ...action, enabled: false, reason: issue } : action;
 }
 
 function statusClass(tone: ReturnType<typeof derivedStatus>["tone"]) {
@@ -626,7 +629,7 @@ export default function ContentProductionQueue({ tenantId }: { tenantId: string 
   const [editingMaterialId, setEditingMaterialId] = useState<string | null>(null);
   const [editingItemId, setEditingItemId] = useState<string | null>(null);
   const [editorDraft, setEditorDraft] = useState<CalendarItemDraft | null>(null);
-  const [contentFilter, setContentFilter] = useState<"all" | "ready" | "review" | "approved" | "published">("all");
+  const [contentFilter, setContentFilter] = useState<"all" | "ready" | "review" | "approved" | "published" | "overdue">("all");
   const [visaoFila, setVisaoFila] = useState<"lista" | "calendario">("lista");
   const [publicacoes, setPublicacoes] = useState<PublicacaoResumo[]>([]);
   const [selectedContentIds, setSelectedContentIds] = useState<string[]>([]);
@@ -646,6 +649,10 @@ export default function ContentProductionQueue({ tenantId }: { tenantId: string 
   const query = typeof window !== "undefined" ? new URLSearchParams(window.location.search) : new URLSearchParams();
   const requestedCalendarItemId = query.get("calendarItemId")?.trim() ?? "";
   const requestedCampaignId = query.get("campaignId")?.trim() ?? "";
+  const requestedFilter = query.get("materialFilter");
+  useEffect(() => {
+    setContentFilter(requestedFilter === "overdue" || requestedFilter === "review" || requestedFilter === "ready" ? requestedFilter : "all");
+  }, [requestedFilter, requestedCampaignId]);
   const requestedMediaPlanId = query.get("mediaPlanId")?.trim() ?? "";
   const fromMediaCalendar = query.get("from") === "media-calendar";
 
@@ -884,7 +891,7 @@ export default function ContentProductionQueue({ tenantId }: { tenantId: string 
     const values = { ready: 0, review: 0, approved: 0, published: 0, pending: 0 };
     visibleItems.forEach((item) => {
       const code = operationalCode(item);
-      if (code === "authorized") values.ready += 1;
+      if (code === "authorized" || (item.status === "planejado" && !item.contentGenerationId)) values.ready += 1;
       else if (code === "in_review" || code === "producing") values.review += 1;
       else if (code === "approved" || code === "scheduled") values.approved += 1;
       else if (code === "published") values.published += 1;
@@ -902,7 +909,8 @@ export default function ContentProductionQueue({ tenantId }: { tenantId: string 
     if (contentFilter === "all") return visibleItems;
     return visibleItems.filter((item) => {
       const code = operationalCode(item);
-      if (contentFilter === "ready") return code === "authorized";
+      if (contentFilter === "overdue") return !FINAL_STATUSES.has(item.status) && new Date(item.dataAgendada).getTime() < Date.now();
+      if (contentFilter === "ready") return code === "authorized" || (item.status === "planejado" && !item.contentGenerationId);
       if (contentFilter === "review") return code === "in_review" || code === "producing";
       if (contentFilter === "approved") return code === "approved" || code === "scheduled";
       if (contentFilter === "published") return code === "published";
@@ -1136,11 +1144,11 @@ export default function ContentProductionQueue({ tenantId }: { tenantId: string 
           type: generatedType,
           theme: direction,
           variations: 1,
-          imageCount: item.tipo === "carrossel" ? 4 : 1,
+          imageCount: carousel ? GUIDED_CAROUSEL_CARD_COUNT : 1,
           contentFormat: item.tipo === "stories" ? "stories" : "feed_portrait",
           aspectRatio: item.tipo === "stories" ? "9:16" : "4:5",
           postObjective: campaign.objetivo,
-          postMaterialUrls: selectedMedia.map((asset) => normalizeMediaUrl(asset.storageUrl)),
+          [carousel ? "imageUrls" : "postMaterialUrls"]: selectedMedia.map((asset) => normalizeMediaUrl(asset.storageUrl)),
         }),
       });
       const payload = await response.json().catch(() => ({})) as ContentGeneration & { error?: string };
@@ -1919,6 +1927,7 @@ export default function ContentProductionQueue({ tenantId }: { tenantId: string 
       <div className="flex flex-wrap items-center gap-2 rounded-lg border bg-background p-2" data-vendorai-queue-toolbar>
         {[
           ["all", "Todos", visibleItems.length],
+          ["overdue", "Atrasados", visibleItems.filter((item) => !FINAL_STATUSES.has(item.status) && new Date(item.dataAgendada).getTime() < Date.now()).length],
           ["ready", "A gerar", productionSummary.ready],
           ["review", "Em revisão", productionSummary.review],
           ["approved", "Aprovados", productionSummary.approved],
@@ -1977,11 +1986,12 @@ export default function ContentProductionQueue({ tenantId }: { tenantId: string 
           const reviewWarning = project?.context?.["lastReviewStatus"] === "warning";
           const isDirect = DIRECT_GENERATOR_TYPES.has(item.tipo);
           const generation = item.contentGenerationId ? generationById.get(item.contentGenerationId) : undefined;
-          const generationBrief = project?.context?.["lastContentGenerationId"] === generation?.id
+          const generationBrief = generation?.result?.contextAudit?.generationBrief ?? (project?.context?.["lastContentGenerationId"] === generation?.id
             ? project?.context?.["lastGenerationBrief"] as { model: string; direction: string; references: string[] } | undefined
-            : undefined;
+            : undefined);
           const approveAction = pieceActionFor(item, generation);
           const approveBlocked = approveAction.code !== "approve" || !approveAction.enabled;
+          const carouselIssue = item.tipo === "carrossel" ? guidedCarouselIssue(generation?.result, item.variationIdx ?? 0) : null;
           const preview = previewData(generation, item.variationIdx ?? 0);
           const expanded = expandedItemId === item.id;
           const itemCampaign = campaignForItem(plan, item);
@@ -2322,6 +2332,10 @@ export default function ContentProductionQueue({ tenantId }: { tenantId: string 
                 />
               )}
 
+              {carouselIssue && item.status === "gerado" && (
+                <p className="mt-2 text-xs text-muted-foreground">{carouselIssue} Abra Editar material para ajustar as imagens.</p>
+              )}
+
               {(expanded || editingMaterialId === item.id) && generationBrief && (
                 <details className="mt-3 rounded-lg border bg-background p-3 text-sm">
                   <summary className="cursor-pointer font-medium">Como foi gerado</summary>
@@ -2329,7 +2343,7 @@ export default function ContentProductionQueue({ tenantId }: { tenantId: string 
                   <p className="mt-1 text-muted-foreground">{generationBrief.direction}</p>
                   <p className="mt-2 text-muted-foreground">
                     {generationBrief.references.length
-                      ? `Referências enviadas: ${generationBrief.references.join(", ")}.`
+                      ? `Referências enviadas: ${generationBrief.references.map((reference) => reference.split("/").pop() || reference).join(", ")}.`
                       : "A geração foi solicitada sem imagens de referência."}
                   </p>
                 </details>
