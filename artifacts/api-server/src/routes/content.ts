@@ -37,7 +37,7 @@ import { publishContentGenerationToInstagram, getPublishingCredentials, SocialPu
 import { buildOwnPerformancePromptBlock } from "../services/content-performance.js";
 import { resolveContentContext } from "../services/contentContextLibrary.js";
 import { resolveTenantCreativePlan } from "../services/creativeDesignBridge.js";
-import { campaignNameFromPilar, normalizeLabel as normalizeMediaPlanLabel } from "@workspace/vendor-brain/media-plan-execution";
+import { countCarouselImages, GUIDED_CAROUSEL_CARD_COUNT, campaignNameFromPilar, normalizeLabel as normalizeMediaPlanLabel } from "@workspace/vendor-brain/media-plan-execution";
 import type { ChannelId } from "@workspace/vendor-brain/platform-foundation";
 import { applyBrandFrame, generateHighlightCover } from "../services/brandFrame.js";
 import { renderMarketingCreative } from "../services/marketingCreativeFrame.js";
@@ -81,6 +81,10 @@ const generateBodySchema = z.object({
   voiceTone: z.string().optional().nullable(),
   desiredCta: z.string().optional().nullable(),
 });
+
+function isGuidedCarousel(result: unknown): boolean {
+  return (result as { contextAudit?: { expectedCarouselCards?: number } } | null)?.contextAudit?.expectedCarouselCards === GUIDED_CAROUSEL_CARD_COUNT;
+}
 
 type ValidatedPlannerContext = {
   mediaPlanId: string;
@@ -424,6 +428,35 @@ router.post("/tenants/:tenantId/content/generate", async (req, res) => {
     return;
   }
 
+  const guidedCarousel = type === "feed" && plannerContext?.tipo === "carrossel"
+    && imageCount === GUIDED_CAROUSEL_CARD_COUNT && postMaterialUrls.length === 0;
+  const carouselRoles = ["Benefício principal", "Experiência", "O que está incluído", "Convite para ação"];
+  let carouselVisuals: string[] = [];
+  if (guidedCarousel) {
+    const supplied = [...new Set(referenceImageUrls.filter((url) => url.trim()))].slice(0, GUIDED_CAROUSEL_CARD_COUNT);
+    const images = await Promise.allSettled(carouselRoles.map(async (role, index) => {
+      if (supplied[index]) return supplied[index];
+      const [image] = await generateImagesForContent(
+        generationProfile ?? {},
+        tenantId,
+        `${theme} | Card ${index + 1}: ${role}`,
+        productName,
+        "feed",
+        1,
+        undefined,
+        undefined,
+        "Use uma ilustração conceitual quando não houver imagem real. Não simule instalações ou serviços específicos da empresa.",
+        aspectRatio ?? undefined,
+      );
+      return image;
+    }));
+    carouselVisuals = images.flatMap((image) => image.status === "fulfilled" && image.value ? [image.value] : []);
+    for (const variation of result.result.variations as Array<Record<string, unknown>>) {
+      variation["imageUrls"] = carouselVisuals;
+      variation["imageUrl"] = carouselVisuals[0] ?? null;
+    }
+  }
+
   // Se o cliente enviou fotos como "Material", injeta direto nas variações (sem gerar via IA)
   if (postMaterialUrls && postMaterialUrls.length > 0) {
     const varArray = result.result.variations as Array<Record<string, unknown>>;
@@ -461,6 +494,16 @@ router.post("/tenants/:tenantId/content/generate", async (req, res) => {
             contentType: plannerContext.tipo,
             contentTheme: plannerContext.temaSugerido,
           },
+          generationBrief: {
+            model: plannerContext.tipo === "carrossel" ? "Carrossel de oferta" : "Peça de divulgação",
+            direction: theme,
+            references: guidedCarousel
+              ? carouselVisuals.filter((url) => referenceImageUrls.includes(url))
+              : [...new Set([...referenceImageUrls, ...postMaterialUrls])],
+          },
+          expectedCarouselCards: guidedCarousel ? GUIDED_CAROUSEL_CARD_COUNT : undefined,
+          carouselRoles: guidedCarousel ? carouselRoles : undefined,
+          originalCarouselImageCount: guidedCarousel ? countCarouselImages({ imageUrls: carouselVisuals }) : undefined,
           validatedAt: new Date().toISOString(),
         },
         // Rastreabilidade da origem da produção. O worker de vídeo faz merge
@@ -810,8 +853,15 @@ router.patch("/tenants/:tenantId/content/:contentId/variations/:idx/image", asyn
         framed: false,
       };
     } else {
-      responseImageUrls = [mediaUrl];
-      variations[idx] = { ...variation, imageUrl: mediaUrl, imageUrls: undefined, imageSource: "upload", framed: false };
+      const remaining = isGuidedCarousel(gen.result) ? (variation.imageUrls ?? []).slice(1) : [];
+      responseImageUrls = [mediaUrl, ...remaining];
+      variations[idx] = {
+        ...variation,
+        imageUrl: mediaUrl,
+        imageUrls: responseImageUrls.length > 1 ? responseImageUrls : undefined,
+        imageSource: "upload",
+        framed: false,
+      };
     }
   } else if (body.data.field === "videoUrl") {
     variations[idx] = { ...variation, videoUrl: mediaUrl };
@@ -1869,6 +1919,9 @@ router.post("/tenants/:tenantId/content/:contentId/variations/:idx/regenerate-im
     const variations = [...gen.result.variations] as (typeof gen.result.variations[number] & { imageUrl?: string; imageUrls?: string[]; imageSource?: "ai" | "upload" })[];
     if (!variations[idx]) { res.status(400).json({ error: "Variação inválida" }); return; }
 
+    if (isGuidedCarousel(gen.result) && imageUrls.length === 1) {
+      imageUrls = [...imageUrls, ...(variations[idx].imageUrls ?? []).slice(1)];
+    }
     variations[idx] = {
       ...variations[idx],
       imageUrl: imageUrls[0],
@@ -1878,7 +1931,7 @@ router.post("/tenants/:tenantId/content/:contentId/variations/:idx/regenerate-im
 
     await db
       .update(contentGenerationsTable)
-      .set({ result: { variations } })
+      .set({ result: { ...(gen.result as Record<string, unknown>), variations } })
       .where(eq(contentGenerationsTable.id, contentId));
 
     res.json({
