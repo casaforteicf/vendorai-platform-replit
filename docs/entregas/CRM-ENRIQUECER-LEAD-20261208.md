@@ -90,7 +90,7 @@ Também foi encontrado um problema de produto no mesmo formulário: os **“Dado
 - Branch: `feat/crm-enriquecer-lead` (base `origin/main` @ `e43c4b3d5`), commit `8ca0d0922`; merge da main atual (`48ec6bb25`) em `17c2359b9`.
 - PR: [#4140](https://github.com/casaforteicf/vendorai-platform-replit/pull/4140) (aberto, aguardando revisão/merge).
 - Implementado e **validado tecnicamente** (builds + testes acima).
-- Resultado do merge revalidado em 2026-12-08 21:54 UTC: `tsc` launch-ci **EXIT 0**, `build.mjs` **EXIT 0**, testes da API **18/18**, `vite build` **EXIT 0**.
+- Resultado do merge revalidado em 2026-12-08 21:54 UTC (base `48ec6bb25`) e novamente em 2026-12-09 14:17 UTC (base `e575b17f6`, 3 commits novos): `tsc` launch-ci **EXIT 0**, `build.mjs` **EXIT 0**, testes da API **18/18**, `vite build` **EXIT 0**.
 - **Sem homologação** e sem merge: aguarda autorização, conforme a regra de produção imutável.
 - Sem migração de banco (metadata já existe; nenhuma coluna nova).
 - Rollback: reverter o commit/PR.
