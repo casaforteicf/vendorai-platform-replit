@@ -1158,6 +1158,53 @@ router.post("/tenants/:tenantId/content-calendar/:id/iniciar-producao", async (r
   res.status(201).json({ claimed: true, claimId: claim });
 });
 
+const materialSuggestionSchema = z.object({
+  instruction: z.string().trim().min(1).max(1000),
+  field: z.enum(["hook", "caption", "text", "cta"]),
+  currentText: z.string().max(12000),
+});
+
+router.post("/tenants/:tenantId/content-calendar/:id/material-suggestion", async (req, res) => {
+  const tenantId = String(req.params.tenantId);
+  if (!canAccess(req, tenantId)) {
+    res.status(403).json({ error: "Acesso negado a esta empresa." });
+    return;
+  }
+  const input = materialSuggestionSchema.safeParse(req.body);
+  if (!input.success) {
+    res.status(422).json({ error: "Informe o campo e descreva a alteração desejada." });
+    return;
+  }
+  const [item] = await db.select({
+    theme: contentCalendarItemsTable.temaSugerido,
+    channel: contentCalendarItemsTable.canal,
+  }).from(contentCalendarItemsTable).where(and(
+    eq(contentCalendarItemsTable.id, String(req.params.id)),
+    eq(contentCalendarItemsTable.tenantId, tenantId),
+    isNotNull(contentCalendarItemsTable.contentGenerationId),
+  )).limit(1);
+  if (!item) {
+    res.status(404).json({ error: "Material não encontrado." });
+    return;
+  }
+  try {
+    const result = await callOpenAI(tenantId, "content_generator", [
+      { role: "system", content: 'Edite somente o campo solicitado, em português do Brasil. Preserve os fatos do texto atual. Não invente preços, datas, serviços ou disponibilidade. Retorne um objeto JSON com a chave "text".' },
+      { role: "user", content: JSON.stringify({ ...item, ...input.data }) },
+    ], {
+      model: modeloDeCopy(),
+      temperature: 0.3,
+      maxTokens: 1600,
+      responseFormat: { type: "json_object" },
+    });
+    const output = z.object({ text: z.string().trim().min(1).max(12000) }).parse(JSON.parse(result.content));
+    res.json(output);
+  } catch (error) {
+    req.log.warn({ err: error }, "Falha ao sugerir edição de material");
+    res.status(503).json({ error: "A Vendi não conseguiu sugerir uma alteração. Seu rascunho foi preservado." });
+  }
+});
+
 const patchBodySchema = z.object({
   status: z.enum(CONTENT_CALENDAR_STATUS).optional(),
   contentGenerationId: z.string().nullable().optional(),
@@ -1207,6 +1254,18 @@ router.patch("/content-calendar/:id", async (req, res) => {
       code: "MARKETING_BATCH_PERMISSION_REQUIRED",
     });
     return;
+  }
+
+  if (parsed.data.status === "aprovado" && existing.contentGenerationId && ["feed", "carrossel", "stories", "linkedin_post"].includes(existing.tipo)) {
+    const [generation] = await db.select({ result: contentGenerationsTable.result })
+      .from(contentGenerationsTable)
+      .where(and(eq(contentGenerationsTable.id, existing.contentGenerationId), eq(contentGenerationsTable.tenantId, existing.tenantId)))
+      .limit(1);
+    const policy = (generation?.result as { mediaPolicy?: { source?: string } } | undefined)?.mediaPolicy;
+    if (policy?.source === "hotel_library" && !generationHasVisual(generation?.result)) {
+      res.status(422).json({ error: "Selecione pelo menos uma foto da Biblioteca antes de aprovar." });
+      return;
+    }
   }
 
   // Reels/Shorts só podem ser aprovados com o arquivo final de vídeo. Sem isso

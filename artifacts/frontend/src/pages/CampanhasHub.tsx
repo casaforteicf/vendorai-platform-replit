@@ -195,7 +195,7 @@ function CampaignExecutionWorkspace({ mediaPlanId, campaignId }: { mediaPlanId: 
         headers: { ...authHeaders(), "Content-Type": "application/json" },
         body: JSON.stringify({ patch: { campanhas } }),
       });
-      const body = await response.json().catch(() => ({})) as MediaPlan & { error?: string };
+      const body = await response.json().catch(() => ({})) as MediaPlan & { error?: string; coverSource?: string };
       if (!response.ok) throw new Error(body.error || "Não foi possível salvar a capa.");
       setPlan(body);
     } catch (error) {
@@ -216,10 +216,10 @@ function CampaignExecutionWorkspace({ mediaPlanId, campaignId }: { mediaPlanId: 
         headers: { ...authHeaders(), "Content-Type": "application/json" },
         body: JSON.stringify({}),
       });
-      const body = await response.json().catch(() => ({})) as MediaPlan & { error?: string };
+      const body = await response.json().catch(() => ({})) as MediaPlan & { error?: string; coverSource?: string };
       if (!response.ok) throw new Error(body.error || "Não foi possível gerar a capa com IA.");
       setPlan(body);
-      setCoverNotice("Capa gerada pela IA a partir do briefing. Troque se quiser outra direção visual.");
+      setCoverNotice(body.coverSource === "library" ? "Capa selecionada na Biblioteca de mídias." : "Capa gerada pela IA a partir do briefing.");
     } catch (error) {
       setError(error instanceof Error ? error.message : "Não foi possível gerar a capa com IA.");
     } finally {
@@ -239,11 +239,24 @@ function CampaignExecutionWorkspace({ mediaPlanId, campaignId }: { mediaPlanId: 
   }, [summary]);
 
   const nextStep = useMemo(() => {
-    if (summary.total === 0) return { title: "Organizar a campanha", description: "Ainda não há ações preparadas para esta campanha.", action: "Abrir Conteúdos & Criativos" };
-    if (summary.ready > 0) return { title: `Preparar ${summary.ready} ${summary.ready === 1 ? "ação" : "ações"}`, description: "O planejamento está pronto. Prepare os materiais para seguir.", action: "Preparar materiais" };
-    if (summary.production > 0) return { title: "Acompanhar produção", description: `${summary.production} ${summary.production === 1 ? "ação está" : "ações estão"} em produção.`, action: "Acompanhar produção" };
+    if (summary.total === 0) return { title: "Organizar a campanha", description: "Ainda não há ações preparadas para esta campanha.", action: "Abrir conteúdos" };
+    if (overdueItems.length > 0) return {
+      title: "Revisar as datas da campanha",
+      description: `${overdueItems.length} ação(ões) passaram da data planejada. Abra as ações para ajustar as datas antes de publicar.`,
+      action: "Revisar ações",
+    };
+    if (summary.production > 0) return {
+      title: "Acompanhar os materiais",
+      description: "Veja quais peças estão em produção ou prontas para editar e aprovar.",
+      action: "Abrir materiais",
+    };
+    if (summary.ready > 0) return {
+      title: "Escolher a primeira peça",
+      description: "Confira o tema, produza uma peça e revise o resultado antes de seguir com as demais.",
+      action: "Escolher peça",
+    };
     return { title: "Acompanhar resultados", description: "As ações desta campanha já foram publicadas ou concluídas.", action: "Ver resultados" };
-  }, [summary]);
+  }, [summary, overdueItems.length]);
 
   const normalizedChannels = selectedCampaign?.canais.map((channel) => normalize(channel.canal)) ?? [];
   const hasChannel = (terms: string[]) => normalizedChannels.some((channel) => terms.some((term) => channel.includes(term)));
@@ -258,7 +271,7 @@ function CampaignExecutionWorkspace({ mediaPlanId, campaignId }: { mediaPlanId: 
   }
 
   function handlePrimaryAction() {
-    if (summary.ready > 0 || summary.production > 0 || summary.total === 0) {
+    if (nextStep.action !== "Ver resultados") {
       setLocation(executionUrl("conteudos"));
       return;
     }

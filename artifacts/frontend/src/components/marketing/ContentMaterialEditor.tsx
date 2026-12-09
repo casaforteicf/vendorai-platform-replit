@@ -10,6 +10,7 @@ import {
   materialObjectPath,
   normalizeMaterialMediaUrl,
   type MaterialTextDraft,
+  type MaterialTextField,
 } from "@/lib/marketing/material-edit";
 import { Image as ImageIcon, Library, Loader2, Save, Sparkles, Upload, X } from "lucide-react";
 
@@ -17,6 +18,7 @@ import { Image as ImageIcon, Library, Loader2, Save, Sparkles, Upload, X } from 
 export interface MaterialAssetOption {
   id: string;
   type: string;
+  source?: string;
   storageUrl: string;
   accessUrl?: string | null;
   originalFilename?: string | null;
@@ -50,6 +52,8 @@ const normalizeMediaUrl = normalizeMaterialMediaUrl;
 export default function ContentMaterialEditor({
   tenantId,
   contentGenerationId,
+  calendarItemId,
+  hotelPhotosOnly = false,
   variationIndex,
   contentType,
   variation,
@@ -60,6 +64,8 @@ export default function ContentMaterialEditor({
 }: {
   tenantId: string;
   contentGenerationId: string;
+  calendarItemId?: string;
+  hotelPhotosOnly?: boolean;
   variationIndex: number;
   contentType: string;
   variation: Record<string, unknown> | null;
@@ -74,6 +80,12 @@ export default function ContentMaterialEditor({
   const [busyImage, setBusyImage] = useState<string | null>(null);
   const [actionError, setActionError] = useState("");
   const [aiInstruction, setAiInstruction] = useState("");
+  const [textInstruction, setTextInstruction] = useState("");
+  const [textField, setTextField] = useState<MaterialTextField | "">("");
+  const [suggesting, setSuggesting] = useState(false);
+  const [suggestion, setSuggestion] = useState<{ field: MaterialTextField; text: string; original: string } | null>(null);
+  const [selectedImages, setSelectedImages] = useState<string[]>([]);
+  const [appendFromLibrary, setAppendFromLibrary] = useState(false);
   const [libraryOpen, setLibraryOpen] = useState(false);
   const fileInputRef = useRef<HTMLInputElement | null>(null);
   const appendUploadRef = useRef(false);
@@ -93,9 +105,33 @@ export default function ContentMaterialEditor({
 
   const dirty = Object.keys(changedText).length > 0;
   const libraryAssets = useMemo(
-    () => assets.filter((asset) => asset.type === "image").slice(0, 12),
-    [assets],
+    () => assets.filter((asset) => asset.type === "image" && (!hotelPhotosOnly || ["upload", "imported"].includes(asset.source ?? ""))),
+    [assets, hotelPhotosOnly],
   );
+
+  async function suggestText() {
+    if (!calendarItemId || !textField || !textInstruction.trim() || suggesting) return;
+    const original = draft.fields[textField] ?? "";
+    setSuggesting(true);
+    setSuggestion(null);
+    try {
+      const response = await fetch(
+        `/api/tenants/${tenantId}/content-calendar/${calendarItemId}/material-suggestion`,
+        {
+          method: "POST",
+          headers: jsonHeaders(),
+          body: JSON.stringify({ field: textField, instruction: textInstruction.trim(), currentText: original }),
+        },
+      );
+      const body = await response.json() as { text?: string; error?: string };
+      if (!response.ok || !body.text) throw new Error(body.error ?? "Não foi possível sugerir uma alteração.");
+      setSuggestion({ field: textField, text: body.text, original });
+    } catch (error) {
+      toast({ title: "Sugestão indisponível", description: error instanceof Error ? error.message : "Tente novamente.", variant: "destructive" });
+    } finally {
+      setSuggesting(false);
+    }
+  }
 
   async function saveText() {
     if (!dirty || savingText) return;
@@ -235,24 +271,26 @@ export default function ContentMaterialEditor({
   function chooseFromLibrary(asset: MaterialAssetOption) {
     void runImageAction(
       `library:${asset.id}`,
-      () => patchImage(materialObjectPath(asset.storageUrl), false),
-      "A imagem da Biblioteca substituiu a anterior nesta peça.",
+      () => patchImage(materialObjectPath(asset.storageUrl), appendFromLibrary),
+      appendFromLibrary ? "A foto foi adicionada à peça." : "A foto da Biblioteca substituiu a imagem principal.",
     );
     setLibraryOpen(false);
   }
 
-  function removeImage(imageIndex: number) {
+  function removeImages(urls: string[]) {
+    if (urls.length === 0) return;
     void runImageAction(
-      `remove:${imageIndex}`,
+      "remove-selected",
       async () => {
         const response = await fetch(
-          `/api/tenants/${tenantId}/content/${contentGenerationId}/variations/${variationIndex}/image?imageIndex=${imageIndex}`,
-          { method: "DELETE", headers: authHeaders() },
+          `/api/tenants/${tenantId}/content/${contentGenerationId}/variations/${variationIndex}/image`,
+          { method: "DELETE", headers: jsonHeaders(), body: JSON.stringify({ imageUrls: urls }) },
         );
         const body = await response.json().catch(() => ({})) as { error?: string };
-        if (!response.ok) throw new Error(body.error ?? "Não foi possível remover a imagem.");
+        if (!response.ok) throw new Error(body.error ?? "Não foi possível remover as imagens.");
+        setSelectedImages([]);
       },
-      "A imagem saiu desta peça.",
+      "As imagens selecionadas foram removidas da peça.",
     );
   }
 
@@ -276,6 +314,41 @@ export default function ContentMaterialEditor({
             <p className="rounded-md border border-dashed bg-background px-3 py-2 text-xs text-muted-foreground">
               Esta peça não tem texto estruturado editável. A imagem abaixo ainda pode ser trocada.
             </p>
+          )}
+
+          {calendarItemId && hasTextFields && (
+            <details className="rounded-md border bg-background p-3">
+              <summary className="cursor-pointer text-sm font-medium">Editar texto com a Vendi</summary>
+              <div className="mt-3 space-y-2">
+                <label className="block text-xs font-medium">
+                  Campo a alterar
+                  <select className="mt-1 block w-full rounded-md border bg-background p-2 text-sm" value={textField} onChange={(event) => setTextField(event.target.value as MaterialTextField | "")}>
+                    <option value="">Selecione o campo</option>
+                    {TEXT_FIELDS.filter(({ key }) => key in draft.fields).map(({ key, label }) => <option key={key} value={key}>{label}</option>)}
+                  </select>
+                </label>
+                <label className="block text-xs font-medium">
+                  O que você quer mudar?
+                  <textarea className="mt-1 block w-full rounded-md border bg-background p-2 text-sm" value={textInstruction} maxLength={1000} onChange={(event) => setTextInstruction(event.target.value)} placeholder="Ex.: Encurte a legenda e mantenha o convite para cotação." />
+                </label>
+                <Button size="sm" variant="outline" disabled={suggesting || !textField || !textInstruction.trim()} onClick={() => void suggestText()}>
+                  {suggesting ? "Preparando sugestão…" : "Ver sugestão"}
+                </Button>
+                {suggestion && (
+                  <div className="space-y-2 rounded-md border p-3 text-sm">
+                    <p className="font-medium">Sugestão da Vendi</p>
+                    <p className="whitespace-pre-wrap">{suggestion.text}</p>
+                    <Button size="sm" disabled={draft.fields[suggestion.field] !== suggestion.original} onClick={() => {
+                      setDraft((current) => ({ ...current, fields: { ...current.fields, [suggestion.field]: suggestion.text } }));
+                      setSuggestion(null);
+                    }}>Usar no rascunho</Button>
+                    {draft.fields[suggestion.field] !== suggestion.original && (
+                      <p className="text-xs text-muted-foreground">O campo mudou enquanto a sugestão era preparada. Peça uma nova sugestão.</p>
+                    )}
+                  </div>
+                )}
+              </div>
+            </details>
           )}
 
           {TEXT_FIELDS.filter((field) => field.key in draft.fields).map((field) => (
@@ -339,12 +412,20 @@ export default function ContentMaterialEditor({
                   <button
                     type="button"
                     className="absolute right-1 top-1 rounded-full bg-background/90 p-1 text-muted-foreground shadow hover:text-destructive"
-                    onClick={() => removeImage(imageIndex)}
+                    onClick={() => removeImages([url])}
                     disabled={Boolean(busyImage)}
                     aria-label={`Remover imagem ${imageIndex + 1}`}
                   >
-                    {busyImage === `remove:${imageIndex}` ? <Loader2 className="h-3 w-3 animate-spin" /> : <X className="h-3 w-3" />}
+                    {busyImage === "remove-selected" ? <Loader2 className="h-3 w-3 animate-spin" /> : <X className="h-3 w-3" />}
                   </button>
+                  <input type="checkbox" className="absolute bottom-2 left-2 h-4 w-4"
+                    aria-label={`Selecionar imagem ${imageIndex + 1}`}
+                    disabled={Boolean(busyImage)}
+                    checked={selectedImages.includes(url)}
+                    onChange={(event) => setSelectedImages((current) => event.target.checked
+                      ? [...current, url]
+                      : current.filter((selected) => selected !== url))}
+                  />
                   {imageIndex === 0 && supportsCarousel && images.length > 1 && (
                     <span className="absolute left-1 top-1 rounded bg-background/90 px-1 text-[9px] font-medium">capa</span>
                   )}
@@ -355,6 +436,13 @@ export default function ContentMaterialEditor({
             <div className="rounded-md border border-dashed p-4 text-center text-xs text-muted-foreground">
               {isVideo ? "Esta peça usa vídeo; troque a mídia no produtor de vídeo." : "Sem imagem nesta peça."}
             </div>
+          )}
+
+          {images.some((url) => selectedImages.includes(url)) && (
+            <Button type="button" size="sm" variant="destructive" disabled={Boolean(busyImage)}
+              onClick={() => removeImages(images.filter((url) => selectedImages.includes(url)))}>
+              Remover selecionadas ({images.filter((url) => selectedImages.includes(url)).length})
+            </Button>
           )}
 
           {actionError && (
@@ -407,12 +495,18 @@ export default function ContentMaterialEditor({
                 variant="ghost"
                 className="justify-start"
                 disabled={Boolean(busyImage)}
-                onClick={() => setLibraryOpen((current) => !current)}
+                onClick={() => { setAppendFromLibrary(false); setLibraryOpen((current) => !current); }}
               >
                 <Library className="h-3.5 w-3.5 mr-1.5" />
                 Escolher da Biblioteca
               </Button>
 
+              {supportsCarousel && images.length > 0 && images.length < MAX_IMAGES && (
+                <Button type="button" size="sm" variant="ghost" className="justify-start" disabled={Boolean(busyImage)}
+                  onClick={() => { setAppendFromLibrary(true); setLibraryOpen(true); }}>
+                  Adicionar foto da Biblioteca
+                </Button>
+              )}
               {libraryOpen && (
                 <div className="rounded-md border bg-background p-2">
                   {libraryAssets.length === 0 ? (
@@ -447,6 +541,10 @@ export default function ContentMaterialEditor({
                 </div>
               )}
 
+              {hotelPhotosOnly ? (
+                <p className="text-xs text-muted-foreground">Esta peça usa fotos reais da Biblioteca de mídias.</p>
+              ) : (
+                <>
               <label className="block">
                 <span className="text-[11px] text-muted-foreground">Orientação para a IA (opcional)</span>
                 <input
@@ -469,6 +567,8 @@ export default function ContentMaterialEditor({
                 {busyImage === "ai" ? <Loader2 className="h-3.5 w-3.5 mr-1.5 animate-spin" /> : <Sparkles className="h-3.5 w-3.5 mr-1.5" />}
                 {images.length > 0 ? "Gerar outra com IA" : "Gerar imagem com IA"}
               </Button>
+                </>
+              )}
             </div>
           )}
         </div>

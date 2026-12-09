@@ -1,3 +1,4 @@
+import { HOTEL_PHOTOS_REQUIRED, selectHotelLibraryPhotos, tenantUsesHotelPhotos } from "../services/marketing-hotel-media.js";
 import { Router, type IRouter } from "express";
 import { and, desc, eq, inArray, isNotNull, or, sql } from "drizzle-orm";
 import { z } from "zod/v4";
@@ -696,12 +697,19 @@ router.post("/tenants/:tenantId/media-plan/:planId/campaigns/:campaignId/cover",
   }
 
   try {
-    const cover = await generateCampaignCover({
-      tenantId,
-      planId,
-      campaign,
-      extraDirection: parsed.data?.instrucao ?? null,
-    });
+    const hotelPhotosOnly = await tenantUsesHotelPhotos(tenantId);
+    const cover = hotelPhotosOnly
+      ? { coverUrl: (await selectHotelLibraryPhotos(tenantId, `${campaign.nome} ${campaign.produtoServico} ${campaign.mensagemCentral}`, 1))[0] }
+      : await generateCampaignCover({
+        tenantId,
+        planId,
+        campaign,
+        extraDirection: parsed.data?.instrucao ?? null,
+      });
+    if (!cover.coverUrl) {
+      res.status(422).json({ error: HOTEL_PHOTOS_REQUIRED });
+      return;
+    }
     const nextCampanhas = campanhas.map((item) => item.id === campaignId ? { ...item, coverUrl: cover.coverUrl } : item);
     let nextConteudo: MediaPlanConteudo = { ...conteudo, campanhas: nextCampanhas };
     if (nextConteudo.statusPlanejamento === "aprovado") {
@@ -717,7 +725,7 @@ router.post("/tenants/:tenantId/media-plan/:planId/campaigns/:campaignId/cover",
       .set({ conteudo: nextConteudo })
       .where(eq(mediaPlansTable.id, existing.id))
       .returning();
-    res.json(updated);
+    res.json({ ...updated, coverSource: hotelPhotosOnly ? "library" : "generated" });
   } catch (error) {
     req.log.error({ err: error, tenantId, planId, campaignId }, "media-plan: falha ao gerar capa da campanha por IA");
     res.status(502).json({ error: error instanceof Error ? error.message : "Não foi possível gerar a capa agora." });

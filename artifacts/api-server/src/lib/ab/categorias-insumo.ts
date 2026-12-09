@@ -1,12 +1,14 @@
 /**
- * Categorias de insumos do restaurante.
+ * Classificação dos insumos do restaurante.
  *
- * A planilha de compras do hotel precisa da mesma taxonomia do dia a dia:
- * categoria → subcategoria → item. O item da lista de compras nem sempre tem
- * insumo no catálogo (ficha antiga), então a classificação cai para o NOME
- * quando não há cadastro. O catálogo, quando preenchido, sempre vence.
+ * A taxonomia separa o grupo operacional de compra da subcategoria alimentar.
+ * Um item do cardápio pode não estar vinculado ao catálogo; nesse caso, o nome
+ * sugere a categoria. A classificação salva no cadastro do insumo sempre vence.
  *
- * Função PURA: quem lê (API) decide persistir ou só exibir.
+ * As categorias são compartilhadas pelo planejamento, compras e estoque. A
+ * classificação é uma sugestão determinística e revisável: nomes genéricos ou
+ * ingredientes não reconhecidos permanecem pendentes em vez de receberem uma
+ * categoria inventada.
  */
 
 export type CategoriaInsumo = {
@@ -17,11 +19,23 @@ export type CategoriaInsumo = {
 export const CATEGORIAS_INSUMO: CategoriaInsumo[] = [
   {
     nome: "Carnes, aves e pescados",
-    subcategorias: ["Carnes bovinas", "Carnes suínas", "Aves", "Pescados"],
+    subcategorias: [
+      "Carnes bovinas",
+      "Carnes suínas",
+      "Aves",
+      "Pescados",
+      "Frutos do mar",
+    ],
   },
   {
     nome: "Frios e embutidos",
-    subcategorias: ["Frios, curados e linguiças"],
+    subcategorias: [
+      "Bacon e toucinho",
+      "Presuntos e carnes curadas",
+      "Salames",
+      "Linguiças e embutidos",
+      "Outros frios",
+    ],
   },
   {
     nome: "Laticínios e ovos",
@@ -29,28 +43,46 @@ export const CATEGORIAS_INSUMO: CategoriaInsumo[] = [
   },
   {
     nome: "Hortifruti",
-    subcategorias: ["Legumes, raízes e tubérculos", "Folhas, ervas e temperos frescos", "Frutas"],
+    subcategorias: [
+      "Legumes e hortaliças",
+      "Raízes e tubérculos",
+      "Folhas",
+      "Ervas frescas e aromáticos",
+      "Frutas",
+      "Cogumelos",
+    ],
   },
   {
     nome: "Mercearia",
     subcategorias: [
-      "Cereais e leguminosas",
-      "Massas e tortilhas",
-      "Farinhas e fermentos",
+      "Cereais e grãos",
+      "Leguminosas",
+      "Massas, tortilhas e massas recheadas",
+      "Farinhas, amidos e fermentos",
       "Óleos e azeites",
-      "Açúcares e mel",
+      "Açúcares, mel e doces",
       "Sal e temperos secos",
-      "Molhos, condimentos e conservas",
-      "Caldos prontos",
+      "Molhos e bases culinárias",
+      "Condimentos e conservas",
+      "Caldos e fundos",
     ],
   },
   {
+    nome: "Confeitaria e sobremesas",
+    subcategorias: ["Bolos e tortas", "Doces e sobremesas", "Pães e confeitaria"],
+  },
+  {
     nome: "Bebidas",
-    subcategorias: ["Água, bebidas alcoólicas e infusões"],
+    subcategorias: [
+      "Água",
+      "Bebidas alcoólicas",
+      "Cafés, chás e infusões",
+      "Outras bebidas",
+    ],
   },
   {
     nome: "Produção interna",
-    subcategorias: ["Bases e pré-preparos"],
+    subcategorias: ["Bases e pré-preparos", "Preparações prontas"],
   },
 ];
 
@@ -60,7 +92,7 @@ export type Classificacao = {
   origem: "cadastro" | "nome";
 };
 
-/** Minúsculas, sem acento e sem espaço duplicado: "Pão de Queijo " = "pao de queijo". */
+/** Minúsculas, sem acento e sem espaços duplicados. */
 export function normalizarNome(valor: string): string {
   return valor
     .trim()
@@ -73,39 +105,65 @@ export function normalizarNome(valor: string): string {
 
 type Regra = { teste: RegExp; categoria: string; subcategoria: string };
 
+const CARNES = "Carnes, aves e pescados";
+const FRIOS = "Frios e embutidos";
+const LATICINIOS = "Laticínios e ovos";
+const HORTIFRUTI = "Hortifruti";
+const MERCEARIA = "Mercearia";
+const BEBIDAS = "Bebidas";
+const CONFEITARIA = "Confeitaria e sobremesas";
+const PRODUCAO = "Produção interna";
+
 /**
- * Regras por palavra-chave, da mais específica para a mais genérica.
- * A ordem importa: "costelinha" antes de "costela"; "creme de leite" antes de
- * "leite"; "arroz cozido" antes de "arroz".
+ * Regras ordenadas da mais específica para a mais genérica. A ordem evita,
+ * por exemplo, classificar caldo de galinha como ave ou alho picado como item
+ * desconhecido. Termos genéricos recebem uma classe ampla que o gestor pode
+ * ajustar no cadastro do insumo.
  */
 const REGRAS: Regra[] = [
-  // Caldo vem antes de carnes/legumes: "caldo de galinha" é Mercearia/Caldos,
-  // não Aves; "caldo de legumes" não é Hortifruti.
-  { teste: /caldo/, categoria: "Mercearia", subcategoria: "Caldos prontos" },
-  { teste: /^arroz cozido$/, categoria: "Produção interna", subcategoria: "Bases e pré-preparos" },
-  { teste: /costelinha|\bpernil\b|\bpanceta\b|lombo|barriga de porco|copa lombo/, categoria: "Carnes, aves e pescados", subcategoria: "Carnes suínas" },
-  { teste: /costela/, categoria: "Carnes, aves e pescados", subcategoria: "Carnes bovinas" },
-  { teste: /file mignon|\bfile\b|alcatra|picanha|maminha|lagarto|acem|patinho|carne moida|\bcarne\b|costela bovina|ancho|cupim|figado|mondongo|copa\b|toucinho/, categoria: "Carnes, aves e pescados", subcategoria: "Carnes bovinas" },
-  { teste: /frango|galinha|galeto|sobrecoxa|\bcoxa\b|peito de frango|desfiado/, categoria: "Carnes, aves e pescados", subcategoria: "Aves" },
-  { teste: /peixe|tilapia|merluza|salmao|sardinha|camar|dourado|robalo|namorado|bacalhau|atum|mexilhao|lula|polvo|\bra\b/, categoria: "Carnes, aves e pescados", subcategoria: "Pescados" },
-  { teste: /bacon|presunto|salame|linguica|frios|curado/, categoria: "Frios e embutidos", subcategoria: "Frios, curados e linguiças" },
-  { teste: /mussarela|mucarela|queijo|parmesao|coalho|provolone|gorgonzola|colonial|requeijao|ricota|catupiry/, categoria: "Laticínios e ovos", subcategoria: "Queijos" },
-  { teste: /creme de leite|creme azedo|\bleite\b|manteiga/, categoria: "Laticínios e ovos", subcategoria: "Leite e derivados" },
-  { teste: /\bovo/, categoria: "Laticínios e ovos", subcategoria: "Ovos" },
-  { teste: /molho|ketchup|mostarda|shoyu|barbecue|extrato|azeitona|alcaparra|vinagre|condimento|conserva|maionese|tomate seco|demi glace|pesto/, categoria: "Mercearia", subcategoria: "Molhos, condimentos e conservas" },
-  { teste: /batata|mandioca|macaxeira|aipim|mandioquinha|cebola|cenoura|\btomate|pimentao|moranga|abobora|milho|legume|raiz|tuberculo|chuchu|abobrinha|berinjela|beringela|beterraba|repolho|brocolis|acelga|quiabo|jilo|palmito|ervilha|cogumelo|inhame|vagem/, categoria: "Hortifruti", subcategoria: "Legumes, raízes e tubérculos" },
-  { teste: /couve|rucula|alface|manjericao|alecrim|cebolinha|cheiro verde|salsinha|salsa|coentro|manjerona|\balho\b|alho picado|gengibre|hortela|agriao|espinafre|ervas/, categoria: "Hortifruti", subcategoria: "Folhas, ervas e temperos frescos" },
-  { teste: /abacate|abacaxi|banana|limao|fruta|laranja|\bmaca|manga|morango|\buva\b|figo|maracuja|\bcoco\b|goiaba|\bpera\b|mamao|melao|melancia|kiwi|ameixa|pessego/, categoria: "Hortifruti", subcategoria: "Frutas" },
-  { teste: /arroz|feijao|lentilha|grao de bico|aveia|cereal|leguminosa/, categoria: "Mercearia", subcategoria: "Cereais e leguminosas" },
-  { teste: /massa|macarrao|spaghetti|fettuccine|rigatoni|lasanha|capeletti|rondeli|tortilha|nhoque|penne|ravioli|polenta|canelone|talharim|tortei/, categoria: "Mercearia", subcategoria: "Massas e tortilhas" },
-  { teste: /farinha|fermento|polvilho|amido|maisena|fuba/, categoria: "Mercearia", subcategoria: "Farinhas e fermentos" },
-  { teste: /azeite|\boleo\b|oleo vegetal|gordura/, categoria: "Mercearia", subcategoria: "Óleos e azeites" },
-  { teste: /acucar|\bmel\b|melado|geleia|doce de leite|goiabada|chocolate|cacau/, categoria: "Mercearia", subcategoria: "Açúcares e mel" },
-  { teste: /\bsal\b|sal grosso|pimenta|paprica|canela|cominho|oregano|louro|tempero|curry|acafrao|noz moscada|colorau/, categoria: "Mercearia", subcategoria: "Sal e temperos secos" },
-  { teste: /agua|cerveja|vinho|refrigerante|coca|suco|erva mate|cha\b|cafe\b|energetico|cachaca|conhaque|aguardente|licor/, categoria: "Bebidas", subcategoria: "Água, bebidas alcoólicas e infusões" },
+  { teste: /^arroz cozido$/, categoria: PRODUCAO, subcategoria: "Preparações prontas" },
+  { teste: /caldo|fundo culinario/, categoria: MERCEARIA, subcategoria: "Caldos e fundos" },
+
+  { teste: /costelinha|\bpernil\b|\bpanceta\b|lombo suino|barriga de porco|copa lombo/, categoria: CARNES, subcategoria: "Carnes suínas" },
+  { teste: /costela bovina|costela de boi|\bcostela\b/, categoria: CARNES, subcategoria: "Carnes bovinas" },
+  { teste: /camarao|mexilhao|\blula\b|\bpolvo\b|lagosta|caranguejo|siri|frutos do mar/, categoria: CARNES, subcategoria: "Frutos do mar" },
+  { teste: /peixe|tilapia|merluza|salmao|sardinha|dourado|robalo|namorado|bacalhau|atum|pescados?/, categoria: CARNES, subcategoria: "Pescados" },
+  { teste: /frango|galinha|galeto|aves?|sobrecoxa|\bcoxa\b|peito de frango|chester|peru/, categoria: CARNES, subcategoria: "Aves" },
+  { teste: /file mignon|\bfile\b|alcatra|picanha|maminha|lagarto|acem|patinho|carne moida|carnes? bovinas?|carnes? suinas?|\bcarne\b|ancho|cupim|figado|mondongo/, categoria: CARNES, subcategoria: "Carnes bovinas" },
+
+  { teste: /bacon|toucinho/, categoria: FRIOS, subcategoria: "Bacon e toucinho" },
+  { teste: /presunto|prosciutto|parma|coppa|copa curada/, categoria: FRIOS, subcategoria: "Presuntos e carnes curadas" },
+  { teste: /salame/, categoria: FRIOS, subcategoria: "Salames" },
+  { teste: /linguica|salsicha|mortadela|embutido|frios|curado/, categoria: FRIOS, subcategoria: "Linguiças e embutidos" },
+
+  { teste: /mussarela|mucarela|queijo|parmesao|coalho|provolone|gorgonzola|colonial|requeijao|ricota|catupiry/, categoria: LATICINIOS, subcategoria: "Queijos" },
+  { teste: /creme de leite|creme azedo|\bleite\b|manteiga/, categoria: LATICINIOS, subcategoria: "Leite e derivados" },
+  { teste: /\bovos?\b/, categoria: LATICINIOS, subcategoria: "Ovos" },
+
+  { teste: /molho|ketchup|mostarda|shoyu|barbecue|extrato de tomate|tomate seco|sweet chilli|molho ingles|vinagre|demi glace|pesto/, categoria: MERCEARIA, subcategoria: "Molhos e bases culinárias" },
+  { teste: /azeitona|alcaparra|conserva|picles/, categoria: MERCEARIA, subcategoria: "Condimentos e conservas" },
+
+  { teste: /abacate|abacaxi|banana|limao|\bfrutas?\b|laranja|\bmaca\b|manga|morango|\buva\b|figo|maracuja|\bcoco\b|goiaba|\bpera\b|mamao|melao|melancia|kiwi|ameixa|pessego/, categoria: HORTIFRUTI, subcategoria: "Frutas" },
+  { teste: /cogumelo|champignon|shitake|shimeji/, categoria: HORTIFRUTI, subcategoria: "Cogumelos" },
+  { teste: /couve|rucula|alface|agriao|espinafre|acelga|repolho|folhas/, categoria: HORTIFRUTI, subcategoria: "Folhas" },
+  { teste: /manjericao|alecrim|cebolinha|cheiro verde|salsinha|salsa|coentro|manjerona|\balho\b|alho picado|gengibre|hortela|ervas/, categoria: HORTIFRUTI, subcategoria: "Ervas frescas e aromáticos" },
+  { teste: /batata|mandioca|macaxeira|aipim|mandioquinha|inhame|tuberculo|raiz/, categoria: HORTIFRUTI, subcategoria: "Raízes e tubérculos" },
+  { teste: /cebola|cenoura|\btomate\b|pimentao|moranga|abobora|\bmilho\b|legume|chuchu|abobrinha|berinjela|beringela|beterraba|quiabo|jilo|palmito|vagem/, categoria: HORTIFRUTI, subcategoria: "Legumes e hortaliças" },
+
+  { teste: /feijao|lentilha|grao de bico|ervilha|leguminosa/, categoria: MERCEARIA, subcategoria: "Leguminosas" },
+  { teste: /arroz|aveia|cereal|graos?/, categoria: MERCEARIA, subcategoria: "Cereais e grãos" },
+  { teste: /massa|macarrao|spaghetti|fettuccine|rigatoni|lasanha|capeletti|rondeli|tortilha|nhoque|penne|ravioli|canelone|talharim|tortei/, categoria: MERCEARIA, subcategoria: "Massas, tortilhas e massas recheadas" },
+  { teste: /farinha|fermento|polvilho|amido|maisena|fuba/, categoria: MERCEARIA, subcategoria: "Farinhas, amidos e fermentos" },
+  { teste: /azeite|\boleo\b|oleo vegetal|gordura/, categoria: MERCEARIA, subcategoria: "Óleos e azeites" },
+  { teste: /bolo|torta|pudim|mousse|cheesecake|sorvete|gelato|sobremesa|panetone|brigadeiro|doce de leite|goiabada/, categoria: CONFEITARIA, subcategoria: "Doces e sobremesas" },
+  { teste: /acucar|\bmel\b|melado|geleia|chocolate|cacau/, categoria: MERCEARIA, subcategoria: "Açúcares, mel e doces" },
+  { teste: /\bsal\b|sal grosso|pimenta|paprica|canela|cominho|oregano|louro|tempero|curry|acafrao|noz moscada|colorau/, categoria: MERCEARIA, subcategoria: "Sal e temperos secos" },
+
+  { teste: /agua/, categoria: BEBIDAS, subcategoria: "Água" },
+  { teste: /cerveja|vinho|refrigerante|coca|suco|cachaca|conhaque|aguardente|licor/, categoria: BEBIDAS, subcategoria: "Bebidas alcoólicas" },
+  { teste: /erva mate|cha\b|cafe\b|infusao/, categoria: BEBIDAS, subcategoria: "Cafés, chás e infusões" },
 ];
 
-/** Classifica pelo nome. Devolve null quando nenhuma regra se aplica (não inventa). */
 export function classificarPorNome(nome: string): { categoria: string; subcategoria: string } | null {
   const alvo = normalizarNome(nome);
   if (!alvo) return null;
@@ -116,8 +174,8 @@ export function classificarPorNome(nome: string): { categoria: string; subcatego
 }
 
 /**
- * Classificação efetiva: o cadastro vence; sem cadastro, o nome decide.
- * `subcategoria` do cadastro pode vir nula — nesse caso o nome completa.
+ * Cadastro do catálogo é fonte principal; nome é fallback. Categoria sem
+ * subcategoria continua visível para revisão manual.
  */
 export function classificarInsumo(
   nome: string,
@@ -135,7 +193,6 @@ export function classificarInsumo(
   return porNome ? { ...porNome, origem: "nome" } : null;
 }
 
-/** Lista de categorias para o seletor da tela (com subcategorias). */
 export function listarCategorias(): CategoriaInsumo[] {
   return CATEGORIAS_INSUMO;
 }

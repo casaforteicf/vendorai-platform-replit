@@ -1,3 +1,4 @@
+import { HOTEL_PHOTOS_REQUIRED, selectHotelLibraryPhotos, tenantUsesHotelPhotos } from "../services/marketing-hotel-media.js";
 import { getOpenAIForTenant } from "./agent-engine.js";
 import { callOpenAI as gatewayCallOpenAI } from "./ai-gateway.js";
 import { captureGeneratedMedia } from "../services/media-library.js";
@@ -423,6 +424,12 @@ export async function generateImagesForContent(
   directionInput?: ImageDirectionInput,
   options?: { tier?: ImageQualityTier | string | null },
 ): Promise<string[]> {
+  if (await tenantUsesHotelPhotos(tenantId)) {
+    const photos = await selectHotelLibraryPhotos(tenantId, theme, Math.min(10, Math.max(1, imageCount)), referenceImageUrl ? [referenceImageUrl] : []);
+    if (!photos.length) throw new Error(HOTEL_PHOTOS_REQUIRED);
+    return photos;
+  }
+
   if (imageCount < 1) imageCount = 1;
   if (imageCount > 10) imageCount = 10;
 
