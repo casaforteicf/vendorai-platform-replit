@@ -122,9 +122,9 @@ const REGRAS: Regra[] = [
   { teste: /costelinha|\bpernil\b|\bpanceta\b|lombo suino|barriga de porco|copa lombo/, categoria: CARNES, subcategoria: "Carnes suínas" },
   { teste: /costela bovina|costela de boi|\bcostela\b/, categoria: CARNES, subcategoria: "Carnes bovinas" },
   { teste: /camarao|mexilhao|\blula\b|\bpolvo\b|lagosta|caranguejo|siri|frutos do mar/, categoria: CARNES, subcategoria: "Frutos do mar" },
-  { teste: /peixe|tilapia|merluza|salmao|sardinha|dourado|robalo|namorado|bacalhau|atum|pescado/, categoria: CARNES, subcategoria: "Pescados" },
-  { teste: /frango|galinha|galeto|sobrecoxa|\bcoxa\b|peito de frango|chester|peru/, categoria: CARNES, subcategoria: "Aves" },
-  { teste: /file mignon|\bfile\b|alcatra|picanha|maminha|lagarto|acem|patinho|carne moida|\bcarne bovina\b|\bcarne\b|ancho|cupim|figado|mondongo/, categoria: CARNES, subcategoria: "Carnes bovinas" },
+  { teste: /peixe|tilapia|merluza|salmao|sardinha|dourado|robalo|namorado|bacalhau|atum|pescados?/, categoria: CARNES, subcategoria: "Pescados" },
+  { teste: /frango|galinha|galeto|aves?|sobrecoxa|\bcoxa\b|peito de frango|chester|peru/, categoria: CARNES, subcategoria: "Aves" },
+  { teste: /file mignon|\bfile\b|alcatra|picanha|maminha|lagarto|acem|patinho|carne moida|carnes? bovinas?|carnes? suinas?|\bcarne\b|ancho|cupim|figado|mondongo/, categoria: CARNES, subcategoria: "Carnes bovinas" },
 
   { teste: /bacon|toucinho/, categoria: FRIOS, subcategoria: "Bacon e toucinho" },
   { teste: /presunto|prosciutto|parma|coppa|copa curada/, categoria: FRIOS, subcategoria: "Presuntos e carnes curadas" },
@@ -138,7 +138,7 @@ const REGRAS: Regra[] = [
   { teste: /molho|ketchup|mostarda|shoyu|barbecue|extrato de tomate|tomate seco|sweet chilli|molho ingles|vinagre|demi glace|pesto/, categoria: MERCEARIA, subcategoria: "Molhos e bases culinárias" },
   { teste: /azeitona|alcaparra|conserva|picles/, categoria: MERCEARIA, subcategoria: "Condimentos e conservas" },
 
-  { teste: /abacate|abacaxi|banana|limao|\bfruta\b|laranja|\bmaca\b|manga|morango|\buva\b|figo|maracuja|\bcoco\b|goiaba|\bpera\b|mamao|melao|melancia|kiwi|ameixa|pessego/, categoria: HORTIFRUTI, subcategoria: "Frutas" },
+  { teste: /abacate|abacaxi|banana|limao|\bfrutas?\b|laranja|\bmaca\b|manga|morango|\buva\b|figo|maracuja|\bcoco\b|goiaba|\bpera\b|mamao|melao|melancia|kiwi|ameixa|pessego/, categoria: HORTIFRUTI, subcategoria: "Frutas" },
   { teste: /cogumelo|champignon|shitake|shimeji/, categoria: HORTIFRUTI, subcategoria: "Cogumelos" },
   { teste: /couve|rucula|alface|agriao|espinafre|acelga|repolho|folhas/, categoria: HORTIFRUTI, subcategoria: "Folhas" },
   { teste: /manjericao|alecrim|cebolinha|cheiro verde|salsinha|salsa|coentro|manjerona|\balho\b|alho picado|gengibre|hortela|ervas/, categoria: HORTIFRUTI, subcategoria: "Ervas frescas e aromáticos" },
