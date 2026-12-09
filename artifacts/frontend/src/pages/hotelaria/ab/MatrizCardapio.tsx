@@ -150,6 +150,8 @@ const COMPRADO = "__comprado";
 
 const ROTULOS_GRUPO: Record<string, string> = {
   proteina: "Proteína",
+  frios_embutidos: "Frios e embutidos",
+  sobremesas: "Doces e sobremesas",
   cereais: "Cereais e grãos",
   leguminosas: "Feijões e leguminosas",
   massas: "Massas e massas recheadas",
@@ -171,6 +173,8 @@ const ROTULOS_GRUPO: Record<string, string> = {
 const CLASSIFICACOES_MANUAIS = [
   "Automático",
   "Proteína",
+  "Frios e embutidos",
+  "Sobremesas",
   "Cereais e grãos",
   "Leguminosas",
   "Massas",
