@@ -263,9 +263,6 @@ function grupoPelaClassificacao(texto: string): GrupoQuantitativo | null {
 export function grupoDoItem(item: Pick<ItemModeloQuantitativo, "secao" | "posicao" | "tipo" | "item" | "quantidadePorPax" | "comprado">): GrupoQuantitativo {
   if (item.comprado) return "comprado";
   if (item.quantidadePorPax !== null && item.quantidadePorPax !== undefined) return "porcao_por_pax";
-  if (item.secao === "saladas") return "salada";
-  if (item.secao === "churrasco") return "sem_gramatura";
-
   if (item.secao === "refeitorio") {
     if (/salada/i.test(item.tipo)) return "refeitorio_salada";
     if (/prote/i.test(item.tipo)) return "refeitorio_proteina";
@@ -274,6 +271,9 @@ export function grupoDoItem(item: Pick<ItemModeloQuantitativo, "secao" | "posica
 
   const tipoManual = GRUPO_POR_TIPO_MANUAL[normalizarNome(item.tipo ?? "")];
   if (tipoManual) return tipoManual;
+
+  if (item.secao === "saladas") return "salada";
+  if (item.secao === "churrasco") return "sem_gramatura";
 
   const texto = `${item.tipo ?? ""} ${item.item ?? ""}`;
   const classificado = grupoPelaClassificacao(texto);
