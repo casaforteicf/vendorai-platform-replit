@@ -1,3 +1,4 @@
+import { confirmar } from "@/components/ab/Confirmar";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { Link } from "wouter";
 import { Download, Plus, Search, Trash2 } from "lucide-react";
@@ -193,7 +194,7 @@ export default function Ingredientes() {
   }
 
   async function excluir(ingrediente: Ingrediente) {
-    if (!window.confirm(`Excluir "${ingrediente.nome}"?`)) return;
+    if (!(await confirmar(`Excluir "${ingrediente.nome}"?`))) return;
     setErro(null);
     try {
       const resposta = await fetch(`${base}/${encodeURIComponent(ingrediente.id)}`, { method: "DELETE", headers });

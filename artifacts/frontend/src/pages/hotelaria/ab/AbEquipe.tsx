@@ -1,3 +1,4 @@
+import { confirmar } from "@/components/ab/Confirmar";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { Link } from "wouter";
 import RestaurantModulesNav from "@/pages/hotelaria/RestaurantModulesNav";
@@ -114,7 +115,7 @@ export default function AbEquipe() {
   }
 
   async function remover(pessoa: Equipe) {
-    if (!window.confirm(`Excluir ${pessoa.nome} da equipe?`)) return;
+    if (!(await confirmar(`Excluir ${pessoa.nome} da equipe?`))) return;
     try {
       await excluirEquipe(auth, pessoa.id);
       if (editandoId === pessoa.id) limpar();

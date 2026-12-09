@@ -1,3 +1,4 @@
+import { confirmar } from "@/components/ab/Confirmar";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { Link } from "wouter";
 import { Plus, Trash2 } from "lucide-react";
@@ -156,7 +157,7 @@ export default function CardapiosModelos() {
   }
 
   async function excluirModelo(modelo: CardapioModelo) {
-    if (!window.confirm(`Excluir o modelo "${modelo.nome}"?`)) return;
+    if (!(await confirmar(`Excluir o modelo "${modelo.nome}"?`))) return;
     try {
       await excluirModeloCardapio(auth, modelo.id);
       if (editandoId === modelo.id) limpar();

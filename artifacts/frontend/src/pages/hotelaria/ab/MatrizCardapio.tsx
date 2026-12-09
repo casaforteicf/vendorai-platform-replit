@@ -1,3 +1,4 @@
+import { confirmar } from "@/components/ab/Confirmar";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useAuth } from "@/contexts/AuthContext";
 import { listarInsumos, type AbAuth, type InsumoCatalogo } from "@/lib/ab/client";
@@ -515,7 +516,7 @@ export default function MatrizCardapioPage() {
 
   async function removerItem(item: ItemMatriz) {
     if (!detalhe || !item.id) return;
-    if (!window.confirm(`Remover "${item.item}" desta matriz?`)) return;
+    if (!(await confirmar(`Remover "${item.item}" desta matriz?`))) return;
     setErro(null);
     try {
       await abFetch(auth, `/cardapios/matrizes/${detalhe.id}/itens/${item.id}`, { method: "DELETE" });

@@ -1,3 +1,4 @@
+import { confirmar } from "@/components/ab/Confirmar";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { Link } from "wouter";
 import RestaurantModulesNav from "../RestaurantModulesNav";
@@ -95,7 +96,7 @@ export default function AbPlanejamento() {
   }
 
   async function gerarCotacao() {
-    if (!window.confirm("Confirme que verificou estoque reservado, validade e pedidos pendentes antes de gerar esta cotação.")) return;
+    if (!(await confirmar("Confirme que verificou estoque reservado, validade e pedidos pendentes antes de gerar esta cotação."))) return;
     const itens = (dados?.necessidades ?? [])
       .filter((item) => item.comprar > 0)
       .filter((item) => /^[0-9a-f-]{36}$/i.test(item.insumoId))
@@ -124,7 +125,7 @@ export default function AbPlanejamento() {
   }
 
   async function gerarCompra() {
-    if (!window.confirm("Confirme que verificou estoque reservado, validade e pedidos pendentes antes de gerar esta ordem.")) return;
+    if (!(await confirmar("Confirme que verificou estoque reservado, validade e pedidos pendentes antes de gerar esta ordem."))) return;
     const itens = (dados?.necessidades ?? [])
       .filter((item) => item.comprar > 0)
       .filter((item) => /^[0-9a-f-]{36}$/i.test(item.insumoId))

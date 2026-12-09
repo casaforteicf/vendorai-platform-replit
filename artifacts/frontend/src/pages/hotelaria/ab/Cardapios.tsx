@@ -1,3 +1,4 @@
+import { confirmar } from "@/components/ab/Confirmar";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { Link } from "wouter";
 import RestaurantModulesNav from "@/pages/hotelaria/RestaurantModulesNav";
@@ -195,7 +196,7 @@ export default function Cardapios() {
   }
 
   async function excluir(cardapio: Cardapio) {
-    if (!window.confirm(`Excluir o cardápio "${cardapio.nome}"?`)) return;
+    if (!(await confirmar(`Excluir o cardápio "${cardapio.nome}"?`))) return;
     setErro(null);
     try {
       await excluirCardapio(auth, cardapio.id);

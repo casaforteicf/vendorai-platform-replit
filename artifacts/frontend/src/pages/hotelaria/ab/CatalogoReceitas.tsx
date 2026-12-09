@@ -24,6 +24,7 @@ export default function CatalogoReceitas() {
   const tenantId = user?.tenantId ?? "";
   const auth = useMemo<AbAuth>(() => ({ token: token ?? "", tenantId }), [tenantId, token]);
   const [dados, setDados] = useState<Resposta | null>(null);
+  const [busca, setBusca] = useState("");
   const [erro, setErro] = useState<string | null>(null);
   const [aviso, setAviso] = useState<string | null>(null);
   const [carregando, setCarregando] = useState(false);
@@ -97,13 +98,27 @@ export default function CatalogoReceitas() {
       </div>
 
       <Card titulo="Fichas do catálogo" descricao="Ficha pendente NÃO gera compra automática. Cada pendência lista o que falta para validar.">
+        <div className="mb-3 max-w-sm">
+          <label className="text-xs text-muted-foreground" htmlFor="busca-catalogo">Buscar por código ou nome</label>
+          <input
+            id="busca-catalogo"
+            value={busca}
+            onChange={(event) => setBusca(event.target.value)}
+            placeholder="Ex.: strogonoff"
+            className="mt-1 h-10 w-full rounded-md border bg-background px-3 text-sm"
+          />
+        </div>
         <div className="overflow-x-auto">
           <table className="w-full min-w-[980px] text-sm">
             <thead className="text-left text-muted-foreground">
               <tr><th className="p-2">Código</th><th className="p-2">Nome</th><th className="p-2">Categoria</th><th className="p-2">Status</th><th className="p-2">Ingredientes</th><th className="p-2">Equip.</th><th className="p-2">Peso/porção</th><th className="p-2">Pendências</th><th className="p-2">Ação</th></tr>
             </thead>
             <tbody>
-              {(dados?.itens ?? []).map((item) => (
+              {(dados?.itens ?? []).filter((item) => {
+                const termo = busca.trim().toLowerCase();
+                if (!termo) return true;
+                return `${item.codigo} ${item.nome}`.toLowerCase().includes(termo);
+              }).map((item) => (
                 <tr key={item.codigo} className="border-t align-top">
                   <td className="p-2 font-mono">{item.codigo}</td>
                   <td className="p-2 font-medium">{item.nome}</td>
