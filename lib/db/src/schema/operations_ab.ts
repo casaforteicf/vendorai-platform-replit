@@ -996,7 +996,7 @@ export const AB_SERVICOS_CARDAPIO = [
 export type AbServicoCardapio = (typeof AB_SERVICOS_CARDAPIO)[number];
 
 /** Categoria do prato no rateio do briffing. */
-export const AB_CATEGORIAS_ITEM_CARDAPIO = ["proteina", "acompanhamento", "outro"] as const;
+export const AB_CATEGORIAS_ITEM_CARDAPIO = ["proteina", "cereal", "verdura", "fruta", "salada", "guarnicao", "acompanhamento", "outro"] as const;
 export type AbCategoriaItemCardapio = (typeof AB_CATEGORIAS_ITEM_CARDAPIO)[number];
 
 /**

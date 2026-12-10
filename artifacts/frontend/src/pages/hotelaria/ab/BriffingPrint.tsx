@@ -280,7 +280,11 @@ function DiaImpresso({
       for (const menu of menus) {
         for (const item of menu.itens) {
           const ficha = porFicha.get(item.fichaId);
-          if (ficha) pratos.push(fichaParaPrato(ficha, Number(item.porcoesPorPax) || 1));
+          if (ficha) {
+            const participaDoRateio = item.categoria === "proteina" || item.categoria === "acompanhamento";
+            const rateio = participaDoRateio && item.percentualRateio != null ? Number(item.percentualRateio) / 100 : 1;
+            pratos.push(fichaParaPrato(ficha, (Number(item.porcoesPorPax) || 1) * rateio));
+          }
         }
       }
       if (!previsao && menus.length === 0 && compradosDoServico.length === 0) {
@@ -322,7 +326,7 @@ function DiaImpresso({
           <select value={editarServico ?? ""} onChange={(e) => setEditarServico(e.target.value ? e.target.value as CardapioServico : null)}
             className="ml-2 rounded-md border bg-background px-2 py-1">
             <option value="">Escolher refeição</option>
-            {SERVICOS.filter((item) => item.chave !== "refeitorio_noite").map((item) => <option key={item.chave} value={item.chave}>{refeicoes.find((refeicao) => refeicao.chave === item.chave)?.rotulo ?? item.label}</option>)}
+            {SERVICOS.map((item) => <option key={item.chave} value={item.chave}>{refeicoes.find((refeicao) => refeicao.chave === item.chave)?.rotulo ?? item.label}</option>)}
           </select>
         </label>
         <Link href={`/hotelaria/restaurante/briffing/cozimento?data=${data}`} className="rounded-md border px-3 py-2 text-sm hover:bg-muted/40">Briefing de cozimento</Link>
@@ -433,17 +437,34 @@ function DiaImpresso({
               <table className="mt-1 w-full border-collapse text-sm">
                 <thead>
                   <tr className="border-b text-left text-xs uppercase text-muted-foreground">
+                    <th className="py-1">Segmento</th>
                     <th className="py-1">Preparação</th>
-                    <th className="py-1">Porções/pax</th>
+                    <th className="py-1 text-right">Porção/pessoa</th>
+                    <th className="py-1 text-right">Rateio</th>
+                    <th className="py-1 text-right">Produção prevista</th>
                   </tr>
                 </thead>
                 <tbody>
-                  {menu.itens.map((item) => (
-                    <tr key={item.id} className="border-b border-border">
-                      <td className="py-1">{item.fichaNome}</td>
-                      <td className="py-1">{Number(item.porcoesPorPax).toLocaleString("pt-BR")}</td>
-                    </tr>
-                  ))}
+                  {menu.itens.map((item) => {
+                    const categoria = item.categoria ?? "outro";
+                    const nomes: Record<string, string> = {
+                      proteina: "Proteína", cereal: "Cereal", verdura: "Verdura", fruta: "Fruta",
+                      salada: "Salada", guarnicao: "Guarnição", acompanhamento: "Acompanhamento", outro: "Outro",
+                    };
+                    const participaDoRateio = categoria === "proteina" || categoria === "acompanhamento";
+                    const rateio = participaDoRateio && item.percentualRateio != null ? Number(item.percentualRateio) / 100 : 1;
+                    const base = Number(secao.previsao?.adultosEquivalentes ?? secao.previsao?.ocupacao ?? 0);
+                    const producao = base * Number(item.porcoesPorPax) * rateio;
+                    return (
+                      <tr key={item.id} className="border-b border-border">
+                        <td className="py-1">{nomes[categoria] ?? "Outro"}</td>
+                        <td className="py-1">{item.fichaNome}</td>
+                        <td className="py-1 text-right">{Number(item.porcoesPorPax).toLocaleString("pt-BR")}</td>
+                        <td className="py-1 text-right">{participaDoRateio && item.percentualRateio != null ? `${Number(item.percentualRateio).toLocaleString("pt-BR")}%` : "—"}</td>
+                        <td className="py-1 text-right font-medium">{producao.toLocaleString("pt-BR", { maximumFractionDigits: 2 })} porções</td>
+                      </tr>
+                    );
+                  })}
                 </tbody>
               </table>
             </div>
