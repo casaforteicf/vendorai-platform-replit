@@ -1,4 +1,6 @@
 import { Link, useLocation } from "wouter";
+import { useContext } from "react";
+import { HotelariaLayoutContext } from "./HotelariaLayoutContext";
 
 const SECTORS = [
   { href: "/hotelaria", name: "Visão geral" },
@@ -11,6 +13,8 @@ const SECTORS = [
 
 export default function HotelSectorNav() {
   const [location] = useLocation();
+  const shellProvidesNavigation = useContext(HotelariaLayoutContext);
+  if (shellProvidesNavigation) return null;
   return (
     <nav aria-label="Setores da Hotelaria" className="mb-5 flex flex-wrap gap-2 rounded-xl border p-3">
       {SECTORS.map((sector) => {

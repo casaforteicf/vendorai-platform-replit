@@ -1,5 +1,4 @@
 import type { ReactNode } from "react";
-import RestaurantModulesNav from "@/pages/hotelaria/RestaurantModulesNav";
 
 /**
  * Casca comum das telas novas de A&B: cabeçalho, navegação, estados de
@@ -18,16 +17,15 @@ export function AbPage(props: {
   children: ReactNode;
 }) {
   return (
-    <main className="w-full min-w-0 space-y-5 p-4 sm:p-6">
-      <header className="flex flex-wrap items-start justify-between gap-3">
+    <main className="w-full min-w-0 space-y-5 p-3 sm:p-6">
+      <header className="flex flex-wrap items-start justify-between gap-3 rounded-2xl border bg-card px-5 py-4 shadow-sm">
         <div className="min-w-0">
-          <p className="text-xs font-medium uppercase tracking-wide text-muted-foreground">Hotelaria · Restaurante</p>
+          <p className="text-xs font-semibold uppercase tracking-[.12em] text-primary">Hotelaria · Restaurante</p>
           <h1 className="text-2xl font-semibold tracking-tight sm:text-3xl">{props.titulo}</h1>
           <p className="mt-1 text-sm text-muted-foreground">{props.descricao}</p>
         </div>
         {props.acoes ? <div className="flex flex-wrap gap-2">{props.acoes}</div> : null}
       </header>
-      <RestaurantModulesNav />
       {props.carregando ? <p role="status" className="rounded-lg border p-3 text-sm text-muted-foreground">Carregando dados do hotel…</p> : null}
       {props.erro ? <p role="alert" className="rounded-lg border border-red-500/30 bg-red-500/10 p-3 text-sm text-red-800 dark:text-red-300">{props.erro}</p> : null}
       {props.aviso ? <p role="status" className="rounded-lg border border-emerald-500/30 bg-emerald-500/10 p-3 text-sm text-emerald-800 dark:text-emerald-300">{props.aviso}</p> : null}

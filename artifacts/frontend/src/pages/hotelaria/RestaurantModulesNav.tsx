@@ -1,4 +1,6 @@
 import { Link, useLocation } from "wouter";
+import { useContext } from "react";
+import { HotelariaLayoutContext } from "./HotelariaLayoutContext";
 
 /**
  * Navegação do Restaurante (A&B) — shell de 7 DESTINOS com abas.
@@ -27,9 +29,11 @@ export const DESTINOS: Destino[] = [
   {
     nome: "Operação",
     itens: [
+      { href: "/hotelaria/restaurante", nome: "Painel operacional", descricao: "Visão geral do restaurante" },
       { href: "/hotelaria/restaurante/calendario", nome: "Operação do dia", descricao: "Calendário, refeições e eventos" },
       { href: "/hotelaria/restaurante/hoje", nome: "Serviços de hoje", descricao: "Público e base de produção" },
       { href: "/hotelaria/restaurante/ocupacao", nome: "Ocupação", descricao: "Hóspedes por dia e serviço" },
+      { href: "/hotelaria/restaurante/ocupacao/importar-imagem", nome: "Importar ocupação (imagem)", descricao: "Ler a ocupação a partir de uma imagem", alias: ["/hotelaria/ab/ocupacao/importar-imagem"] },
       { href: "/hotelaria/restaurante/alertas", nome: "Alertas", descricao: "Riscos e pendências" },
       { href: "/hotelaria/restaurante/recomendacoes", nome: "Recomendações", descricao: "Ações priorizadas" },
     ],
@@ -78,6 +82,7 @@ export const DESTINOS: Destino[] = [
     nome: "Cadastros",
     itens: [
       { href: "/hotelaria/restaurante/receitas", nome: "Fichas técnicas", descricao: "Receitas e rendimento", alias: ["/hotelaria/ab/fichas-tecnicas"] },
+      { href: "/hotelaria/restaurante/receitas/importar", nome: "Importar receita (PDF)", descricao: "Importar e revisar ficha técnica", alias: ["/hotelaria/ab/receitas/importar"] },
       { href: "/hotelaria/restaurante/ingredientes", nome: "Ingredientes", descricao: "Insumos e preços" },
       { href: "/hotelaria/restaurante/equipamentos", nome: "Equipamentos", descricao: "Capacidade e programas" },
       { href: "/hotelaria/restaurante/cardapios", nome: "Cardápios do dia", descricao: "Menu por data e serviço", alias: ["/hotelaria/ab/cardapios"] },
@@ -117,6 +122,9 @@ function itemAtual(local: string): Item | undefined {
 
 export default function RestaurantModulesNav() {
   const [location] = useLocation();
+  const shellProvidesNavigation = useContext(HotelariaLayoutContext);
+
+  if (shellProvidesNavigation) return null;
 
   const atual = itemAtual(location);
   const destinoAtual =

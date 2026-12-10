@@ -2,7 +2,6 @@ import { useEffect, useState } from "react";
 import { Link } from "wouter";
 import { BedDouble, CalendarDays, ChevronRight, ClipboardList, ReceiptText, Upload, UtensilsCrossed, Wrench } from "lucide-react";
 import { useAuth } from "@/contexts/AuthContext";
-import HotelSectorNav from "./HotelSectorNav";
 import {
   carregarFonte,
   descreverFonteIndisponivel,
@@ -141,15 +140,17 @@ export default function HotelDashboard() {
   ];
 
   return (
-    <main className="mx-auto max-w-6xl space-y-6 p-4 sm:p-8">
-      <HotelSectorNav />
-      <header className="space-y-2">
-        <p className="text-xs font-medium uppercase tracking-wide text-muted-foreground">Hotelaria</p>
+    <main className="mx-auto w-full max-w-6xl min-w-0 space-y-6 p-3 sm:p-6">
+      <header className="flex flex-wrap items-start justify-between gap-3 rounded-2xl border bg-card px-5 py-4 shadow-sm">
+        <div className="space-y-2">
+        <p className="text-xs font-semibold uppercase tracking-[.12em] text-primary">Hotelaria</p>
         <h1 className="text-3xl font-semibold tracking-tight">Painel da Hotelaria</h1>
         <p className="max-w-2xl text-sm text-muted-foreground">
           Escolha o setor. Hospedagem e diárias cuidam da estadia; o Restaurante concentra receitas,
           ingredientes, cardápios e A&amp;B; a Manutenção cuida da disponibilidade dos quartos.
         </p>
+        </div>
+        <span className="rounded-full bg-primary/10 px-3 py-1.5 text-xs font-medium text-primary">Central de operações</span>
       </header>
 
       {carregandoTudo && (
