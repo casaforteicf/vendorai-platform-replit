@@ -3,6 +3,7 @@ import { Link } from "wouter";
 import { CalendarDays, Printer, Save } from "lucide-react";
 import { useAuth } from "@/contexts/AuthContext";
 import { formatarDataBR, hojeISO } from "@/lib/ab/datas";
+import { abFetch } from "@/lib/ab/http";
 import {
   excluirPrevisaoBriffing,
   CAMPOS_OCUPACAO_DIARIA,
@@ -87,6 +88,20 @@ export default function Ocupacao() {
   const [salvandoDiario, setSalvandoDiario] = useState(false);
   const escopo = tenantId + ":" + inicio;
   const fim = useMemo(() => somarDias(inicio, 6), [inicio]);
+
+  useEffect(() => {
+    if (!auth.token || !auth.tenantId) return;
+    let ativo = true;
+    void abFetch<{ parametros: { valores: Record<string, unknown> } }>(auth, "/configuracoes")
+      .then(({ parametros }) => {
+        if (!ativo) return;
+        const percentual06 = Number(parametros.valores?.["demanda.equivalencia_infantil_0_6"] ?? 30);
+        const percentual712 = Number(parametros.valores?.["demanda.equivalencia_infantil_7_12"] ?? 50);
+        if (Number.isFinite(percentual06)) setFatorInfantil06(String(percentual06));
+        if (Number.isFinite(percentual712)) setFatorInfantil712(String(percentual712));
+      }).catch(() => undefined);
+    return () => { ativo = false; };
+  }, [auth]);
 
   useEffect(() => {
     let ativo = true;
