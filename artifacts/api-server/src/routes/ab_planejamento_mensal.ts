@@ -51,6 +51,8 @@ function parametrosDemanda(config: any, servico: string) {
     servico: servico as (typeof SERVICOS_ALIMENTACAO)[number],
     adesao: percentualParaFracao(numeroParametro(config, "demanda.adesao", servico)),
     equivalenciaInfantil: percentualParaFracao(numeroParametro(config, "demanda.equivalencia_infantil", servico)),
+    equivalenciaInfantil06: percentualParaFracao(numeroParametro(config, "demanda.equivalencia_infantil_0_6", servico)),
+    equivalenciaInfantil712: percentualParaFracao(numeroParametro(config, "demanda.equivalencia_infantil_7_12", servico)),
     margemSeguranca: percentualParaFracao(numeroParametro(config, "demanda.margem_seguranca", servico)),
   };
 }
@@ -222,6 +224,8 @@ router.post("/tenants/:tenantId/ab/planejamento/briefings-periodo", async (req, 
           const demanda = calcularDemandaServico({
             adultos: adultos ?? 0,
             criancas: criancas ?? 0,
+            criancas06: ocupacao?.criancas06 ?? null,
+            criancas712: ocupacao?.criancas712 ?? null,
             eventos: ocupacao?.eventos ?? 0,
             visitantes: ocupacao?.visitantes ?? (numeroParametro(config, "demanda.visitantes_padrao") ?? 0),
             funcionarios: servico === "refeitorio"
