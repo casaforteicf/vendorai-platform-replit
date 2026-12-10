@@ -11,6 +11,8 @@ import {
   type NecessidadePlanejamento,
 } from "@/lib/ab/client";
 import { abFetch, formatarDataBR, formatarNumero, mensagemApi } from "@/lib/ab/http";
+import { hojeISO } from "@/lib/ab/datas";
+import { useServicosRefeicao } from "@/lib/ab/servicos";
 import { AbPage } from "@/components/ab/AbPage";
 import { Button } from "@/components/ui/button";
 import ServicoDialog from "@/pages/hotelaria/ab/ServicoDialog";
@@ -19,13 +21,16 @@ type Celula = { menu: string | null; pessoas: number | null; equivalentes: numbe
 type Dia = { data: string; servicos: Record<string, Celula>; ocupacao?: { adultos: number | null; criancas: number | null } | null };
 type Resposta = { inicio: string; dias: number; days: Dia[] };
 
-const SERVICOS: Array<{ chave: CardapioServico; rotulo: string; hora: string }> = [
-  { chave: "cafe_manha", rotulo: "Café da manhã", hora: "07:00" },
-  { chave: "lanche_manha", rotulo: "Lanche temático", hora: "11:00" },
-  { chave: "almoco", rotulo: "Almoço", hora: "11:30" },
-  { chave: "lanche_tarde", rotulo: "Temática", hora: "17:00" },
-  { chave: "jantar", rotulo: "Jantar", hora: "19:30" },
-];
+const HORARIOS_PADRAO: Record<string, string> = {
+  cafe_manha: "07:00",
+  lanche_manha: "11:00",
+  almoco: "11:30",
+  lanche_tarde: "17:00",
+  jantar: "19:30",
+  refeitorio: "11:00",
+  refeitorio_noite: "20:00",
+  evento: "Conforme programação",
+};
 
 function segundaISO(base: Date) {
   const d = new Date(base);
@@ -48,7 +53,9 @@ function somarDias(iso: string, dias: number) {
 export default function Calendario() {
   const { user, token } = useAuth();
   const auth = useMemo<AbAuth>(() => ({ token: token ?? "", tenantId: user?.tenantId ?? "" }), [token, user?.tenantId]);
-  const [inicio, setInicio] = useState(() => segundaISO(new Date()));
+  const [selectedDay, setSelectedDay] = useState(() => hojeISO());
+  const [inicio, setInicio] = useState(() => segundaISO(new Date(`${hojeISO()}T12:00:00`)));
+  const { servicos: servicosConfigurados } = useServicosRefeicao(auth);
   const [dados, setDados] = useState<Resposta | null>(null);
   const [erro, setErro] = useState<string | null>(null);
   const [carregando, setCarregando] = useState(false);
@@ -152,166 +159,201 @@ export default function Calendario() {
     }
   }
 
+  const diaAtivo = dados?.days.find((dia) => dia.data === selectedDay) ?? null;
+  const diasDaSemana = dados?.days ?? [];
+  const servicosAtivos = servicosConfigurados.filter((servico) => servico.ativo);
+
+  function selecionarDia(data: string) {
+    setSelectedDay(data);
+    const segunda = segundaISO(new Date(`${data}T12:00:00`));
+    if (segunda !== inicio) setInicio(segunda);
+  }
+
   return (
     <AbPage
-      titulo="Calendário da operação"
-      descricao="Café, lanche, almoço, temática e jantar. Abra a refeição para editar pessoas, cardápio, briefing e custo."
+      titulo="Operação do dia"
+      descricao="Acompanhe todos os serviços da data selecionada, abra cada refeição para editar e imprima os briefings."
       erro={erro}
       aviso={aviso}
       carregando={carregando && !dados}
     >
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <p className="text-sm text-muted-foreground">Semana de {formatarDia(inicio)} a {formatarDia(somarDias(inicio, 6))}.</p>
-        <div className="flex items-center gap-2">
-          <Button variant="outline" size="sm" onClick={() => setInicio(somarDias(inicio, -7))}><ChevronLeft className="h-4 w-4" />Anterior</Button>
-          <Button variant="outline" size="sm" onClick={() => setInicio(segundaISO(new Date()))}>Hoje</Button>
-          <Button variant="outline" size="sm" onClick={() => setInicio(somarDias(inicio, 7))}>Próxima<ChevronRight className="h-4 w-4" /></Button>
-          <Button variant="outline" size="sm" disabled={selecionados.length === 0} onClick={revisarSelecao}>
-            Revisar seleção{selecionados.length > 0 ? ` (${selecionados.length})` : ""}
-          </Button>
-          <Button size="sm" disabled={selecionados.length === 0} onClick={() => void abrirOrcamento()}>
-            Solicitar orçamento{selecionados.length > 0 ? ` (${selecionados.length})` : ""}
-          </Button>
-        </div>
-      </div>
-      <p className="text-xs text-muted-foreground">
-        Marque os dias na coluna da semana. <strong>Revisar seleção</strong> escolhe as refeições de cada dia e
-        calcula a compra; <strong>Solicitar orçamento</strong> pede preço aos fornecedores. A ordem só nasce
-        depois da análise das respostas em Cotações.
-      </p>
-
-      {(() => {
-        const semOcupacao = (dados?.days ?? []).filter((dia) => !dia.ocupacao);
-        if (semOcupacao.length === 0) return null;
-        return (
-          <div className="rounded-lg border border-amber-500/30 bg-amber-500/10 p-3 text-sm text-amber-900 dark:text-amber-200">
-            <p className="font-medium">
-              {semOcupacao.length} de {dados?.days.length ?? 0} dia(s) da semana sem ocupação lançada.
-            </p>
-            <p className="mt-1">
-              Sem ocupação não existe previsão, briefing nem necessidade de compra. Lance em{" "}
-              <a className="underline" href="/hotelaria/restaurante/ocupacao">Ocupação</a> — o número de quem
-              <strong> dorme aquela noite</strong> — e volte aqui.
+      <section className="rounded-xl border bg-card p-4 shadow-sm sm:p-5" aria-label="Selecionar dia da operação">
+        <div className="flex flex-wrap items-center justify-between gap-4">
+          <div>
+            <p className="text-xs font-semibold uppercase tracking-wider text-primary">Restaurante · operação diária</p>
+            <h2 className="mt-1 text-xl font-semibold capitalize">{formatarDataBR(selectedDay)}</h2>
+            <p className="mt-1 text-sm text-muted-foreground">
+              {diaAtivo?.ocupacao
+                ? `${diaAtivo.ocupacao.adultos ?? 0} adultos · ${diaAtivo.ocupacao.criancas ?? 0} crianças`
+                : "Ocupação do dia ainda não lançada"}
             </p>
           </div>
-        );
-      })()}
+          <div className="flex flex-wrap items-center gap-2">
+            <Button variant="outline" size="sm" aria-label="Dia anterior" onClick={() => selecionarDia(somarDias(selectedDay, -1))}>
+              <ChevronLeft className="h-4 w-4" /> Dia anterior
+            </Button>
+            <input
+              type="date"
+              value={selectedDay}
+              onChange={(evento) => { if (evento.target.value) selecionarDia(evento.target.value); }}
+              aria-label="Data da operação"
+              className="h-9 rounded-md border border-input bg-background px-3 text-sm"
+            />
+            <Button variant="outline" size="sm" onClick={() => selecionarDia(hojeISO())}>Hoje</Button>
+            <Button variant="outline" size="sm" onClick={() => selecionarDia(somarDias(selectedDay, 1))}>
+              Próximo dia <ChevronRight className="h-4 w-4" />
+            </Button>
+            <a
+              href={`/hotelaria/restaurante/briffing/imprimir?data=${encodeURIComponent(selectedDay)}`}
+              target="_blank"
+              rel="noreferrer"
+              className="inline-flex h-9 items-center rounded-md bg-primary px-3 text-sm font-medium text-primary-foreground hover:opacity-90"
+            >
+              Imprimir briefings do dia
+            </a>
+          </div>
+        </div>
 
-      <div className="hidden overflow-x-auto rounded-xl border bg-card md:block">
-        <table className="w-full min-w-[760px] text-sm">
-          <thead>
-            <tr className="border-b bg-muted/40">
-              <th className="p-2 text-left text-xs font-semibold uppercase tracking-wide text-muted-foreground">Refeição</th>
-              {(dados?.days ?? []).map((dia) => (
-                <th key={dia.data} className="p-2 text-center text-xs font-medium capitalize">
-                  <label className="flex flex-col items-center gap-1">
-                    <input
-                      type="checkbox"
-                      checked={selecionados.includes(dia.data)}
-                      onChange={() => alternarDia(dia.data)}
-                      aria-label={`Selecionar ${formatarDataBR(dia.data)} para orçamento`}
-                    />
-                    <span>{formatarDia(dia.data)}</span>
-                  </label>
-                </th>
-              ))}
-            </tr>
-          </thead>
-          <tbody>
-            {SERVICOS.map((servico) => (
-              <tr key={servico.chave} className="border-t">
-                <th className="p-2 text-left">
-                  <span className="block font-medium">{servico.rotulo}</span>
-                  <span className="text-xs text-muted-foreground">{servico.hora}</span>
-                </th>
-                {(dados?.days ?? []).map((dia) => {
-                  const celula = dia.servicos[servico.chave];
-                  return (
-                    <td key={`${dia.data}-${servico.chave}`} className="p-1 align-top">
-                      <button
-                        type="button"
-                        onClick={() => setAberto({ data: dia.data, servico: servico.chave, rotulo: servico.rotulo, pessoas: celula?.pessoas ?? null, equivalentes: celula?.equivalentes ?? null })}
-                        className="h-full w-full rounded-lg border border-transparent p-2 text-left transition hover:border-primary hover:bg-muted/40"
-                      >
-                        <span className={`block truncate text-xs font-medium ${celula?.menu ? "text-foreground" : "text-muted-foreground"}`}>
-                          {celula?.menu ?? "Sem cardápio"}
-                        </span>
-                        <span className={`mt-1 block text-xs ${celula?.pessoas == null ? "text-amber-700 dark:text-amber-300" : "text-muted-foreground"}`}>
-                          {celula?.pessoas != null
-                            ? `${celula.pessoas} pessoas`
-                            : dia.ocupacao
-                              ? "sem previsão · confirme a demanda"
-                              : "sem ocupação"}
-                        </span>
-                      </button>
-                    </td>
-                  );
-                })}
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
+        <div className="mt-4 flex flex-wrap gap-2 border-t pt-3" aria-label="Dias desta semana">
+          {diasDaSemana.map((dia) => (
+            <button
+              key={dia.data}
+              type="button"
+              onClick={() => selecionarDia(dia.data)}
+              aria-pressed={dia.data === selectedDay}
+              className={`rounded-lg border px-3 py-2 text-xs font-medium capitalize transition ${dia.data === selectedDay
+                ? "border-primary bg-primary text-primary-foreground shadow-sm"
+                : "bg-background text-foreground hover:border-primary/50 hover:bg-muted"}`}
+            >
+              {formatarDia(dia.data)}
+            </button>
+          ))}
+          <span className="self-center text-xs text-muted-foreground">Anterior/próxima data ou escolha outro dia no calendário.</span>
+        </div>
+      </section>
 
-      {/* Mobile: a tabela de 7 colunas vira lista de dias; o dia abre no painel. */}
-      <div className="space-y-3 md:hidden">
-        {(dados?.days ?? []).map((dia) => (
-          <div key={dia.data} className="rounded-xl border bg-card p-3">
-            <label className="flex items-center justify-between gap-2">
-              <span className="text-sm font-medium capitalize">{formatarDia(dia.data)}</span>
-              <input
-                type="checkbox"
-                checked={selecionados.includes(dia.data)}
-                onChange={() => alternarDia(dia.data)}
-                aria-label={`Selecionar ${formatarDataBR(dia.data)} para orçamento`}
-              />
-            </label>
-            <div className="mt-2 divide-y">
-              {SERVICOS.map((servico) => {
-                const celula = dia.servicos[servico.chave];
-                return (
+      {diaAtivo && !diaAtivo.ocupacao ? (
+        <div className="rounded-lg border border-amber-500/30 bg-amber-500/10 p-3 text-sm text-amber-900 dark:text-amber-200">
+          <p className="font-medium">Ocupação não lançada para este dia.</p>
+          <p className="mt-1">Sem ocupação, as previsões de hóspedes e o briefing podem ficar incompletos. Lance os dados em <a className="underline" href="/hotelaria/restaurante/ocupacao">Ocupação</a>.</p>
+        </div>
+      ) : null}
+
+      <section aria-label="Serviços do dia">
+        <div className="mb-3 flex flex-wrap items-end justify-between gap-2">
+          <div>
+            <h2 className="text-lg font-semibold">Serviços de {formatarDataBR(selectedDay)}</h2>
+            <p className="text-sm text-muted-foreground">Abra um serviço para conferir pessoas, cardápio, briefing, produção e custo.</p>
+          </div>
+          <span className="text-xs text-muted-foreground">{servicosAtivos.length} serviço(s) ativo(s)</span>
+        </div>
+        {servicosAtivos.length === 0 ? (
+          <p className="rounded-xl border border-dashed p-6 text-center text-sm text-muted-foreground">Nenhum serviço ativo. Configure os serviços do restaurante.</p>
+        ) : (
+          <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
+            {servicosAtivos.map((servico) => {
+              const celula = diaAtivo?.servicos[servico.chave];
+              const possuiCardapio = Boolean(celula?.menu);
+              const imprimirServico = `/hotelaria/restaurante/briffing/imprimir?data=${encodeURIComponent(selectedDay)}&sel=${encodeURIComponent(`${selectedDay}:${servico.chave}`)}`;
+              return (
+                <article key={servico.chave} className="rounded-xl border bg-card p-4 shadow-sm transition hover:border-primary/40">
                   <button
-                    key={`${dia.data}-${servico.chave}-m`}
                     type="button"
-                    onClick={() =>
-                      setAberto({
-                        data: dia.data,
-                        servico: servico.chave,
+                    onClick={() => setAberto({
+                      data: selectedDay,
+                      servico: servico.chave as CardapioServico,
+                      rotulo: servico.rotulo,
+                      pessoas: celula?.pessoas ?? null,
+                      equivalentes: celula?.equivalentes ?? null,
+                    })}
+                    className="w-full text-left"
+                    aria-label={`Abrir ${servico.rotulo} de ${formatarDataBR(selectedDay)}`}
+                  >
+                    <div className="flex items-start justify-between gap-3">
+                      <div>
+                        <p className="text-xs font-medium uppercase tracking-wide text-primary">{servico.horario || HORARIOS_PADRAO[servico.chave] || "Horário a definir"}</p>
+                        <h3 className="mt-1 text-base font-semibold">{servico.rotulo}</h3>
+                      </div>
+                      <span className={`rounded-full px-2.5 py-1 text-[11px] font-semibold ${possuiCardapio
+                        ? "bg-emerald-100 text-emerald-800 dark:bg-emerald-900/40 dark:text-emerald-200"
+                        : "bg-amber-100 text-amber-800 dark:bg-amber-900/40 dark:text-amber-200"}`}>
+                        {possuiCardapio ? "Cardápio definido" : "A planejar"}
+                      </span>
+                    </div>
+                    <p className={`mt-4 min-h-10 text-sm ${possuiCardapio ? "text-foreground" : "text-muted-foreground"}`}>
+                      {celula?.menu ?? "Sem cardápio definido para este serviço."}
+                    </p>
+                    <div className="mt-3 flex flex-wrap gap-x-4 gap-y-1 border-t pt-3 text-xs text-muted-foreground">
+                      <span><b className="text-foreground">{celula?.pessoas ?? "—"}</b> pessoas previstas</span>
+                      {celula?.equivalentes != null ? <span><b className="text-foreground">{celula.equivalentes}</b> adultos equivalentes</span> : null}
+                    </div>
+                  </button>
+                  <div className="mt-3 flex items-center justify-between border-t pt-3">
+                    <button
+                      type="button"
+                      onClick={() => setAberto({
+                        data: selectedDay,
+                        servico: servico.chave as CardapioServico,
                         rotulo: servico.rotulo,
                         pessoas: celula?.pessoas ?? null,
                         equivalentes: celula?.equivalentes ?? null,
-                      })
-                    }
-                    className="flex w-full items-center justify-between gap-2 py-2 text-left"
-                  >
-                    <span className="min-w-0">
-                      <span className="block text-sm font-medium">{servico.rotulo}</span>
-                      <span className="text-xs text-muted-foreground">{servico.hora}</span>
-                    </span>
-                    <span className="shrink-0 text-right text-xs">
-                      <span className={`block truncate ${celula?.menu ? "text-foreground" : "text-muted-foreground"}`}>
-                        {celula?.menu ?? "Sem cardápio"}
-                      </span>
-                      <span className={celula?.pessoas == null ? "text-amber-700 dark:text-amber-300" : "text-muted-foreground"}>
-                        {celula?.pessoas != null
-                          ? `${celula.pessoas} pessoas`
-                          : dia.ocupacao
-                            ? "sem previsão"
-                            : "sem ocupação"}
-                      </span>
-                    </span>
-                  </button>
-                );
-              })}
+                      })}
+                      className="text-sm font-semibold text-primary hover:underline"
+                    >
+                      Abrir serviço e briefing
+                    </button>
+                    <a href={imprimirServico} target="_blank" rel="noreferrer" className="text-sm text-muted-foreground hover:text-primary hover:underline">
+                      Imprimir briefing
+                    </a>
+                  </div>
+                </article>
+              );
+            })}
+          </div>
+        )}
+      </section>
+
+      <details className="rounded-xl border bg-card">
+        <summary className="cursor-pointer list-none p-4 font-semibold">
+          <span>Selecionar várias datas para produção, briefings e compras</span>
+          <span className="ml-2 text-sm font-normal text-muted-foreground">
+            {selecionados.length ? `${selecionados.length} data(s) selecionada(s)` : "A seleção não altera a operação diária acima."}
+          </span>
+        </summary>
+        <div className="space-y-4 border-t p-4">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <p className="text-sm font-medium">Datas de {formatarDia(inicio)} a {formatarDia(somarDias(inicio, 6))}</p>
+              <p className="mt-1 text-xs text-muted-foreground">A seleção permanece ao navegar entre semanas, para montar períodos maiores.</p>
+            </div>
+            <div className="flex flex-wrap gap-2">
+              <Button variant="outline" size="sm" onClick={() => selecionarDia(somarDias(selectedDay, -7))}><ChevronLeft className="h-4 w-4" /> Semana anterior</Button>
+              <Button variant="outline" size="sm" onClick={() => selecionarDia(hojeISO())}>Semana atual</Button>
+              <Button variant="outline" size="sm" onClick={() => selecionarDia(somarDias(selectedDay, 7))}>Próxima semana <ChevronRight className="h-4 w-4" /></Button>
             </div>
           </div>
-        ))}
-        {(dados?.days.length ?? 0) === 0 && (
-          <p className="rounded-lg border border-dashed p-4 text-center text-sm text-muted-foreground">
-            Nenhum dia nesta semana.
-          </p>
-        )}
-      </div>
+          <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-4">
+            {diasDaSemana.map((dia) => (
+              <label key={dia.data} className={`flex cursor-pointer items-center gap-3 rounded-lg border p-3 ${selecionados.includes(dia.data) ? "border-primary bg-primary/5" : "hover:bg-muted/40"}`}>
+                <input type="checkbox" checked={selecionados.includes(dia.data)} onChange={() => alternarDia(dia.data)} />
+                <span className="min-w-0">
+                  <span className="block text-sm font-medium capitalize">{formatarDia(dia.data)}</span>
+                  <span className="block text-xs text-muted-foreground">{dia.servicos?.almoco?.menu ?? "Sem cardápio de almoço"}</span>
+                </span>
+              </label>
+            ))}
+          </div>
+          <div className="flex flex-wrap items-center gap-2 border-t pt-3">
+            <Button variant="outline" size="sm" disabled={selecionados.length === 0} onClick={revisarSelecao}>
+              Revisar produção e compras{selecionados.length ? ` (${selecionados.length})` : ""}
+            </Button>
+            <Button size="sm" disabled={selecionados.length === 0} onClick={() => void abrirOrcamento()}>
+              Solicitar orçamento{selecionados.length ? ` (${selecionados.length})` : ""}
+            </Button>
+            {selecionados.length > 0 ? <Button variant="ghost" size="sm" onClick={() => setSelecionados([])}>Limpar seleção</Button> : null}
+          </div>
+        </div>
+      </details>
 
       {aberto ? (
         <ServicoDialog
