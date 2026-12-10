@@ -626,7 +626,7 @@ router.post("/tenants/:tenantId/ab/recomendacoes/cardapio/resolver", async (req,
 });
 
 
-const CALENDARIO_SERVICOS = ["cafe_manha", "lanche_manha", "almoco", "lanche_tarde", "jantar"] as const;
+const CALENDARIO_SERVICOS = ["cafe_manha", "lanche_manha", "almoco", "lanche_tarde", "jantar", "refeitorio", "refeitorio_noite", "evento"] as const;
 
 router.get("/tenants/:tenantId/ab/calendario", async (req, res) => {
   const tenantId = String(req.params.tenantId);
