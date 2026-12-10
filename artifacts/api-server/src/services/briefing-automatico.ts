@@ -130,15 +130,20 @@ export async function gerarBriefingsPadrao(
           const distribuidos = quotas.map(Math.floor);
           let restante = pessoas - distribuidos.reduce((soma, valor) => soma + valor, 0);
           const ordem = quotas.map((quota, indice) => ({ indice, fracao: quota - Math.floor(quota) })).sort((a, b) => b.fracao - a.fracao);
-          for (let indice = 0; indice < restante; indice += 1) distribuidos[ordem[indice % ordem.length]!.indice]! += 1;
+          for (let indice = 0; indice < restante; indice += 1) {
+            const alvo = ordem[indice % ordem.length]!.indice;
+            distribuidos[alvo] = distribuidos[alvo]! + 1;
+          }
           [adultosPrevistos, criancas06Previstos, criancas712Previstas] = distribuidos;
         }
-        const fatoresConfigurados = temFaixasEtarias && servico !== "refeitorio"
-          ? (criancas06Previstos ?? 0) * (demanda.equivalenciaInfantil06 ?? 0) + (criancas712Previstas ?? 0) * (demanda.equivalenciaInfantil712 ?? 0)
-          : null;
-        const equivalentesBrutos = fatoresConfigurados === null
+        const equivalentesBrutos = !temFaixasEtarias || servico === "refeitorio"
           ? demanda.equivalentesPrevistos
-          : (adultosPrevistos ?? 0) + (adultosPrevistos === null ? 0 : 0) + fatoresConfigurados;
+          : (criancas06Previstas ?? 0) > 0 && demanda.equivalenciaInfantil06 === null
+            || (criancas712Previstas ?? 0) > 0 && demanda.equivalenciaInfantil712 === null
+            ? null
+            : (adultosPrevistos ?? 0)
+              + (criancas06Previstas ?? 0) * (demanda.equivalenciaInfantil06 ?? 0)
+              + (criancas712Previstas ?? 0) * (demanda.equivalenciaInfantil712 ?? 0);
         const equivalentes = equivalentesBrutos === null ? null : Math.min(equivalentesBrutos, pessoas).toFixed(3);
         await tx.insert(abBriffingPrevisoesTable).values({
           tenantId,
