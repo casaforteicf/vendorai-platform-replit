@@ -151,9 +151,9 @@ export default function AbPlanejamento() {
       <RestaurantModulesNav />
       <header>
         <p className="text-xs font-medium uppercase tracking-wide text-muted-foreground">Hotelaria · A&amp;B</p>
-        <h1 className="mt-1 text-2xl font-semibold">Planejamento integrado</h1>
+        <h1 className="mt-1 text-2xl font-semibold">Necessidades e compras do período</h1>
         <p className="text-sm text-muted-foreground">
-          Hóspedes por período, cardápios do dia, produção necessária, estoque de insumos e compra.
+          Calcule necessidades por intervalo e serviço, considerando hóspedes, cardápios, fichas técnicas e estoque.
         </p>
         <div className="mt-2 flex flex-wrap gap-2">
           <Link href="/hotelaria/restaurante/cardapios" className="rounded-md border px-3 py-1.5 text-sm hover:bg-muted">Cardápios do dia</Link>
