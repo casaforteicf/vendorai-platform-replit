@@ -50,17 +50,29 @@ export function HotelariaShell({ children }: { children: ReactNode }) {
   const { user } = useAuth();
   const nome = user?.name?.trim() || "Equipe do hotel";
   const iniciais = nome.split(/\s+/).slice(0, 2).map((parte) => parte[0]).join("").toUpperCase();
-  const destinos = [...TELAS_HOTEL, ...DESTINOS.flatMap((destino) => destino.itens.map((item) => ({ href: item.href, nome: item.nome })))];
+  const destinos = [
+    ...TELAS_HOTEL.map((item) => ({ ...item, area: "Hotel", descricao: "Área da Hotelaria" })),
+    ...DESTINOS.flatMap((destino) => destino.itens.map((item) => ({
+      href: item.href,
+      nome: item.nome,
+      descricao: item.descricao ?? "",
+      area: destino.nome,
+    }))),
+  ];
+  const normalizarBusca = (valor: string) => valor.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLocaleLowerCase("pt-BR");
+  const termoBusca = normalizarBusca(busca.trim());
+  const resultadosBusca = termoBusca
+    ? destinos.filter((item) => normalizarBusca(`${item.nome} ${item.descricao} ${item.area}`).includes(termoBusca)).slice(0, 8)
+    : [];
+
+  const selecionarDestino = (href: string) => {
+    setLocation(href);
+    setBusca("");
+  };
 
   const irParaBusca = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
-    const termo = busca.trim().toLocaleLowerCase("pt-BR");
-    if (!termo) return;
-    const destino = destinos.find((item) => item.nome.toLocaleLowerCase("pt-BR").includes(termo));
-    if (destino) {
-      setLocation(destino.href);
-      setBusca("");
-    }
+    if (resultadosBusca[0]) selecionarDestino(resultadosBusca[0].href);
   };
 
   return (
@@ -74,9 +86,35 @@ export function HotelariaShell({ children }: { children: ReactNode }) {
                 Hotelaria <span className="px-1">/</span><b className="font-semibold text-[#192a2a]">{tituloDaTela(location)}</b>
               </div>
               <div className="flex shrink-0 items-center gap-3 sm:gap-4">
-                <form onSubmit={irParaBusca} className="relative hidden md:block">
+                <form onSubmit={irParaBusca} className="relative block">
                   <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#9aa6a2]" />
-                  <input value={busca} onChange={(event) => setBusca(event.target.value)} aria-label="Buscar tela ou operação do hotel" placeholder="Buscar tela ou operação…" className="h-9 w-[220px] rounded-lg border border-[#e5ebe7] bg-[#fafcfb] pl-9 pr-3 text-xs outline-none focus:border-[#8fbea4] focus:ring-2 focus:ring-[#e7f3ed]" />
+                  <input
+                    value={busca}
+                    onChange={(event) => setBusca(event.target.value)}
+                    aria-label="Filtrar telas e operações do hotel"
+                    aria-expanded={Boolean(termoBusca)}
+                    aria-controls="resultados-busca-hotelaria"
+                    autoComplete="off"
+                    placeholder="Filtrar telas ou funções…"
+                    className="h-9 w-[150px] sm:w-[200px] md:w-[240px] rounded-lg border border-[#e5ebe7] bg-[#fafcfb] pl-9 pr-3 text-xs outline-none focus:border-[#8fbea4] focus:ring-2 focus:ring-[#e7f3ed]"
+                  />
+                  {termoBusca ? (
+                    <div id="resultados-busca-hotelaria" role="listbox" className="absolute right-0 top-full z-50 mt-2 max-h-[70vh] w-[min(380px,90vw)] overflow-y-auto rounded-xl border border-[#e5ebe7] bg-white p-1.5 shadow-xl">
+                      {resultadosBusca.length ? resultadosBusca.map((item) => (
+                        <button
+                          key={item.href}
+                          type="button"
+                          role="option"
+                          aria-selected={false}
+                          onClick={() => selecionarDestino(item.href)}
+                          className="block w-full rounded-lg px-3 py-2 text-left hover:bg-[#f1f6f3] focus:bg-[#f1f6f3] focus:outline-none"
+                        >
+                          <span className="block text-sm font-medium text-[#192a2a]">{item.nome}</span>
+                          <span className="block text-xs text-[#71807d]">{item.area}{item.descricao ? ` · ${item.descricao}` : ""}</span>
+                        </button>
+                      )) : <p role="status" className="px-3 py-3 text-sm text-[#71807d]">Nenhuma tela encontrada.</p>}
+                    </div>
+                  ) : null}
                 </form>
                 <Link href="/hotelaria/restaurante/alertas" aria-label="Alertas operacionais" title="Alertas operacionais" className="grid h-[34px] w-[34px] place-items-center rounded-full border border-[#e5ebe7] bg-white text-[#5e706a] hover:bg-[#f4f7f5]">
                   <Bell className="h-4 w-4" />

@@ -1,5 +1,5 @@
 import { Link, useLocation } from "wouter";
-import { useContext } from "react";
+import { useContext, useState } from "react";
 import { HotelariaLayoutContext } from "./HotelariaLayoutContext";
 
 /**
@@ -30,7 +30,7 @@ export const DESTINOS: Destino[] = [
     nome: "Operação",
     itens: [
       { href: "/hotelaria/restaurante", nome: "Painel operacional", descricao: "Visão geral do restaurante" },
-      { href: "/hotelaria/restaurante/calendario", nome: "Operação do dia", descricao: "Refeições, briefings e impressão", alias: ["/hotelaria/restaurante/hoje"] },
+      { href: "/hotelaria/restaurante/calendario", nome: "Operação do dia", descricao: "Refeições, cardápios, briefings e impressão", alias: ["/hotelaria/restaurante/hoje", "/hotelaria/restaurante/briffing", "/hotelaria/ab/briffing", "/hotelaria/restaurante/cardapios", "/hotelaria/ab/cardapios"] },
       { href: "/hotelaria/restaurante/ocupacao", nome: "Ocupação", descricao: "Hóspedes por dia e serviço" },
       { href: "/hotelaria/restaurante/ocupacao/importar-imagem", nome: "Importar ocupação (imagem)", descricao: "Ler a ocupação a partir de uma imagem", alias: ["/hotelaria/ab/ocupacao/importar-imagem"] },
       { href: "/hotelaria/restaurante/alertas", nome: "Alertas", descricao: "Riscos e pendências" },
@@ -42,9 +42,8 @@ export const DESTINOS: Destino[] = [
     itens: [
       { href: "/hotelaria/restaurante/cardapios-matriz", nome: "Matriz semanal", descricao: "Cardápio modelo por dia", alias: ["/hotelaria/ab/cardapios-matriz"] },
       { href: "/hotelaria/restaurante/demanda", nome: "Previsão de demanda", descricao: "Adesão e equivalentes" },
-      { href: "/hotelaria/restaurante/briffing", nome: "Briefing do dia", descricao: "Separação e pendências", alias: ["/hotelaria/ab/briffing"] },
-      { href: "/hotelaria/restaurante/planejamento-mensal", nome: "Planejamento mensal", descricao: "Hóspedes, briefing e compras", alias: ["/hotelaria/ab/planejamento-mensal"] },
-      { href: "/hotelaria/restaurante/planejamento", nome: "Planejamento integrado", descricao: "Necessidade e compra do período", alias: ["/hotelaria/ab/planejamento"] },
+      { href: "/hotelaria/restaurante/planejamento-mensal", nome: "Planejamento mensal", descricao: "Gerar cardápios e briefings mensais; selecionar dias para compras", alias: ["/hotelaria/ab/planejamento-mensal"] },
+      { href: "/hotelaria/restaurante/planejamento", nome: "Necessidades do período", descricao: "Calcular consumo, estoque e compras por intervalo e serviço", alias: ["/hotelaria/ab/planejamento"] },
     ],
   },
   {
@@ -84,7 +83,6 @@ export const DESTINOS: Destino[] = [
       { href: "/hotelaria/restaurante/receitas/importar", nome: "Importar receita (PDF)", descricao: "Importar e revisar ficha técnica", alias: ["/hotelaria/ab/receitas/importar"] },
       { href: "/hotelaria/restaurante/ingredientes", nome: "Ingredientes", descricao: "Insumos e preços" },
       { href: "/hotelaria/restaurante/equipamentos", nome: "Equipamentos", descricao: "Capacidade e programas" },
-      { href: "/hotelaria/restaurante/cardapios", nome: "Cardápios do dia", descricao: "Menu por data e serviço", alias: ["/hotelaria/ab/cardapios"] },
       { href: "/hotelaria/restaurante/escalas", nome: "Escalas", descricao: "Equipe, extras e produtividade" },
       { href: "/hotelaria/restaurante/catalogo", nome: "Catálogo", descricao: "Receitas importadas e validação" },
     ],
@@ -121,6 +119,7 @@ function itemAtual(local: string): Item | undefined {
 
 export default function RestaurantModulesNav() {
   const [location] = useLocation();
+  const [filtro, setFiltro] = useState("");
   const shellProvidesNavigation = useContext(HotelariaLayoutContext);
 
   if (shellProvidesNavigation) return null;
@@ -128,6 +127,12 @@ export default function RestaurantModulesNav() {
   const atual = itemAtual(location);
   const destinoAtual =
     DESTINOS.find((destino) => destino.itens.some((item) => ativo(item, location))) ?? DESTINOS[0]!;
+  const consulta = filtro.trim().toLocaleLowerCase("pt-BR");
+  const resultados = consulta
+    ? DESTINOS.flatMap((destino) => destino.itens
+        .filter((item) => `${destino.nome} ${item.nome} ${item.descricao ?? ""}`.toLocaleLowerCase("pt-BR").includes(consulta))
+        .map((item) => ({ destino: destino.nome, item })))
+    : null;
 
   return (
     <div className="mb-4 w-full min-w-0 space-y-2">
@@ -155,8 +160,30 @@ export default function RestaurantModulesNav() {
         })}
       </nav>
 
-      <div className="flex flex-wrap items-center gap-1 px-1">
-        {destinoAtual.itens.map((item) => {
+      <div className="flex flex-wrap items-center gap-2 px-1">
+        <label className="sr-only" htmlFor="filtro-telas-restaurante">Filtrar telas do restaurante</label>
+        <input
+          id="filtro-telas-restaurante"
+          type="search"
+          value={filtro}
+          onChange={(event) => setFiltro(event.target.value)}
+          placeholder="Filtrar telas e funções…"
+          className="min-h-9 w-full max-w-xs rounded-full border bg-card px-3 text-sm outline-none focus-visible:ring-2 focus-visible:ring-ring"
+        />
+        {resultados ? (
+          resultados.length > 0 ? resultados.map(({ destino, item }) => (
+            <Link
+              key={item.href}
+              href={item.href}
+              title={item.descricao}
+              onClick={() => setFiltro("")}
+              className="inline-flex min-h-9 items-center gap-2 rounded-full border bg-card px-3 text-sm hover:bg-muted"
+            >
+              <span>{item.nome}</span>
+              <span className="text-xs text-muted-foreground">{destino}</span>
+            </Link>
+          )) : <span role="status" className="py-2 text-sm text-muted-foreground">Nenhuma tela encontrada.</span>
+        ) : destinoAtual.itens.map((item) => {
           const selecionado = atual?.href === item.href;
           return (
             <Link
