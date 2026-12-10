@@ -195,7 +195,8 @@ export default function Ocupacao() {
       if (pessoas > 100000) return [];
       const fator06 = fatorInfantil06.trim() === "" ? null : Number(fatorInfantil06);
       const fator712 = fatorInfantil712.trim() === "" ? null : Number(fatorInfantil712);
-      const equivalentes = servico.chave === "evento" || servico.chave === "refeitorio" || adultos === null || criancas === null || fator06 === null || fator712 === null || !Number.isFinite(fator06) || !Number.isFinite(fator712) || fator06 < 0 || fator06 > 100 || fator712 < 0 || fator712 > 100 ? null : (adultos + (faixa06 ?? 0) * fator06 / 100 + (faixa712 ?? 0) * fator712 / 100) * percentual / 100;
+      const faixasInfantisInformadas = faixa06 !== null && faixa712 !== null;
+      const equivalentes = servico.chave === "evento" || servico.chave === "refeitorio" || adultos === null || criancas === null || (criancas > 0 && !faixasInfantisInformadas) || fator06 === null || fator712 === null || !Number.isFinite(fator06) || !Number.isFinite(fator712) || fator06 < 0 || fator06 > 100 || fator712 < 0 || fator712 > 100 ? null : (adultos + (faixa06 ?? 0) * fator06 / 100 + (faixa712 ?? 0) * fator712 / 100) * percentual / 100;
       return [{ data: dia.data, servico: servico.chave, label: servico.label, pessoas, equivalentes }];
     });
   }), [diarias, adesao, fatorInfantil06, fatorInfantil712]);
