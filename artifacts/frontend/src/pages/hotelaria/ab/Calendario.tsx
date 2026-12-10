@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
-import { ChevronLeft, ChevronRight } from "lucide-react";
+import { ArrowLeft, ChevronLeft, ChevronRight } from "lucide-react";
 import { useAuth } from "@/contexts/AuthContext";
 import {
   criarCotacao,
@@ -162,6 +162,9 @@ export default function Calendario() {
   const diaAtivo = dados?.days.find((dia) => dia.data === selectedDay) ?? null;
   const diasDaSemana = dados?.days ?? [];
   const servicosAtivos = servicosConfigurados.filter((servico) => servico.ativo);
+  const pessoasPrevistas = diaAtivo?.ocupacao ? (diaAtivo.ocupacao.adultos ?? 0) + (diaAtivo.ocupacao.criancas ?? 0) : null;
+  const servicosComCardapio = servicosAtivos.filter((servico) => Boolean(diaAtivo?.servicos[servico.chave]?.menu)).length;
+  const servicosPendentes = Math.max(0, servicosAtivos.length - servicosComCardapio);
 
   function selecionarDia(data: string) {
     setSelectedDay(data);
@@ -177,6 +180,11 @@ export default function Calendario() {
       aviso={aviso}
       carregando={carregando && !dados}
     >
+      <div className="mb-3">
+        <a href="/hotelaria" aria-label="Voltar ao dashboard da Hotelaria" className="inline-flex items-center gap-2 rounded-md px-2 py-1.5 text-sm font-medium text-primary hover:bg-primary/5">
+          <ArrowLeft className="h-4 w-4" /> Voltar ao dashboard
+        </a>
+      </div>
       <section className="rounded-xl border bg-card p-4 shadow-sm sm:p-5" aria-label="Selecionar dia da operação">
         <div className="flex flex-wrap items-center justify-between gap-4">
           <div>
@@ -232,6 +240,29 @@ export default function Calendario() {
         </div>
       </section>
 
+      <section aria-label="Resumo da operação do dia" className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+        <article className="rounded-xl border bg-card p-4 shadow-sm">
+          <p className="text-xs text-muted-foreground">Pessoas previstas</p>
+          <strong className="mt-1 block text-2xl">{pessoasPrevistas ?? "—"}</strong>
+          <span className="text-xs text-muted-foreground">hóspedes da data selecionada</span>
+        </article>
+        <article className="rounded-xl border bg-card p-4 shadow-sm">
+          <p className="text-xs text-muted-foreground">Serviços ativos</p>
+          <strong className="mt-1 block text-2xl">{servicosAtivos.length}</strong>
+          <span className="text-xs text-muted-foreground">inclui as refeições dos colaboradores</span>
+        </article>
+        <article className="rounded-xl border bg-card p-4 shadow-sm">
+          <p className="text-xs text-muted-foreground">Cardápios definidos</p>
+          <strong className="mt-1 block text-2xl">{servicosComCardapio} <span className="text-base font-normal text-muted-foreground">/ {servicosAtivos.length}</span></strong>
+          <span className="text-xs text-muted-foreground">{servicosPendentes} serviço(s) precisam de definição</span>
+        </article>
+        <article className="rounded-xl border bg-card p-4 shadow-sm">
+          <p className="text-xs text-muted-foreground">CMV do dia</p>
+          <strong className="mt-1 block text-xl">A apurar</strong>
+          <span className="text-xs text-muted-foreground">conforme fichas e custos cadastrados</span>
+        </article>
+      </section>
+
       {diaAtivo && !diaAtivo.ocupacao ? (
         <div className="rounded-lg border border-amber-500/30 bg-amber-500/10 p-3 text-sm text-amber-900 dark:text-amber-200">
           <p className="font-medium">Ocupação não lançada para este dia.</p>
@@ -250,7 +281,7 @@ export default function Calendario() {
         {servicosAtivos.length === 0 ? (
           <p className="rounded-xl border border-dashed p-6 text-center text-sm text-muted-foreground">Nenhum serviço ativo. Configure os serviços do restaurante.</p>
         ) : (
-          <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
+          <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-4">
             {servicosAtivos.map((servico) => {
               const celula = diaAtivo?.servicos[servico.chave];
               const possuiCardapio = Boolean(celula?.menu);
@@ -366,6 +397,7 @@ export default function Calendario() {
           equivalentesPrevistos={aberto.equivalentes}
           fechar={() => setAberto(null)}
           aoSalvar={() => void carregar()}
+          telaCheia
         />
       ) : null}
 
