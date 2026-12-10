@@ -59,7 +59,7 @@ export function HotelariaShell({ children }: { children: ReactNode }) {
       area: destino.nome,
     }))),
   ];
-  const normalizarBusca = (valor: string) => valor.normalize("NFD").replace(/[\\u0300-\\u036f]/g, "").toLocaleLowerCase("pt-BR");
+  const normalizarBusca = (valor: string) => valor.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLocaleLowerCase("pt-BR");
   const termoBusca = normalizarBusca(busca.trim());
   const resultadosBusca = termoBusca
     ? destinos.filter((item) => normalizarBusca(`${item.nome} ${item.descricao} ${item.area}`).includes(termoBusca)).slice(0, 8)
