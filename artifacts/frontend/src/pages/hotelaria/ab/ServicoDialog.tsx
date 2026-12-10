@@ -52,7 +52,7 @@ type PratoDaMatriz = { id: string; item: string; diaSemana: number | null; ficha
 type Linha = Omit<CardapioItemInput, "porcoesPorPax" | "percentualRateio"> & { porcoesPorPax: string; percentualRateio: string };
 
 export default function ServicoDialog(props: Props) {
-  const { auth, data, servico, rotulo, previsto, equivalentesPrevistos, fechar, aoSalvar, telaCheia = false } = props;
+  const { auth, data, servico, rotulo, previsto, fechar, aoSalvar, telaCheia = false } = props;
   const [fichas, setFichas] = useState<FichaTecnica[]>([]);
   const [matrizes, setMatrizes] = useState<MatrizSemanal[]>([]);
   const [matrizId, setMatrizId] = useState("");
@@ -60,7 +60,7 @@ export default function ServicoDialog(props: Props) {
   const [erroMatriz, setErroMatriz] = useState<string | null>(null);
   const [menus, setMenus] = useState<Cardapio[]>([]);
   const [previsao, setPrevisao] = useState<BriffingPrevisao | null>(null);
-  const [adultos, setAdultos] = useState(previsto == null ? "" : String(previsto));
+  const [adultos, setAdultos] = useState("");
   const [criancas06, setCriancas06] = useState("0");
   const [criancas712, setCriancas712] = useState("0");
   const [fatoresEtarios, setFatoresEtarios] = useState({ criancas06: 0.3, criancas712: 0.5 });
@@ -106,12 +106,11 @@ export default function ServicoDialog(props: Props) {
       if (previsoes[0]) {
         const atual = previsoes[0];
         const possuiFaixas = atual.adultosPrevistos != null && atual.criancas06Previstas != null && atual.criancas712Previstas != null;
-        const totalAtual = previsto ?? atual.ocupacao;
-        setAdultos(String(possuiFaixas ? atual.adultosPrevistos : totalAtual));
+        setAdultos(possuiFaixas ? String(atual.adultosPrevistos) : "");
         setCriancas06(String(possuiFaixas ? atual.criancas06Previstas : 0));
         setCriancas712(String(possuiFaixas ? atual.criancas712Previstas : 0));
       } else if (previsto != null) {
-        setAdultos(String(previsto));
+        setAdultos("");
         setCriancas06("0");
         setCriancas712("0");
       }
@@ -221,6 +220,7 @@ export default function ServicoDialog(props: Props) {
   const pessoasValidas = [adultos, criancas06, criancas712].every(valor => valor.trim() !== "" && Number.isInteger(Number(valor)) && Number(valor) >= 0 && Number(valor) <= 100_000)
     && Number.isInteger(total) && total >= 0 && total <= 100_000 && Number.isFinite(base) && base >= 0 && base <= total;
   const outroMenuAlterado = alterouMenu || nome !== (menus.find((menu) => menu.id === menuId)?.nome ?? "");
+  const precisaClassificarFaixas = (previsao !== null && previsao.adultosPrevistos == null) || (previsao === null && previsto != null);
   const previsaoAlterada = total !== (previsao?.ocupacao ?? -1)
     || adultos !== String(previsao?.adultosPrevistos ?? previsao?.ocupacao ?? "")
     || criancas06 !== String(previsao?.criancas06Previstas ?? 0)
@@ -351,6 +351,7 @@ export default function ServicoDialog(props: Props) {
                   <Campo label="Crianças de 7 a 12 anos"><input type="number" min="0" max="100000" step="1" className={inputClass} value={criancas712} disabled={salvando} onChange={(e) => setCriancas712(e.target.value)} /></Campo>
                   <div className="rounded-md bg-muted/50 p-3 text-sm"><p><strong>{Number.isFinite(total) ? total : "—"}</strong> pessoas previstas</p><p className="text-muted-foreground">Base de produção: {Number.isFinite(base) ? base.toLocaleString("pt-BR", { maximumFractionDigits: 3 }) : "—"} adultos equivalentes</p><p className="text-xs text-muted-foreground">Consumo infantil configurado: 0–6 anos {Math.round(fatoresEtarios.criancas06 * 100)}% · 7–12 anos {Math.round(fatoresEtarios.criancas712 * 100)}%.</p></div>
                 </div>
+                {precisaClassificarFaixas ? <p className="mt-3 rounded-md border border-amber-500/30 bg-amber-500/10 p-3 text-sm">Esta previsão ainda não separa adultos e crianças por idade. Classifique as pessoas nos campos acima antes de salvar; o total anterior{previsto ?? previsao?.ocupacao ? ` era ${previsto ?? previsao?.ocupacao}` : ""} fica como referência.</p> : null}
                 <button type="button" className={`mt-3 ${botaoPrimarioClass}`} disabled={!pessoasValidas || salvando || !previsaoAlterada} onClick={() => void salvarPessoas()}>Salvar previsão do serviço</button>
               </section>
               <section className="space-y-3 rounded-xl border p-4">
