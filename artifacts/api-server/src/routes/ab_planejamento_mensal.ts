@@ -257,8 +257,8 @@ router.post("/tenants/:tenantId/ab/planejamento/briefings-periodo", async (req, 
           }
           const equivalentesBrutos = !temFaixasEtarias
             ? demanda.equivalentesPrevistos
-            : (criancas06Previstas ?? 0) > 0 && demanda.equivalenciaInfantil06 === null
-              || (criancas712Previstas ?? 0) > 0 && demanda.equivalenciaInfantil712 === null
+            : (((criancas06Previstas ?? 0) > 0 && demanda.equivalenciaInfantil06 === null)
+              || ((criancas712Previstas ?? 0) > 0 && demanda.equivalenciaInfantil712 === null))
               ? null
               : (adultosPrevistos ?? 0)
                 + (criancas06Previstas ?? 0) * (demanda.equivalenciaInfantil06 ?? 0)
