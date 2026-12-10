@@ -209,7 +209,7 @@ export default function ServicoDialog(props: Props) {
         const ficha = porFicha.get(linha.fichaId);
         if (!ficha?.insumos.length) return [];
         return [{
-          id: ficha.id, nome: ficha.nome, porcoesPorPax: Number(linha.porcoesPorPax) * (linha.categoria === "proteina" || linha.categoria === "acompanhamento" ? Number(linha.percentualRateio || 0) / 100 : 1),
+          id: ficha.id, nome: ficha.nome, porcoesPorPax: Number(linha.porcoesPorPax) * (linha.categoria === "proteina" || linha.categoria === "acompanhamento" ? (linha.percentualRateio === "" ? 1 : Number(linha.percentualRateio) / 100) : 1),
           ficha: ficha.insumos.map((item) => ({
             insumoId: item.insumoId ?? `nome:${item.insumoNome.trim().toLowerCase()}`,
             insumoNome: item.insumoNome, unidadeBase: item.unidadeBase,
