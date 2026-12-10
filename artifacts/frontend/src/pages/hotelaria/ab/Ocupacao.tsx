@@ -50,7 +50,7 @@ const SERVICOS_DIA: Array<{ chave: Exclude<CardapioServico, "outro">; label: str
   { chave: "refeitorio", label: "Refeitório" },
 ];
 
-const ROTULOS_DIARIOS: Record<CampoOcupacaoDiaria, string> = { adultos: "Adultos", criancas: "Crianças", uh: "UH ocupadas", chegadas: "Chegadas (pessoas)", saidas: "Saídas (pessoas)", funcionarios: "Funcionários", eventos: "Participantes de eventos", visitantes: "Visitantes", dayUse: "Day use (almoço)", passantes: "Passantes", jantarExtra: "Jantar extra" };
+const ROTULOS_DIARIOS: Record<CampoOcupacaoDiaria, string> = { adultos: "Adultos (13+)", criancas: "Crianças (total)", criancas06: "Crianças 0–6 anos", criancas712: "Crianças 7–12 anos", uh: "UH ocupadas", chegadas: "Chegadas (pessoas)", saidas: "Saídas (pessoas)", funcionarios: "Funcionários", eventos: "Participantes de eventos", visitantes: "Visitantes", dayUse: "Day use (almoço)", passantes: "Passantes", jantarExtra: "Jantar extra" };
 type LinhaDiaria = { data: string } & Record<CampoOcupacaoDiaria, string>;
 function linhasDiarias(inicio: string, registros: OcupacaoDiariaInput[]): LinhaDiaria[] {
   return gerarLinhas(inicio).map(({ data }) => {
@@ -77,7 +77,8 @@ export default function Ocupacao() {
   const [aviso, setAviso] = useState<string | null>(null);
 
   const [adesao, setAdesao] = useState<Partial<Record<ServicoDiario, string>>>({});
-  const [fatorInfantil, setFatorInfantil] = useState("");
+  const [fatorInfantil06, setFatorInfantil06] = useState("30");
+  const [fatorInfantil712, setFatorInfantil712] = useState("50");
   const [escopoPrevisao, setEscopoPrevisao] = useState("");
   const [diarias, setDiarias] = useState<LinhaDiaria[]>([]);
   const [escopoDiario, setEscopoDiario] = useState("");
@@ -113,7 +114,11 @@ export default function Ocupacao() {
           if (valor !== null && (!Number.isInteger(valor) || valor < 0 || valor > 100000)) throw new Error("Valor inválido: " + ROTULOS_DIARIOS[campo] + " em " + linha.data);
           return [campo, valor];
         }));
-        return { data: linha.data, ...campos } as OcupacaoDiariaInput;
+        const faixa06 = campos.criancas06 as number | null;
+        const faixa712 = campos.criancas712 as number | null;
+        if ((faixa06 === null) !== (faixa712 === null)) throw new Error("Preencha as duas faixas de crianças ou deixe ambas vazias em " + linha.data);
+        const criancas = faixa06 === null ? campos.criancas as number | null : faixa06 + faixa712!;
+        return { data: linha.data, ...campos, criancas } as OcupacaoDiariaInput;
       });
       const resposta = await salvarOcupacaoDiaria(auth, entradas);
       await carregar();
@@ -173,11 +178,12 @@ export default function Ocupacao() {
       if (base === null) return [];
       const pessoas = Math.round(base * percentual / 100);
       if (pessoas > 100000) return [];
-      const fator = fatorInfantil.trim() === "" ? null : Number(fatorInfantil);
-      const equivalentes = servico.chave === "evento" || servico.chave === "refeitorio" || adultos === null || criancas === null || fator === null || !Number.isFinite(fator) || fator < 0 || fator > 100 ? null : (adultos + criancas * fator / 100) * percentual / 100;
+      const fator06 = fatorInfantil06.trim() === "" ? null : Number(fatorInfantil06);
+      const fator712 = fatorInfantil712.trim() === "" ? null : Number(fatorInfantil712);
+      const equivalentes = servico.chave === "evento" || servico.chave === "refeitorio" || adultos === null || criancas === null || fator06 === null || fator712 === null || !Number.isFinite(fator06) || !Number.isFinite(fator712) || fator06 < 0 || fator06 > 100 || fator712 < 0 || fator712 > 100 ? null : (adultos + (faixa06 ?? 0) * fator06 / 100 + (faixa712 ?? 0) * fator712 / 100) * percentual / 100;
       return [{ data: dia.data, servico: servico.chave, label: servico.label, pessoas, equivalentes }];
     });
-  }), [diarias, adesao, fatorInfantil]);
+  }), [diarias, adesao, fatorInfantil06, fatorInfantil712]);
 
   function aplicarSugestoes() {
     if (escopoDiario !== escopo || escopoPrevisao !== escopo || carregando || salvando !== null) return;
@@ -311,7 +317,7 @@ export default function Ocupacao() {
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div>
             <h2 className="font-semibold">Ocupação geral do hotel</h2>
-            <p className="text-sm text-muted-foreground">Informe pessoas presentes e movimentação separadamente. Campo vazio = desconhecido; zero = confirmado. Para o refeitório, preencha Funcionários: o briefing é gerado automaticamente.</p>
+            <p className="text-sm text-muted-foreground">Informe adultos (13 anos ou mais) e crianças em duas faixas: 0–6 e 7–12 anos. O total de crianças é calculado; deixe as duas faixas vazias apenas para manter um registro legado sem detalhamento. Campo vazio = desconhecido; zero = confirmado.</p>
             <p className="mt-1 text-xs text-muted-foreground">
               A diária vale a partir das 15h: o número lançado em uma data é de quem <strong>dorme aquela noite</strong>. Ele alimenta o lanche da tarde e o jantar do mesmo dia e o café da manhã, o lanche da manhã e o almoço do dia seguinte.
             </p>
@@ -334,9 +340,10 @@ export default function Ocupacao() {
         <p className="text-sm text-muted-foreground">Defina a adesão estimada de cada serviço. Considere pensão, horários de chegada e saída e eventos antes de confirmar. Nenhum percentual é presumido.</p>
         <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
           {SERVICOS_DIA.map(servico => <label key={servico.chave} className="text-sm">{servico.label} (%)<input type="number" min={0} max={100} step="any" value={adesao[servico.chave] ?? ""} onChange={event => { const valor = event.target.value; setAdesao(prev => ({ ...prev, [servico.chave]: valor })); }} className="mt-1 block w-full rounded border bg-background p-2" placeholder="Não informado" /></label>)}
-          <label className="text-sm">Equivalência infantil (%)<input type="number" min={0} max={100} step="any" value={fatorInfantil} onChange={event => setFatorInfantil(event.target.value)} className="mt-1 block w-full rounded border bg-background p-2" placeholder="Opcional" /></label>
+          <label className="text-sm">Consumo infantil de 0–6 anos (%)<input type="number" min={0} max={100} step="any" value={fatorInfantil06} onChange={event => setFatorInfantil06(event.target.value)} className="mt-1 block w-full rounded border bg-background p-2" /></label>
+          <label className="text-sm">Consumo infantil de 7–12 anos (%)<input type="number" min={0} max={100} step="any" value={fatorInfantil712} onChange={event => setFatorInfantil712(event.target.value)} className="mt-1 block w-full rounded border bg-background p-2" /></label>
         </div>
-        <p className="text-xs text-muted-foreground">Equivalência infantil é salva com a previsão e utilizada pelo planejamento de ingredientes. Alterar manualmente a contagem de pessoas limpa a equivalência anterior. Os percentuais valem somente para esta sessão.</p>
+        <p className="text-xs text-muted-foreground">Os percentuais de consumo infantil são parâmetros editáveis e afetam a base de produção; não reduzem o número de pessoas atendidas.</p>
         {escopoDiario === escopo && escopoPrevisao === escopo && sugestoes.length > 0 && <div className="max-h-64 overflow-auto"><table className="w-full text-sm"><thead><tr><th className="text-left">Data</th><th className="text-left">Serviço</th><th>Pessoas</th><th>Adultos equivalentes</th><th>Situação</th></tr></thead><tbody>{sugestoes.map(item => <tr key={chave(item.data,item.servico)} className="border-t"><td>{formatarDataBR(item.data)}</td><td>{item.label}</td><td className="text-center">{item.pessoas}</td><td className="text-center">{item.equivalentes === null ? "—" : item.equivalentes.toFixed(1)}</td><td>{ids[chave(item.data,item.servico)] || linhas.find(l => l.data === item.data)?.[item.servico]?.trim() ? "Preservar previsão" : "Disponível"}</td></tr>)}</tbody></table></div>}
         <button type="button" disabled={escopoDiario !== escopo || escopoPrevisao !== escopo || carregando || salvando !== null || sugestoes.length === 0} onClick={aplicarSugestoes} className="rounded bg-primary px-3 py-2 text-sm text-primary-foreground disabled:opacity-50">Preencher previsões vazias para revisão</button>
       </section>
