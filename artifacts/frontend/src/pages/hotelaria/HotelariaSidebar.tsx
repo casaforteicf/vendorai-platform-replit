@@ -16,14 +16,23 @@ function ativo(href: string, location: string) {
     : location === href || location.startsWith(`${href}/`) || (href === "/hotelaria/restaurante" && ["/hotelaria/ab", "/hotelaria/receitas", "/hotelaria/planejamento"].some((prefix) => location === prefix || location.startsWith(`${prefix}/`)));
 }
 
-function itemAtivo(href: string, aliases: string[] | undefined, location: string) {
-  if (href === "/hotelaria/restaurante") return location === href;
-  return location === href || Boolean(aliases?.includes(location)) || location.startsWith(`${href}/`);
+function rotaAtual(location: string) {
+  return DESTINOS.flatMap((destino) => destino.itens)
+    .map((item) => {
+      const rotas = [item.href, ...(item.alias ?? [])];
+      const rota = rotas
+        .filter((path) => location === path || location.startsWith(`${path}/`))
+        .sort((a, b) => b.length - a.length)[0];
+      return { item, tamanho: rota?.length ?? -1 };
+    })
+    .filter((registro) => registro.tamanho >= 0)
+    .sort((a, b) => b.tamanho - a.tamanho)[0]?.item;
 }
 
 /** Navegação comum da Hotelaria, com acesso ao fluxo completo de A&B. */
 export default function HotelariaSidebar() {
   const [location] = useLocation();
+  const itemAtual = rotaAtual(location);
   const restauranteAtivo = ["/hotelaria/restaurante", "/hotelaria/ab", "/hotelaria/receitas", "/hotelaria/planejamento"].some((prefix) => location === prefix || location.startsWith(`${prefix}/`));
 
   return (
@@ -51,7 +60,7 @@ export default function HotelariaSidebar() {
                   <p className="px-2 pb-1 text-[10px] font-medium text-[#a9c0b6]">{destino.nome}</p>
                   <ul className="space-y-0.5">
                     {destino.itens.map((item) => {
-                      const selecionado = itemAtivo(item.href, item.alias, location);
+                      const selecionado = itemAtual === item;
                       return <li key={item.href}><Link href={item.href} title={item.descricao} aria-current={selecionado ? "page" : undefined}
                         className={`block rounded-md px-3 py-1.5 text-xs transition-colors ${selecionado ? "bg-white/15 font-semibold text-white" : "text-[#cfddd6] hover:bg-white/10 hover:text-white"}`}>{item.nome}</Link></li>;
                     })}
