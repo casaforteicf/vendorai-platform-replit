@@ -148,6 +148,8 @@ export const GRAMATURAS_PADRAO: GramaturasModelo = {
 export interface OcupacaoDia {
   adultos?: number | null;
   criancas?: number | null;
+  criancas06?: number | null;
+  criancas712?: number | null;
   visitantes?: number | null;
   funcionarios?: number | null;
   eventos?: number | null;
@@ -162,6 +164,8 @@ export interface OcupacaoDia {
 export interface EntradaDemanda {
   adultos: number;
   criancas: number;
+  criancas06?: number | null;
+  criancas712?: number | null;
   visitantes: number;
   funcionarios: number;
 }
@@ -175,6 +179,8 @@ export function entradaDemandaDoServico(ocupacao: OcupacaoDia | undefined, servi
   if (!ocupacao) return null;
   const adultos = ocupacao.adultos ?? null;
   const criancas = ocupacao.criancas ?? null;
+  const criancas06 = ocupacao.criancas06 ?? null;
+  const criancas712 = ocupacao.criancas712 ?? null;
   const funcionarios = ocupacao.funcionarios ?? null;
   const funcionariosNoite = ocupacao.funcionariosNoite ?? null;
   const tematicoManha = ocupacao.tematicoManha ?? null;
@@ -201,7 +207,7 @@ export function entradaDemandaDoServico(ocupacao: OcupacaoDia | undefined, servi
     : servico === "jantar"
       ? jantarExtra + passantes
       : 0;
-  return { adultos: adultos ?? 0, criancas: criancas ?? 0, visitantes, funcionarios: 0 };
+  return { adultos: adultos ?? 0, criancas: criancas ?? 0, criancas06, criancas712, visitantes, funcionarios: 0 };
 }
 
 const TIPO_PROTEINA = /gado|carne|frango|peixe|su[ií]no|cordeiro|prote[ií]na/i;
