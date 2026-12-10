@@ -88,7 +88,7 @@ export function HotelariaShell({ children }: { children: ReactNode }) {
               </div>
             </header>
             <div className="px-3 pt-3 lg:hidden"><HotelariaSidebar mobileOnly /></div>
-            <div className="mx-auto w-full min-w-0 max-w-[1480px] px-3 sm:px-3 lg:px-[34px]">
+            <div className="mx-auto w-full min-w-0 max-w-[1480px] px-2 sm:px-2 lg:px-[10px]">
               <div className="py-2 sm:py-3">{children}</div>
             </div>
           </div>
