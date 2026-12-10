@@ -674,7 +674,7 @@ export type CardapioItem = {
   cardapioId: string;
   fichaId: string;
   fichaNome: string;
-  categoria: "proteina" | "acompanhamento" | "outro";
+  categoria: "proteina" | "cereal" | "verdura" | "fruta" | "salada" | "guarnicao" | "acompanhamento" | "outro";
   percentualRateio: string | null;
   modeloItemId: string | null;
   porcoesPorPax: string;
@@ -740,7 +740,7 @@ export async function excluirPrevisaoBriffing(auth: AbAuth, id: string): Promise
   });
 }
 
-export type CategoriaItemCardapio = "proteina" | "acompanhamento" | "outro";
+export type CategoriaItemCardapio = "proteina" | "cereal" | "verdura" | "fruta" | "salada" | "guarnicao" | "acompanhamento" | "outro";
 
 export type CardapioItemInput = {
   fichaId: string;
