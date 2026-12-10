@@ -988,6 +988,7 @@ export const AB_SERVICOS_CARDAPIO = [
   "lanche_tarde",
   "jantar",
   "refeitorio",
+  "refeitorio_noite",
   "evento",
   "outro",
 ] as const;
