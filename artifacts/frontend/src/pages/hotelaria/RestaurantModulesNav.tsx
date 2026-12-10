@@ -42,8 +42,7 @@ export const DESTINOS: Destino[] = [
     itens: [
       { href: "/hotelaria/restaurante/cardapios-matriz", nome: "Matriz semanal", descricao: "Cardápio modelo por dia", alias: ["/hotelaria/ab/cardapios-matriz"] },
       { href: "/hotelaria/restaurante/demanda", nome: "Previsão de demanda", descricao: "Adesão e equivalentes" },
-      { href: "/hotelaria/restaurante/planejamento-mensal", nome: "Planejamento mensal", descricao: "Hóspedes, briefing e compras", alias: ["/hotelaria/ab/planejamento-mensal"] },
-      { href: "/hotelaria/restaurante/planejamento", nome: "Planejamento integrado", descricao: "Necessidade e compra do período", alias: ["/hotelaria/ab/planejamento"] },
+      { href: "/hotelaria/restaurante/planejamento-mensal", nome: "Planejamento do período", descricao: "Cardápios, briefings, demanda e compras", alias: ["/hotelaria/ab/planejamento-mensal", "/hotelaria/restaurante/planejamento", "/hotelaria/ab/planejamento"] },
     ],
   },
   {
