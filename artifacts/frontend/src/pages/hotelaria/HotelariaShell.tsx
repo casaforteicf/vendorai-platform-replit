@@ -86,7 +86,7 @@ export function HotelariaShell({ children }: { children: ReactNode }) {
                 Hotelaria <span className="px-1">/</span><b className="font-semibold text-[#192a2a]">{tituloDaTela(location)}</b>
               </div>
               <div className="flex shrink-0 items-center gap-3 sm:gap-4">
-                <form onSubmit={irParaBusca} className="relative hidden md:block">
+                <form onSubmit={irParaBusca} className="relative block">
                   <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#9aa6a2]" />
                   <input
                     value={busca}
@@ -96,7 +96,7 @@ export function HotelariaShell({ children }: { children: ReactNode }) {
                     aria-controls="resultados-busca-hotelaria"
                     autoComplete="off"
                     placeholder="Filtrar telas ou funções…"
-                    className="h-9 w-[240px] rounded-lg border border-[#e5ebe7] bg-[#fafcfb] pl-9 pr-3 text-xs outline-none focus:border-[#8fbea4] focus:ring-2 focus:ring-[#e7f3ed]"
+                    className="h-9 w-[150px] sm:w-[200px] md:w-[240px] rounded-lg border border-[#e5ebe7] bg-[#fafcfb] pl-9 pr-3 text-xs outline-none focus:border-[#8fbea4] focus:ring-2 focus:ring-[#e7f3ed]"
                   />
                   {termoBusca ? (
                     <div id="resultados-busca-hotelaria" role="listbox" className="absolute right-0 top-full z-50 mt-2 max-h-[70vh] w-[min(380px,90vw)] overflow-y-auto rounded-xl border border-[#e5ebe7] bg-white p-1.5 shadow-xl">
