@@ -92,6 +92,7 @@ function GroupedNavSection({
 export function SidebarLayout({ children, arqdorVisible = false }: { children: React.ReactNode; arqdorVisible?: boolean }) {
   const { user, logout, tenantOverride, clearTenantOverride, token, isEffectiveAdmin } = useAuth();
   const [location] = useLocation();
+  const isHotelariaRoute = location === "/hotelaria" || location.startsWith("/hotelaria/");
   // Menu lateral desktop -- botão manual (não mais hover) que alterna entre
   // expandida (com texto) e recolhida (só ícones), com a preferência salva
   // em localStorage. Lida direto do localStorage na inicialização, então
@@ -1355,7 +1356,7 @@ export function SidebarLayout({ children, arqdorVisible = false }: { children: R
     <div className="flex h-screen bg-background">
       {/* ── Desktop sidebar ────────────────────────────────── */}
       <div
-        className={`hidden md:flex sticky top-0 h-screen ${sidebarExpanded ? "w-[clamp(240px,14.2vw,272px)]" : "w-[68px]"} bg-sidebar/92 backdrop-blur-2xl border-r border-sidebar-border/70 shrink-0 overflow-hidden transition-[width] duration-200 ease-out`}
+        className={`${isHotelariaRoute ? "hidden" : "hidden md:flex"} sticky top-0 h-screen ${sidebarExpanded ? "w-[clamp(240px,14.2vw,272px)]" : "w-[68px]"} bg-sidebar/92 backdrop-blur-2xl border-r border-sidebar-border/70 shrink-0 overflow-hidden transition-[width] duration-200 ease-out`}
       >
         <div className="w-[clamp(240px,14.2vw,272px)] shrink-0 flex flex-col h-full">
           <div className="p-3 border-b border-sidebar-border/70 flex items-center gap-2">
@@ -1385,7 +1386,7 @@ export function SidebarLayout({ children, arqdorVisible = false }: { children: R
       </div>
 
       {/* ── Mobile drawer overlay ───────────────────────────── */}
-      {mobileOpen && (
+      {!isHotelariaRoute && mobileOpen && (
         <div className="fixed inset-0 z-50 md:hidden">
           <div
             className="absolute inset-0 bg-black/50"
@@ -1417,7 +1418,7 @@ export function SidebarLayout({ children, arqdorVisible = false }: { children: R
       {/* ── Main content ────────────────────────────────────── */}
       <div className="flex-1 flex flex-col min-w-0 overflow-hidden">
         {/* Mobile top bar */}
-        <header className="md:hidden flex items-center gap-3 px-4 py-3 border-b border-border/70 bg-background/90 backdrop-blur-xl shrink-0">
+        <header className={`${isHotelariaRoute ? "hidden" : "md:hidden flex"} items-center gap-3 px-4 py-3 border-b border-border/70 bg-background/90 backdrop-blur-xl shrink-0`}>
           <Button
             variant="ghost"
             size="icon"
@@ -1472,14 +1473,14 @@ export function SidebarLayout({ children, arqdorVisible = false }: { children: R
           const semRolagemPropria = location === "/conversations" || location === "/deals" || location === "/negocios";
           return (
             <main className={`vendor-scrollbar min-h-0 flex-1 touch-pan-y overscroll-y-contain ${semRolagemPropria ? "overflow-hidden" : "overflow-y-auto"}`}>
-              <div className={semRolagemPropria ? "h-full" : "vendor-page-canvas"}>{children}</div>
+              <div className={semRolagemPropria ? "h-full" : isHotelariaRoute ? "min-h-full" : "vendor-page-canvas"}>{children}</div>
             </main>
           );
         })()}
       </div>
     </div>
     {/* Hide global support widget on /arch/* routes (ARQDOR has its own shell) */}
-    {!location.startsWith("/arch") && supportReady ? (
+    {!isHotelariaRoute && !location.startsWith("/arch") && supportReady ? (
       <Suspense fallback={null}>
         <SupportChatWidget />
       </Suspense>

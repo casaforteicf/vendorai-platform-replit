@@ -1,9 +1,9 @@
 # HTL-UI-01 — Layout unificado da Hotelaria baseado no mockup
 
-- **Versão:** 1.0
-- **Atualizado em:** 2026-12-09
-- **Branch:** `feat/hotelaria-mockup-layout`
-- **Estado:** validado tecnicamente em checkout local; homologação pendente
+- **Versão:** 1.1
+- **Atualizado em:** 2026-12-10
+- **Branch de correção visual:** `fix/hotelaria-layout-mock-aprovado-20261210`
+- **Estado:** correção visual implementada em PR; validação e publicação da correção pendentes
 - **Homologação/publicação:** não executadas
 
 ## Objetivo
@@ -31,6 +31,7 @@ consome da API.
 
 - `artifacts/frontend/src/AppLegacy.tsx`
 - `artifacts/frontend/src/components/ab/AbPage.tsx`
+- `artifacts/frontend/src/components/layout/SidebarLayoutLegacy.tsx`
 - `artifacts/frontend/src/pages/hotelaria/HotelariaLayoutContext.ts`
 - `artifacts/frontend/src/pages/hotelaria/HotelariaShell.tsx`
 - `artifacts/frontend/src/pages/hotelaria/HotelariaSidebar.tsx`
@@ -56,6 +57,30 @@ consome da API.
   bloqueado pela revisão automática por escopo/efeitos não especificados.
 - Homologação visual na Contabo: pendente; a execução remota autorizada não está
   disponível nesta sessão.
-- Merge e deploy: pendentes; este lote não altera produção.
-- Próximo passo: revisar e fazer merge do PR #4151 após completar a homologação
-  visual pelo fluxo operacional autorizado.
+- O PR #4151 foi mesclado em `main`; a inspeção da tela ativa mostrou que a
+  composição ainda mantinha o menu global do Vendor.ai junto ao menu da Hotelaria.
+- A correção abaixo está em um novo PR; ela não altera produção até ser mesclada
+  e publicada.
+
+## Correção após inspeção da tela ativa (10/12/2026)
+
+A conferência em `/hotelaria/restaurante` confirmou a diferença em relação ao mockup:
+o menu global do Vendor.ai aparecia junto ao menu da Hotelaria, o conteúdo ficava
+estreito e centralizado, faltava a barra superior do mockup e a paleta herdava o
+laranja/roxo do sistema global.
+
+A correção em andamento:
+- oculta o menu global somente nas rotas `/hotelaria/*`, mantendo-o nos demais
+  módulos;
+- usa uma única navegação da Hotelaria, com marca AJ, unidade ativa e os links
+  detalhados de A&B;
+- acrescenta a barra superior com breadcrumb, busca funcional por telas e acesso
+  aos alertas;
+- aplica a paleta verde e neutra aprovada, amplia a área de trabalho e mantém a
+  navegação compacta em dispositivos menores;
+- preserva as páginas, os dados reais e os fluxos existentes.
+
+Validação desta correção: ainda pendente. O checkout anterior foi removido da
+área de trabalho; por isso esta revisão foi preparada na branch de correção e
+não foi compilada nem testada localmente nesta sessão. Sem alterações diretas na
+produção.

@@ -30,18 +30,22 @@ function rotaAtual(location: string) {
 }
 
 /** Navegação comum da Hotelaria, com acesso ao fluxo completo de A&B. */
-export default function HotelariaSidebar() {
+export default function HotelariaSidebar({ desktopOnly = false, mobileOnly = false }: { desktopOnly?: boolean; mobileOnly?: boolean } = {}) {
   const [location] = useLocation();
   const itemAtual = rotaAtual(location);
   const restauranteAtivo = ["/hotelaria/restaurante", "/hotelaria/ab", "/hotelaria/receitas", "/hotelaria/planejamento"].some((prefix) => location === prefix || location.startsWith(`${prefix}/`));
 
   return (
     <>
-      <aside className="sticky top-4 hidden max-h-[calc(100vh-2rem)] w-full self-start overflow-y-auto rounded-2xl bg-[#183b35] p-3 text-[#dce9e3] shadow-lg lg:block">
+      {!mobileOnly && <aside className="sticky top-0 hidden h-screen max-h-screen w-full self-start overflow-y-auto rounded-none bg-[#183b35] px-3 py-5 text-[#dce9e3] shadow-none lg:block">
         <Link href="/hotelaria" className="mb-3 flex items-center gap-3 border-b border-white/15 px-2 pb-4 pt-2">
-          <span className="grid h-10 w-10 place-items-center rounded-xl bg-[#dcefe5] text-sm font-extrabold text-[#176b58]">H</span>
-          <span><strong className="block text-sm text-white">Hotelaria</strong><small className="text-[11px] text-[#a9c0b6]">Central de operações</small></span>
+          <span className="grid h-10 w-10 place-items-center rounded-xl bg-[#dcefe5] text-sm font-extrabold text-[#176b58]">AJ</span>
+          <span><strong className="block text-sm text-white">AJ THERMAS IRAÍ</strong><small className="text-[11px] text-[#a9c0b6]">Gestão hoteleira</small></span>
         </Link>
+        <div className="mb-3 rounded-xl border border-white/15 bg-white/5 px-3 py-2.5">
+          <small className="block text-[10px] uppercase tracking-[.09em] text-[#a9c0b6]">Unidade ativa</small>
+          <b className="mt-1 block text-xs text-white">Hotel &amp; Resort · Iraí/RS</b>
+        </div>
         <nav aria-label="Setores da Hotelaria" className="space-y-1">
           <p className="px-2 pb-1 pt-2 text-[10px] font-semibold uppercase tracking-[.12em] text-[#91ada1]">Hotel</p>
           {AREAS_HOTEL.map((area) => (
@@ -70,8 +74,9 @@ export default function HotelariaSidebar() {
             </nav>
           </div>
         ) : null}
-      </aside>
-      <div className="lg:hidden">
+        <div className="mt-5 border-t border-white/15 px-2 pt-3 text-[11px] leading-5 text-[#a9c0b6]">Ajuda operacional · Vendi IA</div>
+      </aside>}
+      {!desktopOnly && <div className="lg:hidden">
         <nav aria-label="Atalhos da Hotelaria" className="-mx-1 flex gap-1 overflow-x-auto rounded-xl border bg-card p-1.5">
           {AREAS_HOTEL.map((area) => <Link key={area.href} href={area.href} aria-current={ativo(area.href, location) ? "page" : undefined}
             className={`shrink-0 rounded-lg px-3 py-2 text-xs font-medium ${ativo(area.href, location) ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:bg-muted"}`}>{area.nome}</Link>)}
@@ -87,7 +92,7 @@ export default function HotelariaSidebar() {
             </div>
           </details>
         ) : null}
-      </div>
+      </div>}
     </>
   );
 }
