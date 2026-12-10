@@ -76,6 +76,9 @@ export async function gerarBriefingsPadrao(
         const ocupacao = porData.get(dataBaseOcupacao(data, servico));
         const adultos = ocupacao?.adultos ?? ocupacao?.previsaoAdultos ?? null;
         const criancas = ocupacao?.criancas ?? ocupacao?.previsaoCriancas ?? null;
+        const criancas06 = ocupacao?.criancas06 ?? null;
+        const criancas712 = ocupacao?.criancas712 ?? null;
+        const temFaixasEtarias = criancas06 !== null && criancas712 !== null;
         const funcionarios = ocupacao?.funcionarios ?? null;
         if (adultos !== null || criancas !== null || funcionarios !== null) temAlgumDado = true;
         const dayUse = ocupacao?.dayUse ?? 0;
@@ -98,6 +101,8 @@ export async function gerarBriefingsPadrao(
         const demanda = calcularDemandaServico({
           adultos: servico === "refeitorio" ? 0 : adultos ?? 0,
           criancas: servico === "refeitorio" ? 0 : criancas ?? 0,
+          criancas06: servico === "refeitorio" || !temFaixasEtarias ? null : criancas06,
+          criancas712: servico === "refeitorio" || !temFaixasEtarias ? null : criancas712,
           visitantes: servico === "refeitorio" ? 0 : visitantes,
           eventos: 0,
           funcionarios: servico === "refeitorio" ? funcionarios ?? 0 : 0,
@@ -105,6 +110,8 @@ export async function gerarBriefingsPadrao(
           servico,
           adesao,
           equivalenciaInfantil: percentualParaFracao(numeroParametro(config, "demanda.equivalencia_infantil", servico)),
+          equivalenciaInfantil06: percentualParaFracao(numeroParametro(config, "demanda.equivalencia_infantil_0_6", servico)),
+          equivalenciaInfantil712: percentualParaFracao(numeroParametro(config, "demanda.equivalencia_infantil_7_12", servico)),
           margemSeguranca: percentualParaFracao(numeroParametro(config, "demanda.margem_seguranca", servico)),
         });
         if (demanda.pessoasPrevistas === null) continue;
@@ -112,22 +119,43 @@ export async function gerarBriefingsPadrao(
         // banco exige adultos_equivalentes <= ocupacao. O equivalente é
         // limitado às pessoas para não violar a constraint por arredondamento.
         const pessoas = Math.ceil(demanda.pessoasPrevistas);
-        const equivalentes = demanda.equivalentesPrevistos === null
-          ? null
-          : Math.min(demanda.equivalentesPrevistos, pessoas).toFixed(3);
+        let adultosPrevistos: number | null = null;
+        let criancas06Previstas: number | null = null;
+        let criancas712Previstas: number | null = null;
+        if (temFaixasEtarias && servico !== "refeitorio") {
+          const adultosBase = (adultos ?? 0) + visitantes;
+          const pesos = [adultosBase, criancas06 ?? 0, criancas712 ?? 0];
+          const pesoTotal = pesos.reduce((soma, valor) => soma + valor, 0);
+          const quotas = pesoTotal > 0 ? pesos.map(valor => pessoas * valor / pesoTotal) : [pessoas, 0, 0];
+          const distribuidos = quotas.map(Math.floor);
+          let restante = pessoas - distribuidos.reduce((soma, valor) => soma + valor, 0);
+          const ordem = quotas.map((quota, indice) => ({ indice, fracao: quota - Math.floor(quota) })).sort((a, b) => b.fracao - a.fracao);
+          for (let indice = 0; indice < restante; indice += 1) distribuidos[ordem[indice % ordem.length]!.indice]! += 1;
+          [adultosPrevistos, criancas06Previstos, criancas712Previstas] = distribuidos;
+        }
+        const fatoresConfigurados = temFaixasEtarias && servico !== "refeitorio"
+          ? (criancas06Previstos ?? 0) * (demanda.equivalenciaInfantil06 ?? 0) + (criancas712Previstas ?? 0) * (demanda.equivalenciaInfantil712 ?? 0)
+          : null;
+        const equivalentesBrutos = fatoresConfigurados === null
+          ? demanda.equivalentesPrevistos
+          : (adultosPrevistos ?? 0) + (adultosPrevistos === null ? 0 : 0) + fatoresConfigurados;
+        const equivalentes = equivalentesBrutos === null ? null : Math.min(equivalentesBrutos, pessoas).toFixed(3);
         await tx.insert(abBriffingPrevisoesTable).values({
           tenantId,
           data,
           servico,
           ocupacao: pessoas,
           adultosEquivalentes: equivalentes,
+          adultosPrevistos,
+          criancas06Previstas,
+          criancas712Previstas,
           createdBy: "sistema:briefing-automatico",
           observacoes: adesaoConfigurada === null
             ? "Gerado da ocupação; adesão padrão 100% (não configurada). Ajuste em Parâmetros."
             : "Gerado da ocupação com adesão configurada.",
         }).onConflictDoUpdate({
           target: [abBriffingPrevisoesTable.tenantId, abBriffingPrevisoesTable.data, abBriffingPrevisoesTable.servico],
-          set: { ocupacao: pessoas, adultosEquivalentes: equivalentes, updatedAt: new Date() },
+          set: { ocupacao: pessoas, adultosEquivalentes: equivalentes, adultosPrevistos, criancas06Previstas, criancas712Previstas, updatedAt: new Date() },
         });
         criados += 1;
         porServico[servico] = (porServico[servico] ?? 0) + 1;
