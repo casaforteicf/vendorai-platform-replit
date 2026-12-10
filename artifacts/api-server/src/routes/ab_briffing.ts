@@ -96,10 +96,7 @@ router.put("/tenants/:tenantId/ab/briffing/previsoes", async (req, res) => {
       if (existente) {
         const [row] = await tx.update(abBriffingPrevisoesTable).set({
           ocupacao: input.data.ocupacao,
-        adultosEquivalentes: input.data.adultosEquivalentes == null ? null : input.data.adultosEquivalentes.toFixed(3),
-        adultosPrevistos: input.data.adultosPrevistos ?? null,
-        criancas06Previstas: input.data.criancas06Previstas ?? null,
-        criancas712Previstas: input.data.criancas712Previstas ?? null,
+          adultosEquivalentes: input.data.adultosEquivalentes == null ? null : input.data.adultosEquivalentes.toFixed(3),
           adultosPrevistos: input.data.adultosPrevistos ?? null,
           criancas06Previstas: input.data.criancas06Previstas ?? null,
           criancas712Previstas: input.data.criancas712Previstas ?? null,
@@ -114,7 +111,10 @@ router.put("/tenants/:tenantId/ab/briffing/previsoes", async (req, res) => {
         data: input.data.data,
         servico: input.data.servico,
         ocupacao: input.data.ocupacao,
-          adultosEquivalentes: input.data.adultosEquivalentes == null ? null : input.data.adultosEquivalentes.toFixed(3),
+        adultosEquivalentes: input.data.adultosEquivalentes == null ? null : input.data.adultosEquivalentes.toFixed(3),
+        adultosPrevistos: input.data.adultosPrevistos ?? null,
+        criancas06Previstas: input.data.criancas06Previstas ?? null,
+        criancas712Previstas: input.data.criancas712Previstas ?? null,
         evento: input.data.evento ?? null,
         observacoes: input.data.observacoes ?? null,
         createdBy: req.user?.sub ?? null,
