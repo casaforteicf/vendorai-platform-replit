@@ -14,9 +14,17 @@ const corpoPrevisao = z.object({
   servico: z.enum(SERVICOS),
   ocupacao: z.number().int().min(0).max(100_000),
   adultosEquivalentes: z.number().finite().min(0).max(100_000).nullable().optional(),
+  adultosPrevistos: z.number().int().min(0).max(100_000).optional(),
+  criancas06Previstas: z.number().int().min(0).max(100_000).optional(),
+  criancas712Previstas: z.number().int().min(0).max(100_000).optional(),
   evento: z.string().trim().max(255).nullable().optional(),
   observacoes: z.string().trim().max(2000).nullable().optional(),
-}).strict().refine(item => item.adultosEquivalentes == null || item.adultosEquivalentes <= item.ocupacao, { path: ["adultosEquivalentes"], message: "Equivalentes não podem exceder pessoas" });
+}).strict()
+  .refine(item => item.adultosEquivalentes == null || item.adultosEquivalentes <= item.ocupacao, { path: ["adultosEquivalentes"], message: "Equivalentes não podem exceder pessoas" })
+  .refine(item => {
+    const faixas = [item.adultosPrevistos, item.criancas06Previstas, item.criancas712Previstas];
+    return faixas.every(valor => valor === undefined) || (faixas.every(valor => valor !== undefined) && faixas.reduce((soma, valor) => soma + (valor ?? 0), 0) === item.ocupacao);
+  }, { path: ["adultosPrevistos"], message: "Adultos e crianças por faixa etária devem somar as pessoas previstas" });
 
 function selectPrevisao() {
   return {
@@ -25,6 +33,9 @@ function selectPrevisao() {
     servico: abBriffingPrevisoesTable.servico,
     ocupacao: abBriffingPrevisoesTable.ocupacao,
     adultosEquivalentes: abBriffingPrevisoesTable.adultosEquivalentes,
+    adultosPrevistos: abBriffingPrevisoesTable.adultosPrevistos,
+    criancas06Previstas: abBriffingPrevisoesTable.criancas06Previstas,
+    criancas712Previstas: abBriffingPrevisoesTable.criancas712Previstas,
     evento: abBriffingPrevisoesTable.evento,
     observacoes: abBriffingPrevisoesTable.observacoes,
     updatedAt: abBriffingPrevisoesTable.updatedAt,
@@ -85,7 +96,13 @@ router.put("/tenants/:tenantId/ab/briffing/previsoes", async (req, res) => {
       if (existente) {
         const [row] = await tx.update(abBriffingPrevisoesTable).set({
           ocupacao: input.data.ocupacao,
-          adultosEquivalentes: input.data.adultosEquivalentes == null ? null : input.data.adultosEquivalentes.toFixed(3),
+        adultosEquivalentes: input.data.adultosEquivalentes == null ? null : input.data.adultosEquivalentes.toFixed(3),
+        adultosPrevistos: input.data.adultosPrevistos ?? null,
+        criancas06Previstas: input.data.criancas06Previstas ?? null,
+        criancas712Previstas: input.data.criancas712Previstas ?? null,
+          adultosPrevistos: input.data.adultosPrevistos ?? null,
+          criancas06Previstas: input.data.criancas06Previstas ?? null,
+          criancas712Previstas: input.data.criancas712Previstas ?? null,
           ...(input.data.evento !== undefined ? { evento: input.data.evento } : {}),
           ...(input.data.observacoes !== undefined ? { observacoes: input.data.observacoes } : {}),
           updatedAt: new Date(),
@@ -135,6 +152,8 @@ const corpoOcupacaoDiaria = z.object({
   data: z.iso.date(),
   adultos: quantidadeDiaria,
   criancas: quantidadeDiaria,
+  criancas06: quantidadeDiaria.optional(),
+  criancas712: quantidadeDiaria.optional(),
   uh: quantidadeDiaria,
   chegadas: quantidadeDiaria,
   saidas: quantidadeDiaria,
@@ -144,7 +163,7 @@ const corpoOcupacaoDiaria = z.object({
   dayUse: quantidadeDiaria,
   passantes: quantidadeDiaria,
   jantarExtra: quantidadeDiaria,
-}).strict();
+}).strict().refine(item => (item.criancas06 == null && item.criancas712 == null) || (item.criancas06 != null && item.criancas712 != null && item.criancas06 + item.criancas712 === item.criancas), { path: ["criancas06"], message: "As faixas de crianças devem somar o total de crianças" });
 
 router.get("/tenants/:tenantId/ab/ocupacao-diaria", async (req, res) => {
   const tenantId = String(req.params.tenantId);
