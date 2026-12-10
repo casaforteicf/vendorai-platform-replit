@@ -138,8 +138,8 @@ export async function gerarBriefingsPadrao(
         }
         const equivalentesBrutos = !temFaixasEtarias || servico === "refeitorio"
           ? demanda.equivalentesPrevistos
-          : (criancas06Previstas ?? 0) > 0 && demanda.equivalenciaInfantil06 === null
-            || (criancas712Previstas ?? 0) > 0 && demanda.equivalenciaInfantil712 === null
+          : (((criancas06Previstas ?? 0) > 0 && demanda.equivalenciaInfantil06 === null)
+            || ((criancas712Previstas ?? 0) > 0 && demanda.equivalenciaInfantil712 === null))
             ? null
             : (adultosPrevistos ?? 0)
               + (criancas06Previstas ?? 0) * (demanda.equivalenciaInfantil06 ?? 0)
