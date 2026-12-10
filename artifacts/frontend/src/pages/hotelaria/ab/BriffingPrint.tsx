@@ -422,9 +422,15 @@ function DiaImpresso({
           <div className="flex flex-wrap items-end justify-between gap-2 border-b pb-2">
             <h2 className="text-lg font-bold uppercase tracking-wide">{secao.label}</h2>
             <p className="text-sm text-muted-foreground">
-              {secao.previsao ? `${secao.previsao.ocupacao} hóspede(s)` : "Sem ocupação definida"}
+              {secao.previsao ? `${secao.previsao.ocupacao} pessoa(s)` : "Sem ocupação definida"}
               {secao.previsao?.evento ? ` · ${secao.previsao.evento}` : ""}
             </p>
+            {secao.previsao ? <p className="w-full text-sm text-muted-foreground">
+              {secao.previsao.adultosPrevistos != null && secao.previsao.criancas06Previstas != null && secao.previsao.criancas712Previstas != null
+                ? `${secao.previsao.adultosPrevistos} adultos · ${secao.previsao.criancas06Previstas} crianças 0–6 anos · ${secao.previsao.criancas712Previstas} crianças 7–12 anos`
+                : "Composição por idade pendente de classificação"}
+              {secao.previsao.adultosEquivalentes != null ? ` · base de produção: ${Number(secao.previsao.adultosEquivalentes).toLocaleString("pt-BR", { maximumFractionDigits: 3 })} adultos equivalentes` : ""}
+            </p> : null}
           </div>
 
           {secao.erro && <p className="mt-3 rounded border border-red-500/30 bg-red-500/10 p-2 text-sm text-red-800 dark:text-red-300">{secao.erro}</p>}
