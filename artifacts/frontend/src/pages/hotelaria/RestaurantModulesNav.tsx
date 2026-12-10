@@ -30,8 +30,7 @@ export const DESTINOS: Destino[] = [
     nome: "Operação",
     itens: [
       { href: "/hotelaria/restaurante", nome: "Painel operacional", descricao: "Visão geral do restaurante" },
-      { href: "/hotelaria/restaurante/calendario", nome: "Operação do dia", descricao: "Calendário, refeições e eventos" },
-      { href: "/hotelaria/restaurante/hoje", nome: "Serviços de hoje", descricao: "Público e base de produção" },
+      { href: "/hotelaria/restaurante/calendario", nome: "Operação do dia", descricao: "Refeições, briefings e impressão", alias: ["/hotelaria/restaurante/hoje"] },
       { href: "/hotelaria/restaurante/ocupacao", nome: "Ocupação", descricao: "Hóspedes por dia e serviço" },
       { href: "/hotelaria/restaurante/ocupacao/importar-imagem", nome: "Importar ocupação (imagem)", descricao: "Ler a ocupação a partir de uma imagem", alias: ["/hotelaria/ab/ocupacao/importar-imagem"] },
       { href: "/hotelaria/restaurante/alertas", nome: "Alertas", descricao: "Riscos e pendências" },
