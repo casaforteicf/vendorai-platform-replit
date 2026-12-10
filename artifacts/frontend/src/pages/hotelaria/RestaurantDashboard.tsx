@@ -4,8 +4,6 @@ import { Activity, AlertTriangle, Banknote, ChefHat, Package, RefreshCw, Users, 
 import { useAuth } from "@/contexts/AuthContext";
 import { type AbAuth, type CardapioServico } from "@/lib/ab/client";
 import { abFetch, formatarDataBR, formatarMoeda, formatarNumero, hojeISO, mensagemApi } from "@/lib/ab/http";
-import ServicoDialog from "./ab/ServicoDialog";
-import { useServicosRefeicao, nomeRefeicao } from "@/lib/ab/servicos";
 
 type DemandaServico = {
   servico: CardapioServico;
@@ -47,17 +45,6 @@ type Dashboard = {
   indicadoresIndisponiveis: string[];
 };
 
-const ROTULOS_SERVICO: Record<string, string> = {
-  cafe_manha: "Café da manhã",
-  lanche_manha: "Lanche da manhã",
-  almoco: "Almoço",
-  lanche_tarde: "Lanche da tarde",
-  jantar: "Jantar",
-  refeitorio: "Refeitório",
-  evento: "Eventos",
-  outro: "Outro",
-};
-
 function Barra({ valores, rotulo }: { valores: number[]; rotulo: string }) {
   const maximo = Math.max(1, ...valores);
   return (
@@ -78,8 +65,6 @@ export default function RestaurantDashboard() {
   const { user, token } = useAuth();
   const tenantId = user?.tenantId ?? "";
   const auth = useMemo<AbAuth>(() => ({ token: token ?? "", tenantId }), [token, tenantId]);
-  const { servicos: refeicoes } = useServicosRefeicao(auth);
-  const [servicoAberto, setServicoAberto] = useState<DemandaServico | null>(null);
   const [dados, setDados] = useState<Dashboard | null>(null);
   const [carregando, setCarregando] = useState(false);
   const [erro, setErro] = useState<string | null>(null);
@@ -257,71 +242,29 @@ export default function RestaurantDashboard() {
       {!tenantId || !token ? <p role="status" className="rounded-lg border p-3 text-sm text-muted-foreground">Aguardando contexto de acesso ao hotel.</p> : null}
       {erro && <p role="alert" className="rounded-lg border border-red-500/30 bg-red-500/10 p-3 text-sm text-red-800 dark:text-red-300">{erro}</p>}
 
-      {dados && servicoAberto ? <ServicoDialog key={`${dados.data}:${servicoAberto.servico}`} auth={auth}
-        data={dados.data} servico={servicoAberto.servico}
-        rotulo={refeicoes.find((item) => item.chave === servicoAberto.servico)?.rotulo ?? ROTULOS_SERVICO[servicoAberto.servico]}
-        previsto={servicoAberto.pessoasReais}
-        equivalentesPrevistos={servicoAberto.adultosEquivalentes}
-        fechar={() => setServicoAberto(null)} aoSalvar={() => void carregar()} /> : null}
       {dados ? (
-        <section aria-label="Serviços do dia" className="rounded-xl border bg-card p-4">
-          <div className="flex flex-wrap items-start justify-between gap-2">
+        <section aria-label="Operação diária" className="rounded-xl border bg-card p-4">
+          <div className="flex flex-wrap items-center justify-between gap-4">
             <div>
-              <h2 className="font-semibold">Serviços do dia</h2>
+              <h2 className="font-semibold">Operação diária</h2>
               <p className="mt-1 text-sm text-muted-foreground">
-                Público previsto, base de produção e pendência de cada refeição. A cozinha começa por aqui.
+                Acompanhe indicadores e pendências por aqui. Para abrir refeições, editar cardápios e imprimir briefings, acesse a operação do dia.
+              </p>
+              <p className="mt-2 text-sm">
+                {formatarNumero(dados.demandaPorServico.length)} serviços acompanhados
+                <span className="mx-2 text-muted-foreground">·</span>
+                {formatarNumero(dados.producao.cardapios)} cardápios registrados
+                {dados.producao.pratosSemFicha > 0 ? (
+                  <span className="ml-2 text-amber-700 dark:text-amber-300">
+                    · {formatarNumero(dados.producao.pratosSemFicha)} prato(s) sem ficha válida
+                  </span>
+                ) : null}
               </p>
             </div>
-            <div className="flex flex-wrap items-center gap-2 text-sm">
-              {dados.producao.pratosSemFicha > 0 ? (
-                <span className="rounded-full border border-amber-500/40 bg-amber-500/10 px-2 py-0.5 text-xs text-amber-800 dark:text-amber-200">
-                  {formatarNumero(dados.producao.pratosSemFicha)} prato(s) sem ficha
-                </span>
-              ) : null}
-              <Link href="/hotelaria/restaurante/demanda" className="rounded-lg border px-3 py-1.5 hover:bg-muted">Ajustar previsão</Link>
+            <div className="flex flex-wrap gap-2">
+              <Link href="/hotelaria/restaurante/demanda" className="rounded-lg border px-3 py-2 text-sm hover:bg-muted">Ajustar previsão</Link>
+              <Link href="/hotelaria/restaurante/calendario" className="rounded-lg bg-primary px-3 py-2 text-sm font-medium text-primary-foreground hover:opacity-90">Abrir operação do dia →</Link>
             </div>
-          </div>
-
-          <div className="mt-3 grid gap-2 sm:grid-cols-2 xl:grid-cols-3">
-            {dados.demandaPorServico.map((item) => {
-              const semDados = item.pessoasReais === null && item.atendimentosPrevistos === null;
-              return (
-                <button type="button" key={item.servico} onClick={() => setServicoAberto(item)}
-                  className="rounded-lg border p-3 text-left transition hover:border-primary hover:bg-muted/30 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
-                  <div className="flex items-center justify-between gap-2">
-                    <p className="font-medium">{ROTULOS_SERVICO[item.servico] ?? nomeRefeicao(refeicoes, item.servico)}</p>
-                    <span className={`rounded-full px-2 py-0.5 text-xs ${
-                      item.fonte === "confirmada"
-                        ? "bg-emerald-500/10 text-emerald-800 dark:text-emerald-300"
-                        : item.fonte === "calculada"
-                          ? "bg-sky-500/10 text-sky-800 dark:text-sky-300"
-                          : semDados
-                            ? "bg-muted text-muted-foreground"
-                            : "bg-amber-500/10 text-amber-800 dark:text-amber-300"
-                    }`}>
-                      {item.fonte === "confirmada" ? "confirmada" : item.fonte === "calculada" ? "calculada" : item.fonte === "parametro_pendente" ? "parâmetro pendente" : "sem ocupação"}
-                    </span>
-                  </div>
-                  <dl className="mt-2 grid grid-cols-2 gap-1 text-sm">
-                    <div>
-                      <dt className="text-xs text-muted-foreground">Pessoas</dt>
-                      <dd className="tabular-nums">{item.pessoasReais === null ? "—" : formatarNumero(item.pessoasReais)}</dd>
-                    </div>
-                    <div>
-                      <dt className="text-xs text-muted-foreground">Base de produção</dt>
-                      <dd className="tabular-nums">{item.adultosEquivalentes === null ? "—" : formatarNumero(item.adultosEquivalentes, 1)}</dd>
-                    </div>
-                  </dl>
-                  <p className="mt-2 text-xs text-muted-foreground">
-                    {item.atendimentosPrevistos === null
-                      ? "Sem atendimentos previstos"
-                      : `${formatarNumero(item.atendimentosPrevistos)} atendimento(s) previsto(s)`}
-                    {item.confirmado ? " · previsão confirmada" : ""}
-                  </p>
-                  <span className="mt-2 block text-sm font-semibold text-primary">Abrir e editar serviço →</span>
-                </button>
-              );
-            })}
           </div>
         </section>
       ) : null}
@@ -347,19 +290,6 @@ export default function RestaurantDashboard() {
           <h2 className="font-semibold">Evolução da ocupação (14 dias)</h2>
           <p className="mt-1 text-sm text-muted-foreground">Hóspedes presentes por dia; linha vazia no dia sem ocupação lançada.</p>
           <div className="mt-4"><Barra valores={ocupacaoSerie} rotulo="Hóspedes por dia nos últimos 14 dias" /></div>
-          <div className="mt-3 space-y-1">
-            {(dados?.demandaPorServico ?? []).map((item) => (
-              <div key={item.servico} className="flex items-center justify-between gap-3 rounded-lg border px-3 py-2 text-sm">
-                <span className="font-medium">{nomeRefeicao(refeicoes, item.servico)}</span>
-                <span className="tabular-nums">
-                  {item.atendimentosPrevistos === null ? "Não calculado" : `${formatarNumero(item.atendimentosPrevistos)} atendimentos`}
-                  <span className="ml-2 text-xs text-muted-foreground">
-                    {item.fonte === "confirmada" ? "confirmado" : item.fonte === "calculada" ? "calculado" : item.fonte === "parametro_pendente" ? "adesão não parametrizada" : "sem ocupação"}
-                  </span>
-                </span>
-              </div>
-            ))}
-          </div>
         </div>
 
         <div className="space-y-4">
