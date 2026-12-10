@@ -776,7 +776,7 @@ function AppRoutes() {
         <Route path="/hotelaria/manutencao">{() => <HotelariaProtectedRoute component={HotelManutencao} />}</Route>
         <Route path="/hotelaria/escalas">{() => <HotelariaProtectedRoute component={HotelEscalas} />}</Route>
         <Route path="/hotelaria/restaurante">{() => <HotelariaProtectedRoute component={RestaurantDashboard} />}</Route>
-        <Route path="/hotelaria/restaurante/hoje">{() => <HotelariaProtectedRoute component={RestaurantDashboard} />}</Route>
+        <Route path="/hotelaria/restaurante/hoje">{() => <HotelariaProtectedRoute component={AbCalendario} />}</Route>
         <Route path="/hotelaria/restaurante/calendario">{() => <HotelariaProtectedRoute component={AbCalendario} />}</Route>
         <Route path="/hotelaria/restaurante/revisar-selecao">{() => <HotelariaProtectedRoute component={AbRevisaoSelecao} />}</Route>
         <Route path="/hotelaria/restaurante/receitas">{() => <HotelariaProtectedRoute component={AbFichaTecnica} />}</Route>
