@@ -60,8 +60,10 @@ export default function ServicoDialog(props: Props) {
   const [erroMatriz, setErroMatriz] = useState<string | null>(null);
   const [menus, setMenus] = useState<Cardapio[]>([]);
   const [previsao, setPrevisao] = useState<BriffingPrevisao | null>(null);
-  const [pessoas, setPessoas] = useState(previsto == null ? "" : String(previsto));
-  const [equivalentes, setEquivalentes] = useState(equivalentesPrevistos == null ? "" : String(equivalentesPrevistos));
+  const [adultos, setAdultos] = useState(previsto == null ? "" : String(previsto));
+  const [criancas06, setCriancas06] = useState("0");
+  const [criancas712, setCriancas712] = useState("0");
+  const [fatoresEtarios, setFatoresEtarios] = useState({ criancas06: 0.3, criancas712: 0.5 });
   const [menuId, setMenuId] = useState("");
   const [nome, setNome] = useState("");
   const [linhas, setLinhas] = useState<Linha[]>([]);
@@ -102,11 +104,16 @@ export default function ServicoDialog(props: Props) {
       setFichas(receitas);
       setPrevisao(previsoes[0] ?? null);
       if (previsoes[0]) {
-        // A previsão pode estar defasada em relação à demanda calculada da
-        // ocupação. Quando o dashboard já traz o número atual, ele é a base do
-        // ajuste; a previsão antiga só serve de fallback.
-        if (previsto == null) setPessoas(String(previsoes[0].ocupacao));
-        if (equivalentesPrevistos == null) setEquivalentes(previsoes[0].adultosEquivalentes ?? "");
+        const atual = previsoes[0];
+        const possuiFaixas = atual.adultosPrevistos != null && atual.criancas06Previstas != null && atual.criancas712Previstas != null;
+        const totalAtual = previsto ?? atual.ocupacao;
+        setAdultos(String(possuiFaixas ? atual.adultosPrevistos : totalAtual));
+        setCriancas06(String(possuiFaixas ? atual.criancas06Previstas : 0));
+        setCriancas712(String(possuiFaixas ? atual.criancas712Previstas : 0));
+      } else if (previsto != null) {
+        setAdultos(String(previsto));
+        setCriancas06("0");
+        setCriancas712("0");
       }
       abrirMenu(cardapios[0]);
       setCarregouDados(true);
@@ -115,6 +122,19 @@ export default function ServicoDialog(props: Props) {
     });
     return () => { ativo = false; };
   }, [auth, data, servico]);
+
+  useEffect(() => {
+    let ativo = true;
+    void abFetch<{ parametros: { valores: Record<string, unknown>; porServico: Record<string, Record<string, unknown>> } }>(auth, "/configuracoes")
+      .then(({ parametros }) => {
+        if (!ativo) return;
+        const porServico = parametros.porServico?.[servico] ?? {};
+        const percentual06 = Number(porServico["demanda.equivalencia_infantil_0_6"] ?? parametros.valores?.["demanda.equivalencia_infantil_0_6"] ?? 30);
+        const percentual712 = Number(porServico["demanda.equivalencia_infantil_7_12"] ?? parametros.valores?.["demanda.equivalencia_infantil_7_12"] ?? 50);
+        setFatoresEtarios({ criancas06: Number.isFinite(percentual06) ? percentual06 / 100 : 0.3, criancas712: Number.isFinite(percentual712) ? percentual712 / 100 : 0.5 });
+      }).catch(() => undefined);
+    return () => { ativo = false; };
+  }, [auth, servico]);
 
   useEffect(() => {
     let ativo = true;
@@ -193,12 +213,18 @@ export default function ServicoDialog(props: Props) {
     });
   }
 
-  const total = Number(pessoas);
-  const base = equivalentes.trim() === "" ? total : Number(equivalentes);
-  const pessoasValidas = pessoas.trim() !== "" && Number.isInteger(total) && total >= 0 && total <= 100_000
-    && Number.isFinite(base) && base >= 0 && base <= total;
+  const adultosNum = Number(adultos);
+  const criancas06Num = Number(criancas06);
+  const criancas712Num = Number(criancas712);
+  const total = adultosNum + criancas06Num + criancas712Num;
+  const base = adultosNum + criancas06Num * fatoresEtarios.criancas06 + criancas712Num * fatoresEtarios.criancas712;
+  const pessoasValidas = [adultos, criancas06, criancas712].every(valor => valor.trim() !== "" && Number.isInteger(Number(valor)) && Number(valor) >= 0 && Number(valor) <= 100_000)
+    && Number.isInteger(total) && total >= 0 && total <= 100_000 && Number.isFinite(base) && base >= 0 && base <= total;
   const outroMenuAlterado = alterouMenu || nome !== (menus.find((menu) => menu.id === menuId)?.nome ?? "");
-  const previsaoAlterada = pessoas !== String(previsao?.ocupacao ?? "") || equivalentes !== (previsao?.adultosEquivalentes ?? "");
+  const previsaoAlterada = total !== (previsao?.ocupacao ?? -1)
+    || adultos !== String(previsao?.adultosPrevistos ?? previsao?.ocupacao ?? "")
+    || criancas06 !== String(previsao?.criancas06Previstas ?? 0)
+    || criancas712 !== String(previsao?.criancas712Previstas ?? 0);
   const porFicha = new Map(fichas.map((ficha) => [ficha.id, ficha]));
   let briefing: ResultadoBriffing | null = null;
   let erroBriefing: string | null = null;
@@ -227,12 +253,14 @@ export default function ServicoDialog(props: Props) {
     if (!pessoasValidas || salvando) return;
     await salvar(async () => {
       const gravada = await salvarPrevisaoBriffing(auth, {
-        data, servico, ocupacao: total, adultosEquivalentes: equivalentes.trim() ? base : null,
+        data, servico, ocupacao: total, adultosEquivalentes: base,
+        adultosPrevistos: adultosNum, criancas06Previstas: criancas06Num, criancas712Previstas: criancas712Num,
         evento: previsao?.evento ?? null, observacoes: previsao?.observacoes ?? null,
       });
       setPrevisao(gravada);
-      setPessoas(String(gravada.ocupacao));
-      setEquivalentes(gravada.adultosEquivalentes ?? "");
+      setAdultos(String(gravada.adultosPrevistos ?? adultosNum));
+      setCriancas06(String(gravada.criancas06Previstas ?? criancas06Num));
+      setCriancas712(String(gravada.criancas712Previstas ?? criancas712Num));
       return "Previsão do serviço salva.";
     });
   }
@@ -318,8 +346,10 @@ export default function ServicoDialog(props: Props) {
               <section className="rounded-xl border p-4">
                 <h2 className="font-semibold">Previsão do serviço</h2>
                 <div className="mt-3 grid gap-3 sm:grid-cols-2">
-                  <Campo label="Pessoas previstas"><input type="number" min="0" max="100000" step="1" className={inputClass} value={pessoas} disabled={salvando} onChange={(e) => setPessoas(e.target.value)} /></Campo>
-                  <Campo label="Adultos equivalentes" dica="Opcional. Se vazio, usa o total de pessoas."><input type="number" min="0" step="0.001" max={total} className={inputClass} value={equivalentes} disabled={salvando} onChange={(e) => setEquivalentes(e.target.value)} /></Campo>
+                  <Campo label="Adultos (13 anos ou mais)"><input type="number" min="0" max="100000" step="1" className={inputClass} value={adultos} disabled={salvando} onChange={(e) => setAdultos(e.target.value)} /></Campo>
+                  <Campo label="Crianças de 0 a 6 anos"><input type="number" min="0" max="100000" step="1" className={inputClass} value={criancas06} disabled={salvando} onChange={(e) => setCriancas06(e.target.value)} /></Campo>
+                  <Campo label="Crianças de 7 a 12 anos"><input type="number" min="0" max="100000" step="1" className={inputClass} value={criancas712} disabled={salvando} onChange={(e) => setCriancas712(e.target.value)} /></Campo>
+                  <div className="rounded-md bg-muted/50 p-3 text-sm"><p><strong>{Number.isFinite(total) ? total : "—"}</strong> pessoas previstas</p><p className="text-muted-foreground">Base de produção: {Number.isFinite(base) ? base.toLocaleString("pt-BR", { maximumFractionDigits: 3 }) : "—"} adultos equivalentes</p><p className="text-xs text-muted-foreground">Consumo infantil configurado: 0–6 anos {Math.round(fatoresEtarios.criancas06 * 100)}% · 7–12 anos {Math.round(fatoresEtarios.criancas712 * 100)}%.</p></div>
                 </div>
                 <button type="button" className={`mt-3 ${botaoPrimarioClass}`} disabled={!pessoasValidas || salvando || !previsaoAlterada} onClick={() => void salvarPessoas()}>Salvar previsão do serviço</button>
               </section>
