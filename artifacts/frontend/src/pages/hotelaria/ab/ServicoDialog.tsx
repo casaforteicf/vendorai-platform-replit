@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { ArrowLeft } from "lucide-react";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
 import { botaoClass, botaoPrimarioClass, Campo, inputClass } from "@/components/ab/AbPage";
 import {
@@ -19,6 +20,7 @@ type Props = {
   equivalentesPrevistos?: number | null;
   fechar: () => void;
   aoSalvar: () => void;
+  telaCheia?: boolean;
 };
 
 type CustoServico = {
@@ -50,7 +52,7 @@ type PratoDaMatriz = { id: string; item: string; diaSemana: number | null; ficha
 type Linha = Omit<CardapioItemInput, "porcoesPorPax" | "percentualRateio"> & { porcoesPorPax: string; percentualRateio: string };
 
 export default function ServicoDialog(props: Props) {
-  const { auth, data, servico, rotulo, previsto, equivalentesPrevistos, fechar, aoSalvar } = props;
+  const { auth, data, servico, rotulo, previsto, equivalentesPrevistos, fechar, aoSalvar, telaCheia = false } = props;
   const [fichas, setFichas] = useState<FichaTecnica[]>([]);
   const [matrizes, setMatrizes] = useState<MatrizSemanal[]>([]);
   const [matrizId, setMatrizId] = useState("");
@@ -207,7 +209,7 @@ export default function ServicoDialog(props: Props) {
         const ficha = porFicha.get(linha.fichaId);
         if (!ficha?.insumos.length) return [];
         return [{
-          id: ficha.id, nome: ficha.nome, porcoesPorPax: Number(linha.porcoesPorPax),
+          id: ficha.id, nome: ficha.nome, porcoesPorPax: Number(linha.porcoesPorPax) * (linha.categoria === "proteina" || linha.categoria === "acompanhamento" ? Number(linha.percentualRateio || 0) / 100 : 1),
           ficha: ficha.insumos.map((item) => ({
             insumoId: item.insumoId ?? `nome:${item.insumoNome.trim().toLowerCase()}`,
             insumoNome: item.insumoNome, unidadeBase: item.unidadeBase,
@@ -284,8 +286,26 @@ export default function ServicoDialog(props: Props) {
 
   return (
     <Dialog open onOpenChange={(aberto) => { if (!aberto && !salvando) fechar(); }}>
-      <DialogContent className="sm:max-w-5xl print:hidden">
+      <DialogContent className={telaCheia ? "inset-0 !left-0 !top-0 !bottom-0 !right-0 !h-dvh !max-h-dvh !w-screen !max-w-none !translate-x-0 !translate-y-0 !rounded-none overflow-y-auto p-4 sm:p-6 print:hidden" : "sm:max-w-5xl print:hidden"}>
         <div className="pr-10">
+          {telaCheia ? (
+            <div className="mb-3 flex flex-wrap items-center gap-2">
+              <button type="button" onClick={fechar} className="inline-flex items-center gap-2 rounded-md px-2 py-1.5 text-sm font-semibold text-primary hover:bg-primary/5">
+                <ArrowLeft className="h-4 w-4" /> Voltar à operação do dia
+              </button>
+              <a href="/hotelaria" aria-label="Voltar ao dashboard da Hotelaria" className="inline-flex items-center gap-2 rounded-md px-2 py-1.5 text-sm font-medium text-muted-foreground hover:bg-muted">
+                <ArrowLeft className="h-4 w-4" /> Dashboard
+              </a>
+              <a
+                href={`/hotelaria/restaurante/briffing/imprimir?data=${encodeURIComponent(data)}&sel=${encodeURIComponent(`${data}:${servico}`)}`}
+                target="_blank"
+                rel="noreferrer"
+                className="ml-auto inline-flex items-center gap-2 rounded-md bg-primary px-3 py-1.5 text-sm font-semibold text-primary-foreground hover:opacity-90"
+              >
+                Imprimir cardápio e briefing
+              </a>
+            </div>
+          ) : null}
           <DialogTitle>{rotulo}</DialogTitle>
           <DialogDescription className="mt-2">{formatarDataBR(data)} · Previsão, cardápio, briefing e custo</DialogDescription>
         </div>
@@ -293,7 +313,7 @@ export default function ServicoDialog(props: Props) {
         {erro ? <p role="alert" className="text-sm text-red-700 dark:text-red-300">{erro}</p> : null}
         {aviso ? <p role="status" className="text-sm text-emerald-700 dark:text-emerald-300">{aviso}</p> : null}
         {carregouDados ? (
-          <div className="grid gap-4 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
+          <div className={`grid w-full gap-4 ${telaCheia ? "lg:grid-cols-[minmax(0,1.6fr)_minmax(340px,1fr)]" : "lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]"}`}>
             <div className="space-y-4">
               <section className="rounded-xl border p-4">
                 <h2 className="font-semibold">Previsão do serviço</h2>
@@ -361,9 +381,9 @@ export default function ServicoDialog(props: Props) {
                               const categoria = e.target.value as Linha["categoria"];
                               setAlterouMenu(true);
                               setLinhas((atuais) => atuais.map((item) => item.fichaId === linha.fichaId ? { ...item, categoria, percentualRateio: "" } : item));
-                            }}><option value="outro">Outro</option><option value="proteina">Proteína</option><option value="acompanhamento">Acompanhamento</option></select>
+                            }}><option value="outro">Outro / não classificado</option><option value="proteina">Proteína</option><option value="cereal">Cereal</option><option value="verdura">Verdura</option><option value="fruta">Fruta</option><option value="salada">Salada</option><option value="guarnicao">Guarnição</option><option value="acompanhamento">Acompanhamento</option></select>
                           </Campo>
-                          {linha.categoria && linha.categoria !== "outro" ? <Campo label="Rateio (%)" className="w-24">
+                          {linha.categoria === "proteina" || linha.categoria === "acompanhamento" ? <Campo label="Rateio (%)" className="w-24">
                             <input type="number" min="0.01" max="100" step="0.01" className={inputClass} value={linha.percentualRateio} disabled={salvando} onChange={(e) => {
                               setAlterouMenu(true);
                               setLinhas((atuais) => atuais.map((item) => item.fichaId === linha.fichaId ? { ...item, percentualRateio: e.target.value } : item));
