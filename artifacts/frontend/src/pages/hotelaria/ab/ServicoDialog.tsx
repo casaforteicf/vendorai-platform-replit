@@ -47,6 +47,7 @@ type CompradoDoDia = {
 };
 
 type MatrizSemanal = { id: string; nome: string; servico: string; finalidadeConfirmada: boolean; status: string };
+type SugestaoQuantitativa = { itens: { matrizItemId: string; item: string; origem: "comprado" | "producao"; quantidade: number; medida: string; custo: number | null; motivoCusto: string | null; pendencias: string[] }[]; custoTotal: number | null; custoParcial: boolean; avisos: string[] };
 type PratoDaMatriz = { id: string; item: string; diaSemana: number | null; fichaId: string | null; comprado?: boolean; ativo?: boolean };
 
 type Linha = Omit<CardapioItemInput, "porcoesPorPax" | "percentualRateio"> & { porcoesPorPax: string; percentualRateio: string };
@@ -57,6 +58,7 @@ export default function ServicoDialog(props: Props) {
   const [matrizes, setMatrizes] = useState<MatrizSemanal[]>([]);
   const [matrizId, setMatrizId] = useState("");
   const [pratosMatriz, setPratosMatriz] = useState<PratoDaMatriz[] | null>(null);
+  const [sugestao, setSugestao] = useState<SugestaoQuantitativa | null>(null);
   const [erroMatriz, setErroMatriz] = useState<string | null>(null);
   const [menus, setMenus] = useState<Cardapio[]>([]);
   const [previsao, setPrevisao] = useState<BriffingPrevisao | null>(null);
@@ -186,14 +188,17 @@ export default function ServicoDialog(props: Props) {
     let ativo = true;
     setErroMatriz(null);
     setPratosMatriz(null);
+    setSugestao(null);
     const diaSemana = new Date(`${data}T12:00:00Z`).getUTCDay() || 7;
-    void abFetch<{ itens: PratoDaMatriz[] }>(auth, `/cardapios/matrizes/${encodeURIComponent(matrizId)}`)
-      .then(({ itens }) => {
-        if (ativo) setPratosMatriz(itens.filter((item) => item.ativo !== false && item.diaSemana === diaSemana));
+    const rota = `/cardapios/matrizes/${encodeURIComponent(matrizId)}`;
+    void Promise.all([abFetch<{ itens: PratoDaMatriz[] }>(auth, rota), abFetch<SugestaoQuantitativa>(auth, `${rota}/quantitativo?data=${encodeURIComponent(data)}`)])
+      .then(([{ itens }, quantitativo]) => {
+        if (ativo) setSugestao(quantitativo);
+        if (ativo) setPratosMatriz(itens.filter((item) => item.ativo !== false && (item.diaSemana === null || item.diaSemana === diaSemana)));
       })
       .catch((falha) => { if (ativo) setErroMatriz(mensagemDoErro(falha)); });
     return () => { ativo = false; };
-  }, [auth, data, matrizId]);
+  }, [auth, data, matrizId, versaoCusto]);
 
   async function usarCardapioSemanal() {
     if (salvando || menus.length || !matrizId || !pratosMatriz?.some((item) => item.fichaId)) return;
@@ -373,14 +378,24 @@ export default function ServicoDialog(props: Props) {
                           {matrizes.map((matriz) => <option key={matriz.id} value={matriz.id}>{matriz.nome}</option>)}
                         </select>
                       </Campo>
-                      {pratosMatriz?.length ? <ul className="divide-y">
-                        {pratosMatriz.map((prato) => <li key={prato.id} className="flex justify-between gap-2 py-1.5 text-sm">
-                          <span>{prato.item}</span>
-                          {prato.comprado
-                            ? <span className="text-muted-foreground">Comprado — sem ficha</span>
-                            : !prato.fichaId ? <span className="text-amber-800 dark:text-amber-200">Sem ficha vinculada</span> : null}
-                        </li>)}
-                      </ul> : <p className="text-sm text-muted-foreground">{pratosMatriz ? "O modelo não tem pratos para este dia da semana." : erroMatriz ? "Prévia indisponível." : "Carregando pratos…"}</p>}
+                      {sugestao ? (
+                        <div className="overflow-x-auto">
+                          <p className="mb-2 text-sm text-muted-foreground">Sugestão quantitativa do modelo semanal, calculada com a previsão disponível. Revise as pendências antes de usar na produção.</p>
+                          <table className="w-full text-sm">
+                            <thead><tr className="border-b text-left text-xs">
+                              <th className="py-2">Preparação</th><th>Origem</th><th className="text-right">Quantidade</th><th className="text-right">Custo estimado</th>
+                            </tr></thead>
+                            <tbody>{sugestao.itens.map((item) => <tr className="border-b" key={item.matrizItemId}>
+                              <td className="py-2">{item.item}{item.motivoCusto ? <p className="text-xs text-muted-foreground">{item.motivoCusto}</p> : null}</td>
+                              <td>{item.origem === "comprado" ? "Comprado / direto" : "Produção própria"}</td>
+                              <td className="text-right">{item.pendencias.length ? "A conferir" : `${item.quantidade.toLocaleString("pt-BR", { maximumFractionDigits: 3 })} ${item.medida}`}</td>
+                              <td className="text-right">{item.custo != null ? formatarMoeda(item.custo) : "Não apurado"}</td>
+                            </tr>)}</tbody>
+                            <tfoot><tr><th colSpan={3} className="py-2 text-left">{sugestao.custoParcial ? "Subtotal apurado (parcial)" : "Custo total sugerido"}</th><td className="text-right font-semibold">{sugestao.custoTotal != null ? formatarMoeda(sugestao.custoTotal) : "Não apurado"}</td></tr></tfoot>
+                          </table>
+                          {sugestao.avisos.map((aviso) => <p className="text-xs text-muted-foreground" key={aviso}>{aviso}</p>)}
+                        </div>
+                      ) : <p className="text-sm text-muted-foreground">{erroMatriz ? "Prévia indisponível." : "Carregando quantitativo…"}</p>}
                       {!menus.length ? <button type="button" className={botaoPrimarioClass}
                         disabled={salvando || !pratosMatriz?.some((prato) => prato.fichaId)} onClick={() => void usarCardapioSemanal()}>
                         Usar cardápio semanal nesta data
