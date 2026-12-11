@@ -25,7 +25,7 @@ type Props = {
 
 type CustoServico = {
   custoIngredientes: number;
-  itens: { prato: string; custoTotal: number; porcoes: number; origem?: "ficha" | "comprado"; unidade?: string | null }[];
+  itens: { prato: string; itemId?: string; apuracao?: "completa" | "parcial" | "pendente"; custoTotal: number; porcoes: number; origem?: "ficha" | "comprado"; unidade?: string | null }[];
   servico: string | null;
   pendenciasIngredientes: string[];
 };
@@ -381,7 +381,7 @@ export default function ServicoDialog(props: Props) {
                       </button> : null}
                       {pratosMatriz?.some((prato) => !prato.fichaId && !prato.comprado) ? <p className="text-sm text-muted-foreground">Pratos de produção sem ficha aparecem na prévia. Vincule as fichas na matriz para incluí-los no briefing e no custo.</p> : null}
                       {pratosMatriz?.some((prato) => prato.comprado) ? <p className="text-sm text-muted-foreground">Itens marcados como comprados de fornecedor não exigem ficha e ficam fora do briefing de produção.</p> : null}
-                      <a href="/hotelaria/restaurante/cardapios-matriz" className="inline-block text-sm font-medium text-primary underline">Abrir matrizes semanais</a>
+                      <a href="/hotelaria/restaurante/cardapios-matriz" className="inline-block text-sm font-medium text-primary underline">Editar modelo semanal</a>
                     </div>
                   </details>
                 ) : null}
@@ -395,9 +395,14 @@ export default function ServicoDialog(props: Props) {
                 <ul className="divide-y">
                   {linhas.map((linha) => {
                     const fichaNome = porFicha.get(linha.fichaId)?.nome ?? menus.find((menu) => menu.id === menuId)?.itens.find((item) => item.fichaId === linha.fichaId)?.fichaNome ?? "Ficha indisponível";
+                    const itemSalvo = menus.find((menu) => menu.id === menuId)?.itens.find((item) => item.fichaId === linha.fichaId);
+                    const custoItem = itemSalvo ? custo?.itens.find((item) => item.origem === "ficha" && item.itemId === itemSalvo.id) : undefined;
                     return (
                       <li key={linha.fichaId} className="grid grid-cols-[minmax(0,1fr)_5rem_auto] items-center gap-2 py-2">
-                        <span className="text-sm">{fichaNome}</span>
+                        <span className="min-w-0 text-sm">{fichaNome}<span className="block text-xs text-muted-foreground">
+                          {previsaoAlterada || outroMenuAlterado ? "Custo atualizado após salvar" : custoItem?.apuracao && custoItem.apuracao !== "pendente"
+                            ? `${formatarMoeda(custoItem.custoTotal)}${custoItem.apuracao === "parcial" ? " · parcial" : ""}` : "Custo não apurado"}
+                        </span></span>
                         <input aria-label={`Porções por pessoa de ${fichaNome}`} title="Porções por pessoa" type="number" min="0.001" max="20" step="0.001" className={inputClass} value={linha.porcoesPorPax} disabled={salvando} onChange={(e) => {
                           setAlterouMenu(true);
                           setLinhas((atuais) => atuais.map((item) => item.fichaId === linha.fichaId ? { ...item, porcoesPorPax: e.target.value } : item));

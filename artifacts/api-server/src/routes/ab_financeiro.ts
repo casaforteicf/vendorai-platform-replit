@@ -526,6 +526,8 @@ router.get("/tenants/:tenantId/ab/financeiro/projetado", async (req, res) => {
       cardapio: string; data: string; servico: string; prato: string; porcoes: number;
       custoPorPorcao: number; custoTotal: number;
       origem: "ficha" | "comprado";
+      itemId: string;
+      apuracao: "completa" | "parcial" | "pendente";
       /** Unidade da quantidade quando o item é comprado (unidade, kg…). */
       unidade?: string | null;
     }> = [];
@@ -570,6 +572,8 @@ router.get("/tenants/:tenantId/ab/financeiro/projetado", async (req, res) => {
           custoPorPorcao: quantidade > 0 ? arredondar(custoTotal / quantidade, 4) : 0,
           custoTotal: arredondar(custoTotal),
           origem: "comprado",
+          itemId: item.id,
+          apuracao: apurado.custo === null ? "pendente" : "completa",
           unidade: item.medida,
         });
       }
@@ -591,16 +595,20 @@ router.get("/tenants/:tenantId/ab/financeiro/projetado", async (req, res) => {
         const insumos = insumosPorFicha.get(ficha.id) ?? [];
         let custoPorPorcao = 0;
         let semPreco = false;
+        let insumosComPreco = 0;
         for (const insumo of insumos) {
           const preco = insumo.insumoId ? dados.precos.porInsumo.get(insumo.insumoId) : undefined;
           if (preco === undefined) { semPreco = true; continue; }
           const quantidadeBruta = Number(insumo.quantidadePorPorcao) * Number(insumo.fatorCorrecao || 1);
           custoPorPorcao += quantidadeBruta * preco;
+          insumosComPreco += 1;
         }
         if (semPreco || insumos.length === 0) {
           pendencias.push(`${ficha.nome}: ficha sem preço completo — custo por porção estimado parcialmente.`);
         }
-        const porcoes = base * Number(item.porcoesPorPax);
+        const usaRateio = item.categoria === "proteina" || item.categoria === "acompanhamento";
+        const rateio = usaRateio && item.percentualRateio != null ? Number(item.percentualRateio) / 100 : 1;
+        const porcoes = base * Number(item.porcoesPorPax) * rateio;
         const custoTotal = porcoes * custoPorPorcao;
         custoIngredientes += custoTotal;
         itensProjetados.push({
@@ -612,6 +620,8 @@ router.get("/tenants/:tenantId/ab/financeiro/projetado", async (req, res) => {
           custoPorPorcao: arredondar(custoPorPorcao, 4),
           custoTotal: arredondar(custoTotal),
           origem: "ficha",
+          itemId: item.id,
+          apuracao: insumosComPreco === 0 ? "pendente" : semPreco ? "parcial" : "completa",
           unidade: null,
         });
       }
