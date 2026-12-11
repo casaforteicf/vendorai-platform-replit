@@ -218,6 +218,8 @@ async function carregarContextoDia(
       servico,
       adesao: percentualParaFracao(numeroParametro(config, "demanda.adesao", servico)) ?? 1,
       equivalenciaInfantil: percentualParaFracao(numeroParametro(config, "demanda.equivalencia_infantil", servico)),
+      equivalenciaInfantil06: percentualParaFracao(numeroParametro(config, "demanda.equivalencia_infantil_0_6", servico)),
+      equivalenciaInfantil712: percentualParaFracao(numeroParametro(config, "demanda.equivalencia_infantil_7_12", servico)),
       margemSeguranca: percentualParaFracao(numeroParametro(config, "demanda.margem_seguranca", servico)),
     });
     paxHospedes = Math.max(demanda.equivalentesPrevistos ?? 0, 0);
@@ -1273,6 +1275,8 @@ router.get("/tenants/:tenantId/ab/cardapios/matrizes/:id/sugestoes", async (req,
           servico: matriz.servico,
           adesao: 1,
           equivalenciaInfantil: equivalencia,
+          equivalenciaInfantil06: percentualParaFracao(numeroParametro(config, "demanda.equivalencia_infantil_0_6", matriz.servico)),
+          equivalenciaInfantil712: percentualParaFracao(numeroParametro(config, "demanda.equivalencia_infantil_7_12", matriz.servico)),
           margemSeguranca: 0,
         });
         paxRealPorData.set(ocupacao.data, Math.max(demanda.adultosEquivalentes, 0));

@@ -199,6 +199,8 @@ router.get("/tenants/:tenantId/ab/dashboard", async (req, res) => {
       const demanda = calcularDemandaServico({
         adultos: ocupacaoServico.adultos ?? ocupacaoServico.previsaoAdultos ?? 0,
         criancas: ocupacaoServico.criancas ?? ocupacaoServico.previsaoCriancas ?? 0,
+        criancas06: ocupacaoServico.criancas06 ?? null,
+        criancas712: ocupacaoServico.criancas712 ?? null,
         eventos: ocupacaoServico.eventos ?? 0,
         visitantes: ocupacaoServico.visitantes ?? (numeroParametro(dados.config, "demanda.visitantes_padrao") ?? 0),
         funcionarios: incluirFuncionarios || servico === "refeitorio"
@@ -208,6 +210,8 @@ router.get("/tenants/:tenantId/ab/dashboard", async (req, res) => {
         servico,
         adesao: percentualParaFracao(numeroParametro(dados.config, "demanda.adesao", servico)),
         equivalenciaInfantil: percentualParaFracao(numeroParametro(dados.config, "demanda.equivalencia_infantil", servico)),
+        equivalenciaInfantil06: percentualParaFracao(numeroParametro(dados.config, "demanda.equivalencia_infantil_0_6", servico)),
+        equivalenciaInfantil712: percentualParaFracao(numeroParametro(dados.config, "demanda.equivalencia_infantil_7_12", servico)),
         margemSeguranca: percentualParaFracao(numeroParametro(dados.config, "demanda.margem_seguranca", servico)),
       });
       return {

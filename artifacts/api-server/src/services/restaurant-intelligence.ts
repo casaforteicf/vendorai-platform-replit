@@ -96,6 +96,8 @@ export async function getRestaurantOverview(tenantId: string) {
       const calculada = calcularDemandaServico({
         adultos: ocupacao.adultos ?? 0,
         criancas: ocupacao.criancas ?? 0,
+        criancas06: ocupacao.criancas06 ?? null,
+        criancas712: ocupacao.criancas712 ?? null,
         eventos: ocupacao.eventos ?? 0,
         visitantes: numeroParametro(config, "demanda.visitantes_padrao") ?? 0,
         funcionarios: incluirFuncionarios || servico === "refeitorio"
@@ -105,6 +107,8 @@ export async function getRestaurantOverview(tenantId: string) {
         servico,
         adesao: percentualParaFracao(numeroParametro(config, "demanda.adesao", servico)),
         equivalenciaInfantil: percentualParaFracao(numeroParametro(config, "demanda.equivalencia_infantil", servico)),
+        equivalenciaInfantil06: percentualParaFracao(numeroParametro(config, "demanda.equivalencia_infantil_0_6", servico)),
+        equivalenciaInfantil712: percentualParaFracao(numeroParametro(config, "demanda.equivalencia_infantil_7_12", servico)),
         margemSeguranca: percentualParaFracao(numeroParametro(config, "demanda.margem_seguranca", servico)),
       });
       return {

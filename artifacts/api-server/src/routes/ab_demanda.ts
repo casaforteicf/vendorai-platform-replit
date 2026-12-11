@@ -46,6 +46,8 @@ function parametrosDemanda(config: Config, servico: string) {
     servico: servico as (typeof SERVICOS)[number],
     adesao: percentualParaFracao(numeroParametro(config, "demanda.adesao", servico)) ?? 1,
     equivalenciaInfantil: percentualParaFracao(numeroParametro(config, "demanda.equivalencia_infantil", servico)),
+    equivalenciaInfantil06: percentualParaFracao(numeroParametro(config, "demanda.equivalencia_infantil_0_6", servico)),
+    equivalenciaInfantil712: percentualParaFracao(numeroParametro(config, "demanda.equivalencia_infantil_7_12", servico)),
     margemSeguranca: percentualParaFracao(numeroParametro(config, "demanda.margem_seguranca", servico)),
   };
 }
@@ -136,6 +138,8 @@ router.get("/tenants/:tenantId/ab/demanda", async (req, res) => {
           const demanda = calcularDemandaServico({
             adultos: ocupacaoServico.adultos ?? ocupacaoServico.previsaoAdultos ?? 0,
             criancas: ocupacaoServico.criancas ?? ocupacaoServico.previsaoCriancas ?? 0,
+            criancas06: ocupacaoServico.criancas06 ?? null,
+            criancas712: ocupacaoServico.criancas712 ?? null,
             eventos: ocupacaoServico.eventos ?? 0,
             visitantes: ocupacaoServico.visitantes ?? (numeroParametro(config, "demanda.visitantes_padrao") ?? 0),
             funcionarios: incluirFuncionarios || servico === "refeitorio"
@@ -164,6 +168,8 @@ router.get("/tenants/:tenantId/ab/demanda", async (req, res) => {
             ? {
                 adultos: ocupacao.adultos,
                 criancas: ocupacao.criancas,
+                criancas06: ocupacao.criancas06,
+                criancas712: ocupacao.criancas712,
                 uh: ocupacao.uh,
                 chegadas: ocupacao.chegadas,
                 saidas: ocupacao.saidas,

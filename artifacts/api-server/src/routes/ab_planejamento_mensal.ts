@@ -51,6 +51,8 @@ function parametrosDemanda(config: any, servico: string) {
     servico: servico as (typeof SERVICOS_ALIMENTACAO)[number],
     adesao: percentualParaFracao(numeroParametro(config, "demanda.adesao", servico)),
     equivalenciaInfantil: percentualParaFracao(numeroParametro(config, "demanda.equivalencia_infantil", servico)),
+    equivalenciaInfantil06: percentualParaFracao(numeroParametro(config, "demanda.equivalencia_infantil_0_6", servico)),
+    equivalenciaInfantil712: percentualParaFracao(numeroParametro(config, "demanda.equivalencia_infantil_7_12", servico)),
     margemSeguranca: percentualParaFracao(numeroParametro(config, "demanda.margem_seguranca", servico)),
   };
 }
@@ -222,6 +224,8 @@ router.post("/tenants/:tenantId/ab/planejamento/briefings-periodo", async (req, 
           const demanda = calcularDemandaServico({
             adultos: adultos ?? 0,
             criancas: criancas ?? 0,
+            criancas06: ocupacao?.criancas06 ?? null,
+            criancas712: ocupacao?.criancas712 ?? null,
             eventos: ocupacao?.eventos ?? 0,
             visitantes: ocupacao?.visitantes ?? (numeroParametro(config, "demanda.visitantes_padrao") ?? 0),
             funcionarios: servico === "refeitorio"
@@ -234,18 +238,46 @@ router.post("/tenants/:tenantId/ab/planejamento/briefings-periodo", async (req, 
             continue;
           }
           const pessoas = Math.round(demanda.pessoasPrevistas);
-          const equivalentes = demanda.equivalentesPrevistos === null ? null : demanda.equivalentesPrevistos.toFixed(3);
+          let adultosPrevistos: number | null = null;
+          let criancas06Previstas: number | null = null;
+          let criancas712Previstas: number | null = null;
+          const temFaixasEtarias = demanda.criancas06 !== null || demanda.criancas712 !== null;
+          if (temFaixasEtarias) {
+            const pesos = [demanda.adultos + demanda.visitantes + demanda.eventos + demanda.funcionarios, demanda.criancas06 ?? 0, demanda.criancas712 ?? 0];
+            const pesoTotal = pesos.reduce((soma, valor) => soma + valor, 0);
+            const quotas = pesoTotal > 0 ? pesos.map(valor => pessoas * valor / pesoTotal) : [pessoas, 0, 0];
+            const distribuidos = quotas.map(Math.floor);
+            const restante = pessoas - distribuidos.reduce((soma, valor) => soma + valor, 0);
+            const ordem = quotas.map((quota, indice) => ({ indice, fracao: quota - Math.floor(quota) })).sort((a, b) => b.fracao - a.fracao);
+            for (let indice = 0; indice < restante; indice += 1) {
+              const alvo = ordem[indice % ordem.length]!.indice;
+              distribuidos[alvo] = distribuidos[alvo]! + 1;
+            }
+            [adultosPrevistos, criancas06Previstas, criancas712Previstas] = distribuidos;
+          }
+          const equivalentesBrutos = !temFaixasEtarias
+            ? demanda.equivalentesPrevistos
+            : (((criancas06Previstas ?? 0) > 0 && demanda.equivalenciaInfantil06 === null)
+              || ((criancas712Previstas ?? 0) > 0 && demanda.equivalenciaInfantil712 === null))
+              ? null
+              : (adultosPrevistos ?? 0)
+                + (criancas06Previstas ?? 0) * (demanda.equivalenciaInfantil06 ?? 0)
+                + (criancas712Previstas ?? 0) * (demanda.equivalenciaInfantil712 ?? 0);
+          const equivalentes = equivalentesBrutos === null ? null : Math.min(equivalentesBrutos, pessoas).toFixed(3);
           await tx.insert(abBriffingPrevisoesTable).values({
             tenantId,
             data,
             servico,
             ocupacao: pessoas,
             adultosEquivalentes: equivalentes,
+            adultosPrevistos,
+            criancas06Previstas,
+            criancas712Previstas,
             createdBy: req.user?.sub ?? null,
             observacoes: "Gerado da previsão mensal",
           }).onConflictDoUpdate({
             target: [abBriffingPrevisoesTable.tenantId, abBriffingPrevisoesTable.data, abBriffingPrevisoesTable.servico],
-            set: { ocupacao: pessoas, adultosEquivalentes: equivalentes, updatedAt: new Date() },
+            set: { ocupacao: pessoas, adultosEquivalentes: equivalentes, adultosPrevistos, criancas06Previstas, criancas712Previstas, updatedAt: new Date() },
           });
           criadas += 1;
         }

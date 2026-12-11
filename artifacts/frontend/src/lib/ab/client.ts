@@ -705,6 +705,9 @@ export type BriffingPrevisao = {
   servico: CardapioServico;
   ocupacao: number;
   adultosEquivalentes?: string | null;
+  adultosPrevistos?: number | null;
+  criancas06Previstas?: number | null;
+  criancas712Previstas?: number | null;
   evento: string | null;
   observacoes: string | null;
   updatedAt: string;
@@ -726,7 +729,7 @@ export async function listarPrevisoesBriffing(
 
 export async function salvarPrevisaoBriffing(
   auth: AbAuth,
-  entrada: { data: string; servico: CardapioServico; ocupacao: number; adultosEquivalentes?: number | null; evento?: string | null; observacoes?: string | null },
+  entrada: { data: string; servico: CardapioServico; ocupacao: number; adultosEquivalentes?: number | null; adultosPrevistos?: number; criancas06Previstas?: number; criancas712Previstas?: number; evento?: string | null; observacoes?: string | null },
 ): Promise<BriffingPrevisao> {
   return requisitar<BriffingPrevisao>(auth, urlAb(auth, "/briffing/previsoes"), {
     method: "PUT",
@@ -1298,7 +1301,7 @@ export async function removerItemOrdemCompra(
   );
 }
 
-export const CAMPOS_OCUPACAO_DIARIA = ["adultos", "criancas", "uh", "chegadas", "saidas", "funcionarios", "eventos", "visitantes", "dayUse", "passantes", "jantarExtra"] as const;
+export const CAMPOS_OCUPACAO_DIARIA = ["adultos", "criancas", "criancas06", "criancas712", "uh", "chegadas", "saidas", "funcionarios", "eventos", "visitantes", "dayUse", "passantes", "jantarExtra"] as const;
 export type CampoOcupacaoDiaria = typeof CAMPOS_OCUPACAO_DIARIA[number];
 export type OcupacaoDiariaInput = { data: string } & Record<CampoOcupacaoDiaria, number | null>;
 
