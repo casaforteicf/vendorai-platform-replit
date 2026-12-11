@@ -269,43 +269,49 @@ export default function RestaurantDashboard() {
         </section>
       ) : null}
 
-      <section aria-label="Indicadores" className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
-        {kpis.map((kpi) => {
-          const Icone = kpi.icone;
-          return (
-            <Link key={kpi.titulo} href={kpi.href} className="rounded-xl border bg-card p-4 transition hover:border-primary/50">
-              <div className="flex items-center justify-between gap-2 text-sm text-muted-foreground">
-                <span>{kpi.titulo}</span>
-                <Icone className="h-5 w-5 text-primary" />
+      {carregando && !dados ? <p role="status" className="text-sm text-muted-foreground">Carregando indicadores do restaurante…</p> : null}
+
+      {dados ? (
+        <>
+          <section aria-label="Indicadores" className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+            {kpis.map((kpi) => {
+              const Icone = kpi.icone;
+              return (
+                <Link key={kpi.titulo} href={kpi.href} className="rounded-xl border bg-card p-4 transition hover:border-primary/50">
+                  <div className="flex items-center justify-between gap-2 text-sm text-muted-foreground">
+                    <span>{kpi.titulo}</span>
+                    <Icone className="h-5 w-5 text-primary" />
+                  </div>
+                  <p className="mt-3 text-2xl font-semibold tabular-nums">{kpi.valor}</p>
+                  <p className="mt-1 text-xs text-muted-foreground">{kpi.detalhe}</p>
+                </Link>
+              );
+            })}
+          </section>
+
+          <section className="grid gap-4 lg:grid-cols-2">
+            <div className="rounded-xl border bg-card p-5">
+              <h2 className="font-semibold">Evolução da ocupação (14 dias)</h2>
+              <p className="mt-1 text-sm text-muted-foreground">Hóspedes presentes por dia; linha vazia no dia sem ocupação lançada.</p>
+              <div className="mt-4"><Barra valores={ocupacaoSerie} rotulo="Hóspedes por dia nos últimos 14 dias" /></div>
+            </div>
+
+            <div className="space-y-4">
+              <div className="rounded-xl border bg-card p-5">
+                <h2 className="font-semibold">Demanda e produção</h2>
+                <p className="mt-1 text-sm text-muted-foreground">Atendimentos previstos por dia nos últimos 14 dias.</p>
+                <div className="mt-4"><Barra valores={demandaSerie} rotulo="Atendimentos previstos por dia" /></div>
+                <p className="mt-2 text-xs text-muted-foreground">Cardápios de hoje: {formatarNumero(dados?.producao.cardapios ?? 0)} · pratos: {formatarNumero(dados?.producao.pratos ?? 0)} · sem ficha válida: {formatarNumero(dados?.producao.pratosSemFicha ?? 0)}.</p>
               </div>
-              <p className="mt-3 text-2xl font-semibold tabular-nums">{carregando && !dados ? "…" : kpi.valor}</p>
-              <p className="mt-1 text-xs text-muted-foreground">{kpi.detalhe}</p>
-            </Link>
-          );
-        })}
-      </section>
-
-      <section className="grid gap-4 lg:grid-cols-2">
-        <div className="rounded-xl border bg-card p-5">
-          <h2 className="font-semibold">Evolução da ocupação (14 dias)</h2>
-          <p className="mt-1 text-sm text-muted-foreground">Hóspedes presentes por dia; linha vazia no dia sem ocupação lançada.</p>
-          <div className="mt-4"><Barra valores={ocupacaoSerie} rotulo="Hóspedes por dia nos últimos 14 dias" /></div>
-        </div>
-
-        <div className="space-y-4">
-          <div className="rounded-xl border bg-card p-5">
-            <h2 className="font-semibold">Demanda e produção</h2>
-            <p className="mt-1 text-sm text-muted-foreground">Atendimentos previstos por dia nos últimos 14 dias.</p>
-            <div className="mt-4"><Barra valores={demandaSerie} rotulo="Atendimentos previstos por dia" /></div>
-            <p className="mt-2 text-xs text-muted-foreground">Cardápios de hoje: {formatarNumero(dados?.producao.cardapios ?? 0)} · pratos: {formatarNumero(dados?.producao.pratos ?? 0)} · sem ficha válida: {formatarNumero(dados?.producao.pratosSemFicha ?? 0)}.</p>
-          </div>
-          <div className="rounded-xl border bg-card p-5">
-            <h2 className="font-semibold">Desperdício (14 dias)</h2>
-            <div className="mt-4"><Barra valores={desperdicioSerie} rotulo="Quilos de sobra por dia" /></div>
-            <p className="mt-2 text-xs text-muted-foreground">Total: {formatarNumero(dados?.desperdicio.kg14 ?? null, 2)} kg. Cada barra é o peso registrado no dia.</p>
-          </div>
-        </div>
-      </section>
+              <div className="rounded-xl border bg-card p-5">
+                <h2 className="font-semibold">Desperdício (14 dias)</h2>
+                <div className="mt-4"><Barra valores={desperdicioSerie} rotulo="Quilos de sobra por dia" /></div>
+                <p className="mt-2 text-xs text-muted-foreground">Total: {formatarNumero(dados?.desperdicio.kg14 ?? null, 2)} kg. Cada barra é o peso registrado no dia.</p>
+              </div>
+            </div>
+          </section>
+        </>
+      ) : null}
 
       {dados ? (
         <section className="grid gap-4 lg:grid-cols-2">
