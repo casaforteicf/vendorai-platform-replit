@@ -1178,6 +1178,9 @@ router.get("/tenants/:tenantId/ab/cardapios/matrizes/:id/quantitativo", async (r
           )),
       ]);
 
+      const fichasPorItem = new Map<string, string | null>(
+        matriz.itens.map((item: { id: string; fichaId: string | null }) => [item.id, item.fichaId]),
+      );
       const sobraPorItem: Record<string, number> = {};
       for (const sobra of sobras) {
         if (!sobra.matrizItemId) continue;
@@ -1190,7 +1193,7 @@ router.get("/tenants/:tenantId/ab/cardapios/matrizes/:id/quantitativo", async (r
         diaSemana: contexto.diaSemana,
         pax: { hospedes: contexto.paxHospedes, refeitorio: contexto.paxRefeitorio },
         gramaturas: contexto.gramaturas,
-        itens: resultado.itens,
+        itens: resultado.itens.map((item) => ({ ...item, fichaId: fichasPorItem.get(item.matrizItemId) ?? null })),
         grupos: resultado.grupos,
         totais: resultado.totais,
         avisos: [...contexto.avisos, ...resultado.avisos],
