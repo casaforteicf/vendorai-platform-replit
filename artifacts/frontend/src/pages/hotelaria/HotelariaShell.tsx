@@ -78,10 +78,10 @@ export function HotelariaShell({ children }: { children: ReactNode }) {
   return (
     <HotelariaLayoutContext.Provider value>
       <div className="hotelaria-shell min-h-full w-full bg-[#f4f7f5] text-[#192a2a]" style={TEMA_HOTELARIA}>
-        <div className="grid min-h-screen w-full min-w-0 lg:grid-cols-[248px_minmax(0,1fr)]">
-          <div className="hidden min-w-0 lg:block"><HotelariaSidebar desktopOnly /></div>
+        <div className="grid min-h-screen w-full min-w-0 lg:grid-cols-[248px_minmax(0,1fr)] print:!block print:!min-h-0">
+          <div className="hidden min-w-0 lg:block print:!hidden"><HotelariaSidebar desktopOnly /></div>
           <div className="min-w-0">
-            <header className="sticky top-0 z-30 flex h-[68px] items-center justify-between gap-4 border-b border-[#e5ebe7] bg-white px-4 sm:px-6 lg:px-[34px]">
+            <header className="print:!hidden sticky top-0 z-30 flex h-[68px] items-center justify-between gap-4 border-b border-[#e5ebe7] bg-white px-4 sm:px-6 lg:px-[34px]">
               <div className="min-w-0 truncate text-xs text-[#71807d]">
                 Hotelaria <span className="px-1">/</span><b className="font-semibold text-[#192a2a]">{tituloDaTela(location)}</b>
               </div>
@@ -125,7 +125,7 @@ export function HotelariaShell({ children }: { children: ReactNode }) {
                 </div>
               </div>
             </header>
-            <div className="px-3 pt-3 lg:hidden"><HotelariaSidebar mobileOnly /></div>
+            <div className="px-3 pt-3 lg:hidden print:!hidden"><HotelariaSidebar mobileOnly /></div>
             <div className="mx-auto w-full min-w-0 max-w-[1480px] px-2 sm:px-2 lg:px-[10px]">
               <div className="py-2 sm:py-3">{children}</div>
             </div>

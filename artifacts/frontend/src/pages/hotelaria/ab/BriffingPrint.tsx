@@ -105,11 +105,21 @@ type CustoPratoImpresso = {
   custoTotal: number;
 };
 
+type LinhaMatriz = { matrizItemId: string; fichaId?: string | null; item: string; secao: string; quantidade: number; medida: string };
+type MatrizSemanal = { id: string; nome: string; servico: string; status: string; finalidadeConfirmada: boolean };
+type PlanoSemanal = { nome: string; itens: LinhaMatriz[] | null };
+
+function chavePreparacao(nome: string) {
+  return nome.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().trim().replace(/^\d+\s*[-.)]\s*/, "");
+}
+
 type Secao = {
   servico: ServicoImpressao;
   label: string;
   previsao: BriffingPrevisao | null;
   menus: Cardapio[];
+  matriz?: PlanoSemanal;
+  itensMatriz: LinhaMatriz[];
   pratos: Prato[];
   comprados: CompradoImpresso[];
   resultado: ResultadoBriffing | null;
@@ -126,7 +136,7 @@ function ResumoCustoImpresso({ secao, custoPorItem, compradosDisponiveis }: {
     ...fichas.flatMap((item) => item?.apuracao && item.apuracao !== "pendente" ? [item.custoTotal] : []),
     ...secao.comprados.flatMap((item) => item.custo == null ? [] : [item.custo]),
   ];
-  const parcial = !compradosDisponiveis || fichas.some((item) => item?.apuracao !== "completa")
+  const parcial = secao.matriz?.itens === null || secao.itensMatriz.length > 0 || !compradosDisponiveis || fichas.some((item) => item?.apuracao !== "completa")
     || secao.comprados.some((item) => item.custo == null);
   const total = apurados.reduce((soma, custo) => soma + Math.round(custo * 100), 0) / 100;
   return (
@@ -208,8 +218,8 @@ function ImpressaoPorData({
   const marcarDia = useCallback((data: string) => setProntos((atual) => ({ ...atual, [data]: true })), []);
   const pronto = dias.every((data) => prontos[data]);
   return (
-    <div className="mx-auto max-w-6xl p-4 print:max-w-none print:p-0">
-      <style>{`@media print { .no-print { display:none !important; } body { background:#fff; } .print-break { break-before: page; } @page { margin: 12mm; } }`}</style>
+    <div className="briefing-print mx-auto max-w-6xl p-4 print:max-w-none print:p-0">
+      <style>{`@media print { .no-print { display:none !important; } body { background:#fff; } .print-break { break-before: page; } body:has(.briefing-print) .hotelaria-shell :is(nav, aside, details):not(.briefing-print *) { display:none !important; } .briefing-print thead { display:table-header-group; } .briefing-print tr { break-inside:avoid; } @page { margin: 12mm; } }`}</style>
       <div className="no-print mb-4 flex flex-wrap items-center justify-between gap-2">
         <Link href={mensal ? `/hotelaria/restaurante/planejamento-mensal?mes=${dias[0]?.slice(0, 7)}` : "/hotelaria/restaurante/ocupacao"} className="inline-flex items-center gap-2 rounded-md border px-3 py-2 text-sm">
           <ArrowLeft className="h-4 w-4" /> {mensal ? "Voltar ao planejamento mensal" : "Voltar à ocupação"}
@@ -260,6 +270,8 @@ function DiaImpresso({
   const [selecionados, setSelecionados] = useState<string[] | null>(selecionadosIniciais ?? null);
 
   const [previsoes, setPrevisoes] = useState<BriffingPrevisao[]>([]);
+  const [matrizes, setMatrizes] = useState<Record<string, PlanoSemanal>>({});
+  const [erroMatrizes, setErroMatrizes] = useState(false);
   const [cardapios, setCardapios] = useState<Cardapio[]>([]);
   const [custos, setCustos] = useState<CustoPratoImpresso[]>([]);
   const [compradosDisponiveis, setCompradosDisponiveis] = useState(false);
@@ -282,8 +294,26 @@ function DiaImpresso({
       abFetch<{ itens: CustoPratoImpresso[] }>(auth, `/financeiro/projetado?dataInicio=${data}`)
         .then((resposta) => resposta.itens ?? [])
         .catch(() => [] as CustoPratoImpresso[]),
+      abFetch<{ matrizes: MatrizSemanal[] }>(auth, "/cardapios/matrizes").then((resposta) => resposta.matrizes).catch(() => null),
     ])
-      .then(([previsaoList, menuList, compradoList, custoList]) => {
+      .then(async ([previsaoList, menuList, compradoList, custoList, modelos]) => {
+        if (cancelado) return;
+        const porServico = new Map<string, MatrizSemanal>();
+        for (const modelo of modelos ?? []) {
+          if (!modelo.finalidadeConfirmada || modelo.status !== "confirmada") continue;
+          const menusServico = menuList.filter((menu) => menu.servico === modelo.servico);
+          if (menusServico.length && !menusServico.some((menu) => menu.nome === modelo.nome)) continue;
+          if (!porServico.has(modelo.servico)) porServico.set(modelo.servico, modelo);
+        }
+        const planos = await Promise.all([...porServico.values()].map(async (modelo) => {
+          const itens = await abFetch<{ itens: LinhaMatriz[] }>(
+            auth, `/cardapios/matrizes/${encodeURIComponent(modelo.id)}/quantitativo?data=${data}`,
+          ).then((resposta) => resposta.itens).catch(() => null);
+          return [modelo.servico, { nome: modelo.nome, itens }] as const;
+        }));
+        if (cancelado) return;
+        setMatrizes(Object.fromEntries(planos));
+        setErroMatrizes(modelos === null);
         if (cancelado) return;
         setPrevisoes(previsaoList);
         setCardapios(menuList);
@@ -311,6 +341,12 @@ function DiaImpresso({
       const previsao = previsoes.find((item) => item.servico === chave) ?? null;
       const menus = cardapios.filter((menu) => menu.servico === chave);
       const compradosDoServico = comprados.filter((item) => item.servico === chave);
+      const matriz = matrizes[chave];
+      const jaImpressos = new Set([
+        ...menus.flatMap((menu) => menu.itens.map((item) => chavePreparacao(item.fichaNome))),
+        ...compradosDoServico.map((item) => chavePreparacao(item.item)),
+      ]);
+      const itensMatriz = (matriz?.itens ?? []).filter((item) => !jaImpressos.has(chavePreparacao(item.item)) && (!menus.length || item.fichaId === null));
       const pratos: Prato[] = [];
       for (const menu of menus) {
         for (const item of menu.itens) {
@@ -323,7 +359,7 @@ function DiaImpresso({
         }
       }
       if (!previsao && menus.length === 0 && compradosDoServico.length === 0) {
-        return { servico: chave, label: nome, previsao, menus, pratos, comprados: compradosDoServico, resultado: null, erro: null };
+        return { servico: chave, label: nome, previsao, menus, matriz, itensMatriz, pratos, comprados: compradosDoServico, resultado: null, erro: null };
       }
       let resultado: ResultadoBriffing | null = null;
       let erro: string | null = null;
@@ -334,9 +370,9 @@ function DiaImpresso({
           erro = falha instanceof Error ? falha.message : "Não foi possível calcular o briffing.";
         }
       }
-      return { servico: chave, label: nome, previsao, menus, pratos, comprados: compradosDoServico, resultado, erro };
-    }).filter((secao) => secao.previsao || secao.menus.length > 0 || secao.comprados.length > 0);
-  }, [cardapios, comprados, data, fichas, previsoes, refeicoes]);
+      return { servico: chave, label: nome, previsao, menus, matriz, itensMatriz, pratos, comprados: compradosDoServico, resultado, erro };
+    }).filter((secao) => secao.previsao || secao.menus.length > 0 || secao.comprados.length > 0 || secao.matriz);
+  }, [cardapios, comprados, data, fichas, matrizes, previsoes, refeicoes]);
 
   const custoPorItem = useMemo(() => new Map(custos.filter((item) => item.origem === "ficha").map((item) => [item.itemId, item])), [custos]);
   const ativos = selecionados ?? secoes.map((secao) => secao.servico);
@@ -405,7 +441,7 @@ function DiaImpresso({
         </p>
       )}
 
-      {resumo.length > 0 ? (
+      {secoesVisiveis.length > 1 && resumo.length > 0 ? (
         <section className="mt-6 rounded-lg border p-4">
           <h2 className="text-lg font-bold uppercase tracking-wide">Resumo de separação</h2>
           <p className="mt-1 text-xs text-muted-foreground">Total dos serviços selecionados. Separe antes do início da produção.</p>
@@ -428,7 +464,7 @@ function DiaImpresso({
         </section>
       ) : null}
 
-      <section className="mt-4 rounded-lg border-2 border-amber-500/40 p-4">
+      <section hidden={carnes.length === 0} className="mt-4 rounded-lg border-2 border-amber-500/40 p-4">
           <h2 className="text-lg font-bold uppercase tracking-wide">Carnes para descongelar</h2>
           <p className="mt-1 text-xs text-muted-foreground">Retire do congelador na véspera ou conforme o protocolo da cozinha.</p>
           {carnes.length === 0 ? (
@@ -471,7 +507,29 @@ function DiaImpresso({
 
           {secao.erro && <p className="mt-3 rounded border border-red-500/30 bg-red-500/10 p-2 text-sm text-red-800 dark:text-red-300">{secao.erro}</p>}
 
-          {secao.menus.length === 0 && secao.comprados.length === 0 && <p className="mt-3 text-sm text-muted-foreground">Nenhum cardápio cadastrado para este serviço.</p>}
+          {secao.menus.length === 0 && secao.comprados.length === 0 && !secao.itensMatriz.length && <p className="mt-3 text-sm text-muted-foreground">Nenhum cardápio cadastrado para este serviço.</p>}
+
+          {erroMatrizes || secao.matriz?.itens === null ? <p className="mt-2 text-sm">O modelo semanal não pôde ser consultado. A impressão pode estar incompleta.</p> : null}
+          {secao.itensMatriz.length ? (
+            <div className="mt-3">
+              <h3 className="text-sm font-semibold">{secao.matriz?.nome} · Itens do modelo semanal</h3>
+              <p className="mt-1 text-xs">Quantidades do modelo. Custo e ingredientes destes itens ainda não foram apurados no cardápio salvo.</p>
+              <table className="mt-1 w-full border-collapse text-sm">
+                <thead><tr className="border-b text-left text-xs uppercase text-muted-foreground">
+                  <th className="py-1">Seção</th><th className="py-1">Preparação</th><th className="py-1 text-right">Quantidade</th><th className="py-1 text-right">Custo estimado</th>
+                </tr></thead>
+                <tbody>{secao.itensMatriz.map((item) => (
+                  <tr key={item.matrizItemId} className="border-b">
+                    <td className="py-1">{item.secao.replaceAll("_", " ")}</td>
+                    <td className="py-1">{item.item}</td>
+                    <td className="py-1 text-right">{item.quantidade > 0 && Number.isFinite(item.quantidade)
+                      ? `${item.quantidade.toLocaleString("pt-BR", { maximumFractionDigits: 3 })} ${item.medida}` : "A conferir"}</td>
+                    <td className="py-1 text-right">Não apurado</td>
+                  </tr>
+                ))}</tbody>
+              </table>
+            </div>
+          ) : null}
 
           {secao.menus.map((menu) => (
             <div key={menu.id} className="mt-3">
