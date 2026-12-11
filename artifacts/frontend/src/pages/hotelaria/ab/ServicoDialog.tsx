@@ -381,7 +381,7 @@ export default function ServicoDialog(props: Props) {
                       </button> : null}
                       {pratosMatriz?.some((prato) => !prato.fichaId && !prato.comprado) ? <p className="text-sm text-muted-foreground">Pratos de produção sem ficha aparecem na prévia. Vincule as fichas na matriz para incluí-los no briefing e no custo.</p> : null}
                       {pratosMatriz?.some((prato) => prato.comprado) ? <p className="text-sm text-muted-foreground">Itens marcados como comprados de fornecedor não exigem ficha e ficam fora do briefing de produção.</p> : null}
-                      <a href="/hotelaria/restaurante/cardapios-matriz" className="inline-block text-sm font-medium text-primary underline">Editar modelo semanal</a>
+                      <a href={`/hotelaria/restaurante/cardapios-matriz?${new URLSearchParams({ matriz: matrizId, data })}`} className="inline-block text-sm font-medium text-primary underline">Editar modelo semanal</a>
                     </div>
                   </details>
                 ) : null}
@@ -443,7 +443,7 @@ export default function ServicoDialog(props: Props) {
                     setNovaFicha("");
                   }}>Adicionar</button>
                 </div>
-                <button type="button" className={botaoPrimarioClass} disabled={!nome.trim() || !linhas.length || !outroMenuAlterado || salvando} onClick={() => void salvarMenu()}>Salvar cardápio</button>
+                <button type="button" className={botaoPrimarioClass} disabled={!nome.trim() || !linhas.length || !outroMenuAlterado || salvando} onClick={() => void salvarMenu()}>Salvar cardápio só nesta data</button>
               </section>
             </div>
             <div className="space-y-4">
