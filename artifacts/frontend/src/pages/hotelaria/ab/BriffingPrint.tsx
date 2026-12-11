@@ -23,7 +23,7 @@ import {
   type UnidadeBase,
 } from "@/lib/ab/briffing";
 import { formatarDataBR, hojeISO } from "@/lib/ab/datas";
-import { abFetch } from "@/lib/ab/http";
+import { abFetch, formatarMoeda } from "@/lib/ab/http";
 import { useServicosRefeicao } from "@/lib/ab/servicos";
 
 type ServicoImpressao = CardapioServico | "refeitorio_noite";
@@ -98,6 +98,13 @@ type CompradoImpresso = {
   custo: number | null;
 };
 
+type CustoPratoImpresso = {
+  itemId: string;
+  origem: "ficha" | "comprado";
+  apuracao: "completa" | "parcial" | "pendente";
+  custoTotal: number;
+};
+
 type Secao = {
   servico: ServicoImpressao;
   label: string;
@@ -108,6 +115,27 @@ type Secao = {
   resultado: ResultadoBriffing | null;
   erro: string | null;
 };
+
+function ResumoCustoImpresso({ secao, custoPorItem, compradosDisponiveis }: {
+  secao: Secao;
+  custoPorItem: Map<string, CustoPratoImpresso>;
+  compradosDisponiveis: boolean;
+}) {
+  const fichas = secao.menus.flatMap((menu) => menu.itens.map((item) => custoPorItem.get(item.id)));
+  const apurados = [
+    ...fichas.flatMap((item) => item?.apuracao && item.apuracao !== "pendente" ? [item.custoTotal] : []),
+    ...secao.comprados.flatMap((item) => item.custo == null ? [] : [item.custo]),
+  ];
+  const parcial = !compradosDisponiveis || fichas.some((item) => item?.apuracao !== "completa")
+    || secao.comprados.some((item) => item.custo == null);
+  const total = apurados.reduce((soma, custo) => soma + Math.round(custo * 100), 0) / 100;
+  return (
+    <div className="mt-4 border-t pt-2 text-right text-sm">
+      <strong>{parcial && apurados.length ? "Subtotal estimado (parcial)" : "Custo total estimado do serviço"}: </strong>
+      {apurados.length ? formatarMoeda(total) : "Não apurado"}
+    </div>
+  );
+}
 
 export default function BriffingPrint() {
   const search = useSearch();
@@ -233,6 +261,8 @@ function DiaImpresso({
 
   const [previsoes, setPrevisoes] = useState<BriffingPrevisao[]>([]);
   const [cardapios, setCardapios] = useState<Cardapio[]>([]);
+  const [custos, setCustos] = useState<CustoPratoImpresso[]>([]);
+  const [compradosDisponiveis, setCompradosDisponiveis] = useState(false);
   const [comprados, setComprados] = useState<CompradoImpresso[]>([]);
   const [carregando, setCarregando] = useState(true);
   const [erro, setErro] = useState<string | null>(null);
@@ -248,13 +278,18 @@ function DiaImpresso({
       // como compra/separo, nunca na demanda de produção.
       abFetch<{ itens: CompradoImpresso[] }>(auth, `/comprados?data=${data}`)
         .then((resposta) => resposta.itens ?? [])
-        .catch(() => [] as CompradoImpresso[]),
+        .catch(() => null),
+      abFetch<{ itens: CustoPratoImpresso[] }>(auth, `/financeiro/projetado?dataInicio=${data}`)
+        .then((resposta) => resposta.itens ?? [])
+        .catch(() => [] as CustoPratoImpresso[]),
     ])
-      .then(([previsaoList, menuList, compradoList]) => {
+      .then(([previsaoList, menuList, compradoList, custoList]) => {
         if (cancelado) return;
         setPrevisoes(previsaoList);
         setCardapios(menuList);
-        setComprados(compradoList);
+        setComprados(compradoList ?? []);
+        setCompradosDisponiveis(compradoList !== null);
+        setCustos(custoList);
         aoCarregar(data);
       })
       .catch((falha) => {
@@ -303,6 +338,7 @@ function DiaImpresso({
     }).filter((secao) => secao.previsao || secao.menus.length > 0 || secao.comprados.length > 0);
   }, [cardapios, comprados, data, fichas, previsoes, refeicoes]);
 
+  const custoPorItem = useMemo(() => new Map(custos.filter((item) => item.origem === "ficha").map((item) => [item.itemId, item])), [custos]);
   const ativos = selecionados ?? secoes.map((secao) => secao.servico);
   const secoesVisiveis = secoes.filter((secao) => ativos.includes(secao.servico));
   const resumo = useMemo(() => agregarInsumos(secoesVisiveis), [secoesVisiveis]);
@@ -448,6 +484,7 @@ function DiaImpresso({
                     <th className="py-1 text-right">Porção/pessoa</th>
                     <th className="py-1 text-right">Rateio</th>
                     <th className="py-1 text-right">Produção prevista</th>
+                    <th className="py-1 text-right">Custo estimado</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -461,6 +498,7 @@ function DiaImpresso({
                     const rateio = participaDoRateio && item.percentualRateio != null ? Number(item.percentualRateio) / 100 : 1;
                     const base = Number(secao.previsao?.adultosEquivalentes ?? secao.previsao?.ocupacao ?? 0);
                     const producao = base * Number(item.porcoesPorPax) * rateio;
+                    const custo = custoPorItem.get(item.id);
                     return (
                       <tr key={item.id} className="border-b border-border">
                         <td className="py-1">{nomes[categoria] ?? "Outro"}</td>
@@ -468,6 +506,8 @@ function DiaImpresso({
                         <td className="py-1 text-right">{Number(item.porcoesPorPax).toLocaleString("pt-BR")}</td>
                         <td className="py-1 text-right">{participaDoRateio && item.percentualRateio != null ? `${Number(item.percentualRateio).toLocaleString("pt-BR")}%` : "—"}</td>
                         <td className="py-1 text-right font-medium">{producao.toLocaleString("pt-BR", { maximumFractionDigits: 2 })} porções</td>
+                        <td className="py-1 text-right">{custo?.apuracao && custo.apuracao !== "pendente"
+                          ? `${formatarMoeda(custo.custoTotal)}${custo.apuracao === "parcial" ? " · parcial" : ""}` : "Não apurado"}</td>
                       </tr>
                     );
                   })}
@@ -514,6 +554,7 @@ function DiaImpresso({
                     <th className="py-1">Item</th>
                     <th className="py-1">Insumo</th>
                     <th className="py-1 text-right">Comprar</th>
+                    <th className="py-1 text-right">Custo estimado</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -522,12 +563,15 @@ function DiaImpresso({
                       <td className="py-1">{item.item}</td>
                       <td className="py-1 text-xs text-muted-foreground">{item.insumoNome ?? "Sem insumo"}</td>
                       <td className="py-1 text-right font-medium">{item.quantidade.toLocaleString("pt-BR")} {item.medida}</td>
+                      <td className="py-1 text-right">{item.custo === null ? "Não apurado" : formatarMoeda(item.custo)}</td>
                     </tr>
                   ))}
                 </tbody>
               </table>
             </div>
           )}
+
+          <ResumoCustoImpresso secao={secao} custoPorItem={custoPorItem} compradosDisponiveis={compradosDisponiveis} />
 
           {secao.previsao && !secao.resultado && secao.pratos.length === 0 && secao.comprados.length === 0 && (
             <p className="mt-3 text-sm text-muted-foreground">Nenhuma preparação selecionada neste turno.</p>
