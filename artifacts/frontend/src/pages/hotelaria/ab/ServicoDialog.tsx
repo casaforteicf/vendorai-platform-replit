@@ -52,7 +52,7 @@ type PratoDaMatriz = { id: string; item: string; diaSemana: number | null; ficha
 type Linha = Omit<CardapioItemInput, "porcoesPorPax" | "percentualRateio"> & { porcoesPorPax: string; percentualRateio: string };
 
 export default function ServicoDialog(props: Props) {
-  const { auth, data, servico, rotulo, previsto, fechar, aoSalvar, telaCheia = false } = props;
+  const { auth, data, servico, rotulo, previsto, equivalentesPrevistos, fechar, aoSalvar, telaCheia = false } = props;
   const [fichas, setFichas] = useState<FichaTecnica[]>([]);
   const [matrizes, setMatrizes] = useState<MatrizSemanal[]>([]);
   const [matrizId, setMatrizId] = useState("");
@@ -220,18 +220,24 @@ export default function ServicoDialog(props: Props) {
   const pessoasValidas = [adultos, criancas06, criancas712].every(valor => valor.trim() !== "" && Number.isInteger(Number(valor)) && Number(valor) >= 0 && Number(valor) <= 100_000)
     && Number.isInteger(total) && total >= 0 && total <= 100_000 && Number.isFinite(base) && base >= 0 && base <= total;
   const outroMenuAlterado = alterouMenu || nome !== (menus.find((menu) => menu.id === menuId)?.nome ?? "");
-  const precisaClassificarFaixas = (previsao !== null && previsao.adultosPrevistos == null) || (previsao === null && previsto != null);
-  const previsaoAlterada = total !== (previsao?.ocupacao ?? -1)
+  const pessoasSalvas = previsao?.ocupacao ?? previsto ?? null;
+  const equivalentesSalvos = previsao?.adultosEquivalentes ?? equivalentesPrevistos ?? null;
+  const baseSalva = equivalentesSalvos == null ? null : Number(equivalentesSalvos);
+  const baseBriefing = pessoasValidas ? base : baseSalva !== null && Number.isFinite(baseSalva) && baseSalva >= 0 ? baseSalva : null;
+  const precisaClassificarFaixas = pessoasSalvas !== null && (
+    previsao?.adultosPrevistos == null || previsao.criancas06Previstas == null || previsao.criancas712Previstas == null
+  );
+  const previsaoAlterada = pessoasValidas && (total !== (previsao?.ocupacao ?? -1)
     || adultos !== String(previsao?.adultosPrevistos ?? previsao?.ocupacao ?? "")
     || criancas06 !== String(previsao?.criancas06Previstas ?? 0)
-    || criancas712 !== String(previsao?.criancas712Previstas ?? 0);
+    || criancas712 !== String(previsao?.criancas712Previstas ?? 0));
   const porFicha = new Map(fichas.map((ficha) => [ficha.id, ficha]));
   let briefing: ResultadoBriffing | null = null;
   let erroBriefing: string | null = null;
   const faltantes = linhas.filter((linha) => !porFicha.get(linha.fichaId)?.insumos.length);
-  if (pessoasValidas && linhas.length) {
+  if (baseBriefing !== null && linhas.length) {
     try {
-      briefing = calcularBriffing(base, { data, pratos: linhas.flatMap((linha) => {
+      briefing = calcularBriffing(baseBriefing, { data, pratos: linhas.flatMap((linha) => {
         const ficha = porFicha.get(linha.fichaId);
         if (!ficha?.insumos.length) return [];
         return [{
@@ -314,7 +320,7 @@ export default function ServicoDialog(props: Props) {
 
   return (
     <Dialog open onOpenChange={(aberto) => { if (!aberto && !salvando) fechar(); }}>
-      <DialogContent className={telaCheia ? "inset-0 !left-0 !top-0 !bottom-0 !right-0 !h-dvh !max-h-dvh !w-screen !max-w-none !translate-x-0 !translate-y-0 !rounded-none overflow-y-auto p-4 sm:p-6 print:hidden" : "sm:max-w-5xl print:hidden"}>
+      <DialogContent className={telaCheia ? "inset-0 !left-0 !top-0 !bottom-0 !right-0 !h-dvh !max-h-dvh !w-screen !max-w-none !translate-x-0 !translate-y-0 !rounded-none !flex !flex-col overflow-y-auto p-4 sm:p-6 print:hidden" : "sm:max-w-5xl print:hidden"}>
         <div className="pr-10">
           {telaCheia ? (
             <div className="mb-3 flex flex-wrap items-center gap-2">
@@ -349,9 +355,9 @@ export default function ServicoDialog(props: Props) {
                   <Campo label="Adultos (13 anos ou mais)"><input type="number" min="0" max="100000" step="1" className={inputClass} value={adultos} disabled={salvando} onChange={(e) => setAdultos(e.target.value)} /></Campo>
                   <Campo label="Crianças de 0 a 6 anos"><input type="number" min="0" max="100000" step="1" className={inputClass} value={criancas06} disabled={salvando} onChange={(e) => setCriancas06(e.target.value)} /></Campo>
                   <Campo label="Crianças de 7 a 12 anos"><input type="number" min="0" max="100000" step="1" className={inputClass} value={criancas712} disabled={salvando} onChange={(e) => setCriancas712(e.target.value)} /></Campo>
-                  <div className="rounded-md bg-muted/50 p-3 text-sm"><p><strong>{Number.isFinite(total) ? total : "—"}</strong> pessoas previstas</p><p className="text-muted-foreground">Base de produção: {Number.isFinite(base) ? base.toLocaleString("pt-BR", { maximumFractionDigits: 3 }) : "—"} adultos equivalentes</p><p className="text-xs text-muted-foreground">Consumo infantil configurado: 0–6 anos {Math.round(fatoresEtarios.criancas06 * 100)}% · 7–12 anos {Math.round(fatoresEtarios.criancas712 * 100)}%.</p></div>
+                  <div className="rounded-md bg-muted/50 p-3 text-sm"><p><strong>{pessoasValidas ? total : pessoasSalvas ?? "—"}</strong> pessoas previstas</p><p className="text-muted-foreground">Base de produção: {baseBriefing?.toLocaleString("pt-BR", { maximumFractionDigits: 3 }) ?? "—"} adultos equivalentes</p><p className="text-xs text-muted-foreground">Consumo infantil configurado: 0–6 anos {Math.round(fatoresEtarios.criancas06 * 100)}% · 7–12 anos {Math.round(fatoresEtarios.criancas712 * 100)}%.</p></div>
                 </div>
-                {precisaClassificarFaixas ? <p className="mt-3 rounded-md border border-amber-500/30 bg-amber-500/10 p-3 text-sm">Esta previsão ainda não separa adultos e crianças por idade. Classifique as pessoas nos campos acima antes de salvar; o total anterior{previsto ?? previsao?.ocupacao ? ` era ${previsto ?? previsao?.ocupacao}` : ""} fica como referência.</p> : null}
+                {precisaClassificarFaixas ? <p className="mt-3 rounded-md border border-amber-500/30 bg-amber-500/10 p-3 text-sm">A previsão disponível tem {pessoasSalvas} pessoas. Preencha as faixas etárias para atualizar a composição e recalcular a base.</p> : null}
                 <button type="button" className={`mt-3 ${botaoPrimarioClass}`} disabled={!pessoasValidas || salvando || !previsaoAlterada} onClick={() => void salvarPessoas()}>Salvar previsão do serviço</button>
               </section>
               <section className="space-y-3 rounded-xl border p-4">
@@ -359,7 +365,7 @@ export default function ServicoDialog(props: Props) {
                 {erroMatriz ? <p role="alert" className="text-sm text-red-700 dark:text-red-300">{erroMatriz}</p> : null}
                 {!menus.length ? <p className="text-sm text-muted-foreground">Nenhum cardápio salvo para este serviço na data.</p> : null}
                 {matrizes.length ? (
-                  <details open={!menus.length} className="rounded-lg border p-3">
+                  <details open={!menus.length || linhas.length <= 1} className="rounded-lg border p-3">
                     <summary className="cursor-pointer text-sm font-semibold">Cardápio semanal do serviço</summary>
                     <div className="mt-2 space-y-2">
                       <Campo label="Modelo confirmado">
@@ -448,6 +454,37 @@ export default function ServicoDialog(props: Props) {
             </div>
             <div className="space-y-4">
               <section className="rounded-xl border p-4">
+                <h2 className="font-semibold">Briefing de produção</h2>
+                {baseBriefing !== null ? <p className="mt-1 text-sm text-muted-foreground">
+                  Base de produção: {baseBriefing.toLocaleString("pt-BR")} adultos equivalentes{pessoasValidas ? "" : " · previsão disponível"}.
+                </p> : <p className="mt-1 text-sm">A base de produção está pendente. Confira a previsão do serviço.</p>}
+                {linhas.length ? <ul className="mt-2 divide-y">
+                  {linhas.map((linha) => {
+                    const ficha = porFicha.get(linha.fichaId);
+                    const item = menus.find((menu) => menu.id === menuId)?.itens.find((prato) => prato.fichaId === linha.fichaId);
+                    const custoItem = custo?.itens.find((prato) => prato.origem === "ficha" && prato.itemId === item?.id);
+                    const nomePrato = ficha?.nome ?? item?.fichaNome ?? "Ficha indisponível";
+                    const rateio = (linha.categoria === "proteina" || linha.categoria === "acompanhamento") && linha.percentualRateio !== "" ? Number(linha.percentualRateio) / 100 : 1;
+                    const quantidade = baseBriefing === null ? null : baseBriefing * Number(linha.porcoesPorPax) * rateio;
+                    return <li key={linha.fichaId} className="flex flex-wrap justify-between gap-2 py-2 text-sm">
+                      <span>{nomePrato}{quantidade !== null && Number.isFinite(quantidade) && quantidade >= 0 ? ` · ${quantidade.toLocaleString("pt-BR", { maximumFractionDigits: 2 })} porções` : ""}</span>
+                      <span>{!previsaoAlterada && !outroMenuAlterado && custoItem?.apuracao && custoItem.apuracao !== "pendente"
+                        ? `${formatarMoeda(custoItem.custoTotal)}${custoItem.apuracao === "parcial" ? " · parcial" : ""}`
+                        : "Custo não apurado"}</span>
+                    </li>;
+                  })}
+                </ul> : null}
+                {faltantes.length ? <p className="mt-1 text-sm text-amber-800 dark:text-amber-200">{faltantes.length} prato(s) com ficha ou ingredientes pendentes.</p> : null}
+                {erroBriefing ? <p role="alert" className="mt-1 text-sm">{erroBriefing}</p> : null}
+                {briefing?.consolidado.length ? <dl className="mt-2 divide-y">
+                  {briefing.consolidado.map((insumo) => (
+                    <div key={`${insumo.insumoId}:${insumo.unidade}`} className="flex justify-between gap-2 py-1.5 text-sm">
+                      <dt>{insumo.insumoNome}</dt><dd className="shrink-0">{formatarQuantidade(insumo.quantidadeBase, insumo.unidade)}</dd>
+                    </div>
+                  ))}
+                </dl> : <p className="mt-2 text-sm text-muted-foreground">Sem insumos calculados para este cardápio.</p>}
+              </section>
+              <section className="rounded-xl border p-4">
                 <h2 className="font-semibold">Custo estimado do serviço</h2>
                 <p className="mt-2 text-2xl font-semibold">{custo?.itens.length && (custo.custoIngredientes > 0 || custo.pendenciasIngredientes.length === 0) ? formatarMoeda(custo.custoIngredientes) : "Não apurado"}</p>
                 <p className="text-sm text-muted-foreground">Ingredientes das fichas + itens comprados desta refeição.</p>
@@ -495,19 +532,7 @@ export default function ServicoDialog(props: Props) {
                   ) : null}
                 </section>
               ) : null}
-              <section className="rounded-xl border p-4">
-                <h2 className="font-semibold">Briefing do cardápio em edição</h2>
-                {pessoasValidas ? <p className="mt-1 text-sm text-muted-foreground">Base de produção: {base.toLocaleString("pt-BR")}</p> : <p className="mt-1 text-sm">Informe uma previsão válida para calcular.</p>}
-                {faltantes.length ? <p className="mt-1 text-sm text-amber-800 dark:text-amber-200">{faltantes.length} prato(s) com ficha ou ingredientes pendentes.</p> : null}
-                {erroBriefing ? <p role="alert" className="mt-1 text-sm">{erroBriefing}</p> : null}
-                {briefing?.consolidado.length ? <dl className="mt-2 divide-y">
-                  {briefing.consolidado.map((insumo) => (
-                    <div key={`${insumo.insumoId}:${insumo.unidade}`} className="flex justify-between gap-2 py-1.5 text-sm">
-                      <dt>{insumo.insumoNome}</dt><dd className="shrink-0">{formatarQuantidade(insumo.quantidadeBase, insumo.unidade)}</dd>
-                    </div>
-                  ))}
-                </dl> : <p className="mt-2 text-sm text-muted-foreground">Sem insumos calculados para este cardápio.</p>}
-              </section>
+
             </div>
           </div>
         ) : null}
