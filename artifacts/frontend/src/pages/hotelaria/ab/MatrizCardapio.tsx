@@ -1,5 +1,6 @@
 import { confirmar } from "@/components/ab/Confirmar";
 import { useEffect, useMemo, useRef, useState } from "react";
+import { useSearch } from "wouter";
 import { useAuth } from "@/contexts/AuthContext";
 import { listarInsumos, type AbAuth, type InsumoCatalogo } from "@/lib/ab/client";
 import { abFetch, formatarMoeda, mensagemApi } from "@/lib/ab/http";
@@ -282,6 +283,14 @@ export default function MatrizCardapioPage() {
   const tenantId = user?.tenantId ?? "";
   const auth = useMemo<AbAuth>(() => ({ token: token ?? "", tenantId }), [tenantId, token]);
 
+  const busca = useSearch();
+  const contexto = new URLSearchParams(busca);
+  const matrizInicial = contexto.get("matriz");
+  const dataSolicitada = contexto.get("data") ?? "";
+  const dataInicial = /^\d{4}-\d{2}-\d{2}$/.test(dataSolicitada)
+    && Number.isFinite(Date.parse(dataSolicitada)) && new Date(dataSolicitada).toISOString().slice(0, 10) === dataSolicitada
+    ? dataSolicitada : new Date().toISOString().slice(0, 10);
+
   const [texto, setTexto] = useState("");
   const [nome, setNome] = useState("Matriz semanal");
   const [arquivo, setArquivo] = useState<string | null>(null);
@@ -294,8 +303,8 @@ export default function MatrizCardapioPage() {
   const [servico, setServico] = useState<string>("almoco");
   const [servicoDuplicar, setServicoDuplicar] = useState<string>("jantar");
   const [nomeDuplicar, setNomeDuplicar] = useState<string>("");
-  const [dataGeracao, setDataGeracao] = useState("");
-  const [dataCalc, setDataCalc] = useState(() => new Date().toISOString().slice(0, 10));
+  const [dataGeracao, setDataGeracao] = useState(matrizInicial ? dataInicial : "");
+  const [dataCalc, setDataCalc] = useState(dataInicial);
   const [diaAtivo, setDiaAtivo] = useState(1);
   const [novaSecao, setNovaSecao] = useState<"buffet" | "churrasco" | "saladas" | "refeitorio">("buffet");
   const [quantitativo, setQuantitativo] = useState<Quantitativo | null>(null);
@@ -331,6 +340,15 @@ export default function MatrizCardapioPage() {
     ]).finally(() => setCarregando(false));
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [auth.token, auth.tenantId]);
+
+  useEffect(() => {
+    if (!matrizInicial || !auth.token || !auth.tenantId) return;
+    setDataCalc(dataInicial);
+    setDataGeracao(dataInicial);
+    void abrir(matrizInicial, dataInicial);
+    // A abertura automática acompanha o endereço e a sessão, não a edição da tela.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [matrizInicial, dataInicial, auth.token, auth.tenantId]);
 
   async function lerArquivo(file: File) {
     setErro(null);
@@ -389,11 +407,11 @@ export default function MatrizCardapioPage() {
     }
   }
 
-  async function abrir(id: string) {
+  async function abrir(id: string, dataReferencia = dataCalc) {
     setErro(null);
     setAviso(null);
     try {
-      const resposta = await abFetch<MatrizDetalhe>(auth, `/cardapios/matrizes/${id}`);
+      const resposta = await abFetch<MatrizDetalhe>(auth, `/cardapios/matrizes/${encodeURIComponent(id)}`);
       setDetalhe(resposta);
       setSecao("buffet");
       setQuantitativo(null);
@@ -402,8 +420,9 @@ export default function MatrizCardapioPage() {
         setServico(resposta.servico);
         setServicoDuplicar(resposta.servico);
       }
-      setDiaAtivo(diaSemanaDaData(dataCalc));
-      void carregarQuantitativo(id, dataCalc);
+      setDiaAtivo(diaSemanaDaData(dataReferencia));
+      setNovoDia(diaSemanaDaData(dataReferencia));
+      void carregarQuantitativo(id, dataReferencia);
     } catch (falha) {
       setErro(mensagemApi(falha));
     }
@@ -1011,7 +1030,29 @@ export default function MatrizCardapioPage() {
                               </div>
                             )}
                           </td>
-                          <td className="p-2 tabular-nums">{porcao ? `${linha.quantidade} ${linha.medida}` : quilo(linha.quantidadeG)}</td>
+                          <td className="p-2 tabular-nums">
+                            {porcao ? (
+                              <div className="min-w-24 space-y-1">
+                                <p>{linha.quantidade} {linha.medida}</p>
+                                <select
+                                  aria-label={`Unidade de produção de ${linha.item}`}
+                                  className={inputClass}
+                                  value={item.medida ?? ""}
+                                  disabled={!item.id}
+                                  onChange={(evento) => void editarCalculo(item, { medida: evento.target.value || null })}
+                                >
+                                  <option value="">Usar unidade padrão</option>
+                                  <option value="g">Gramas</option>
+                                  <option value="kg">Quilos</option>
+                                  <option value="unidade">Unidades</option>
+                                  <option value="fatia">Fatias</option>
+                                  <option value="porcao">Porções</option>
+                                  <option value="litro">Litros</option>
+                                  <option value="inteira">Peças inteiras</option>
+                                </select>
+                              </div>
+                            ) : quilo(linha.quantidadeG)}
+                          </td>
                           <td className="p-2">
                             <div className="min-w-[200px] space-y-1">
                               <select
