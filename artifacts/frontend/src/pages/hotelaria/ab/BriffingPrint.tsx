@@ -105,7 +105,7 @@ type CustoPratoImpresso = {
   custoTotal: number;
 };
 
-type LinhaMatriz = { matrizItemId: string; fichaId?: string | null; item: string; secao: string; quantidade: number; medida: string };
+type LinhaMatriz = { matrizItemId: string; fichaId?: string | null; custo?: number | null; motivoCusto?: string | null; origem?: string; item: string; secao: string; quantidade: number; medida: string };
 type MatrizSemanal = { id: string; nome: string; servico: string; status: string; finalidadeConfirmada: boolean };
 type PlanoSemanal = { nome: string; itens: LinhaMatriz[] | null };
 
@@ -135,8 +135,9 @@ function ResumoCustoImpresso({ secao, custoPorItem, compradosDisponiveis }: {
   const apurados = [
     ...fichas.flatMap((item) => item?.apuracao && item.apuracao !== "pendente" ? [item.custoTotal] : []),
     ...secao.comprados.flatMap((item) => item.custo == null ? [] : [item.custo]),
+    ...secao.itensMatriz.flatMap((item) => item.custo == null ? [] : [item.custo]),
   ];
-  const parcial = secao.matriz?.itens === null || secao.itensMatriz.length > 0 || !compradosDisponiveis || fichas.some((item) => item?.apuracao !== "completa")
+  const parcial = secao.matriz?.itens === null || secao.itensMatriz.some((item) => item.custo == null) || !compradosDisponiveis || fichas.some((item) => item?.apuracao !== "completa")
     || secao.comprados.some((item) => item.custo == null);
   const total = apurados.reduce((soma, custo) => soma + Math.round(custo * 100), 0) / 100;
   return (
@@ -513,7 +514,7 @@ function DiaImpresso({
           {secao.itensMatriz.length ? (
             <div className="mt-3">
               <h3 className="text-sm font-semibold">{secao.matriz?.nome} · Itens do modelo semanal</h3>
-              <p className="mt-1 text-xs">Quantidades do modelo. Custo e ingredientes destes itens ainda não foram apurados no cardápio salvo.</p>
+              <p className="mt-1 text-xs">Quantidades e custos sugeridos pelo modelo semanal. Confira os itens pendentes antes de produzir.</p>
               <table className="mt-1 w-full border-collapse text-sm">
                 <thead><tr className="border-b text-left text-xs uppercase text-muted-foreground">
                   <th className="py-1">Seção</th><th className="py-1">Preparação</th><th className="py-1 text-right">Quantidade</th><th className="py-1 text-right">Custo estimado</th>
@@ -524,7 +525,7 @@ function DiaImpresso({
                     <td className="py-1">{item.item}</td>
                     <td className="py-1 text-right">{item.quantidade > 0 && Number.isFinite(item.quantidade)
                       ? `${item.quantidade.toLocaleString("pt-BR", { maximumFractionDigits: 3 })} ${item.medida}` : "A conferir"}</td>
-                    <td className="py-1 text-right">Não apurado</td>
+                    <td className="py-1 text-right">{item.custo != null ? formatarMoeda(item.custo) : "Não apurado"}</td>
                   </tr>
                 ))}</tbody>
               </table>
