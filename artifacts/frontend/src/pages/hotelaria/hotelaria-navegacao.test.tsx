@@ -23,19 +23,18 @@ function linksRestaurante() {
 }
 
 describe("Navegação do layout da Hotelaria", () => {
-  it("destaca a tela filha de importação no menu de A&B", () => {
+  it("destaca Ocupação quando abre a antiga rota de importação", () => {
     navegarPara("/hotelaria/restaurante/ocupacao/importar-imagem");
     render(<HotelariaSidebar />);
-    expect(linksRestaurante().getByRole("link", { name: "Importar ocupação (imagem)" }))
-      .toHaveAttribute("aria-current", "page");
     expect(linksRestaurante().getByRole("link", { name: "Ocupação" }))
-      .not.toHaveAttribute("aria-current");
+      .toHaveAttribute("aria-current", "page");
+    expect(linksRestaurante().queryByRole("link", { name: "Importar ocupação (imagem)" })).toBeNull();
   });
 
   it("mantém o alias legado no mesmo item do menu", () => {
     navegarPara("/hotelaria/ab/ocupacao/importar-imagem");
     render(<HotelariaSidebar />);
-    expect(linksRestaurante().getByRole("link", { name: "Importar ocupação (imagem)" }))
+    expect(linksRestaurante().getByRole("link", { name: "Ocupação" }))
       .toHaveAttribute("aria-current", "page");
   });
 
@@ -53,7 +52,7 @@ describe("Navegação do layout da Hotelaria", () => {
     render(<HotelariaSidebar />);
     const atuais = linksRestaurante().getAllByRole("link").filter((link) => link.getAttribute("aria-current") === "page");
     expect(atuais).toHaveLength(1);
-    expect(atuais[0]).toHaveTextContent("Importar ocupação (imagem)");
+    expect(atuais[0]).toHaveTextContent("Ocupação");
   });
 
   it("informa o setor ativo da Hotelaria", () => {
