@@ -60,7 +60,7 @@ function numeroOuNulo(valor: string): number | null {
   return Number.isFinite(numero) && numero >= 0 ? Math.round(numero) : null;
 }
 
-export default function ImportarOcupacaoImagem() {
+export default function ImportarOcupacaoImagem({ embutido = false, aoImportar }: { embutido?: boolean; aoImportar?: (data?: string) => void } = {}) {
   const { user, token } = useAuth();
   const tenantId = user?.tenantId ?? "";
   const auth = useMemo<AbAuth>(() => ({ token: token ?? "", tenantId }), [tenantId, token]);
@@ -132,6 +132,7 @@ export default function ImportarOcupacaoImagem() {
         }),
       });
       setAviso(resposta.mensagem);
+      if (resposta.gravadas > 0) aoImportar?.(previa.linhas[0]?.data);
     } catch (falha) {
       setErro(mensagemApi(falha));
     } finally {
@@ -139,15 +140,8 @@ export default function ImportarOcupacaoImagem() {
     }
   }
 
-  return (
-    <AbPage
-      titulo="Importar ocupação por imagem"
-      descricao="Envie foto, print ou PDF do relatório de ocupação. A IA lê a tabela e você revisa antes de gravar; previsão existente não é sobrescrita sem confirmação."
-      erro={erro}
-      aviso={aviso}
-      carregando={carregando && !previa}
-      acoes={<Link href="/hotelaria/restaurante/ocupacao" className={botaoClass}>Voltar para Ocupação</Link>}
-    >
+  const conteudo = (
+    <>
       <Card titulo="1. Enviar imagem" descricao="PNG, JPG, WEBP ou PDF, até 10 MB. Zero impresso é zero; célula ilegível fica pendente.">
         <div className="flex flex-wrap items-end gap-3">
           <Campo label="Imagem do relatório">
@@ -231,6 +225,13 @@ export default function ImportarOcupacaoImagem() {
           <p className="mt-2 text-xs text-muted-foreground">Conferência: o total é o informado no documento; campos vazios ficam nulos e não apagam o que já estava lançado.</p>
         </Card>
       ) : null}
-    </AbPage>
+    </>
   );
+  if (embutido) return <section className="space-y-4">
+    {erro ? <p role="alert" className="text-sm text-destructive">{erro}</p> : null}
+    {aviso ? <p role="status" className="text-sm">{aviso}</p> : null}
+    {conteudo}
+  </section>;
+  return <AbPage titulo="Importar ocupação por imagem" descricao="Envie foto, print ou PDF do relatório. Revise antes de gravar." erro={erro} aviso={aviso} carregando={carregando && !previa}
+    acoes={<Link href="/hotelaria/restaurante/ocupacao" className={botaoClass}>Voltar para Ocupação</Link>}>{conteudo}</AbPage>;
 }

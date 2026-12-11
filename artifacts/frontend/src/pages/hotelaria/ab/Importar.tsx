@@ -44,7 +44,7 @@ const MODELOS: Record<Tipo, { nome: string; csv: string }> = {
   },
 };
 
-export default function Importar() {
+export default function Importar({ apenasOcupacao = false, aoImportar }: { apenasOcupacao?: boolean; aoImportar?: (data?: string) => void } = {}) {
   const { user, token } = useAuth();
   const tenantId = user?.tenantId ?? "";
   const base = tenantId ? `/api/tenants/${encodeURIComponent(tenantId)}/restaurante/importacoes` : "";
@@ -53,7 +53,7 @@ export default function Importar() {
   const search = useSearch();
   const tipoInicial = new URLSearchParams(search).get("tipo");
   const [tipo, setTipo] = useState<Tipo>(
-    tipoInicial === "ingredientes" || tipoInicial === "cardapios" || tipoInicial === "briffing" || tipoInicial === "receitas"
+    apenasOcupacao ? "briffing" : tipoInicial === "ingredientes" || tipoInicial === "cardapios" || tipoInicial === "briffing" || tipoInicial === "receitas"
       ? tipoInicial
       : "receitas",
   );
@@ -163,6 +163,7 @@ export default function Importar() {
       });
       const payload = await resposta.json().catch(() => ({}));
       if (!resposta.ok) throw new Error(payload?.error ?? "Falha ao confirmar.");
+      if (tipo === "briffing" && ((payload.criados ?? 0) + (payload.atualizados ?? 0) > 0)) aoImportar?.(briffing[0]?.data);
       setAviso(`Importação concluída: ${payload.criados ?? 0} criado(s), ${payload.atualizados ?? 0} atualizado(s)${payload.fichasCriadas ? `, ${payload.fichasCriadas} ficha(s) criada(s)` : ""}${payload.insumosCriados ? `, ${payload.insumosCriados} insumo(s) criado(s)` : ""}${payload.erros?.length ? `, ${payload.erros.length} erro(s)` : ""}.`);
       setErro(payload.erros?.length ? payload.erros.join(" | ") : null);
     } catch (error) {
@@ -197,12 +198,12 @@ export default function Importar() {
   }
 
   return (
-    <main className="mx-auto max-w-6xl space-y-5 p-4 sm:p-8">
-      <RestaurantModulesNav />
+    <div className={apenasOcupacao ? "space-y-5" : "mx-auto max-w-6xl space-y-5 p-4 sm:p-8"}>
+      {!apenasOcupacao && <RestaurantModulesNav />}
       <header className="flex flex-wrap items-start justify-between gap-3">
         <div>
-          <p className="text-xs font-medium uppercase tracking-wide text-muted-foreground">Restaurante</p>
-          <h1 className="mt-1 text-2xl font-semibold">Importar receitas, ingredientes e cardápios</h1>
+          {!apenasOcupacao && <p className="text-xs font-medium uppercase tracking-wide text-muted-foreground">Restaurante</p>}
+          <h1 className="mt-1 text-2xl font-semibold">{apenasOcupacao ? "Importar previsões por refeição" : "Importar receitas, ingredientes e cardápios"}</h1>
           <p className="max-w-2xl text-sm text-muted-foreground">
             Aceita CSV/TSV, TXT, JSON, PDF, DOCX, XLSX e imagens (PNG/JPG/WEBP). Quando a leitura por formato não basta, a IA interpreta o documento. Nada é gravado até você confirmar.
           </p>
@@ -211,7 +212,7 @@ export default function Importar() {
           <button type="button" onClick={baixarModelo} className="inline-flex items-center gap-2 rounded-md border px-3 py-2 text-sm hover:bg-muted">
             <Download className="h-4 w-4" /> Modelo CSV
           </button>
-          <Link href="/hotelaria/restaurante" className="rounded-md border px-3 py-2 text-sm hover:bg-muted">Voltar ao Restaurante</Link>
+          {!apenasOcupacao && <Link href="/hotelaria/restaurante" className="rounded-md border px-3 py-2 text-sm hover:bg-muted">Voltar ao Restaurante</Link>}
         </div>
       </header>
 
@@ -225,14 +226,14 @@ export default function Importar() {
       )}
 
       <section className="flex flex-wrap items-end gap-3 rounded-xl border p-4">
-        <label className="text-sm">Tipo
+        {!apenasOcupacao && <label className="text-sm">Tipo
           <select className="mt-1 block rounded-md border p-2" value={tipo} onChange={(event) => { setTipo(event.target.value as Tipo); limpar(); setArquivo(null); }}>
             <option value="receitas">Receitas</option>
             <option value="cardapios">Cardápios</option>
             <option value="ingredientes">Ingredientes</option>
             <option value="briffing">Briffing / ocupação</option>
           </select>
-        </label>
+        </label>}
         <label className="text-sm">Arquivo
           <input type="file" accept=".csv,.tsv,.txt,.json,.pdf,.docx,.xlsx,.xls,image/png,image/jpeg,image/webp" className="mt-1 block rounded-md border p-1.5 text-sm" onChange={(event) => { setArquivo(event.target.files?.[0] ?? null); limpar(); }} />
         </label>
@@ -368,6 +369,6 @@ export default function Importar() {
           <button type="button" className="rounded-md border px-3 py-2 text-sm" onClick={limpar}>Descartar preview</button>
         </div>
       )}
-    </main>
+    </div>
   );
 }

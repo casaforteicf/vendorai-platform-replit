@@ -133,7 +133,6 @@ const AbCotacoes = lazy(() => import("@/pages/hotelaria/ab/AbCotacoes"));
 const AbCardapiosModelos = lazy(() => import("@/pages/hotelaria/ab/CardapiosModelos"));
 const AbMatrizCardapio = lazy(() => import("@/pages/hotelaria/ab/MatrizCardapio"));
 const AbImportarReceitaPdf = lazy(() => import("@/pages/hotelaria/ab/ImportarReceitaPdf"));
-const AbImportarOcupacaoImagem = lazy(() => import("@/pages/hotelaria/ab/ImportarOcupacaoImagem"));
 const AbPlanejamentoMensal = lazy(() => import("@/pages/hotelaria/ab/PlanejamentoMensal"));
 const AbRevisaoDemanda = lazy(() => import("@/pages/hotelaria/ab/RevisaoDemanda"));
 const AbServicosHorarios = lazy(() => import("@/pages/hotelaria/ab/ServicosHorarios"));
@@ -788,7 +787,7 @@ function AppRoutes() {
         <Route path="/hotelaria/restaurante/cardapios-modelos">{() => <HotelariaProtectedRoute component={AbCardapiosModelos} />}</Route>
         <Route path="/hotelaria/restaurante/cardapios-matriz">{() => <HotelariaProtectedRoute component={AbMatrizCardapio} />}</Route>
         <Route path="/hotelaria/restaurante/receitas/importar">{() => <HotelariaProtectedRoute component={AbImportarReceitaPdf} />}</Route>
-        <Route path="/hotelaria/restaurante/ocupacao/importar-imagem">{() => <HotelariaProtectedRoute component={AbImportarOcupacaoImagem} />}</Route>
+        <Route path="/hotelaria/restaurante/ocupacao/importar-imagem">{() => <HotelariaProtectedRoute component={RestaurantOcupacao} />}</Route>
         <Route path="/hotelaria/restaurante/planejamento-mensal">{() => <HotelariaProtectedRoute component={AbPlanejamentoMensal} />}</Route>
         <Route path="/hotelaria/restaurante/revisao-demanda">{() => <HotelariaProtectedRoute component={AbRevisaoDemanda} />}</Route>
         <Route path="/hotelaria/restaurante/servicos">{() => <HotelariaProtectedRoute component={AbServicosHorarios} />}</Route>
@@ -833,7 +832,7 @@ function AppRoutes() {
         <Route path="/hotelaria/ab/cardapios-modelos">{() => <HotelariaProtectedRoute component={AbCardapiosModelos} />}</Route>
         <Route path="/hotelaria/ab/cardapios-matriz">{() => <HotelariaProtectedRoute component={AbMatrizCardapio} />}</Route>
         <Route path="/hotelaria/ab/receitas/importar">{() => <HotelariaProtectedRoute component={AbImportarReceitaPdf} />}</Route>
-        <Route path="/hotelaria/ab/ocupacao/importar-imagem">{() => <HotelariaProtectedRoute component={AbImportarOcupacaoImagem} />}</Route>
+        <Route path="/hotelaria/ab/ocupacao/importar-imagem">{() => <HotelariaProtectedRoute component={RestaurantOcupacao} />}</Route>
         <Route path="/hotelaria/ab/planejamento-mensal">{() => <HotelariaProtectedRoute component={AbPlanejamentoMensal} />}</Route>
         <Route path="/hotelaria/ab/revisao-demanda">{() => <HotelariaProtectedRoute component={AbRevisaoDemanda} />}</Route>
         <Route path="/hotelaria/ab/ordens-compra">{() => <HotelariaProtectedRoute component={AbOrdensCompra} />}</Route>
