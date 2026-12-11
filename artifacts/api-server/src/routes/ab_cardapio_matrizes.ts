@@ -10,6 +10,7 @@ import {
   abCardapiosTable,
   abBriffingPrevisoesTable,
   abFichasTecnicasTable,
+  abFichaInsumosTable,
   abOcupacaoDiariaTable,
   insumosTable,
   abParametrosTable,
@@ -32,7 +33,7 @@ import {
 import { sugerirPercentual, type OcorrenciaSobra } from "../lib/ab/sugestao-porcentagem.js";
 import { dataBaseOcupacao } from "../lib/ab/ocupacao-servico.js";
 import { redistribuirGrupo } from "../lib/ab/percentual-grupo.js";
-import { custoDoComprado, quantidadeComprada } from "../lib/ab/comprado-custo.js";
+import { custoDoComprado, quantidadeComprada, quantidadeNaUnidadeDoInsumo } from "../lib/ab/comprado-custo.js";
 
 const router: IRouter = Router();
 
@@ -197,13 +198,18 @@ async function carregarContextoDia(
 ): Promise<ContextoDia> {
   // Café, lanche da manhã e almoço usam a ocupação da véspera (diária após 15h).
   const dataOcupacao = dataBaseOcupacao(data, matriz.servico);
-  const [linhasParametros, ocupacoes] = await Promise.all([
+  const [linhasParametros, ocupacoes, previsoes] = await Promise.all([
     tx.select({ chave: abParametrosTable.chave, servico: abParametrosTable.servico, valor: abParametrosTable.valor })
       .from(abParametrosTable)
       .where(eq(abParametrosTable.tenantId, tenantId)),
     tx.select().from(abOcupacaoDiariaTable).where(and(
       eq(abOcupacaoDiariaTable.tenantId, tenantId),
       eq(abOcupacaoDiariaTable.data, dataOcupacao),
+    )).limit(1),
+    tx.select().from(abBriffingPrevisoesTable).where(and(
+      eq(abBriffingPrevisoesTable.tenantId, tenantId),
+      eq(abBriffingPrevisoesTable.data, data),
+      eq(abBriffingPrevisoesTable.servico, matriz.servico),
     )).limit(1),
   ]);
   const config = consolidarConfiguracao(linhasParametros);
@@ -233,6 +239,10 @@ async function carregarContextoDia(
     ? Math.max(ocupacao?.funcionariosNoite ?? 0, 0)
     : Math.max(ocupacao?.funcionarios ?? 0, 0);
 
+  const previsao = previsoes[0];
+  if (previsao?.adultosEquivalentes != null && Number.isFinite(Number(previsao.adultosEquivalentes))) {
+    paxHospedes = Math.max(0, Number(previsao.adultosEquivalentes));
+  }
   const gramaturas = gramaturasDosParametros(config, servico);
 
   return {
@@ -1178,9 +1188,53 @@ router.get("/tenants/:tenantId/ab/cardapios/matrizes/:id/quantitativo", async (r
           )),
       ]);
 
-      const fichasPorItem = new Map<string, string | null>(
-        matriz.itens.map((item: { id: string; fichaId: string | null }) => [item.id, item.fichaId]),
+      const modelosPorId = new Map<string, { fichaId: string | null; comprado: boolean; insumoId: string | null }>(
+        matriz.itens.map((item: { id: string; fichaId: string | null; comprado: boolean; insumoId: string | null }) => [item.id, item]),
       );
+      const fichaIds = [...new Set([...modelosPorId.values()].flatMap((item) => item.fichaId ? [item.fichaId] : []))];
+      const [fichas, ingredientes] = fichaIds.length ? await Promise.all([
+        tx.select().from(abFichasTecnicasTable).where(and(eq(abFichasTecnicasTable.tenantId, tenantId), inArray(abFichasTecnicasTable.id, fichaIds))),
+        tx.select().from(abFichaInsumosTable).where(and(eq(abFichaInsumosTable.tenantId, tenantId), inArray(abFichaInsumosTable.fichaId, fichaIds))),
+      ]) : [[], []];
+      const ids = [...new Set([
+        ...[...modelosPorId.values()].flatMap((item) => item.insumoId ? [item.insumoId] : []),
+        ...ingredientes.flatMap((item) => item.insumoId ? [item.insumoId] : []),
+      ])];
+      const insumos = ids.length ? await tx.select({ id: insumosTable.id, unidade: insumosTable.unidade, preco: insumosTable.precoUnitario })
+        .from(insumosTable).where(and(eq(insumosTable.tenantId, tenantId), inArray(insumosTable.id, ids))) : [];
+      const precos = new Map(insumos.map((item) => [item.id, item]));
+      const itensComCusto = resultado.itens.map((linha) => {
+        const modelo = modelosPorId.get(linha.matrizItemId);
+        const origem = modelo?.comprado ? "comprado" : "producao";
+        const pendente = (motivo: string) => ({ ...linha, fichaId: modelo?.fichaId ?? null, origem, custo: null, motivoCusto: motivo });
+        if (linha.pendencias.length || !Number.isFinite(linha.quantidade) || linha.quantidade <= 0) return pendente("Quantidade pendente de conferência");
+        if (modelo?.comprado) {
+          const insumo = modelo.insumoId ? precos.get(modelo.insumoId) : undefined;
+          const apurado = custoDoComprado({ quantidade: linha.quantidade, medida: linha.medida, unidadeInsumo: insumo?.unidade, precoUnitario: insumo?.preco == null ? null : Number(insumo.preco) });
+          return { ...linha, fichaId: null, origem, custo: apurado.custo, motivoCusto: apurado.motivo };
+        }
+        const ficha = fichas.find((item) => item.id === modelo?.fichaId);
+        if (!ficha || !ficha.ativo || ficha.status !== "validada") return pendente("Ficha técnica pendente de validação");
+        const pesoPorcao = Number(ficha.pesoPorcaoG) || Number(ficha.pesoFinalG) / Number(ficha.rendimentoPorcoes);
+        const pesoG = quantidadeNaUnidadeDoInsumo(linha.quantidade, linha.medida, "g");
+        const porcoes = pesoG !== null && pesoPorcao > 0 ? pesoG / pesoPorcao
+          : linha.medida === "porcao" || linha.medida === "unidade" || linha.medida === "fatia" ? linha.quantidade
+          : linha.medida === "inteira" ? linha.quantidade * Number(ficha.rendimentoPorcoes) : null;
+        if (porcoes === null || !Number.isFinite(porcoes) || porcoes <= 0) return pendente("Rendimento ou peso por porção não informado");
+        const itensFicha = ingredientes.filter((item) => item.fichaId === ficha.id);
+        if (!itensFicha.length) return pendente("Ficha sem ingredientes");
+        let custo = 0;
+        for (const ingrediente of itensFicha) {
+          const insumo = ingrediente.insumoId ? precos.get(ingrediente.insumoId) : undefined;
+          const apurado = custoDoComprado({
+            quantidade: Number(ingrediente.quantidadePorPorcao) * Number(ingrediente.fatorCorrecao || 1) * porcoes,
+            medida: ingrediente.unidadeBase, unidadeInsumo: insumo?.unidade, precoUnitario: insumo?.preco == null ? null : Number(insumo.preco),
+          });
+          if (apurado.custo === null) return pendente("Ingrediente sem preço ou unidade compatível");
+          custo += apurado.custo;
+        }
+        return { ...linha, fichaId: ficha.id, origem, custo: Math.round(custo * 100) / 100, motivoCusto: null };
+      });
       const sobraPorItem: Record<string, number> = {};
       for (const sobra of sobras) {
         if (!sobra.matrizItemId) continue;
@@ -1193,7 +1247,9 @@ router.get("/tenants/:tenantId/ab/cardapios/matrizes/:id/quantitativo", async (r
         diaSemana: contexto.diaSemana,
         pax: { hospedes: contexto.paxHospedes, refeitorio: contexto.paxRefeitorio },
         gramaturas: contexto.gramaturas,
-        itens: resultado.itens.map((item) => ({ ...item, fichaId: fichasPorItem.get(item.matrizItemId) ?? null })),
+        itens: itensComCusto,
+        custoTotal: itensComCusto.some((item) => item.custo !== null) ? Math.round(itensComCusto.reduce((soma, item) => soma + (item.custo ?? 0), 0) * 100) / 100 : null,
+        custoParcial: itensComCusto.some((item) => item.custo === null),
         grupos: resultado.grupos,
         totais: resultado.totais,
         avisos: [...contexto.avisos, ...resultado.avisos],
