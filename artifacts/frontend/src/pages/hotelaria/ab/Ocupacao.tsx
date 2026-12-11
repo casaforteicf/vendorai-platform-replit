@@ -1,5 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { Link } from "wouter";
+import { Link, useLocation } from "wouter";
+import ImportarOcupacaoImagem from "./ImportarOcupacaoImagem";
+import Importar from "./Importar";
 import { CalendarDays, Printer, Save } from "lucide-react";
 import { useAuth } from "@/contexts/AuthContext";
 import { formatarDataBR, hojeISO } from "@/lib/ab/datas";
@@ -53,6 +55,9 @@ const SERVICOS_DIA: Array<{ chave: Exclude<CardapioServico, "outro">; label: str
 
 const ROTULOS_DIARIOS: Record<CampoOcupacaoDiaria, string> = { adultos: "Adultos (13+)", criancas: "Crianças (total)", criancas06: "Crianças 0–6 anos", criancas712: "Crianças 7–12 anos", uh: "UH ocupadas", chegadas: "Chegadas (pessoas)", saidas: "Saídas (pessoas)", funcionarios: "Funcionários", eventos: "Participantes de eventos", visitantes: "Visitantes", dayUse: "Day use (almoço)", passantes: "Passantes", jantarExtra: "Jantar extra" };
 type LinhaDiaria = { data: string } & Record<CampoOcupacaoDiaria, string>;
+function totalCriancas(linha: LinhaDiaria): string {
+  return linha.criancas06 !== "" && linha.criancas712 !== "" ? String(Number(linha.criancas06) + Number(linha.criancas712)) : linha.criancas;
+}
 function linhasDiarias(inicio: string, registros: OcupacaoDiariaInput[]): LinhaDiaria[] {
   return gerarLinhas(inicio).map(({ data }) => {
     const registro = registros.find(item => item.data === data);
@@ -68,6 +73,9 @@ export default function Ocupacao() {
   const { user, token } = useAuth();
   const tenantId = user?.tenantId ?? "";
   const auth = useMemo<AbAuth>(() => ({ token: token ?? "", tenantId }), [token, tenantId]);
+  const [location] = useLocation();
+  const [modo, setModo] = useState<"manual" | "imagem" | "arquivo">(() => location.endsWith("/importar-imagem") ? "imagem" : "manual");
+  const [versaoDiaria, setVersaoDiaria] = useState(0);
   const [inicio, setInicio] = useState(hojeISO());
   const [linhas, setLinhas] = useState<Linha[]>(() => gerarLinhas(hojeISO()));
   const [equivalencias, setEquivalencias] = useState<Record<string, number | null>>({});
@@ -114,7 +122,7 @@ export default function Ocupacao() {
       }).catch(falha => { if (ativo) setErroDiario(mensagemDoErro(falha)); });
     }
     return () => { ativo = false; };
-  }, [auth, inicio, fim, escopo, tenantId, token]);
+  }, [auth, inicio, fim, escopo, tenantId, token, versaoDiaria]);
 
   async function salvarDiarias() {
     if (escopoDiario !== escopo || salvandoDiario || !token || !tenantId) return;
@@ -136,6 +144,7 @@ export default function Ocupacao() {
         return { data: linha.data, ...campos, criancas } as OcupacaoDiariaInput;
       });
       const resposta = await salvarOcupacaoDiaria(auth, entradas);
+      setVersaoDiaria(atual => atual + 1);
       await carregar();
       const avisoServidor = (resposta as { aviso?: string | null } | null)?.aviso;
       setAvisoDiario(avisoServidor
@@ -183,7 +192,9 @@ export default function Ocupacao() {
   const sugestoes = useMemo(() => diarias.flatMap(dia => {
     const contagem = (valor: string) => valor.trim() !== "" && Number.isInteger(Number(valor)) && Number(valor) >= 0 && Number(valor) <= 100000 ? Number(valor) : null;
     const adultos = contagem(dia.adultos);
-    const criancas = contagem(dia.criancas);
+    const faixa06 = contagem(dia.criancas06);
+    const faixa712 = contagem(dia.criancas712);
+    const criancas = faixa06 !== null && faixa712 !== null ? faixa06 + faixa712 : contagem(dia.criancas);
     return SERVICOS_DIA.flatMap(servico => {
       const bruto = adesao[servico.chave] ?? "";
       const percentual = bruto.trim() === "" ? null : Number(bruto);
@@ -296,25 +307,39 @@ export default function Ocupacao() {
     }
   }
 
+  function atualizaImportacao(data?: string) {
+    setVersaoDiaria(atual => atual + 1);
+    if (data && (data < inicio || data > fim)) setInicio(data);
+    else void carregar();
+  }
+
   return (
     <main className="w-full min-w-0 space-y-5 p-4 sm:p-8">
       <RestaurantModulesNav />
       <header className="flex flex-wrap items-start justify-between gap-3">
         <div>
           <p className="text-xs font-medium uppercase tracking-wide text-muted-foreground">Restaurante</p>
-          <h1 className="mt-1 text-2xl font-semibold">Ocupação por data e refeição</h1>
+          <h1 className="mt-1 text-2xl font-semibold">Ocupação do hotel</h1>
           <p className="text-sm text-muted-foreground">
-            Informe a demanda por serviço. Zero significa nenhum atendimento; campo vazio significa previsão não informada. A soma representa atendimentos, não hóspedes únicos.
+            Lance ou importe a ocupação neste local. Confira as previsões por refeição quando necessário.
           </p>
         </div>
         <div className="flex flex-wrap gap-2">
-          <Link href="/hotelaria/restaurante/importar?tipo=briffing" className="rounded-md border px-3 py-2 text-sm hover:bg-muted">Importar ocupação/API</Link>
           <Link href={`/hotelaria/restaurante/briffing/imprimir?data=${inicio}`} className="inline-flex items-center gap-2 rounded-md border px-3 py-2 text-sm hover:bg-muted">
             <Printer className="h-4 w-4" /> Imprimir briffing
           </Link>
         </div>
       </header>
 
+      <div className="flex flex-wrap gap-2" aria-label="Forma de lançar ocupação">
+        {([["manual", "Preencher ocupação"], ["imagem", "Importar imagem ou PDF"], ["arquivo", "Importar planilha de previsões"]] as const).map(([id, rotulo]) => (
+          <button key={id} type="button" aria-pressed={modo === id} disabled={salvandoDiario || salvando !== null} onClick={() => setModo(id)}
+            className={`rounded-md border px-4 py-2 text-sm font-medium ${modo === id ? "bg-primary text-primary-foreground" : "bg-card hover:bg-muted"}`}>{rotulo}</button>
+        ))}
+      </div>
+      {modo === "imagem" && <ImportarOcupacaoImagem embutido aoImportar={atualizaImportacao} />}
+      {modo === "arquivo" && <Importar apenasOcupacao aoImportar={atualizaImportacao} />}
+      <div hidden={modo !== "manual"} className="space-y-5">
       {erro && <div role="alert" className="rounded-md border border-red-500/30 bg-red-500/10 p-3 text-sm text-red-800 dark:text-red-300">{erro}</div>}
       {aviso && <div role="status" className="rounded-md border border-emerald-500/30 bg-emerald-500/10 p-3 text-sm text-emerald-800 dark:text-emerald-300">{aviso}</div>}
 
@@ -324,9 +349,6 @@ export default function Ocupacao() {
         </label>
         <p className="pb-2 text-sm text-muted-foreground">Até {formatarDataBR(fim)} (7 dias)</p>
         <button type="button" className="rounded-md border px-3 py-2 text-sm hover:bg-muted" onClick={() => void carregar()}><CalendarDays className="mr-1 inline h-4 w-4" />Atualizar</button>
-        <button type="button" disabled={salvando !== null || carregando || !tenantId || !token || !!erro || escopoPrevisao !== escopo} className="ml-auto inline-flex items-center gap-2 rounded-md bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground disabled:opacity-60" onClick={() => void salvarTudo()}>
-          <Save className="h-4 w-4" /> {salvando === "todos" ? "Salvando..." : "Salvar período"}
-        </button>
       </section>
 
       <section className="space-y-3 rounded-xl border p-4">
@@ -346,12 +368,14 @@ export default function Ocupacao() {
           <table className="w-full min-w-[950px] text-sm">
             <thead><tr><th className="p-2 text-left">Data</th>{CAMPOS_OCUPACAO_DIARIA.map(campo => <th key={campo} className="p-2 text-left">{ROTULOS_DIARIOS[campo]}</th>)}<th>Total hóspedes presentes</th></tr></thead>
             <tbody>{diarias.map(linha => <tr key={linha.data} className="border-t"><td className="p-2">{formatarDataBR(linha.data)}</td>
-              {CAMPOS_OCUPACAO_DIARIA.map(campo => <td key={campo} className="p-2"><input type="number" min={0} max={100000} step={1} disabled={salvandoDiario} aria-label={ROTULOS_DIARIOS[campo] + " " + linha.data} className="w-24 rounded-md border bg-background p-2" placeholder="—" value={linha[campo]} onChange={event => { const valor = event.target.value; setDiarias(prev => prev.map(item => item.data === linha.data ? { ...item, [campo]: valor } : item)); }} /></td>)}
-              <td>{linha.adultos !== "" || linha.criancas !== "" ? (Number(linha.adultos) || 0) + (Number(linha.criancas) || 0) : "—"}</td></tr>)}</tbody>
+              {CAMPOS_OCUPACAO_DIARIA.map(campo => <td key={campo} className="p-2"><input type="number" min={0} max={100000} step={1} disabled={salvandoDiario || (campo === "criancas" && linha.criancas06 !== "" && linha.criancas712 !== "")} aria-label={ROTULOS_DIARIOS[campo] + " " + linha.data} className="w-24 rounded-md border bg-background p-2" placeholder="—" value={campo === "criancas" ? totalCriancas(linha) : linha[campo]} onChange={event => { const valor = event.target.value; setDiarias(prev => prev.map(item => item.data === linha.data ? { ...item, [campo]: valor } : item)); }} /></td>)}
+              <td>{linha.adultos !== "" || totalCriancas(linha) !== "" ? (Number(linha.adultos) || 0) + (Number(totalCriancas(linha)) || 0) : "—"}</td></tr>)}</tbody>
           </table>
         </div>}
       </section>
-      <section className="space-y-3 rounded-xl border p-4">
+      <details className="space-y-3 rounded-xl border p-4">
+        <summary className="cursor-pointer font-semibold">Revisar demanda e previsões por refeição</summary>
+        <section className="space-y-3">
         <h2 className="font-semibold">Sugestões de demanda por refeição</h2>
         <p className="text-sm text-muted-foreground">Defina a adesão estimada de cada serviço. Considere pensão, horários de chegada e saída e eventos antes de confirmar. Nenhum percentual é presumido.</p>
         <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
@@ -363,7 +387,12 @@ export default function Ocupacao() {
         {escopoDiario === escopo && escopoPrevisao === escopo && sugestoes.length > 0 && <div className="max-h-64 overflow-auto"><table className="w-full text-sm"><thead><tr><th className="text-left">Data</th><th className="text-left">Serviço</th><th>Pessoas</th><th>Adultos equivalentes</th><th>Situação</th></tr></thead><tbody>{sugestoes.map(item => <tr key={chave(item.data,item.servico)} className="border-t"><td>{formatarDataBR(item.data)}</td><td>{item.label}</td><td className="text-center">{item.pessoas}</td><td className="text-center">{item.equivalentes === null ? "—" : item.equivalentes.toFixed(1)}</td><td>{ids[chave(item.data,item.servico)] || linhas.find(l => l.data === item.data)?.[item.servico]?.trim() ? "Preservar previsão" : "Disponível"}</td></tr>)}</tbody></table></div>}
         <button type="button" disabled={escopoDiario !== escopo || escopoPrevisao !== escopo || carregando || salvando !== null || sugestoes.length === 0} onClick={aplicarSugestoes} className="rounded bg-primary px-3 py-2 text-sm text-primary-foreground disabled:opacity-50">Preencher previsões vazias para revisão</button>
       </section>
-      <h2 className="font-semibold">Previsão independente por refeição</h2>
+      <div className="flex justify-between items-center gap-2">
+        <h2 className="font-semibold">Previsão por refeição · ajustes excepcionais</h2>
+        <button type="button" disabled={salvando !== null || carregando || !tenantId || !token || !!erro || escopoPrevisao !== escopo} className="inline-flex items-center gap-2 rounded-md bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground disabled:opacity-60" onClick={() => void salvarTudo()}>
+          <Save className="h-4 w-4" /> {salvando === "todos" ? "Salvando..." : "Salvar previsões"}
+        </button>
+      </div>
       <section className="overflow-x-auto rounded-xl border">
         <table className="w-full min-w-[760px] text-sm">
           <thead className="bg-muted/40 text-left">
@@ -412,7 +441,9 @@ export default function Ocupacao() {
         </table>
       </section>
 
+      </details>
       {carregando && <p className="text-sm text-muted-foreground">Carregando ocupação...</p>}
+      </div>
     </main>
   );
 }
