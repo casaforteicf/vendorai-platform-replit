@@ -273,61 +273,73 @@ router.post("/tenants/:tenantId/content/generate", async (req, res) => {
 
   let productName: string | undefined;
   let productExtra: string | undefined;
-  if (productId) {
-    const src = productSource ?? "catalog";
-    if (src === "varejo") {
-      const [p] = await db
-        .select({ nome: varejoProdutoTable.nome, categoria: varejoProdutoTable.categoria, genero: varejoProdutoTable.genero })
-        .from(varejoProdutoTable)
-        .where(and(eq(varejoProdutoTable.id, productId), eq(varejoProdutoTable.tenantId, tenantId)));
-      if (p) {
-        productName = p.nome;
-        const extras: string[] = [];
-        if (p.categoria) extras.push(`Categoria: ${p.categoria}`);
-        if (p.genero) extras.push(`Gênero: ${p.genero}`);
-        if (extras.length) productExtra = extras.join(" | ");
-      }
-    } else if (src === "supermercado") {
-      const [p] = await db
-        .select({ nome: supermercadoProdutoTable.nome, categoria: supermercadoProdutoTable.categoria })
-        .from(supermercadoProdutoTable)
-        .where(and(eq(supermercadoProdutoTable.id, productId), eq(supermercadoProdutoTable.tenantId, tenantId)));
-      if (p) {
-        productName = p.nome;
-        if (p.categoria) productExtra = `Categoria: ${p.categoria}`;
-      }
-    } else if (src === "insumo") {
-      const [p] = await db
-        .select({ nome: insumosTable.nome, categoria: insumosTable.categoria, unidade: insumosTable.unidade })
-        .from(insumosTable)
-        .where(and(eq(insumosTable.id, productId), eq(insumosTable.tenantId, tenantId)));
-      if (p) {
-        productName = p.nome;
-        const extras: string[] = [];
-        if (p.categoria) extras.push(`Categoria: ${p.categoria}`);
-        if (p.unidade) extras.push(`Unidade: ${p.unidade}`);
-        if (extras.length) productExtra = extras.join(" | ");
-      }
-    } else {
-      const [p] = await db
-        .select({ nome: produtosCatalogoTable.nome })
-        .from(produtosCatalogoTable)
-        .where(and(eq(produtosCatalogoTable.id, productId), eq(produtosCatalogoTable.tenantId, tenantId)));
-      productName = p?.nome;
+  async function optionalContext<T>(source: string, load: () => Promise<T>, fallback: T): Promise<T> {
+    try {
+      return await load();
+    } catch (err) {
+      req.log.warn({ err, tenantId, source }, "content: contexto auxiliar indisponível");
+      return fallback;
     }
   }
 
+  if (productId && !plannerContext) {
+    await optionalContext("product", async () => {
+      const src = productSource ?? "catalog";
+      if (src === "varejo") {
+        const [p] = await db
+          .select({ nome: varejoProdutoTable.nome, categoria: varejoProdutoTable.categoria, genero: varejoProdutoTable.genero })
+          .from(varejoProdutoTable)
+          .where(and(eq(varejoProdutoTable.id, productId), eq(varejoProdutoTable.tenantId, tenantId)));
+        if (p) {
+          productName = p.nome;
+          const extras: string[] = [];
+          if (p.categoria) extras.push(`Categoria: ${p.categoria}`);
+          if (p.genero) extras.push(`Gênero: ${p.genero}`);
+          if (extras.length) productExtra = extras.join(" | ");
+        }
+      } else if (src === "supermercado") {
+        const [p] = await db
+          .select({ nome: supermercadoProdutoTable.nome, categoria: supermercadoProdutoTable.categoria })
+          .from(supermercadoProdutoTable)
+          .where(and(eq(supermercadoProdutoTable.id, productId), eq(supermercadoProdutoTable.tenantId, tenantId)));
+        if (p) {
+          productName = p.nome;
+          if (p.categoria) productExtra = `Categoria: ${p.categoria}`;
+        }
+      } else if (src === "insumo") {
+        const [p] = await db
+          .select({ nome: insumosTable.nome, categoria: insumosTable.categoria, unidade: insumosTable.unidade })
+          .from(insumosTable)
+          .where(and(eq(insumosTable.id, productId), eq(insumosTable.tenantId, tenantId)));
+        if (p) {
+          productName = p.nome;
+          const extras: string[] = [];
+          if (p.categoria) extras.push(`Categoria: ${p.categoria}`);
+          if (p.unidade) extras.push(`Unidade: ${p.unidade}`);
+          if (extras.length) productExtra = extras.join(" | ");
+        }
+      } else {
+        const [p] = await db
+          .select({ nome: produtosCatalogoTable.nome })
+          .from(produtosCatalogoTable)
+          .where(and(eq(produtosCatalogoTable.id, productId), eq(produtosCatalogoTable.tenantId, tenantId)));
+        productName = p?.nome;
+      }
+    }, undefined);
+  }
+
+  const emptyLibraryContext: Awaited<ReturnType<typeof resolveContentContext>> = { promptBlock: "", sources: [], assetIds: [] };
   const [ownPerfBlock, refCreatorsBlock, libraryContext] = plannerContext
-    ? ["", "", { promptBlock: "", sources: [] as Array<Record<string, unknown>> }] as const
+    ? ["", "", emptyLibraryContext] as const
     : await Promise.all([
-        buildOwnPerformancePromptBlock(tenantId),
-        buildReferencePatternsPromptBlock(tenantId),
-        resolveContentContext({
+        optionalContext("performance", () => buildOwnPerformancePromptBlock(tenantId), ""),
+        optionalContext("reference_creators", () => buildReferencePatternsPromptBlock(tenantId), ""),
+        optionalContext("library_context", () => resolveContentContext({
           tenantId,
           query: [theme, productName, customerPain, postObjective].filter(Boolean).join(" "),
           productIds: productId && productSource === "catalog" ? [productId] : [],
           limit: 8,
-        }),
+        }), emptyLibraryContext),
       ]);
 
   if (plannerContext) {
@@ -406,15 +418,26 @@ router.post("/tenants/:tenantId/content/generate", async (req, res) => {
     },
   };
 
-  const hotelPhotosOnly = await tenantUsesHotelPhotos(tenantId);
-  const libraryPhotos = hotelPhotosOnly && ["feed", "stories", "linkedin"].includes(type)
-    ? await selectHotelLibraryPhotos(
-      tenantId,
-      theme,
-      plannerContext?.tipo === "carrossel" ? 4 : imageCount,
-      [...postMaterialUrls, ...referenceImageUrls],
-    )
-    : [];
+  let hotelPhotosOnly: boolean;
+  let libraryPhotos: string[];
+  try {
+    hotelPhotosOnly = await tenantUsesHotelPhotos(tenantId);
+    libraryPhotos = hotelPhotosOnly && ["feed", "stories", "linkedin"].includes(type)
+      ? await optionalContext("hotel_photos", () => selectHotelLibraryPhotos(
+        tenantId,
+        theme,
+        plannerContext?.tipo === "carrossel" ? 4 : imageCount,
+        [...postMaterialUrls, ...referenceImageUrls],
+      ), [])
+      : [];
+  } catch (err) {
+    req.log.error({ err, tenantId }, "content: falha ao verificar política de mídia do tenant");
+    res.status(503).json({
+      error: "Não foi possível verificar a origem das imagens. Tente novamente.",
+      correlationId: req.id,
+    });
+    return;
+  }
 
   let result: { result: { variations: unknown[] }; tokensUsed: number };
   try {
@@ -431,7 +454,7 @@ router.post("/tenants/:tenantId/content/generate", async (req, res) => {
     }
   } catch (err) {
     req.log.error({ err }, "content generation failed");
-    res.status(500).json({ error: "Falha na geração de conteúdo. Tente novamente." });
+    res.status(502).json({ error: "Falha na geração do texto. Tente novamente.", correlationId: req.id });
     return;
   }
 
