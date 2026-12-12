@@ -7,10 +7,12 @@ import {
   abParametrosTable,
 } from "@workspace/db";
 import { abAllowed, camposInvalidos, withTenantTx } from "../lib/ab/escopo.js";
+import { entradaDemandaDoServico } from "../lib/ab/quantitativo-cardapio.js";
 import { dataBaseOcupacao, diaAnterior } from "../lib/ab/ocupacao-servico.js";
 import {
   SERVICOS_ALIMENTACAO,
   calcularDemandaServico,
+  composicaoPrevista,
   type DemandaServico,
 } from "../lib/ab/demanda.js";
 import {
@@ -120,7 +122,8 @@ router.get("/tenants/:tenantId/ab/demanda", async (req, res) => {
           // Café, lanche da manhã e almoço são dimensionados por quem dormiu na
           // véspera: a diária só vale depois das 15h.
           const ocupacaoServico = ocupacaoPorData.get(dataBaseOcupacao(data, servico));
-          if (!ocupacaoServico) {
+          const base = entradaDemandaDoServico(ocupacaoServico, servico);
+          if (!base) {
             servicos[servico] = {
               demanda: null,
               sugestaoPessoas: null,
@@ -132,25 +135,12 @@ router.get("/tenants/:tenantId/ab/demanda", async (req, res) => {
             };
             continue;
           }
-          const incluirFuncionarios = config.valores["demanda.aplicar_funcionarios"] === true
-            || config.porServico[servico]?.["demanda.aplicar_funcionarios"] === true;
-          const parametros = parametrosDemanda(config, servico);
-          const demanda = calcularDemandaServico({
-            adultos: ocupacaoServico.adultos ?? ocupacaoServico.previsaoAdultos ?? 0,
-            criancas: ocupacaoServico.criancas ?? ocupacaoServico.previsaoCriancas ?? 0,
-            criancas06: ocupacaoServico.criancas06 ?? null,
-            criancas712: ocupacaoServico.criancas712 ?? null,
-            eventos: ocupacaoServico.eventos ?? 0,
-            visitantes: ocupacaoServico.visitantes ?? (numeroParametro(config, "demanda.visitantes_padrao") ?? 0),
-            funcionarios: incluirFuncionarios || servico === "refeitorio"
-              ? ocupacaoServico.funcionarios ?? (numeroParametro(config, "demanda.funcionarios_refeicao") ?? 0)
-              : 0,
-          }, parametros);
+          const demanda = calcularDemandaServico(base, parametrosDemanda(config, servico));
 
           servicos[servico] = {
             demanda,
-            sugestaoPessoas: demanda.pessoasPrevistas === null ? null : Math.round(demanda.pessoasPrevistas),
-            sugestaoEquivalentes: demanda.equivalentesPrevistos,
+            sugestaoPessoas: demanda.pessoasPrevistas === null ? null : Math.ceil(demanda.pessoasPrevistas),
+            sugestaoEquivalentes: demanda.pessoasPrevistas === null ? null : (() => { const valor = composicaoPrevista(base, demanda, Math.ceil(demanda.pessoasPrevistas)).equivalentes; return valor == null ? null : Number(valor); })(),
             previsao: previsao
               ? { id: previsao.id, pessoas: previsao.ocupacao, equivalentes: previsao.adultosEquivalentes === null ? null : Number(previsao.adultosEquivalentes) }
               : null,
@@ -193,7 +183,7 @@ router.get("/tenants/:tenantId/ab/demanda", async (req, res) => {
           else if (item.origem === "confirmada") confirmados += 1;
           else calculados += 1;
           const basePessoas = item.previsao?.pessoas ?? item.sugestaoPessoas ?? 0;
-          const baseEquivalentes = item.previsao?.equivalentes ?? item.sugestaoEquivalentes ?? 0;
+          const baseEquivalentes = item.previsao ? item.previsao.equivalentes ?? 0 : item.sugestaoEquivalentes ?? 0;
           pessoas += basePessoas;
           equivalentes += baseEquivalentes;
         }
@@ -214,8 +204,8 @@ router.get("/tenants/:tenantId/ab/demanda", async (req, res) => {
         servicos: SERVICOS,
         pendencias,
         metodo:
-          "pessoas reais = adultos + crianças + visitantes + eventos; adultos equivalentes = adultos + crianças × equivalência; " +
-          "atendimentos = (pessoas + colaboradores em refeição) × adesão × (1 + margem). Nenhum percentual é presumido.",
+          "Hóspedes conforme diária; refeitório e eventos usam somente os respectivos participantes; " +
+          "atendimentos = (pessoas + colaboradores em refeição) × adesão × (1 + margem). Adesão padrão de 100% quando não configurada.",
       };
     });
 
@@ -253,7 +243,7 @@ router.post("/tenants/:tenantId/ab/demanda/confirmar", async (req, res) => {
         .from(abOcupacaoDiariaTable)
         .where(and(
           eq(abOcupacaoDiariaTable.tenantId, tenantId),
-          gte(abOcupacaoDiariaTable.data, entrada.data.dataInicio),
+          gte(abOcupacaoDiariaTable.data, diaAnterior(entrada.data.dataInicio)),
           lte(abOcupacaoDiariaTable.data, entrada.data.dataFim),
         ));
       const ocupacaoPorData = new Map(ocupacoes.map((item) => [item.data, item]));
@@ -272,36 +262,26 @@ router.post("/tenants/:tenantId/ab/demanda/confirmar", async (req, res) => {
       const semDados: string[] = [];
 
       for (const data of datas) {
-        const ocupacao = ocupacaoPorData.get(data);
         for (const servico of entrada.data.servicos) {
           const existente = previsaoPorChave.get(`${data}|${servico}`);
           if (existente && !entrada.data.sobrescrever) {
             preservadas += 1;
             continue;
           }
-          if (!ocupacao) {
+          const base = entradaDemandaDoServico(ocupacaoPorData.get(dataBaseOcupacao(data, servico)), servico);
+          if (!base) {
             semDados.push(data);
             continue;
           }
-          const incluirFuncionarios = config.valores["demanda.aplicar_funcionarios"] === true
-            || config.porServico[servico]?.["demanda.aplicar_funcionarios"] === true;
-          const demanda = calcularDemandaServico({
-            adultos: ocupacao.adultos ?? ocupacao.previsaoAdultos ?? 0,
-            criancas: ocupacao.criancas ?? ocupacao.previsaoCriancas ?? 0,
-            eventos: ocupacao.eventos ?? 0,
-            visitantes: ocupacao.visitantes ?? (numeroParametro(config, "demanda.visitantes_padrao") ?? 0),
-            funcionarios: incluirFuncionarios || servico === "refeitorio"
-              ? ocupacao.funcionarios ?? (numeroParametro(config, "demanda.funcionarios_refeicao") ?? 0)
-              : 0,
-          }, parametrosDemanda(config, servico));
+          const demanda = calcularDemandaServico(base, parametrosDemanda(config, servico));
 
           if (demanda.pessoasPrevistas === null) continue;
           const pessoas = Math.round(demanda.pessoasPrevistas);
-          const equivalentes = demanda.equivalentesPrevistos === null ? null : demanda.equivalentesPrevistos.toFixed(3);
+          const { equivalentes, adultosPrevistos, criancas06Previstas, criancas712Previstas } = composicaoPrevista(base, demanda, pessoas);
 
           if (existente) {
             await tx.update(abBriffingPrevisoesTable)
-              .set({ ocupacao: pessoas, adultosEquivalentes: equivalentes, updatedAt: new Date() })
+              .set({ ocupacao: pessoas, adultosEquivalentes: equivalentes, adultosPrevistos, criancas06Previstas, criancas712Previstas, updatedAt: new Date() })
               .where(eq(abBriffingPrevisoesTable.id, existente.id));
           } else {
             await tx.insert(abBriffingPrevisoesTable).values({
@@ -310,6 +290,7 @@ router.post("/tenants/:tenantId/ab/demanda/confirmar", async (req, res) => {
               servico,
               ocupacao: pessoas,
               adultosEquivalentes: equivalentes,
+              adultosPrevistos, criancas06Previstas, criancas712Previstas,
               observacoes: "Confirmado pela central de demanda",
               createdBy: req.user?.sub ?? null,
             });
