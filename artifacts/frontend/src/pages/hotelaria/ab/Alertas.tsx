@@ -1,4 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
+import { Link } from "wouter";
+import ResolverRecomendacao, { partesCardapio } from "./Recomendacoes";
 import { useAuth } from "@/contexts/AuthContext";
 import { type AbAuth } from "@/lib/ab/client";
 import { abFetch, formatarDataBR, mensagemApi } from "@/lib/ab/http";
@@ -35,6 +37,8 @@ export default function Alertas() {
   const { user, token } = useAuth();
   const tenantId = user?.tenantId ?? "";
   const auth = useMemo<AbAuth>(() => ({ token: token ?? "", tenantId }), [token, tenantId]);
+  const [executando, setExecutando] = useState<Alerta | null>(null);
+  const [recomendacoes, setRecomendacoes] = useState<Array<{ origem: string; titulo: string; acao: string; prioridade: Gravidade }>>([]);
   const [alertas, setAlertas] = useState<Alerta[]>([]);
   const [erro, setErro] = useState<string | null>(null);
   const [aviso, setAviso] = useState<string | null>(null);
@@ -48,8 +52,12 @@ export default function Alertas() {
       const parametros = new URLSearchParams();
       if (filtro.situacao) parametros.set("situacao", filtro.situacao);
       if (filtro.gravidade) parametros.set("gravidade", filtro.gravidade);
-      const dados = await abFetch<{ alertas: Alerta[] }>(auth, `/alertas?${parametros.toString()}`);
+      const [dados, plano] = await Promise.all([
+        abFetch<{ alertas: Alerta[] }>(auth, `/alertas?${parametros.toString()}`),
+        abFetch<{ recomendacoes: typeof recomendacoes }>(auth, "/recomendacoes").catch(() => null),
+      ]);
       setAlertas(dados.alertas);
+      setRecomendacoes((plano?.recomendacoes ?? []).filter(item => ["fichas_pendentes", "estoque_sem_preco", "ocupacao"].includes(item.origem)));
     } catch (falha) {
       setErro(mensagemApi(falha));
     } finally {
@@ -89,8 +97,8 @@ export default function Alertas() {
 
   return (
     <AbPage
-      titulo="Central de alertas"
-      descricao="Riscos operacionais calculados a partir dos dados reais. Cada alerta tem origem, gravidade, responsável sugerido, recomendação e prazo."
+      titulo="Alertas e recomendações"
+      descricao="Pendências da operação, recomendação do Vendi e ações de resolução em um único local."
       erro={erro}
       aviso={aviso}
       carregando={carregando && alertas.length === 0}
@@ -139,6 +147,7 @@ export default function Alertas() {
               <div><dt className="opacity-70">Última detecção</dt><dd className="font-medium">{alerta.ultimaDeteccao.slice(0, 10)}</dd></div>
             </dl>
             <div className="mt-3 flex flex-wrap gap-2">
+              {partesCardapio(alerta.chave) && alerta.situacao !== "resolvido" && alerta.situacao !== "ignorado" ? <button type="button" className={botaoPrimarioClass} onClick={() => setExecutando(alerta)}>Executar correção</button> : null}
               <button type="button" className={botaoClass} onClick={() => void atualizar(alerta, "reconhecido")} disabled={alerta.situacao === "reconhecido"}>Reconhecer</button>
               <button type="button" className={botaoClass} onClick={() => void atualizar(alerta, "resolvido")} disabled={alerta.situacao === "resolvido"}>Resolver</button>
               <button type="button" className={botaoClass} onClick={() => void atualizar(alerta, "ignorado")} disabled={alerta.situacao === "ignorado"}>Ignorar</button>
@@ -148,6 +157,13 @@ export default function Alertas() {
         ))}
       </div>
 
+      {recomendacoes.length > 0 && (filtro.situacao === "" || filtro.situacao === "aberto") ? <div className="space-y-2">
+        {recomendacoes.filter(item => !filtro.gravidade || filtro.gravidade === item.prioridade).map(item => <article key={item.origem} className={`rounded-xl border p-4 ${CORES[item.prioridade]}`}>
+          <h3 className="font-semibold">{item.titulo}</h3><p className="text-sm">{item.acao}</p>
+          <Link className={botaoClass} href={item.origem === "fichas_pendentes" ? "/hotelaria/restaurante/receitas" : item.origem === "estoque_sem_preco" ? "/hotelaria/restaurante/ingredientes" : "/hotelaria/restaurante/ocupacao"}>Abrir cadastro</Link>
+        </article>)}
+      </div> : null}
+      {executando ? <ResolverRecomendacao key={executando.id} auth={auth} origem={executando.chave} titulo={executando.titulo} fechar={() => setExecutando(null)} aoResolver={recalcular} /> : null}
       <Card titulo="Como a central funciona" descricao="Sem caixa-preta: cada alerta nasce de uma regra e dos dados do hotel.">
         <table className="w-full text-sm">
           <thead className="text-left text-muted-foreground"><tr><th className="p-2">Origem</th><th className="p-2">Gatilho</th></tr></thead>
