@@ -3,7 +3,7 @@ import { ArrowLeft } from "lucide-react";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
 import { botaoClass, botaoPrimarioClass, Campo, inputClass } from "@/components/ab/AbPage";
 import {
-  atualizarCardapio, criarCardapio, listarCardapios, listarFichas,
+  atualizarCardapio, criarCardapio, listarCardapios, listarFichas, listarInsumos, type InsumoCatalogo,
   listarPrevisoesBriffing, mensagemDoErro, salvarPrevisaoBriffing,
   type AbAuth, type BriffingPrevisao, type Cardapio, type CardapioItemInput,
   type CardapioServico, type FichaTecnica,
@@ -47,8 +47,8 @@ type CompradoDoDia = {
 };
 
 type MatrizSemanal = { id: string; nome: string; servico: string; finalidadeConfirmada: boolean; status: string };
-type SugestaoQuantitativa = { itens: { matrizItemId: string; item: string; origem: "comprado" | "producao"; quantidade: number; medida: string; custo: number | null; motivoCusto: string | null; pendencias: string[] }[]; custoTotal: number | null; custoParcial: boolean; avisos: string[] };
-type PratoDaMatriz = { id: string; item: string; diaSemana: number | null; fichaId: string | null; comprado?: boolean; ativo?: boolean };
+type SugestaoQuantitativa = { itens: { matrizItemId: string; item: string; origem: "comprado" | "producao"; quantidade: number; base: number; medida: string; custo: number | null; motivoCusto: string | null; pendencias: string[] }[]; custoTotal: number | null; custoParcial: boolean; avisos: string[] };
+type PratoDaMatriz = { id: string; item: string; diaSemana: number | null; fichaId: string | null; comprado?: boolean; ativo?: boolean; insumoId?: string | null; quantidadePorPax?: string | number | null; porcentagem?: string | number | null; medida?: string | null };
 
 type Linha = Omit<CardapioItemInput, "porcoesPorPax" | "percentualRateio"> & { porcoesPorPax: string; percentualRateio: string };
 
@@ -58,6 +58,10 @@ export default function ServicoDialog(props: Props) {
   const [matrizes, setMatrizes] = useState<MatrizSemanal[]>([]);
   const [matrizId, setMatrizId] = useState("");
   const [pratosMatriz, setPratosMatriz] = useState<PratoDaMatriz[] | null>(null);
+  const [edicaoMatriz, setEdicaoMatriz] = useState<{ id: string; comprado: boolean; fichaId: string; insumoId: string; regra: "pax" | "rateio"; valor: string; medida: string } | null>(null);
+  const [insumosMatriz, setInsumosMatriz] = useState<InsumoCatalogo[]>([]);
+  const [insumoPrecoId, setInsumoPrecoId] = useState("");
+  const [precoNovo, setPrecoNovo] = useState("");
   const [sugestao, setSugestao] = useState<SugestaoQuantitativa | null>(null);
   const [erroMatriz, setErroMatriz] = useState<string | null>(null);
   const [menus, setMenus] = useState<Cardapio[]>([]);
@@ -200,6 +204,50 @@ export default function ServicoDialog(props: Props) {
     return () => { ativo = false; };
   }, [auth, data, matrizId, versaoCusto]);
 
+  useEffect(() => { if (edicaoMatriz) document.getElementById("edicao-item-matriz")?.scrollIntoView({ block: "nearest" }); }, [edicaoMatriz?.id]);
+
+  async function editarItemMatriz(id: string) {
+    const item = pratosMatriz?.find((prato) => prato.id === id);
+    if (!item) return;
+    setEdicaoMatriz({ id, comprado: item.comprado === true, fichaId: item.fichaId ?? "", insumoId: item.insumoId ?? "", regra: !item.comprado && item.porcentagem != null ? "rateio" : "pax", valor: String(item.comprado || item.porcentagem == null ? item.quantidadePorPax ?? "" : item.porcentagem), medida: item.medida ?? "unidade" });
+    setInsumoPrecoId(""); setPrecoNovo("");
+    try { setInsumosMatriz(await listarInsumos(auth)); } catch (falha) { setErro(mensagemDoErro(falha)); }
+  }
+
+  async function salvarItemMatriz() {
+    const item = edicaoMatriz;
+    if (!item || !matrizId) return;
+    const valor = Number(item.valor);
+    if (item.valor.trim() === "" || !Number.isFinite(valor) || valor < 0 || valor > (item.regra === "rateio" ? 100 : 1000)) { setErro("Informe uma quantidade ou percentual válido."); return; }
+    await salvar(async () => {
+      await abFetch(auth, `/cardapios/matrizes/${encodeURIComponent(matrizId)}/itens/${encodeURIComponent(item.id)}`, {
+        method: "PATCH", body: JSON.stringify({
+          comprado: item.comprado, fichaId: item.comprado ? null : item.fichaId || null,
+          insumoId: item.comprado ? item.insumoId || null : null,
+          quantidadePorPax: item.regra === "pax" ? valor : null,
+          porcentagem: item.regra === "rateio" ? valor : null,
+          medida: item.regra === "rateio" ? "g" : item.medida,
+        }),
+      });
+      setEdicaoMatriz(null);
+      return "Modelo semanal atualizado.";
+    });
+  }
+
+  async function salvarPrecoCatalogo() {
+    const item = insumosMatriz.find((i) => i.id === insumoPrecoId);
+    if (!item || precoNovo.trim() === "" || !Number.isFinite(Number(precoNovo)) || Number(precoNovo) < 0) { setErro("Informe o preço por unidade do catálogo."); return; }
+    await salvar(async () => {
+      const resposta = await fetch(`/api/tenants/${encodeURIComponent(auth.tenantId)}/restaurante/ingredientes/${encodeURIComponent(item.id)}`, {
+        method: "PUT", headers: { Authorization: `Bearer ${auth.token}`, "Content-Type": "application/json" },
+        body: JSON.stringify({ precoUnitario: Number(precoNovo) }),
+      });
+      if (!resposta.ok) throw new Error("Não foi possível atualizar o preço do insumo.");
+      setInsumosMatriz(await listarInsumos(auth));
+      return "Preço do catálogo atualizado. Custos recalculados.";
+    });
+  }
+
   async function usarCardapioSemanal() {
     if (salvando || menus.length || !matrizId || !pratosMatriz?.some((item) => item.fichaId)) return;
     await salvar(async () => {
@@ -236,6 +284,7 @@ export default function ServicoDialog(props: Props) {
     || adultos !== String(previsao?.adultosPrevistos ?? previsao?.ocupacao ?? "")
     || criancas06 !== String(previsao?.criancas06Previstas ?? 0)
     || criancas712 !== String(previsao?.criancas712Previstas ?? 0));
+  const baseEdicao = sugestao?.itens.find(item => item.matrizItemId === edicaoMatriz?.id)?.base ?? 0;
   const porFicha = new Map(fichas.map((ficha) => [ficha.id, ficha]));
   let briefing: ResultadoBriffing | null = null;
   let erroBriefing: string | null = null;
@@ -374,24 +423,48 @@ export default function ServicoDialog(props: Props) {
                     <summary className="cursor-pointer text-sm font-semibold">Cardápio semanal do serviço</summary>
                     <div className="mt-2 space-y-2">
                       <Campo label="Modelo confirmado">
-                        <select className={inputClass} value={matrizId} disabled={salvando} onChange={(e) => { setPratosMatriz(null); setMatrizId(e.target.value); }}>
+                        <select className={inputClass} value={matrizId} disabled={salvando} onChange={(e) => { setPratosMatriz(null); setEdicaoMatriz(null); setMatrizId(e.target.value); }}>
                           {matrizes.map((matriz) => <option key={matriz.id} value={matriz.id}>{matriz.nome}</option>)}
                         </select>
                       </Campo>
+                      {edicaoMatriz ? <section id="edicao-item-matriz" className="space-y-3 rounded-lg border bg-card p-3">
+                        <h3 className="font-semibold">Editar modelo semanal · {pratosMatriz?.find((item) => item.id === edicaoMatriz.id)?.item}</h3>
+                        <p className="text-xs text-muted-foreground">A quantidade sugerida é recalculada para cada data. A alteração vale para o modelo semanal.</p>
+                        <Campo label="Origem"><select className={inputClass} value={edicaoMatriz.comprado ? "comprado" : "producao"} disabled={salvando} onChange={(e) => { setInsumoPrecoId(""); setEdicaoMatriz({ ...edicaoMatriz, comprado: e.target.value === "comprado", regra: e.target.value === "comprado" ? "pax" : edicaoMatriz.regra, valor: e.target.value === "comprado" && edicaoMatriz.regra === "rateio" ? "" : edicaoMatriz.valor }); }}><option value="producao">Produção própria</option><option value="comprado">Comprado / servido diretamente</option></select></Campo>
+                        {edicaoMatriz.comprado ? <Campo label="Produto do catálogo"><select className={inputClass} value={edicaoMatriz.insumoId} onChange={(e) => { setInsumoPrecoId(""); setEdicaoMatriz({ ...edicaoMatriz, insumoId: e.target.value }); }}><option value="">Selecionar produto</option>{insumosMatriz.map(i => <option key={i.id} value={i.id}>{i.nome} ({i.unidade})</option>)}</select></Campo>
+                          : <Campo label="Ficha técnica"><select className={inputClass} value={edicaoMatriz.fichaId} onChange={(e) => { setInsumoPrecoId(""); setEdicaoMatriz({ ...edicaoMatriz, fichaId: e.target.value }); }}><option value="">Selecionar ficha</option>{fichas.filter(f => f.ativo).map(f => <option key={f.id} value={f.id}>{f.nome}</option>)}</select></Campo>}
+                        <div className="grid gap-2 sm:grid-cols-3">
+                          <Campo label="Regra"><select className={inputClass} value={edicaoMatriz.regra} disabled={edicaoMatriz.comprado} onChange={(e) => setEdicaoMatriz({ ...edicaoMatriz, regra: e.target.value as "pax" | "rateio", valor: "" })}><option value="pax">Por pessoa</option><option value="rateio">Percentual do grupo</option></select></Campo>
+                          <Campo label={edicaoMatriz.regra === "rateio" ? "Percentual (%)" : "Quantidade por pessoa"}><input className={inputClass} type="number" min="0" step="any" value={edicaoMatriz.valor} onChange={(e) => setEdicaoMatriz({ ...edicaoMatriz, valor: e.target.value })} /></Campo>
+                          <Campo label="Unidade"><select className={inputClass} value={edicaoMatriz.regra === "rateio" ? "g" : edicaoMatriz.medida} disabled={edicaoMatriz.regra === "rateio"} onChange={(e) => setEdicaoMatriz({ ...edicaoMatriz, medida: e.target.value })}>{["g","kg","unidade","fatia","porcao","litro","inteira"].map(u => <option key={u} value={u}>{u}</option>)}</select></Campo>
+                        </div>
+                        {edicaoMatriz.regra === "pax" && baseEdicao > 0 ? <Campo label={`Quantidade total sugerida para a base de ${baseEdicao.toLocaleString("pt-BR")} pessoas`}><input className={inputClass} type="number" min="0" step="any" value={edicaoMatriz.valor === "" ? "" : Number((Number(edicaoMatriz.valor) * baseEdicao).toFixed(3))} onChange={(e) => setEdicaoMatriz({ ...edicaoMatriz, valor: e.target.value === "" ? "" : String(Number(e.target.value) / baseEdicao) })} /></Campo> : null}
+                        <div className="flex gap-2"><button type="button" className={botaoPrimarioClass} disabled={salvando} onClick={() => void salvarItemMatriz()}>Salvar item semanal</button><button type="button" className={botaoClass} disabled={salvando} onClick={() => setEdicaoMatriz(null)}>Cancelar</button></div>
+                        <div className="space-y-2 border-t pt-3">
+                          <h4 className="font-medium">Atualizar custo de aquisição</h4>
+                          <p className="text-xs text-muted-foreground">O preço é por unidade do catálogo e afeta outras preparações que usam o mesmo insumo.</p>
+                          <select className={inputClass} value={insumoPrecoId} onChange={(e) => { const id = e.target.value; setInsumoPrecoId(id); setPrecoNovo(String(insumosMatriz.find(i => i.id === id)?.precoUnitario ?? "")); }}>
+                            <option value="">Escolher insumo para atualizar o preço</option>
+                            {insumosMatriz.filter(i => edicaoMatriz.comprado ? i.id === edicaoMatriz.insumoId : fichas.find(f => f.id === edicaoMatriz.fichaId)?.insumos.some(insumo => insumo.insumoId === i.id)).map(i => <option key={i.id} value={i.id}>{i.nome} · {i.unidade}</option>)}
+                          </select>
+                          {insumoPrecoId ? <div className="flex items-end gap-2"><Campo label="Preço por unidade (R$)"><input type="number" min="0" step="any" className={inputClass} value={precoNovo} onChange={(e) => setPrecoNovo(e.target.value)} /></Campo><button type="button" className={botaoClass} disabled={salvando} onClick={() => void salvarPrecoCatalogo()}>Atualizar preço</button></div> : null}
+                        </div>
+                      </section> : null}
                       {sugestao ? (
                         <div className="overflow-x-auto">
                           <p className="mb-2 text-sm text-muted-foreground">Sugestão quantitativa do modelo semanal, calculada com a previsão disponível. Revise as pendências antes de usar na produção.</p>
                           <table className="w-full text-sm">
                             <thead><tr className="border-b text-left text-xs">
-                              <th className="py-2">Preparação</th><th>Origem</th><th className="text-right">Quantidade</th><th className="text-right">Custo estimado</th>
+                              <th className="py-2">Preparação</th><th>Origem</th><th className="text-right">Quantidade</th><th className="text-right">Custo estimado</th><th>Ação</th>
                             </tr></thead>
                             <tbody>{sugestao.itens.map((item) => <tr className="border-b" key={item.matrizItemId}>
                               <td className="py-2">{item.item}{item.motivoCusto ? <p className="text-xs text-muted-foreground">{item.motivoCusto}</p> : null}</td>
                               <td>{item.origem === "comprado" ? "Comprado / direto" : "Produção própria"}</td>
                               <td className="text-right">{item.pendencias.length ? "A conferir" : `${item.quantidade.toLocaleString("pt-BR", { maximumFractionDigits: 3 })} ${item.medida}`}</td>
                               <td className="text-right">{item.custo != null ? formatarMoeda(item.custo) : "Não apurado"}</td>
+                              <td><button type="button" className={botaoClass} disabled={salvando} onClick={() => void editarItemMatriz(item.matrizItemId)}>Editar</button></td>
                             </tr>)}</tbody>
-                            <tfoot><tr><th colSpan={3} className="py-2 text-left">{sugestao.custoParcial ? "Subtotal apurado (parcial)" : "Custo total sugerido"}</th><td className="text-right font-semibold">{sugestao.custoTotal != null ? formatarMoeda(sugestao.custoTotal) : "Não apurado"}</td></tr></tfoot>
+                            <tfoot><tr><th colSpan={3} className="py-2 text-left">{sugestao.custoParcial ? "Subtotal apurado (parcial)" : "Custo total sugerido"}</th><td className="text-right font-semibold">{sugestao.custoTotal != null ? formatarMoeda(sugestao.custoTotal) : "Não apurado"}</td><td /></tr></tfoot>
                           </table>
                           {sugestao.avisos.map((aviso) => <p className="text-xs text-muted-foreground" key={aviso}>{aviso}</p>)}
                         </div>

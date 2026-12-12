@@ -85,9 +85,7 @@ export default function Ocupacao() {
   const [erro, setErro] = useState<string | null>(null);
   const [aviso, setAviso] = useState<string | null>(null);
 
-  const [adesao, setAdesao] = useState<Partial<Record<ServicoDiario, string>>>({});
-  const [fatorInfantil06, setFatorInfantil06] = useState("30");
-  const [fatorInfantil712, setFatorInfantil712] = useState("50");
+  const [sugestoes, setSugestoes] = useState<Array<{ data: string; servico: ServicoDiario; label: string; pessoas: number; equivalentes: number | null }>>([]);
   const [escopoPrevisao, setEscopoPrevisao] = useState("");
   const [diarias, setDiarias] = useState<LinhaDiaria[]>([]);
   const [escopoDiario, setEscopoDiario] = useState("");
@@ -96,20 +94,6 @@ export default function Ocupacao() {
   const [salvandoDiario, setSalvandoDiario] = useState(false);
   const escopo = tenantId + ":" + inicio;
   const fim = useMemo(() => somarDias(inicio, 6), [inicio]);
-
-  useEffect(() => {
-    if (!auth.token || !auth.tenantId) return;
-    let ativo = true;
-    void abFetch<{ parametros: { valores: Record<string, unknown> } }>(auth, "/configuracoes")
-      .then(({ parametros }) => {
-        if (!ativo) return;
-        const percentual06 = Number(parametros.valores?.["demanda.equivalencia_infantil_0_6"] ?? 30);
-        const percentual712 = Number(parametros.valores?.["demanda.equivalencia_infantil_7_12"] ?? 50);
-        if (Number.isFinite(percentual06)) setFatorInfantil06(String(percentual06));
-        if (Number.isFinite(percentual712)) setFatorInfantil712(String(percentual712));
-      }).catch(() => undefined);
-    return () => { ativo = false; };
-  }, [auth]);
 
   useEffect(() => {
     let ativo = true;
@@ -160,7 +144,14 @@ export default function Ocupacao() {
     setEscopoPrevisao("");
     setErro(null);
     try {
-      const previsoes = await listarPrevisoesBriffing(auth, { de: inicio, ate: fim });
+      const [previsoes, demanda] = await Promise.all([
+        listarPrevisoesBriffing(auth, { de: inicio, ate: fim }),
+        abFetch<{ dias: Array<{ data: string; servicos: Record<string, { sugestaoPessoas: number | null; sugestaoEquivalentes: number | null }> }> }>(auth, `/demanda?dataInicio=${inicio}&dataFim=${fim}`).catch(() => null),
+      ]);
+      setSugestoes((demanda?.dias ?? []).flatMap(dia => SERVICOS_DIA.flatMap(servico => {
+        const item = dia.servicos[servico.chave];
+        return item?.sugestaoPessoas == null ? [] : [{ data: dia.data, servico: servico.chave, label: servico.label, pessoas: item.sugestaoPessoas, equivalentes: item.sugestaoEquivalentes }];
+      })));
       const mapa = new Map<string, BriffingPrevisao>(previsoes.map((item) => [chave(item.data, item.servico), item]));
       const novosIds: Record<string, string> = {};
       const novasEquivalencias: Record<string, number | null> = {};
@@ -188,29 +179,6 @@ export default function Ocupacao() {
   }, [auth, fim, inicio, tenantId, token]);
 
   useEffect(() => { void carregar(); }, [carregar]);
-
-  const sugestoes = useMemo(() => diarias.flatMap(dia => {
-    const contagem = (valor: string) => valor.trim() !== "" && Number.isInteger(Number(valor)) && Number(valor) >= 0 && Number(valor) <= 100000 ? Number(valor) : null;
-    const adultos = contagem(dia.adultos);
-    const faixa06 = contagem(dia.criancas06);
-    const faixa712 = contagem(dia.criancas712);
-    const criancas = faixa06 !== null && faixa712 !== null ? faixa06 + faixa712 : contagem(dia.criancas);
-    return SERVICOS_DIA.flatMap(servico => {
-      const bruto = adesao[servico.chave] ?? "";
-      const percentual = bruto.trim() === "" ? null : Number(bruto);
-      if (percentual === null || !Number.isFinite(percentual) || percentual < 0 || percentual > 100) return [];
-      const visitantes = contagem(dia.visitantes);
-      const base = servico.chave === "evento" ? contagem(dia.eventos) : servico.chave === "refeitorio" ? contagem(dia.funcionarios) : adultos === null || criancas === null ? null : adultos + criancas + (visitantes ?? 0);
-      if (base === null) return [];
-      const pessoas = Math.round(base * percentual / 100);
-      if (pessoas > 100000) return [];
-      const fator06 = fatorInfantil06.trim() === "" ? null : Number(fatorInfantil06);
-      const fator712 = fatorInfantil712.trim() === "" ? null : Number(fatorInfantil712);
-      const faixasInfantisInformadas = faixa06 !== null && faixa712 !== null;
-      const equivalentes = servico.chave === "evento" || servico.chave === "refeitorio" || adultos === null || criancas === null || (criancas > 0 && !faixasInfantisInformadas) || fator06 === null || fator712 === null || !Number.isFinite(fator06) || !Number.isFinite(fator712) || fator06 < 0 || fator06 > 100 || fator712 < 0 || fator712 > 100 ? null : (adultos + (faixa06 ?? 0) * fator06 / 100 + (faixa712 ?? 0) * fator712 / 100) * percentual / 100;
-      return [{ data: dia.data, servico: servico.chave, label: servico.label, pessoas, equivalentes }];
-    });
-  }), [diarias, adesao, fatorInfantil06, fatorInfantil712]);
 
   function aplicarSugestoes() {
     if (escopoDiario !== escopo || escopoPrevisao !== escopo || carregando || salvando !== null) return;
@@ -377,13 +345,8 @@ export default function Ocupacao() {
         <summary className="cursor-pointer font-semibold">Revisar demanda e previsões por refeição</summary>
         <section className="space-y-3">
         <h2 className="font-semibold">Sugestões de demanda por refeição</h2>
-        <p className="text-sm text-muted-foreground">Defina a adesão estimada de cada serviço. Considere pensão, horários de chegada e saída e eventos antes de confirmar. Nenhum percentual é presumido.</p>
-        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-          {SERVICOS_DIA.map(servico => <label key={servico.chave} className="text-sm">{servico.label} (%)<input type="number" min={0} max={100} step="any" value={adesao[servico.chave] ?? ""} onChange={event => { const valor = event.target.value; setAdesao(prev => ({ ...prev, [servico.chave]: valor })); }} className="mt-1 block w-full rounded border bg-background p-2" placeholder="Não informado" /></label>)}
-          <label className="text-sm">Consumo infantil de 0–6 anos (%)<input type="number" min={0} max={100} step="any" value={fatorInfantil06} onChange={event => setFatorInfantil06(event.target.value)} className="mt-1 block w-full rounded border bg-background p-2" /></label>
-          <label className="text-sm">Consumo infantil de 7–12 anos (%)<input type="number" min={0} max={100} step="any" value={fatorInfantil712} onChange={event => setFatorInfantil712(event.target.value)} className="mt-1 block w-full rounded border bg-background p-2" /></label>
-        </div>
-        <p className="text-xs text-muted-foreground">Os percentuais de consumo infantil são parâmetros editáveis e afetam a base de produção; não reduzem o número de pessoas atendidas.</p>
+        <p className="text-sm text-muted-foreground">As sugestões usam a ocupação gravada e os parâmetros do hotel. As alterações manuais devem ser salvas antes de recalcular.</p>
+        <Link href="/hotelaria/restaurante/configuracoes" className="text-sm text-primary underline">Configurar adesão e consumo infantil</Link>
         {escopoDiario === escopo && escopoPrevisao === escopo && sugestoes.length > 0 && <div className="max-h-64 overflow-auto"><table className="w-full text-sm"><thead><tr><th className="text-left">Data</th><th className="text-left">Serviço</th><th>Pessoas</th><th>Adultos equivalentes</th><th>Situação</th></tr></thead><tbody>{sugestoes.map(item => <tr key={chave(item.data,item.servico)} className="border-t"><td>{formatarDataBR(item.data)}</td><td>{item.label}</td><td className="text-center">{item.pessoas}</td><td className="text-center">{item.equivalentes === null ? "—" : item.equivalentes.toFixed(1)}</td><td>{ids[chave(item.data,item.servico)] || linhas.find(l => l.data === item.data)?.[item.servico]?.trim() ? "Preservar previsão" : "Disponível"}</td></tr>)}</tbody></table></div>}
         <button type="button" disabled={escopoDiario !== escopo || escopoPrevisao !== escopo || carregando || salvando !== null || sugestoes.length === 0} onClick={aplicarSugestoes} className="rounded bg-primary px-3 py-2 text-sm text-primary-foreground disabled:opacity-50">Preencher previsões vazias para revisão</button>
       </section>

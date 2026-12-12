@@ -148,6 +148,8 @@ export const GRAMATURAS_PADRAO: GramaturasModelo = {
 export interface OcupacaoDia {
   adultos?: number | null;
   criancas?: number | null;
+  previsaoAdultos?: number | null;
+  previsaoCriancas?: number | null;
   criancas06?: number | null;
   criancas712?: number | null;
   visitantes?: number | null;
@@ -177,8 +179,8 @@ export interface EntradaDemanda {
  */
 export function entradaDemandaDoServico(ocupacao: OcupacaoDia | undefined, servico: string): EntradaDemanda | null {
   if (!ocupacao) return null;
-  const adultos = ocupacao.adultos ?? null;
-  const criancas = ocupacao.criancas ?? null;
+  const adultos = ocupacao.adultos ?? ocupacao.previsaoAdultos ?? null;
+  const criancas = ocupacao.criancas ?? ocupacao.previsaoCriancas ?? null;
   const criancas06 = ocupacao.criancas06 ?? null;
   const criancas712 = ocupacao.criancas712 ?? null;
   const funcionarios = ocupacao.funcionarios ?? null;
@@ -186,17 +188,20 @@ export function entradaDemandaDoServico(ocupacao: OcupacaoDia | undefined, servi
   const tematicoManha = ocupacao.tematicoManha ?? null;
   const tematicoTarde = ocupacao.tematicoTarde ?? null;
 
+  if (servico === "evento") {
+    return ocupacao.eventos == null ? null : { adultos: 0, criancas: 0, visitantes: ocupacao.eventos, funcionarios: 0 };
+  }
   if (servico === "refeitorio") {
     return funcionarios === null ? null : { adultos: 0, criancas: 0, visitantes: 0, funcionarios };
   }
   if (servico === "refeitorio_noite") {
     return funcionariosNoite === null ? null : { adultos: 0, criancas: 0, visitantes: 0, funcionarios };
   }
-  if (servico === "lanche_manha") {
-    return tematicoManha === null ? null : { adultos: 0, criancas: 0, visitantes: tematicoManha, funcionarios: 0 };
+  if (servico === "lanche_manha" && tematicoManha !== null) {
+    return { adultos: 0, criancas: 0, visitantes: tematicoManha, funcionarios: 0 };
   }
-  if (servico === "lanche_tarde") {
-    return tematicoTarde === null ? null : { adultos: 0, criancas: 0, visitantes: tematicoTarde, funcionarios: 0 };
+  if (servico === "lanche_tarde" && tematicoTarde !== null) {
+    return { adultos: 0, criancas: 0, visitantes: tematicoTarde, funcionarios: 0 };
   }
   if (adultos === null && criancas === null) return null;
   const dayUse = ocupacao.dayUse ?? 0;

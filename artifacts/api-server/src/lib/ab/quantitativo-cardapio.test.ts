@@ -237,6 +237,10 @@ describe("demanda por serviço", () => {
   it("sem ocupação devolve null em vez de zero", () => {
     expect(entradaDemandaDoServico(undefined, "almoco")).toBeNull();
     expect(entradaDemandaDoServico({ funcionarios: null }, "refeitorio")).toBeNull();
+    expect(entradaDemandaDoServico({ adultos: 73, criancas: 22 }, "refeitorio")).toBeNull();
+    expect(entradaDemandaDoServico({ adultos: 73, criancas: 22 }, "evento")).toBeNull();
+    expect(entradaDemandaDoServico({ adultos: 73, criancas: 22, eventos: 12 }, "evento")).toEqual({ adultos: 0, criancas: 0, visitantes: 12, funcionarios: 0 });
+    expect(entradaDemandaDoServico({ adultos: 73, criancas: 22, funcionarios: 50 }, "lanche_tarde")).toMatchObject({ adultos: 73, criancas: 22, funcionarios: 0 });
   });
 });
 

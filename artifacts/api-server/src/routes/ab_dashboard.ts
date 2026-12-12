@@ -23,7 +23,8 @@ import {
 } from "@workspace/db";
 import { abAllowed, withTenantTx } from "../lib/ab/escopo.js";
 import { getRestaurantRecommendations } from "../services/restaurant-intelligence.js";
-import { calcularDemandaServico, SERVICOS_ALIMENTACAO } from "../lib/ab/demanda.js";
+import { entradaDemandaDoServico } from "../lib/ab/quantitativo-cardapio.js";
+import { calcularDemandaServico, composicaoPrevista, SERVICOS_ALIMENTACAO } from "../lib/ab/demanda.js";
 import { consolidarConfiguracao, numeroParametro, percentualParaFracao } from "../lib/ab/parametros.js";
 import { diaAnterior, servicoUsaDiaAnterior } from "../lib/ab/ocupacao-servico.js";
 import { calcularReceitaAtribuida } from "../lib/ab/cmv.js";
@@ -184,42 +185,32 @@ router.get("/tenants/:tenantId/ab/dashboard", async (req, res) => {
     const demandaPorServico = SERVICOS_ALIMENTACAO.map((servico) => {
       const previsao = dados.previsoesHoje.find((item) => item.servico === servico);
       const ocupacaoServico = servicoUsaDiaAnterior(servico) ? dados.ocupacaoOntem : dados.ocupacaoHoje;
-      if (!ocupacaoServico) {
+      const base = entradaDemandaDoServico(ocupacaoServico, servico);
+      if (!base) {
         return {
           servico,
           fonte: "sem_ocupacao" as const,
           pessoasReais: null,
-          adultosEquivalentes: null,
+          adultosEquivalentes: previsao?.adultosEquivalentes == null ? null : Number(previsao.adultosEquivalentes),
           atendimentosPrevistos: previsao?.ocupacao ?? null,
           confirmado: Boolean(previsao),
         };
       }
-      const incluirFuncionarios = dados.config.valores["demanda.aplicar_funcionarios"] === true
-        || dados.config.porServico[servico]?.["demanda.aplicar_funcionarios"] === true;
-      const demanda = calcularDemandaServico({
-        adultos: ocupacaoServico.adultos ?? ocupacaoServico.previsaoAdultos ?? 0,
-        criancas: ocupacaoServico.criancas ?? ocupacaoServico.previsaoCriancas ?? 0,
-        criancas06: ocupacaoServico.criancas06 ?? null,
-        criancas712: ocupacaoServico.criancas712 ?? null,
-        eventos: ocupacaoServico.eventos ?? 0,
-        visitantes: ocupacaoServico.visitantes ?? (numeroParametro(dados.config, "demanda.visitantes_padrao") ?? 0),
-        funcionarios: incluirFuncionarios || servico === "refeitorio"
-          ? ocupacaoServico.funcionarios ?? (numeroParametro(dados.config, "demanda.funcionarios_refeicao") ?? 0)
-          : 0,
-      }, {
+      const demanda = calcularDemandaServico(base, {
         servico,
-        adesao: percentualParaFracao(numeroParametro(dados.config, "demanda.adesao", servico)),
+        adesao: percentualParaFracao(numeroParametro(dados.config, "demanda.adesao", servico)) ?? 1,
         equivalenciaInfantil: percentualParaFracao(numeroParametro(dados.config, "demanda.equivalencia_infantil", servico)),
         equivalenciaInfantil06: percentualParaFracao(numeroParametro(dados.config, "demanda.equivalencia_infantil_0_6", servico)),
         equivalenciaInfantil712: percentualParaFracao(numeroParametro(dados.config, "demanda.equivalencia_infantil_7_12", servico)),
         margemSeguranca: percentualParaFracao(numeroParametro(dados.config, "demanda.margem_seguranca", servico)),
       });
+      const sugestaoEq = demanda.pessoasPrevistas === null ? null : composicaoPrevista(base, demanda, Math.ceil(demanda.pessoasPrevistas)).equivalentes;
       return {
         servico,
         fonte: previsao ? "confirmada" as const : demanda.adesao === null ? "parametro_pendente" as const : "calculada" as const,
         pessoasReais: demanda.pessoas,
-        adultosEquivalentes: demanda.adultosEquivalentes,
-        atendimentosPrevistos: previsao?.ocupacao ?? (demanda.pessoasPrevistas === null ? null : Math.round(demanda.pessoasPrevistas)),
+        adultosEquivalentes: previsao ? (previsao.adultosEquivalentes == null ? null : Number(previsao.adultosEquivalentes)) : sugestaoEq == null ? null : Number(sugestaoEq),
+        atendimentosPrevistos: previsao?.ocupacao ?? (demanda.pessoasPrevistas === null ? null : Math.ceil(demanda.pessoasPrevistas)),
         confirmado: Boolean(previsao),
       };
     });

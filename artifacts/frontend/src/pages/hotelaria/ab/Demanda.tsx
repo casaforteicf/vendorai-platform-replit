@@ -192,13 +192,13 @@ export default function Demanda() {
         ))}
       </div>
 
-      <Card titulo="Demanda por data e serviço" descricao="Valor confirmado tem prioridade; a sugestão é apenas referência até revisão.">
+      <Card titulo="Demanda por data e serviço" descricao="Café, temática da manhã e almoço usam a noite anterior. Demais serviços usam a data do serviço. Previsões confirmadas divergentes aparecem para revisão.">
         <div className="overflow-x-auto">
           <table className="w-full min-w-[900px] text-sm">
             <thead className="text-left text-muted-foreground">
               <tr>
                 <th className="p-2">Data</th>
-                <th className="p-2">Ocupação</th>
+                <th className="p-2">Hóspedes da noite</th>
                 {servicos.map((servico) => <th key={servico} className="p-2 text-center">{ROTULOS[servico] ?? servico}</th>)}
               </tr>
             </thead>
@@ -224,6 +224,8 @@ export default function Demanda() {
                           <span className="block text-xs text-muted-foreground">
                             {item.origem === "confirmada" ? `confirmado${item.previsao?.equivalentes !== null && item.previsao?.equivalentes !== undefined ? ` · ${item.previsao.equivalentes.toFixed(1)} eq.` : ""}` : item.origem === "calculada" ? `sugestão · ${item.sugestaoEquivalentes?.toFixed(1) ?? "—"} eq.` : "sem dado"}
                           </span>
+                          {item.previsao && item.sugestaoPessoas !== null && item.previsao.pessoas !== item.sugestaoPessoas ? <span className="block text-xs text-amber-700">Ocupação sugere {item.sugestaoPessoas}</span> : null}
+                          {item.previsao && item.sugestaoPessoas === null ? <span className="block text-xs text-amber-700">Sem base de ocupação</span> : null}
                         </button>
                       </td>
                     );
