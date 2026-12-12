@@ -281,3 +281,26 @@ export function consolidarDemandaPeriodo(
     baseProducao: arredondar(equivalentes, 3),
   };
 }
+
+
+/** Distribui a demanda prevista entre as faixas conhecidas, sem inventar idades. */
+export function composicaoPrevista(base: OcupacaoBase, demanda: DemandaServico, pessoas: number) {
+  if (base.criancas06 == null || base.criancas712 == null) {
+    return { adultosPrevistos: null, criancas06Previstas: null, criancas712Previstas: null,
+      equivalentes: demanda.equivalentesPrevistos == null ? null : Math.min(pessoas, demanda.equivalentesPrevistos).toFixed(3) };
+  }
+  const pesos = [base.adultos + (base.visitantes ?? 0) + (base.eventos ?? 0) + (base.funcionarios ?? 0), base.criancas06, base.criancas712];
+  const total = pesos.reduce((soma, valor) => soma + valor, 0);
+  const quotas = total > 0 ? pesos.map(valor => pessoas * valor / total) : [pessoas, 0, 0];
+  const inteiros = quotas.map(Math.floor);
+  const ordem = quotas.map((quota, indice) => ({ indice, fracao: quota - Math.floor(quota) })).sort((a, b) => b.fracao - a.fracao);
+  for (let restante = pessoas - inteiros.reduce((soma, valor) => soma + valor, 0), i = 0; restante > 0; restante--, i++) {
+    const alvo = ordem[i % ordem.length]!.indice;
+    inteiros[alvo] = inteiros[alvo]! + 1;
+  }
+  const [adultosPrevistos, criancas06Previstas, criancas712Previstas] = inteiros as [number, number, number];
+  const eq = (criancas06Previstas > 0 && demanda.equivalenciaInfantil06 == null)
+    || (criancas712Previstas > 0 && demanda.equivalenciaInfantil712 == null) ? null
+    : adultosPrevistos + criancas06Previstas * (demanda.equivalenciaInfantil06 ?? 0) + criancas712Previstas * (demanda.equivalenciaInfantil712 ?? 0);
+  return { adultosPrevistos, criancas06Previstas, criancas712Previstas, equivalentes: eq == null ? null : Math.min(pessoas, eq).toFixed(3) };
+}
