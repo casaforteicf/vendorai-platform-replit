@@ -18,15 +18,16 @@ import {
   abParametrosTable,
 } from "@workspace/db";
 import { withTenantTx } from "../lib/ab/escopo.js";
-import { calcularDemandaServico } from "../lib/ab/demanda.js";
+import { calcularDemandaServico, composicaoPrevista } from "../lib/ab/demanda.js";
 import {
   consolidarConfiguracao,
   numeroParametro,
   percentualParaFracao,
 } from "../lib/ab/parametros.js";
-import { dataBaseOcupacao, diaAnterior } from "../lib/ab/ocupacao-servico.js";
+import { entradaDemandaDoServico } from "../lib/ab/quantitativo-cardapio.js";
+import { dataBaseOcupacao, diaAnterior, servicoUsaDiaAnterior } from "../lib/ab/ocupacao-servico.js";
 
-const SERVICOS = ["cafe_manha", "almoco", "jantar", "refeitorio", "lanche_manha", "lanche_tarde"] as const;
+const SERVICOS = ["cafe_manha", "almoco", "jantar", "refeitorio", "lanche_manha", "lanche_tarde", "evento"] as const;
 
 export type ResultadoBriefingAutomatico = {
   datas: string[];
@@ -41,7 +42,9 @@ export async function gerarBriefingsPadrao(
   datas: string[],
   opcoes: { sobrescrever?: boolean } = {},
 ): Promise<ResultadoBriefingAutomatico> {
-  const unicas = [...new Set(datas.filter((data) => /^\d{4}-\d{2}-\d{2}$/.test(data)))].sort();
+  const originais = new Set(datas.filter((data) => /^\d{4}-\d{2}-\d{2}$/.test(data)));
+  const seguinte = (data: string) => { const dia = new Date(`${data}T12:00:00Z`); dia.setUTCDate(dia.getUTCDate() + 1); return dia.toISOString().slice(0, 10); };
+  const unicas = [...new Set([...originais, ...[...originais].map(seguinte)])].sort();
   if (unicas.length === 0) return { datas: [], criados: 0, preservados: 0, semDados: [], porServico: {} };
 
   return withTenantTx(tenantId, async (tx) => {
@@ -52,7 +55,7 @@ export async function gerarBriefingsPadrao(
     const config = consolidarConfiguracao(parametros);
     const ocupacoes = await tx.select().from(abOcupacaoDiariaTable).where(and(
       eq(abOcupacaoDiariaTable.tenantId, tenantId),
-      gte(abOcupacaoDiariaTable.data, unicas[0]!),
+      gte(abOcupacaoDiariaTable.data, diaAnterior(unicas[0]!)),
       lte(abOcupacaoDiariaTable.data, unicas[unicas.length - 1]!),
     ));
     const existentes = await tx.select().from(abBriffingPrevisoesTable).where(and(
@@ -71,42 +74,21 @@ export async function gerarBriefingsPadrao(
       let temAlgumDado = false;
 
       for (const servico of SERVICOS) {
+        if (!originais.has(data) && !servicoUsaDiaAnterior(servico)) continue;
         // A diária vale a partir das 15h: café, lanche da manhã e almoço são
         // dimensionados por quem dormiu na véspera; o resto usa o próprio dia.
         const ocupacao = porData.get(dataBaseOcupacao(data, servico));
-        const adultos = ocupacao?.adultos ?? ocupacao?.previsaoAdultos ?? null;
-        const criancas = ocupacao?.criancas ?? ocupacao?.previsaoCriancas ?? null;
-        const criancas06 = ocupacao?.criancas06 ?? null;
-        const criancas712 = ocupacao?.criancas712 ?? null;
-        const temFaixasEtarias = criancas06 !== null && criancas712 !== null;
-        const funcionarios = ocupacao?.funcionarios ?? null;
-        if (adultos !== null || criancas !== null || funcionarios !== null) temAlgumDado = true;
-        const dayUse = ocupacao?.dayUse ?? 0;
-        const passantes = ocupacao?.passantes ?? 0;
-        const jantarExtra = ocupacao?.jantarExtra ?? 0;
-
+        const base = entradaDemandaDoServico(ocupacao, servico);
+        if (!base) continue;
+        temAlgumDado = true;
         const chave = `${data}|${servico}`;
         if (existentePorChave.has(chave) && !opcoes.sobrescrever) {
           preservados += 1;
           continue;
         }
-        if (servico === "refeitorio") {
-          if (funcionarios === null) continue;
-        } else if (adultos === null && criancas === null) {
-          continue;
-        }
         const adesaoConfigurada = percentualParaFracao(numeroParametro(config, "demanda.adesao", servico));
-        const adesao = adesaoConfigurada ?? 1; // padrão operacional: 100%
-        const visitantes = servico === "almoco" ? dayUse + passantes : servico === "jantar" ? jantarExtra + passantes : 0;
-        const demanda = calcularDemandaServico({
-          adultos: servico === "refeitorio" ? 0 : adultos ?? 0,
-          criancas: servico === "refeitorio" ? 0 : criancas ?? 0,
-          criancas06: servico === "refeitorio" || !temFaixasEtarias ? null : criancas06,
-          criancas712: servico === "refeitorio" || !temFaixasEtarias ? null : criancas712,
-          visitantes: servico === "refeitorio" ? 0 : visitantes,
-          eventos: 0,
-          funcionarios: servico === "refeitorio" ? funcionarios ?? 0 : 0,
-        }, {
+        const adesao = adesaoConfigurada ?? 1;
+        const demanda = calcularDemandaServico(base, {
           servico,
           adesao,
           equivalenciaInfantil: percentualParaFracao(numeroParametro(config, "demanda.equivalencia_infantil", servico)),
@@ -119,32 +101,7 @@ export async function gerarBriefingsPadrao(
         // banco exige adultos_equivalentes <= ocupacao. O equivalente é
         // limitado às pessoas para não violar a constraint por arredondamento.
         const pessoas = Math.ceil(demanda.pessoasPrevistas);
-        let adultosPrevistos: number | null = null;
-        let criancas06Previstas: number | null = null;
-        let criancas712Previstas: number | null = null;
-        if (temFaixasEtarias && servico !== "refeitorio") {
-          const adultosBase = (adultos ?? 0) + visitantes;
-          const pesos = [adultosBase, criancas06 ?? 0, criancas712 ?? 0];
-          const pesoTotal = pesos.reduce((soma, valor) => soma + valor, 0);
-          const quotas = pesoTotal > 0 ? pesos.map(valor => pessoas * valor / pesoTotal) : [pessoas, 0, 0];
-          const distribuidos = quotas.map(Math.floor);
-          let restante = pessoas - distribuidos.reduce((soma, valor) => soma + valor, 0);
-          const ordem = quotas.map((quota, indice) => ({ indice, fracao: quota - Math.floor(quota) })).sort((a, b) => b.fracao - a.fracao);
-          for (let indice = 0; indice < restante; indice += 1) {
-            const alvo = ordem[indice % ordem.length]!.indice;
-            distribuidos[alvo] = distribuidos[alvo]! + 1;
-          }
-          [adultosPrevistos, criancas06Previstos, criancas712Previstas] = distribuidos;
-        }
-        const equivalentesBrutos = !temFaixasEtarias || servico === "refeitorio"
-          ? demanda.equivalentesPrevistos
-          : (((criancas06Previstas ?? 0) > 0 && demanda.equivalenciaInfantil06 === null)
-            || ((criancas712Previstas ?? 0) > 0 && demanda.equivalenciaInfantil712 === null))
-            ? null
-            : (adultosPrevistos ?? 0)
-              + (criancas06Previstas ?? 0) * (demanda.equivalenciaInfantil06 ?? 0)
-              + (criancas712Previstas ?? 0) * (demanda.equivalenciaInfantil712 ?? 0);
-        const equivalentes = equivalentesBrutos === null ? null : Math.min(equivalentesBrutos, pessoas).toFixed(3);
+        const { adultosPrevistos, criancas06Previstas, criancas712Previstas, equivalentes } = composicaoPrevista(base, demanda, pessoas);
         await tx.insert(abBriffingPrevisoesTable).values({
           tenantId,
           data,
