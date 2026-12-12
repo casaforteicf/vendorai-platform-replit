@@ -18,7 +18,7 @@ import {
 } from "@workspace/db";
 import { abAllowed, camposInvalidos, withTenantTx } from "../lib/ab/escopo.js";
 import { parseMatrizCardapio } from "../lib/ab/matriz-cardapio.js";
-import { calcularDemandaServico } from "../lib/ab/demanda.js";
+import { calcularDemandaServico, composicaoPrevista } from "../lib/ab/demanda.js";
 import { consolidarConfiguracao, numeroParametro, percentualParaFracao } from "../lib/ab/parametros.js";
 import {
   calcularQuantitativo,
@@ -228,7 +228,8 @@ async function carregarContextoDia(
       equivalenciaInfantil712: percentualParaFracao(numeroParametro(config, "demanda.equivalencia_infantil_7_12", servico)),
       margemSeguranca: percentualParaFracao(numeroParametro(config, "demanda.margem_seguranca", servico)),
     });
-    paxHospedes = Math.max(demanda.equivalentesPrevistos ?? 0, 0);
+    const equivalentes = demanda.pessoasPrevistas === null ? null : composicaoPrevista(entrada, demanda, Math.ceil(demanda.pessoasPrevistas)).equivalentes;
+    paxHospedes = Math.max(Number(equivalentes ?? 0), 0);
   } else if (servico !== "refeitorio" && servico !== "refeitorio_noite") {
     avisos.push("Ocupação do dia não informada: quantitativo calculado com pax zero.");
   }
