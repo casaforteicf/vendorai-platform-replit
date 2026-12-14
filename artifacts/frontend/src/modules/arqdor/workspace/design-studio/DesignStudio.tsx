@@ -121,8 +121,35 @@ function DesignStudioInner({ arqState, onNavigate }: DesignStudioProps) {
   const btn =
     "rounded-lg bg-emerald-800 px-3 py-2 text-sm font-medium text-white hover:bg-emerald-900";
   return (
-    <div className="p-2">
-      <div className="flex flex-wrap items-center gap-3 pb-3">
+    <div className="aq-studio"><style>{`.aq-studio{height:100%;min-height:420px;display:flex;flex-direction:column;container-type:inline-size;font:14px/1.45 Inter,system-ui,sans-serif}
+.aq-studio .aq-actions,.aq-head,.aq-tools{display:flex;align-items:center;flex-wrap:wrap;gap:8px}
+.aq-studio .aq-actions{padding:10px 16px;border-bottom:1px solid #90a69e40}
+.aq-actions span{margin-left:auto;font-size:13px}
+.aq-work,.aq-body,.aq-canvas,.aq-split,.aq-preview{min-width:0;min-height:0;display:flex;flex:1}
+.aq-work,.aq-canvas,.aq-preview{flex-direction:column}
+.aq-head{padding:0 16px;border-bottom:1px solid #90a69e40}
+.aq-head header{flex:1;padding:0;border:0;height:58px}
+.aq-tools button,.aq-close,.aq-actions button,.aq-actions label,.aq-head button{display:inline-flex;align-items:center;justify-content:center;border-radius:8px;min-height:36px;font-size:14px;padding:7px 13px;cursor:pointer}
+.aq-tools button,.aq-close,.aq-actions button:not(:first-child),.aq-actions label{background:transparent;color:inherit;border:1px solid #90a69e80}
+.aq-studio button:hover,.aq-actions label:hover{box-shadow:0 0 0 2px #05966955}
+.aq-body{position:relative;overflow:hidden}
+.aq-canvas,.aq-side,.aq-form{overflow:auto}
+.aq-side{width:340px;max-width:100%;border-left:1px solid #90a69e40;background:var(--card,white);padding:12px}
+.aq-close{width:100%;margin-bottom:8px}
+.aq-start{display:contents}.aq-split{grid-template-rows:minmax(0,1fr);display:grid;grid-template-columns:minmax(0,1fr) clamp(360px,29%,490px);align-items:stretch}
+.aq-preview,.aq-center{background-color:#91bca70d;background-image:radial-gradient(#81988e40 1px,transparent 1px);background-size:20px 20px;padding:24px}
+.aq-center{margin:auto;width:min(100%,580px)}
+.aq-form{padding:clamp(18px,2cqw,32px);border-left:1px solid #90a69e40}
+.aq-tabs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:3px;background:#78988c15;padding:4px;border-radius:10px}.aq-form .aq-tabs button{font-size:13px;padding:9px 2px;border-radius:7px}.aq-form input,.aq-form select{min-width:0;font-size:15px}
+.aq-form label,.aq-form button{font-size:14px}
+.aq-preview .aq-view{display:flex;flex:1;flex-wrap:wrap;align-items:center;align-content:space-between;min-height:0;border:none;padding:0}
+.aq-preview .aq-view svg{height:calc(100% - 62px);max-height:100%;min-height:190px;padding:3%;align-self:center}
+.aq-preview p{margin:0 auto;padding:7px 14px;border-radius:8px;background:#05966915;font-weight:600}
+.aq-studio input[type=range]{accent-color:#047857;max-width:32cqw}
+.aq-studio .aq-bottom{border-top:1px solid #90a69e40;padding:7px 16px;font-size:13px}
+.aq-editor>*{min-width:0}.aq-editor .aq-view svg{height:clamp(270px,44vh,640px)}.aq-editor{padding:16px;display:grid;gap:16px;grid-template-columns:minmax(0,1fr)}
+@container(max-width:1190px){.aq-side{position:absolute;right:0;inset-block:0;z-index:4;box-shadow:-6px 0 20px #0002;background:Canvas;color:CanvasText}}
+@container(max-width:820px){.aq-split{display:flex;flex-direction:column;flex:auto}.aq-form{order:-1;flex:none;overflow:visible}.aq-preview{min-height:340px;padding:12px}.aq-actions span{margin:0;width:100%}.aq-head header{flex-basis:100%;height:auto;min-height:48px}.aq-head{padding:6px 12px}.aq-studio .aq-actions{padding:8px 12px}.aq-studio .aq-actions>*:not(span),.aq-head button{font-size:13px;padding:5px 8px}.aq-preview .aq-view svg{height:230px}.aq-studio{min-height:550px}}`}</style><div className="aq-actions">
         <button type="button" className={btn} onClick={download}>
           Baixar desenho
         </button>
@@ -144,7 +171,7 @@ function DesignStudioInner({ arqState, onNavigate }: DesignStudioProps) {
         </button>
         <button
           type="button"
-          className="underline"
+          className=""
           onClick={() => {
             if (discard()) {
               set(empty(id));
@@ -156,8 +183,7 @@ function DesignStudioInner({ arqState, onNavigate }: DesignStudioProps) {
           Novo desenho
         </button>
         <span className="text-sm">
-          Baixe o JSON editável antes de sair ou mudar de projeto. Sem
-          sincronização automática.
+          Baixe o desenho antes de sair. Sem salvamento automático.
         </span>
       </div>
       {error && (
@@ -177,23 +203,10 @@ function DesignStudioInner({ arqState, onNavigate }: DesignStudioProps) {
           />
         }
         leftPanel={
-          <div className="flex flex-col gap-4 p-2">
-            <button onClick={openCad}>DXF</button>
-            <button
-              onClick={() => {
-                show(false);
-                setRightPanelOpen(true);
-              }}
-            >
-              IA
-            </button>
-            <button onClick={() => setRightPanelOpen(false)}>
-              Fechar painel
-            </button>
-          </div>
+          <div className="aq-tools"><button type="button" onClick={()=>{show(false);setRightPanelOpen(true)}}>Assistente IA</button></div>
         }
         canvas={
-          <div className="grid gap-4">
+          <div className={interior||layers.length?"aq-editor":"aq-start"}>
             {layers.length > 0 && (
               <div className="h-96">
                 <DxfReferenceCanvas
@@ -267,7 +280,7 @@ function DesignStudioInner({ arqState, onNavigate }: DesignStudioProps) {
           )
         }
         bottomPanel={
-          <p className="p-2 text-sm">
+          <p className="aq-bottom">
             {items.length} móveis · {layers.length} referências DXF · Prévia
             para estudo
           </p>
