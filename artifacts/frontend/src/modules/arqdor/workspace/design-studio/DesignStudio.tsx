@@ -84,6 +84,48 @@ function DesignStudioInner({ arqState, onNavigate, scope }: DesignStudioProps & 
     });
     return () => { live = false; };
   }, [draft,dirty,ready,scope,id]);
+  const [busy, setBusy] = useState(false);
+  const [remote, setRemote] = useState<{revision:number;drawing:Drawing} | null>(null);
+  const current = React.useRef(draft);
+  current.current = draft;
+  async function transfer(write:boolean) {
+    if (!scope || busy) return;
+    setBusy(true);
+    report("");
+    try {
+      const token = localStorage.getItem("vendorai_token");
+      if (!token) throw Error("Entre novamente para acessar o servidor.");
+      const raw = JSON.stringify(draft);
+      if (write) {
+        if (new Blob([raw]).size > maxBytes) throw Error("Reduza as referências DXF antes de enviar.");
+        readDrawing(raw,id);
+      }
+      const response = await fetch("/api/arq/projects/"+encodeURIComponent(id)+"/interior-drawing",{
+        method:write?"PUT":"GET", cache:"no-store",
+        headers:{"X-Arq-Scope":scope,Authorization:"Bearer "+token,"Content-Type":"application/json"},
+        body:write?JSON.stringify({revision:remote?.revision ?? 0,raw}):undefined,
+        signal:AbortSignal.timeout(30000)
+      });
+      if (response.status===503 || response.status===404) throw Error("Cópia remota indisponível para este projeto. Continue com a cópia local.");
+      if (response.status===409) throw Error("Já existe outra versão. Baixe sua cópia local antes de abrir a do servidor.");
+      if (response.status===413) throw Error("O servidor recusou o tamanho do desenho. Reduza as referências DXF.");
+      if (!response.ok) throw Error();
+      const result = await response.json();
+      if (!Number.isSafeInteger(result.revision) || result.revision<0) throw Error();
+      if (!write && result.revision===0) { report("Você ainda não tem uma cópia no servidor para este projeto."); return; }
+      if (write && result.revision!==(remote?.revision ?? 0)+1) throw Error();
+      const drawing = write ? draft : readDrawing(result.raw,id);
+      if (!write && current.current !== draft) throw Error("O desenho mudou durante a consulta. Abra novamente.");
+      if (!write && JSON.stringify(drawing)!==raw) {
+        if (!window.confirm("Substituir o desenho local pela versão do servidor? Cancele e baixe uma cópia para manter os dois.")) return;
+        set(drawing);
+        mark(true);
+      }
+      setRemote({revision:result.revision,drawing:!write && JSON.stringify(drawing)===raw ? draft : drawing});
+    } catch (e) {
+      report(e instanceof Error && e.message && !e.name.includes("Timeout") && e.constructor===Error ? e.message : "Servidor indisponível. Confira a cópia local e tente novamente.");
+    } finally { setBusy(false); }
+  }
   const [cad, show] = useState(true);
   const { interior, items, layers, cabinet } = draft;
   const patch = (data: Partial<Drawing>) => {
@@ -216,8 +258,12 @@ function DesignStudioInner({ arqState, onNavigate, scope }: DesignStudioProps & 
         >
           Novo desenho
         </button>
+        {scope && <>
+          <button disabled={busy} type="button" onClick={()=>void transfer(true)}>Salvar no servidor</button>
+          <button disabled={busy} type="button" onClick={()=>void transfer(false)}>Abrir do servidor</button>
+        </>}
         <span role="status" className="text-sm">
-          {notice}
+          {notice} {busy ? "Consultando servidor…" : remote ? ("Servidor · versão " + remote.revision + (remote.drawing === draft ? " · em dia" : " · alterações locais")) : scope ? "Envio manual e privado." : ""}
         </span>
       </div>
       {error && (
