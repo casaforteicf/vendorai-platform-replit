@@ -26,7 +26,6 @@ import { ArqdorThemeProvider } from '../theme/ArqdorThemeProvider'
 import { HistoryNav } from "@/components/layout/HistoryNav";
 import { ArqdorThemeToggle } from '../theme/ArqdorThemeToggle'
 
-const IntegrationModule = lazy(() => import('./modules/IntegrationModule').then((m) => ({ default: m.IntegrationModule })))
 const EcosystemModule = lazy(() => import('./modules/EcosystemModule').then((m) => ({ default: m.EcosystemModule })))
 const KnowledgeModule = lazy(() => import('./modules/KnowledgeModule').then((m) => ({ default: m.KnowledgeModule })))
 const OfficeModule = lazy(() => import('./modules/OfficeModule').then((m) => ({ default: m.OfficeModule })))
@@ -134,13 +133,13 @@ interface FlowStep {
 }
 
 const FLOW_STEPS: FlowStep[] = [
-  { id:'projetos', icon:'📁', label:'Projetos', sublabel:'Projetos e clientes', primary:'home', extras:['projeto'], color:PHX.purple },
+  { id:'projetos', icon:'📁', label:'Projetos', sublabel:'Projetos e clientes', primary:'home', extras:['projeto','office'], color:PHX.purple },
   { id:'modelagem', icon:'📐', label:'Modelagem 2D/3D', sublabel:'Modelagem e BIM', primary:'bim', extras:[], color:PHX.blue },
   { id:'materiais', icon:'🎨', label:'Materiais', sublabel:'Catálogo e biblioteca', primary:'biblioteca', extras:['arqhub','knowledge'], color:PHX.cyan },
   { id:'render', icon:'✨', label:'Render', sublabel:'Criar, aprimorar e revisar renders', primary:'renders', extras:['prompt','render','correcoes','ai-review','real-render-gallery','render-gallery','post-render'], color:PHX.purple },
   { id:'especificacoes', icon:'📋', label:'Especificações', sublabel:'Memorial técnico e documentação', primary:'especificacao', extras:['specification','especificacao-produto','real-specification','spec-catalog','spec-objects'], color:'#16a34a' },
   { id:'orcamento', icon:'💰', label:'Orçamento', sublabel:'Quantitativos e custos', primary:'orcamento', extras:['orcamento-pro','real-budget','orcamento-real','budget-engine','budget'], color:'#0369a1' },
-  { id:'entrega', icon:'📦', label:'Entrega', sublabel:'Proposta, apresentação e entrega', primary:'office', extras:['cliente','client','portal-cliente','client-portal-approval','proposal-delivery','portal-aprovacao','delivery-success'], color:'#0d9488' },
+  { id:'entrega', icon:'📦', label:'Entrega', sublabel:'Proposta, apresentação e entrega', primary:'cliente', extras:['client','portal-cliente','client-portal-approval','proposal-delivery','portal-aprovacao','delivery-success'], color:'#0d9488' },
 ]
 
 // Legado — mantido para keyboard shortcuts e command palette
@@ -164,7 +163,7 @@ const MODULE_MAP_INTERNAL: Record<ModuleId, { icon:string; label:string }> = {
   'integracao-legado': { icon:'🔗', label:'Integração (Legado)' },
   'ecosystem':  { icon:'🌐', label:'Parceiros'     },
   'knowledge':  { icon:'🧠', label:'Knowledge'     },
-  'office':     { icon:'🏢', label:'Office OS'     },
+  'office':     { icon:'🏢', label:'Escritório'     },
   'orcamento':  { icon:'💰', label:'Orçamento'     },
   'orcamento-pro': { icon:'📐', label:'Orç. Disciplinas' },
   'ux-alignment': { icon:'🎨', label:'UX Alignment'    },
@@ -449,7 +448,6 @@ function renderModule(id: ModuleId, arqState: ArqProjectState, setActive: (m: Mo
     case 'ai-intel':
     case 'ai-enterprise':
     case 'ai':            return <AIEnterpriseCore arqState={arqState} onNavigate={m => setActive(m as ModuleId)} />
-    case 'integracao-legado': return <IntegrationModule/>
     case 'cliente':
     case 'client':
     case 'portal-cliente': return <ClientPortalApprovalStudio arqState={arqState} onNavigate={m => setActive(m as ModuleId)} />
@@ -477,6 +475,7 @@ function renderModule(id: ModuleId, arqState: ArqProjectState, setActive: (m: Mo
     case 'facility':
     case 'facility-management':
     case 'manutencao':       return <FacilityManagementCenter arqState={arqState} onNavigate={m => setActive(m as ModuleId)} />
+    case 'integracao-legado':
     case 'integration':
     case 'integration-hub':  return <IntegrationHub arqState={arqState} onNavigate={m => setActive(m as ModuleId)} />
     case 'data-sync':
@@ -805,10 +804,22 @@ function StatusBadge({ arqState }: { arqState: ArqProjectState }) {
 
 // ─── Main export ──────────────────────────────────────────────────────────────
 export default function ArqWorkspace() {
+  const [activeModule,     setActiveModuleRaw]  = useState<ModuleId>(() => {
+    if (typeof window !== 'undefined') {
+      if (window.location.pathname === '/arch/render') return 'render-gallery'
+      const params = new URLSearchParams(window.location.search)
+      const requestedModule = params.get('module') as ModuleId | null
+      if (String(requestedModule) === "integracoes") return "integration"
+      if (requestedModule && Object.prototype.hasOwnProperty.call(MODULE_MAP_INTERNAL,requestedModule)) return requestedModule
+    }
+    return 'home'
+  })
   const state = useArqProject()
   const arqState: ArqProjectState = { ...state, selectProject: async id => {
-    if (id !== state.projectId && !window.dispatchEvent(new Event('arqdor:before-leave', {cancelable:true}))) return
-    await state.selectProject(id)
+    if (state.saving) return false
+    if (id === state.projectId && !state.loading) return true
+    if (id !== state.projectId && !window.dispatchEvent(new Event('arqdor:before-leave', {cancelable:true}))) return false
+    return state.selectProject(id)
   } }
   const source = useMemo(() => arqState.getProjectContext(), [
     arqState.projectId, arqState.projectMeta, arqState.objects, arqState.materials,
@@ -816,25 +827,14 @@ export default function ArqWorkspace() {
   return (
     <ArqdorThemeProvider>
       <WorkspaceProvider key={arqState.projectId} source={source}>
-        <WorkspaceInner arqState={arqState} />
+        <WorkspaceInner arqState={arqState} activeModule={activeModule} setActiveModuleRaw={setActiveModuleRaw} />
       </WorkspaceProvider>
     </ArqdorThemeProvider>
   )
 }
 
 // ─── WorkspaceInner ───────────────────────────────────────────────────────────
-function WorkspaceInner({ arqState }: { arqState: ArqProjectState }) {
-  const [activeModule,     setActiveModuleRaw]  = useState<ModuleId>(() => {
-    if (typeof window !== 'undefined') {
-      if (window.location.pathname === '/arch/render') return 'render-gallery'
-      const params = new URLSearchParams(window.location.search)
-      const requestedProjectId = params.get('project_id')?.trim()
-      if (requestedProjectId) localStorage.setItem('arq_last_project_id', requestedProjectId)
-      const requestedModule = params.get('module') as ModuleId | null
-      if (requestedModule && MODULE_MAP_INTERNAL[requestedModule]) return requestedModule
-    }
-    return 'home'
-  })
+function WorkspaceInner({ arqState, activeModule, setActiveModuleRaw }: { arqState: ArqProjectState; activeModule: ModuleId; setActiveModuleRaw: (m: ModuleId) => void }) {
   const [copilotCollapsed, setCopilotCollapsed] = useState(true)   // starts collapsed
   const [paletteOpen,      setPaletteOpen]      = useState(false)
   const [shortcutsVisible, setShortcutsVisible] = useState(false)
@@ -843,7 +843,10 @@ function WorkspaceInner({ arqState }: { arqState: ArqProjectState }) {
 
 
   const setActiveModule = useCallback((m: ModuleId) => {
-    if (window.dispatchEvent(new Event('arqdor:before-leave', {cancelable:true}))) setActiveModuleRaw(m)
+    if (!window.dispatchEvent(new Event('arqdor:before-leave', {cancelable:true}))) return
+    if (String(m) === 'crm') { window.location.assign('/leads'); return }
+    const target = String(m) === 'integracoes' ? 'integration' : String(m) === 'dashboard' ? 'executive' : m
+    setActiveModuleRaw(Object.prototype.hasOwnProperty.call(MODULE_MAP_INTERNAL, target) ? target : 'home')
   }, [])
 
   // AIE score
@@ -1046,7 +1049,9 @@ function WorkspaceInner({ arqState }: { arqState: ArqProjectState }) {
                   <p style={{ margin:0, fontSize:12, color:PHX.dim }}>Carregando…</p>
                 </div>
               }>
-                {renderModule(activeModule, arqState, setActiveModule)}
+                {arqState.loading || arqState.projectsLoading
+                  ? <p role="status" style={{padding:24}}>Carregando projeto…</p>
+                  : renderModule(activeModule, arqState, setActiveModule)}
               </Suspense>
             </div>
           </div>
