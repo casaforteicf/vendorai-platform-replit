@@ -172,6 +172,7 @@ import { createSystemConsolidationRouter } from "./arch_system_consolidation";
 import archThemePreferencesRouter from "./arch_theme_preferences";
 import arqdorMarketV21Router from "./arqdor_market_v21";
 import arqdorSketchupImportRouter from "./arqdor_sketchup_import";
+import interiorDrawingRouter from "./interiorDrawing.js";
 import arqdorModelFilesRouter from "./arqdor_model_files.js";
 import financeiroObraRouter from "./financeiro_obra";
 import obraGovernancaRouter from "./obra_governanca";
@@ -687,6 +688,7 @@ router.use(partnerProspectorRouter);
 // Arch Hub
 router.use(arqdorPublicLinkAdminRouter);
 router.use(arqdorPartnerLotsRouter);
+router.use(interiorDrawingRouter);
 router.use(archRouter);
 router.use(arqdorWorkspaceMembersRouter);
 router.use(archSpecObjectsRouter);
