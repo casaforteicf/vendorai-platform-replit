@@ -32,9 +32,9 @@ export function InteriorStartPanel({projectId,rooms,onStart,onImport}:{
   </div>}
   <section className="aq-form bg-card text-foreground" aria-label="Iniciar projeto de interiores">
     <h2 className="text-xl font-semibold">Configurar ambiente</h2>
-    <p className="mt-2 text-sm text-muted-foreground">Defina as medidas ou escolha uma referência.</p>
-    <div className="mt-4 aq-tabs">{([
-      ["preproject","Pré-Projeto"],["new-room","Novo ambiente"],["import","Importar DXF"]
+    <p className="mt-2 text-sm text-muted-foreground">Defina as medidas ou use um ambiente do pré-projeto.</p>
+    <div className="mt-4 aq-tabs" style={{gridTemplateColumns:"repeat(2,minmax(0,1fr))"}}>{([
+      ["preproject","Pré-Projeto"],["new-room","Novo ambiente"]
     ] as const).map(([key,label])=><button type="button" key={key} onClick={()=>setTab(key)} className={`rounded-xl px-3 py-2 text-xs font-semibold ${tab===key?"bg-emerald-800 text-white":"bg-muted/40"}`}>{label}</button>)}</div>
     {tab==="preproject"&&<div className="mt-4 space-y-2">
       <label htmlFor="interior-room" className="text-xs font-medium">Ambiente do projeto</label>
