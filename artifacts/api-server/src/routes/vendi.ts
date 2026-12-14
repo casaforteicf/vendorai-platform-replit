@@ -193,7 +193,7 @@ router.post("/vendi/missions/:id/run", async (req, res) => {
   }
 });
 
-router.post("/vendi/missions/:id/approve", async (req, res) => {
+router.post("/vendi/missions/:id/approve", requireRole("super_admin", "tenant_admin"), async (req, res) => {
   if (await rejectIntakeExecution(req, res)) return;
   const parsed = approveSchema.safeParse(req.body);
   if (!parsed.success) {

@@ -49,7 +49,8 @@ case "$ACTION" in
    record "BUILD_START sha=$SHA"
    docker build --pull=false -f "$work/$DOCKERFILE" -t "$IMAGE" "$work/$CONTEXT"
    docker image inspect "$IMAGE" --format 'BUILD_IMAGE_ID={{.Id}}'
-   { echo "LOT=$LOT";echo "SHA=$SHA";echo "IMAGE=$IMAGE";echo "STATUS=BUILT_NOT_DEPLOYED"; } > "$STATE.tmp"
+   IMAGE_ID=$(docker image inspect "$IMAGE" --format '{{.Id}}')
+   { echo "LOT=$LOT";echo "SHA=$SHA";echo "IMAGE=$IMAGE";echo "IMAGE_ID=$IMAGE_ID";echo "STATUS=BUILT_NOT_DEPLOYED"; } > "$STATE.tmp"
    mv "$STATE.tmp" "$STATE"
    record "BUILD_DONE image=$IMAGE"
    echo "VENDI04_BUILD_SUCCEEDED_NO_DEPLOY"
