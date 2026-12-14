@@ -23,7 +23,7 @@ export function DxfReferenceCanvas({layers,onRemove,onToggle}:{
   const view=useMemo(()=>{
     const all=visible.flatMap(l=>l.reference.entities.flatMap(points));
     if(!all.length)return{x:0,y:0,w:100,h:100};
-    const xs=all.map(p=>p.x),ys=all.map(p=>p.y),x=Math.min(...xs),y=Math.min(...ys),w=Math.max(1,Math.max(...xs)-x),h=Math.max(1,Math.max(...ys)-y);
+    const xs=all.map(p=>p.x),ys=all.map(p=>p.y),x=xs.reduce((a,b)=>Math.min(a,b)),y=ys.reduce((a,b)=>Math.min(a,b)),w=Math.max(1,xs.reduce((a,b)=>Math.max(a,b))-x),h=Math.max(1,ys.reduce((a,b)=>Math.max(a,b))-y);
     return {x:x-.05*w,y:y-.05*h,w:w*1.1,h:h*1.1};
   },[layers]);
   return <section className="flex h-full min-h-[460px] flex-col gap-3 rounded-[28px] bg-muted p-4 text-white">
@@ -43,6 +43,7 @@ export function DxfReferenceCanvas({layers,onRemove,onToggle}:{
         }))}
       </g>
     </svg>}
-    <p className="text-xs text-amber-200 dark:text-amber-300">Escala, compatibilidade e unidades exigem conferência. Não utilizar esta pré-visualização para fabricação.</p>
+    <p className="text-xs text-amber-800 dark:text-amber-300">Escala, compatibilidade e unidades exigem conferência. Não utilizar esta pré-visualização para fabricação.</p>
   </section>;
 }
+
