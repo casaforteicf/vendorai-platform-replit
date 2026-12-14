@@ -347,7 +347,7 @@ const CSS = `
     border-radius: 10px !important;
     color: #fff !important;
     padding: 8px 18px !important;
-    font-size: 13px !important;
+    font-size: 16px !important;
     font-weight: 800 !important;
     cursor: pointer !important;
     display: flex !important;
@@ -585,10 +585,10 @@ function ProjectSelectorBar({ arqState }: { arqState: ArqProjectState }) {
         }}
       >
         <span style={{ fontSize:14 }}>📁</span>
-        <span style={{ fontSize:11, fontWeight:600, maxWidth:160, overflow:'hidden', textOverflow:'ellipsis', whiteSpace:'nowrap', color: arqState.projectId ? PHX.text : PHX.textSub }}>
+        <span style={{ fontSize:14, fontWeight:600, maxWidth:160, overflow:'hidden', textOverflow:'ellipsis', whiteSpace:'nowrap', color: arqState.projectId ? PHX.text : PHX.textSub }}>
           {projectName}
         </span>
-        <span style={{ fontSize:8, color:PHX.dim }}>{open ? '▲' : '▼'}</span>
+        <span style={{ fontSize:14, color:PHX.dim }}>{open ? '▲' : '▼'}</span>
       </button>
 
       {open && (
@@ -605,18 +605,18 @@ function ProjectSelectorBar({ arqState }: { arqState: ArqProjectState }) {
                 background: p.id === arqState.projectId ? 'rgba(124,58,237,0.06)' : 'transparent',
                 cursor:'pointer', display:'block', transition:'background 0.12s',
               }}>
-                <p style={{ margin:0, fontSize:11, color: p.id === arqState.projectId ? PHX.purple : PHX.text, fontWeight:p.id === arqState.projectId ? 700 : 500 }}>{p.titulo}</p>
-                <p style={{ margin:0, fontSize:11, color:PHX.dim }}>{p.tipoObra ?? p.status ?? ''}</p>
+                <p style={{ margin:0, fontSize:14, color: p.id === arqState.projectId ? PHX.purple : PHX.text, fontWeight:p.id === arqState.projectId ? 700 : 500 }}>{p.titulo}</p>
+                <p style={{ margin:0, fontSize:14, color:PHX.dim }}>{p.tipoObra ?? p.status ?? ''}</p>
               </button>
             ))}
             {arqState.projects.length === 0 && (
-              <p style={{ margin:0, padding:'12px 14px', fontSize:10, color:PHX.dim }}>Nenhum projeto ainda</p>
+              <p style={{ margin:0, padding:'12px 14px', fontSize:14, color:PHX.dim }}>Nenhum projeto ainda</p>
             )}
           </div>
           {/* Workspace do cliente: projetos/pastas do cliente ativo apenas */}
           <div style={{ borderTop:`1px solid ${PHX.border}`, padding:'10px', display:'flex', flexDirection:'column', gap:7 }}>
             {arqState.projectMeta?.clienteNome && (
-              <p style={{ margin:0, padding:'0 2px 2px', fontSize:9, color:PHX.dim }}>
+              <p style={{ margin:0, padding:'0 2px 2px', fontSize:14, color:PHX.dim }}>
                 Cliente ativo: <strong style={{ color:PHX.text }}>{arqState.projectMeta.clienteNome}</strong>
               </p>
             )}
@@ -624,7 +624,7 @@ function ProjectSelectorBar({ arqState }: { arqState: ArqProjectState }) {
               onClick={() => window.location.assign('/arch/projetos/novo')}
               style={{
                 width:'100%', padding:'8px 12px', borderRadius:8, border:'none',
-                background:PHX.purple, color:'#fff', cursor:'pointer', fontSize:11, fontWeight:800,
+                background:PHX.purple, color:'#fff', cursor:'pointer', fontSize:14, fontWeight:800,
               }}
             >
               ＋ Novo projeto deste cliente
@@ -633,7 +633,7 @@ function ProjectSelectorBar({ arqState }: { arqState: ArqProjectState }) {
               onClick={() => window.location.assign('/arch/projetos')}
               style={{
                 width:'100%', padding:'7px 12px', borderRadius:8, border:`1px solid ${PHX.border}`,
-                background:'transparent', color:PHX.textSub, cursor:'pointer', fontSize:10, fontWeight:700,
+                background:'transparent', color:PHX.textSub, cursor:'pointer', fontSize:14, fontWeight:700,
               }}
             >
               Trocar cliente
@@ -653,7 +653,7 @@ function FlowNav({
   const activeFlow = getActiveFlowStep(activeModule)
 
   return (
-    <div style={{ display:'flex', alignItems:'center', gap:0, minWidth:0, overflowX:'auto', overflowY:'hidden', scrollbarWidth:'none', padding:'0 2px' }}>
+    <div style={{ display:'flex', alignItems:'center', gap:0, minWidth:0, overflowX:'auto', overflowY:'hidden', scrollbarWidth:'thin', padding:'0 2px' }}>
       {FLOW_STEPS.map((step, i) => {
         const isActive = activeFlow?.id === step.id
         const isHovered = hoveredStep === step.id
@@ -677,8 +677,8 @@ function FlowNav({
               onBlur={() => setHoveredStep(null)}
               style={{ border:0, background:'transparent', cursor:'pointer', fontFamily:'inherit' }}
             >
-              <span style={{ fontSize:12 }}>{step.icon}</span>
-              <span style={{ fontSize:13, fontWeight: isActive ? 700 : 500, color: isActive ? PHX.purple : PHX.textSub }}>
+              <span style={{ fontSize:16 }}>{step.icon}</span>
+              <span style={{ fontSize:16, fontWeight: isActive ? 700 : 500, color: isActive ? PHX.purple : PHX.textSub }}>
                 {step.label}
               </span>
               {/* Tooltip sublabel */}
@@ -686,7 +686,7 @@ function FlowNav({
                 <div style={{
                   position:'absolute', top:'calc(100% + 6px)', left:'50%', transform:'translateX(-50%)',
                   background:PHX.text, color:'#fff', borderRadius:6, padding:'4px 8px',
-                  fontSize:9, fontWeight:600, whiteSpace:'nowrap', zIndex:400, pointerEvents:'none',
+                  fontSize:14, fontWeight:600, whiteSpace:'nowrap', zIndex:400, pointerEvents:'none',
                   boxShadow:PHX.shadowM,
                 }}>
                   {step.sublabel}
@@ -740,13 +740,13 @@ function SubStepNav({
             className={`phx-sub-step${isActive ? ' active' : ''}`}
             onClick={() => onNavigate(id)}
             style={{
-              padding:'4px 10px', borderRadius:6, fontSize:11,
+              padding:'4px 10px', borderRadius:6, fontSize:14,
               color: isActive ? '#068669' : PHX.textSub,
               display:'flex', alignItems:'center', gap:5, flexShrink:0,
               whiteSpace:'nowrap', cursor:'pointer', border:0, background:'transparent',
             }}
           >
-            <span style={{ fontSize:11 }}>{icon}</span>
+            <span style={{ fontSize:14 }}>{icon}</span>
             {label}
           </button>
         )
@@ -765,7 +765,7 @@ function ShortcutsToast({ visible }: { visible: boolean }) {
       padding:'16px 20px', boxShadow:PHX.shadowXL,
       animation:'phx-shell-in 0.2s ease',
     }}>
-      <p style={{ margin:'0 0 10px', fontSize:10, fontWeight:800, color:PHX.purple, letterSpacing:'0.05em' }}>
+      <p style={{ margin:'0 0 10px', fontSize:14, fontWeight:800, color:PHX.purple, letterSpacing:'0.05em' }}>
         ATALHOS DE TECLADO
       </p>
       {[
@@ -780,11 +780,11 @@ function ShortcutsToast({ visible }: { visible: boolean }) {
       ].map(([k, l]) => (
         <div key={k} style={{ display:'flex', gap:12, alignItems:'center', marginBottom:4 }}>
           <kbd style={{
-            padding:'2px 7px', borderRadius:5, fontSize:9,
+            padding:'2px 7px', borderRadius:5, fontSize:14,
             background:PHX.muted, color:PHX.text, border:`1px solid ${PHX.border}`,
             minWidth:38, textAlign:'center', fontFamily:'monospace',
           }}>{k}</kbd>
-          <span style={{ fontSize:10, color:PHX.textSub }}>{l}</span>
+          <span style={{ fontSize:14, color:PHX.textSub }}>{l}</span>
         </div>
       ))}
     </div>
@@ -799,7 +799,7 @@ function StatusBadge({ arqState }: { arqState: ArqProjectState }) {
     : saving || arqState.saving ? 'Salvando…'
     : isInitializing || arqState.loading ? 'Carregando…'
     : arqState.projectId ? 'Projeto aberto' : ''
-  return label ? <span role="status" style={{ fontSize:12, color:failed ? '#be123c' : PHX.text, fontWeight:600 }}>{label}</span> : null
+  return label ? <span role="status" style={{ fontSize:16, color:failed ? '#be123c' : PHX.text, fontWeight:600 }}>{label}</span> : null
 }
 
 // ─── Main export ──────────────────────────────────────────────────────────────
@@ -919,20 +919,20 @@ function WorkspaceInner({ arqState, activeModule, setActiveModuleRaw }: { arqSta
     <ArqProjectContext.Provider value={arqState}>
       <div style={{
         height:'100vh', display:'flex', flexDirection:'column',
-        background:PHX.bg, fontFamily:'system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif',
+        background:PHX.bg, fontFamily:'Inter,system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif',
         overflow:'hidden', color:PHX.text,
       }}>
         <style>{CSS}</style>
         <ArqdorDraftRecoveryPanel />
         {workspaceSaveError && (
-          <div role="alert" style={{ flexShrink:0, padding:'8px 14px', background:'#7f1d1d', color:'#fee2e2', fontSize:12, fontWeight:700 }}>
+          <div role="alert" style={{ flexShrink:0, padding:'8px 14px', background:'#7f1d1d', color:'#fee2e2', fontSize:16, fontWeight:700 }}>
             {workspaceSaveError}
           </div>
         )}
         {arqState.error && (
           <div role="alert" style={{
             flexShrink:0, padding:'8px 14px', background:'#7f1d1d', color:'#fee2e2',
-            fontSize:12, fontWeight:700, borderBottom:'1px solid #991b1b'
+            fontSize:16, fontWeight:700, borderBottom:'1px solid #991b1b'
           }}>
             Falha de sincronização: {arqState.error}. As alterações locais só devem ser consideradas salvas após a sincronização voltar ao normal.
           </div>
@@ -944,13 +944,13 @@ function WorkspaceInner({ arqState, activeModule, setActiveModuleRaw }: { arqSta
             Branco puro, shadow sutil, ✨ CTA sempre visível.
             ════════════════════════════════════════════════════════════ */}
         <div style={{
-          height:52, flexShrink:0, display:'flex', alignItems:'center',
+          height:64, flexShrink:0, display:'flex', alignItems:'center',
           background:PHX.sidebar, borderBottom:`1px solid ${PHX.border}`,
           boxShadow:PHX.shadow, gap:0, zIndex:200, position:'relative',
         }}>
 
           {/* Marca oficial ARQDOR: sem SVG recriado nem duplicação de logotipo. */}
-          <div style={{ width:136, flexShrink:0, display:'flex', alignItems:'center', padding:'0 10px', borderRight:`1px solid ${PHX.border}`, height:'100%' }}>
+          <div style={{ width:72, flexShrink:0, display:'flex', alignItems:'center', padding:'0 10px', borderRight:`1px solid ${PHX.border}`, height:'100%' }}>
             <img
               src="/brand/arqdor-logo.png"
               alt="ARQDOR"
@@ -980,7 +980,7 @@ function WorkspaceInner({ arqState, activeModule, setActiveModuleRaw }: { arqSta
 
             {/* AIE score — subtle */}
             <span style={{
-              fontSize:9, padding:'3px 8px', borderRadius:20, fontWeight:700,
+              fontSize:14, padding:'3px 8px', borderRadius:20, fontWeight:700,
               background:`${badgeColor}0f`, color:badgeColor, flexShrink:0,
             }}>
               {overallScore}
@@ -999,9 +999,9 @@ function WorkspaceInner({ arqState, activeModule, setActiveModuleRaw }: { arqSta
                 background:PHX.surface, cursor:'pointer', color:PHX.textSub,
               }}
             >
-              <span style={{ fontSize:12 }}>🔍</span>
-              <span style={{ fontSize:10 }}>Buscar</span>
-              <kbd style={{ fontSize:8, padding:'1px 5px', borderRadius:4, background:PHX.muted, color:PHX.dim, border:`1px solid ${PHX.border}`, fontFamily:'monospace' }}>⌘K</kbd>
+              <span style={{ fontSize:16 }}>🔍</span>
+              <span style={{ fontSize:14 }}>Buscar</span>
+              <kbd style={{ fontSize:14, padding:'1px 5px', borderRadius:4, background:PHX.muted, color:PHX.dim, border:`1px solid ${PHX.border}`, fontFamily:'monospace' }}>⌘K</kbd>
             </button>
 
             {/* Vendi contextual toggle */}
@@ -1013,7 +1013,7 @@ function WorkspaceInner({ arqState, activeModule, setActiveModuleRaw }: { arqSta
                 border:`1px solid ${copilotCollapsed ? PHX.border : PHX.purple}`,
                 background:copilotCollapsed ? PHX.surface : `rgba(124,58,237,0.08)`,
                 color:copilotCollapsed ? PHX.textSub : PHX.purple,
-                cursor:'pointer', fontSize:10, fontWeight:600,
+                cursor:'pointer', fontSize:14, fontWeight:600,
                 display:'flex', alignItems:'center', gap:5, flexShrink:0,
                 transition:'all 0.15s ease',
               }}
@@ -1024,7 +1024,7 @@ function WorkspaceInner({ arqState, activeModule, setActiveModuleRaw }: { arqSta
             {/* Shortcuts hint */}
             <button
               onClick={() => setShortcutsVisible(p => !p)}
-              style={{ background:'none', border:'none', cursor:'pointer', color:PHX.dim, fontSize:11, padding:'4px' }}
+              style={{ background:'none', border:'none', cursor:'pointer', color:PHX.dim, fontSize:14, padding:'4px' }}
             >?</button>
           </div>
         </div>
@@ -1046,7 +1046,7 @@ function WorkspaceInner({ arqState, activeModule, setActiveModuleRaw }: { arqSta
                   background:PHX.bg, gap:10, flexDirection:'column',
                 }}>
                   <div style={{ width:32, height:32, border:`3px solid ${PHX.border}`, borderTopColor:PHX.purple, borderRadius:'50%', animation:'phx-spin 0.8s linear infinite' }} />
-                  <p style={{ margin:0, fontSize:12, color:PHX.dim }}>Carregando…</p>
+                  <p style={{ margin:0, fontSize:16, color:PHX.dim }}>Carregando…</p>
                 </div>
               }>
                 {arqState.loading || arqState.projectsLoading
