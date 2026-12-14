@@ -4,7 +4,7 @@ type Room={id:string;nome?:string;name?:string;titulo?:string};
 export function InteriorStartPanel({projectId,rooms,onStart,onImport}:{
   projectId:string|null;rooms:Room[];onStart:(environment:InteriorEnvironment)=>void;onImport:()=>void;
 }){
-  const [tab,setTab]=useState<"preproject"|"new-room"|"import">("preproject");
+  const [tab,setTab]=useState<"preproject"|"new-room"|"import">(rooms.length?"preproject":"new-room");
   const [room,setRoom]=useState(rooms[0]?.id??"");
   const [name,setName]=useState("Novo ambiente");
   const [w,setW]=useState(4),[d,setD]=useState(3),[h,setH]=useState(2.7),[t,setT]=useState(0.14);
@@ -39,10 +39,11 @@ export function InteriorStartPanel({projectId,rooms,onStart,onImport}:{
       <div className="grid grid-cols-2 gap-3">{([
         ["Largura (m)",w,setW],["Profundidade (m)",d,setD],["Pé-direito (m)",h,setH],["Parede (m)",t,setT]
       ] as const).map(([label,value,setter])=><label key={label} className="text-xs">{label}<input type="number" min="0.01" step="0.01" className="mt-1 w-full rounded-lg border p-2 text-sm" value={value} onChange={e=>setter(Number(e.target.value))}/></label>)}</div>
-      <p className="text-xs text-muted-foreground">Cria quatro paredes retas editáveis no rascunho. Portas e janelas virão na integração de geometria.</p>
+      <p className="text-xs text-muted-foreground">Cria quatro paredes retas no rascunho. Portas e janelas virão na integração de geometria.</p>
     </div>}
     {tab==="import"&&<p className="mt-4 text-sm text-muted-foreground">Abre o painel de importação CAD disponível no Studio. Outros conversores continuam em desenvolvimento.</p>}
     {error&&<p role="alert" className="mt-3 text-sm text-red-700 dark:text-red-300">{error}</p>}
-    <button type="button" onClick={start} className="mt-5 w-full rounded-xl bg-muted px-4 py-3 text-sm font-semibold text-white">{tab==="import"?"Abrir importação":"Começar interiores"}</button>
+    <button type="button" onClick={start} className="mt-5 w-full rounded-xl bg-emerald-800 px-4 py-3 text-sm font-semibold text-white">{tab==="import"?"Abrir importação":"Começar interiores"}</button>
   </section>;
 }
+
