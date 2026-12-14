@@ -3,7 +3,8 @@
 **Versão:** 2026-12-14  
 **Estado:** implementado sem validação  
 **Branch:** `fix/hotelaria-restaurante-nav`  
-**PR relacionado:** #4167 (draft; aguarda atualização com este lote)  
+**Commit no PR:** `d8fa0111bd4f446bfc86b00f2f0b0a34613df05c`  
+**PR relacionado:** [#4167](https://github.com/casaforteicf/vendorai-platform-replit/pull/4167) (aberto em rascunho)  
 **Produção:** não alterada
 
 ## Objetivo e escopo
@@ -35,7 +36,7 @@ Reduzir caminhos de compra duplicados no módulo A&B, ligar o planejamento à co
 - `git diff --check`: aprovado.
 - Typecheck, build e validação em homologação: pendentes; não foram executados.
 - Não foram alterados pedidos ou saldos já existentes.
-- Sem commit/merge/publicação neste registro.
+- Commit enviado ao PR #4167; sem merge ou publicação.
 - Consulta somente leitura ao operador da Contabo em 2026-12-14: `releaseStatus`, lote `AB-57` → `LOT_NOT_REGISTERED`, `BUILD=BLOCKED`, `PRODUCTION=untouched`.
 - O operador exige grant OAuth específico para lote/ação e manifesto de release registrado. Não há evidência de grant nem manifesto para este lote; produção deve permanecer intocada até build e homologação no fluxo oficial.
 
