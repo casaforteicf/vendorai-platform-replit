@@ -49,7 +49,7 @@ export interface WorkspaceContextValue {
 
 export const WorkspaceContext = createContext<WorkspaceContextValue | null>(null)
 
-export function WorkspaceProvider({ children }: { children: ReactNode }) {
+export function WorkspaceProvider({ children, source }: { children: ReactNode; source?: ProjectContext | null }) {
   const { user } = useAuth()
   const identityRef = useRef<{ tenantId: string; userId: string } | null>(null)
   identityRef.current = user?.tenantId && user?.id ? { tenantId: user.tenantId, userId: user.id } : null
@@ -76,7 +76,7 @@ export function WorkspaceProvider({ children }: { children: ReactNode }) {
     const tok = getToken()
     if (!tok) return
 
-    const storedId = localStorage.getItem(STORAGE_KEY)
+    const storedId = source === undefined ? localStorage.getItem(STORAGE_KEY) : source?.id
     if (!storedId) return  // Nenhum projeto salvo — exibe tela de boas-vindas
 
     activeProjectRef.current = storedId
@@ -89,6 +89,10 @@ export function WorkspaceProvider({ children }: { children: ReactNode }) {
           setLoadError(null) // show empty/welcome state, not an error
           return
         }
+        if (res.status === 404 && source && USE_PROJECT_ACL) {
+          setLoadError('Contexto adicional indisponível. Gravação do contexto bloqueada.')
+          return
+        }
         if (!res.ok) {
           setLoadError('Não foi possível carregar o projeto salvo. Tente recarregar.')
           return
@@ -97,7 +101,7 @@ export function WorkspaceProvider({ children }: { children: ReactNode }) {
         try {
           const data = await res.json()
           if (USE_PROJECT_ACL) {
-            if (!data || data.id !== storedId || !data.contextBlob || typeof data.revision !== 'string') {
+            if (!data || data.id !== storedId || data.contextBlob?.id !== storedId || typeof data.revision !== 'string' || !data.revision.trim()) {
               setLoadError('Resposta de projeto inválida. Salvamento bloqueado.')
               return
             }
@@ -116,6 +120,7 @@ export function WorkspaceProvider({ children }: { children: ReactNode }) {
           return
         }
         if (ctx && typeof ctx === 'object' && ctx.id) {
+          if (ctx.id !== storedId) return
           setProjectCtxState(ctx)
           setIsRealProject(true)
           localStorage.setItem(STORAGE_KEY, ctx.id)
@@ -231,9 +236,15 @@ export function WorkspaceProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => () => { if (saveTimerRef.current) clearTimeout(saveTimerRef.current) }, [])
 
+  // Objects and materials already have their own persistence in useArqProject.
+  // Hydrating their view must never enqueue a second PUT.
+  const projected = useMemo(() => source
+    ? (projectCtx.id === source.id ? { ...projectCtx, ...source } : source)
+    : projectCtx, [projectCtx, source])
+
   const value = useMemo<WorkspaceContextValue>(
-    () => ({ projectCtx, isRealProject, isInitializing, setProjectCtx, saving, loadError, saveError }),
-    [projectCtx, isRealProject, isInitializing, setProjectCtx, saving, loadError, saveError],
+    () => ({ projectCtx: projected, isRealProject: isRealProject || !!source, isInitializing, setProjectCtx, saving, loadError, saveError }),
+    [projected, source, isRealProject, isInitializing, setProjectCtx, saving, loadError, saveError],
   )
 
   return (
