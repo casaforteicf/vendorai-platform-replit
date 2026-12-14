@@ -1,3 +1,4 @@
+import { activeProject } from "../activeProject";
 import type { AutomationStatus, IntegrationStatus, Severity } from "./integrationTypes";
 
 export function getProjects(arqState: any): any[] {
@@ -6,8 +7,7 @@ export function getProjects(arqState: any): any[] {
 }
 
 export function getProject(arqState: any) {
-  const projects = getProjects(arqState);
-  return arqState?.currentProject || arqState?.selectedProject || arqState?.project || projects?.[0] || null;
+  return activeProject(arqState);
 }
 
 export function projectTitle(project: any): string {
