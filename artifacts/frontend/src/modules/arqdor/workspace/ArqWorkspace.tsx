@@ -805,7 +805,11 @@ function StatusBadge({ arqState }: { arqState: ArqProjectState }) {
 
 // ─── Main export ──────────────────────────────────────────────────────────────
 export default function ArqWorkspace() {
-  const arqState = useArqProject()
+  const state = useArqProject()
+  const arqState: ArqProjectState = { ...state, selectProject: async id => {
+    if (id !== state.projectId && !window.dispatchEvent(new Event('arqdor:before-leave', {cancelable:true}))) return
+    await state.selectProject(id)
+  } }
   const source = useMemo(() => arqState.getProjectContext(), [
     arqState.projectId, arqState.projectMeta, arqState.objects, arqState.materials,
   ])
@@ -839,7 +843,7 @@ function WorkspaceInner({ arqState }: { arqState: ArqProjectState }) {
 
 
   const setActiveModule = useCallback((m: ModuleId) => {
-    setActiveModuleRaw(m)
+    if (window.dispatchEvent(new Event('arqdor:before-leave', {cancelable:true}))) setActiveModuleRaw(m)
   }, [])
 
   // AIE score
