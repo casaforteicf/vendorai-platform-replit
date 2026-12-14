@@ -84,6 +84,19 @@ function DesignStudioInner({ arqState, onNavigate, scope }: DesignStudioProps & 
     });
     return () => { live = false; };
   }, [draft,dirty,ready,scope,id]);
+  const [available, setAvailable] = useState(false);
+  React.useEffect(()=>{
+    const token = localStorage.getItem("vendorai_token");
+    if (!scope || !token) return;
+    let live = true;
+    fetch("/api/arq/projects/"+encodeURIComponent(id)+"/interior-drawing",{
+      method:"HEAD",cache:"no-store",signal:AbortSignal.timeout(12000),
+      headers:{"X-Arq-Scope":scope,Authorization:"Bearer "+token}
+    }).then(response=>{
+      if (live && response.ok && response.headers.get("X-Arq-Drawing")==="1") setAvailable(true);
+    }).catch(()=>{ /* Local editing remains available offline. */ });
+    return ()=>{live=false;};
+  },[scope,id]);
   const [busy, setBusy] = useState(false);
   const [remote, setRemote] = useState<{revision:number;drawing:Drawing} | null>(null);
   const current = React.useRef(draft);
@@ -258,12 +271,12 @@ function DesignStudioInner({ arqState, onNavigate, scope }: DesignStudioProps & 
         >
           Novo desenho
         </button>
-        {scope && <>
+        {available && <>
           <button disabled={busy} type="button" onClick={()=>void transfer(true)}>Salvar no servidor</button>
           <button disabled={busy} type="button" onClick={()=>void transfer(false)}>Abrir do servidor</button>
         </>}
         <span role="status" className="text-sm">
-          {notice} {busy ? "Consultando servidor…" : remote ? ("Servidor · versão " + remote.revision + (remote.drawing === draft ? " · em dia" : " · alterações locais")) : scope ? "Envio manual e privado." : ""}
+          {notice} {busy ? "Consultando servidor…" : remote ? ("Servidor · versão " + remote.revision + (remote.drawing === draft ? " · em dia" : " · alterações locais")) : available ? "Envio manual e privado." : ""}
         </span>
       </div>
       {error && (
