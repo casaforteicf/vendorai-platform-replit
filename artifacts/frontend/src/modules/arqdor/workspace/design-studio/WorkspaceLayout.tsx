@@ -27,13 +27,13 @@ export function WorkspaceLayout({
 
         <main
           className={[
-            "grid min-w-0 grid-rows-[1fr_136px]",
-            isRightPanelOpen ? "grid-cols-[1fr_340px]" : "grid-cols-[1fr_0px]",
+            "grid min-w-0 grid-rows-[1fr_auto]",
+            isRightPanelOpen ? "grid-cols-1 lg:grid-cols-[1fr_340px]" : "grid-cols-[1fr_0px]",
           ].join(" ")}
         >
-          <section className="min-w-0 overflow-hidden p-4">{canvas}</section>
+          <section className="min-w-0 overflow-auto p-4">{canvas}</section>
 
-          <aside className="overflow-hidden border-l border-border bg-card transition-all">
+          <aside className="overflow-auto border-l border-border bg-card transition-all">
             {isRightPanelOpen ? rightPanel : null}
           </aside>
 
@@ -45,3 +45,4 @@ export function WorkspaceLayout({
     </div>
   );
 }
+
