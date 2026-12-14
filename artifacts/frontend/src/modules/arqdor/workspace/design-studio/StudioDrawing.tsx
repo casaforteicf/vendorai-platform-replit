@@ -170,7 +170,7 @@ export function RoomView({
     w = Math.max(...xs) - x,
     h = Math.max(...ys) - y;
   return (
-    <section className="rounded-xl border p-3">
+    <section className="aq-view rounded-xl border p-3">
       <button
         type="button"
         className="rounded bg-emerald-800 px-4 py-2 text-white"
@@ -210,10 +210,10 @@ export function RoomView({
             />
           ))}
       </svg>
-      <small>
+      {items.length>0 && <small>
         Volumes esquemáticos dos móveis inseridos. O armário é dimensionado
         separadamente.
-      </small>
+      </small>}
     </section>
   );
 }

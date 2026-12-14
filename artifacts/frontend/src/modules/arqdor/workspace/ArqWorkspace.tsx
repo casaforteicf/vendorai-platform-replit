@@ -654,7 +654,7 @@ function FlowNav({
   const activeFlow = getActiveFlowStep(activeModule)
 
   return (
-    <div style={{ display:'flex', alignItems:'center', gap:0, overflowX:'auto', padding:'0 2px' }}>
+    <div style={{ display:'flex', alignItems:'center', gap:0, minWidth:0, overflowX:'auto', overflowY:'hidden', scrollbarWidth:'none', padding:'0 2px' }}>
       {FLOW_STEPS.map((step, i) => {
         const isActive = activeFlow?.id === step.id
         const isHovered = hoveredStep === step.id
@@ -679,7 +679,7 @@ function FlowNav({
               style={{ border:0, background:'transparent', cursor:'pointer', fontFamily:'inherit' }}
             >
               <span style={{ fontSize:12 }}>{step.icon}</span>
-              <span style={{ fontSize:11, fontWeight: isActive ? 700 : 500, color: isActive ? PHX.purple : PHX.textSub }}>
+              <span style={{ fontSize:13, fontWeight: isActive ? 700 : 500, color: isActive ? PHX.purple : PHX.textSub }}>
                 {step.label}
               </span>
               {/* Tooltip sublabel */}

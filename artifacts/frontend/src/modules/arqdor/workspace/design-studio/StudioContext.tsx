@@ -16,7 +16,7 @@ const StudioContext = createContext<StudioContextValue | null>(null);
 export function StudioProvider({ children }: { children: React.ReactNode }) {
   const [mode, setMode] = useState<StudioMode>("design");
   const [selectedTool, setSelectedTool] = useState("select");
-  const [isRightPanelOpen, setRightPanelOpen] = useState(true);
+  const [isRightPanelOpen, setRightPanelOpen] = useState(false);
 
   const value = useMemo(
     () => ({
