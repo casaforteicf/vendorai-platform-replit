@@ -650,7 +650,7 @@ archBudgetEngineRouter.post("/arch/orcamento/from-legacy-specification", async (
     if (!tid) { res.status(400).json({ error: "Tenant não identificado." }); return; }
     const specificationId = String(req.body?.specificationId ?? "").trim();
     const requestedIds = Array.isArray(req.body?.itemIds)
-      ? [...new Set(req.body.itemIds.filter((id: unknown): id is string => typeof id === "string" && id.trim()))]
+      ? [...new Set(req.body.itemIds.filter((id: unknown): id is string => typeof id === "string" && Boolean(id.trim())))]
       : [];
     if (!specificationId || !requestedIds.length) {
       res.status(400).json({ error: "Especificação e itens confirmados são obrigatórios." });

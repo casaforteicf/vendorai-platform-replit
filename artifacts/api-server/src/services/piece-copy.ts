@@ -27,7 +27,7 @@ export async function gerarCopyDaPeca(input: {
     .limit(1);
 
   const campanhas = Array.isArray((plano?.conteudo as { campanhas?: unknown[] } | null)?.campanhas)
-    ? ((plano?.conteudo as { campanhas: Array<Record<string, unknown>> }).campanhas ?? [])
+    ? ((plano?.conteudo as unknown as { campanhas: Array<Record<string, unknown>> }).campanhas ?? [])
     : [];
   const campanha = findCampaignForItem(
     campanhas.map((entrada) => ({ ...entrada, id: String(entrada["id"] ?? ""), nome: String(entrada["nome"] ?? "") })),

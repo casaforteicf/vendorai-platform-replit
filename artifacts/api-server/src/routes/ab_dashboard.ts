@@ -12,6 +12,7 @@ import {
   abExtrasConvocacoesTable,
   abFichasTecnicasTable,
   abOcupacaoDiariaTable,
+  abOrdemCompraItensTable,
   abOrdensCompraTable,
   abParametrosTable,
   abProducaoOrdensTable,
@@ -100,6 +101,13 @@ router.get("/tenants/:tenantId/ab/dashboard", async (req, res) => {
           eq(abOrdensCompraTable.tenantId, tenantId),
           inArray(abOrdensCompraTable.status, ["sugerida", "aprovada", "pendente_entrega", "parcialmente_recebida"]),
         ));
+      const ordensSugeridasIds = ordens.filter((item) => item.status === "sugerida").map((item) => item.id);
+      const itensOrdensSugeridas = ordensSugeridasIds.length
+        ? await tx.select().from(abOrdemCompraItensTable).where(and(
+            eq(abOrdemCompraItensTable.tenantId, tenantId),
+            inArray(abOrdemCompraItensTable.ordemId, ordensSugeridasIds),
+          ))
+        : [];
       const producaoHoje = await tx.select().from(abProducaoOrdensTable)
         .where(and(eq(abProducaoOrdensTable.tenantId, tenantId), eq(abProducaoOrdensTable.data, hoje)));
       const menusHoje = await tx.select().from(abCardapiosTable)
@@ -160,7 +168,7 @@ router.get("/tenants/:tenantId/ab/dashboard", async (req, res) => {
         .where(and(eq(abEquipamentosTable.tenantId, tenantId), eq(abEquipamentosTable.ativo, true)));
       return {
         config, ocupacaoHoje, ocupacaoOntem, previsoesHoje, ocupacoes14, previsoes14, saldos, insumos,
-        ordens, producaoHoje, menusHoje, itensMenuHoje, fichas, sobras14, avaliacoesMes, recebimentosMes,
+        ordens, itensOrdensSugeridas, producaoHoje, menusHoje, itensMenuHoje, fichas, sobras14, avaliacoesMes, recebimentosMes,
         ocupacoesMes, receitaTabela, despesasMes, extrasMes, equipamentos,
         refeicoesMes: Number(previsoesMes[0]?.total ?? 0),
       };
@@ -294,12 +302,10 @@ router.get("/tenants/:tenantId/ab/dashboard", async (req, res) => {
       : null;
 
     const comprasPrevistasValor = Math.round(
-      dados.ordens
-        .filter((item) => item.status === "sugerida")
-        .reduce((soma, item) => {
-          const preco = item.insumoId ? precoPorInsumo.get(item.insumoId) : null;
-          return preco === null || preco === undefined ? soma : soma + Number(item.quantidade) * preco;
-        }, 0) * 100,
+      dados.itensOrdensSugeridas.reduce((soma, item) => {
+        const preco = precoPorInsumo.get(item.insumoId);
+        return preco === null || preco === undefined ? soma : soma + Number(item.quantidade) * preco;
+      }, 0) * 100,
     ) / 100;
 
     const categoriaPorInsumo = new Map(

@@ -1,7 +1,6 @@
 import { AsyncLocalStorage } from "node:async_hooks";
 import type { NextFunction, Request, Response } from "express";
-import type { PoolClient } from "pg";
-import { db, pool } from "@workspace/db";
+import { db, pool, type PoolClient } from "@workspace/db";
 import { sql } from "drizzle-orm";
 
 /**

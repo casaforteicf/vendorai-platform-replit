@@ -22,7 +22,7 @@ import { and, eq } from "drizzle-orm";
 import { db, leadsTable, tenantUserFunctionsTable } from "@workspace/db";
 import { seesWholeTenantWallet, type CrmWalletViewer } from "./crm-visibility.js";
 
-type Viewer = CrmWalletViewer & { sub?: string | null };
+type Viewer = CrmWalletViewer & { sub?: string | null; tenantId?: string | null };
 
 export interface LeadForWrite {
   id: string;

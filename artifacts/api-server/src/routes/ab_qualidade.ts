@@ -113,7 +113,7 @@ router.get("/tenants/:tenantId/ab/qualidade/resumo", async (req, res) => {
     const porStatus = registros.reduce<Record<string, { registros: number; kg: number }>>((acc, item) => {
       const atual = acc[item.status] ?? { registros: 0, kg: 0 };
       atual.registros += 1;
-      atual.kg += Number(item.pesoKg);
+      atual.kg += Number(item.peso);
       acc[item.status] = atual;
       return acc;
     }, {});

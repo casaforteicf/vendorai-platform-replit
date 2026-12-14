@@ -18,7 +18,8 @@ router.get("/admin/atlas/crm-leads/:tenantId",requireRole("super_admin"),async(r
  }catch{res.status(503).json({error:"ATLAS_LEADS_UNAVAILABLE"});}
 });
 router.post("/admin/atlas/tasks/:nicheId/:taskId/link-crm", requireRole("super_admin"), async (req,res) => {
- const {nicheId, taskId} = req.params;
+ const nicheId = String(req.params.nicheId ?? "");
+ const taskId = String(req.params.taskId ?? "");
  const {tenantId, leadId} = req.body ?? {};
  if (!/^niche-[0-9]{2,4}$/.test(nicheId) || !/^[a-zA-Z0-9_-]{1,80}$/.test(taskId) ||
      typeof tenantId!=="string" || tenantId.length>128 || !tenantId ||

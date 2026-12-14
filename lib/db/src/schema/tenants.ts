@@ -368,7 +368,7 @@ const paymentStatusInput = z.enum(["pago", "pendente", "atrasado", "isento"]).nu
 const pracaCityInput = z.string().trim().min(2).max(120).nullable().optional();
 const pracaStateInput = z.string().trim().toUpperCase().regex(/^[A-Z]{2}$/, "Informe uma UF com duas letras.").nullable().optional();
 
-export const insertTenantSchema = createInsertSchema(tenantsTable)
+export const insertTenantSchema = createInsertSchema(tenantsTable, { formaPagamento: paymentMethodInput, statusPagamento: paymentStatusInput, agentsEnabled: () => z.record(z.string(), z.unknown()) })
   .omit({
     id: true,
     tenantCode: true,
@@ -393,7 +393,7 @@ export const insertTenantSchema = createInsertSchema(tenantsTable)
     estado: pracaStateInput,
   });
 
-export const updateTenantSchema = createSelectSchema(tenantsTable)
+export const updateTenantSchema = createSelectSchema(tenantsTable, { agentsEnabled: () => z.record(z.string(), z.unknown()) })
   .omit({
     id: true,
     tenantCode: true,

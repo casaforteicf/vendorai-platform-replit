@@ -160,7 +160,7 @@ router.get("/tenants/:tenantId/ab/dashboard/cmv", async (req, res) => {
     let recebimentos = 0;
     for (const recebimento of dados.recebimentos) {
       recebimentos += 1;
-      const insumoId = insumoPorProduto.get(recebimento.produtoCatalogoId);
+      const insumoId = recebimento.produtoCatalogoId ? insumoPorProduto.get(recebimento.produtoCatalogoId) : undefined;
       const preco = insumoId ? precoPorInsumo.get(insumoId) : undefined;
       if (preco === undefined) {
         recebimentosSemCusto += 1;

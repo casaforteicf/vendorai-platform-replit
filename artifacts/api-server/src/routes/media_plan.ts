@@ -352,7 +352,7 @@ router.post("/tenants/:tenantId/marketing/leads/import-google", async (req, res)
     .orderBy(desc(mediaPlansTable.createdAt))
     .limit(1);
   const campanhas = Array.isArray((plano?.conteudo as { campanhas?: unknown[] } | null)?.campanhas)
-    ? ((plano?.conteudo as { campanhas: Array<Record<string, unknown>> }).campanhas ?? [])
+    ? ((plano?.conteudo as unknown as { campanhas: Array<Record<string, unknown>> }).campanhas ?? [])
     : [];
 
   let importados = 0;
@@ -408,7 +408,7 @@ router.get("/tenants/:tenantId/marketing/attribution", async (req, res) => {
     .limit(1);
 
   const campaigns = Array.isArray((plan?.conteudo as { campanhas?: unknown[] } | null)?.campanhas)
-    ? ((plan?.conteudo as { campanhas: Array<{ id: string; nome: string }> }).campanhas ?? [])
+    ? ((plan?.conteudo as unknown as { campanhas: Array<{ id: string; nome: string }> }).campanhas ?? [])
     : [];
 
   const rows = await db

@@ -227,7 +227,7 @@ router.post("/tenants/:tenantId/ab/extras/convocacoes", async (req, res) => {
         comunicacao: { enviada: false, canal: null, motivo: "registro_interno" },
       };
     });
-    if ("erro" in resultado) return res.status(resultado.status).json({ error: resultado.erro });
+    if ("erro" in resultado) return res.status(resultado.status ?? 422).json({ error: resultado.erro });
     // 201 só quando a convocação foi criada; repetição idempotente devolve a
     // existente com 200 para o cliente distinguir os dois casos.
     return res.status(resultado.criado ? 201 : 200).json(resultado);
@@ -364,7 +364,6 @@ router.get("/tenants/:tenantId/ab/equipe/dimensionamento", async (req, res) => {
     return res.json({
       data,
       servico,
-      refeicoes,
       disponivel: true,
       base: dados.previsao
         ? { origem: "previsao_confirmada", adultosEquivalentes: dados.previsao.adultosEquivalentes }

@@ -73,6 +73,7 @@ async function loadCompanyContext(tenantId: string, companyId: string, req?: any
   const contacts = await db
     .select({
       relationId: crmTenantCompanyContactsTable.id,
+      metadata: crmTenantCompanyContactsTable.metadata,
       personId: crmPeopleMasterTable.id,
       nome: crmPeopleMasterTable.nome,
       documento: crmPeopleMasterTable.documento,
@@ -221,7 +222,13 @@ router.get("/crm/leads/:leadId/company-candidates", async (req, res) => {
     .orderBy(desc(crmTenantCompaniesTable.updatedAt))
     .limit(20);
 
-  const candidates = new Map(tenantCompanies
+  const candidates = new Map<string, {
+    cnpj: string;
+    nomeFantasia: string | null;
+    razaoSocial: string | null;
+    location: string;
+    source: string;
+  }>(tenantCompanies
     .filter((company) => /^\d{14}$/.test(company.cnpj))
     .map(({ endereco, ...company }) => [company.cnpj, {
       ...company,

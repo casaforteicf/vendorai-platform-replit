@@ -1,4 +1,4 @@
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi, type Mock } from "vitest";
 
 vi.mock("@workspace/db", () => ({ pool: { query: vi.fn() } }));
 vi.mock("../routes/arch.js", () => ({ generateArchRenderImage: vi.fn() }));
@@ -13,7 +13,7 @@ import {
 } from "./arch-ai-render-runner";
 
 const logger = { info: vi.fn(), warn: vi.fn(), error: vi.fn() } as any;
-const generate = generateArchRenderImage as unknown as ReturnType<typeof vi.fn>;
+const generate = generateArchRenderImage as unknown as Mock<typeof generateArchRenderImage>;
 
 function queuedJob(overrides: Record<string, unknown> = {}) {
   return {
@@ -31,7 +31,7 @@ function queuedJob(overrides: Record<string, unknown> = {}) {
 
 function fakeQuery(responses: AiRenderQueryResult[]) {
   const queue = [...responses];
-  return vi.fn(async () => queue.shift() ?? { rows: [], rowCount: 0 });
+  return vi.fn<(sql: string, params?: unknown[]) => Promise<AiRenderQueryResult>>(async () => queue.shift() ?? { rows: [], rowCount: 0 });
 }
 
 const generated = {

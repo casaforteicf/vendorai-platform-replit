@@ -38,10 +38,20 @@ import {
   normalizePageType,
   offerReference,
   resolveOfferCta,
+  type ResolvedCta,
   uniqueSlug,
 } from "../services/offer-page-offer.js";
 import { compareRevisionConfigs, reapplyOfferPage, summarizeRevisionDiff } from "../services/offer-page-revisions.js";
 import { slugify } from "../services/offer-page-tokens.js";
+
+function revisionCta(cta: ResolvedCta, reference: string): OfferPageRevisionConfig["cta"] {
+  return {
+    label: cta.label,
+    destination: cta.destination ?? "",
+    channel: cta.channel,
+    reference,
+  };
+}
 
 const router: IRouter = Router();
 const publicRouter: IRouter = Router();
@@ -277,7 +287,7 @@ async function rebuildRevision(pageSlug: string, config: OfferPageRevisionConfig
     aiNotes: config.aiNotes,
     published,
   });
-  const nextConfig: OfferPageRevisionConfig = { ...config, cta: document.cta };
+  const nextConfig: OfferPageRevisionConfig = { ...config, cta: revisionCta(document.cta, offerReference(config.offer, pageSlug)) };
   return { document, config: nextConfig };
 }
 
@@ -549,7 +559,7 @@ router.post("/tenants/:tenantId/offer-pages/:pageId/generate", async (req, res) 
     sourceRef: { type: String(page.source_type), id: page.source_id ? String(page.source_id) : null, version: page.source_version ? String(page.source_version) : null },
     fieldSources,
     manualFields,
-    cta: document.cta,
+    cta: revisionCta(document.cta, offerReference(merged.offer, String(page.slug))),
     generatedBy: copyResult.generatedBy,
     aiNotes: copyResult.notes,
   };
@@ -631,7 +641,7 @@ router.post("/tenants/:tenantId/offer-pages/:pageId/reapply", async (req, res) =
     brand,
     offer,
     fieldSources,
-    cta: { ...provisionalCta, label: previousConfig.cta.label || provisionalCta.label },
+    cta: revisionCta({ ...provisionalCta, label: previousConfig.cta.label || provisionalCta.label }, offerReference(offer, String(page.slug))),
   });
   reapplied.config.sourceRef = {
     type: String(page.source_type),

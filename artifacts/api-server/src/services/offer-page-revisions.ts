@@ -104,9 +104,9 @@ export function reapplyOfferPage(input: {
     const key = field as keyof OfferPageData;
     const previousValue = input.previous.offer[key];
     if (previousValue === undefined) continue;
-    const nextValue = (input.offer as Record<string, unknown>)[field];
+    const nextValue = (input.offer as unknown as Record<string, unknown>)[field];
     if (JSON.stringify(previousValue) === JSON.stringify(nextValue)) continue;
-    (nextOffer as Record<string, unknown>)[field] = previousValue;
+    (nextOffer as unknown as Record<string, unknown>)[field] = previousValue;
     const label = fieldLabel(field);
     preserved.push({
       field,

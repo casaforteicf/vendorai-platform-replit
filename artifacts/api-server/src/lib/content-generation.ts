@@ -237,7 +237,7 @@ export async function generateImagesWithReference(
   if (!referenceBuffer) {
     // Sem referência: gera a partir do briefing visual (não de um texto
     // "Improve this image", que produzia imagens genéricas).
-    const fallbackDirection = direction ? buildImageDirection({ ...direction, theme: direction.subject ?? direction.theme }) : null;
+    const fallbackDirection = direction ? buildImageDirection({ ...direction, theme: direction.theme }) : null;
     return generateImagesForContent(
       {},
       tenantId,
@@ -254,15 +254,6 @@ export async function generateImagesWithReference(
   }
 
   const editSize: "1024x1024" | "1024x1536" = aspectRatio === "9:16" || aspectRatio === "4:5" ? "1024x1536" : "1024x1024";
-  // Seed único por peça: as imagens do mesmo conjunto compartilham clima/paleta
-  // mesmo com cenas diferentes. Sem isso, 4 imagens de carrossel viravam 4
-  // universos visuais distintos.
-  let hash = 2166136261;
-  for (let i = 0; i < theme.length; i += 1) {
-    hash ^= theme.charCodeAt(i);
-    hash = Math.imul(hash, 16777619);
-  }
-  const seedDoConjunto = Math.abs(hash) % 2_000_000_000;
 
   const imagePromises = Array.from({ length: imageCount }, async (_, i) => {
     const variantPrompt = imageCount > 1

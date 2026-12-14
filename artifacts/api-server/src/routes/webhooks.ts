@@ -3536,7 +3536,7 @@ router.post("/webhooks/meta/leadgen", async (req, res) => {
                   .orderBy(desc(mediaPlansTable.createdAt))
                   .limit(1);
                 const campanhas = Array.isArray((plano?.conteudo as { campanhas?: unknown[] } | null)?.campanhas)
-                  ? ((plano?.conteudo as { campanhas: Array<Record<string, unknown>> }).campanhas ?? [])
+                  ? ((plano?.conteudo as unknown as { campanhas: Array<Record<string, unknown>> }).campanhas ?? [])
                   : [];
                 const achada = campanhas.find((c) => String(c["nome"] ?? "").trim().toLowerCase() === nomeCampanha);
                 if (achada && typeof achada["id"] === "string") campanhaDoPlano = achada["id"];

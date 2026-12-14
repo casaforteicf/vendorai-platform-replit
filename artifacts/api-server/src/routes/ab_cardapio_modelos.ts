@@ -59,7 +59,7 @@ function normalizarPercentuais(itens: z.infer<typeof itemModelo>[]) {
     if (informados.some((valor) => valor === null)) {
       return `Informe o percentual de todos os pratos de ${categoria}`;
     }
-    const soma = informados.reduce((total, valor) => total + (valor ?? 0), 0);
+    const soma = informados.reduce<number>((total, valor) => total + (valor ?? 0), 0);
     if (Math.abs(soma - 100) > 0.01) {
       return `A soma dos percentuais de ${categoria} precisa ser 100% (está ${soma.toFixed(2)}%)`;
     }
@@ -67,13 +67,16 @@ function normalizarPercentuais(itens: z.infer<typeof itemModelo>[]) {
   return null;
 }
 
-async function fichasDoTenant(tx: any, tenantId: string, ids: string[]) {
+async function fichasDoTenant(tx: any, tenantId: string, ids: string[]): Promise<Map<string, { id: string; nome: string }>> {
   if (ids.length === 0) return new Map<string, { id: string; nome: string }>();
   const fichas = await tx
     .select({ id: abFichasTecnicasTable.id, nome: abFichasTecnicasTable.nome })
     .from(abFichasTecnicasTable)
     .where(and(eq(abFichasTecnicasTable.tenantId, tenantId), inArray(abFichasTecnicasTable.id, ids)));
-  return new Map(fichas.map((ficha: { id: string; nome: string }) => [ficha.id, ficha]));
+  const pares = (fichas as Array<{ id: string; nome: string }>).map(
+    (ficha): [string, { id: string; nome: string }] => [ficha.id, ficha],
+  );
+  return new Map(pares);
 }
 
 function valoresItens(

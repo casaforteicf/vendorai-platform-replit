@@ -119,7 +119,6 @@ router.put("/tenants/:tenantId/ab/servicos-refeicao", async (req, res) => {
           servico: null,
           chave: CHAVE,
           valor,
-          createdBy: req.user?.sub ?? null,
           updatedBy: req.user?.sub ?? null,
         });
       }

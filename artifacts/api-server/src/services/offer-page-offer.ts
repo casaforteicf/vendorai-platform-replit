@@ -210,7 +210,7 @@ export function normalizeOfferData(raw: unknown): OfferPageData {
       const price = text(row["price"]);
       return label && price ? { label, price, note: text(row["note"]) ?? undefined } : null;
     })
-    .filter((item): item is { label: string; price: string; note?: string } => Boolean(item))
+    .filter((item): item is { label: string; price: string; note: string | undefined } => Boolean(item))
     .slice(0, 12);
 
   return {

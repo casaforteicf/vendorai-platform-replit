@@ -150,7 +150,7 @@ app.use(
 app.use(express.json({
   limit: "20mb",
   verify: (req, _res, buffer) => {
-    if (req.originalUrl?.startsWith("/api/webhooks/email/resend")) {
+    if (req.url?.startsWith("/api/webhooks/email/resend")) {
       (req as Request & { rawBody?: string }).rawBody = buffer.toString("utf8");
     }
   },
@@ -383,7 +383,7 @@ app.use(async (req: Request, res: Response, next: NextFunction) => {
         const requestedSlug = firstPathSegment(req.path);
         if (tenant && requestedSlug) {
           const [siteMatch] = await db
-            .select({ html: generatedSitesTable.html, published: generatedSitesTable.published, siteSlug: generatedSitesTable.siteSlug })
+            .select({ html: generatedSitesTable.html, published: generatedSitesTable.published, config: generatedSitesTable.config, siteSlug: generatedSitesTable.siteSlug })
             .from(generatedSitesTable)
             .where(and(
               eq(generatedSitesTable.tenantId, tenant.id),

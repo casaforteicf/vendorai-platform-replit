@@ -115,7 +115,7 @@ export function ratePlanMatchesRoomCategory(
   roomCategory: string | null | undefined,
 ): boolean {
   if (!planCategory) return true;
-  return Boolean(roomCategory) && planCategory.toLowerCase() === roomCategory.toLowerCase();
+  return roomCategory != null && planCategory.toLowerCase() === roomCategory.toLowerCase();
 }
 
 /**

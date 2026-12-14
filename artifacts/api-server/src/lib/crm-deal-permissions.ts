@@ -15,7 +15,7 @@ export type CrmDealActor = CrmWalletViewer & { sub?: string | null };
  * usuário/função — divergência que gerava 403 indevido no fluxo de mover card.
  */
 export function canChangeDealOwner(
-  user: CrmDealActor,
+  user: CrmDealActor | null | undefined,
   currentOwnerId: string | null | undefined,
   nextOwnerId: string | null | undefined,
 ): boolean {

@@ -363,7 +363,11 @@ router.post("/tenants/:tenantId/content/generate", async (req, res) => {
         creativePlan.brand.tone?.length ? `Tom de voz da marca: ${creativePlan.brand.tone.join(" | ")}` : null,
         creativePlan.brand.visualStyle?.length ? `Estilo visual: ${creativePlan.brand.visualStyle.join(" | ")}` : null,
         creativePlan.channel
-          ? `Canal ${creativePlan.channel.name}: ${creativePlan.channel.rules.join(" | ")}`
+          ? `Canal ${creativePlan.channel.channel}: ${[
+              ...creativePlan.channel.formatGuidance,
+              ...creativePlan.channel.language,
+              ...creativePlan.channel.executionNotes,
+            ].join(" | ")}`
           : null,
       ].filter(Boolean).join("\n");
     } catch (brandError) {
@@ -566,7 +570,7 @@ router.post("/tenants/:tenantId/content/generate", async (req, res) => {
   // Aplica a marca nas imagens automaticamente (sem clique, sem IA).
   if (saved && plannerContext) {
     try {
-      await applyBrandToGeneration({ tenantId, generationId: saved.id, userId: req.user?.id ?? null });
+      await applyBrandToGeneration({ tenantId, generationId: saved.id, userId: req.user?.sub ?? null });
       const [refreshed] = await db.select().from(contentGenerationsTable)
         .where(and(eq(contentGenerationsTable.id, saved.id), eq(contentGenerationsTable.tenantId, tenantId)))
         .limit(1);
@@ -1313,12 +1317,15 @@ router.delete("/tenants/:tenantId/content/:contentId/variations/:idx/image", asy
 
   const batch = req.body?.imageUrls;
   const imageIndex = req.query["imageIndex"];
-  const variations = [...gen.result.variations] as Array<Record<string, unknown>>;
+  const variations = [...gen.result.variations] as (typeof gen.result.variations[number] & {
+    imageUrl?: string | null;
+    imageUrls?: string[];
+  })[];
   const variation = variations[idx];
   if (!variation) { res.status(400).json({ error: "Variação inválida" }); return; }
-  const currentUrls = Array.isArray(variation["imageUrls"])
-    ? variation["imageUrls"] as string[]
-    : typeof variation["imageUrl"] === "string" ? [variation["imageUrl"]] : [];
+  const currentUrls = Array.isArray(variation.imageUrls)
+    ? variation.imageUrls
+    : typeof variation.imageUrl === "string" ? [variation.imageUrl] : [];
   let remaining: string[] = [];
   if (batch !== undefined) {
     const selected = z.array(z.string().min(1)).min(1).max(10).safeParse(batch);
@@ -1792,7 +1799,7 @@ router.post("/tenants/:tenantId/content/:contentId/variations/:idx/apply-brand-f
       });
       const captured = await captureGeneratedMedia({
         tenantId,
-        userId: req.user?.id ?? null,
+        userId: req.user?.sub ?? null,
         title: `${headline} — peça com marca`,
         operation: "marketing_brand_frame",
         buffer: rendered,

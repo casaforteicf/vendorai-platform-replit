@@ -164,7 +164,7 @@ router.post("/tenants/:tenantId/content-studio/video/script", async (req, res) =
               .orderBy(desc(mediaPlansTable.createdAt))
               .limit(1);
             const campaigns = Array.isArray((plan?.conteudo as { campanhas?: unknown[] } | null)?.campanhas)
-              ? ((plan?.conteudo as { campanhas: Array<Record<string, unknown>> }).campanhas ?? [])
+              ? ((plan?.conteudo as unknown as { campanhas: Array<Record<string, unknown>> }).campanhas ?? [])
               : [];
             campaign = findCampaignForItem(
               campaigns.map((entry) => ({ ...entry, id: String(entry["id"] ?? ""), nome: String(entry["nome"] ?? "") })),

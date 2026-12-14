@@ -4,6 +4,7 @@ import { z } from "zod/v4";
 import {
   AB_CATEGORIAS_ITEM_CARDAPIO,
   AB_SERVICOS_CARDAPIO,
+  type AbCategoriaItemCardapio,
   abCardapioItensTable,
   abCardapiosTable,
   abFichasTecnicasTable,
@@ -88,7 +89,7 @@ function itensParaGravar(
   itens: Array<{
     fichaId: string;
     porcoesPorPax?: string;
-    categoria?: "proteina" | "acompanhamento" | "outro";
+    categoria?: AbCategoriaItemCardapio;
     percentualRateio?: string | number | null;
     ordem?: number;
     observacao?: string | null;

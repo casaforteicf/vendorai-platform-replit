@@ -9,7 +9,7 @@ function isSuccessfulWrite(statusCode: number): boolean {
 
 function actorFromRequest(req: any) {
   return {
-    userId: req.user?.id ?? null,
+    userId: req.user?.sub ?? null,
     ip: req.ip ?? null,
   };
 }
