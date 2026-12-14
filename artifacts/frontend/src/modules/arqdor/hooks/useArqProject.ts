@@ -46,7 +46,7 @@ export interface ArqProjectState {
 
   // Mutators
   createProject:  (titulo: string, tipoObra?: string) => Promise<string>
-  selectProject:  (id: string) => Promise<void>
+  selectProject:  (id: string) => Promise<boolean | void>
   saveObjects:    (objects: ProjectObject[]) => Promise<void>
   saveMaterials:  (materials: ProjectMaterial[]) => Promise<void>
   saveAieSnapshot:(ctx: ProjectContext, result: any) => Promise<void>
@@ -62,7 +62,9 @@ export function useArqProject(): ArqProjectState {
   const [objects,         setObjects]        = useState<ProjectObject[]>([])
   const [materials,       setMaterials]      = useState<ProjectMaterial[]>([])
   const [projects,        setProjects]       = useState<ArqProjectMeta[]>([])
-  const [projectsLoading, setProjectsLoading] = useState(false)
+  const [projectsLoading, setProjectsLoading] = useState(true)
+  const generation = useRef(0)
+  const activeId = useRef<string|null>(null)
   // Revisão otimista (xmin) devolvida pela API para evitar sobrescrita silenciosa.
   const revisionRef = useRef<string | null>(null)
 
@@ -87,12 +89,18 @@ export function useArqProject(): ArqProjectState {
   }
 
   async function loadProject(id: string) {
+    const request = ++generation.current
+    activeId.current = null
+    revisionRef.current = null
     setLoading(true)
     setError(null)
     try {
       const res = await fetch(`${BASE}/arq/projects/${id}`, { headers: authHeaders() })
       if (!res.ok) throw new Error('Não foi possível carregar o projeto.')
       const data = await res.json()
+      if (request !== generation.current) return false
+      if (!id || data?.projeto?.id !== id) throw new Error('Projeto recebido não corresponde à seleção.')
+      activeId.current = id
       revisionRef.current = typeof data.revision === 'string' ? data.revision : null
       setProjectMeta(data.projeto as ArqProjectMeta)
       setProjectId(id)
@@ -127,25 +135,32 @@ export function useArqProject(): ArqProjectState {
       )
       localStorage.setItem('arq_last_project_id', id)
       window.dispatchEvent(new CustomEvent('arqdor:project-context', { detail: { projectId: id } }))
+      return true
     } catch (err) {
+      if (request !== generation.current) return false
+      activeId.current = null
+      revisionRef.current = null
+      setProjectId(null)
+      setProjectMeta(null)
+      setObjects([])
+      setMaterials([])
       setError(err instanceof Error ? err.message : 'Não foi possível carregar o projeto.')
+      return false
     }
-    finally { setLoading(false) }
+    finally { if (request === generation.current) setLoading(false) }
   }
 
   useEffect(() => {
     const stored = localStorage.getItem('arq_last_project_id')
     const requestedProjectId = new URLSearchParams(window.location.search).get('project_id')?.trim() || null
+    const initial = generation.current
     fetchProjects().then(list => {
-      if (list.length === 0) return
-      const target =
-        requestedProjectId && list.find(p => p.id === requestedProjectId)
-          ? requestedProjectId
-          : stored && list.find(p => p.id === stored)
-            ? stored
-            : list[0].id
-      loadProject(target)
+      if (generation.current !== initial) return
+      const target = requestedProjectId || stored
+      if (target && list.some(p => p.id === target)) void loadProject(target)
+      else if (requestedProjectId) setError('Projeto solicitado indisponível. Selecione outro projeto.')
     })
+    return () => { generation.current++; activeId.current = null }
   }, [])
 
   async function createProject(titulo: string, tipoObra?: string): Promise<string> {
@@ -158,16 +173,17 @@ export function useArqProject(): ArqProjectState {
     const projeto = await res.json()
     const newProj: ArqProjectMeta = projeto
     setProjects(prev => [newProj, ...prev])
-    await loadProject(newProj.id)
+    if (!await loadProject(newProj.id)) throw new Error('Projeto criado. Reabra pela lista.')
     return newProj.id
   }
 
   async function selectProject(id: string) {
-    await loadProject(id)
+    return loadProject(id)
   }
 
   async function saveObjects(objs: ProjectObject[]) {
-    if (!projectId) return
+    if (!projectId || activeId.current !== projectId) return
+    const request = generation.current
     setSaving(true)
     setError(null)
     try {
@@ -194,16 +210,19 @@ export function useArqProject(): ArqProjectState {
         throw new Error('O projeto foi alterado em outra sessão. Recarregue antes de salvar novamente.')
       }
       if (!response.ok) throw new Error('Não foi possível salvar os objetos do projeto.')
+      if (request !== generation.current) return
       revisionRef.current = response.headers.get('X-Project-Revision') ?? revisionRef.current
       setObjects(objs)
     } catch (err) {
+      if (request !== generation.current) return
       setError(err instanceof Error ? err.message : 'Não foi possível salvar os objetos do projeto.')
     }
     finally { setSaving(false) }
   }
 
   async function saveMaterials(mats: ProjectMaterial[]) {
-    if (!projectId) return
+    if (!projectId || activeId.current !== projectId) return
+    const request = generation.current
     setSaving(true)
     setError(null)
     try {
@@ -225,16 +244,19 @@ export function useArqProject(): ArqProjectState {
         throw new Error('O projeto foi alterado em outra sessão. Recarregue antes de salvar novamente.')
       }
       if (!response.ok) throw new Error('Não foi possível salvar os materiais do projeto.')
+      if (request !== generation.current) return
       revisionRef.current = response.headers.get('X-Project-Revision') ?? revisionRef.current
       setMaterials(mats)
     } catch (err) {
+      if (request !== generation.current) return
       setError(err instanceof Error ? err.message : 'Não foi possível salvar os materiais do projeto.')
     }
     finally { setSaving(false) }
   }
 
   async function saveAieSnapshot(ctx: ProjectContext, result: any) {
-    if (!projectId) return
+    if (!projectId || activeId.current !== projectId) return
+    const request = generation.current
     try {
       const response = await fetch(`${BASE}/arq/projects/${projectId}/aie-snapshots`, {
         method: 'POST',
@@ -247,6 +269,7 @@ export function useArqProject(): ArqProjectState {
       })
       if (!response.ok) throw new Error('Não foi possível salvar a análise inteligente do projeto.')
     } catch (err) {
+      if (request !== generation.current) return
       setError(err instanceof Error ? err.message : 'Não foi possível salvar a análise inteligente do projeto.')
     }
   }

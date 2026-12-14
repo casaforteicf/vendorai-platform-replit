@@ -550,6 +550,7 @@ function Tag({ label, color }: { label:string; color:string }) {
 
 // ─── Main Module ───────────────────────────────────────────────────────────────
 export function OfficeModule() {
+  const [movingProjectId, setMovingProjectId] = useState<string|null>(null)
   const [tab, setTab] = useState<'pipeline'|'dashboard'|'dna'|'templates'|'agenda'|'indicators'>('pipeline')
   const [pipeline,   setPipeline]   = useState<PipelineData|null>(null)
   const [dashboard,  setDashboard]  = useState<DashboardData|null>(null)
@@ -560,17 +561,19 @@ export function OfficeModule() {
   const [loading,    setLoading]    = useState(true)
   const [error,      setError]      = useState<string|null>(null)
 
-  const fetchPipeline   = useCallback(async () => { const r = await fetch(`${BASE}/arch/office/pipeline`, {headers:hdr()}); if(r.ok) setPipeline(await r.json()) }, [])
-  const fetchDashboard  = useCallback(async () => { const r = await fetch(`${BASE}/arch/office/dashboard`, {headers:hdr()}); if(r.ok) setDashboard(await r.json()) }, [])
-  const fetchDNA        = useCallback(async () => { const r = await fetch(`${BASE}/arch/office/dna`, {headers:hdr()}); if(r.ok) setDNA(await r.json()) }, [])
-  const fetchTemplates  = useCallback(async () => { const r = await fetch(`${BASE}/arch/office/templates`, {headers:hdr()}); if(r.ok) setTemplates(await r.json()) }, [])
-  const fetchAgenda     = useCallback(async () => { const r = await fetch(`${BASE}/arch/office/agenda`, {headers:hdr()}); if(r.ok) setAgenda(await r.json()) }, [])
-  const fetchIndicators = useCallback(async () => { const r = await fetch(`${BASE}/arch/office/indicators`, {headers:hdr()}); if(r.ok) setIndicators(await r.json()) }, [])
+  const fetchPipeline   = useCallback(async () => { const r = await fetch(`${BASE}/arch/office/pipeline`, {headers:hdr()}); if (!r.ok) { setError('Falha ao consultar o escritório.'); return } setPipeline(await r.json()) }, [])
+  const fetchDashboard  = useCallback(async () => { const r = await fetch(`${BASE}/arch/office/dashboard`, {headers:hdr()}); if (!r.ok) { setError('Falha ao consultar o escritório.'); return } setDashboard(await r.json()) }, [])
+  const fetchDNA        = useCallback(async () => { const r = await fetch(`${BASE}/arch/office/dna`, {headers:hdr()}); if (!r.ok) { setError('Falha ao consultar o escritório.'); return } setDNA(await r.json()) }, [])
+  const fetchTemplates  = useCallback(async () => { const r = await fetch(`${BASE}/arch/office/templates`, {headers:hdr()}); if (!r.ok) { setError('Falha ao consultar o escritório.'); return } setTemplates(await r.json()) }, [])
+  const fetchAgenda     = useCallback(async () => { const r = await fetch(`${BASE}/arch/office/agenda`, {headers:hdr()}); if (!r.ok) { setError('Falha ao consultar o escritório.'); return } setAgenda(await r.json()) }, [])
+  const fetchIndicators = useCallback(async () => { const r = await fetch(`${BASE}/arch/office/indicators`, {headers:hdr()}); if (!r.ok) { setError('Falha ao consultar o escritório.'); return } setIndicators(await r.json()) }, [])
 
   const fetchAll = useCallback(async () => {
     setLoading(true)
-    await Promise.all([fetchPipeline(), fetchDashboard(), fetchDNA(), fetchTemplates(), fetchAgenda(), fetchIndicators()])
-    setLoading(false)
+    setError(null)
+    try { await Promise.all([fetchPipeline(), fetchDashboard(), fetchDNA(), fetchTemplates(), fetchAgenda(), fetchIndicators()]) }
+    catch { setError('Falha na conexão com o escritório.') }
+    finally { setLoading(false) }
   }, [fetchPipeline, fetchDashboard, fetchDNA, fetchTemplates, fetchAgenda, fetchIndicators])
 
   useEffect(() => { fetchAll() }, [fetchAll])
@@ -588,7 +591,7 @@ export function OfficeModule() {
       }
       await fetchPipeline()
       await fetchDashboard()
-    } finally {
+    } catch { setError('Não foi possível confirmar a movimentação. Atualize o painel.') } finally {
       setMovingProjectId(null)
     }
   }
