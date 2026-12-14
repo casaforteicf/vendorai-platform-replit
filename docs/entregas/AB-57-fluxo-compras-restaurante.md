@@ -1,10 +1,10 @@
 # AB-57 — Consolidação do fluxo de compras A&B
 
-**Versão:** 2026-12-14  
-**Estado:** implementado sem validação  
-**Branch:** `fix/hotelaria-restaurante-nav`  
-**Commit no PR:** `d8fa0111bd4f446bfc86b00f2f0b0a34613df05c`  
-**PR relacionado:** [#4167](https://github.com/casaforteicf/vendorai-platform-replit/pull/4167) (aberto em rascunho)  
+**Versão:** 2026-12-14
+**Estado:** implementado sem validação
+**Branch:** `fix/hotelaria-restaurante-nav`
+**Commit no PR:** `d8fa0111bd4f446bfc86b00f2f0b0a34613df05c`
+**PR relacionado:** [#4167](https://github.com/casaforteicf/vendorai-platform-replit/pull/4167) (aberto em rascunho)
 **Produção:** não alterada
 
 ## Objetivo e escopo
