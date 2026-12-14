@@ -1,3 +1,4 @@
+import { activeProject } from "../activeProject";
 import type {
   ChecklistCategory,
   DeliveryStatus,
@@ -8,34 +9,19 @@ import type {
 } from "./postSaleTypes";
 
 export function getProjectId(arqState: any): string {
-  const project =
-    arqState?.currentProject ||
-    arqState?.selectedProject ||
-    arqState?.project ||
-    arqState?.projects?.[0] ||
-    arqState?.projetos?.[0];
+  const project = activeProject(arqState);
 
   return String(project?.id || project?._id || project?.projectId || "");
 }
 
 export function getProjectTitle(arqState: any): string {
-  const project =
-    arqState?.currentProject ||
-    arqState?.selectedProject ||
-    arqState?.project ||
-    arqState?.projects?.[0] ||
-    arqState?.projetos?.[0];
+  const project = activeProject(arqState);
 
   return project?.titulo || project?.title || project?.name || "Projeto ARQDOR";
 }
 
 export function getClientName(arqState: any): string {
-  const project =
-    arqState?.currentProject ||
-    arqState?.selectedProject ||
-    arqState?.project ||
-    arqState?.projects?.[0] ||
-    arqState?.projetos?.[0];
+  const project = activeProject(arqState);
 
   return project?.clienteNome || project?.clientName || project?.cliente || "Cliente";
 }
