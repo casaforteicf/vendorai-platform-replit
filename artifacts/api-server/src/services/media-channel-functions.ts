@@ -336,7 +336,8 @@ export function mediaActionFunction(canal: string, formato: string, index = 0): 
   const labeled = explicitPilar(functionText);
   if (labeled) return { pilar: labeled, funcao: functionText };
   let pilar = "consideração";
-  if (value.includes("descob") || value.includes("alcance") || value.includes("atenc") || value.includes("prospecc")) pilar = "descoberta";
+  if (value.startsWith("convers")) pilar = "conversão";
+  else if (value.includes("descob") || value.includes("alcance") || value.includes("atenc") || value.includes("prospecc")) pilar = "descoberta";
   else if (value.includes("educ") || value.includes("explic") || value.includes("autoridade")) pilar = "educação";
   else if (value.includes("remarketing") || value.includes("recuper") || value.includes("reativ")) pilar = "remarketing";
   else if (value.includes("relacion") || value.includes("comunidade") || value.includes("follow-up")) pilar = "relacionamento";
