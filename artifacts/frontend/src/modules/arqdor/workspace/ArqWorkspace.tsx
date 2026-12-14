@@ -46,7 +46,7 @@ const OperationsCenter = lazy(() => import('./operations-center/OperationsCenter
 const AutomationAuditCenter = lazy(() => import('./operations-center/automation-audit/AutomationAuditCenter'))
 const AICommandIntelligence = lazy(() => import('./operations-center/ai-command-intelligence/AICommandIntelligence'))
 const ExecutiveCockpit = lazy(() => import('./operations-center/executive-command/ExecutiveCockpit'))
-const DigitalTwinCenter = lazy(() => import('./bim-digital-twin/DigitalTwinCenter'))
+const DesignStudio = lazy(() => import('./design-studio/DesignStudio'))
 const ConstructionHub = lazy(() => import('./construction-hub/ConstructionHub'))
 const SmartBuildingCenter = lazy(() => import('./iot-smart-building/SmartBuildingCenter'))
 const FacilityManagementCenter = lazy(() => import('./facility-management/FacilityManagementCenter'))
@@ -135,7 +135,7 @@ interface FlowStep {
 
 const FLOW_STEPS: FlowStep[] = [
   { id:'projetos', icon:'📁', label:'Projetos', sublabel:'Projetos e clientes', primary:'home', extras:['projeto'], color:PHX.purple },
-  { id:'modelagem', icon:'📐', label:'Modelagem 2D/3D', sublabel:'Modelagem e BIM', primary:'bim', extras:['digital-twin','twin'], color:PHX.blue },
+  { id:'modelagem', icon:'📐', label:'Modelagem 2D/3D', sublabel:'Modelagem e BIM', primary:'bim', extras:[], color:PHX.blue },
   { id:'materiais', icon:'🎨', label:'Materiais', sublabel:'Catálogo e biblioteca', primary:'biblioteca', extras:['arqhub','knowledge'], color:PHX.cyan },
   { id:'render', icon:'✨', label:'Render', sublabel:'Criar, aprimorar e revisar renders', primary:'renders', extras:['prompt','render','correcoes','ai-review','real-render-gallery','render-gallery','post-render'], color:PHX.purple },
   { id:'especificacoes', icon:'📋', label:'Especificações', sublabel:'Memorial técnico e documentação', primary:'especificacao', extras:['specification','especificacao-produto','real-specification','spec-catalog','spec-objects'], color:'#16a34a' },
@@ -192,7 +192,7 @@ const MODULE_MAP_INTERNAL: Record<ModuleId, { icon:string; label:string }> = {
   'executive':         { icon:'🎯', label:'Executive'        },
   'executive-command': { icon:'🎯', label:'Executive Command'},
   'cockpit':           { icon:'🎯', label:'Cockpit'          },
-  'bim':               { icon:'🏗️', label:'BIM'              },
+  'bim':               { icon:'🏗️', label:'Estúdio'              },
   'digital-twin':      { icon:'🏗️', label:'Digital Twin'    },
   'twin':              { icon:'🏗️', label:'Twin'             },
   'construction':      { icon:'🦺', label:'Construction Hub' },
@@ -467,7 +467,7 @@ function renderModule(id: ModuleId, arqState: ArqProjectState, setActive: (m: Mo
     case 'cockpit':         return <ExecutiveCockpit onNavigate={m => setActive(m as ModuleId)} />
     case 'bim':
     case 'digital-twin':
-    case 'twin':            return <DigitalTwinCenter arqState={arqState} onNavigate={m => setActive(m as ModuleId)} />
+    case 'twin': return <DesignStudio arqState={{ ...arqState, currentProject: arqState.projectMeta, projects: [] }} onNavigate={m => setActive(m === 'documentacao' ? 'especificacao' : m as ModuleId)} />
     case 'construction':
     case 'obra':
     case 'construction-hub': return <ConstructionHub arqState={arqState} onNavigate={m => setActive(m as ModuleId)} />
@@ -607,7 +607,7 @@ function ProjectSelectorBar({ arqState }: { arqState: ArqProjectState }) {
                 cursor:'pointer', display:'block', transition:'background 0.12s',
               }}>
                 <p style={{ margin:0, fontSize:11, color: p.id === arqState.projectId ? PHX.purple : PHX.text, fontWeight:p.id === arqState.projectId ? 700 : 500 }}>{p.titulo}</p>
-                <p style={{ margin:0, fontSize:9, color:PHX.dim }}>{p.tipoObra ?? p.status ?? ''}</p>
+                <p style={{ margin:0, fontSize:11, color:PHX.dim }}>{p.tipoObra ?? p.status ?? ''}</p>
               </button>
             ))}
             {arqState.projects.length === 0 && (
@@ -794,36 +794,32 @@ function ShortcutsToast({ visible }: { visible: boolean }) {
 
 // ─── Status badge ─────────────────────────────────────────────────────────────
 function StatusBadge({ arqState }: { arqState: ArqProjectState }) {
-  if (arqState.saving) {
-    return (
-      <span style={{ fontSize:10, padding:'3px 9px', borderRadius:20, background:'rgba(124,58,237,0.08)', color:PHX.purple, fontWeight:600, animation:'phx-shell-pulse 1.5s ease infinite', flexShrink:0 }}>
-        Salvando…
-      </span>
-    )
-  }
-  if (arqState.projectId && !arqState.loading) {
-    return (
-      <span style={{ fontSize:10, padding:'3px 9px', borderRadius:20, background:'rgba(22,163,74,0.08)', color:PHX.green, fontWeight:600, flexShrink:0 }}>
-        ● Salvo
-      </span>
-    )
-  }
-  return null
+  const { saving, saveError, loadError, isInitializing } = useWorkspaceProject()
+  const failed = saveError || loadError || arqState.error
+  const label = failed ? 'Sincronização pendente'
+    : saving || arqState.saving ? 'Salvando…'
+    : isInitializing || arqState.loading ? 'Carregando…'
+    : arqState.projectId ? 'Projeto aberto' : ''
+  return label ? <span role="status" style={{ fontSize:12, color:failed ? '#be123c' : PHX.text, fontWeight:600 }}>{label}</span> : null
 }
 
 // ─── Main export ──────────────────────────────────────────────────────────────
 export default function ArqWorkspace() {
+  const arqState = useArqProject()
+  const source = useMemo(() => arqState.getProjectContext(), [
+    arqState.projectId, arqState.projectMeta, arqState.objects, arqState.materials,
+  ])
   return (
     <ArqdorThemeProvider>
-      <WorkspaceProvider>
-        <WorkspaceInner />
+      <WorkspaceProvider key={arqState.projectId} source={source}>
+        <WorkspaceInner arqState={arqState} />
       </WorkspaceProvider>
     </ArqdorThemeProvider>
   )
 }
 
 // ─── WorkspaceInner ───────────────────────────────────────────────────────────
-function WorkspaceInner() {
+function WorkspaceInner({ arqState }: { arqState: ArqProjectState }) {
   const [activeModule,     setActiveModuleRaw]  = useState<ModuleId>(() => {
     if (typeof window !== 'undefined') {
       if (window.location.pathname === '/arch/render') return 'render-gallery'
@@ -840,24 +836,18 @@ function WorkspaceInner() {
   const [shortcutsVisible, setShortcutsVisible] = useState(false)
   const [showRenderProgress, setShowRenderProgress] = useState(false)
 
-  const { setProjectCtx } = useWorkspaceProject()
-  const arqState = useArqProject()
+
 
   const setActiveModule = useCallback((m: ModuleId) => {
     setActiveModuleRaw(m)
   }, [])
 
   // AIE score
-  const { projectCtx, saveError: workspaceSaveError } = useWorkspaceProject()
+  const { projectCtx, saveError, loadError } = useWorkspaceProject()
+  const workspaceSaveError = saveError || loadError
   const aieResult    = useMemo(() => runAIE(projectCtx), [projectCtx])
   const overallScore = aieResult.scores.overall
   const badgeColor   = scoreColor(overallScore)
-
-  // Sync WorkspaceContext
-  useEffect(() => {
-    const ctx = arqState.getProjectContext?.()
-    if (ctx) setProjectCtx(ctx)
-  }, [arqState.projectId, arqState.objects, arqState.materials, arqState.projectMeta])
 
   // arqdor:navigate — permite módulos filhos navegarem sem prop drilling
   useEffect(() => {
