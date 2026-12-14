@@ -41,7 +41,6 @@ export const DESTINOS: Destino[] = [
       { href: "/hotelaria/restaurante/cardapios-matriz", nome: "Matriz semanal", descricao: "Cardápio modelo por dia", alias: ["/hotelaria/ab/cardapios-matriz"] },
       { href: "/hotelaria/restaurante/demanda", nome: "Previsão de demanda", descricao: "Adesão e equivalentes" },
       { href: "/hotelaria/restaurante/planejamento-mensal", nome: "Planejamento mensal", descricao: "Gerar cardápios e briefings mensais; selecionar dias para compras", alias: ["/hotelaria/ab/planejamento-mensal"] },
-      { href: "/hotelaria/restaurante/planejamento", nome: "Necessidades do período", descricao: "Calcular consumo, estoque e compras por intervalo e serviço", alias: ["/hotelaria/ab/planejamento"] },
     ],
   },
   {
@@ -50,6 +49,7 @@ export const DESTINOS: Destino[] = [
       { href: "/hotelaria/restaurante/revisar-selecao", nome: "Revisar seleção", descricao: "Datas e refeições → compra" },
       { href: "/hotelaria/restaurante/cotacoes", nome: "Cotações", descricao: "Preço por fornecedor", alias: ["/hotelaria/ab/cotacoes"] },
       { href: "/hotelaria/restaurante/compras", nome: "Ordens de compra", descricao: "Revisão e aprovação", alias: ["/hotelaria/ab/ordens-compra"] },
+      { href: "/hotelaria/restaurante/planejamento", nome: "Necessidades do período", descricao: "Calcular consumo e estoque; iniciar cotações", alias: ["/hotelaria/ab/planejamento"] },
       { href: "/hotelaria/restaurante/recebimento", nome: "Recebimentos", descricao: "Lotes e conferência", alias: ["/hotelaria/ab/recebimento"] },
       { href: "/hotelaria/restaurante/mapeamento", nome: "Mapeamento", descricao: "Produto do estoque → insumo", alias: ["/hotelaria/ab/mapeamento"] },
     ],

@@ -3,12 +3,15 @@ import { Link } from "wouter";
 import { useAuth } from "@/contexts/AuthContext";
 import {
   calcularNecessidadesSelecao,
-  gerarOrdemDaNecessidade,
+  criarCotacao,
+  listarFornecedores,
   mensagemDoErro,
   type AbAuth,
+  type Fornecedor,
   type NecessidadeSelecao,
 } from "@/lib/ab/client";
 import { abFetch, formatarDataBR, formatarNumero, mensagemApi } from "@/lib/ab/http";
+import { useServicosRefeicao } from "@/lib/ab/servicos";
 import { AbPage } from "@/components/ab/AbPage";
 import { Button } from "@/components/ui/button";
 
@@ -30,33 +33,41 @@ type RespostaCalendario = { inicio: string; dias: number; days: Dia[] };
 
 const CHAVE_SELECAO = "ab:selecao-compra";
 
-const SERVICOS: Array<{ chave: string; rotulo: string }> = [
-  { chave: "cafe_manha", rotulo: "Café da manhã" },
-  { chave: "lanche_manha", rotulo: "Lanche temático" },
-  { chave: "almoco", rotulo: "Almoço" },
-  { chave: "lanche_tarde", rotulo: "Temática" },
-  { chave: "jantar", rotulo: "Jantar" },
-  { chave: "refeitorio", rotulo: "Refeitório" },
-  { chave: "evento", rotulo: "Evento" },
-];
+type SelecaoInicial = { datas: string[]; ocorrencias?: Array<{ data: string; servico: string }>; insumosExcluidos?: string[] };
 
-function lerSelecao(): string[] {
+function lerSelecao(): SelecaoInicial {
   try {
     const bruto = window.sessionStorage.getItem(CHAVE_SELECAO);
-    if (!bruto) return [];
-    const dados = JSON.parse(bruto) as { datas?: unknown };
-    if (!Array.isArray(dados.datas)) return [];
-    return dados.datas.filter((item): item is string => typeof item === "string").sort();
+    if (!bruto) return { datas: [] };
+    window.sessionStorage.removeItem(CHAVE_SELECAO);
+    const dados = JSON.parse(bruto) as { datas?: unknown; ocorrencias?: unknown; insumosExcluidos?: unknown };
+    if (!Array.isArray(dados.datas)) return { datas: [] };
+    return {
+      datas: [...new Set(dados.datas.filter((item): item is string => typeof item === "string"))].sort(),
+      ocorrencias: Array.isArray(dados.ocorrencias)
+        ? dados.ocorrencias.filter((item): item is { data: string; servico: string } =>
+            Boolean(item && typeof item === "object" && "data" in item && "servico" in item &&
+              typeof (item as { data: unknown }).data === "string" &&
+              typeof (item as { servico: unknown }).servico === "string"))
+        : undefined,
+      insumosExcluidos: Array.isArray(dados.insumosExcluidos)
+        ? [...new Set(dados.insumosExcluidos.filter((item): item is string => typeof item === "string"))]
+        : undefined,
+    };
   } catch {
-    return [];
+    return { datas: [] };
   }
 }
 
 export default function RevisaoSelecao() {
   const { user, token } = useAuth();
   const auth = useMemo<AbAuth>(() => ({ token: token ?? "", tenantId: user?.tenantId ?? "" }), [token, user?.tenantId]);
-
-  const [datas, setDatas] = useState<string[]>(() => lerSelecao());
+  const [selecaoInicial] = useState(() => lerSelecao());
+  const [datas] = useState<string[]>(selecaoInicial.datas);
+  const [insumosExcluidos, setInsumosExcluidos] = useState<Set<string>>(() => new Set(selecaoInicial.insumosExcluidos ?? []));
+  const ocorrenciasSolicitadas = useMemo(() => selecaoInicial.ocorrencias ?? [], [selecaoInicial.ocorrencias]);
+  const { servicos: servicosConfigurados } = useServicosRefeicao(auth);
+  const servicosAtivos = useMemo(() => servicosConfigurados.filter((item) => item.ativo), [servicosConfigurados]);
   const [calendario, setCalendario] = useState<Dia[]>([]);
   const [escolhidos, setEscolhidos] = useState<Record<string, boolean>>({});
   const [necessidade, setNecessidade] = useState<NecessidadeSelecao | null>(null);
@@ -64,6 +75,27 @@ export default function RevisaoSelecao() {
   const [aviso, setAviso] = useState<string | null>(null);
   const [carregando, setCarregando] = useState(false);
   const [gerando, setGerando] = useState(false);
+  const [fornecedores, setFornecedores] = useState<Fornecedor[]>([]);
+  const [fornecedoresSelecionados, setFornecedoresSelecionados] = useState<string[]>([]);
+  const [cotacaoCriada, setCotacaoCriada] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (!token || datas.length === 0) return;
+    let ativo = true;
+    void listarFornecedores(auth).then((lista) => {
+      if (!ativo) return;
+      const disponiveis = lista.filter((item) => item.ativo);
+      setFornecedores(disponiveis);
+      const ids = new Set(disponiveis.map((item) => item.id));
+      setFornecedoresSelecionados((atuais) => {
+        const mantidos = atuais.filter((id) => ids.has(id));
+        return mantidos.length ? mantidos : disponiveis.map((item) => item.id);
+      });
+    }).catch((falha) => {
+      if (ativo) setErro(mensagemDoErro(falha));
+    });
+    return () => { ativo = false; };
+  }, [auth, datas.length, token]);
 
   const carregar = useCallback(async () => {
     if (!token || datas.length === 0) return;
@@ -84,10 +116,13 @@ export default function RevisaoSelecao() {
       setEscolhidos((atual) => {
         const proximo = { ...atual };
         for (const dia of dados.days ?? []) {
-          for (const servico of SERVICOS) {
+          for (const servico of servicosAtivos) {
             const chave = `${dia.data}|${servico.chave}`;
             const celula = dia.servicos[servico.chave];
-            if (proximo[chave] === undefined) proximo[chave] = Boolean(celula?.menu);
+            if (proximo[chave] === undefined) {
+              const solicitado = ocorrenciasSolicitadas.length === 0 || ocorrenciasSolicitadas.some((item) => item.data === dia.data && item.servico === servico.chave);
+              proximo[chave] = solicitado && Boolean(celula?.menu);
+            }
           }
         }
         return proximo;
@@ -97,7 +132,7 @@ export default function RevisaoSelecao() {
     } finally {
       setCarregando(false);
     }
-  }, [auth, datas, token]);
+  }, [auth, datas, ocorrenciasSolicitadas, servicosAtivos, token]);
 
   useEffect(() => {
     void carregar();
@@ -106,14 +141,14 @@ export default function RevisaoSelecao() {
   const ocorrencias = useMemo(() => {
     const lista: Array<{ data: string; servico: string }> = [];
     for (const dia of calendario) {
-      for (const servico of SERVICOS) {
+      for (const servico of servicosAtivos) {
         if (escolhidos[`${dia.data}|${servico.chave}`] && dia.servicos[servico.chave]) {
           lista.push({ data: dia.data, servico: servico.chave });
         }
       }
     }
     return lista;
-  }, [calendario, escolhidos]);
+  }, [calendario, escolhidos, servicosAtivos]);
 
   const calcular = useCallback(async () => {
     if (ocorrencias.length === 0) {
@@ -152,25 +187,40 @@ export default function RevisaoSelecao() {
     );
   }
 
-  async function gerarOrdem() {
+  async function criarSolicitacaoCotacao() {
     setErro(null);
     setAviso(null);
+    setCotacaoCriada(null);
     if (ocorrencias.length === 0) {
       setErro("Selecione pelo menos uma refeição ou evento.");
       return;
     }
+    if (aComprar.length === 0) {
+      setErro("Não há falta de insumos para cotar nesta seleção.");
+      return;
+    }
+    const itensCotacao = aComprar.filter((item) => /^[0-9a-f-]{36}$/i.test(item.insumoId));
+    if (itensCotacao.length !== aComprar.length) {
+      setErro("Há itens sem vínculo com o cadastro de insumos. Corrija o mapeamento antes de cotar.");
+      return;
+    }
+    const fornecedorIds = fornecedoresSelecionados.filter((id) => fornecedores.some((item) => item.id === id && item.ativo));
+    if (fornecedorIds.length === 0) {
+      setErro("Selecione ao menos um fornecedor ativo para criar a cotação.");
+      return;
+    }
     setGerando(true);
     try {
-      const resultado = await gerarOrdemDaNecessidade(auth, { ocorrencias });
-      setAviso(
-        [
-          resultado.reutilizada
-            ? "Ordem já existente para esta seleção — reaproveitada."
-            : "Ordem sugerida criada a partir da seleção.",
-          `${resultado.calculo.itensAComprar} insumo(s) a comprar.`,
-          ...resultado.avisos,
-        ].join(" "),
-      );
+      const datasDaSelecao = [...new Set(ocorrencias.map((item) => item.data))].sort();
+      const cotacao = await criarCotacao(auth, {
+        dataInicio: datasDaSelecao[0]!,
+        dataFim: datasDaSelecao.at(-1)!,
+        observacao: `A&B · ${ocorrencias.length} serviço(s) selecionado(s): ${ocorrencias.map((item) => `${formatarDataBR(item.data)} ${servicosAtivos.find((servico) => servico.chave === item.servico)?.rotulo ?? item.servico}`).join("; ")}`.slice(0, 1000),
+        itens: itensCotacao.map((item) => ({ insumoId: item.insumoId, quantidade: Math.round(item.comprar * 1000) / 1000 })),
+        fornecedorIds,
+      });
+      setCotacaoCriada(cotacao.id);
+      setAviso("Cotação criada. Compare as respostas e adjudique os itens em Cotações; a ordem só será criada após escolher o fornecedor.");
     } catch (falha) {
       setErro(mensagemDoErro(falha));
     } finally {
@@ -178,13 +228,14 @@ export default function RevisaoSelecao() {
     }
   }
 
-  const aComprar = (necessidade?.necessidades ?? []).filter((item) => item.comprar > 0);
+  const aComprar = (necessidade?.necessidades ?? []).filter((item) => item.comprar > 0 && !insumosExcluidos.has(item.insumoId));
+  const itensSemVinculo = aComprar.filter((item) => !/^[0-9a-f-]{36}$/i.test(item.insumoId)).length;
   const semDados = datas.length === 0;
 
   return (
     <AbPage
-      titulo="Revisar datas e serviços"
-      descricao="Confira as datas e refeições selecionadas antes de gerar as fichas e a ordem de compras."
+      titulo="Revisar compras do período"
+      descricao="Confira os serviços, calcule as faltas e crie uma cotação. A ordem de compra nasce depois da adjudicação do fornecedor."
       erro={erro}
       aviso={aviso}
       carregando={carregando && calendario.length === 0}
@@ -218,7 +269,7 @@ export default function RevisaoSelecao() {
                 <div key={dia.data} className="rounded-md border p-3">
                   <p className="text-sm font-medium">{formatarDataBR(dia.data)}</p>
                   <div className="mt-2 space-y-1">
-                    {SERVICOS.map((servico) => {
+                    {servicosAtivos.map((servico) => {
                       const celula = dia.servicos[servico.chave];
                       if (!celula) return null;
                       const chave = `${dia.data}|${servico.chave}`;
@@ -277,8 +328,23 @@ export default function RevisaoSelecao() {
                   {(necessidade?.necessidades ?? []).map((item) => (
                     <tr key={`${item.insumoId}-${item.unidade}`} className="border-t">
                       <td className="p-2">
+                        {item.comprar > 0 ? (
+                          <label className="flex items-start gap-2">
+                            <input
+                              type="checkbox"
+                              checked={!insumosExcluidos.has(item.insumoId)}
+                              onChange={(event) => setInsumosExcluidos((atuais) => {
+                                const proximo = new Set(atuais);
+                                if (event.target.checked) proximo.delete(item.insumoId);
+                                else proximo.add(item.insumoId);
+                                return proximo;
+                              })}
+                              aria-label={`${insumosExcluidos.has(item.insumoId) ? "Incluir" : "Excluir"} ${item.insumoNome} da cotação`}
+                            />
                         {item.insumoNome}{" "}
                         <span className="text-xs text-muted-foreground">({item.unidade})</span>
+                          </label>
+                        ) : <span>{item.insumoNome} <span className="text-xs text-muted-foreground">({item.unidade})</span></span>}
                       </td>
                       <td className="p-2 text-right tabular-nums">{formatarNumero(item.necessario)}</td>
                       <td className="p-2 text-right tabular-nums">{formatarNumero(item.disponivel)}</td>
@@ -303,8 +369,10 @@ export default function RevisaoSelecao() {
             <div className="flex flex-wrap items-center justify-between gap-2 border-t pt-3">
               <p className="text-xs text-muted-foreground">
                 {aComprar.length > 0
-                  ? `${aComprar.length} insumo(s) com falta. A ordem nasce sugerida e não é enviada ao fornecedor.`
-                  : "Sem falta de insumo para a seleção."}
+                  ? `${aComprar.length} insumo(s) incluído(s) na cotação. ${itensSemVinculo ? `${itensSemVinculo} sem vínculo no catálogo. ` : ""}A ordem será criada após comparar as cotações.`
+                  : necessidade?.necessidades.some((item) => item.comprar > 0)
+                    ? "Todos os itens com falta foram excluídos da cotação."
+                    : "Sem falta de insumo para a seleção."}
               </p>
               <div className="flex flex-wrap gap-2">
                 <Button
@@ -315,15 +383,46 @@ export default function RevisaoSelecao() {
                 >
                   Imprimir selecionadas
                 </Button>
-                <Button
-                  type="button"
-                  disabled={gerando || ocorrencias.length === 0}
-                  onClick={() => void gerarOrdem()}
-                >
-                  {gerando ? "Gerando…" : "Revisar ordem sugerida"}
-                </Button>
+                {cotacaoCriada ? (
+                  <Link href="/hotelaria/restaurante/cotacoes" className="inline-flex h-9 items-center rounded-md bg-primary px-3 text-sm font-medium text-primary-foreground hover:opacity-90">
+                    Abrir cotações
+                  </Link>
+                ) : (
+                  <Button
+                    type="button"
+                    disabled={gerando || ocorrencias.length === 0 || aComprar.length === 0 || itensSemVinculo > 0 || fornecedoresSelecionados.length === 0}
+                    onClick={() => void criarSolicitacaoCotacao()}
+                  >
+                    {gerando ? "Criando cotação…" : "Criar cotação"}
+                  </Button>
+                )}
               </div>
             </div>
+            {aComprar.length > 0 ? (
+              <div className="border-t pt-3">
+                <h3 className="text-sm font-medium">Fornecedores da cotação</h3>
+                {fornecedores.length === 0 ? (
+                  <p className="mt-2 rounded-md border border-amber-500/30 bg-amber-500/10 p-3 text-sm text-amber-900 dark:text-amber-200">
+                    Nenhum fornecedor ativo disponível. Cadastre ou ative um fornecedor antes de criar a cotação.
+                  </p>
+                ) : (
+                  <div className="mt-2 flex flex-wrap gap-2">
+                    {fornecedores.map((fornecedor) => (
+                      <label key={fornecedor.id} className="inline-flex items-center gap-2 rounded-md border px-3 py-2 text-sm">
+                        <input
+                          type="checkbox"
+                          checked={fornecedoresSelecionados.includes(fornecedor.id)}
+                          onChange={(event) => setFornecedoresSelecionados((atuais) => event.target.checked
+                            ? [...new Set([...atuais, fornecedor.id])]
+                            : atuais.filter((id) => id !== fornecedor.id))}
+                        />
+                        {fornecedor.nome}
+                      </label>
+                    ))}
+                  </div>
+                )}
+              </div>
+            ) : null}
           </section>
         </div>
       )}

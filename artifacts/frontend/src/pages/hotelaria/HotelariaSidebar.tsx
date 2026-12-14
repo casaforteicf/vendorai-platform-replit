@@ -29,10 +29,11 @@ function rotaAtual(location: string) {
     .sort((a, b) => b.tamanho - a.tamanho)[0]?.item;
 }
 
-/** Navegação comum da Hotelaria, com acesso ao fluxo completo de A&B. */
+/** Navegação comum da Hotelaria. As áreas do restaurante abrem somente quando necessárias. */
 export default function HotelariaSidebar({ desktopOnly = false, mobileOnly = false }: { desktopOnly?: boolean; mobileOnly?: boolean } = {}) {
   const [location] = useLocation();
   const itemAtual = rotaAtual(location);
+  const destinoAtual = DESTINOS.find((destino) => destino.itens.includes(itemAtual as (typeof destino.itens)[number]));
   const restauranteAtivo = ["/hotelaria/restaurante", "/hotelaria/ab", "/hotelaria/receitas", "/hotelaria/planejamento"].some((prefix) => location === prefix || location.startsWith(`${prefix}/`));
 
   return (
@@ -57,19 +58,21 @@ export default function HotelariaSidebar({ desktopOnly = false, mobileOnly = fal
         </nav>
         {restauranteAtivo ? (
           <div className="mt-4 border-t border-white/15 pt-3">
-            <p className="px-2 pb-1 text-[10px] font-semibold uppercase tracking-[.12em] text-[#91ada1]">Restaurante · A&amp;B</p>
-            <nav aria-label="Navegação do Restaurante" className="space-y-3">
+            <p className="px-2 pb-2 text-[10px] font-semibold uppercase tracking-[.12em] text-[#91ada1]">Restaurante · A&amp;B</p>
+            <nav aria-label="Navegação do Restaurante" className="space-y-1">
               {DESTINOS.map((destino) => (
-                <section key={destino.nome}>
-                  <p className="px-2 pb-1 text-[10px] font-medium text-[#a9c0b6]">{destino.nome}</p>
-                  <ul className="space-y-0.5">
+                <details key={destino.nome} open={destino.nome === destinoAtual?.nome} className="group rounded-lg">
+                  <summary className="flex min-h-9 cursor-pointer list-none items-center justify-between rounded-lg px-3 text-xs font-semibold text-[#dce9e3] hover:bg-white/10 [&::-webkit-details-marker]:hidden">
+                    <span>{destino.nome}</span><span aria-hidden="true" className="text-[#a9c0b6] transition-transform group-open:rotate-90">›</span>
+                  </summary>
+                  <ul className="space-y-0.5 pb-1 pt-1">
                     {destino.itens.map((item) => {
                       const selecionado = itemAtual === item;
                       return <li key={item.href}><Link href={item.href} title={item.descricao} aria-current={selecionado ? "page" : undefined}
-                        className={`block rounded-md px-3 py-1.5 text-xs transition-colors ${selecionado ? "bg-white/15 font-semibold text-white" : "text-[#cfddd6] hover:bg-white/10 hover:text-white"}`}>{item.nome}</Link></li>;
+                        className={`block rounded-md py-2 pl-5 pr-3 text-xs transition-colors ${selecionado ? "bg-white/15 font-semibold text-white" : "text-[#cfddd6] hover:bg-white/10 hover:text-white"}`}>{item.nome}</Link></li>;
                     })}
                   </ul>
-                </section>
+                </details>
               ))}
             </nav>
           </div>
@@ -83,12 +86,16 @@ export default function HotelariaSidebar({ desktopOnly = false, mobileOnly = fal
         </nav>
         {restauranteAtivo ? (
           <details className="relative mt-2">
-            <summary className="cursor-pointer rounded-lg px-3 py-2 text-xs font-medium text-muted-foreground hover:bg-muted">Menu do Restaurante</summary>
+            <summary className="cursor-pointer rounded-lg px-3 py-2 text-xs font-medium text-muted-foreground hover:bg-muted">Menu do Restaurante · {destinoAtual?.nome ?? "Operação"}</summary>
             <div className="mt-2 max-h-[65vh] overflow-y-auto rounded-xl border bg-card p-3 shadow-xl">
-              {DESTINOS.map((destino) => <section key={destino.nome} className="mb-3 last:mb-0">
-                <p className="mb-1 text-[10px] font-semibold uppercase tracking-wide text-muted-foreground">{destino.nome}</p>
-                <div className="flex flex-wrap gap-1">{destino.itens.map((item) => <Link key={item.href} href={item.href} className="rounded-md px-2 py-1.5 text-xs hover:bg-muted">{item.nome}</Link>)}</div>
-              </section>)}
+              {DESTINOS.map((destino) => (
+                <details key={destino.nome} open={destino.nome === destinoAtual?.nome} className="mb-2 rounded-lg border last:mb-0">
+                  <summary className="cursor-pointer rounded-lg px-3 py-2 text-xs font-semibold hover:bg-muted">{destino.nome}</summary>
+                  <div className="flex flex-wrap gap-1 px-2 pb-2">
+                    {destino.itens.map((item) => <Link key={item.href} href={item.href} aria-current={itemAtual === item ? "page" : undefined} className={`rounded-md px-2 py-1.5 text-xs ${itemAtual === item ? "bg-primary text-primary-foreground" : "hover:bg-muted"}`}>{item.nome}</Link>)}
+                  </div>
+                </details>
+              ))}
             </div>
           </details>
         ) : null}

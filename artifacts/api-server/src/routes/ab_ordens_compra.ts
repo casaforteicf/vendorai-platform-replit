@@ -444,6 +444,23 @@ router.patch("/tenants/:tenantId/ab/ordens-compra/:id", async (req, res) => {
             return { tipo: "recebimento_pendente" as const, pendentes: pendentes.length };
           }
         }
+        if (input.data.status === "aprovada") {
+          const itens = await tx
+            .select()
+            .from(abOrdemCompraItensTable)
+            .where(and(eq(abOrdemCompraItensTable.tenantId, tenantId), eq(abOrdemCompraItensTable.ordemId, ordemId)));
+          const fornecedor = input.data.fornecedor !== undefined ? input.data.fornecedor : ordem.fornecedor;
+          const entrega = input.data.dataEntregaPrevista !== undefined ? input.data.dataEntregaPrevista : ordem.dataEntregaPrevista;
+          const semPreco = itens.filter((item: any) => item.custoEstimado == null || Number(item.custoEstimado) <= 0);
+          const pendencias: string[] = [];
+          if (!fornecedor?.trim()) pendencias.push("informe o fornecedor");
+          if (!entrega) pendencias.push("informe a data prevista de entrega");
+          if (itens.length === 0) pendencias.push("adicione ao menos um item");
+          if (semPreco.length > 0) pendencias.push(`informe custo positivo para ${semPreco.length} item(ns)`);
+          if (pendencias.length > 0) {
+            return { tipo: "aprovacao_incompleta" as const, pendencias };
+          }
+        }
       }
 
       const alteracoes: Record<string, unknown> = {};
@@ -476,6 +493,12 @@ router.patch("/tenants/:tenantId/ab/ordens-compra/:id", async (req, res) => {
     if (resultado.tipo === "recebimento_pendente") {
       return res.status(409).json({
         error: `Ainda há ${resultado.pendentes} item(ns) sem recebimento total. Registre a entrega antes de marcar como recebida.`,
+      });
+    }
+    if (resultado.tipo === "aprovacao_incompleta") {
+      return res.status(409).json({
+        error: `Complete a ordem antes de aprovar: ${resultado.pendencias.join("; ")}.`,
+        pendencias: resultado.pendencias,
       });
     }
     return res.json(resultado.ordem);
