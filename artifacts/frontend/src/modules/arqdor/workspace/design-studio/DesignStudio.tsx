@@ -1,4 +1,7 @@
-import React, { useMemo, useState } from "react";
+import { useAuth } from "@/contexts/AuthContext";
+import { activeProject } from "../activeProject";
+import { draftKey, localDrawing } from "./localDrawing";
+import React, { useState } from "react";
 import {
   DxfReferenceCanvas,
   isDxfReferencePayload,
@@ -24,23 +27,6 @@ type DesignStudioProps = {
   onNavigate?: (module: string) => void;
 };
 
-function getProjects(arqState: any): any[] {
-  const list =
-    arqState?.projects || arqState?.projetos || arqState?.allProjects || [];
-  return Array.isArray(list) ? list : [];
-}
-
-function getProject(arqState: any) {
-  const projects = getProjects(arqState);
-  return (
-    arqState?.currentProject ||
-    arqState?.selectedProject ||
-    arqState?.project ||
-    projects?.[0] ||
-    null
-  );
-}
-
 function getTitle(project: any) {
   return project?.titulo || project?.title || project?.name || "Projeto";
 }
@@ -50,13 +36,54 @@ function getEnvironment(project: any) {
   return env?.nome || env?.name || env?.titulo || "Ambiente principal";
 }
 
-function DesignStudioInner({ arqState, onNavigate }: DesignStudioProps) {
-  const project = useMemo(() => getProject(arqState), [arqState]);
+function DesignStudioInner({ arqState, onNavigate, scope }: DesignStudioProps & {scope:string}) {
+  const project = activeProject(arqState);
   const id = String(project?.id ?? "");
   const { setRightPanelOpen } = useStudio();
   const [draft, set] = useState(() => empty(id));
   const [dirty, mark] = useState(false);
   const [error, report] = useState("");
+  const [ready, readyNow] = useState(!scope);
+  const [notice, notify] = useState("Sem projeto ativo. Baixe o desenho para guardá-lo.");
+  const revision = React.useRef(0);
+  const enabled = React.useRef(false);
+  const queue = React.useRef(Promise.resolve());
+  React.useEffect(() => {
+    if (!scope) return;
+    let live = true;
+    localDrawing(scope).then(saved => {
+      if (!live) return;
+      if (saved) {
+        set(readDrawing(saved.raw, id));
+        revision.current = saved.revision;
+      }
+      enabled.current = true;
+      notify(saved ? "Desenho recuperado deste navegador." : "Salvamento automático neste navegador.");
+    }).catch(() => {
+      if (live) notify("Não foi possível recuperar a cópia local. Baixe o desenho antes de sair.");
+    }).finally(() => { if (live) readyNow(true); });
+    return () => { live = false; };
+  }, [scope,id]);
+  React.useEffect(() => {
+    if (!ready || !dirty || !enabled.current) return;
+    let live = true;
+    notify("Salvando neste navegador…");
+    queue.current = queue.current.then(async () => {
+      const raw = JSON.stringify(draft);
+      if (new Blob([raw]).size > maxBytes) throw Error();
+      readDrawing(raw,id);
+      const saved = await localDrawing(scope,{revision:revision.current,raw});
+      if (!saved) throw Error();
+      revision.current = saved.revision;
+      if (live) {
+        mark(false);
+        notify("Salvo neste navegador às " + new Date().toLocaleTimeString("pt-BR"));
+      }
+    }).catch((error) => {
+      if (live) notify((error?.message === "Outra aba alterou o desenho." ? error.message : "Falha ao salvar localmente.") + " Baixe sua cópia antes de sair.");
+    });
+    return () => { live = false; };
+  }, [draft,dirty,ready,scope,id]);
   const [cad, show] = useState(true);
   const { interior, items, layers, cabinet } = draft;
   const patch = (data: Partial<Drawing>) => {
@@ -106,9 +133,9 @@ function DesignStudioInner({ arqState, onNavigate }: DesignStudioProps) {
     try {
       if (file.size > maxBytes) throw Error("Limite de 16 MB.");
       const value = readDrawing(await file.text(), id);
-      if (!discard()) return;
+      if (!window.confirm("Substituir o desenho atual pelo arquivo? Baixe antes uma cópia se quiser manter os dois.")) return;
       set(value);
-      mark(false);
+      mark(true);
       report("Desenho aberto.");
     } catch (e) {
       report(e instanceof Error ? e.message : "Erro na leitura");
@@ -118,6 +145,7 @@ function DesignStudioInner({ arqState, onNavigate }: DesignStudioProps) {
     show(true);
     setRightPanelOpen(true);
   };
+  if (!ready) return <p role="status">Recuperando desenho…</p>;
   const btn =
     "rounded-lg bg-emerald-800 px-3 py-2 text-sm font-medium text-white hover:bg-emerald-900";
   return (
@@ -179,17 +207,17 @@ function DesignStudioInner({ arqState, onNavigate }: DesignStudioProps) {
           type="button"
           className=""
           onClick={() => {
-            if (discard()) {
+            if (window.confirm("Substituir o desenho atual por um novo? Baixe antes uma cópia para manter o anterior.")) {
               set(empty(id));
-              mark(false);
+              mark(true);
               report("");
             }
           }}
         >
           Novo desenho
         </button>
-        <span className="text-sm">
-          Baixe o desenho antes de sair. Sem salvamento automático.
+        <span role="status" className="text-sm">
+          {notice}
         </span>
       </div>
       {error && (
@@ -296,9 +324,12 @@ function DesignStudioInner({ arqState, onNavigate }: DesignStudioProps) {
   );
 }
 export default function DesignStudio(props: DesignStudioProps) {
+  const {user} = useAuth();
+  const project = activeProject(props.arqState);
+  const scope = draftKey(user?.tenantId,user?.id,project?.id);
   return (
-    <StudioProvider>
-      <DesignStudioInner {...props} />
+    <StudioProvider key={JSON.stringify([scope,project?.id])}>
+      <DesignStudioInner {...props} scope={scope} />
     </StudioProvider>
   );
 }
