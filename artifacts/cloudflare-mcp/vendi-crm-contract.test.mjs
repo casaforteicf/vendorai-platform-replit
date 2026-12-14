@@ -16,7 +16,7 @@ test("Vendi CRM native tool uses existing protected MCP API", () => {
 
 test("Vendi CRM native tool resolves tenant and excludes deleted leads", () => {
   const start = api.indexOf('router.post("/internal/browser-mcp/crm-summary"');
-  const end = api.indexOf('router.get("/internal/browser-mcp/status"', start);
+  const end = api.indexOf('router.post("/internal/browser-mcp/crm-briefing"', start);
   assert.ok(start >= 0 && end > start, "crm-summary route must exist");
   const handler = api.slice(start, end);
   assert.match(handler, /tenantIdDaChave\(res, parsed\.data\.tenantKey\)/);
