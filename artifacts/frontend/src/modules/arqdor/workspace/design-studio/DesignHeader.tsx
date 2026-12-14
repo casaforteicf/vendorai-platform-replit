@@ -25,20 +25,16 @@ export function DesignHeader({
       </div>
 
       <div className="flex items-center gap-3">
-        <button
-          type="button"
-          className="rounded-2xl border border-border bg-card px-4 py-2 text-sm font-medium text-foreground transition hover:border-violet-200 hover:text-violet-700"
-        >
-          Comparar
-        </button>
+        
         <button
           type="button"
           onClick={onNextStep}
-          className="rounded-2xl bg-muted px-4 py-2 text-sm font-semibold text-white transition hover:bg-violet-700"
+          className="rounded-2xl bg-emerald-800 px-4 py-2 text-sm font-semibold text-white transition hover:bg-violet-700"
         >
-          ✨ Próxima etapa
+          Especificações
         </button>
       </div>
     </header>
   );
 }
+
