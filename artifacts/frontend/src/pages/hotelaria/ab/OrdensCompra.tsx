@@ -239,6 +239,15 @@ export default function OrdensCompra() {
       return soma + Number(item.quantidade) * custo;
     }, 0);
 
+  const pendenciasAprovacao = selecionada
+    ? [
+        ...(!selecionada.fornecedor?.trim() ? ["fornecedor"] : []),
+        ...(!selecionada.dataEntregaPrevista ? ["data prevista de entrega"] : []),
+        ...(selecionada.itens.length === 0 ? ["itens"] : []),
+        ...(selecionada.itens.some((item) => item.custoEstimado == null || Number(item.custoEstimado) <= 0) ? ["custo positivo em todos os itens"] : []),
+      ]
+    : [];
+
   return (
     <main className="space-y-5 p-4 md:p-6">
       <RestaurantModulesNav />
@@ -363,7 +372,7 @@ export default function OrdensCompra() {
                 </div>
                 <div className="flex flex-wrap gap-2">
                   {selecionada.status === "sugerida" && (
-                    <button type="button" disabled={mudandoStatus} className="rounded-md border px-3 py-2 text-sm disabled:opacity-60" onClick={() => void mudarStatus(selecionada, "aprovada")}>Aprovar</button>
+                    <button type="button" disabled={mudandoStatus || pendenciasAprovacao.length > 0} title={pendenciasAprovacao.length ? `Complete: ${pendenciasAprovacao.join(", ")}` : undefined} className="rounded-md border px-3 py-2 text-sm disabled:opacity-60" onClick={() => void mudarStatus(selecionada, "aprovada")}>Aprovar</button>
                   )}
                   {selecionada.status === "aprovada" && (
                     <button type="button" disabled={mudandoStatus} className="rounded-md border px-3 py-2 text-sm disabled:opacity-60" onClick={() => void mudarStatus(selecionada, "pendente_entrega")}>Marcar como pendente de entrega</button>
@@ -378,6 +387,12 @@ export default function OrdensCompra() {
                   )}
                 </div>
               </div>
+
+              {selecionada.status === "sugerida" && pendenciasAprovacao.length > 0 && (
+                <p role="status" className="rounded-md border border-amber-500/30 bg-amber-500/10 p-3 text-sm text-amber-900 dark:text-amber-200">
+                  Para aprovar, complete: {pendenciasAprovacao.join(", ")}.
+                </p>
+              )}
 
               <div className="grid gap-2 sm:grid-cols-2">
                 <label className="text-xs">Fornecedor

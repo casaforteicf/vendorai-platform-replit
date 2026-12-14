@@ -1,8 +1,8 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { Link, useLocation, useSearch } from "wouter";
 import { CalendarRange, ClipboardList, Loader2, Package, RefreshCw, Users } from "lucide-react";
 import { useAuth } from "@/contexts/AuthContext";
-import { criarOrdemCompraManual, type AbAuth } from "@/lib/ab/client";
+import type { AbAuth } from "@/lib/ab/client";
 import { abFetch, mensagemApi } from "@/lib/ab/http";
 import { formatarQuantidadeCompra, totaisPorUnidade } from "@/lib/ab/unidades-compra";
 import { AbPage, botaoClass, botaoPrimarioClass, Campo, Card, inputClass, TabelaVazia } from "@/components/ab/AbPage";
@@ -50,10 +50,7 @@ type Compras = {
   avisos: string[];
 };
 
-const SERVICOS: Record<string, string> = {
-  cafe_manha: "Café da manhã", lanche_manha: "Lanche da manhã", almoco: "Almoço",
-  lanche_tarde: "Lanche da tarde", jantar: "Jantar", refeitorio: "Refeitório", evento: "Eventos", outro: "Não confirmado",
-};
+const CHAVE_SELECAO = "ab:selecao-compra";
 
 const SERVICOS_PLANEJADOS = [
   { chave: "cafe_manha", rotulo: "Café da manhã" },
@@ -90,8 +87,6 @@ export default function PlanejamentoMensal() {
   });
   const [datasSelecionadas, setDatasSelecionadas] = useState<string[]>([]);
   const [datasDaCompra, setDatasDaCompra] = useState<string[]>([]);
-  const [ordemCriada, setOrdemCriada] = useState(false);
-  const criandoOrdem = useRef(false);
   const { inicio, fim } = periodoDoMes(mes);
   const dias = Array.from({ length: Number(fim.slice(-2)) }, (_, i) => `${mes}-${String(i + 1).padStart(2, "0")}`);
   const primeiroDia = new Date(`${inicio}T00:00:00Z`).getUTCDay();
@@ -214,7 +209,6 @@ export default function PlanejamentoMensal() {
 
   async function carregarCompras(datas: string[] = []) {
     setCompras(null);
-    setOrdemCriada(false);
     await executar("compras", async () => {
       const params = new URLSearchParams({ mes, estoqueSegurancaPercentual: "10" });
       if (datas.length) params.set("dias", datas.join(","));
@@ -227,31 +221,6 @@ export default function PlanejamentoMensal() {
     });
   }
 
-  async function comprarSoEste(item: Compra) {
-    if (ocupado !== null) return;
-    if (!item.insumoId || item.catalogoPendente || !item.unidadeCompativel) {
-      setErro("Este item precisa de insumo vinculado ao catálogo e unidade compatível para a compra pontual.");
-      return;
-    }
-    if (item.comprar <= 0) {
-      setErro("Este insumo não tem quantidade a comprar.");
-      return;
-    }
-    setOcupado("pontual");
-    setErro(null);
-    setAviso(null);
-    try {
-      const ordem = await criarOrdemCompraManual(auth, {
-        itens: [{ insumoId: item.insumoId, quantidade: item.comprar, unidade: item.unidade }],
-      });
-      setAviso(`Compra pontual de ${item.insumoNome} criada com ${ordem.itens.length} item(ns). Revise e aprove em Compras.`);
-    } catch (falha) {
-      setErro(mensagemApi(falha));
-    } finally {
-      setOcupado(null);
-    }
-  }
-
   const chaveItem = (item: Compra) => `${item.insumoId ?? item.insumoNome}|${item.unidade}`;
   const corteProteinaPendente = (item: Compra) => item.categoria === "Proteína" && /a definir/i.test(item.subcategoria ?? "");
   const itensComprar = (compras?.porInsumo ?? [])
@@ -262,29 +231,17 @@ export default function PlanejamentoMensal() {
   const linhasIncluidas = linhasVisiveis.filter((item) => !excluidos.has(chaveItem(item)));
   const totalNecessario = totaisPorUnidade(linhasIncluidas.map((item) => ({ valor: item.necessario, unidade: item.unidade })));
   const totalComprar = totaisPorUnidade(linhasIncluidas.map((item) => ({ valor: item.comprar, unidade: item.unidade })));
-  const podeCriar = Boolean(datasDaCompra.length && compras
+  const podeRevisar = Boolean(datasDaCompra.length && compras
     && compras.diasComCardapio === datasDaCompra.length && compras.diasPendentes?.length === 0
     && compras.servicosPendentes?.length === 0 && itensComprar.length > 0 && itensComprar.length <= 200
     && itensComprar.every((item) => item.insumoId && !item.catalogoPendente && item.unidadeCompativel && !corteProteinaPendente(item))
     && new Set(itensComprar.map((item) => item.insumoId)).size === itensComprar.length);
 
-  async function criarOrdem() {
-    if (criandoOrdem.current || !podeCriar || ordemCriada || ocupado) return;
-    criandoOrdem.current = true;
-    try {
-      await executar("ordem", async () => {
-        await criarOrdemCompraManual(auth, {
-          diasPlanejados: datasDaCompra,
-          itens: itensComprar.flatMap((item) => item.insumoId
-            ? [{ insumoId: item.insumoId, quantidade: item.comprar, unidade: item.unidade }]
-            : []),
-        });
-        setOrdemCriada(true);
-        return "Ordem sugerida disponível. Revise os preços e o fornecedor em Compras.";
-      });
-    } finally {
-      criandoOrdem.current = false;
-    }
+  function revisarECotar() {
+    if (!podeRevisar) return;
+    const excluidosIds = [...excluidos].map((chave) => chave.split("|")[0]!).filter((id) => /^[0-9a-f-]{36}$/i.test(id));
+    window.sessionStorage.setItem(CHAVE_SELECAO, JSON.stringify({ datas: datasDaCompra, insumosExcluidos: excluidosIds }));
+    navegar("/hotelaria/restaurante/revisar-selecao");
   }
 
   const totalPessoas = numero(adultos) + numero(criancas);
@@ -355,13 +312,13 @@ export default function PlanejamentoMensal() {
                 <p className="text-sm font-medium">{datasDaCompra.map(rotuloData).join(" · ")}</p>
                 {compras.diasPendentes?.length ? <p className="text-sm text-amber-800">Complete cardápio e briefing em {compras.diasPendentes.map(rotuloData).join(", ")}.</p> : null}
                 {compras.servicosPendentes?.length ? <ul className="list-disc pl-5 text-sm text-amber-800">{compras.servicosPendentes.map((item) => <li key={item}>{item}</li>)}</ul> : null}
-                {itensComprar.some((item) => !item.insumoId || item.catalogoPendente || !item.unidadeCompativel) ? <p className="text-sm text-amber-800">Vincule os insumos pendentes e confira a unidade do catálogo para gerar a ordem.</p> : null}
-                {itensComprar.length > 200 ? <p className="text-sm text-amber-800">Selecione menos dias. Cada ordem aceita até 200 itens.</p> : null}
+                {itensComprar.some((item) => !item.insumoId || item.catalogoPendente || !item.unidadeCompativel) ? <p className="text-sm text-amber-800">Vincule os insumos pendentes e confira a unidade do catálogo para avançar.</p> : null}
+                {itensComprar.length > 200 ? <p className="text-sm text-amber-800">Selecione menos dias. Cada cotação aceita até 200 itens.</p> : null}
                 <div className="flex flex-wrap gap-2">
-                  <button type="button" className={botaoPrimarioClass} disabled={!podeCriar || ordemCriada || ocupado !== null} onClick={() => void criarOrdem()}>
-                    {ocupado === "ordem" ? "Gerando…" : "Gerar ordem sugerida"}
+                  <button type="button" className={botaoPrimarioClass} disabled={!podeRevisar || ocupado !== null} onClick={revisarECotar}>
+                    Revisar itens e cotar
                   </button>
-                  <Link href="/hotelaria/restaurante/compras" className={botaoClass}>Abrir compras</Link>
+                  <Link href="/hotelaria/restaurante/revisar-selecao" className={botaoClass}>Abrir revisão de compras</Link>
                 </div>
               </div>
             ) : null}
@@ -386,25 +343,24 @@ export default function PlanejamentoMensal() {
                   {categoriasDisponiveis.map((categoria) => <option key={categoria} value={categoria}>{categoria}</option>)}
                 </select>
               </label>
-              <span className="text-sm text-muted-foreground">{excluidos.size ? `${excluidos.size} item(ns) fora da ordem` : "Todos os itens entram na ordem"}</span>
+              <span className="text-sm text-muted-foreground">{excluidos.size ? `${excluidos.size} item(ns) fora da cotação` : "Todos os itens entram na cotação"}</span>
               {excluidos.size ? <button type="button" className={botaoClass} onClick={() => setExcluidos(new Set())}>Restaurar todos</button> : null}
             </div>
             <div className="overflow-x-auto">
               <table className="w-full min-w-[1000px] text-sm">
                 <thead className="text-left text-muted-foreground">
-                  <tr><th className="p-2">Insumo</th><th className="p-2">Categoria</th><th className="p-2">Un.</th><th className="p-2">Necessário</th><th className="p-2">Estoque</th><th className="p-2">Em pedido</th><th className="p-2">Segurança</th><th className="p-2">Comprar</th><th className="p-2">Média/dia</th><th className="p-2">Semanas</th><th className="p-2">Ações</th></tr>
+                  <tr><th className="p-2">Insumo</th><th className="p-2">Categoria</th><th className="p-2">Un.</th><th className="p-2">Necessário</th><th className="p-2">Estoque</th><th className="p-2">Em pedido</th><th className="p-2">Segurança</th><th className="p-2">Comprar</th><th className="p-2">Média/dia</th><th className="p-2">Semanas</th><th className="p-2">Incluir</th></tr>
                 </thead>
                 <tbody>
                   {compras.porInsumo.length === 0 ? <TabelaVazia colunas={11} mensagem="Sem cardápio + previsão no mês. Gere briefings e cardápios primeiro." /> : linhasVisiveis.map((item) => {
                     const chave = chaveItem(item);
                     const excluido = excluidos.has(chave);
-                    const podePontual = Boolean(item.insumoId && !item.catalogoPendente && item.unidadeCompativel && !corteProteinaPendente(item) && item.comprar > 0);
                     return (
                     <tr key={chave} className={`border-t align-top ${excluido ? "opacity-50" : ""}`}>
                       <td className="p-2 font-medium">
                         {item.insumoNome}{item.catalogoPendente ? <span className="ml-1 text-xs text-amber-700">(sem catálogo)</span> : null}
                         {item.comprados ? <span className="block text-xs text-muted-foreground">{formatarQuantidadeCompra(item.comprados, item.unidade)} de comprados</span> : null}
-                        {excluido ? <span className="ml-1 text-xs font-semibold text-destructive">fora da ordem</span> : null}
+                        {excluido ? <span className="ml-1 text-xs font-semibold text-destructive">fora da cotação</span> : null}
                       </td>
                       <td className="p-2 text-xs">{item.categoria ?? "—"}{item.subcategoria ? <span className="block text-muted-foreground">{item.subcategoria}</span> : null}{corteProteinaPendente(item) ? <Link className="mt-1 block text-xs font-medium text-amber-700 underline" href="/hotelaria/restaurante/ingredientes">Definir tipo/corte no cadastro</Link> : null}</td>
                       <td className="p-2">{item.unidade}{item.insumoId && !item.unidadeCompativel ? <span className="ml-1 text-xs text-amber-700">(conferir unidade)</span> : null}</td>
@@ -424,9 +380,6 @@ export default function PlanejamentoMensal() {
                             return proximo;
                           })}>
                             {excluido ? "Restaurar" : "Excluir"}
-                          </button>
-                          <button type="button" className={`${botaoClass} text-xs`} disabled={!podePontual || ocupado !== null} onClick={() => void comprarSoEste(item)}>
-                            {ocupado === "pontual" ? "…" : "Comprar só este"}
                           </button>
                         </div>
                       </td>
