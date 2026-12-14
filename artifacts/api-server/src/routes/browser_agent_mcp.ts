@@ -299,11 +299,8 @@ router.post("/internal/browser-mcp/crm-briefing", async (req, res) => {
     return;
   }
   try {
-    const tenantId = await resolveTenantId(parsed.data.tenantKey);
-    if (!tenantId) {
-      res.status(404).json({ error: "tenant_not_found" });
-      return;
-    }
+    const tenantId = await tenantIdDaChave(res, parsed.data.tenantKey);
+    if (!tenantId) return;
     const limit = parsed.data.limit;
     const now = new Date();
     const pending = and(eq(activitiesTable.tenantId, tenantId), eq(activitiesTable.status, "pendente"));
@@ -401,11 +398,11 @@ router.post("/internal/browser-mcp/crm/activity", async (req, res) => {
     return;
   }
   try {
-    const tenantId = await resolveTenantId(parsed.data.tenantKey);
-    if (!tenantId) return res.status(404).json({ error: "tenant_not_found" });
+    const tenantId = await tenantIdDaChave(res, parsed.data.tenantKey);
+    if (!tenantId) return;
     const [lead] = await db.select({ id: leadsTable.id }).from(leadsTable)
       .where(and(eq(leadsTable.id, parsed.data.leadId), eq(leadsTable.tenantId, tenantId), isNull(leadsTable.excluidoEm)));
-    if (!lead) return res.status(404).json({ error: "lead_not_found" });
+    if (!lead) { res.status(404).json({ error: "lead_not_found" }); return; }
     const dueAt = parsed.data.dueAt ? new Date(parsed.data.dueAt) : new Date(Date.now() + 60 * 60 * 1000);
     const [activity] = await db.transaction(async (tx) => {
       await tx.execute(sql`select set_config('app.current_tenant_id', ${tenantId}, true)`);
@@ -439,14 +436,14 @@ router.post("/internal/browser-mcp/crm/stage", async (req, res) => {
     return;
   }
   try {
-    const tenantId = await resolveTenantId(parsed.data.tenantKey);
-    if (!tenantId) return res.status(404).json({ error: "tenant_not_found" });
+    const tenantId = await tenantIdDaChave(res, parsed.data.tenantKey);
+    if (!tenantId) return;
     const [stage] = await db.select({ key: pipelineStagesTable.key }).from(pipelineStagesTable)
       .where(and(eq(pipelineStagesTable.tenantId, tenantId), eq(pipelineStagesTable.key, parsed.data.stageKey), eq(pipelineStagesTable.pipeline, "comercial")));
-    if (!stage) return res.status(422).json({ error: "stage_not_found" });
+    if (!stage) { res.status(422).json({ error: "stage_not_found" }); return; }
     const [deal] = await db.select({ id: dealsTable.id, etapa: dealsTable.etapa }).from(dealsTable)
       .where(and(eq(dealsTable.id, parsed.data.dealId), eq(dealsTable.tenantId, tenantId)));
-    if (!deal) return res.status(404).json({ error: "deal_not_found" });
+    if (!deal) { res.status(404).json({ error: "deal_not_found" }); return; }
     await db.transaction(async (tx) => {
       await tx.execute(sql`select set_config('app.current_tenant_id', ${tenantId}, true)`);
       await tx.update(dealsTable).set({ etapa: parsed.data.stageKey, updatedAt: new Date() }).where(eq(dealsTable.id, parsed.data.dealId));

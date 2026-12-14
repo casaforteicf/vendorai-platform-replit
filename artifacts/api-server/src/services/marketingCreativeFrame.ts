@@ -91,6 +91,7 @@ export interface MarketingOverlayInput {
   logo?: Buffer | null;
   kicker?: string | null;
   offer?: string | null;
+  preset?: CreativePreset;
 }
 
 /**

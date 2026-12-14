@@ -16,10 +16,10 @@ test("Vendi CRM native tool uses existing protected MCP API", () => {
 
 test("Vendi CRM native tool resolves tenant and excludes deleted leads", () => {
   const start = api.indexOf('router.post("/internal/browser-mcp/crm-summary"');
-  const end = api.indexOf('router.get("/internal/browser-mcp/status"', start);
+  const end = api.indexOf('router.post("/internal/browser-mcp/crm-briefing"', start);
   assert.ok(start >= 0 && end > start, "crm-summary route must exist");
   const handler = api.slice(start, end);
-  assert.match(handler, /resolveTenantId\(parsed\.data\.tenantKey\)/);
+  assert.match(handler, /tenantIdDaChave\(res, parsed\.data\.tenantKey\)/);
   assert.match(handler, /eq\(leadsTable\.tenantId, tenantId\)/);
   assert.match(handler, /isNull\(leadsTable\.excluidoEm\)/);
   assert.match(handler, /activeLeads/);
@@ -42,6 +42,6 @@ test("Browser backend honors explicit assisted and read-only requests despite au
   const run = api.slice(api.indexOf('router.post("/internal/browser-mcp/run"'));
   assert.match(run, /parsed\.data\.mode === "assistido"/);
   assert.match(run, /parsed\.data\.allowWrite === false/);
-  assert.match(run, /resolveTenantId\(parsed\.data\.tenantKey\)/);
+  assert.match(run, /tenantIdDaChave\(res, parsed\.data\.tenantKey\)/);
   assert.match(run, /eq\(browserAgentConnectionsTable\.tenantId, tenantId\)/);
 });

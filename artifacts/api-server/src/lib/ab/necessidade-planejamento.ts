@@ -229,6 +229,8 @@ export function calcularNecessidade(
           disponivel: insumo.insumoId ? saldoPorInsumo.get(insumo.insumoId) ?? 0 : 0,
           comprar: 0,
           comprados: 0,
+          categoria: null,
+          subcategoria: null,
         };
         atual.necessario += quantidade;
         acumulado.set(chave, atual);
@@ -272,6 +274,8 @@ export function calcularNecessidade(
         disponivel: saldoPorInsumo.get(insumo.id) ?? 0,
         comprar: 0,
         comprados: 0,
+        categoria: null,
+        subcategoria: null,
       };
       atual.necessario += quantidadeBase;
       atual.comprados += quantidadeBase;

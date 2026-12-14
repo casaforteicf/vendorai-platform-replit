@@ -315,7 +315,7 @@ router.post("/tenants/:tenantId/ab/fichas-tecnicas/:id/validar", async (req, res
         .returning();
       return { ficha: validada, pendencias: [] as string[] };
     });
-    if ("erro" in resultado) return res.status(resultado.status).json({ error: resultado.erro, pendencias: resultado.pendencias });
+    if ("erro" in resultado) return res.status(resultado.status ?? 422).json({ error: resultado.erro, pendencias: resultado.pendencias });
     return res.json(resultado.ficha);
   } catch (error) {
     console.error("[ab-catalogo] validar", error);

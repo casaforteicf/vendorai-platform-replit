@@ -66,6 +66,13 @@ vi.mock("../lib/attachment-folder-access.js", () => ({
   syncProtectedObjectsForLead: vi.fn(async () => undefined),
 }));
 
+// A resolução de etapas consulta o banco dentro do authenticate. Estes testes
+// usam mocks sequenciais do db; isolamos apenas essa consulta de autenticação.
+vi.mock("../lib/crm-stage-access.js", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("../lib/crm-stage-access.js")>();
+  return { ...actual, primeStageAccess: vi.fn(async () => undefined) };
+});
+
 import express from "express";
 import { authenticate } from "../middlewares/auth.js";
 import activitiesRouter from "../routes/activities.js";
@@ -110,8 +117,14 @@ const ACTIVITY_FROM_OTHER_USER = {
 function setupSelectMock(options: { lead?: { id: string; assignedTo: string | null } | null } = {}) {
   mockDbSelect.mockImplementation((selection?: unknown) => {
     if (selection) {
-      // Consulta do lead (select com colunas) e subquery de lead excluído.
-      const limit = vi.fn().mockResolvedValue(options.lead === null ? [] : [options.lead ?? { id: LEAD_ID, assignedTo: OWNER_ID }]);
+      // A consulta do lead projeta assignedTo; a checagem de negócio do usuário
+      // e a subquery de exclusão projetam apenas id.
+      const isLeadLookup = typeof selection === "object" && selection !== null && "assignedTo" in selection;
+      const limit = vi.fn().mockResolvedValue(
+        isLeadLookup
+          ? (options.lead === null ? [] : [options.lead ?? { id: LEAD_ID, assignedTo: OWNER_ID }])
+          : [],
+      );
       const where = vi.fn().mockReturnValue({ limit });
       const from = vi.fn().mockReturnValue({ where });
       return { from };

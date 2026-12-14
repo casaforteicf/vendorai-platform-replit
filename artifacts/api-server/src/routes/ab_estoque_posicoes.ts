@@ -832,7 +832,7 @@ router.post("/tenants/:tenantId/ab/estoque/inventarios/:id/contagem", async (req
         .returning();
       return { inventario: atual };
     });
-    if ("erro" in atualizado) return res.status(atualizado.status).json({ error: atualizado.erro });
+    if ("erro" in atualizado) return res.status(atualizado.status ?? 422).json({ error: atualizado.erro });
     return res.json(atualizado.inventario);
   } catch (error) {
     console.error("[ab-estoque] contagem", error);
@@ -901,7 +901,7 @@ router.post("/tenants/:tenantId/ab/estoque/inventarios/:id/aprovar", async (req,
 
       return { inventario: aprovado, ajustes, valorAjuste: Math.round(valorAjuste * 100) / 100 };
     });
-    if ("erro" in resultado) return res.status(resultado.status).json({ error: resultado.erro });
+    if ("erro" in resultado) return res.status(resultado.status ?? 422).json({ error: resultado.erro });
     return res.json(resultado);
   } catch (error) {
     const mensagem = (error as Error).message;

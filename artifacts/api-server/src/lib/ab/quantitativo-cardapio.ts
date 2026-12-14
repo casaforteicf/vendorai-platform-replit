@@ -195,7 +195,7 @@ export function entradaDemandaDoServico(ocupacao: OcupacaoDia | undefined, servi
     return funcionarios === null ? null : { adultos: 0, criancas: 0, visitantes: 0, funcionarios };
   }
   if (servico === "refeitorio_noite") {
-    return funcionariosNoite === null ? null : { adultos: 0, criancas: 0, visitantes: 0, funcionarios };
+    return funcionariosNoite === null ? null : { adultos: 0, criancas: 0, visitantes: 0, funcionarios: funcionariosNoite };
   }
   if (servico === "lanche_manha" && tematicoManha !== null) {
     return { adultos: 0, criancas: 0, visitantes: tematicoManha, funcionarios: 0 };
@@ -272,7 +272,10 @@ function grupoPelaClassificacao(texto: string): GrupoQuantitativo | null {
  * Quando não há correspondência, preserva a regra legada de posição como
  * fallback. O tipo pode trazer uma correção manual, por exemplo "Leguminosas".
  */
-export function grupoDoItem(item: Pick<ItemModeloQuantitativo, "secao" | "posicao" | "tipo" | "item" | "quantidadePorPax" | "comprado">): GrupoQuantitativo {
+export function grupoDoItem(
+  item: Pick<ItemModeloQuantitativo, "secao" | "posicao" | "tipo" | "quantidadePorPax">
+    & Partial<Pick<ItemModeloQuantitativo, "item" | "comprado">>,
+): GrupoQuantitativo {
   if (item.comprado) return "comprado";
   if (item.quantidadePorPax !== null && item.quantidadePorPax !== undefined) return "porcao_por_pax";
   if (item.secao === "refeitorio") {

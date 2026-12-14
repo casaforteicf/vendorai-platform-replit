@@ -34,7 +34,8 @@
     "./engines/*": "./src/engines/*.ts",
     "./policies": "./src/policies/index.ts",
     "./image-direction": "./src/image-direction.ts",
-    "./channel-playbook": "./src/channel-playbook.ts"
+    "./channel-playbook": "./src/channel-playbook.ts",
+    "./web-runtime": "./src/web-runtime.ts"
   },
   "scripts": {
     "typecheck": "tsc -p tsconfig.json --noEmit"

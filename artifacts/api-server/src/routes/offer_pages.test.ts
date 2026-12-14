@@ -56,8 +56,8 @@ function basePage() {
     field_sources: {},
     brand_snapshot: brand,
     draft_revision_id: "rev-1",
-    published_revision_id: null,
-    published_at: null,
+    published_revision_id: null as string | null,
+    published_at: null as Date | null,
     created_at: new Date("2026-12-01T00:00:00.000Z"),
     updated_at: new Date("2026-12-01T00:00:00.000Z"),
   };
@@ -86,10 +86,10 @@ function baseRevision(state = "approved") {
       },
       validatedAt: "2026-12-01T00:00:00.000Z",
     },
-    parent_revision_id: null,
-    created_by_user_id: null,
-    approved_at: new Date("2026-12-01T00:00:00.000Z"),
-    published_at: null,
+    parent_revision_id: null as string | null,
+    created_by_user_id: null as string | null,
+    approved_at: new Date("2026-12-01T00:00:00.000Z") as Date | null,
+    published_at: null as Date | null,
     created_at: new Date("2026-12-01T00:00:00.000Z"),
   };
 }
@@ -147,10 +147,10 @@ describe("rotas de página de oferta", () => {
           config: JSON.parse(String(params?.[5])),
           html: String(params?.[6]),
           validation: JSON.parse(String(params?.[7])),
-          parent_revision_id: params?.[8] ?? null,
-          created_by_user_id: params?.[9] ?? null,
-          approved_at: params?.[10] ?? null,
-          published_at: params?.[11] ?? null,
+          parent_revision_id: params?.[8] == null ? null : String(params[8]),
+          created_by_user_id: params?.[9] == null ? null : String(params[9]),
+          approved_at: params?.[10] == null ? null : new Date(String(params[10])),
+          published_at: params?.[11] == null ? null : new Date(String(params[11])),
           created_at: new Date(),
         };
         revisions.push(row);

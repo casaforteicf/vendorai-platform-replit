@@ -230,7 +230,7 @@ describe("demanda por serviço", () => {
   it("refeitório vem de funcionários, almoço soma day use e passantes", () => {
     const ocupacao = { adultos: 100, criancas: 10, funcionarios: 40, dayUse: 5, passantes: 3, jantarExtra: 7 };
     expect(entradaDemandaDoServico(ocupacao, "refeitorio")).toEqual({ adultos: 0, criancas: 0, visitantes: 0, funcionarios: 40 });
-    expect(entradaDemandaDoServico(ocupacao, "almoco")).toEqual({ adultos: 100, criancas: 10, visitantes: 8, funcionarios: 0 });
+    expect(entradaDemandaDoServico(ocupacao, "almoco")).toEqual({ adultos: 100, criancas: 10, criancas06: null, criancas712: null, visitantes: 8, funcionarios: 0 });
     expect(entradaDemandaDoServico(ocupacao, "jantar")?.visitantes).toBe(10);
   });
 
@@ -245,10 +245,12 @@ describe("demanda por serviço", () => {
 });
 
 describe("grupo do item", () => {
-  it("posição manda no buffet e o tipo é fallback", () => {
+  it("classifica pelo alimento e usa a posição do buffet como fallback", () => {
     expect(grupoDoItem({ secao: "buffet", posicao: "1", tipo: "Gado", quantidadePorPax: null })).toBe("proteina");
-    expect(grupoDoItem({ secao: "buffet", posicao: "9", tipo: "Arroz", quantidadePorPax: null })).toBe("acompanhamento");
-    expect(grupoDoItem({ secao: "buffet", posicao: "20", tipo: "Cebola na chapa", quantidadePorPax: null })).toBe("sem_gramatura");
+    expect(grupoDoItem({ secao: "buffet", posicao: "9", tipo: "Arroz", quantidadePorPax: null })).toBe("cereais");
+    expect(grupoDoItem({ secao: "buffet", posicao: "20", tipo: "Cebola na chapa", quantidadePorPax: null })).toBe("hortalicas");
+    expect(grupoDoItem({ secao: "buffet", posicao: "9", tipo: "ITEM DESCONHECIDO XYZ", quantidadePorPax: null })).toBe("acompanhamento");
+    expect(grupoDoItem({ secao: "buffet", posicao: "20", tipo: "ITEM DESCONHECIDO XYZ", quantidadePorPax: null })).toBe("sem_gramatura");
     expect(grupoDoItem({ secao: "refeitorio", posicao: "2", tipo: "ACOMPANHAMENTO 1", quantidadePorPax: null })).toBe("refeitorio_acompanhamento");
     expect(grupoDoItem({ secao: "refeitorio", posicao: "6", tipo: "SALADA 1", quantidadePorPax: null })).toBe("refeitorio_salada");
   });

@@ -14,7 +14,8 @@ test("unregistered lots return an explicit read-only status before release comma
   assert.ok(source.includes('echo "BUILD=BLOCKED"'));
   assert.ok(source.includes('echo "PRODUCTION=untouched"'));
 });
-test("other operations still reject unregistered lots", () => {
+test("other operations still reject unregistered lots while registerLot is the explicit path", () => {
+  assert.ok(source.includes('if [[ "$ACTION" == "registerLot" ]]; then'));
   assert.ok(source.includes('test -f "/var/lib/vendi-release/manifests/$LOT.env" || { echo "LOT_NOT_REGISTERED"; exit 65; }'));
-  assert.ok(source.includes("HOMOLOGATE_OR_ROLLBACK_REQUIRES_PROVISIONED_DEPLOYMENT"));
+  assert.ok(source.includes('echo LOT_ALREADY_REGISTERED; exit 65;'));
 });

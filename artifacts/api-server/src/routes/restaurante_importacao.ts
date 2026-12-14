@@ -1068,6 +1068,7 @@ router.post("/tenants/:tenantId/restaurante/importacoes/confirmar", async (req, 
         }
       }
     } else if (input.data.tipo === "receitas") {
+      const criarInsumosFaltantes = input.data.criarInsumosFaltantes !== false;
       for (const receita of input.data.itens) {
         try {
           await withTenantTx(tenantId, async (tx) => {
@@ -1097,7 +1098,7 @@ router.post("/tenants/:tenantId/restaurante/importacoes/confirmar", async (req, 
                 insumo.nome,
                 insumo.unidade,
                 null,
-                input.data.criarInsumosFaltantes !== false,
+                criarInsumosFaltantes,
                 catalogo,
               );
               insumoIds.push(resolvido.id);
@@ -1146,6 +1147,7 @@ router.post("/tenants/:tenantId/restaurante/importacoes/confirmar", async (req, 
         }
       }
     } else if (input.data.tipo === "cardapios") {
+      const criarFichasFaltantes = input.data.criarFichasFaltantes;
       for (const menu of input.data.itens) {
         try {
           await withTenantTx(tenantId, async (tx) => {
@@ -1158,7 +1160,7 @@ router.post("/tenants/:tenantId/restaurante/importacoes/confirmar", async (req, 
             for (const item of menu.itens) {
               let ficha = porNome.get(normalizar(item.receitaNome)) as { id: string; nome: string } | undefined;
               if (!ficha) {
-                if (!input.data.criarFichasFaltantes) throw new Error(`Receita não encontrada: ${item.receitaNome}`);
+                if (!criarFichasFaltantes) throw new Error(`Receita não encontrada: ${item.receitaNome}`);
                 const [criada] = await tx.insert(abFichasTecnicasTable).values({
                   tenantId,
                   nome: item.receitaNome,
@@ -1189,7 +1191,7 @@ router.post("/tenants/:tenantId/restaurante/importacoes/confirmar", async (req, 
               cardapioId = criado!.id;
               resultado.criados += 1;
             }
-            await tx.insert(abCardapioItensTable).values(itens.map((item) => ({ tenantId, cardapioId, ...item })));
+            await tx.insert(abCardapioItensTable).values(itens.map((item) => ({ tenantId, cardapioId, ...item, porcoesPorPax: String(item.porcoesPorPax) })));
           });
         } catch (error) {
           resultado.erros.push(`${menu.nome}: ${error instanceof Error ? error.message : String(error)}`);

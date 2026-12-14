@@ -13,11 +13,14 @@ function source(overrides: Partial<BrandProfileSource> = {}): BrandProfileSource
       segmento: "Hotelaria",
       site: "https://ajtermas.com.br",
       descricao: "Hotel termas",
+      cidade: null,
+      estado: null,
     },
     businessProfile: {
       nomeFantasia: "AJ Termas",
       telefone: "(55) 99999-0000",
       email: "reservas@ajtermas.com.br",
+      endereco: null,
       discoveryData: { tomVoz: "acolhedor; familiar" },
     },
     brandKit: {
@@ -130,7 +133,7 @@ describe("resolveBrandProfile", () => {
   it("marca como pendência o canal oficial ausente", () => {
     const brand = resolveBrandProfile(source({
       whatsapp: null,
-      businessProfile: { nomeFantasia: "AJ Termas", telefone: null, email: null, discoveryData: null },
+      businessProfile: { nomeFantasia: "AJ Termas", telefone: null, email: null, endereco: null, discoveryData: null },
     }));
     expect(brand.contact.whatsapp).toBeNull();
     expect(brand.pending.some((item) => item.field === "brandContact" && item.severity === "blocker")).toBe(true);

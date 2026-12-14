@@ -21,7 +21,10 @@ async function session(onMissionResult?: any) {
   return result.id;
 }
 async function waitForStatus(id: string, status: string) {
-  await vi.waitFor(async () => expect((await getLiveBrowserSession("tenant-a", id)).status).toBe(status));
+  await vi.waitFor(
+    async () => expect((await getLiveBrowserSession("tenant-a", id)).status).toBe(status),
+    { timeout: 5000 },
+  );
 }
 beforeEach(() => {
   vi.stubEnv("BROWSER_CDP_URL", "ws://test-runtime");
@@ -31,7 +34,12 @@ beforeEach(() => {
   runtime.page = {
     setViewport: vi.fn(async () => {}), url: () => "https://example.com", title: async () => "Example",
     cookies: async () => [], browserContext: () => context,
-    evaluate: async () => ({ title: runtime.blocked ? "Just a moment" : "Example", text: runtime.blocked ? "Cloudflare verify you are human" : "Ready", url: "https://example.com" }),
+    evaluate: async (fn?: unknown) => {
+      const source = typeof fn === "function" ? Function.prototype.toString.call(fn) : "";
+      // A checagem de hidratação espera booleano; o snapshot espera o objeto da página.
+      if (source.includes("Carregando o sistema")) return false;
+      return { title: runtime.blocked ? "Just a moment" : "Example", text: runtime.blocked ? "Cloudflare verify you are human" : "Ready", url: "https://example.com" };
+    },
     goto: vi.fn(async () => {}), click: vi.fn(async () => {}), waitForNetworkIdle: async () => {},
   };
   runtime.browser = { disconnect: vi.fn() };

@@ -131,7 +131,7 @@ const movableDeal: MockRow = {
   archivedAt: null,
 };
 
-function queueLimitedSelect(rows: MockRow[]) {
+function queueLimitedSelect(rows: unknown[]) {
   const limit = vi.fn().mockResolvedValue(rows);
   const where = vi.fn().mockReturnValue({ limit });
   mockDbSelect.mockReturnValueOnce({

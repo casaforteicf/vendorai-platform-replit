@@ -73,7 +73,7 @@ async function canReleaseMarketingBatch(req: import("express").Request, tenantId
   const [row] = await db
     .select({ permissions: usersTable.permissions })
     .from(usersTable)
-    .where(and(eq(usersTable.id, user.id), eq(usersTable.tenantId, tenantId)))
+    .where(and(eq(usersTable.id, user.sub), eq(usersTable.tenantId, tenantId)))
     .limit(1);
 
   return Array.isArray(row?.permissions) && row.permissions.includes("content");
@@ -463,7 +463,7 @@ async function loadPieceContext(tenantId: string, pieceId?: string) {
     .orderBy(desc(mediaPlansTable.createdAt))
     .limit(1);
   const campaigns = Array.isArray((plan?.conteudo as { campanhas?: unknown[] } | null)?.campanhas)
-    ? ((plan?.conteudo as { campanhas: Array<Record<string, unknown>> }).campanhas ?? [])
+    ? ((plan?.conteudo as unknown as { campanhas: Array<Record<string, unknown>> }).campanhas ?? [])
     : [];
 
   return Promise.all(rows.map(async (row) => {
@@ -472,9 +472,9 @@ async function loadPieceContext(tenantId: string, pieceId?: string) {
       : {};
     const materialization = typeof projectContext["materializationStatus"] === "string" ? String(projectContext["materializationStatus"]) : null;
     const publication = publicationByItem.get(row.id);
-    const view = derivePieceView(row as PieceRow, publication?.status ?? null, materialization, publication?.publishedAt ?? null);
+    const view = derivePieceView(row as unknown as PieceRow, publication?.status ?? null, materialization, publication?.publishedAt ?? null);
     const pillar = String(row.pilar ?? "").split(" · ")[0]?.trim().toLowerCase();
-    const campaign = (campaigns.find((entry) => String(entry["nome"] ?? "").trim().toLowerCase() === pillar) ?? campaigns[0] ?? null) as
+    const campaign = (campaigns.find((entry) => String(entry["nome"] ?? "").trim().toLowerCase() === pillar) ?? campaigns[0] ?? null) as unknown as
       | Parameters<typeof resolvePieceCta>[1]["campaign"]
       | null;
     const cta = await resolvePieceCta(tenantId, {
@@ -763,7 +763,7 @@ router.post("/tenants/:tenantId/content-calendar/:id/ai-copy", async (req, res) 
     .orderBy(desc(mediaPlansTable.createdAt))
     .limit(1);
   const campaigns = Array.isArray((plan?.conteudo as { campanhas?: unknown[] } | null)?.campanhas)
-    ? ((plan?.conteudo as { campanhas: Array<Record<string, unknown>> }).campanhas ?? [])
+    ? ((plan?.conteudo as unknown as { campanhas: Array<Record<string, unknown>> }).campanhas ?? [])
     : [];
   // Contexto da campanha exata do item; sem fallback para campaigns[0] (evita
   // escrever copy com o produto/oferta de outra campanha).
@@ -932,7 +932,7 @@ router.post("/tenants/:tenantId/content-calendar/:id/ai-review", async (req, res
     .orderBy(desc(mediaPlansTable.createdAt))
     .limit(1);
   const campanhasPlano = Array.isArray((planoAtual?.conteudo as { campanhas?: unknown[] } | null)?.campanhas)
-    ? ((planoAtual?.conteudo as { campanhas: Array<Record<string, unknown>> }).campanhas ?? [])
+    ? ((planoAtual?.conteudo as unknown as { campanhas: Array<Record<string, unknown>> }).campanhas ?? [])
     : [];
   const campanha = findCampaignForItem(
     campanhasPlano.map((entrada) => ({ ...entrada, id: String(entrada["id"] ?? ""), nome: String(entrada["nome"] ?? "") })),
@@ -1409,7 +1409,6 @@ router.post("/tenants/:tenantId/content-calendar/:id/versions/:index/restore", a
         updatedAt: new Date().toISOString(),
       },
     } as never,
-    updatedAt: new Date(),
   }).where(eq(contentGenerationsTable.id, generation.id));
 
   res.json({ videoUrl: alvoVersao["videoUrl"], headline: alvoVersao["headline"] ?? null });

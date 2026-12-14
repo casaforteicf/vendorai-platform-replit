@@ -801,14 +801,7 @@ router.post("/prospector/search", async (req, res) => {
 
   const query = `${atividade.trim()} em ${localidade.trim()}`;
 
-  let places: Array<{
-    nomeEmpresa: string;
-    endereco: string | null;
-    telefone: string | null;
-    rating: number | null;
-    reviewCount: number | null;
-    siteOficial: string | null;
-  }>;
+  let places: PlacesResult[] = [];
   let fonte: "google_places" | "google_maps" = "google_places";
   try {
     let viaPlaces = false;
@@ -840,7 +833,7 @@ router.post("/prospector/search", async (req, res) => {
   }
 
   const results = places
-    .filter((p) => p.nomeEmpresa)
+    .filter((p): p is PlacesResult & { nomeEmpresa: string } => Boolean(p.nomeEmpresa))
     .map((p) => ({
       nomeEmpresa: p.nomeEmpresa,
       endereco: p.endereco,

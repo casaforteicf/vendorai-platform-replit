@@ -68,7 +68,7 @@ router.post("/vendi/customization-requests", requireRole("tenant_admin", "super_
       priority: 50,
       riskPolicy: "strict",
       context: { requestType: "tenant_customization", stage: "intake_only", executionAuthorized: false },
-      createdByUserId: req.user?.id ?? null,
+      createdByUserId: req.user?.sub ?? null,
       status: "planning",
     }).returning();
     if (!mission) throw new Error("MISSION_INSERT_RETURNED_EMPTY");
@@ -102,7 +102,7 @@ router.post("/vendi/missions", async (req, res) => {
       priority: parsed.data.priority,
       riskPolicy: parsed.data.riskPolicy,
       context: parsed.data.context ?? null,
-      createdByUserId: req.user?.id ?? null,
+      createdByUserId: req.user?.sub ?? null,
       status: "planning",
     }).returning();
     if (!created) throw new Error("MISSION_INSERT_RETURNED_EMPTY");
@@ -193,7 +193,7 @@ router.post("/vendi/missions/:id/run", async (req, res) => {
   }
 });
 
-router.post("/vendi/missions/:id/approve", async (req, res) => {
+router.post("/vendi/missions/:id/approve", requireRole("super_admin", "tenant_admin"), async (req, res) => {
   if (await rejectIntakeExecution(req, res)) return;
   const parsed = approveSchema.safeParse(req.body);
   if (!parsed.success) {

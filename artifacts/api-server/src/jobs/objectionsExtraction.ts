@@ -89,6 +89,7 @@ export async function runObjectionsExtraction(log: Logger): Promise<void> {
       for (const conv of convs) {
         try {
           if (!conv.leadId) continue;
+          const leadId = conv.leadId;
 
           const recentDesc = await db
             .select({
@@ -300,6 +301,7 @@ Se não houver objeções, retorne { "objecoes": [] }.`,
                   existingEvent.objectionId &&
                   existingEvent.responseText
                 ) {
+                  const objectionId = existingEvent.objectionId;
                   const [aggregate] = await withTenantTx(tenant.id, (tx) => tx
                     .select({
                       id: prospectingObjectionsTable.id,
@@ -311,7 +313,7 @@ Se não houver objeções, retorne { "objecoes": [] }.`,
                         eq(prospectingObjectionsTable.tenantId, tenant.id),
                         eq(
                           prospectingObjectionsTable.id,
-                          existingEvent.objectionId,
+                          objectionId,
                         ),
                       ),
                     )
@@ -374,7 +376,7 @@ Se não houver objeções, retorne { "objecoes": [] }.`,
               .insert(salesObjectionEventsTable)
               .values({
                 tenantId: tenant.id,
-                leadId: conv.leadId,
+                leadId,
                 conversationId: conv.id,
                 objectionId: aggregate.id,
                 objectionMessageId: objectionMessage.id,

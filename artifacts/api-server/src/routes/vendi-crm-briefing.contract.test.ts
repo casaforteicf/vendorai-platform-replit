@@ -26,7 +26,7 @@ describe("Vendi CRM — contrato de leitura em producao", () => {
 
   it("briefing resolve o tenant e nao escreve", () => {
     const briefing = block('router.post("/internal/browser-mcp/crm-briefing"', 'router.get("/internal/browser-mcp/tenants"');
-    expect(briefing).toContain("resolveTenantId");
+    expect(briefing).toContain("tenantIdDaChave");
     expect(briefing).toContain("eq(leadsTable.tenantId, tenantId)");
     expect(briefing).toContain("eq(activitiesTable.tenantId, tenantId)");
     expect(briefing).not.toMatch(/\binsert\(|\bupdate\(|\bdelete\(/);

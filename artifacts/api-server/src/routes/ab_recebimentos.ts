@@ -155,7 +155,7 @@ router.post("/tenants/:tenantId/ab/recebimentos", async (req, res) => {
       // Sem medir não se declara apto: categoria que exige temperatura e veio
       // nula é erro de payload, não "aprovado por omissão".
       if (sanidade.temperaturaObrigatoria && temperatura === null) {
-        return { temperaturaObrigatoria: true as const, categoria: produto.categoriaNome };
+        return { temperaturaObrigatoria: true as const, categoria: produto?.categoriaNome ?? insumoCategoria };
       }
 
       const etiquetaFefo = classificarFefo(dados.dataValidade, hojeISO());

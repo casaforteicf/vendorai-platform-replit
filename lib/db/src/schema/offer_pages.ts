@@ -79,6 +79,7 @@ export interface OfferPageBrandSnapshot {
   contact: OfferContact;
   location?: { city: string | null; state: string | null; address: string | null };
   officialContactSource: string | null;
+  companyName?: string;
 }
 
 export interface OfferPageValidationIssue {

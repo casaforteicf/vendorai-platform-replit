@@ -4,6 +4,16 @@
 set -Eeuo pipefail
 command -v docker >/dev/null || { echo DOCKER_REQUIRED;exit 69; }
 command -v curl >/dev/null || { echo CURL_REQUIRED;exit 69; }
+if ! command docker info >/dev/null 2>&1 && ! sudo -n docker info >/dev/null 2>&1; then
+  echo DOCKER_UNAVAILABLE; exit 69
+fi
+DOCKER_MODE=""
+docker() {
+  if [[ -z "$DOCKER_MODE" ]]; then
+    if command docker info >/dev/null 2>&1; then DOCKER_MODE=direct; else DOCKER_MODE=sudo; fi
+  fi
+  if [[ "$DOCKER_MODE" == direct ]]; then command docker "$@"; else sudo -n docker "$@"; fi
+}
 IMAGE=${VENDI04_TEST_IMAGE:-nginx:alpine}
 NAME="vendi04-drill-$$"
 PORT=51987

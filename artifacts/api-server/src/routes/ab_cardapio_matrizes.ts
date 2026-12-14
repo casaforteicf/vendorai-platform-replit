@@ -18,7 +18,7 @@ import {
 } from "@workspace/db";
 import { abAllowed, camposInvalidos, withTenantTx } from "../lib/ab/escopo.js";
 import { parseMatrizCardapio } from "../lib/ab/matriz-cardapio.js";
-import { calcularDemandaServico, composicaoPrevista } from "../lib/ab/demanda.js";
+import { calcularDemandaServico, composicaoPrevista, type ServicoAlimentacao } from "../lib/ab/demanda.js";
 import { consolidarConfiguracao, numeroParametro, percentualParaFracao } from "../lib/ab/parametros.js";
 import {
   calcularQuantitativo,
@@ -213,7 +213,7 @@ async function carregarContextoDia(
     )).limit(1),
   ]);
   const config = consolidarConfiguracao(linhasParametros);
-  const servico = matriz.servico;
+  const servico = matriz.servico as ServicoAlimentacao;
   const avisos: string[] = [];
   const ocupacao = ocupacoes[0];
 

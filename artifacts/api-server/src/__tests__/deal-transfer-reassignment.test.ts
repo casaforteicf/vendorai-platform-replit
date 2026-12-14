@@ -98,6 +98,13 @@ vi.mock("../services/omnichannel.js", () => ({
   WhatsAppNotConnectedError: class WhatsAppNotConnectedError extends Error {},
 }));
 
+// O authenticate consulta etapas liberadas para vendedores. Esta suíte usa
+// selects sequenciais; isolamos a consulta de autenticação.
+vi.mock("../lib/crm-stage-access.js", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("../lib/crm-stage-access.js")>();
+  return { ...actual, primeStageAccess: vi.fn(async () => undefined) };
+});
+
 import express from "express";
 import { authenticate } from "../middlewares/auth.js";
 import dealsRouter from "../routes/deals.js";
@@ -157,7 +164,7 @@ function dealWith(overrides: Partial<MockRow> = {}): MockRow {
   };
 }
 
-function queueLimitedSelect(rows: MockRow[]) {
+function queueLimitedSelect(rows: unknown[]) {
   const limit = vi.fn().mockResolvedValue(rows);
   const where = vi.fn().mockReturnValue({ limit });
   mockDbSelect.mockReturnValueOnce({

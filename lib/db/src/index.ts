@@ -99,6 +99,7 @@ export async function applyPendingMigrations(logger?: Pick<Console, "info" | "wa
   return _applyPendingMigrations(pool, { logger });
 }
 
+export type { Pool, PoolClient } from "pg";
 export {
   isAcceptedMigrationChecksum,
   isChecksumEnforcementDisabled,

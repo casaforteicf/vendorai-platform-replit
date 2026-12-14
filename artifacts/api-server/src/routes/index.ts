@@ -106,7 +106,6 @@ import restauranteIngredientesRouter from "./restaurante_ingredientes";
 import restauranteImportacaoRouter from "./restaurante_importacao";
 import abBriffingRouter from "./ab_briffing";
 import abConfiguracoesRouter from "./ab_configuracoes";
-import abServicosRefeicaoRouter from "./ab_servicos_refeicao";
 import abDemandaRouter from "./ab_demanda";
 import abFinanceiroRouter from "./ab_financeiro";
 import abProducaoRouter from "./ab_producao";
@@ -284,7 +283,7 @@ function mountJarvisAuxiliaryRouter(stage: IRouter) {
     // which invokes these stage routers explicitly in deterministic order.
     // Their auxiliary endpoints remain mounted normally here.
     if (req.method === "POST" && req.path === "/support/chat") return next();
-    stage.handle(req, res, next);
+    stage(req, res, next);
   };
 }
 
@@ -558,7 +557,6 @@ router.use(restauranteIngredientesRouter);
 router.use(restauranteImportacaoRouter);
 router.use(abBriffingRouter);
 router.use(abConfiguracoesRouter);
-router.use(abServicosRefeicaoRouter);
 router.use(abDemandaRouter);
 router.use(abFinanceiroRouter);
 router.use(abProducaoRouter);

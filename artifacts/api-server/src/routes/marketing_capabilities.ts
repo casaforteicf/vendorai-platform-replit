@@ -126,7 +126,7 @@ router.get(
     const adsConnected = metaAdsCount + googleAdsCount;
 
     const textModel = resolveTextModel({
-      feature: "content_generation",
+      feature: "content_generator",
       tenantId,
       legacyDefault: "gpt-4o-mini",
     });

@@ -22,6 +22,7 @@ import {
   calcularDemandaServico,
 } from "../lib/ab/demanda.js";
 import {
+  booleanoParametro,
   consolidarConfiguracao,
   numeroParametro,
   percentualParaFracao,
@@ -230,7 +231,7 @@ router.post("/tenants/:tenantId/ab/planejamento/briefings-periodo", async (req, 
             visitantes: ocupacao?.visitantes ?? (numeroParametro(config, "demanda.visitantes_padrao") ?? 0),
             funcionarios: servico === "refeitorio"
               ? ocupacao?.funcionarios ?? (numeroParametro(config, "demanda.funcionarios_refeicao") ?? 0)
-              : (numeroParametro(config, "demanda.aplicar_funcionarios") === true ? ocupacao?.funcionarios ?? 0 : 0),
+              : (booleanoParametro(config, "demanda.aplicar_funcionarios", servico) ? ocupacao?.funcionarios ?? 0 : 0),
           }, parametrosDemanda(config, servico));
 
           if (demanda.pessoasPrevistas === null) {

@@ -61,11 +61,11 @@ export async function resolvePieceCta(
   const candidates = [campaign?.nome, campaign?.produtoServico, brandName].filter((value): value is string => Boolean(value?.trim()));
   const matchedSite = sites.find((site) => candidates.some((candidate) => siteMatchesCampaign(site, candidate)))
     ?? (sites.length === 1 ? sites[0]! : null);
-  const siteUrl = siteUrl(matchedSite?.slug);
+  const landingPageUrl = siteUrl(matchedSite?.slug);
   const destination = resolveAdDestination(
     campaign ?? ({ id: "plan", nome: "Plano", canais: [], objetivo: "", produtoServico: "", publico: "", oferta: "", mensagemCentral: "" } as MediaPlanCampaignShape),
     input.item,
-    { hasLandingPage: Boolean(siteUrl) },
+    { hasLandingPage: Boolean(landingPageUrl) },
   );
   const medium = input.medium ?? "organic";
 
@@ -118,12 +118,12 @@ export async function resolvePieceCta(
     }
   }
 
-  if (!siteUrl || !/appvendorai\.com$/i.test(new URL(siteUrl).host)) return null;
+  if (!landingPageUrl || !/appvendorai\.com$/i.test(new URL(landingPageUrl).host)) return null;
   const suffix = destination === "produto" ? "/produtos" : "";
   return {
     label: pieceCtaLabel(destination, campaign?.objetivo),
     destination,
-    url: appendUtm(`${siteUrl}${suffix}`, {
+    url: appendUtm(`${landingPageUrl}${suffix}`, {
       source: input.item.canal,
       medium,
       campaign: campaign?.id ?? null,

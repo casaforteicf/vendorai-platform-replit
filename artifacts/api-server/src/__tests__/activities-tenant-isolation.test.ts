@@ -7,7 +7,8 @@ const { mockDbSelect } = vi.hoisted(() => ({
   mockDbSelect: vi.fn(),
 }));
 
-vi.mock("@workspace/db", () => ({
+vi.mock("@workspace/db", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@workspace/db")>()),
   db: {
     select: mockDbSelect,
   },
@@ -45,6 +46,13 @@ vi.mock("../routes/spin.js", () => ({
 vi.mock("../services/customer-intelligence-history.js", () => ({
   recordIntelligenceEvent: vi.fn(),
 }));
+
+// O authenticate consulta etapas liberadas para usuários não-admin. Isolamos
+// essa consulta para que os mocks desta suíte cuidem apenas das rotas.
+vi.mock("../lib/crm-stage-access.js", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("../lib/crm-stage-access.js")>();
+  return { ...actual, primeStageAccess: vi.fn(async () => undefined) };
+});
 
 import express from "express";
 import { authenticate } from "../middlewares/auth.js";
