@@ -439,7 +439,7 @@ function RenderStudioRouteBridge({ projectId }: { projectId: string | null }) {
 }
 
 // ─── Module renderer ──────────────────────────────────────────────────────────
-function renderModule(id: ModuleId, arqState: ArqProjectState, setActive: (m: ModuleId) => void) {
+function renderModule(id: ModuleId, arqState: ArqProjectState, setActive: (m: ModuleId) => void, openAssistant: () => void) {
   switch (id) {
     case 'home':          return <ProjectHomeV2 arqState={arqState} onNavigate={m => setActive(m as ModuleId)} />
     case 'projeto':       return <SmartProjectModule arqState={arqState} projectId={arqState.projectId} onNavigate={m => setActive(m as ModuleId)} />
@@ -477,7 +477,7 @@ function renderModule(id: ModuleId, arqState: ArqProjectState, setActive: (m: Mo
     case 'cockpit':         return <ExecutiveCockpit onNavigate={m => setActive(m as ModuleId)} />
     case 'bim':
     case 'digital-twin':
-    case 'twin': return <DesignStudio arqState={{ ...arqState, currentProject: arqState.projectMeta, projects: [] }} onNavigate={m => setActive(m === 'documentacao' ? 'especificacao' : m as ModuleId)} />
+    case 'twin': return <DesignStudio onOpenAssistant={openAssistant} arqState={{ ...arqState, currentProject: arqState.projectMeta, projects: [] }} onNavigate={m => setActive(m === 'documentacao' ? 'especificacao' : m as ModuleId)} />
     case 'construction':
     case 'obra':
     case 'construction-hub': return <ConstructionHub arqState={arqState} onNavigate={m => setActive(m as ModuleId)} />
@@ -1030,7 +1030,7 @@ function WorkspaceInner({ arqState, activeModule, setActiveModuleRaw }: { arqSta
               }>
                 {arqState.loading || arqState.projectsLoading
                   ? <p role="status" style={{padding:24}}>Carregando projeto…</p>
-                  : renderModule(activeModule, arqState, setActiveModule)}
+                  : renderModule(activeModule, arqState, setActiveModule, () => setCopilotCollapsed(false))}
               </Suspense>
             </div>
           </div>
