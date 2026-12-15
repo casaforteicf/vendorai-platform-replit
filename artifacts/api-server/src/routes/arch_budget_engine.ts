@@ -6,6 +6,13 @@ import {
   migrateLegacyBudgetForProject,
 } from "../services/arqdor-legacy-budget-migration.js";
 
+function positiveQuantity(value: unknown): boolean {
+  if (typeof value !== "number" && !(typeof value === "string" && /^\d+(?:\.\d+)?$/.test(value.trim()))) return false;
+  return Number.isFinite(Number(value)) && Number(value) > 0;
+}
+class InvalidQuantity extends Error {}
+const invalidQuantity = "Informe uma quantidade maior que zero.";
+
 // ─── Types ────────────────────────────────────────────────────────────────────
 type BudgetStatus = "draft" | "in-review" | "sent" | "approved" | "rejected" | "archived";
 
@@ -345,6 +352,7 @@ async function updateBudgetItem(id: string, tId: string, payload: Partial<Budget
   );
   const current = currentResult.rows[0];
   if (!current) return null;
+  if (!positiveQuantity(payload.quantity === undefined ? current.quantity : payload.quantity)) throw new InvalidQuantity();
 
   const merged = {
     quantity: payload.quantity ?? Number(current.quantity),
@@ -433,6 +441,7 @@ async function createBudgetFromSpecObjects(tId: string, payload: {
   }
   const specResult = await pool.query(`SELECT * FROM arch_spec_objects WHERE ${where} ORDER BY created_at ASC`, values);
   if (!specResult.rows.length) return null;
+  if (specResult.rows.some((row:any) => !positiveQuantity(row.quantity))) throw new InvalidQuantity();
 
   const existingBudget = await pool.query(
     `SELECT * FROM arch_budgets WHERE project_id = $1 AND tenant_id = $2 AND deleted_at IS NULL
@@ -580,6 +589,7 @@ archBudgetEngineRouter.post("/arch/orcamento/from-spec-objects", async (req, res
     if (!result) { res.status(422).json({ error: "Não há itens de especificação prontos para o orçamento neste projeto." }); return; }
     res.status(201).json(result);
   } catch (err) {
+    if (err instanceof InvalidQuantity) { res.status(422).json({error:invalidQuantity}); return; }
     logger.error({ err }, "arch/orcamento/from-spec-objects error");
     next(err);
   }
@@ -608,6 +618,7 @@ archBudgetEngineRouter.post("/arch/orcamento/:id/items", async (req, res, next) 
     } as BudgetItemPayload;
     if (!payload.projectId) { res.status(400).json({ error: "projectId é obrigatório" }); return; }
     if (!await ownedBudget(tid, payload.budgetId, payload.projectId)) { res.status(404).json({ error: "Orçamento não encontrado para este projeto" }); return; }
+    if (!positiveQuantity(payload.quantity)) { res.status(422).json({error:invalidQuantity}); return; }
     const item = await createBudgetItem(tid, payload);
     res.status(201).json({ item });
   } catch (err) {
@@ -620,10 +631,12 @@ archBudgetEngineRouter.patch("/arch/orcamento/items/:id", async (req, res, next)
   try {
     const tid = requireTenant(req, res);
     if (!tid) return;
+    if (!req.body || typeof req.body !== "object" || Array.isArray(req.body)) { res.sendStatus(400); return; }
     const item = await updateBudgetItem(req.params["id"]!, tid, req.body as Partial<BudgetItemPayload>);
     if (!item) { res.status(404).json({ error: "Item não encontrado" }); return; }
     res.json({ item });
   } catch (err) {
+    if (err instanceof InvalidQuantity) { res.status(422).json({error:invalidQuantity}); return; }
     logger.error({ err }, "arch/orcamento/items PATCH error");
     next(err);
   }
@@ -693,6 +706,9 @@ archBudgetEngineRouter.post("/arch/orcamento/from-legacy-specification", async (
     const references = statusesResult.rows.filter((item: any) => item.status === "nao_especificado").length;
 
     const sendable = selected.filter((item: any) => item.status === "especificado");
+    if (sendable.some((row:any) => !positiveQuantity(row.quantidade))) {
+      res.status(422).json({ error: invalidQuantity }); return;
+    }
     if (!sendable.length) {
       res.status(422).json({ error: "Confirme a especificação antes de incluir itens no orçamento." });
       return;

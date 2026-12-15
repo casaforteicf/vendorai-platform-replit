@@ -12,7 +12,7 @@ import { FurniturePlacementPanel } from "./FurniturePlacementPanel";
 import { DesignHeader } from "./DesignHeader";
 import { StudioProvider, useStudio } from "./StudioContext";
 import { WorkspaceLayout } from "./WorkspaceLayout";
-import { AIChatPanel } from "./AIChatPanel";
+
 import { DxfReferencePanel } from "./DxfReferencePanel";
 import {
   empty,
@@ -24,6 +24,7 @@ import {
 
 type DesignStudioProps = {
   arqState: any;
+  onOpenAssistant?: () => void;
   onNavigate?: (module: string) => void;
 };
 
@@ -36,7 +37,7 @@ function getEnvironment(project: any) {
   return env?.nome || env?.name || env?.titulo || "Ambiente principal";
 }
 
-function DesignStudioInner({ arqState, onNavigate, scope }: DesignStudioProps & {scope:string}) {
+function DesignStudioInner({ arqState, onNavigate, onOpenAssistant, scope }: DesignStudioProps & {scope:string}) {
   const project = activeProject(arqState);
   const id = String(project?.id ?? "");
   const { setRightPanelOpen } = useStudio();
@@ -140,7 +141,7 @@ function DesignStudioInner({ arqState, onNavigate, scope }: DesignStudioProps & 
     } finally { setBusy(false); }
   }
   const [filesOpen,toggleFiles] = useState(false);
-  const [cad, show] = useState(true);
+
   const { interior, items, layers, cabinet } = draft;
   const patch = (data: Partial<Drawing>) => {
     set((old) => ({ ...old, ...data }));
@@ -198,7 +199,7 @@ function DesignStudioInner({ arqState, onNavigate, scope }: DesignStudioProps & 
     }
   }
   const openCad = () => {
-    show(true);
+
     setRightPanelOpen(true);
   };
   if (!ready) return <p role="status">Recuperando desenho…</p>;
@@ -332,7 +333,7 @@ function DesignStudioInner({ arqState, onNavigate, scope }: DesignStudioProps & 
           />
         }
         leftPanel={
-          <div className="aq-tools"><button type="button" onClick={()=>{show(false);setRightPanelOpen(true)}}>Assistente IA</button></div>
+          onOpenAssistant ? <div className="aq-tools"><button type="button" onClick={()=>{setRightPanelOpen(false);onOpenAssistant()}}>Abrir Vendi</button></div> : null
         }
         canvas={
           <div className={interior||layers.length?"aq-editor":"aq-start"}>
@@ -380,7 +381,7 @@ function DesignStudioInner({ arqState, onNavigate, scope }: DesignStudioProps & 
           </div>
         }
         rightPanel={
-          cad ? (
+
             <DxfReferencePanel
               onApply={(payload) => {
                 if (
@@ -400,13 +401,6 @@ function DesignStudioInner({ arqState, onNavigate, scope }: DesignStudioProps & 
                   });
               }}
             />
-          ) : (
-            <AIChatPanel
-              projectTitle={getTitle(project)}
-              environmentName={interior?.name || getEnvironment(project)}
-              onClose={() => setRightPanelOpen(false)}
-            />
-          )
         }
         bottomPanel={
           <p className="aq-bottom">

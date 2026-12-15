@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from "react";
 import type { BudgetItem, BudgetItemPayload } from "./budgetTypes";
-import { money } from "./budgetUtils";
+import { money, calculateItemTotals } from "./budgetUtils";
 
 export function BudgetItemEditorPanel({
   selectedItem,
@@ -41,13 +41,15 @@ export function BudgetItemEditorPanel({
     });
   }, [selectedItem]);
 
-  const total = Number(form.quantity || 1) * (Number(form.materialValue || 0) + Number(form.laborValue || 0));
+  const validQuantity = Number.isFinite(form.quantity) && form.quantity > 0;
+  const {total} = calculateItemTotals(form);
 
   function set<K extends keyof Omit<BudgetItemPayload, "budgetId" | "projectId">>(key: K, value: Omit<BudgetItemPayload, "budgetId" | "projectId">[K]) {
     setForm((current) => ({ ...current, [key]: value }));
   }
 
   async function submit() {
+    if (!validQuantity || saving) return;
     if (selectedItem) {
       await onSave(selectedItem.id, form);
       return;
@@ -65,6 +67,7 @@ export function BudgetItemEditorPanel({
         <Field label="Item" value={form.item} onChange={(value) => set("item", value)} />
         <Field label="Descrição" value={form.description || ""} onChange={(value) => set("description", value)} />
         <NumberField label="Quantidade" value={form.quantity} onChange={(value) => set("quantity", value)} />
+        {!validQuantity && <p role="alert" className="text-sm text-red-700">Informe uma quantidade maior que zero.</p>}
         <Field label="Unidade" value={form.unit} onChange={(value) => set("unit", value)} />
         <NumberField label="Valor Material" value={form.materialValue} onChange={(value) => set("materialValue", value)} />
         <NumberField label="Valor Mão de Obra" value={form.laborValue} onChange={(value) => set("laborValue", value)} />
@@ -85,14 +88,14 @@ export function BudgetItemEditorPanel({
 
       <div className="mt-5 rounded-3xl bg-[var(--arq-card-soft)] p-4">
         <p className="text-xs font-semibold uppercase tracking-wide text-[var(--arq-muted)]">Total do item</p>
-        <p className="mt-1 text-3xl font-semibold text-[var(--arq-foreground)]">{money(total)}</p>
+        <p className="mt-1 text-3xl font-semibold text-[var(--arq-foreground)]">{validQuantity ? money(total) : "—"}</p>
       </div>
 
       <button
         type="button"
         onClick={submit}
-        disabled={saving}
-        className="mt-5 w-full rounded-2xl bg-muted px-5 py-3 text-sm font-semibold text-white hover:bg-muted disabled:cursor-not-allowed disabled:opacity-50"
+        disabled={saving || !validQuantity}
+        className="mt-5 w-full rounded-2xl bg-emerald-800 px-5 py-3 text-base font-semibold text-white hover:bg-emerald-900 disabled:cursor-not-allowed disabled:opacity-50"
       >
         {saving ? "Salvando..." : selectedItem ? "Salvar item" : "Adicionar item"}
       </button>
@@ -149,6 +152,7 @@ function NumberField({
       <span className="text-xs font-semibold uppercase tracking-wide text-[var(--arq-muted)]">{label}</span>
       <input
         type="number"
+        step="any"
         value={value}
         onChange={(event) => onChange(Number(event.target.value))}
         className="mt-2 w-full rounded-2xl border border-[var(--arq-border)] bg-[var(--arq-card)] px-4 py-3 text-sm outline-none focus:border-violet-300 focus:ring-4 focus:ring-violet-50"
