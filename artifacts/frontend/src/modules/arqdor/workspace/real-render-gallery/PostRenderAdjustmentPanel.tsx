@@ -109,7 +109,7 @@ export function PostRenderAdjustmentPanel({
 
         <button
           type="button"
-          disabled={!selectedRender || adjusting}
+          disabled={!isUsableImage(selectedRender) || adjusting}
           onClick={submit}
           className="mt-4 rounded-2xl bg-muted px-5 py-3 text-sm font-semibold text-white hover:bg-muted disabled:cursor-not-allowed disabled:opacity-50"
         >
