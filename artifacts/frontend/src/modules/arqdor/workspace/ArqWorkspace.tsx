@@ -300,6 +300,7 @@ function scoreColor(s: number) {
 
 // ─── CSS ──────────────────────────────────────────────────────────────────────
 const CSS = `
+  .phx-module-wrap :is(.text-xs,.text-sm):not(:where(svg *,canvas *, .aq-studio *)) {font-size:16px;line-height:1.45}
   .arq-route {display:flex;align-items:center;justify-content:center;gap:4px;padding:6px 12px;background:${PHX.sidebar};border-bottom:1px solid ${PHX.border};flex:none}
   .arq-route button,.arq-route select {display:flex;align-items:center;gap:8px;min-height:42px;padding:0 12px;color:${PHX.text};background:${PHX.sidebar};font:600 16px/1.3 Inter,system-ui,sans-serif;border:0;border-radius:8px;cursor:pointer;white-space:nowrap}
   .arq-route button span {font-size:14px;border:1px solid currentColor;border-radius:50%;width:23px;height:23px;display:grid;place-items:center}
@@ -308,7 +309,7 @@ const CSS = `
   .arq-route select {display:none;width:100%;border:1px solid ${PHX.border}}
   .arq-route :focus-visible {outline:3px solid #10b981;outline-offset:2px}
   .arq-controls {margin-left:auto}
-  @media(max-width:1230px){.arq-route button{display:none}.arq-route select{display:block}}
+  @media(max-width:1320px){.arq-route button{display:none}.arq-route select{display:block}}
   @media(max-width:900px){.arq-top{flex-wrap:wrap;height:auto!important}.arq-top>div{min-height:46px;height:auto!important}.arq-controls{flex:1 0 100%;overflow-x:auto;max-width:100%}.arq-controls>*{flex-shrink:0}}
 
   @keyframes phx-shell-in  { from{opacity:0;transform:translateY(-4px)}to{opacity:1;transform:translateY(0)} }
@@ -596,11 +597,11 @@ function ProjectSelectorBar({ arqState }: { arqState: ArqProjectState }) {
           boxShadow: PHX.shadow,
         }}
       >
-        <span style={{ fontSize:14 }}>📁</span>
-        <span style={{ fontSize:14, fontWeight:600, maxWidth:160, overflow:'hidden', textOverflow:'ellipsis', whiteSpace:'nowrap', color: arqState.projectId ? PHX.text : PHX.textSub }}>
+        <span style={{ fontSize:16 }}>📁</span>
+        <span style={{ fontSize:16, fontWeight:600, maxWidth:160, overflow:'hidden', textOverflow:'ellipsis', whiteSpace:'nowrap', color: arqState.projectId ? PHX.text : PHX.textSub }}>
           {projectName}
         </span>
-        <span style={{ fontSize:14, color:PHX.dim }}>{open ? '▲' : '▼'}</span>
+        <span style={{ fontSize:16, color:PHX.dim }}>{open ? '▲' : '▼'}</span>
       </button>
 
       {open && (
@@ -617,18 +618,18 @@ function ProjectSelectorBar({ arqState }: { arqState: ArqProjectState }) {
                 background: p.id === arqState.projectId ? 'rgba(124,58,237,0.06)' : 'transparent',
                 cursor:'pointer', display:'block', transition:'background 0.12s',
               }}>
-                <p style={{ margin:0, fontSize:14, color: p.id === arqState.projectId ? PHX.purple : PHX.text, fontWeight:p.id === arqState.projectId ? 700 : 500 }}>{p.titulo}</p>
-                <p style={{ margin:0, fontSize:14, color:PHX.dim }}>{p.tipoObra ?? p.status ?? ''}</p>
+                <p style={{ margin:0, fontSize:16, color: p.id === arqState.projectId ? PHX.purple : PHX.text, fontWeight:p.id === arqState.projectId ? 700 : 500 }}>{p.titulo}</p>
+                <p style={{ margin:0, fontSize:16, color:PHX.dim }}>{p.tipoObra ?? p.status ?? ''}</p>
               </button>
             ))}
             {arqState.projects.length === 0 && (
-              <p style={{ margin:0, padding:'12px 14px', fontSize:14, color:PHX.dim }}>Nenhum projeto ainda</p>
+              <p style={{ margin:0, padding:'12px 14px', fontSize:16, color:PHX.dim }}>Nenhum projeto ainda</p>
             )}
           </div>
           {/* Workspace do cliente: projetos/pastas do cliente ativo apenas */}
           <div style={{ borderTop:`1px solid ${PHX.border}`, padding:'10px', display:'flex', flexDirection:'column', gap:7 }}>
             {arqState.projectMeta?.clienteNome && (
-              <p style={{ margin:0, padding:'0 2px 2px', fontSize:14, color:PHX.dim }}>
+              <p style={{ margin:0, padding:'0 2px 2px', fontSize:16, color:PHX.dim }}>
                 Cliente ativo: <strong style={{ color:PHX.text }}>{arqState.projectMeta.clienteNome}</strong>
               </p>
             )}
@@ -636,7 +637,7 @@ function ProjectSelectorBar({ arqState }: { arqState: ArqProjectState }) {
               onClick={() => window.location.assign('/arch/projetos/novo')}
               style={{
                 width:'100%', padding:'8px 12px', borderRadius:8, border:'none',
-                background:PHX.purple, color:'#fff', cursor:'pointer', fontSize:14, fontWeight:800,
+                background:PHX.purple, color:'#fff', cursor:'pointer', fontSize:16, fontWeight:800,
               }}
             >
               ＋ Novo projeto deste cliente
@@ -645,7 +646,7 @@ function ProjectSelectorBar({ arqState }: { arqState: ArqProjectState }) {
               onClick={() => window.location.assign('/arch/projetos')}
               style={{
                 width:'100%', padding:'7px 12px', borderRadius:8, border:`1px solid ${PHX.border}`,
-                background:'transparent', color:PHX.textSub, cursor:'pointer', fontSize:14, fontWeight:700,
+                background:'transparent', color:PHX.textSub, cursor:'pointer', fontSize:16, fontWeight:700,
               }}
             >
               Trocar cliente
@@ -730,7 +731,7 @@ function SubStepNav({
               whiteSpace:'nowrap', cursor:'pointer', border:0, background:'transparent',
             }}
           >
-            <span style={{ fontSize:14 }}>{icon}</span>
+            <span style={{ fontSize:16 }}>{icon}</span>
             {label}
           </button>
         )
@@ -749,7 +750,7 @@ function ShortcutsToast({ visible }: { visible: boolean }) {
       padding:'16px 20px', boxShadow:PHX.shadowXL,
       animation:'phx-shell-in 0.2s ease',
     }}>
-      <p style={{ margin:'0 0 10px', fontSize:14, fontWeight:800, color:PHX.purple, letterSpacing:'0.05em' }}>
+      <p style={{ margin:'0 0 10px', fontSize:16, fontWeight:800, color:PHX.purple, letterSpacing:'0.05em' }}>
         ATALHOS DE TECLADO
       </p>
       {[
@@ -764,11 +765,11 @@ function ShortcutsToast({ visible }: { visible: boolean }) {
       ].map(([k, l]) => (
         <div key={k} style={{ display:'flex', gap:12, alignItems:'center', marginBottom:4 }}>
           <kbd style={{
-            padding:'2px 7px', borderRadius:5, fontSize:14,
+            padding:'2px 7px', borderRadius:5, fontSize:16,
             background:PHX.muted, color:PHX.text, border:`1px solid ${PHX.border}`,
             minWidth:38, textAlign:'center', fontFamily:'monospace',
           }}>{k}</kbd>
-          <span style={{ fontSize:14, color:PHX.textSub }}>{l}</span>
+          <span style={{ fontSize:16, color:PHX.textSub }}>{l}</span>
         </div>
       ))}
     </div>
@@ -958,7 +959,7 @@ function WorkspaceInner({ arqState, activeModule, setActiveModuleRaw }: { arqSta
 
             {/* AIE score — subtle */}
             <span style={{
-              fontSize:14, padding:'3px 8px', borderRadius:20, fontWeight:700,
+              fontSize:16, padding:'3px 8px', borderRadius:20, fontWeight:700,
               background:`${badgeColor}0f`, color:badgeColor, flexShrink:0,
             }}>
               {overallScore}
@@ -978,8 +979,8 @@ function WorkspaceInner({ arqState, activeModule, setActiveModuleRaw }: { arqSta
               }}
             >
               <span style={{ fontSize:16 }}>🔍</span>
-              <span style={{ fontSize:14 }}>Buscar</span>
-              <kbd style={{ fontSize:14, padding:'1px 5px', borderRadius:4, background:PHX.muted, color:PHX.dim, border:`1px solid ${PHX.border}`, fontFamily:'monospace' }}>⌘K</kbd>
+              <span style={{ fontSize:16 }}>Buscar</span>
+              <kbd style={{ fontSize:16, padding:'1px 5px', borderRadius:4, background:PHX.muted, color:PHX.dim, border:`1px solid ${PHX.border}`, fontFamily:'monospace' }}>⌘K</kbd>
             </button>
 
             {/* Vendi contextual toggle */}
@@ -991,7 +992,7 @@ function WorkspaceInner({ arqState, activeModule, setActiveModuleRaw }: { arqSta
                 border:`1px solid ${copilotCollapsed ? PHX.border : PHX.purple}`,
                 background:copilotCollapsed ? PHX.surface : `rgba(124,58,237,0.08)`,
                 color:copilotCollapsed ? PHX.textSub : PHX.purple,
-                cursor:'pointer', fontSize:14, fontWeight:600,
+                cursor:'pointer', fontSize:16, fontWeight:600,
                 display:'flex', alignItems:'center', gap:5, flexShrink:0,
                 transition:'all 0.15s ease',
               }}
@@ -1002,7 +1003,7 @@ function WorkspaceInner({ arqState, activeModule, setActiveModuleRaw }: { arqSta
             {/* Shortcuts hint */}
             <button
               onClick={() => setShortcutsVisible(p => !p)}
-              style={{ background:'none', border:'none', cursor:'pointer', color:PHX.dim, fontSize:14, padding:'4px' }}
+              style={{ background:'none', border:'none', cursor:'pointer', color:PHX.dim, fontSize:16, padding:'4px' }}
             >?</button>
           </div>
         </div>
