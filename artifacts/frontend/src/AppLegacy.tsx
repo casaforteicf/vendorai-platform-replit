@@ -1,3 +1,4 @@
+import { AppShellFallback } from "./AppShellFallback";
 import { Switch, Route, Router as WouterRouter, useLocation } from "wouter";
 import { ConfirmadorGlobal } from "@/components/ab/Confirmar";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
@@ -285,34 +286,6 @@ const queryClient = new QueryClient({
   },
 });
 
-function Spinner({ debug }: { debug?: Record<string, unknown> } = {}) {
-  const [slow, setSlow] = useState(false);
-  useEffect(() => {
-    const timer = window.setTimeout(() => setSlow(true), 4000);
-    return () => window.clearTimeout(timer);
-  }, []);
-  return (
-    <div className="min-h-screen w-full flex flex-col items-center justify-center bg-background gap-4">
-      <div className="animate-spin h-8 w-8 border-4 border-primary border-t-transparent rounded-full" />
-      {slow && debug && (
-        <pre
-          style={{
-            background: "#1a0a0a",
-            color: "#ffdada",
-            padding: "12px",
-            fontSize: "12px",
-            maxWidth: "90vw",
-            whiteSpace: "pre-wrap",
-            wordBreak: "break-word",
-          }}
-        >
-          {"DIAG spinner travado:\n" + JSON.stringify(debug, null, 2)}
-        </pre>
-      )}
-    </div>
-  );
-}
-
 function RouteContentFallback() {
   const [slow, setSlow] = useState(false);
 
@@ -324,7 +297,8 @@ function RouteContentFallback() {
   if (!slow) {
     return (
       <div className="min-h-[50vh] w-full flex items-center justify-center">
-        <div className="animate-spin h-7 w-7 border-4 border-primary border-t-transparent rounded-full" />
+        <span role="status" className="sr-only">Carregando tela…</span>
+        <div aria-hidden="true" className="animate-spin h-7 w-7 border-4 border-primary border-t-transparent rounded-full" />
       </div>
     );
   }
@@ -332,7 +306,7 @@ function RouteContentFallback() {
   return (
     <div className="min-h-[50vh] w-full flex items-center justify-center p-6">
       <div className="w-full max-w-md rounded-2xl border bg-card p-6 text-center shadow-sm">
-        <h2 className="text-base font-semibold">Esta tela demorou mais que o esperado</h2>
+        <h2 aria-live="polite" className="text-base font-semibold">Esta tela demorou mais que o esperado</h2>
         <p className="mt-2 text-sm text-muted-foreground">
           O menu continua disponível. Se houve uma atualização do VendorAI enquanto esta aba estava aberta, carregue a versão atual do sistema.
         </p>
@@ -371,7 +345,7 @@ function RouteContentBoundary({ children }: { children: React.ReactNode }) {
 function RedirectPage({ to }: { to: string }) {
   const [, setLocation] = useLocation();
   useEffect(() => {
-    setLocation(to);
+    setLocation(to, { replace: true });
   }, [to, setLocation]);
   return null;
 }
@@ -380,7 +354,7 @@ function LegacyCampaignHubRedirect() {
   const [, setLocation] = useLocation();
   useEffect(() => {
     const view = new URLSearchParams(window.location.search).get("view");
-    setLocation(view === "mercados" ? "/content?tab=campanhas&view=mercados" : "/content?tab=campanhas");
+    setLocation(view === "mercados" ? "/content?tab=campanhas&view=mercados" : "/content?tab=campanhas", { replace: true });
   }, [setLocation]);
   return null;
 }
@@ -443,22 +417,12 @@ function ProtectedRoute({ component: Component, ...rest }: any) {
 
   useEffect(() => {
     if (!isLoading && !token) {
-      setLocation("/login");
+      setLocation("/login", { replace: true });
     }
   }, [token, isLoading, setLocation]);
 
   if (isLoading || !token || !user) {
-    return (
-      <Spinner
-        debug={{
-          isLoading,
-          hasToken: !!token,
-          hasUser: !!user,
-          hasRawTokenInStorage: !!localStorage.getItem("vendorai_token"),
-          location,
-        }}
-      />
-    );
+    return <AppShellFallback />;
   }
   // Keep them running in parallel and react when data arrives, but never hold the whole app
   // on a full-screen spinner if one of those endpoints is slow, rate-limited or unavailable.
@@ -484,11 +448,11 @@ function FullscreenProtectedRoute({ component: Component, ...rest }: any) {
 
   useEffect(() => {
     if (!isLoading && !token) {
-      setLocation("/login");
+      setLocation("/login", { replace: true });
     }
   }, [token, isLoading, setLocation]);
 
-  if (isLoading || !token || !user) return <Spinner />;
+  if (isLoading || !token || !user) return <AppShellFallback />;
 
   return (
     <RouteContentBoundary>
@@ -503,13 +467,13 @@ function SuperAdminRoute({ component: Component, ...rest }: any) {
 
   useEffect(() => {
     if (!isLoading && !token) {
-      setLocation("/login");
+      setLocation("/login", { replace: true });
     } else if (!isLoading && user && user.platformRole !== "super_admin") {
-      setLocation("/");
+      setLocation("/", { replace: true });
     }
   }, [token, user, isLoading, setLocation]);
 
-  if (isLoading || !token || !user) return <Spinner />;
+  if (isLoading || !token || !user) return <AppShellFallback />;
   if (user.platformRole !== "super_admin") return null;
 
   return (
@@ -527,13 +491,13 @@ function PartnerRoute({ component: Component }: any) {
 
   useEffect(() => {
     if (!isLoading && !token) {
-      setLocation("/login");
+      setLocation("/login", { replace: true });
     } else if (!isLoading && user && user.platformRole !== "partner") {
-      setLocation("/");
+      setLocation("/", { replace: true });
     }
   }, [token, user, isLoading, setLocation]);
 
-  if (isLoading || !token || !user) return <Spinner />;
+  if (isLoading || !token || !user) return <AppShellFallback />;
   if (user.platformRole !== "partner") return null;
 
   return (
@@ -551,7 +515,7 @@ function OnboardingRoute() {
     if (!isLoading) setLocation(token ? "/configuracoes?tab=plano-negocios" : "/login", { replace: true });
   }, [token, isLoading, setLocation]);
 
-  return <Spinner />;
+  return <AppShellFallback />;
 }
 
 function VarejoRoute({ component: Component, ...rest }: any) {
@@ -562,15 +526,15 @@ function VarejoRoute({ component: Component, ...rest }: any) {
 
   useEffect(() => {
     if (!isLoading && !token) {
-      setLocation("/login");
+      setLocation("/login", { replace: true });
     } else if (!isLoading && user && !rawIsSA && effectiveVertical !== "Varejo de Roupas & Acessórios") {
-      setLocation("/");
+      setLocation("/", { replace: true });
     } else if (!isLoading && rawIsSA && effectiveVertical !== "Varejo de Roupas & Acessórios") {
-      setLocation("/admin/verticais");
+      setLocation("/admin/verticais", { replace: true });
     }
   }, [token, user, isLoading, effectiveVertical, rawIsSA, setLocation]);
 
-  if (isLoading || !token || !user) return <Spinner />;
+  if (isLoading || !token || !user) return <AppShellFallback />;
   if (effectiveVertical !== "Varejo de Roupas & Acessórios") return null;
 
   return (
@@ -590,15 +554,15 @@ function SupermercadoRoute({ component: Component, ...rest }: any) {
 
   useEffect(() => {
     if (!isLoading && !token) {
-      setLocation("/login");
+      setLocation("/login", { replace: true });
     } else if (!isLoading && user && !rawIsSA && effectiveVertical !== "Supermercado") {
-      setLocation("/");
+      setLocation("/", { replace: true });
     } else if (!isLoading && rawIsSA && effectiveVertical !== "Supermercado") {
-      setLocation("/admin/verticais");
+      setLocation("/admin/verticais", { replace: true });
     }
   }, [token, user, isLoading, effectiveVertical, rawIsSA, setLocation]);
 
-  if (isLoading || !token || !user) return <Spinner />;
+  if (isLoading || !token || !user) return <AppShellFallback />;
   if (effectiveVertical !== "Supermercado") return null;
 
   return (
@@ -632,15 +596,15 @@ function ConstrucaoRoute({ component: Component, ...rest }: any) {
 
   useEffect(() => {
     if (!isLoading && !token) {
-      setLocation("/login");
+      setLocation("/login", { replace: true });
     } else if (!isLoading && user && !rawIsSA && !isConstrucaoVertical) {
-      setLocation("/");
+      setLocation("/", { replace: true });
     } else if (!isLoading && rawIsSA && !isConstrucaoVertical) {
-      setLocation("/admin/verticais");
+      setLocation("/admin/verticais", { replace: true });
     }
   }, [token, user, isLoading, isConstrucaoVertical, rawIsSA, setLocation]);
 
-  if (isLoading || !token || !user) return <Spinner />;
+  if (isLoading || !token || !user) return <AppShellFallback />;
   if (!isConstrucaoVertical) return null;
 
   return (
@@ -658,11 +622,11 @@ function PublicRoute({ component: Component }: any) {
 
   useEffect(() => {
     if (!isLoading && token && user) {
-      setLocation(user.platformRole === "partner" ? "/partner" : "/tad");
+      setLocation(user.platformRole === "partner" ? "/partner" : "/tad", { replace: true });
     }
   }, [token, user, isLoading, setLocation]);
 
-  if (isLoading) return <Spinner />;
+  if (isLoading) return <AppShellFallback />;
 
   return <Component />;
 }
@@ -673,17 +637,17 @@ function RegisterRoute() {
 
   useEffect(() => {
     if (!isLoading && token && user?.platformRole !== "super_admin") {
-      setLocation("/");
+      setLocation("/", { replace: true });
     }
   }, [token, isLoading, user, setLocation]);
 
-  if (isLoading) return <Spinner />;
+  if (isLoading) return <AppShellFallback />;
   return <Register />;
 }
 
 function AppRoutes() {
   return (
-    <Suspense fallback={<Spinner />}>
+    <Suspense fallback={<AppShellFallback />}>
       <Switch>
         <Route path="/login"><PublicRoute component={Login} /></Route>
         <Route path="/register"><RegisterRoute /></Route>
@@ -867,7 +831,7 @@ function AppRoutes() {
         <Route path="/partner/commissions">{() => <PartnerRoute component={PartnerCommissions} />}</Route>
         <Route path="/partner">{() => <PartnerRoute component={PartnerDashboard} />}</Route>
         <Route path="/admin/solucoes">{() => <SuperAdminRoute component={Marketplace} />}</Route>
-        <Route path="/marketplace"><RedirectPage to="/dashboard" /></Route>
+        <Route path="/marketplace"><RedirectPage to="/tad" /></Route>
         <Route path="/content">{() => <ProtectedRoute component={Content} />}</Route>
         <Route path="/midias">{() => <ProtectedRoute component={MediaCenter} />}</Route>
         <Route path="/midias/informacoes">{() => <ProtectedRoute component={MediaCenter} />}</Route>
