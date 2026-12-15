@@ -1,3 +1,4 @@
+import {DrawingImport} from "./DrawingImport";
 import React, { useMemo, useState } from "react";
 import { BudgetItemEditorPanel } from "./BudgetItemEditorPanel";
 import { BudgetItemsTable } from "./BudgetItemsTable";
@@ -246,15 +247,21 @@ export default function RealBudgetEngineStudio({ arqState, onNavigate }: RealBud
           budgetReady={Boolean(budget)}
         />
 
+        {viewMode==="internal" && items.some(item=>!item.visibleToClient) && (
+          <p className="rounded-xl border border-amber-500/50 p-3 print:hidden">
+            Há itens internos. O modo Cliente oculta essas linhas, mas o total do orçamento inclui os valores delas. Confira preços e visibilidade antes de enviar.
+          </p>
+        )}
         {geometryMessage ? (
           <div className="rounded-[28px] border border-emerald-500/30 bg-emerald-500/10 p-4 text-sm font-medium text-emerald-800 dark:text-emerald-300 print:hidden">
             {geometryMessage}
           </div>
         ) : null}
 
+        {projectId && viewMode==="internal" && <DrawingImport projectId={projectId} budget={budget} materials={arqState?.materials ?? []} busy={loading||saving||generating||sending||approving||generatingGeometry} reload={reload}/>}
         {!geometry.length ? (
           <div className="rounded-[28px] border border-amber-500/30 bg-amber-500/10 p-4 text-sm text-amber-900 dark:text-amber-200 print:hidden">
-            Ainda não encontrei elementos geométricos quantificáveis neste projeto. Você pode criar o orçamento manualmente ou voltar ao Pré-Projeto e concluir/importar a geometria.
+            O pré-projeto não trouxe objetos quantificáveis. Use o desenho local, se disponível, ou cadastre os itens manualmente.
           </div>
         ) : null}
 
@@ -274,15 +281,15 @@ export default function RealBudgetEngineStudio({ arqState, onNavigate }: RealBud
           <BudgetSummaryCards budget={budget} totals={totals} itemCount={items.length} />
         </div>
 
-        <div className="grid gap-5 xl:grid-cols-[1.2fr_0.8fr] print:block">
+        <div className={viewMode==="internal"?"grid gap-5 xl:grid-cols-[1.2fr_0.8fr] print:block":"block"}>
           <div className="space-y-5">
-            <BudgetItemsTable
+            {viewMode==="internal" && <BudgetItemsTable
               items={items}
               selectedItem={selectedItem}
               viewMode={viewMode}
               onSelect={setSelectedItem}
               onDelete={(id) => void removeItem(id)}
-            />
+            />}
 
             <BudgetPrintPreview
               budget={budget}
@@ -293,7 +300,7 @@ export default function RealBudgetEngineStudio({ arqState, onNavigate }: RealBud
             />
           </div>
 
-          <div className="space-y-5 print:hidden">
+          {viewMode==="internal" && <div className="space-y-5 print:hidden">
             <BudgetItemEditorPanel
               selectedItem={selectedItem}
               saving={saving}
@@ -348,7 +355,7 @@ export default function RealBudgetEngineStudio({ arqState, onNavigate }: RealBud
                 </button>
               </div>
             </section>
-          </div>
+          </div>}
         </div>
       </div>
     </div>
