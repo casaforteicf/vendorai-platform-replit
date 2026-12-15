@@ -143,8 +143,15 @@ archAiRenderRouter.post("/arch/ai-render", authenticate, (req, res, next) => {
   }, next);
 });
 
-archAiRenderRouter.post("/arch/ai-render/:id/adjust", authenticate, (req, res, next) => {
+archAiRenderRouter.post("/arch/ai-render/:id/adjust", authenticate, async (req, res, next) => {
   const tid = tenantId(req);
+  if (req.body?.projectId !== undefined) {
+    if (!tid || !req.body.projectId) return res.status(403).json({error:"Projeto obrigatório."});
+    const [source] = await db.select({id:archAiRendersTable.id}).from(archAiRendersTable).where(and(
+      eq(archAiRendersTable.id,String(req.params.id)),eq(archAiRendersTable.tenantId,tid),
+      eq(archAiRendersTable.projectId,req.body.projectId))).limit(1);
+    if(!source) return res.status(404).json({error:"Imagem fora do projeto selecionado."});
+  }
   const adjustmentPrompt = asOptionalString(req.body?.ajuste_prompt) ?? "";
   const materialId = asOptionalString(req.body?.material_id);
   const materialName = asOptionalString(req.body?.material_name) ?? materialNameFromPrompt(adjustmentPrompt);
@@ -183,6 +190,8 @@ archAiRenderRouter.post("/arch/ai-render/:id/approve", authenticate, async (req,
     .limit(1);
 
   if (!candidate) return res.status(404).json({ success: false, error: "Render não encontrado" });
+  if (req.body?.projectId !== undefined && (!candidate.projectId || candidate.projectId!==req.body.projectId))
+    return res.status(409).json({error:"A imagem não pertence ao projeto selecionado."});
   if (candidate.status !== "concluido" || !candidate.resultImageUrl) {
     return res.status(409).json({ success: false, error: "Finalize o render antes de aprovar" });
   }
@@ -257,6 +266,21 @@ archAiRenderRouter.post("/arch/ai-render/:id/approve", authenticate, async (req,
 });
 
 // These actions operate only on tenant-owned concept renders.
+// The approval handler already synchronizes material records. Forward only the current approved version.
+archAiRenderRouter.post("/arch/ai-render/:id/send-to-specification", authenticate, async (req,res) => {
+  const tid=tenantId(req);
+  const projectId=req.body?.projectId;
+  if(!tid) return res.status(403).json({error:"Empresa não identificada."});
+  if(typeof projectId!=="string" || !projectId.trim()) return res.status(400).json({error:"Selecione um projeto."});
+  const [render]=await db.select().from(archAiRendersTable).where(and(
+    eq(archAiRendersTable.id,String(req.params.id)),eq(archAiRendersTable.tenantId,tid),
+    eq(archAiRendersTable.projectId,projectId))).limit(1);
+  if(!render) return res.status(404).json({error:"Render não encontrado neste projeto."});
+  if(render.status!=="concluido" || !render.approvedAt || !render.resultImageUrl || !(await renderFileAvailable(render.resultImageUrl)))
+    return res.status(409).json({error:"A versão precisa estar disponível e aprovada. Atualize a galeria."});
+  return res.json({success:true,project_id:projectId,render_id:render.id,approved_at:render.approvedAt});
+});
+
 for (const action of ["primary", "regenerate"] as const) {
   archAiRenderRouter.post(`/arch/ai-render/:id/${action}`, authenticate, async (req, res) => {
     const tid = tenantId(req);
