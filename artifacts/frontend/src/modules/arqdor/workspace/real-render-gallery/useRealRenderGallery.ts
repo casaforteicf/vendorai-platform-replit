@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   adjustRender,
   approveRender,
@@ -22,13 +22,16 @@ export function useRealRenderGallery(projectId: string) {
   const [sendingToSpec, setSendingToSpec] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
+  const generation = useRef(0);
   const loadGallery = useCallback(async () => {
     if (!projectId) return;
 
+    const ticket = ++generation.current;
     setLoading(true);
     setError(null);
 
     const result = await fetchRenderGallery(projectId);
+    if (ticket !== generation.current) return;
 
     if (result.error) {
       setError(result.error);
@@ -39,10 +42,7 @@ export function useRealRenderGallery(projectId: string) {
     const list = result.data?.items || [];
     setItems(list);
 
-    setSelectedRender((current) => {
-      if (current && list.some((item) => item.id === current.id)) return current;
-      return list[0] || null;
-    });
+    setSelectedRender(current => list.find(item => item.id === current?.id) ?? list[0] ?? null);
 
     setLoading(false);
   }, [projectId]);
@@ -55,6 +55,7 @@ export function useRealRenderGallery(projectId: string) {
 
   const runAdjustment = useCallback(
     async (render: RenderGalleryItem, payload: AdjustRenderPayload) => {
+      if (!render.imageUrl || render.projectId !== projectId) return null;
       setAdjusting(true);
       setError(null);
 
@@ -63,7 +64,7 @@ export function useRealRenderGallery(projectId: string) {
         createNewVersion: true,
         preserveCamera: true,
         preserveGeometry: true,
-      });
+      }, projectId);
 
       if (result.error) {
         setError(result.error);
@@ -80,7 +81,7 @@ export function useRealRenderGallery(projectId: string) {
       await loadGallery();
       return result.data || null;
     },
-    [loadGallery],
+    [loadGallery, projectId],
   );
 
   const runApprove = useCallback(
@@ -96,16 +97,13 @@ export function useRealRenderGallery(projectId: string) {
         return null;
       }
 
-      if (result.data) {
-        setItems((current) => current.map((item) => (item.id === result.data?.id ? result.data : item)));
-        setSelectedRender(result.data);
-      }
+
 
       setApproving(false);
       await loadGallery();
       return result.data || null;
     },
-    [loadGallery],
+    [loadGallery, projectId],
   );
 
   const runSendToSpecification = useCallback(
@@ -125,7 +123,7 @@ export function useRealRenderGallery(projectId: string) {
       await loadGallery();
       return result.data || null;
     },
-    [loadGallery],
+    [loadGallery, projectId],
   );
 
   return {
