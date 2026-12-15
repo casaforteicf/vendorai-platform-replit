@@ -124,13 +124,21 @@ export function RoomView({
   const point = (x: number, y: number, z: number) =>
     plan ? [x, y] : [x * c - y * s, (x * s + y * c) * 0.46 - z * 0.89];
   const faces: { pts: number[][]; color: string; order: number }[] = [];
+  const rect = room.source === "new-room" && room.walls.length === 4 &&
+    room.walls.every((wall,i) => {
+      const next = room.walls[(i+1)%4];
+      return wall.x2===next.x1 && wall.y2===next.y1 &&
+        (i%2===0 ? wall.y1===wall.y2 : wall.x1===wall.x2);
+    });
+  if (rect) faces.push({pts:room.walls.map(w=>point(w.x1,w.y1,0)),color:"#e8dfcf",order:-2e10});
   for (const w of room.walls) {
     const { x1: x, y1: y, x2: u, y2: v, heightM: h } = w;
+    if (rect && !plan && ((v-y)*s-(u-x)*c)>0) continue;
     faces.push({
       pts: plan
         ? [point(x, y, 0), point(u, v, 0)]
         : [point(x, y, 0), point(u, v, 0), point(u, v, h), point(x, y, h)],
-      color: "#b6d9d2",
+      color: plan ? "none" : rect ? (x===u ? "#bccdc7" : "#edf3f0") : "#b6d9d2",
       order: -1e10,
     });
   }
@@ -203,10 +211,10 @@ export function RoomView({
               key={j}
               points={f.pts.map((p) => p.join(",")).join(" ")}
               fill={f.color}
-              fillOpacity={f.order < -1e9 ? 0.32 : 1}
+              fillOpacity={!rect && f.order < -1e9 ? 0.32 : 1}
               stroke="#184f43"
               vectorEffect="non-scaling-stroke"
-              strokeWidth={plan ? 2 : 1}
+              strokeWidth={plan && f.order===-1e10 ? 5 : 1}
             />
           ))}
       </svg>
