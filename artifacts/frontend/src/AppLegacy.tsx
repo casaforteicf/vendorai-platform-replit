@@ -371,7 +371,7 @@ function RouteContentBoundary({ children }: { children: React.ReactNode }) {
 function RedirectPage({ to }: { to: string }) {
   const [, setLocation] = useLocation();
   useEffect(() => {
-    setLocation(to);
+    setLocation(to, { replace: true });
   }, [to, setLocation]);
   return null;
 }
@@ -380,7 +380,7 @@ function LegacyCampaignHubRedirect() {
   const [, setLocation] = useLocation();
   useEffect(() => {
     const view = new URLSearchParams(window.location.search).get("view");
-    setLocation(view === "mercados" ? "/content?tab=campanhas&view=mercados" : "/content?tab=campanhas");
+    setLocation(view === "mercados" ? "/content?tab=campanhas&view=mercados" : "/content?tab=campanhas", { replace: true });
   }, [setLocation]);
   return null;
 }
@@ -867,7 +867,7 @@ function AppRoutes() {
         <Route path="/partner/commissions">{() => <PartnerRoute component={PartnerCommissions} />}</Route>
         <Route path="/partner">{() => <PartnerRoute component={PartnerDashboard} />}</Route>
         <Route path="/admin/solucoes">{() => <SuperAdminRoute component={Marketplace} />}</Route>
-        <Route path="/marketplace"><RedirectPage to="/dashboard" /></Route>
+        <Route path="/marketplace"><RedirectPage to="/tad" /></Route>
         <Route path="/content">{() => <ProtectedRoute component={Content} />}</Route>
         <Route path="/midias">{() => <ProtectedRoute component={MediaCenter} />}</Route>
         <Route path="/midias/informacoes">{() => <ProtectedRoute component={MediaCenter} />}</Route>
