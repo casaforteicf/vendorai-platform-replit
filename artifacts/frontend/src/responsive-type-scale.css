@@ -3,7 +3,7 @@
  * Problema medido em produção (1920x1080 / 1366x768 / 768x1024 / 390x844):
  *   - 32% de todo o texto renderizado estava em 10px e 12% em 11px;
  *   - no celular, ~59% do texto ficava entre 10px e 11px (ilegível);
- *   - o corpo (main.vendor-scrollbar) era fixo em 14px em qualquer tela,
+ *   - o corpo (main.vendor-scrollbar) era fixo em 0.875rem em qualquer tela,
  *     o que fazia telas grandes parecerem "pequenas" e telas de notebook
  *     parecerem apertadas — a densidade mudava sem a tipografia acompanhar.
  *
@@ -14,21 +14,17 @@
  *      text-sm` para os tokens acima — vale para TODAS as telas de uma vez;
  *   3. tabelas, títulos e controles alinhados à mesma escala.
  *
- * Regras:
- *   - nenhum texto abaixo de ~11.5px (mobile) / 12px (desktop);
- *   - corpo 14.5px (mobile) → 15.5px (telas ≥1920);
- *   - este arquivo é importado por último (main.tsx), então ganha das
- *     demais folhas para as mesmas seleções, sem precisar de `!important`.
- *   - não mexe em cor, sombra, espaçamento ou layout: só tamanho/entrelinha.
+ * As classes de legenda usam o mesmo piso de 13px na escala padrão.
+ * Estilos específicos de cada módulo ainda podem alterar o resultado.
  */
 
 :root {
   /* Escala fluida — 390px → 1920px (ajustada +1px em 30/11/2026 a pedido
    * do usuário: "precisa do tamanho das fontes um pouco maior"). */
-  --vendor-type-caption: clamp(13px, 12.6px + 0.1vw, 13.6px);
-  --vendor-type-label: clamp(13px, 12.7px + 0.1vw, 14px);
-  --vendor-type-compact: clamp(13.5px, 13.2px + 0.12vw, 14.5px);
-  --vendor-type-body: clamp(15.5px, 15.1px + 0.14vw, 16.5px);
+  --vendor-type-caption: clamp(0.8125rem, 0.7875rem + 0.1vw, 0.85rem);
+  --vendor-type-label: clamp(0.8125rem, 0.79375rem + 0.1vw, 0.875rem);
+  --vendor-type-compact: clamp(0.84375rem, 0.825rem + 0.12vw, 0.90625rem);
+  --vendor-type-body: clamp(0.96875rem, 0.94375rem + 0.14vw, 1.03125rem);
   --vendor-type-title: clamp(1.625rem, 1.45rem + 0.5vw, 2rem);
   --vendor-type-title-sm: clamp(1.35rem, 1.25rem + 0.35vw, 1.6rem);
 
@@ -47,7 +43,7 @@ html {
   text-size-adjust: 100%;
 }
 
-/* Corpo: era fixo em 14px em todo lugar. */
+/* Corpo: era fixo em 0.875rem em todo lugar. */
 main.vendor-scrollbar {
   font-size: var(--vendor-type-body);
   line-height: 1.55;
@@ -56,6 +52,9 @@ main.vendor-scrollbar {
 /* Piso de legibilidade das utilitárias minúsculas.
  * Unlayered (fora de @layer) para vencer as utilities do Tailwind sem
  * `!important`, mantendo entrelinha proporcional. */
+.text-\[6px\],
+.text-\[7px\],
+.text-\[8px\],
 .text-\[9px\],
 .text-\[10px\] {
   font-size: var(--vendor-type-caption);
@@ -73,7 +72,7 @@ main.vendor-scrollbar {
   line-height: 1.4;
 }
 
-/* 14px (text-sm) é o corpo padrão de formulários e listas. */
+/* 0.875rem (text-sm) é o corpo padrão de formulários e listas. */
 .text-sm {
   font-size: var(--vendor-type-body);
   line-height: 1.5;
@@ -105,7 +104,7 @@ small {
   line-height: 1.45;
 }
 
-/* Checkbox/radio nativos (13px em alguns módulos) com área mínima de toque. */
+/* Checkbox/radio nativos (0.8125rem em alguns módulos) com área mínima de toque. */
 input[type="checkbox"],
 input[type="radio"] {
   min-width: 16px;
