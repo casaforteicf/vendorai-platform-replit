@@ -29,9 +29,9 @@ export function DesignHeader({
         <button
           type="button"
           onClick={onNextStep}
-          className="rounded-2xl bg-emerald-800 px-4 py-2 text-sm font-semibold text-white transition hover:bg-violet-700"
+          className="rounded-2xl bg-emerald-800 px-4 py-2 text-sm font-semibold text-white transition hover:bg-emerald-900"
         >
-          Especificações
+          Materiais →
         </button>
       </div>
     </header>
