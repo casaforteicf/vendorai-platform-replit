@@ -1,7 +1,7 @@
 import {RoomView} from './StudioDrawing'
 import React,{useState} from "react";
-import {buildRectangularRoom,fromPreProjectRoom,type InteriorEnvironment} from "./interior-environment";
-type Room={id:string;nome?:string;name?:string;titulo?:string};
+import {buildRectangularRoom,fromPreProjectRoom,type InteriorEnvironment,type LinkedRoom} from "./interior-environment";
+type Room=LinkedRoom;
 export function InteriorStartPanel({projectId,rooms,onStart,onImport}:{
   projectId:string|null;rooms:Room[];onStart:(environment:InteriorEnvironment)=>void;onImport:()=>void;
 }){
@@ -10,12 +10,17 @@ export function InteriorStartPanel({projectId,rooms,onStart,onImport}:{
   const [name,setName]=useState("Novo ambiente");
   const [w,setW]=useState(4),[d,setD]=useState(3),[h,setH]=useState(2.7),[t,setT]=useState(0.14);
   const [error,setError]=useState("");
+  const selected=rooms.find(r=>r.id===room);
+  const manual=tab==="preproject" && !!selected && !selected.walls?.length &&
+    ![selected.widthM,selected.depthM,selected.heightM,selected.thicknessM].every(n=>typeof n==="number" && Number.isFinite(n) && n>0);
+  const [measurements,measure]=useState(["","","",""]);
   function start(){
     try{
       if(tab==="preproject"){
-        const selected=rooms.find(r=>r.id===room);
+
         if(!selected||!projectId)throw Error("Selecione um ambiente vinculado ao Pré-Projeto.");
-        onStart(fromPreProjectRoom(projectId,selected));
+        const [widthM,depthM,heightM,thicknessM]=measurements.map(Number);
+        onStart(fromPreProjectRoom(projectId,manual?{...selected,widthM,depthM,heightM,thicknessM}:selected));
       }else if(tab==="new-room")onStart(buildRectangularRoom({name,widthM:w,depthM:d,heightM:h,thicknessM:t,projectId}));
       else onImport();
       setError("");
@@ -38,11 +43,15 @@ export function InteriorStartPanel({projectId,rooms,onStart,onImport}:{
     ] as const).map(([key,label])=><button type="button" key={key} onClick={()=>setTab(key)} className={`rounded-xl px-3 py-2 text-xs font-semibold ${tab===key?"bg-emerald-800 text-white":"bg-muted/40"}`}>{label}</button>)}</div>
     {tab==="preproject"&&<div className="mt-4 space-y-2">
       <label htmlFor="interior-room" className="text-xs font-medium">Ambiente do projeto</label>
-      <select id="interior-room" className="w-full rounded-lg border p-2 text-sm" value={room} onChange={e=>setRoom(e.target.value)}>
+      <select id="interior-room" className="w-full rounded-lg border p-2 text-sm" value={room} onChange={e=>{setRoom(e.target.value);measure(["","","",""]);setError("")}}>
         <option value="">Selecione</option>{rooms.map(r=><option key={r.id} value={r.id}>{r.nome||r.name||r.titulo||r.id}</option>)}
       </select>
       {rooms.length===0&&<p className="text-xs text-amber-700 dark:text-amber-300">Nenhum ambiente disponível. Use Novo ambiente ou importe um arquivo.</p>}
-      <p className="text-xs text-muted-foreground">O vínculo ao ambiente é criado como rascunho. A geometria de paredes precisa ser conectada ao modelo arquitetônico do projeto.</p>
+      {manual ? <>
+        <p>Sem geometria completa. Para uma sala retangular, informe as medidas em metros. O vínculo com o pré-projeto será mantido.</p>
+        <div className="grid grid-cols-2 gap-3">{["Largura","Profundidade","Pé-direito","Espessura da parede"].map((label,i)=>
+          <label key={label}>{label} (m)<input className="mt-1 w-full rounded-lg border p-2" type="number" min="0.01" step="any" value={measurements[i]} onChange={e=>measure(measurements.map((v,j)=>j===i?e.target.value:v))}/></label>)}</div>
+      </> : selected && <p>{selected.walls?.length ? "Usar paredes do ambiente selecionado." : "Criar sala retangular com as medidas do ambiente."}</p>}
     </div>}
     {tab==="new-room"&&<div className="mt-4 space-y-3">
       <label className="block text-xs">Nome do ambiente<input className="mt-1 w-full rounded-lg border p-2 text-sm" value={name} onChange={e=>setName(e.target.value)}/></label>
