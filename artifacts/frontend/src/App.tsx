@@ -1,3 +1,4 @@
+import { AppShellFallback } from "./AppShellFallback";
 import * as React from "react";
 import "./dev-agent-mobile.css";
 import "./video-studio-modern.css";
@@ -76,43 +77,7 @@ class DevAgentIsolationBoundary extends React.Component<
   }
 }
 
-function AppShellFallback() {
-  const [slow, setSlow] = React.useState(false);
 
-  React.useEffect(() => {
-    const timer = window.setTimeout(() => setSlow(true), 8_000);
-    return () => window.clearTimeout(timer);
-  }, []);
-
-  const reloadLatest = () => {
-    const url = new URL(window.location.href);
-    url.searchParams.set("__vendorai_refresh", String(Date.now()));
-    window.location.replace(url.toString());
-  };
-
-  return (
-    <div className="flex min-h-screen items-center justify-center bg-[#f7f8fa] px-6 text-foreground">
-      <div className="w-full max-w-md text-center">
-        <div className="mx-auto h-8 w-8 animate-spin rounded-full border-4 border-border border-t-[#D9673E]" />
-        <div className="mt-4 text-base font-semibold">Carregando o sistema…</div>
-        {slow ? (
-          <>
-            <p className="mt-2 text-sm leading-6 text-muted-foreground">
-              Esta versão demorou mais que o esperado. Você pode buscar a versão mais recente sem perder sua sessão.
-            </p>
-            <button
-              type="button"
-              onClick={reloadLatest}
-              className="mt-5 rounded-lg bg-[#D9673E] px-4 py-2.5 text-sm font-semibold text-white"
-            >
-              Carregar versão atual
-            </button>
-          </>
-        ) : null}
-      </div>
-    </div>
-  );
-}
 
 function runtimeAppId(pathname: string): string | null {
   const match = pathname.match(/^\/apps\/([^/?#]+)\/?$/);
