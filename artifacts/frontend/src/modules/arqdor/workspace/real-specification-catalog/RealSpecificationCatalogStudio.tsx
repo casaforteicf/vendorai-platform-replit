@@ -1,3 +1,4 @@
+import { CommercialLayout } from "../project-commercial-flow/CommercialLayout";
 import React, { useEffect, useMemo, useState } from "react";
 import { BudgetBridgePanel } from "./BudgetBridgePanel";
 import { CatalogBrowserPanel } from "./CatalogBrowserPanel";
@@ -124,7 +125,7 @@ function Catalog({ arqState, onNavigate, renderId, changeScope }: RealSpecificat
   };
 
   return (
-    <div className="min-h-screen bg-[var(--arq-background)] text-[var(--arq-foreground)]">
+    <CommercialLayout className="min-h-screen bg-[var(--arq-background)] text-[var(--arq-foreground)]">
       <div className="mx-auto flex w-full max-w-[1680px] flex-col gap-4 px-4 py-4 md:px-6 md:py-6">
         <header className="rounded-3xl border border-[var(--arq-border)] bg-[var(--arq-card)] px-5 py-4 shadow-sm">
           <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
@@ -141,7 +142,7 @@ function Catalog({ arqState, onNavigate, renderId, changeScope }: RealSpecificat
                   setSelectedObject(null);
                   setPanel("details");
                 }}
-                className="rounded-xl bg-[var(--arq-accent)] px-4 py-2 text-sm font-semibold text-white hover:bg-muted"
+                className="rounded-xl bg-[var(--arq-accent)] px-4 py-2 text-sm font-semibold text-white hover:opacity-90"
               >
                 + Novo item
               </button>
@@ -347,7 +348,7 @@ function Catalog({ arqState, onNavigate, renderId, changeScope }: RealSpecificat
                         });
                         onNavigate?.("real-budget");
                       }}
-                      className="w-full rounded-2xl bg-[var(--arq-accent)] px-4 py-3 text-sm font-semibold text-white hover:bg-muted"
+                      className="w-full rounded-2xl bg-[var(--arq-accent)] px-4 py-3 text-sm font-semibold text-white hover:opacity-90"
                     >
                       Abrir orçamento sincronizado
                     </button>
@@ -379,6 +380,6 @@ function Catalog({ arqState, onNavigate, renderId, changeScope }: RealSpecificat
           </div>
         </details>
       </div>
-    </div>
+    </CommercialLayout>
   );
 }
