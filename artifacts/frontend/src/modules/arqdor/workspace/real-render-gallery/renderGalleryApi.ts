@@ -22,7 +22,7 @@ async function parseResponse<T>(response: Response): Promise<ApiResult<T>> {
     return { error: `Erro HTTP ${response.status}` };
   }
 
-  if (!response.ok) {
+  if (!response.ok || payload?.success === false) {
     return {
       error: payload?.message || payload?.error || `Erro HTTP ${response.status}`,
     };
@@ -31,91 +31,69 @@ async function parseResponse<T>(response: Response): Promise<ApiResult<T>> {
   return { data: payload as T };
 }
 
-export async function fetchRenderGallery(projectId: string): Promise<ApiResult<RenderGalleryResponse>> {
-  const query = new URLSearchParams();
-  if (projectId) query.set("projectId", projectId);
+async function request(url:string, init:RequestInit):Promise<ApiResult<any>> {
+  try {
+    return await parseResponse<any>(await fetch(url,{...init,cache:"no-store",signal:AbortSignal.timeout(45000)}));
+  } catch {
+    return {error:"Sem confirmação do servidor. Atualize a galeria antes de repetir a ação."};
+  }
+}
 
-  const response = await fetch(`/arch/renders/gallery?${query.toString()}`, {
-    method: "GET",
-    headers: getAuthHeaders(),
+export async function fetchRenderGallery(projectId:string):Promise<ApiResult<RenderGalleryResponse>> {
+  if (!projectId.trim()) return {error:"Selecione um projeto."};
+  const result=await request("/api/arch/ai-renders?"+new URLSearchParams({project_id:projectId}),{headers:getAuthHeaders()});
+  if(result.error) return {error:result.error};
+  const body=result.data;
+  if(body?.project_id!==projectId || !Array.isArray(body.versions))
+    return {error:"A galeria recebida não corresponde ao projeto selecionado."};
+  const items:RenderGalleryItem[]=body.versions.filter((v:any)=>v?.project_id===projectId && typeof v.id==="string" && v.id.trim())
+    .map(normalizeRenderItem).reverse();
+  return {data:{items,total:items.length}};
+}
+
+export async function adjustRender(renderId:string,payload:AdjustRenderPayload,projectId:string):Promise<ApiResult<RenderGalleryItem>>{
+  const result=await request("/api/arch/ai-render/"+encodeURIComponent(renderId)+"/adjust",{
+    method:"POST",headers:jsonHeaders(),body:JSON.stringify({...payload,projectId,ajuste_prompt:payload.prompt,
+      material_name:payload.materialChanges?.length===1?payload.materialChanges[0].toMaterial:undefined})
   });
+  if(result.error)return {error:result.error};
+  if(!result.data?.render_id || result.data.render_id===renderId)return {error:"A nova versão não foi confirmada."};
+  return {data:normalizeRenderItem({...result.data,project_id:projectId,parent_render_id:renderId})};
+}
 
-  const result = await parseResponse<any>(response);
+export async function approveRender(payload:ApproveRenderPayload):Promise<ApiResult<RenderGalleryItem>> {
+  const result=await request("/api/arch/ai-render/"+encodeURIComponent(payload.renderId)+"/approve",{
+    method:"POST",headers:jsonHeaders(),body:JSON.stringify(payload)
+  });
+  if(result.error)return {error:result.error};
+  if(result.data?.render_id!==payload.renderId || !result.data.approved_at)
+    return {error:"A aprovação da imagem selecionada não foi confirmada."};
+  return {data:normalizeRenderItem({...result.data,project_id:payload.projectId})};
+}
 
-  if (result.error) return { error: result.error };
+export async function sendRenderToSpecification(payload:SendToSpecificationPayload):Promise<ApiResult<{ok:boolean}>> {
+  const result=await request("/api/arch/ai-render/"+encodeURIComponent(payload.renderId)+"/send-to-specification",{
+    method:"POST",headers:jsonHeaders(),body:JSON.stringify(payload)
+  });
+  if(result.error)return {error:result.error};
+  const row=result.data;
+  if(!row?.success || row.project_id!==payload.projectId || row.render_id!==payload.renderId || !row.approved_at)
+    return {error:"Versão aprovada não confirmada. Atualize a galeria."};
+  return {data:{ok:true}};
+}
 
-  const raw = result.data;
-  const items = Array.isArray(raw) ? raw : raw?.items || raw?.renders || raw?.data || [];
-
+export function normalizeRenderItem(raw:any):RenderGalleryItem {
+  const image=raw.display_url || raw.result_image_url || raw.imageUrl || "";
+  const ready=raw.status==="concluido" || raw.status==="completed";
+  const failed=["erro","failed","falhou","error","cancelado"].includes(raw.status);
+  const status=failed?"failed":ready ? (!image||raw.file_available===false?"failed":raw.approved_at?"approved":"completed")
+    :raw.status==="queued"?"queued":"processing";
   return {
-    data: {
-      items: items.map(normalizeRenderItem),
-      total: raw?.total || items.length,
-    },
-  };
-}
-
-export async function adjustRender(
-  renderId: string,
-  payload: AdjustRenderPayload,
-): Promise<ApiResult<RenderGalleryItem>> {
-  const response = await fetch(`/arch/ai-render/${renderId}/adjust`, {
-    method: "POST",
-    headers: jsonHeaders(),
-    body: JSON.stringify({
-      ...payload,
-      createNewVersion: true,
-      preserveGeometry: payload.preserveGeometry ?? true,
-      preserveCamera: payload.preserveCamera ?? true,
-    }),
-  });
-
-  const result = await parseResponse<any>(response);
-  if (result.error) return { error: result.error };
-
-  return { data: normalizeRenderItem(result.data?.render || result.data?.data || result.data) };
-}
-
-export async function approveRender(payload: ApproveRenderPayload): Promise<ApiResult<RenderGalleryItem>> {
-  const response = await fetch(`/arch/ai-render/${payload.renderId}/approve`, {
-    method: "POST",
-    headers: jsonHeaders(),
-    body: JSON.stringify(payload),
-  });
-
-  const result = await parseResponse<any>(response);
-  if (result.error) return { error: result.error };
-
-  return { data: normalizeRenderItem(result.data?.render || result.data?.data || result.data) };
-}
-
-export async function sendRenderToSpecification(payload: SendToSpecificationPayload): Promise<ApiResult<{ ok: boolean; specificationId?: string }>> {
-  const response = await fetch(`/arch/ai-render/${payload.renderId}/send-to-specification`, {
-    method: "POST",
-    headers: jsonHeaders(),
-    body: JSON.stringify(payload),
-  });
-
-  return parseResponse<{ ok: boolean; specificationId?: string }>(response);
-}
-
-export function normalizeRenderItem(raw: any): RenderGalleryItem {
-  return {
-    id: String(raw?.id || raw?._id || raw?.renderId || crypto.randomUUID()),
-    projectId: String(raw?.projectId || raw?.projetoId || raw?.project_id || ""),
-    ambienteId: raw?.ambienteId || raw?.ambiente_id || null,
-    cenaId: raw?.cenaId || raw?.cena_id || null,
-    parentRenderId: raw?.parentRenderId || raw?.parent_render_id || raw?.parentId || null,
-    kind: raw?.kind || raw?.type || "original",
-    status: raw?.status || "completed",
-    title: raw?.title || raw?.name || raw?.label || "Render",
-    prompt: raw?.prompt || raw?.inputPrompt || null,
-    imageUrl: raw?.imageUrl || raw?.image_url || raw?.url || raw?.outputUrl || raw?.renderUrl || "",
-    thumbUrl: raw?.thumbUrl || raw?.thumbnailUrl || raw?.thumb_url || null,
-    createdAt: raw?.createdAt || raw?.created_at || new Date().toISOString(),
-    updatedAt: raw?.updatedAt || raw?.updated_at || null,
-    engine: raw?.engine || raw?.provider || null,
-    materialChanges: raw?.materialChanges || raw?.material_changes || [],
-    metadata: raw?.metadata || raw,
+    id:String(raw.id||raw.render_id||""),projectId:String(raw.project_id||raw.projectId||""),
+    ambienteId:raw.ambiente_id??null,cenaId:raw.scene_id??null,parentRenderId:raw.parent_render_id??null,
+    kind:raw.parent_render_id?"variation":"original",status,
+    title:[raw.scene_name||raw.ambiente||"Render",raw.version_number?"V"+raw.version_number:""].filter(Boolean).join(" · "),
+    prompt:raw.prompt??null,imageUrl:status==="approved"||status==="completed"?image:"",
+    createdAt:raw.created_at||new Date().toISOString(),engine:raw.motor??null,materialChanges:[],metadata:raw
   };
 }
