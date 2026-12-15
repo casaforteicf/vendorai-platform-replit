@@ -1,3 +1,4 @@
+import { CommercialLayout } from "../project-commercial-flow/CommercialLayout";
 import React, { useMemo } from "react";
 import { ApprovedRenderToSpecPanel } from "./ApprovedRenderToSpecPanel";
 import { PostRenderAdjustmentPanel } from "./PostRenderAdjustmentPanel";
@@ -79,7 +80,7 @@ function Gallery({ arqState, onNavigate }: RealRenderGalleryStudioProps) {
   }
 
   return (
-    <div className="h-full overflow-x-hidden overflow-y-auto bg-[var(--arq-background)] text-[var(--arq-foreground)]">
+    <CommercialLayout className="h-full overflow-x-hidden overflow-y-auto bg-[var(--arq-background)] text-[var(--arq-foreground)]">
       <div className="flex w-full max-w-full flex-col gap-5 px-6 py-6">
         <header className="rounded-[34px] border border-[var(--arq-border)] bg-[var(--arq-card)] p-5 shadow-sm">
           <div className="flex flex-col gap-4 xl:flex-row xl:items-center xl:justify-between">
@@ -100,7 +101,7 @@ function Gallery({ arqState, onNavigate }: RealRenderGalleryStudioProps) {
                   const query = params.toString();
                   window.location.assign(`/arch/render${query ? `?${query}` : ""}`);
                 }}
-                className="rounded-2xl bg-muted px-4 py-2 text-sm font-semibold text-white hover:bg-muted"
+                className="rounded-2xl bg-muted px-4 py-2 text-sm font-semibold text-white hover:opacity-90"
               >
                 + Novo render
               </button>
@@ -172,6 +173,6 @@ function Gallery({ arqState, onNavigate }: RealRenderGalleryStudioProps) {
           </div>
         </div>
       </div>
-    </div>
+    </CommercialLayout>
   );
 }
