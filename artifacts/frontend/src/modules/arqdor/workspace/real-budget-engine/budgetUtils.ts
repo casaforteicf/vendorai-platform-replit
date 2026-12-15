@@ -60,7 +60,8 @@ export function statusClass(status: BudgetStatus) {
 }
 
 export function calculateItemTotals(item: Pick<BudgetItem, "quantity" | "materialValue" | "laborValue">) {
-  const quantity = Number(item.quantity || 1);
+  const input = Number(item.quantity);
+  const quantity = Number.isFinite(input) && input > 0 ? input : 0;
   const materialValue = Number(item.materialValue || 0);
   const laborValue = Number(item.laborValue || 0);
 
