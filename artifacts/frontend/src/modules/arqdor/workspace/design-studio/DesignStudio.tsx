@@ -211,7 +211,10 @@ function DesignStudioInner({ arqState, onNavigate, scope }: DesignStudioProps & 
 .aq-work,.aq-body,.aq-canvas,.aq-split,.aq-preview{min-width:0;min-height:0;display:flex;flex:1}
 .aq-work,.aq-canvas,.aq-preview{flex-direction:column}
 .aq-head{padding:0 16px;border-bottom:1px solid #90a69e40}
-.aq-head header{flex:1;padding:0;border:0;height:58px}
+.aq-studio .aq-head header .truncate {font-size:16px}
+.aq-studio .aq-head header .truncate:last-child {font-size:18px;font-weight:700}
+.aq-studio .aq-head header button {white-space:nowrap}
+.aq-head header{min-width:0;flex:1;padding:0;border:0;height:58px}
 .aq-tools button,.aq-close,.aq-actions button,.aq-actions label,.aq-head button{display:inline-flex;align-items:center;justify-content:center;border-radius:8px;min-height:44px;font-size:16px;padding:7px 13px;cursor:pointer}
 .aq-tools button,.aq-close,.aq-actions button:not(:first-child),.aq-actions label{background:transparent;color:inherit;border:1px solid #90a69e80}
 .aq-studio button:hover,.aq-actions label:hover{box-shadow:0 0 0 2px #05966955}
@@ -238,7 +241,8 @@ function DesignStudioInner({ arqState, onNavigate, scope }: DesignStudioProps & 
 .aq-studio .aq-bottom{border-top:1px solid #90a69e40;padding:7px 16px;font-size:15px}
 .aq-editor>*{min-width:0}.aq-editor .aq-view svg{height:clamp(270px,44vh,640px)}.aq-editor{padding:16px;display:grid;gap:16px;grid-template-columns:minmax(0,1fr)}
 @container(max-width:1190px){.aq-side{position:absolute;right:0;inset-block:0;z-index:4;box-shadow:-6px 0 20px #0002;background:Canvas;color:CanvasText}}
-@container(max-width:820px){.aq-split{display:flex;flex-direction:column;flex:auto}.aq-form{order:-1;flex:none;overflow:visible}.aq-preview{min-height:340px;padding:12px}.aq-actions span{margin:0;width:100%}.aq-head header{flex-basis:100%;height:auto;min-height:48px}.aq-head{padding:6px 12px}.aq-studio .aq-actions{padding:8px 12px}.aq-studio .aq-actions>*:not(span),.aq-head button{font-size:15px;padding:5px 8px}.aq-preview .aq-view svg{height:230px}.aq-studio{min-height:550px}}`}</style><div className="aq-actions">
+@container(max-width:820px){.aq-split{display:flex;flex-direction:column;flex:auto}.aq-form{order:-1;flex:none;overflow:visible}.aq-preview{min-height:340px;padding:12px}.aq-actions span{margin:0;width:100%}.aq-head header{flex-basis:100%;height:auto;min-height:48px}.aq-head{padding:6px 12px}.aq-studio .aq-actions{padding:8px 12px}.aq-studio .aq-actions>*:not(span),.aq-head button{font-size:15px;padding:5px 8px}.aq-preview .aq-view svg{height:230px}.aq-studio{min-height:550px}}
+@container(max-width:530px){.aq-head header{flex-wrap:wrap;gap:8px}.aq-head header>div:first-child{width:100%}.aq-head header>div:last-child{flex:1}.aq-head header button{width:100%}.aq-head .aq-tools{width:100%}.aq-head .aq-tools button{width:100%}.aq-actions>*{flex:1 1 135px}}`}</style><div className="aq-actions">
         <button type="button" className={btn} onClick={download}>
           Baixar desenho
         </button>
@@ -291,7 +295,7 @@ function DesignStudioInner({ arqState, onNavigate, scope }: DesignStudioProps & 
             environmentName={interior?.name || getEnvironment(project)}
             versionLabel="Modelagem de interiores"
             onNextStep={() => {
-              onNavigate?.("documentacao");
+              onNavigate?.("biblioteca");
             }}
           />
         }
