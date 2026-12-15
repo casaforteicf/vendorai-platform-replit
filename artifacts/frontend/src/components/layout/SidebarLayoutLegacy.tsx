@@ -1,5 +1,6 @@
 type UserFunction = "vendedor" | "representante_comercial" | "financeiro" | "suporte" | "entrega" | "administrador" | "outro";
 
+import { Sheet, SheetContent, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
 import { Link, useLocation } from "wouter";
 import { useAuth } from "@/contexts/AuthContext";
 import React, { lazy, Suspense, useEffect, useState } from "react";
@@ -8,7 +9,7 @@ import { getGetTenantQueryKey } from "@workspace/api-client-react";
 import {
   LayoutDashboard, Users, Briefcase, MessageSquare, Calendar,
   Settings, LogOut, Megaphone, FileText, Receipt, BrainCircuit, Bell,
-  Store, Package, PackagePlus, Menu, X, Sparkles, Globe, BookOpen, HardHat, Layers,
+  Store, Package, PackagePlus, Menu, Sparkles, Globe, BookOpen, HardHat, Layers,
   Shirt, Tag, ShoppingCart, Heart, Gift, Truck, UtensilsCrossed, Megaphone as MegaphoneIcon, Navigation,
   BarChart3, ChevronRight, ChevronLeft, ChevronDown, ChevronUp, Target, Trophy, Search, Clapperboard, Building2, AlertCircle, Bot,
   DraftingCompass, FolderOpen, Scissors, User2, Stethoscope, TrendingUp, Zap, ListChecks, Network,
@@ -121,6 +122,20 @@ export function SidebarLayout({ children, arqdorVisible = false }: { children: R
   }
 
   const [mobileOpen, setMobileOpen] = useState(false);
+  useEffect(() => {
+    setMobileOpen(false);
+  }, [location]);
+
+  useEffect(() => {
+    if (!mobileOpen) return;
+    const desktop = window.matchMedia("(min-width: 768px)");
+    const closeOnDesktop = () => {
+      if (desktop.matches) setMobileOpen(false);
+    };
+    closeOnDesktop();
+    desktop.addEventListener("change", closeOnDesktop);
+    return () => desktop.removeEventListener("change", closeOnDesktop);
+  }, [mobileOpen]);
   const [supportReady, setSupportReady] = useState(false);
 
   useEffect(() => {
@@ -1003,6 +1018,8 @@ export function SidebarLayout({ children, arqdorVisible = false }: { children: R
         {/* Marketing fica fora do menu interno do CRM. */}
         {!crmWorkspace && <div>
           <button
+            type="button"
+            aria-expanded={conteudoOpen}
             onClick={() => setConteudoOpen((v) => {
               const next = !v;
               window.localStorage.setItem(marketingStorageKey, String(next));
@@ -1132,6 +1149,8 @@ export function SidebarLayout({ children, arqdorVisible = false }: { children: R
         {/* Relatórios submenu */}
         <div>
           <button
+            type="button"
+            aria-expanded={relatoriosOpen}
             onClick={() => setRelatoriosOpen((v) => {
               const next = !v;
               window.localStorage.setItem(relatoriosStorageKey, String(next));
@@ -1385,48 +1404,33 @@ export function SidebarLayout({ children, arqdorVisible = false }: { children: R
         </div>
       </div>
 
-      {/* ── Mobile drawer overlay ───────────────────────────── */}
-      {!isHotelariaRoute && mobileOpen && (
-        <div className="fixed inset-0 z-50 md:hidden">
-          <div
-            className="absolute inset-0 bg-black/50"
-            onClick={() => setMobileOpen(false)}
-          />
-          <div className="absolute left-0 top-0 h-full w-[min(88vw,320px)] bg-sidebar/98 backdrop-blur-2xl flex flex-col shadow-2xl">
-            <div className="flex items-center justify-between p-4 border-b">
-              <LogoBranding size="md" />
-              <Button
-                variant="ghost"
-                size="icon"
-                onClick={() => setMobileOpen(false)}
-                className="h-9 w-9"
-              >
-                <X className="h-5 w-5" />
-              </Button>
-            </div>
-            <div className="px-3 py-2 border-b">
-              <Suspense fallback={null}><StoreSwitcher /></Suspense>
-            </div>
-            <div className="flex-1 py-3 flex flex-col gap-1 px-3 overflow-y-auto">
-              <NavLinks onNavigate={() => setMobileOpen(false)} />
-            </div>
-            <UserFooter mobile />
-          </div>
-        </div>
-      )}
-
       {/* ── Main content ────────────────────────────────────── */}
       <div className="flex-1 flex flex-col min-w-0 overflow-hidden">
         {/* Mobile top bar */}
         <header className={`${isHotelariaRoute ? "hidden" : "md:hidden flex"} items-center gap-3 px-4 py-3 border-b border-border/70 bg-background/90 backdrop-blur-xl shrink-0`}>
-          <Button
-            variant="ghost"
-            size="icon"
-            onClick={() => setMobileOpen(true)}
-            className="h-9 w-9"
-          >
-            <Menu className="h-5 w-5" />
-          </Button>
+          {!isHotelariaRoute && (
+            <Sheet open={mobileOpen} onOpenChange={setMobileOpen}>
+              <SheetTrigger asChild>
+                <Button type="button" variant="ghost" size="icon" aria-label="Abrir menu principal" className="h-11 w-11">
+                  <Menu aria-hidden="true" className="h-5 w-5" />
+                </Button>
+              </SheetTrigger>
+              <SheetContent side="left" aria-describedby={undefined}
+                className="flex w-[min(88vw,320px)] flex-col gap-0 bg-sidebar p-0 [&>button]:right-2 [&>button]:top-2 [&>button]:grid [&>button]:h-11 [&>button]:w-11 [&>button]:place-items-center">
+                <SheetTitle className="sr-only">Menu principal</SheetTitle>
+                <div className="flex min-h-16 items-center border-b p-4 pr-14">
+                  <LogoBranding size="md" />
+                </div>
+                <div className="border-b px-3 py-2">
+                  <Suspense fallback={null}><StoreSwitcher /></Suspense>
+                </div>
+                <div role="group" aria-label="Navegação principal" className="flex min-h-0 flex-1 flex-col gap-1 overflow-y-auto px-3 py-3">
+                  <NavLinks onNavigate={() => setMobileOpen(false)} />
+                </div>
+                <UserFooter mobile />
+              </SheetContent>
+            </Sheet>
+          )}
           <LogoBranding size="sm" />
         </header>
 
