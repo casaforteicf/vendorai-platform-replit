@@ -1,3 +1,4 @@
+import { createHash } from "node:crypto";
 import { Router } from "express";
 import { pool } from "@workspace/db";
 import { logger } from "../lib/logger";
@@ -608,6 +609,63 @@ archBudgetEngineRouter.patch("/arch/orcamento/budget/:id", async (req, res, next
   }
 });
 
+// This import only creates internal, unpriced rows. A retry cannot replace reviewed costs.
+archBudgetEngineRouter.post("/arch/orcamento/:id/interiores", async (req,res,next) => {
+  const tenant = requireTenant(req,res);
+  if (!tenant) return;
+  const budget = req.params.id;
+  const {projectId,roomId,lines} = req.body ?? {};
+  const actor = (req as any).user;
+  if (!actor?.sub || (actor.actorType && actor.actorType!=="human") ||
+      (actor.accessScope && actor.accessScope!=="tenant") ||
+      req.get("X-Arq-Scope")!==JSON.stringify([tenant,actor.sub,projectId])) {
+    res.sendStatus(403); return;
+  }
+  const textOk = (v:unknown,n:number): v is string =>
+    typeof v==="string" && v.trim().length>0 && v.length<=n && !v.includes("\u0000");
+  if (!textOk(projectId,128) || !textOk(roomId,160) || !Array.isArray(lines) || !lines.length || lines.length>250) {
+    res.status(422).json({error:"Selecione de 1 a 250 itens do mesmo ambiente."}); return;
+  }
+  const ids = new Set<string>();
+  const batch = [];
+  for (const line of lines) {
+    if (!textOk(line?.key,180) || !textOk(line.item,180) || !textOk(line.description,500) ||
+        !Number.isFinite(line.quantity) || line.quantity<0.01 || line.quantity>1000000 ||
+        (line.materialName!=null && !textOk(line.materialName,180)) ||
+        (line.key.startsWith("block:") ? line.unit!=="un" || line.quantity!==1 :
+          !["floor","walls","ceiling"].includes(line.key) || line.unit!=="m²")) {
+      res.status(422).json({error:"Confira medidas, nomes e unidades do ambiente."}); return;
+    }
+    const hash = createHash("sha256").update(JSON.stringify(["arq-room-v1",tenant,projectId.toLowerCase(),budget.toLowerCase(),roomId,line.key])).digest("hex");
+    const id = [hash.slice(0,8),hash.slice(8,12),"8"+hash.slice(13,16),"a"+hash.slice(17,20),hash.slice(20,32)].join("-");
+    if (ids.has(id)) { res.status(422).json({error:"Item repetido no desenho."}); return; }
+    ids.add(id);
+    batch.push({id,item:line.item,description:line.description,unit:line.unit,
+      quantity:line.quantity,material_name:line.materialName??null,type:line.unit==="un"?"product":"material"});
+  }
+  try {
+    const result=await pool.query(`
+      WITH target AS (
+        SELECT id,tenant_id,project_id FROM arch_budgets
+         WHERE id=$1 AND tenant_id=$2 AND project_id=$3 AND status='draft' AND deleted_at IS NULL
+         FOR UPDATE
+      ), inserted AS (
+        INSERT INTO arch_budget_items
+          (id,tenant_id,budget_id,project_id,item,description,type,quantity,unit,material_name,
+           material_value,labor_value,unit_total,total_material,total_labor,total,visible_to_client,sort_order,created_at,updated_at)
+        SELECT x.id,t.tenant_id,t.id,t.project_id,x.item,x.description,x.type,x.quantity,x.unit,x.material_name,
+               0,0,0,0,0,0,false,0,now(),now()
+          FROM target t CROSS JOIN jsonb_populate_recordset(NULL::arch_budget_items,$4::jsonb) AS x
+        ON CONFLICT (id) DO NOTHING RETURNING id
+      )
+      SELECT EXISTS(SELECT 1 FROM target) AS allowed, (SELECT count(*)::int FROM inserted) AS added
+    `,[budget,tenant,projectId,JSON.stringify(batch)]);
+    const outcome=result.rows[0];
+    if (!outcome?.allowed) { res.status(409).json({error:"Abra um orçamento em rascunho deste projeto."}); return; }
+    res.json({added:outcome.added,skipped:batch.length-outcome.added});
+  } catch(e) { next(e); }
+});
+
 archBudgetEngineRouter.post("/arch/orcamento/:id/items", async (req, res, next) => {
   try {
     const tid = requireTenant(req, res);
@@ -663,7 +721,7 @@ archBudgetEngineRouter.post("/arch/orcamento/from-legacy-specification", async (
     if (!tid) { res.status(400).json({ error: "Tenant não identificado." }); return; }
     const specificationId = String(req.body?.specificationId ?? "").trim();
     const requestedIds = Array.isArray(req.body?.itemIds)
-      ? [...new Set(req.body.itemIds.filter((id: unknown): id is string => typeof id === "string" && id.trim()))]
+      ? [...new Set(req.body.itemIds.filter((id: unknown): id is string => typeof id === "string" && id.trim().length > 0))]
       : [];
     if (!specificationId || !requestedIds.length) {
       res.status(400).json({ error: "Especificação e itens confirmados são obrigatórios." });
