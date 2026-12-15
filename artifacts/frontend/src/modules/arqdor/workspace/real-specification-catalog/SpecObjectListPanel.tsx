@@ -36,10 +36,11 @@ export function SpecObjectListPanel({
   }
 
   return (
-    <div className="divide-y divide-[var(--arq-border)]">
+    <div className="aq-spec-list divide-y divide-[var(--arq-border)]">
       {items.map((item) => (
         <button
           key={item.id}
+          aria-pressed={selectedObject?.id === item.id}
           type="button"
           onClick={() => onSelect(item)}
           className={[
@@ -67,7 +68,7 @@ export function SpecObjectListPanel({
           <div className="flex flex-wrap items-center justify-between gap-2 md:justify-end">
             {item.revisionImpact && item.revisionImpact !== "unchanged" ? (
               <span className={[
-                "rounded-full px-2.5 py-1 text-[11px] font-semibold",
+                "rounded-full px-2.5 py-1 text-sm font-semibold",
                 item.revisionImpact === "removed"
                   ? "bg-rose-50 text-rose-700"
                   : item.revisionImpact === "new"
@@ -83,7 +84,7 @@ export function SpecObjectListPanel({
                       : "Geometria alterada"}
               </span>
             ) : null}
-            <span className={`rounded-full px-2.5 py-1 text-[11px] font-semibold ${statusClass(item.status)}`}>
+            <span className={`rounded-full px-2.5 py-1 text-sm font-semibold ${statusClass(item.status)}`}>
               {statusLabel(item.status)}
             </span>
             <span className="whitespace-nowrap text-sm font-semibold text-[var(--arq-foreground)]">{money(item.totalValue)}</span>
