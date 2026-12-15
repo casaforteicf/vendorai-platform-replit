@@ -64,7 +64,7 @@ export function BudgetItemsTable({
                     ) : null}
                   </button>
                 </td>
-                <td className="px-4 py-4 text-[var(--arq-muted)]">{item.quantity}</td>
+                <td className="px-4 py-4 text-[var(--arq-muted)]">{item.quantity} {!(Number.isFinite(item.quantity) && item.quantity > 0) && <strong className="text-red-700">Revisar quantidade</strong>}</td>
                 <td className="px-4 py-4 text-[var(--arq-muted)]">{item.unit}</td>
                 <td className="px-4 py-4 text-[var(--arq-muted)]">{money(item.materialValue)}</td>
                 <td className="px-4 py-4 text-[var(--arq-muted)]">{money(item.laborValue)}</td>
