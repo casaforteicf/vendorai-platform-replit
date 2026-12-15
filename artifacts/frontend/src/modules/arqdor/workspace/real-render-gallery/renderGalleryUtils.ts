@@ -15,10 +15,10 @@ export function getProjectTitle(arqState: any): string {
 
 export function getAuthHeaders(): HeadersInit {
   const token =
+    localStorage.getItem("vendorai_token") ||
     localStorage.getItem("token") ||
     localStorage.getItem("authToken") ||
     localStorage.getItem("access_token") ||
-    localStorage.getItem("vendorai_token") ||
     "";
 
   return token ? { Authorization: `Bearer ${token}` } : {};
