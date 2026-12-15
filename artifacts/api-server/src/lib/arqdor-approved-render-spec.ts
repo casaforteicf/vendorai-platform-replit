@@ -43,36 +43,50 @@ export async function syncApprovedRenderSpecifications(params: {
   tenantId: string;
   renderId: string;
 }) {
-  const { tenantId, renderId } = params;
+  const client = await pool.connect();
+  try {
+    await client.query("BEGIN");
+    const result = await syncLocked(client, params);
+    await client.query("COMMIT");
+    return result;
+  } catch (error) {
+    await client.query("ROLLBACK");
+    throw error;
+  } finally {
+    client.release();
+  }
+}
 
-  const approvedResult = await pool.query(
+async function syncLocked(client: Pick<typeof pool, "query">, {tenantId,renderId}: {tenantId:string;renderId:string}) {
+
+  const approvedResult = await client.query(
     `SELECT id, project_id, ambiente, approved_at, version_tag, operation_type
        FROM arch_ai_renders
       WHERE id = $1 AND tenant_id = $2
-      LIMIT 1`,
+      LIMIT 1 FOR UPDATE`,
     [renderId, tenantId],
   );
   const approved = approvedResult.rows[0] as RenderChainRow | undefined;
   if (!approved?.project_id) return { created: 0, skipped: 0, reason: "render-sem-projeto" };
 
-  const isApproved = Boolean(approved.approved_at) || approved.version_tag === "aprovado" || approved.operation_type === "approved";
+  const isApproved = Boolean(approved.approved_at);
   if (!isApproved) return { created: 0, skipped: 0, reason: "render-nao-aprovado" };
 
-  const chainResult = await pool.query(
+  const chainResult = await client.query(
     `WITH RECURSIVE render_chain AS (
        SELECT id, parent_render_id, project_id, ambiente, operation_type,
-              material_id, material_name, selection_metadata, created_at
+              material_id, material_name, selection_metadata::jsonb AS selection_metadata, created_at
          FROM arch_ai_renders
         WHERE id = $1 AND tenant_id = $2
-       UNION ALL
+       UNION
        SELECT parent.id, parent.parent_render_id, parent.project_id, parent.ambiente,
               parent.operation_type, parent.material_id, parent.material_name,
-              parent.selection_metadata, parent.created_at
+              parent.selection_metadata::jsonb, parent.created_at
          FROM arch_ai_renders parent
          JOIN render_chain child ON child.parent_render_id = parent.id
-        WHERE parent.tenant_id = $2
+        WHERE parent.tenant_id = $2 AND parent.project_id = child.project_id
      )
-     SELECT * FROM render_chain ORDER BY created_at ASC`,
+     SELECT * FROM render_chain ORDER BY created_at DESC`,
     [renderId, tenantId],
   );
 
@@ -100,7 +114,7 @@ export async function syncApprovedRenderSpecifications(params: {
         ? `material:${row.material_id}`
         : `material-name:${name.toLowerCase()}`;
 
-    const existing = await pool.query(
+    const existing = await client.query(
       `SELECT id FROM arch_spec_objects
         WHERE tenant_id = $1 AND project_id = $2 AND render_id = $3
           AND source_object_id = $4
@@ -114,7 +128,7 @@ export async function syncApprovedRenderSpecifications(params: {
       continue;
     }
 
-    await pool.query(
+    await client.query(
       `INSERT INTO arch_spec_objects (
         id, tenant_id, project_id, ambiente_id, cena_id, render_id, source_object_id,
         name, description, category, region, quantity, unit,

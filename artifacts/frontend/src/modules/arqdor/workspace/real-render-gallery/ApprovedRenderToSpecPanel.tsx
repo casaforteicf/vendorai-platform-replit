@@ -21,7 +21,7 @@ export function ApprovedRenderToSpecPanel({
   return (
     <section className="rounded-[34px] border border-[var(--arq-border)] bg-[var(--arq-card)] p-5 shadow-sm">
       <p className="text-xs font-semibold uppercase tracking-wide text-[var(--arq-accent)]">Aprovação</p>
-      <h2 className="mt-1 text-xl font-semibold text-[var(--arq-foreground)]">Render aprovado → Specification Studio</h2>
+      <h2 className="mt-1 text-xl font-semibold text-[var(--arq-foreground)]">Aprovação e especificação</h2>
 
       <div className="mt-5 rounded-3xl bg-[var(--arq-card-soft)] p-4">
         <p className="text-xs font-semibold uppercase tracking-wide text-[var(--arq-muted)]">Render selecionado</p>
@@ -42,7 +42,7 @@ export function ApprovedRenderToSpecPanel({
       <div className="mt-4 grid gap-3 md:grid-cols-2">
         <button
           type="button"
-          disabled={!selectedRender || approving}
+          disabled={selectedRender?.status !== "completed" || approving || sendingToSpec}
           onClick={() => onApprove(notes)}
           className="rounded-2xl bg-[var(--arq-accent)] px-5 py-3 text-sm font-semibold text-white hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-50"
         >
@@ -51,9 +51,9 @@ export function ApprovedRenderToSpecPanel({
 
         <button
           type="button"
-          disabled={!selectedRender || sendingToSpec}
+          disabled={selectedRender?.status !== "approved" || approving || sendingToSpec}
           onClick={onSendToSpec}
-          className="rounded-2xl bg-muted px-5 py-3 text-sm font-semibold text-white hover:bg-muted disabled:cursor-not-allowed disabled:opacity-50"
+          className="rounded-2xl bg-[var(--arq-accent)] px-5 py-3 text-sm font-semibold text-white hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-50"
         >
           {sendingToSpec ? "Enviando..." : "Enviar para especificação"}
         </button>

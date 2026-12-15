@@ -7,14 +7,18 @@ import { SelectedRenderInspector } from "./SelectedRenderInspector";
 import { useRealRenderGallery } from "./useRealRenderGallery";
 import { getProjectId, getProjectTitle } from "./renderGalleryUtils";
 import { ProjectCommercialFlowBar } from "../project-commercial-flow/ProjectCommercialFlowBar";
-import { writeCommercialFlowHandoff } from "../project-commercial-flow/commercialFlowHandoff";
+import { clearCommercialFlowHandoff, writeCommercialFlowHandoff } from "../project-commercial-flow/commercialFlowHandoff";
 
 type RealRenderGalleryStudioProps = {
   arqState: any;
   onNavigate?: (module: string) => void;
 };
 
-export default function RealRenderGalleryStudio({ arqState, onNavigate }: RealRenderGalleryStudioProps) {
+export default function RealRenderGalleryStudio(props: RealRenderGalleryStudioProps) {
+  return <Gallery key={getProjectId(props.arqState)} {...props} />;
+}
+
+function Gallery({ arqState, onNavigate }: RealRenderGalleryStudioProps) {
   const projectId = useMemo(() => getProjectId(arqState), [arqState]);
   const projectTitle = useMemo(() => getProjectTitle(arqState), [arqState]);
 
@@ -34,8 +38,14 @@ export default function RealRenderGalleryStudio({ arqState, onNavigate }: RealRe
     runSendToSpecification,
   } = useRealRenderGallery(projectId);
 
+  const active = React.useRef<string | undefined>(undefined);
+  React.useLayoutEffect(() => {
+    active.current = selectedRender?.id;
+    return () => { active.current = undefined; };
+  }, [selectedRender?.id]);
+
   async function approve(notes?: string) {
-    if (!selectedRender) return;
+    if (selectedRender?.projectId !== projectId || selectedRender?.status !== "completed") return;
 
     await runApprove({
       renderId: selectedRender.id,
@@ -47,7 +57,7 @@ export default function RealRenderGalleryStudio({ arqState, onNavigate }: RealRe
   }
 
   async function sendToSpec() {
-    if (!selectedRender) return;
+    if (selectedRender?.projectId !== projectId || selectedRender?.status !== "approved") return;
 
     const result = await runSendToSpecification({
       renderId: selectedRender.id,
@@ -57,7 +67,7 @@ export default function RealRenderGalleryStudio({ arqState, onNavigate }: RealRe
       extractObjects: true,
       preservePrompt: true,
     });
-    if (!result) return;
+    if (!result?.ok || active.current !== selectedRender.id) return;
 
     writeCommercialFlowHandoff({
       projectId,
@@ -103,7 +113,7 @@ export default function RealRenderGalleryStudio({ arqState, onNavigate }: RealRe
               </button>
               <button
                 type="button"
-                onClick={() => onNavigate?.("real-specification")}
+                onClick={() => { clearCommercialFlowHandoff(); onNavigate?.("real-specification"); }}
                 className="rounded-2xl border border-[var(--arq-border)] bg-[var(--arq-card)] px-4 py-2 text-sm font-semibold text-[var(--arq-foreground)] hover:border-violet-200 hover:text-[var(--arq-accent)]"
               >
                 Especificações

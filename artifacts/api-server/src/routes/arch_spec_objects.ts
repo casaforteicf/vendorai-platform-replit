@@ -1,3 +1,4 @@
+import { syncApprovedRenderSpecifications } from "../lib/arqdor-approved-render-spec.js";
 import { Router } from "express";
 import { createHash } from "node:crypto";
 import { pool } from "@workspace/db";
@@ -302,32 +303,14 @@ async function updateSpecObject(id: string, tId: string | null, payload: Partial
   return result.rows[0] ?? null;
 }
 
-async function createSpecObjectsFromRender(
-  tId: string | null,
-  payload: { projectId: string; ambienteId?: string | null; cenaId?: string | null; renderId: string },
-) {
-  const defaults: SpecObjectPayload[] = [{
-    projectId: payload.projectId,
-    ambienteId: payload.ambienteId ?? null,
-    cenaId: payload.cenaId ?? null,
-    renderId: payload.renderId,
-    sourceType: "render",
-    measurementSource: "pending",
-    quantitySource: "pending",
-    name: "Objeto identificado no render",
-    category: "a especificar",
-    region: "render aprovado",
-    quantity: 1,
-    unit: "un",
-    materialValue: 0,
-    laborValue: 0,
-    status: "identified",
-    notes: "Criado a partir do render aprovado. Medidas devem vir do projeto ou ser confirmadas antes de uso técnico.",
-  }];
-
-  const rows = [];
-  for (const item of defaults) rows.push(await createSpecObject(tId, item));
-  return rows;
+async function createSpecObjectsFromRender(tId:string, payload:{projectId:string;renderId:string}) {
+  const check=await pool.query(
+    "SELECT id FROM arch_ai_renders WHERE tenant_id=$1 AND project_id=$2 AND id=$3 AND approved_at IS NOT NULL AND status='concluido'",
+    [tId,payload.projectId,payload.renderId]);
+  if(!check.rows.length)return null;
+  const sync = await syncApprovedRenderSpecifications({tenantId:tId,renderId:payload.renderId});
+  if (sync.reason?.startsWith("render-")) return null;
+  return listSpecObjects({tenantId:tId,projectId:payload.projectId,renderId:payload.renderId});
 }
 
 
@@ -1211,8 +1194,11 @@ archSpecObjectsRouter.post("/arch/spec-objects/bulk-from-render", async (req, re
       res.status(400).json({ error: "projectId e renderId são obrigatórios" });
       return;
     }
-    const items = await createSpecObjectsFromRender(tenantId(req), body);
-    res.status(201).json({ items, total: items.length });
+    const tid=tenantId(req);
+    if(!tid){res.status(403).json({error:"Empresa não identificada."});return;}
+    const items = await createSpecObjectsFromRender(tid, body);
+    if(!items){res.status(409).json({error:"Selecione uma versão aprovada deste projeto."});return;}
+    res.json({ items, total: items.length });
   } catch (err) {
     logger.error({ err }, "arch/spec-objects/bulk-from-render error");
     next(err);

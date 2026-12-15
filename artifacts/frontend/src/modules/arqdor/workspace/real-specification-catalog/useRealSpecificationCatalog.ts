@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   applyCatalogItemToSpecObject,
   createSpecObject,
@@ -65,13 +65,18 @@ export function useRealSpecificationCatalog(
     setLoadingCatalog(false);
   }, [catalogEnabled, catalogType, projectId, query]);
 
+  const requestId = useRef(0);
   const loadSpecObjects = useCallback(async () => {
     if (!projectId) return;
 
     setLoadingObjects(true);
     setError(null);
 
-    const result = await fetchSpecObjects({ projectId, renderId });
+    const id = ++requestId.current;
+    const result = await fetchSpecObjects({ projectId, renderId }).catch(() => ({
+      error: "Falha ao carregar a especificação.", data: undefined
+    }));
+    if (id !== requestId.current) return;
 
     if (result.error) {
       setError(result.error);
@@ -81,10 +86,7 @@ export function useRealSpecificationCatalog(
 
     const list = result.data?.items || [];
     setSpecObjects(list);
-    setSelectedObject((current) => {
-      if (current && list.some((item) => item.id === current.id)) return current;
-      return list[0] || null;
-    });
+    setSelectedObject(current => list.find(item => item.id === current?.id) ?? list[0] ?? null);
 
     setLoadingObjects(false);
   }, [projectId, renderId]);
@@ -106,6 +108,10 @@ export function useRealSpecificationCatalog(
   }, [projectId]);
 
   useEffect(() => {
+    if (renderId) {
+      void loadSpecObjects();
+      return () => { requestId.current++; };
+    }
     let active = true;
     if (!projectId) return;
     void (async () => {
@@ -116,24 +122,27 @@ export function useRealSpecificationCatalog(
         const list = synced.data.items || [];
         setSpecObjects(list);
         setLastSync(synced.data.sync || null);
-        setSelectedObject((current) => current && list.some((item) => item.id === current.id) ? current : list[0] || null);
+        setSelectedObject((current) => list.find(item => item.id === current?.id) ?? list[0] ?? null);
         setLoadingObjects(false);
         return;
       }
       await loadSpecObjects();
     })();
     return () => { active = false; };
-  }, [loadSpecObjects, projectId]);
+  }, [loadSpecObjects, projectId, renderId]);
 
   useEffect(() => {
+    let active = true;
+    setApprovals([]);
     if (!selectedObject?.id) {
       setApprovals([]);
       return;
     }
     void (async () => {
       const result = await fetchSpecObjectApprovals(selectedObject.id);
-      if (!result.error) setApprovals(result.data?.approvals || []);
+      if (active && !result.error) setApprovals(result.data?.approvals || []);
     })();
+    return () => { active = false; };
   }, [selectedObject?.id]);
 
   const decideApproval = useCallback(async (
@@ -220,7 +229,7 @@ export function useRealSpecificationCatalog(
       renderId,
       preservePrompt: true,
       extractObjects: true,
-    });
+    }).catch(() => ({ error: "Falha ao sincronizar os materiais.", data: undefined }));
 
     if (result.error) {
       setError(result.error);
@@ -234,6 +243,7 @@ export function useRealSpecificationCatalog(
 
     setExtracting(false);
     await loadSpecObjects();
+    if (!list.length) setError("Nenhum material registrado nesta versão. Adicione os itens manualmente.");
     return list;
   }, [loadSpecObjects, projectId, renderId]);
 
