@@ -287,6 +287,7 @@ export function useArqProjectContext(): ArqProjectState | null {
 
 // ─── Helpers ──────────────────────────────────────────────────────────────────
 function getActiveFlowStep(module: ModuleId): FlowStep | null {
+  if (module === 'twin' || module === 'digital-twin') return FLOW_STEPS[1]
   return FLOW_STEPS.find(s => s.primary === module || s.extras.includes(module)) ?? FLOW_STEPS[0]
 }
 
@@ -299,6 +300,17 @@ function scoreColor(s: number) {
 
 // ─── CSS ──────────────────────────────────────────────────────────────────────
 const CSS = `
+  .arq-route {display:flex;align-items:center;justify-content:center;gap:4px;padding:6px 12px;background:${PHX.sidebar};border-bottom:1px solid ${PHX.border};flex:none}
+  .arq-route button,.arq-route select {display:flex;align-items:center;gap:8px;min-height:42px;padding:0 12px;color:${PHX.text};background:${PHX.sidebar};font:600 16px/1.3 Inter,system-ui,sans-serif;border:0;border-radius:8px;cursor:pointer;white-space:nowrap}
+  .arq-route button span {font-size:14px;border:1px solid currentColor;border-radius:50%;width:23px;height:23px;display:grid;place-items:center}
+  .arq-route button:hover {background:${PHX.muted}}
+  .arq-route button[aria-current] {background:linear-gradient(110deg,#065f46,#047857);color:white}
+  .arq-route select {display:none;width:100%;border:1px solid ${PHX.border}}
+  .arq-route :focus-visible {outline:3px solid #10b981;outline-offset:2px}
+  .arq-controls {margin-left:auto}
+  @media(max-width:1230px){.arq-route button{display:none}.arq-route select{display:block}}
+  @media(max-width:900px){.arq-top{flex-wrap:wrap;height:auto!important}.arq-top>div{min-height:46px;height:auto!important}.arq-controls{flex:1 0 100%;overflow-x:auto;max-width:100%}.arq-controls>*{flex-shrink:0}}
+
   @keyframes phx-shell-in  { from{opacity:0;transform:translateY(-4px)}to{opacity:1;transform:translateY(0)} }
   @keyframes phx-shell-pulse{ 0%,100%{opacity:1}50%{opacity:0.5} }
   @keyframes phx-spin       { to{transform:rotate(360deg)} }
@@ -649,56 +661,19 @@ function ProjectSelectorBar({ arqState }: { arqState: ArqProjectState }) {
 function FlowNav({
   activeModule, onNavigate,
 }: { activeModule:ModuleId; onNavigate:(m:ModuleId)=>void }) {
-  const [hoveredStep, setHoveredStep] = useState<string | null>(null)
-  const activeFlow = getActiveFlowStep(activeModule)
-
-  return (
-    <div style={{ display:'flex', alignItems:'center', gap:0, minWidth:0, overflowX:'auto', overflowY:'hidden', scrollbarWidth:'thin', padding:'0 2px' }}>
-      {FLOW_STEPS.map((step, i) => {
-        const isActive = activeFlow?.id === step.id
-        const isHovered = hoveredStep === step.id
-
-        return (
-          <div key={step.id} style={{ display:'flex', alignItems:'center' }}>
-            {/* Connector */}
-            {i > 0 && (
-              <div style={{ width:8, height:1, background:PHX.border, flexShrink:0, margin:'0 1px' }} />
-            )}
-            {/* Step */}
-            <button
-              type="button"
-              aria-current={isActive ? 'step' : undefined}
-              aria-label={step.label}
-              className={`phx-flow-step${isActive ? ' active' : ''}`}
-              onClick={() => onNavigate(step.primary)}
-              onMouseEnter={() => setHoveredStep(step.id)}
-              onMouseLeave={() => setHoveredStep(null)}
-              onFocus={() => setHoveredStep(step.id)}
-              onBlur={() => setHoveredStep(null)}
-              style={{ border:0, background:'transparent', cursor:'pointer', fontFamily:'inherit' }}
-            >
-              <span style={{ fontSize:16 }}>{step.icon}</span>
-              <span style={{ fontSize:16, fontWeight: isActive ? 700 : 500, color: isActive ? PHX.purple : PHX.textSub }}>
-                {step.label}
-              </span>
-              {/* Tooltip sublabel */}
-              {isHovered && !isActive && (
-                <div style={{
-                  position:'absolute', top:'calc(100% + 6px)', left:'50%', transform:'translateX(-50%)',
-                  background:PHX.text, color:'#fff', borderRadius:6, padding:'4px 8px',
-                  fontSize:14, fontWeight:600, whiteSpace:'nowrap', zIndex:400, pointerEvents:'none',
-                  boxShadow:PHX.shadowM,
-                }}>
-                  {step.sublabel}
-                  <div style={{ position:'absolute', top:-3, left:'50%', transform:'translateX(-50%)', width:6, height:6, background:PHX.text, borderRadius:1, rotate:'45deg' }} />
-                </div>
-              )}
-            </button>
-          </div>
-        )
-      })}
-    </div>
-  )
+  const active = getActiveFlowStep(activeModule)
+  return <nav className="arq-route" aria-label="Etapas do projeto">
+    <select aria-label="Etapa do projeto" value={active?.primary===activeModule ? activeModule : ''}
+      onChange={e=>onNavigate(e.target.value as ModuleId)}>
+      <option value="" disabled>{active?.label} · Escolher etapa</option>
+      {FLOW_STEPS.map((step,i)=><option key={step.id} value={step.primary}>{i+1} · {step.label}</option>)}
+    </select>
+    {FLOW_STEPS.map((step,i)=><button key={step.id} type="button"
+      aria-current={active?.id===step.id?'step':undefined} title={step.sublabel}
+      onClick={()=>onNavigate(step.primary)}>
+      <span aria-hidden="true">{i+1}</span>{step.label}
+    </button>)}
+  </nav>
 }
 
 // ─── Sub-step tabs (when a flow step has extras) ──────────────────────────────
@@ -707,13 +682,22 @@ function SubStepNav({
 }: { activeModule:ModuleId; activeFlow:FlowStep|null; onNavigate:(m:ModuleId)=>void }) {
   if (!activeFlow || (activeFlow.extras.length === 0)) return null
 
-  const allModules = [activeFlow.primary, ...activeFlow.extras]
+  const aliases: Record<string,ModuleId> = {
+    'render-gallery':'real-render-gallery','post-render':'real-render-gallery',
+    'spec-catalog':'real-specification','spec-objects':'real-specification',
+    'especificacao-produto':'specification',
+    'real-budget':'orcamento','orcamento-real':'orcamento','budget-engine':'orcamento',budget:'orcamento',
+    client:'cliente','portal-cliente':'cliente','client-portal-approval':'cliente',
+    'proposal-delivery':'cliente','portal-aprovacao':'cliente'
+  }
+  const current = aliases[activeModule] ?? activeModule
+  const allModules = [activeFlow.primary, ...activeFlow.extras].filter(id => !aliases[id])
   // Uma aba por rótulo visível. Se o módulo ativo compartilhar rótulo,
   // manter a aba ativa; os demais destinos continuam acessíveis pelo roteamento.
   const uniqueModules = allModules.filter((id, index) => {
     const label = MODULE_MAP_INTERNAL[id]?.label ?? id
     const group = allModules.filter(item => (MODULE_MAP_INTERNAL[item]?.label ?? item) === label)
-    return group.includes(activeModule) ? id === activeModule : id === group[0]
+    return group.includes(current) ? id === current : id === group[0]
   })
   const icons: Partial<Record<ModuleId, string>> = {
     home:'🏠', projeto:'🏗️', renders:'✨', prompt:'⚡',
@@ -729,7 +713,7 @@ function SubStepNav({
       scrollbarWidth:'thin',
     }}>
       {uniqueModules.map(id => {
-        const isActive = activeModule === id
+        const isActive = current === id
         const label = MODULE_MAP_INTERNAL[id]?.label ?? id
         const icon  = icons[id] ?? '◦'
         return (
@@ -740,7 +724,7 @@ function SubStepNav({
             className={`phx-sub-step${isActive ? ' active' : ''}`}
             onClick={() => onNavigate(id)}
             style={{
-              padding:'4px 10px', borderRadius:6, fontSize:14,
+              padding:'8px 12px', borderRadius:6, fontSize:16,
               color: isActive ? '#068669' : PHX.textSub,
               display:'flex', alignItems:'center', gap:5, flexShrink:0,
               whiteSpace:'nowrap', cursor:'pointer', border:0, background:'transparent',
@@ -943,8 +927,8 @@ function WorkspaceInner({ arqState, activeModule, setActiveModuleRaw }: { arqSta
             TOP BAR — Chrome Premium
             Branco puro, shadow sutil, ✨ CTA sempre visível.
             ════════════════════════════════════════════════════════════ */}
-        <div style={{
-          height:64, flexShrink:0, display:'flex', alignItems:'center',
+        <div className="arq-top" style={{
+          height:58, flexShrink:0, display:'flex', alignItems:'center',
           background:PHX.sidebar, borderBottom:`1px solid ${PHX.border}`,
           boxShadow:PHX.shadow, gap:0, zIndex:200, position:'relative',
         }}>
@@ -966,13 +950,7 @@ function WorkspaceInner({ arqState, activeModule, setActiveModuleRaw }: { arqSta
             <ProjectSelectorBar arqState={arqState} />
           </div>
 
-          {/* ── FLOW STEP NAVIGATION ── */}
-          <div style={{ flex:1, height:'100%', display:'flex', alignItems:'center', padding:'0 16px', overflow:'hidden' }}>
-            <FlowNav activeModule={activeModule} onNavigate={setActiveModule} />
-          </div>
-
-          {/* ── RIGHT CONTROLS ── */}
-          <div style={{ display:'flex', gap:8, alignItems:'center', padding:'0 14px', borderLeft:`1px solid ${PHX.border}`, height:'100%', flexShrink:0 }}>
+          <div className="arq-controls" style={{ display:'flex', gap:8, alignItems:'center', padding:'0 14px', borderLeft:`1px solid ${PHX.border}`, height:'100%', flexShrink:0 }}>
             {/* Voltar / avançar — mesma navegação global do shell do app */}
             <HistoryNav compact />
             {/* Status */}
@@ -1018,7 +996,7 @@ function WorkspaceInner({ arqState, activeModule, setActiveModuleRaw }: { arqSta
                 transition:'all 0.15s ease',
               }}
             >
-              🤖 {copilotCollapsed ? 'Vendi · posso ajudar aqui' : 'Vendi ▸'}
+              {copilotCollapsed ? 'Vendi' : 'Vendi ▸'}
             </button>
 
             {/* Shortcuts hint */}
@@ -1030,6 +1008,7 @@ function WorkspaceInner({ arqState, activeModule, setActiveModuleRaw }: { arqSta
         </div>
 
         {/* ── MODULE SUB-STEPS (when step has extras) ── */}
+        <FlowNav activeModule={activeModule} onNavigate={setActiveModule} />
         <SubStepNav activeModule={activeModule} activeFlow={activeFlow} onNavigate={setActiveModule} />
         </>}
 
