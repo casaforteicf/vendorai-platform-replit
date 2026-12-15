@@ -17,8 +17,25 @@ export function buildRectangularRoom(args:{name:string;widthM:number;depthM:numb
   return {source:"new-room",projectId:args.projectId??null,roomId:"draft-"+Date.now().toString(36),name:args.name,
     walls:p.map(([x1,y1,x2,y2],i)=>({id:"wall-"+(i+1),x1,y1,x2,y2,thicknessM:args.thicknessM,heightM:args.heightM})),persistStatus:"draft-only"};
 }
-export function fromPreProjectRoom(projectId:string,room:{id:string;nome?:string;name?:string;titulo?:string},revision?:string):InteriorEnvironment{
-  if(!projectId||!room.id)throw Error("Referencia de projeto ou ambiente ausente");
-  return {source:"preproject",projectId,roomId:room.id,name:room.nome||room.name||room.titulo||"Ambiente",
-    walls:[],sourceRevision:revision,persistStatus:"draft-only"};
+export type LinkedRoom = {
+  id:string; nome?:string; name?:string; titulo?:string; projectId?:string;
+  walls?:InteriorWall[]; widthM?:number; depthM?:number; heightM?:number; thicknessM?:number;
+};
+export function fromPreProjectRoom(projectId:string,room:LinkedRoom,revision?:string):InteriorEnvironment {
+  if(!projectId || !room.id || (room.projectId && room.projectId!==projectId))
+    throw Error("O ambiente não corresponde ao projeto ativo.");
+  const name=room.nome||room.name||room.titulo||"Ambiente";
+  let walls:InteriorWall[];
+  if (Array.isArray(room.walls) && room.walls.length) {
+    if(room.walls.length>500 || !room.walls.every(w=>w && typeof w.id==="string" && w.id &&
+      [w.x1,w.x2,w.y1,w.y2,w.heightM,w.thicknessM].every(n=>Number.isFinite(n)&&Math.abs(n)<1e10) &&
+      w.heightM>0 && w.thicknessM>0 && (w.x1!==w.x2||w.y1!==w.y2)) ||
+      new Set(room.walls.map(w=>w.id)).size!==room.walls.length)
+      throw Error("Revise as paredes do pré-projeto antes de importar.");
+    walls=room.walls.map(({id,x1,y1,x2,y2,heightM,thicknessM})=>({id,x1,y1,x2,y2,heightM,thicknessM}));
+  } else {
+    walls=buildRectangularRoom({projectId,name,widthM:room.widthM??0,depthM:room.depthM??0,
+      heightM:room.heightM??0,thicknessM:room.thicknessM??0}).walls;
+  }
+  return {source:"preproject",projectId,roomId:room.id,name,walls,sourceRevision:revision,persistStatus:"draft-only"};
 }
