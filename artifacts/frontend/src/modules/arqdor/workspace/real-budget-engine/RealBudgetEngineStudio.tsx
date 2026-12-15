@@ -1,3 +1,4 @@
+import { CommercialLayout } from "../project-commercial-flow/CommercialLayout";
 import {DrawingImport} from "./DrawingImport";
 import React, { useMemo, useState } from "react";
 import { BudgetItemEditorPanel } from "./BudgetItemEditorPanel";
@@ -166,13 +167,13 @@ export default function RealBudgetEngineStudio({ arqState, onNavigate }: RealBud
   };
 
   return (
-    <div className="min-h-screen bg-[var(--arq-background)] text-[var(--arq-foreground)]">
+    <CommercialLayout className="min-h-screen bg-[var(--arq-background)] text-[var(--arq-foreground)]">
       <div className="mx-auto flex w-full max-w-[1760px] flex-col gap-5 px-6 py-6">
         <header className="rounded-[34px] border border-[var(--arq-border)] bg-[var(--arq-card)] p-5 shadow-sm print:hidden">
           <div className="flex flex-col gap-4 xl:flex-row xl:items-center xl:justify-between">
             <div>
               <p className="text-xs font-semibold uppercase tracking-wide text-[var(--arq-accent)]">Orçamento do projeto</p>
-              <h1 className="mt-1 text-3xl font-semibold tracking-tight text-[var(--arq-foreground)]">Quantificar primeiro. Especificar quando precisar.</h1>
+              <h1 className="mt-1 text-3xl font-semibold tracking-tight text-[var(--arq-foreground)]">Orçamento do projeto</h1>
               <p className="mt-1 text-sm text-[var(--arq-muted)]">
                 {projectTitle} • gere quantitativos pela geometria do Pré-Projeto sem exigir especificação; depois aprofunde sistemas, composições, materiais e mão de obra.
               </p>
@@ -358,7 +359,7 @@ export default function RealBudgetEngineStudio({ arqState, onNavigate }: RealBud
           </div>}
         </div>
       </div>
-    </div>
+    </CommercialLayout>
   );
 }
 

@@ -19,7 +19,7 @@ export function RealRenderGalleryPanel({
     <section className="rounded-[34px] border border-[var(--arq-border)] bg-[var(--arq-card)] p-5 shadow-sm">
       <div className="flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
         <div>
-          <p className="text-xs font-semibold uppercase tracking-wide text-[var(--arq-accent)]">Galeria real</p>
+          <p className="text-xs font-semibold uppercase tracking-wide text-[var(--arq-accent)]">Galeria</p>
           <h2 className="mt-1 text-xl font-semibold text-[var(--arq-foreground)]">Histórico de renders do projeto</h2>
         </div>
 
@@ -36,12 +36,12 @@ export function RealRenderGalleryPanel({
         <div className="mt-5 rounded-[28px] border border-dashed border-[var(--arq-border)] bg-[var(--arq-card-soft)] p-8 text-center">
           <p className="text-sm font-semibold text-[var(--arq-foreground)]">Nenhum render encontrado</p>
           <p className="mt-1 text-sm text-[var(--arq-muted)]">
-            Gere um render ou confirme se /arch/renders/gallery está retornando dados para este projeto.
+            Crie uma imagem na etapa Render e atualize a galeria deste projeto.
           </p>
         </div>
       ) : null}
 
-      <div className="mt-5 grid gap-5 md:grid-cols-2 xl:grid-cols-4">
+      <div className="mt-5 aq-images grid gap-5">
         {items.map((item) => (
           <RenderPreviewCard
             key={item.id}
