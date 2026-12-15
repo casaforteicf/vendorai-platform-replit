@@ -139,6 +139,7 @@ function DesignStudioInner({ arqState, onNavigate, scope }: DesignStudioProps & 
       report(e instanceof Error && e.message && !e.name.includes("Timeout") && e.constructor===Error ? e.message : "Servidor indisponível. Confira a cópia local e tente novamente.");
     } finally { setBusy(false); }
   }
+  const [filesOpen,toggleFiles] = useState(false);
   const [cad, show] = useState(true);
   const { interior, items, layers, cabinet } = draft;
   const patch = (data: Partial<Drawing>) => {
@@ -216,7 +217,7 @@ function DesignStudioInner({ arqState, onNavigate, scope }: DesignStudioProps & 
 .aq-studio .aq-head header button {white-space:nowrap}
 .aq-head header{min-width:0;flex:1;padding:0;border:0;height:58px}
 .aq-tools button,.aq-close,.aq-actions button,.aq-actions label,.aq-head button{display:inline-flex;align-items:center;justify-content:center;border-radius:8px;min-height:44px;font-size:16px;padding:7px 13px;cursor:pointer}
-.aq-tools button,.aq-close,.aq-actions button:not(:first-child),.aq-actions label{background:transparent;color:inherit;border:1px solid #90a69e80}
+.aq-tools button,.aq-close,.aq-actions button:not(:nth-child(2)),.aq-actions label{background:transparent;color:inherit;border:1px solid #90a69e80}
 .aq-studio button:hover,.aq-actions label:hover{box-shadow:0 0 0 2px #05966955}
 .aq-body{position:relative;overflow:hidden}
 .aq-canvas,.aq-side,.aq-form{overflow:auto}
@@ -242,7 +243,38 @@ function DesignStudioInner({ arqState, onNavigate, scope }: DesignStudioProps & 
 .aq-editor>*{min-width:0}.aq-editor .aq-view svg{height:clamp(270px,44vh,640px)}.aq-editor{padding:16px;display:grid;gap:16px;grid-template-columns:minmax(0,1fr)}
 @container(max-width:1190px){.aq-side{position:absolute;right:0;inset-block:0;z-index:4;box-shadow:-6px 0 20px #0002;background:Canvas;color:CanvasText}}
 @container(max-width:820px){.aq-split{display:flex;flex-direction:column;flex:auto}.aq-form{order:-1;flex:none;overflow:visible}.aq-preview{min-height:340px;padding:12px}.aq-actions span{margin:0;width:100%}.aq-head header{flex-basis:100%;height:auto;min-height:48px}.aq-head{padding:6px 12px}.aq-studio .aq-actions{padding:8px 12px}.aq-studio .aq-actions>*:not(span),.aq-head button{font-size:15px;padding:5px 8px}.aq-preview .aq-view svg{height:230px}.aq-studio{min-height:550px}}
-@container(max-width:530px){.aq-head header{flex-wrap:wrap;gap:8px}.aq-head header>div:first-child{width:100%}.aq-head header>div:last-child{flex:1}.aq-head header button{width:100%}.aq-head .aq-tools{width:100%}.aq-head .aq-tools button{width:100%}.aq-actions>*{flex:1 1 135px}}`}</style><div className="aq-actions">
+@container(max-width:530px){.aq-head header{flex-wrap:wrap;gap:8px}.aq-head header>div:first-child{width:100%}.aq-head header>div:last-child{flex:1}.aq-head header button{width:100%}.aq-head .aq-tools{width:100%}.aq-head .aq-tools button{width:100%}.aq-actions>*{flex:1 1 135px}}
+.aq-studio .aq-files{display:none}
+.aq-studio .aq-form>button{border-radius:8px}
+.aq-studio .aq-form input{font-variant-numeric:tabular-nums}
+.aq-studio .aq-form input:focus-visible,.aq-studio button:focus-visible,.aq-actions label:focus-within{outline:3px solid #10b981;outline-offset:2px}
+@media(max-height:850px){
+.aq-studio .aq-form{padding:14px 20px}
+.aq-form .mt-4,.aq-form .mt-5{margin-top:9px}
+.aq-form .space-y-3>:not([hidden])~:not([hidden]){margin-top:6px}
+.aq-form .grid{row-gap:6px}
+.aq-studio .aq-form>button{padding-block:8px}
+.aq-studio .aq-actions{padding-block:6px}
+.aq-studio .aq-form h2{font-size:22px}
+}
+@container(max-width:820px){
+.aq-studio .aq-files{display:inline-flex;align-items:center;justify-content:center;gap:6px;font-size:16px;font-weight:600;border:1px solid #90a69e80;border-radius:8px;padding:6px 12px}
+.aq-studio .aq-actions:not(.expanded)>:not(.aq-files):not(span){display:none}
+.aq-studio .aq-actions span{font-size:14px;flex:1 1 145px}
+.aq-studio .aq-actions{max-height:28dvh;overflow:auto}
+.aq-studio .aq-head header p{display:none}
+.aq-studio .aq-bottom{display:none}
+}
+@container(max-width:530px){
+.aq-studio .aq-head{display:grid;grid-template-columns:1fr 1fr;gap:6px;padding:6px 12px}
+.aq-studio .aq-head header{display:contents}
+.aq-studio .aq-head header>div:first-child{grid-column:1/-1;min-width:0}
+.aq-studio .aq-head button{font-size:15px;padding-inline:5px}
+.aq-studio .aq-form{padding:14px}
+}
+@container(min-width:375px) and (max-width:450px){.aq-studio .aq-form .grid-cols-2{grid-template-columns:repeat(2,minmax(0,1fr))}}
+`}</style><div className={filesOpen?"aq-actions expanded":"aq-actions"}>
+        <button type="button" className="aq-files" aria-expanded={filesOpen} onClick={()=>toggleFiles(!filesOpen)}>Arquivos {filesOpen?"−":"+"}</button>
         <button type="button" className={btn} onClick={download}>
           Baixar desenho
         </button>
