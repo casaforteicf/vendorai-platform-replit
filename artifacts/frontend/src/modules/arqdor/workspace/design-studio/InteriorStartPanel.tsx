@@ -8,7 +8,8 @@ export function InteriorStartPanel({projectId,rooms,onStart,onImport}:{
   const [tab,setTab]=useState<"preproject"|"new-room"|"import">(rooms.length?"preproject":"new-room");
   const [room,setRoom]=useState(rooms[0]?.id??"");
   const [name,setName]=useState("Novo ambiente");
-  const [w,setW]=useState(4),[d,setD]=useState(3),[h,setH]=useState(2.7),[t,setT]=useState(0.14);
+  const [dimensions, setDimensions] = useState(["4","3","2.7","0.14"]);
+  const [w,d,h,t] = dimensions.map(Number);
   const [error,setError]=useState("");
   const selected=rooms.find(r=>r.id===room);
   const manual=tab==="preproject" && !!selected && !selected.walls?.length &&
@@ -40,7 +41,7 @@ export function InteriorStartPanel({projectId,rooms,onStart,onImport}:{
 
     <div className="mt-4 aq-tabs" style={{gridTemplateColumns:"repeat(2,minmax(0,1fr))"}}>{([
       ["preproject","Pré-Projeto"],["new-room","Novo ambiente"]
-    ] as const).map(([key,label])=><button type="button" key={key} onClick={()=>setTab(key)} className={`rounded-xl px-3 py-2 text-xs font-semibold ${tab===key?"bg-emerald-800 text-white":"bg-muted/40"}`}>{label}</button>)}</div>
+    ] as const).map(([key,label])=><button type="button" key={key} aria-pressed={tab===key} onClick={()=>{setTab(key);setError("")}} className={`rounded-xl px-3 py-2 text-xs font-semibold ${tab===key?"bg-emerald-800 text-white":"bg-muted/40"}`}>{label}</button>)}</div>
     {tab==="preproject"&&<div className="mt-4 space-y-2">
       <label htmlFor="interior-room" className="text-xs font-medium">Ambiente do projeto</label>
       <select id="interior-room" className="w-full rounded-lg border p-2 text-sm" value={room} onChange={e=>{setRoom(e.target.value);measure(["","","",""]);setError("")}}>
@@ -55,9 +56,16 @@ export function InteriorStartPanel({projectId,rooms,onStart,onImport}:{
     </div>}
     {tab==="new-room"&&<div className="mt-4 space-y-3">
       <label className="block text-xs">Nome do ambiente<input className="mt-1 w-full rounded-lg border p-2 text-sm" value={name} onChange={e=>setName(e.target.value)}/></label>
-      <div className="grid grid-cols-2 gap-3">{([
-        ["Largura (m)",w,setW],["Profundidade (m)",d,setD],["Pé-direito (m)",h,setH],["Parede (m)",t,setT]
-      ] as const).map(([label,value,setter])=><label key={label} className="text-xs">{label}<input type="number" min="0.01" step="0.01" className="mt-1 w-full rounded-lg border p-2 text-sm" value={value} onChange={e=>setter(Number(e.target.value))}/></label>)}</div>
+      <div className="grid grid-cols-2 gap-3">{["Largura (m)","Profundidade (m)","Pé-direito (m)","Parede (m)"].map((label,i)=>
+        <label key={label}>{label}
+          <input type="number" inputMode="decimal" min="0.01" step="0.01"
+            className="w-full rounded-lg border" value={dimensions[i]}
+            onChange={e=>{
+              const value = e.currentTarget.value;
+              setDimensions(previous => previous.map((v,j)=>i===j?value:v));
+              setError("");
+            }}/>
+        </label>)}</div>
       <p className="text-xs text-muted-foreground">Quatro paredes, sem aberturas.</p>
     </div>}
     {tab==="import"&&<p className="mt-4 text-sm text-muted-foreground">Abre o painel de importação CAD disponível no Studio. Outros conversores continuam em desenvolvimento.</p>}
