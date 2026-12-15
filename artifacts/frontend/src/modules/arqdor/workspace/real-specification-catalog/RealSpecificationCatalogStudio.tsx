@@ -9,7 +9,7 @@ import { getProjectId, getProjectTitle } from "./specCatalogUtils";
 import { printSpecification } from "./printSpecification";
 import { useAuth } from "@/contexts/AuthContext";
 import { ProjectCommercialFlowBar } from "../project-commercial-flow/ProjectCommercialFlowBar";
-import { readCommercialFlowHandoff, writeCommercialFlowHandoff } from "../project-commercial-flow/commercialFlowHandoff";
+import { clearCommercialFlowHandoff, readCommercialFlowHandoff, writeCommercialFlowHandoff } from "../project-commercial-flow/commercialFlowHandoff";
 
 type RealSpecificationCatalogStudioProps = {
   arqState: any;
@@ -26,11 +26,27 @@ type PendingCatalogItem = {
 
 type WorkspacePanel = "details" | "catalog" | "budget" | null;
 
-export default function RealSpecificationCatalogStudio({ arqState, onNavigate }: RealSpecificationCatalogStudioProps) {
+export default function RealSpecificationCatalogStudio(props: RealSpecificationCatalogStudioProps) {
+  return <Scope key={getProjectId(props.arqState)} {...props} />;
+}
+
+function Scope(props: RealSpecificationCatalogStudioProps) {
+  const projectId = getProjectId(props.arqState);
+  const [renderId, setRenderId] = useState(() => {
+    const handoff = projectId ? readCommercialFlowHandoff(projectId) : null;
+    return handoff?.stage === "specification" ? handoff.renderId || "" : "";
+  });
+  return <Catalog key={renderId} {...props} renderId={renderId} changeScope={setRenderId} />;
+}
+
+function Catalog({ arqState, onNavigate, renderId, changeScope }: RealSpecificationCatalogStudioProps & {
+  renderId: string;
+  changeScope: (id: string) => void;
+}) {
   const { user } = useAuth();
   const projectId = useMemo(() => getProjectId(arqState), [arqState]);
   const projectTitle = useMemo(() => getProjectTitle(arqState), [arqState]);
-  const [renderId, setRenderId] = useState("");
+  const [draftId, setDraftId] = useState(renderId);
   const [pendingItem, setPendingItem] = useState<PendingCatalogItem | null>(null);
   const [panel, setPanel] = useState<WorkspacePanel>(null);
   const [filter, setFilter] = useState("");
@@ -66,11 +82,7 @@ export default function RealSpecificationCatalogStudio({ arqState, onNavigate }:
     sendToBudget,
   } = useRealSpecificationCatalog(projectId, renderId || undefined, { catalogEnabled: panel === "catalog" });
 
-  useEffect(() => {
-    const handoff = readCommercialFlowHandoff(projectId);
-    if (handoff?.stage !== "specification" || !handoff.renderId) return;
-    setRenderId(handoff.renderId);
-  }, [projectId]);
+
 
   useEffect(() => {
     const raw = sessionStorage.getItem("arqdor:pendingCatalogItem");
@@ -129,7 +141,7 @@ export default function RealSpecificationCatalogStudio({ arqState, onNavigate }:
                   setSelectedObject(null);
                   setPanel("details");
                 }}
-                className="rounded-xl bg-muted px-4 py-2 text-sm font-semibold text-white hover:bg-muted"
+                className="rounded-xl bg-[var(--arq-accent)] px-4 py-2 text-sm font-semibold text-white hover:bg-muted"
               >
                 + Novo item
               </button>
@@ -219,10 +231,14 @@ export default function RealSpecificationCatalogStudio({ arqState, onNavigate }:
               <button
                 type="button"
                 disabled={syncingProject}
-                onClick={() => void syncProject()}
+                onClick={() => {
+                  if (!renderId) return void syncProject();
+                  clearCommercialFlowHandoff();
+                  changeScope("");
+                }}
                 className="rounded-xl border border-[var(--arq-border)] px-3 py-2 text-sm font-semibold disabled:opacity-50"
               >
-                {syncingProject ? "Sincronizando..." : "Sincronizar projeto"}
+                {renderId ? "Ver projeto inteiro" : syncingProject ? "Sincronizando..." : "Sincronizar projeto"}
               </button>
               <button
                 type="button"
@@ -238,7 +254,7 @@ export default function RealSpecificationCatalogStudio({ arqState, onNavigate }:
                   onClick={() => void extractFromRender()}
                   className="rounded-xl border border-[var(--arq-border)] px-3 py-2 text-sm font-semibold disabled:opacity-50"
                 >
-                  {extracting ? "Analisando..." : "Extrair do render"}
+                  {extracting ? "Sincronizando..." : "Sincronizar materiais do render"}
                 </button>
               ) : null}
             </div>
@@ -331,7 +347,7 @@ export default function RealSpecificationCatalogStudio({ arqState, onNavigate }:
                         });
                         onNavigate?.("real-budget");
                       }}
-                      className="w-full rounded-2xl bg-muted px-4 py-3 text-sm font-semibold text-white hover:bg-muted"
+                      className="w-full rounded-2xl bg-[var(--arq-accent)] px-4 py-3 text-sm font-semibold text-white hover:bg-muted"
                     >
                       Abrir orçamento sincronizado
                     </button>
@@ -342,22 +358,23 @@ export default function RealSpecificationCatalogStudio({ arqState, onNavigate }:
           </div>
         ) : null}
 
+        {renderId && <p className="text-sm">Filtro ativo por render. A sincronização usa apenas materiais registrados na versão e nos ajustes anteriores.</p>}
         <details className="rounded-2xl border border-[var(--arq-border)] bg-[var(--arq-card)] px-4 py-3 text-sm">
           <summary className="cursor-pointer font-semibold">Ferramentas avançadas</summary>
           <div className="mt-3 grid gap-3 md:grid-cols-[1fr_auto]">
             <input
-              value={renderId}
-              onChange={(event) => setRenderId(event.target.value)}
+              value={draftId}
+              onChange={(event) => setDraftId(event.target.value)}
               placeholder="ID de render aprovado (opcional)"
               className="rounded-xl border border-[var(--arq-border)] bg-[var(--arq-card)] px-4 py-2.5 text-sm outline-none"
             />
             <button
               type="button"
-              disabled={!renderId || extracting}
-              onClick={() => void extractFromRender()}
-              className="rounded-xl bg-muted px-4 py-2.5 text-sm font-semibold text-white disabled:opacity-50"
+              disabled={!draftId.trim() || extracting}
+              onClick={() => changeScope(draftId.trim())}
+              className="rounded-xl bg-[var(--arq-accent)] px-4 py-2.5 text-sm font-semibold text-white disabled:opacity-50"
             >
-              {extracting ? "Analisando..." : "Extrair"}
+              Filtrar por render
             </button>
           </div>
         </details>
