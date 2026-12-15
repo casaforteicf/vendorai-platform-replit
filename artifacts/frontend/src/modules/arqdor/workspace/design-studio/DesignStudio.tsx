@@ -140,6 +140,10 @@ function DesignStudioInner({ arqState, onNavigate, onOpenAssistant, scope }: Des
       report(e instanceof Error && e.message && !e.name.includes("Timeout") && e.constructor===Error ? e.message : "Servidor indisponível. Confira a cópia local e tente novamente.");
     } finally { setBusy(false); }
   }
+  const [largeText, setLargeText] = useState(() => {
+    try { return localStorage.getItem("arqdor:studio:largeText") === "1"; }
+    catch { return false; }
+  });
   const [filesOpen,toggleFiles] = useState(false);
 
   const { interior, items, layers, cabinet } = draft;
@@ -206,7 +210,7 @@ function DesignStudioInner({ arqState, onNavigate, onOpenAssistant, scope }: Des
   const btn =
     "rounded-lg bg-emerald-800 px-3 py-2 text-sm font-medium text-white hover:bg-emerald-900";
   return (
-    <div className="aq-studio"><style>{`.aq-studio{height:100%;min-height:420px;display:flex;flex-direction:column;container-type:inline-size;font:16px/1.5 Inter,system-ui,sans-serif}
+    <div className="aq-studio" data-large={largeText}><style>{`.aq-studio{height:100%;min-height:420px;display:flex;flex-direction:column;container-type:inline-size;--aq-size:16px;font:var(--aq-size)/1.5 Inter,system-ui,sans-serif}
 .aq-studio .aq-actions,.aq-head,.aq-tools{display:flex;align-items:center;flex-wrap:wrap;gap:8px}
 .aq-studio .aq-actions{padding:10px 16px;border-bottom:1px solid #90a69e40}
 .aq-actions span{margin-left:auto;font-size:15px}
@@ -231,7 +235,7 @@ function DesignStudioInner({ arqState, onNavigate, onOpenAssistant, scope }: Des
 .aq-tabs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:3px;background:#78988c15;padding:4px;border-radius:10px}.aq-form .aq-tabs button{font-size:15px;padding:9px 2px;border-radius:7px}.aq-form input,.aq-form select{min-width:0;font-size:15px}
 .aq-studio .aq-form h2{font-size:24px;line-height:1.25}
 .aq-studio :is(.aq-form,.aq-preview,.aq-head,.aq-editor,.aq-side) :is(.text-xs,.text-sm,label,p){font-size:15px;line-height:1.5}
-.aq-studio :is(.aq-form,.aq-preview,.aq-head,.aq-editor,.aq-side) :is(input:not([type=range]):not([type=checkbox]):not([type=radio]),select,button){font-size:16px;line-height:1.4;min-height:42px}
+.aq-studio :is(.aq-form,.aq-preview,.aq-head,.aq-editor,.aq-side) :is(input:not([type=range]):not([type=checkbox]):not([type=radio]),select,button){font-size:var(--aq-size);line-height:1.4;min-height:42px}
 .aq-studio .aq-form :is(input,select){min-width:0;max-width:100%}
 .aq-preview{overflow:auto}
 .aq-studio .aq-form button{white-space:normal}
@@ -260,7 +264,7 @@ function DesignStudioInner({ arqState, onNavigate, onOpenAssistant, scope }: Des
 }
 @container(max-width:820px){
 .aq-studio .aq-files{display:inline-flex;align-items:center;justify-content:center;gap:6px;font-size:16px;font-weight:600;border:1px solid #90a69e80;border-radius:8px;padding:6px 12px}
-.aq-studio .aq-actions:not(.expanded)>:not(.aq-files):not(span){display:none}
+.aq-studio .aq-actions:not(.expanded)>:not(.aq-files):not(.aq-reading):not(span){display:none}
 .aq-studio .aq-actions span{font-size:14px;flex:1 1 145px}
 .aq-studio .aq-actions{max-height:28dvh;overflow:auto}
 .aq-studio .aq-head header p{display:none}
@@ -274,6 +278,36 @@ function DesignStudioInner({ arqState, onNavigate, onOpenAssistant, scope }: Des
 .aq-studio .aq-form{padding:14px}
 }
 @container(min-width:375px) and (max-width:450px){.aq-studio .aq-form .grid-cols-2{grid-template-columns:repeat(2,minmax(0,1fr))}}
+
+.aq-studio[data-large=true]{--aq-size:19px}
+.aq-studio .aq-actions .aq-reading{display:inline-flex;white-space:nowrap;font-weight:600}
+.aq-studio .aq-reading[aria-pressed=true]{background:#065f46;color:white}
+.aq-studio .aq-actions [role=status]{flex:1 1 220px;overflow-wrap:anywhere}
+.aq-studio .aq-work{min-height:320px}
+.aq-studio :is(.aq-actions,.aq-work) :is(.text-xs,.text-sm,button,label,input:not([type=range]),select,textarea,p,.truncate),
+.aq-studio .aq-actions .aq-reading,.aq-studio .aq-head header .truncate{
+  font-size:var(--aq-size);line-height:1.4
+}
+.aq-studio .aq-head header .truncate:last-child{font-size:calc(var(--aq-size) + 2px)}
+.aq-studio .aq-form h2{font-size:calc(var(--aq-size) + 8px);letter-spacing:-.025em}
+.aq-studio .aq-form label{font-weight:500}
+.aq-studio .aq-form .grid label{display:flex;flex-direction:column;justify-content:space-between;gap:4px;min-width:0}
+.aq-studio .aq-form :is(input,select){border:1px solid #80958d;min-height:46px;padding:8px 12px}
+.aq-studio .aq-form>button{min-height:48px}
+.aq-studio .aq-tabs button[aria-pressed=true]{background:#065f46;color:white}
+.aq-studio .aq-preview p{text-align:center}
+.aq-studio .aq-side,.aq-studio .aq-editor{overflow-wrap:anywhere}
+.aq-studio[data-large=true] .aq-head header{height:auto;min-height:60px}
+@container(max-width:820px){
+  .aq-studio .aq-actions .aq-reading{display:inline-flex}
+  .aq-studio .aq-actions [role=status]{flex-basis:100%;margin:0}
+}
+@container(max-width:390px){
+  .aq-studio .aq-form .grid-cols-2{grid-template-columns:1fr}
+  .aq-studio .aq-tabs{grid-template-columns:1fr!important}
+  .aq-studio .aq-head button{white-space:normal}
+  .aq-studio .aq-actions>*{flex:1 1 auto}
+}
 `}</style><div className={filesOpen?"aq-actions expanded":"aq-actions"}>
         <button type="button" className="aq-files" aria-expanded={filesOpen} onClick={()=>toggleFiles(!filesOpen)}>Arquivos {filesOpen?"−":"+"}</button>
         <button type="button" className={btn} onClick={download}>
@@ -312,6 +346,12 @@ function DesignStudioInner({ arqState, onNavigate, onOpenAssistant, scope }: Des
           <button disabled={busy} type="button" onClick={()=>void transfer(true)}>Salvar no servidor</button>
           <button disabled={busy} type="button" onClick={()=>void transfer(false)}>Abrir do servidor</button>
         </>}
+        <button type="button" className="aq-reading" aria-pressed={largeText}
+          onClick={() => {
+            setLargeText(!largeText);
+            try { localStorage.setItem("arqdor:studio:largeText", largeText ? "0" : "1"); }
+            catch { /* A preferência continua ativa nesta sessão. */ }
+          }}>Texto maior</button>
         <span role="status" className="text-sm">
           {notice} {busy ? "Consultando servidor…" : remote ? ("Servidor · versão " + remote.revision + (remote.drawing === draft ? " · em dia" : " · alterações locais")) : available ? "Envio manual e privado." : ""}
         </span>
