@@ -35,7 +35,7 @@ export function problemasEscala(state: EscalaRegrasState): string[] {
   const domingos = Array.from({ length: total }, (_, d) => d).filter((d) => diaSemana(start, d) === 0);
   const out: string[] = [];
   const escalas = staff.map((s) => {
-    const schedule = Array.isArray(s.schedule) ? s.schedule.map((v) => (v === "—" ? "—" : v === "T" ? "T" : "F")) : [];
+    const schedule = Array.isArray(s.schedule) ? s.schedule.map((v) => (v === "FT" ? "FT" : v === "—" ? "—" : v === "T" ? "T" : "F")) : [];
     return { nome: String(s.name ?? "") || "Sem nome", regime: String(s.regime ?? ""), schedule };
   });
 
