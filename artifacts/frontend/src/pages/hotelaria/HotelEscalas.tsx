@@ -36,7 +36,7 @@ import {
 } from "@/lib/escala-ab";
 import { integrarGrade } from "@/lib/escala-import-pdf";
 import { lerPlanilhaEscala } from "@/lib/escala-xlsx";
-import { campo, criterios, ordenarEquipe, htmlCompleta, htmlEscala, htmlFolgas, imprimirHtml } from "@/lib/escala-print";
+import { criterios, ordenarEquipe, htmlCompleta, htmlEscala, htmlFolgas, imprimirHtml } from "@/lib/escala-print";
 import "./escala-theme.css";
 
 const ABAS = ["Escala", "Ocupação e metas", "Colaboradores", "Extras", "Cobertura", "Parâmetros", "Validação"] as const;
@@ -72,9 +72,9 @@ function EditorEscalas() {
   const [dupla, setDupla] = useState(["",""]);
   const [editando, setEditando] = useState<number|null>(null);
   const [detalhe, setDetalhe] = useState<number | null>(null);
-  const [grupos, setGrupos] = useState<string[]>([]);
-  const [ordem1,setOrdem1] = useState("Setor e turno");
-  const [ordem2,setOrdem2] = useState("Nome");
+  const [filtrosEquipe,setFiltrosEquipe] = useState<{setor:string;turnos:string[]}[]>([]);
+  const [ordem1,setOrdem1] = useState("Setor");
+  const [ordem2,setOrdem2] = useState("Turno");
   const [separar,setSeparar] = useState(false);
   const [marcados,setMarcados] = useState<string[]>([]);
   const [carregando, setCarregando] = useState(true);
@@ -421,8 +421,19 @@ function EditorEscalas() {
   const semanaAtual = semanaEfetiva * 7;
   const diasVisiveis = estado.days.slice(semanaAtual, Math.min(semanaAtual + 7, totalDiasMes));
   const staffDetalhe = detalhe === null ? null : estado.staff[detalhe] ?? null;
-  const opcoesGrupo = Array.from(new Set(estado.staff.map(s=>campo(s,"Setor e turno")))).sort();
-  const staffVisivel = ordenarEquipe(estado.staff,grupos,ordem1,ordem2);
+  const opcoesSetor = Array.from(new Set(estado.staff.map(s=>s.sector))).sort((a,b)=>a.localeCompare(b,"pt-BR"));
+  const staffVisivel = ordenarEquipe(estado.staff,[],ordem1,ordem2).filter(({s})=>
+    !filtrosEquipe.length || filtrosEquipe.some(f=>f.setor===s.sector && (!f.turnos.length || f.turnos.includes(s.shift))));
+  function filtrarEquipe(setor?:string,turno?:string){
+    setMarcados([]);
+    setFiltrosEquipe(atuais=>{
+      if(setor===undefined)return [];
+      if(turno===undefined)return atuais.some(f=>f.setor===setor)
+        ? atuais.filter(f=>f.setor!==setor) : [...atuais,{setor,turnos:[]}];
+      return atuais.map(f=>f.setor!==setor?f:{setor,turnos:f.turnos.includes(turno)
+        ? f.turnos.filter(t=>t!==turno) : [...f.turnos,turno]});
+    });
+  }
   const chavePessoa = (i:number)=>JSON.stringify([i,estado.staff[i]?.name]);
   const selecionados = staffVisivel.filter(({i})=>!marcados.length || marcados.includes(chavePessoa(i))).map(({s})=>s);
   const diasFicha = staffDetalhe?.schedule.slice(0,totalDiasMes) ?? [];
@@ -676,11 +687,24 @@ function EditorEscalas() {
 
             <div className="mt-3 space-y-3">
               <div className="flex flex-wrap items-center gap-2">
-                <strong className="text-sm">Setores e turnos</strong>
-                {["Todos",...opcoesGrupo].map(g=><button key={g} type="button" aria-pressed={g==="Todos"?!grupos.length:grupos.includes(g)}
-                  className={"esc-btn "+((g==="Todos"?!grupos.length:grupos.includes(g))?"esc-btn--primary":"")}
-                  onClick={()=>{setMarcados([]);setGrupos(g==="Todos"?[]:grupos.includes(g)?grupos.filter(x=>x!==g):[...grupos,g]);}}>{g}</button>)}
+                <strong className="text-sm">1. Setor</strong>
+                <button type="button" aria-pressed={!filtrosEquipe.length} className={"esc-btn "+(!filtrosEquipe.length?"esc-btn--primary":"")} onClick={()=>filtrarEquipe()}>Todos</button>
+                {opcoesSetor.map(setor=>{
+                  const ativo=filtrosEquipe.some(f=>f.setor===setor);
+                  return <button key={setor} type="button" aria-pressed={ativo} className={"esc-btn "+(ativo?"esc-btn--primary":"")} onClick={()=>filtrarEquipe(setor)}>{setor||"Sem setor"}</button>;
+                })}
               </div>
+              {filtrosEquipe.length>0 ? <div className="space-y-2 text-sm">
+                <strong>2. Turno</strong>
+                {filtrosEquipe.map(({setor,turnos})=><div key={setor} role="group" aria-label={"Turnos de "+setor} className="flex flex-wrap items-center gap-2">
+                  <span className="w-28">{setor||"Sem setor"}</span>
+                  <button type="button" className={"esc-btn "+(!turnos.length?"esc-btn--primary":"")} aria-pressed={!turnos.length}
+                    onClick={()=>{setMarcados([]);setFiltrosEquipe(fs=>fs.map(f=>f.setor===setor?{setor,turnos:[]}:f));}}>Todos</button>
+                  {Array.from(new Set(estado.staff.filter(s=>s.sector===setor).map(s=>s.shift))).sort().map(t=>
+                    <button key={t} type="button" className={"esc-btn "+(turnos.includes(t)?"esc-btn--primary":"")} aria-pressed={turnos.includes(t)}
+                      onClick={()=>filtrarEquipe(setor,t)}>{t==="M"?"Manhã":t==="N"?"Noite":t==="P"?"Parcial":t||"Sem turno"}</button>)}
+                </div>)}
+              </div> : <p className="esc-muted text-xs">Selecione um ou mais setores para escolher os turnos.</p>}
               <div className="flex flex-wrap items-center gap-3 text-sm">
                 <label>Ordenar por <select className="p-2" value={ordem1} onChange={e=>{setOrdem1(e.target.value);if(ordem2===e.target.value)setOrdem2("");}}>
                   {criterios.map(t=><option key={t}>{t}</option>)}</select></label>
@@ -694,7 +718,7 @@ function EditorEscalas() {
                 <button type="button" disabled={!selecionados.length} className="esc-btn" onClick={()=>escolherDatas("escala")}>Imprimir escala</button>
                 <button type="button" disabled={!selecionados.length} className="esc-btn" onClick={()=>escolherDatas("folgas")}>Imprimir folgas</button>
               </div>
-              <p className="esc-muted text-xs">Marque nomes para imprimir só a seleção. Sem marcações, serão impressos todos os nomes filtrados. Alterar os grupos limpa as marcações. O resumo é geral.</p>
+              <p className="esc-muted text-xs">Marque nomes para imprimir só a seleção. Sem marcações, serão impressos todos os nomes filtrados. Alterar os filtros limpa as marcações. O resumo é geral.</p>
             </div>
 
             <div className="esc-legend mt-4 border-t pt-3" style={{ borderColor: "var(--esc-line)" }}>
@@ -762,7 +786,7 @@ function EditorEscalas() {
                     </tr>
                   ))}
                   {staffVisivel.length === 0 && (
-                    <tr><td colSpan={4 + diasVisiveis.length} className="esc-td p-6">Nenhum colaborador nos grupos selecionados.</td></tr>
+                    <tr><td colSpan={4 + diasVisiveis.length} className="esc-td p-6">Nenhum colaborador para estes filtros.</td></tr>
                   )}
                 </tbody>
                 <tfoot>
