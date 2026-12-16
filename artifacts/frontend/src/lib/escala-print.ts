@@ -29,6 +29,19 @@ function diasDoMes(start: string) {
   });
 }
 
+type Periodo = { inicio: number; fim: number };
+
+function periodoImpressao(start: string, periodo?: Periodo) {
+  const mes = diasDoMes(start);
+  const { inicio, fim } = periodo ?? { inicio: 1, fim: mes.length };
+  if (!Number.isInteger(inicio) || !Number.isInteger(fim) || inicio < 1 || fim > mes.length || inicio > fim) {
+    throw new RangeError("Escolha datas em ordem dentro do mês da escala.");
+  }
+  const dias = mes.slice(inicio - 1, fim);
+  const prefixo = dias.length === mes.length ? "" : inicio === fim ? inicio + " de " : inicio + " a " + fim + " de ";
+  return { dias, rotulo: prefixo + mesLabel(start) };
+}
+
 function setoresVisiveis(estado: EscalaState, setor?: string): string[] {
   if (setor && setor !== "Todos") return [setor];
   const presentes = new Set(estado.staff.map((s) => s.sector));
@@ -74,7 +87,6 @@ function estilos(paisagem: boolean): string {
     .folgas td.datas { font-size: 7pt; }
     .folgas td.num { text-align: center; font-weight: 700; }
     .total { background: #f7f0da; font-weight: 700; }
-    .aviso { border: 1px solid #b00020; background: #fdecea; color: #7a0010; padding: 4px 6px; font-size: 8pt; margin-bottom: 6px; border-radius: 3px; }
     .status { display: inline-block; padding: 2px 6px; border-radius: 3px; font-size: 8pt; margin-bottom: 6px; border: 1px solid #999; }
     .status.aprovado { background: #fff4d6; border-color: #b8860b; color: #6b4e00; }
     .status.publicado { background: #e6f4ea; border-color: #2e7d32; color: #1b5e20; }
@@ -93,9 +105,8 @@ function linhaStatus(estado: EscalaState): string {
   return `<div class="status ${aprov.status}">${partes.join(" · ")}</div>`;
 }
 
-export function htmlEscala(estado: EscalaState, setor?: string, alertas?: string[]): string {
-  const aviso = alertas && alertas.length > 0 ? `<div class="aviso"><strong>Atenção:</strong> ${alertas.length} alerta(s) — escala incompleta ou não salva. ${alertas.slice(0, 3).map(esc).join(" · ")}</div>` : "";
-  const dias = diasDoMes(estado.start);
+export function htmlEscala(estado: EscalaState, setor?: string, periodo?: Periodo): string {
+  const { dias, rotulo } = periodoImpressao(estado.start, periodo);
   const setores = setoresVisiveis(estado, setor);
   const emitido = new Date().toLocaleString("pt-BR");
   const blocos = setores.map((s) => {
@@ -115,9 +126,8 @@ export function htmlEscala(estado: EscalaState, setor?: string, alertas?: string
     }).join("");
     const folgas = pessoas.reduce((total, p) => total + dias.filter((d) => p.schedule[d.indice] === "F").length, 0);
     return `<section class="setor">
-      ${cabecalho(`Escala A&B — ${mesLabel(estado.start)}`, `Setor: ${s} · ${pessoas.length} colaborador(es) · emitido em ${emitido}`, true)}
+      ${cabecalho(`Escala A&B — ${rotulo}`, `Setor: ${s} · ${pessoas.length} colaborador(es) · emitido em ${emitido}`, true)}
       ${linhaStatus(estado)}
-      ${aviso}
       <table>
         <colgroup><col style="width:14%"><col style="width:8%"><col style="width:8%"><col style="width:9%">${dias.map(() => `<col style="width:${(61 / dias.length).toFixed(3)}%">`).join("")}</colgroup>
         <thead><tr>
@@ -126,16 +136,15 @@ export function htmlEscala(estado: EscalaState, setor?: string, alertas?: string
         </tr></thead>
         <tbody>${linhas || `<tr><td colspan="${4 + dias.length}">Nenhum colaborador neste setor.</td></tr>`}</tbody>
       </table>
-      <div class="rodape"><span>Legenda: F = folga · FT = falta · T = trabalha · — = não aplicável.</span><span>${folgas} folga(s) no mês.</span></div>
+      <div class="rodape"><span>Legenda: F = folga · FT = falta · T = trabalha · — = não aplicável.</span><span>${folgas} folga(s) no período.</span></div>
     </section>`;
   });
-  return `<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><title>Escala A&B — ${esc(mesLabel(estado.start))}</title>${estilos(true)}</head><body>${blocos.join("")}</body></html>`;
+  return `<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><title>Escala A&B — ${esc(rotulo)}</title>${estilos(true)}</head><body>${blocos.join("")}</body></html>`;
 }
 
 /** HTML imprimível das folgas do mês, com datas e total por setor. */
-export function htmlFolgas(estado: EscalaState, setor?: string, alertas?: string[]): string {
-  const aviso = alertas && alertas.length > 0 ? `<div class="aviso"><strong>Atenção:</strong> ${alertas.length} alerta(s) — escala incompleta ou não salva. ${alertas.slice(0, 3).map(esc).join(" · ")}</div>` : "";
-  const dias = diasDoMes(estado.start);
+export function htmlFolgas(estado: EscalaState, setor?: string, periodo?: Periodo): string {
+  const { dias, rotulo } = periodoImpressao(estado.start, periodo);
   const setores = setoresVisiveis(estado, setor);
   const emitido = new Date().toLocaleString("pt-BR");
   const blocos = setores.map((s) => {
@@ -154,9 +163,8 @@ export function htmlFolgas(estado: EscalaState, setor?: string, alertas?: string
       </tr>`;
     }).join("");
     return `<section class="setor">
-      ${cabecalho(`Folgas — ${mesLabel(estado.start)}`, `Setor: ${s} · ${pessoas.length} colaborador(es) · emitido em ${emitido}`, false)}
+      ${cabecalho(`Folgas — ${rotulo}`, `Setor: ${s} · ${pessoas.length} colaborador(es) · emitido em ${emitido}`, false)}
       ${linhaStatus(estado)}
-      ${aviso}
       <table class="folgas">
         <colgroup><col style="width:28%"><col style="width:18%"><col style="width:18%"><col style="width:8%"><col style="width:28%"></colgroup>
         <thead><tr><th>Colaborador</th><th>Setor / turno</th><th>Regime</th><th>Folgas</th><th>Datas</th></tr></thead>
@@ -164,10 +172,10 @@ export function htmlFolgas(estado: EscalaState, setor?: string, alertas?: string
           <tr class="total"><td colspan="3">Total do setor</td><td class="num">${totalSetor}</td><td></td></tr>
         </tbody>
       </table>
-      <div class="rodape"><span>Folgas do mês de ${esc(mesLabel(estado.start))}.</span><span>Conferir com o RH antes de publicar.</span></div>
+      <div class="rodape"><span>Folgas de ${esc(rotulo)}.</span><span>Conferir com o RH antes de publicar.</span></div>
     </section>`;
   });
-  return `<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><title>Folgas — ${esc(mesLabel(estado.start))}</title>${estilos(false)}</head><body>${blocos.join("")}</body></html>`;
+  return `<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><title>Folgas — ${esc(rotulo)}</title>${estilos(false)}</head><body>${blocos.join("")}</body></html>`;
 }
 
 /** Abre a impressão em iframe oculto (sem popup). */
@@ -199,8 +207,8 @@ export function imprimirHtml(html: string): void {
   setTimeout(remover, 60000);
 }
 
-export function htmlCompleta(estado: EscalaState, versao: number | null, editando: boolean): string {
-  const dias = diasDoMes(estado.start);
+export function htmlCompleta(estado: EscalaState, versao: number | null, editando: boolean, periodo?: Periodo): string {
+  const { dias, rotulo } = periodoImpressao(estado.start, periodo);
   const contagem = contar(estado);
   const emitido = new Date().toLocaleString("pt-BR");
   const setores = [...new Set(estado.staff.map(p => p.sector))];
@@ -219,12 +227,12 @@ export function htmlCompleta(estado: EscalaState, versao: number | null, editand
       return v === "FT" ? '<td class="dia">FT</td>' : v === "T" ? '<td class="dia">T</td>' : v === "F" ? '<td class="dia f">F</td>' : '<td class="dia">—</td>';
     }).join("")}</tr>`).join("");
     return `<section class="setor">
-      ${cabecalho("Horários e escala • " + mesLabel(estado.start), setor + " • " + equipe.length + " colaborador(es) • " + emitido, true)}
+      ${cabecalho("Horários e escala • " + rotulo, setor + " • " + equipe.length + " colaborador(es) • " + emitido, true)}
       ${editando ? '<div class="status rascunho">RASCUNHO LOCAL • NÃO SALVO</div>' : linhaStatus(estado)}
       <span class="meta"> ${versao ? "Versão de referência " + versao : "Sem versão no servidor"}</span>
       <h2>Jornadas e intervalos</h2>
       <table><colgroup><col style="width:19%"><col style="width:14%"><col style="width:5%"><col style="width:11%"><col span="8"></colgroup>
-      <thead><tr><th>Colaborador</th><th>Cargo</th><th>Turno</th><th>Regime</th><th>Entrada</th><th>Início do intervalo</th><th>Retorno</th><th>Saída</th><th>Jornada líquida</th><th>Dias T</th><th>Folgas</th><th>Horas no mês</th></tr></thead><tbody>${linhas}</tbody></table>
+      <thead><tr><th>Colaborador</th><th>Cargo</th><th>Turno</th><th>Regime</th><th>Entrada</th><th>Início do intervalo</th><th>Retorno</th><th>Saída</th><th>Jornada líquida</th><th>Dias T</th><th>Folgas</th><th>Horas no período</th></tr></thead><tbody>${linhas}</tbody></table>
       <h2>Escala mensal • ${esc(setor)}</h2>
       <table><thead><tr><th style="width:20%">Colaborador</th>${dias.map(d => `<th class="dia">${d.dia}<small>${d.semana}</small></th>`).join("")}</tr></thead><tbody>${grade}</tbody></table>
       <p class="meta">T = trabalho · F = folga · FT = falta · — = não aplicável. Horas previstas descontam o intervalo.</p>
@@ -232,7 +240,7 @@ export function htmlCompleta(estado: EscalaState, versao: number | null, editand
   }).join("");
   return `<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><title>Horários e escalas</title>${estilos(true)}
     <style>tr{break-inside:avoid}thead{display:table-header-group}td,th{overflow-wrap:anywhere;padding:3px;text-align:center}td:first-child{text-align:left}h2{break-after:avoid}td{font-size:8pt}</style></head>
-    <body>${blocos}<section class="setor">${cabecalho("Cobertura diária • " + mesLabel(estado.start), "Todos os setores • " + emitido, true)}
+    <body>${blocos}<section class="setor">${cabecalho("Cobertura diária • " + rotulo, "Todos os setores • " + emitido, true)}
     ${editando ? "RASCUNHO LOCAL • NÃO SALVO" : linhaStatus(estado)}
     <table><thead><tr><th>Dia</th><th>Equipe fixa</th><th>Extras necessários</th><th>Hóspedes</th><th>Manhã</th></tr></thead><tbody>
     ${dias.map(({indice:i,dia,semana}) => `<tr><td>${dia} ${semana}</td><td>${contagem[i]?.total ?? 0}</td><td>${contagem[i]?.totalExtras ?? 0}</td><td>${esc(estado.days[i]?.pax)}</td><td>${esc(estado.days[i]?.morning)}</td></tr>`).join("")}
