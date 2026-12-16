@@ -283,17 +283,17 @@ export default function VideoHome() {
               <p className="mt-1 text-sm leading-relaxed text-muted-foreground">Comece do zero com objetivo, público, produto e canal.</p>
               <span className="mt-4 inline-flex items-center gap-1 text-xs font-semibold text-primary">Começar<ArrowRight className="h-3.5 w-3.5" /></span>
             </button>
-            <button type="button" onClick={() => navigate("/marketing/campanhas")} className="group rounded-2xl border border-border bg-background p-5 text-left transition hover:border-primary/35 hover:bg-primary/[0.025]">
+            <button type="button" onClick={() => navigate("/content?tab=campanhas&view=organicas")} className="group rounded-2xl border border-border bg-background p-5 text-left transition hover:border-primary/35 hover:bg-primary/[0.025]">
               <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-primary/10 text-primary"><Send className="h-5 w-5" /></div>
               <p className="mt-4 text-base font-semibold text-foreground">Da campanha</p>
-              <p className="mt-1 text-sm leading-relaxed text-muted-foreground">Use automaticamente objetivo, público, oferta e direção já definidos no Marketing.</p>
-              <span className="mt-4 inline-flex items-center gap-1 text-xs font-semibold text-primary">Selecionar campanha<ArrowRight className="h-3.5 w-3.5" /></span>
+              <p className="mt-1 text-sm leading-relaxed text-muted-foreground">Abra as campanhas do Marketing para consultar o objetivo, o público e a oferta antes de criar o vídeo.</p>
+              <span className="mt-4 inline-flex items-center gap-1 text-xs font-semibold text-primary">Ver campanhas<ArrowRight className="h-3.5 w-3.5" /></span>
             </button>
-            <button type="button" onClick={() => navigate("/produtos")} className="group rounded-2xl border border-border bg-background p-5 text-left transition hover:border-primary/35 hover:bg-primary/[0.025]">
+            <button type="button" onClick={() => navigate("/content-studio/video/produto")} className="group rounded-2xl border border-border bg-background p-5 text-left transition hover:border-primary/35 hover:bg-primary/[0.025]">
               <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-primary/10 text-primary"><Package className="h-5 w-5" /></div>
               <p className="mt-4 text-base font-semibold text-foreground">Do produto</p>
-              <p className="mt-1 text-sm leading-relaxed text-muted-foreground">Escolha um produto ou serviço e aproveite informações e mídias já cadastradas.</p>
-              <span className="mt-4 inline-flex items-center gap-1 text-xs font-semibold text-primary">Selecionar produto<ArrowRight className="h-3.5 w-3.5" /></span>
+              <p className="mt-1 text-sm leading-relaxed text-muted-foreground">Escolha fotos da biblioteca ou envie imagens e informe os dados do produto para criar o vídeo.</p>
+              <span className="mt-4 inline-flex items-center gap-1 text-xs font-semibold text-primary">Criar vídeo de produto<ArrowRight className="h-3.5 w-3.5" /></span>
             </button>
             <button type="button" onClick={() => navigate("/midias")} className="group rounded-2xl border border-border bg-background p-5 text-left transition hover:border-primary/35 hover:bg-primary/[0.025]">
               <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-primary/10 text-primary"><Images className="h-5 w-5" /></div>
