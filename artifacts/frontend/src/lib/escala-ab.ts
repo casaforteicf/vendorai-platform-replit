@@ -124,7 +124,7 @@ export function trocarPeriodo(state: EscalaState, novoInicio: string): EscalaSta
     ...state,
     start: novoInicio,
     days: estadoInicial(novoInicio).days,
-    staff: state.staff.map((s) => ({ ...s, schedule: [...s.schedule] })),
+    staff: state.staff.map((s) => ({ ...s, schedule: s.schedule.map((v, d) => v === "—" ? (s.regime === "12x36" ? (s.schedule.findIndex(x=>x==="T") % 2 === d % 2 ? "T" : "F") : "F") : v) })),
     criticalPairs: state.criticalPairs.map((p) => [...p]),
     rates: { ...state.rates },
     holidays: {},
@@ -267,12 +267,12 @@ export function gerarEscala(state: EscalaState) {
   const domingosCompletos = domingos.filter((d) => d < semanas * 7);
 
   for (const staff of state.staff) {
-    if (staff.regime === "12x36") continue;
+    if (staff.regime === "12x36" || staff.schedule.slice(0,total).includes("—")) continue;
     for (let d = 0; d < 35; d += 1) staff.schedule[d] = d < total ? "T" : "F";
   }
 
   state.staff.forEach((staff, idx) => {
-    if (staff.regime === "12x36") return;
+    if (staff.regime === "12x36" || staff.schedule.slice(0,total).includes("—")) return;
     const folgasPorSemana = staff.regime === "5x2 parcial" ? 3 : 2;
     const alvo = domingosCompletos.length > 0 ? domingosCompletos[idx % domingosCompletos.length]! : null;
 
@@ -316,7 +316,7 @@ export function gerarEscala(state: EscalaState) {
     if (state.staff.some((s) => s.schedule[d] === "T")) continue;
     const inicio = Math.floor(d / 7) * 7;
     const fim = Math.min(inicio + 6, total - 1);
-    const pessoa = state.staff.find((s) => s.regime !== "12x36" && s.schedule[d] === "F" &&
+    const pessoa = state.staff.find((s) => s.regime !== "12x36" && !s.schedule.slice(0,total).includes("—") && s.schedule[d] === "F" &&
       Array.from({ length: fim - inicio + 1 }, (_, i) => inicio + i)
         .some((x) => x !== d && diaDaSemana(state, x) !== 0 && s.schedule[x] === "T"));
     if (!pessoa) continue;
