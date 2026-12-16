@@ -13,7 +13,7 @@ import {
   chaveData,
   contar,
   cobertura,
-  custoExtras,
+  balancoExtras,
   diaSemana,
   diasNoMes,
   estadoInicial,
@@ -31,7 +31,7 @@ import {
   tipoTarifa,
   trocarPeriodo,
   validar,
-  valorTarifa, gruposExtra, funcoesExtra, vagasExtras, servicoExtra, substituirExtra, custoDiaExtras,
+  valorTarifa, gruposExtra, funcoesExtra, vagasExtras, servicoExtra, substituirExtra,
   type EscalaState,
 } from "@/lib/escala-ab";
 import { integrarGrade } from "@/lib/escala-import-pdf";
@@ -540,7 +540,7 @@ function EditorEscalas() {
   const aprovacao: NonNullable<EscalaState["approval"]> = alterado ? { status: "rascunho" } : estado.approval ?? { status: "rascunho" as const };
   const podeAprovar = Boolean(user?.platformRole === "tenant_admin" || user?.role === "admin" || user?.userFunction === "administrador");
   const totalExtras = contagemMes.reduce((a, b) => a + b.totalExtras, 0);
-  const custo = custoExtras(estadoMes);
+  const custo = balancoExtras(estadoMes,hojeBR).mes.projecao/100;
   const diaCoberturaEfetivo = Math.min(diaCobertura, totalDiasMes - 1);
   const rotuloStatus = ROTULOS_APROVACAO[aprovacao.status];
   const classeStatus = aprovacao.status === "publicado" ? "esc-badge esc-badge--published" : aprovacao.status === "aprovado" ? "esc-badge esc-badge--approved" : "esc-badge esc-badge--draft";
@@ -686,9 +686,9 @@ function EditorEscalas() {
         <section className="grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
           {[
             ["Colaboradores", estado.staff.length],
-            ["Extras no mês", totalExtras],
+            ["Vagas necessárias no mês", totalExtras],
             ["Pico de extras/dia", Math.max(0, ...contagemMes.map((c) => c.totalExtras))],
-            ["Custo previsto extras", custo.toLocaleString("pt-BR", { style: "currency", currency: "BRL" })],
+            ["Projeção de extras", custo.toLocaleString("pt-BR", { style: "currency", currency: "BRL" })],
             ["Menor equipe fixa", Math.min(...contagemMes.map((c) => c.total))],
           ].map(([label, valor]) => (
             <div key={String(label)} className="esc-card p-4">
@@ -909,7 +909,7 @@ function EditorEscalas() {
 
         {aba === "Extras" && (
           <section className="esc-card p-4">
-            <CalendarioExtras key={estado.start} estado={estado} atualizar={atualizar}/>
+            <CalendarioExtras hoje={hojeBR} key={estado.start} estado={estado} atualizar={atualizar}/>
             <details className="mt-4"><summary>Ver tabela de reforços</summary>
             <div className="esc-card-flat mt-3 overflow-auto"><table className="esc-table"><thead><tr>{["Data", "Setor", "Meta", "Fixos", "Extras", "Janela"].map((h) => <th key={h} className="esc-th">{h}</th>)}</tr></thead><tbody>{contagem.slice(0, totalDiasMes).map((c, d) => c.extras.map((n, g) => n > 0 ? <tr key={`${d}-${g}`} className="esc-row"><td className="esc-td">{rotuloDia(estado, d)}</td><td className="esc-td">{GRUPOS[g]}</td><td className="esc-td esc-num">{estado.days[d]!.targets[g]}</td><td className="esc-td esc-num">{c.ativos[g]}</td><td className="esc-td esc-num font-semibold">{n}</td><td className="esc-td">{JANELAS[g]}</td></tr> : null))}</tbody></table></div></details>
           </section>
@@ -1001,7 +1001,7 @@ function EditorEscalas() {
               <h2 className="esc-section-title">Banco de extras</h2>
               <p className="esc-section-hint mt-1">Contatos de reserva para cobrir faltas e picos.</p>
               <button type="button" className="esc-btn mt-2" onClick={() => atualizar((c) => c.extraPeople.push({ name: "", phone: "", role: "", group: 2, groups: [], days: [0, 1, 2, 3, 4, 5, 6], notes: "" }))}>Adicionar contato</button>
-              <div className="mt-3 space-y-2">{estado.extraPeople.map((e, i) => <div key={i+"-"+estado.extraPeople.length} className="esc-card-flat grid gap-2 p-2 text-xs sm:grid-cols-2"><input placeholder="Nome" className="p-2" value={e.name} onChange={(ev) => atualizar((c) => { c.extraPeople[i]!.name = ev.target.value; })} /><input placeholder="Telefone" className="p-2" value={e.phone} onChange={(ev) => atualizar((c) => { c.extraPeople[i]!.phone = ev.target.value; })} /><PerfilExtra estado={estado} contato={e} alterar={(role,groups)=>atualizar(c=>{Object.assign(c.extraPeople[i]!,{role,groups,group:groups[0]??2});})}/><button type="button" className="esc-btn esc-btn--danger justify-self-start" onClick={() => { if(!Object.keys(e.bookings??{}).length || window.confirm("Excluir o contato e todas as alocações dele nesta escala?")) atualizar((c) => c.extraPeople.splice(i, 1)); }}>Excluir</button></div>)}</div>
+              <div className="mt-3 space-y-2">{estado.extraPeople.map((e, i) => <div key={i+"-"+estado.extraPeople.length} className="esc-card-flat grid gap-2 p-2 text-xs sm:grid-cols-2"><input placeholder="Nome" className="p-2" value={e.name} onChange={(ev) => atualizar((c) => { c.extraPeople[i]!.name = ev.target.value; })} /><input placeholder="Telefone" className="p-2" value={e.phone} onChange={(ev) => atualizar((c) => { c.extraPeople[i]!.phone = ev.target.value; })} /><PerfilExtra estado={estado} contato={e} alterar={(role,groups)=>atualizar(c=>{Object.assign(c.extraPeople[i]!,{role,groups,group:groups[0]??2});})}/><button type="button" className="esc-btn esc-btn--danger justify-self-start" onClick={() => { if(Object.values(e.servicos??{}).some(s=>s.realizado))return window.alert("Este contato tem serviços realizados. Confira as confirmações antes de excluir."); if(!Object.keys(e.bookings??{}).length || window.confirm("Excluir o contato e todas as alocações dele nesta escala?")) atualizar((c) => c.extraPeople.splice(i, 1)); }}>Excluir</button></div>)}</div>
             </div>
 
             <div className="esc-card p-4 lg:col-span-2">
@@ -1431,7 +1431,7 @@ function gruposCalendario(fs:FiltroCalendario[]){
     return filtro?.turnos.length?filtro.turnos:turnos.map(t=>t.g);
   }));
 }
-function CalendarioExtras({estado,atualizar}:{estado:EscalaState;atualizar:(fn:(c:EscalaState)=>void)=>void}) {
+function CalendarioExtras({estado,atualizar,hoje}:{hoje:string;estado:EscalaState;atualizar:(fn:(c:EscalaState)=>void)=>void}) {
   const janela = useRef<HTMLDialogElement>(null);
   const [dia,setDia] = useState(0);
   const [filtros,setFiltros]=useState<FiltroCalendario[]>([]);
@@ -1444,16 +1444,16 @@ function CalendarioExtras({estado,atualizar}:{estado:EscalaState;atualizar:(fn:(
   const mes = useMemo(()=>vagasExtras(estado),[estado]);
   const inicio = new Date(estado.start+"T12:00:00");
   const data = chaveData(estado,dia);
-  const visiveis=mes.map(lista=>lista.filter(v=>grupos.has(v.g) && (abertas?v.faltam>0:v.meta>0||v.alocados.length>0)));
-  const resumo = visiveis.flat();
+  const visiveis=mes.map(lista=>lista.filter(v=>grupos.has(v.g) && (abertas?v.faltam>0&&v.date>=hoje:v.meta>0||v.alocados.length>0)));
+  const resumo = visiveis.flat().filter(v=>v.date>=hoje);
   const demanda = resumo.reduce((n,v)=>n+v.meta,0);
   const faltam = resumo.reduce((n,v)=>n+v.faltam,0);
-  const diaAtual = visiveis[dia]??[];
+  const {dias,mes:saldo}=balancoExtras(estado,hoje,grupos);
+  const diario=dias[dia]!;
+  const [avulso,setAvulso]=useState(-1);
+  const diaAtual=(mes[dia]??[]).filter(v=>grupos.has(v.g)&&(v.meta||v.alocados.length||avulso===v.g));
   const reais=(n:number)=>n.toLocaleString("pt-BR",{style:"currency",currency:"BRL"});
-  // Índices ausentes excluem também as alocações dos turnos fora do filtro.
-  const metasFiltradas:number[]=[];
-  for(const v of diaAtual)metasFiltradas[v.g]=v.meta;
-  const previsto=custoDiaExtras(estado,dia,metasFiltradas);
+  const moeda=(centavos:number)=>reais(centavos/100);
   const vagas=diaAtual.reduce((n,v)=>n+v.meta,0);
   const pendentes=diaAtual.reduce((n,v)=>n+v.faltam,0);
   function vincular(i:number,g:number) {
@@ -1468,7 +1468,7 @@ function CalendarioExtras({estado,atualizar}:{estado:EscalaState;atualizar:(fn:(
   return <>
     <div className="flex flex-wrap items-center justify-between gap-3">
       <h2 className="esc-section-title">Extras · {inicio.toLocaleDateString("pt-BR",{month:"long",year:"numeric"})}</h2>
-      <strong className="text-sm">{demanda} vagas · {demanda-faltam} cobertas · {faltam} em aberto</strong>
+      <strong className="text-sm">Hoje em diante · {demanda} vagas · {demanda-faltam} cobertas · {faltam} em aberto</strong>
     </div>
     <div className="my-3 space-y-3 text-sm">
       <div className="flex flex-wrap items-center gap-2" role="group" aria-label="Setores de extras">
@@ -1493,6 +1493,23 @@ function CalendarioExtras({estado,atualizar}:{estado:EscalaState;atualizar:(fn:(
         </div>}
       <label className="flex items-center gap-2"><input type="checkbox" checked={abertas} onChange={e=>setAbertas(e.target.checked)}/> Só vagas abertas</label>
     </div>
+    <div className="my-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+      {([
+        ["Realizados",saldo.feitos,saldo.real],
+        ["A realizar · hoje em diante",saldo.futuros,saldo.restante],
+        ["Projeção do mês",saldo.total,saldo.projecao],
+        ["Agendados",saldo.agendados,saldo.contratado],
+        ["Vagas em aberto",saldo.abertos,saldo.estimado],
+        ["Passados a confirmar",saldo.pendentes,saldo.conferir],
+      ] as const).map(([titulo,n,valor])=><div key={titulo} className="esc-card-flat p-3">
+        <p className="esc-section-hint">{titulo}</p>
+        <strong className="esc-num text-lg">{n} · {moeda(valor)}</strong>
+      </div>)}
+    </div>
+    <p className="esc-section-hint">Projeção = realizados + agendados + vagas abertas pela tarifa do dia. Os valores seguem os setores e turnos selecionados. “Só vagas abertas” filtra apenas o calendário.</p>
+    {(saldo.semRegistro>0||saldo.pendentes>0)&&<p className="my-2 rounded-lg bg-amber-50 p-3 text-sm text-amber-950">
+      Fora da projeção · {saldo.semRegistro} vagas passadas sem registro e {saldo.pendentes} serviços a confirmar. Abra a data e confirme quem trabalhou.
+    </p>}
     <p className="esc-section-hint">Cada faixa mostra vagas abertas / necessárias. Clique na data para definir os nomes nos turnos filtrados.</p>
     <div className="mt-3 overflow-auto">
       <div className="grid min-w-[940px] grid-cols-7 gap-1">
@@ -1500,8 +1517,13 @@ function CalendarioExtras({estado,atualizar}:{estado:EscalaState;atualizar:(fn:(
         {visiveis.map((itens,d)=>{
           return <button key={d} type="button" style={{gridColumnStart:d===0?inicio.getDay()+1:undefined}}
             className="flex min-h-[94px] flex-col gap-1 rounded-lg border p-2 text-left hover:border-amber-500"
-            onClick={()=>{setDia(d);janela.current?.showModal();}}>
-            <span className="flex w-full justify-between gap-1"><strong>{d+1}</strong><span className="text-xs">{itens.length ? itens.reduce((n,v)=>n+v.faltam,0)+" abertas" : ""}</span></span>
+            onClick={()=>{setDia(d);setAvulso(-1);janela.current?.showModal();}}>
+            <span className="flex w-full justify-between gap-1"><strong>{d+1}</strong><span className="text-xs">{itens.length ? itens.reduce((n,v)=>n+v.faltam,0)+(chaveData(estado,d)<hoje?" s/ registro":" abertas") : ""}</span></span>
+            {itens.length>0 && <span className="text-xs text-left">
+              {dias[d]!.feitos>0 && <span className="block font-semibold">Feitos {dias[d]!.feitos} · {moeda(dias[d]!.real)}</span>}
+              {dias[d]!.futuros>0 && <span className="block">Prev. {moeda(dias[d]!.restante)}</span>}
+              {dias[d]!.pendentes>0 && <span className="block">{dias[d]!.pendentes} a confirmar</span>}
+            </span>}
             {itens.map(v=><span key={v.g} className="flex w-full justify-between rounded px-1 py-1 text-xs" style={tonsExtras[v.g]}>
               {GRUPOS[v.g]} <b>{v.alocados.length>v.meta?"! ":""}{v.faltam}/{v.meta}</b>
             </span>)}
@@ -1515,8 +1537,8 @@ function CalendarioExtras({estado,atualizar}:{estado:EscalaState;atualizar:(fn:(
         <button type="button" className="esc-btn" onClick={()=>janela.current?.close()}>Fechar</button>
       </div>
       <div className="mt-3 flex flex-wrap justify-between gap-2 rounded-lg border p-3 text-sm">
-        <strong>{vagas} vagas · {vagas-pendentes} cobertas · {pendentes} em aberto</strong>
-        <strong>Previsão dos turnos exibidos {reais(previsto)}</strong>
+        <strong>{vagas} vagas · {vagas-pendentes} cobertas · {pendentes} {data<hoje?"sem registro":"em aberto"}</strong>
+        <strong>Realizados {diario.feitos} · {moeda(diario.real)} | A realizar {diario.futuros} · {moeda(diario.restante)}</strong>
       </div>
       <p className="my-2 text-sm">Tarifa por vaga {valorTarifa(estado,dia).toLocaleString("pt-BR",{style:"currency",currency:"BRL"})}. Salve o rascunho após as alterações.</p>
       <details className="my-3 rounded-lg border p-2 text-sm">
@@ -1542,16 +1564,23 @@ function CalendarioExtras({estado,atualizar}:{estado:EscalaState;atualizar:(fn:(
           <button type="submit" className="esc-btn">Adicionar ao banco</button>
         </form>
       </details>
+      {data<=hoje && <label className="block text-sm">Registrar serviço extra fora da previsão
+        <select className="my-2 w-full rounded border p-2" value={avulso} onChange={e=>setAvulso(Number(e.target.value))}>
+          <option value={-1}>Escolher setor e turno</option>
+          {GRUPOS.map((nome,g)=>grupos.has(g)&&<option key={g} value={g}>{nome}</option>)}
+        </select>
+      </label>}
       {!diaAtual.length && <p>Nenhuma vaga para os filtros selecionados nesta data.</p>}
       {diaAtual.map(({g,meta,fixos,alocados,livres,faltam:restam})=>
         <section key={data+g} className="mt-3 rounded-lg border p-3 text-sm">
           <div className="flex flex-wrap justify-between gap-2 rounded p-2" style={tonsExtras[g]}>
             <strong>{GRUPOS[g]} · {JANELAS[g]}</strong>
-            <span>Meta {estado.days[dia]?.targets[g]} · Fixos {fixos} · Extras {meta} · Faltam {restam}</span>
+            <span>Meta {estado.days[dia]?.targets[g]} · Fixos {fixos} · Extras {meta} · {data<hoje?"Sem registro":"Faltam"} {restam}</span>
           </div>
           {alocados.length>meta && <p className="text-red-700">Há mais nomes que vagas. Revise a seleção.</p>}
           {alocados.map(({p,i})=>{
             const serv=servicoExtra(estado,dia,g,p);
+            const feito=serv.realizado===true && data<=hoje;
             return <article key={i} className="my-3 rounded-lg border p-3">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <strong>{p.name} · {p.role}</strong><span>{p.phone||"Telefone não informado"}</span>
@@ -1559,6 +1588,13 @@ function CalendarioExtras({estado,atualizar}:{estado:EscalaState;atualizar:(fn:(
               <div className="my-2 flex flex-wrap justify-between gap-2">
                 <span>{serv.local} · {serv.entrada}–{serv.saida}</span>
                 <b>{reais(serv.valor)}</b>
+              </div>
+              <div className="my-2 flex flex-wrap items-center justify-between gap-2">
+                <strong>{feito?"Realizado":data<hoje?"A confirmar":"Agendado"}</strong>
+                {data<=hoje && <button type="button" className={estilo(!feito)} onClick={()=>{
+                  if(!window.confirm(feito?"Desfazer a confirmação deste serviço?":"Confirmar que "+p.name+" trabalhou em "+rotuloDia(estado,dia)+" por "+reais(serv.valor)+"?"))return;
+                  atualizar(c=>{(c.extraPeople[i]!.servicos??={})[data]={...serv,realizado:!feito};});
+                }}>{feito?"Desfazer confirmação":"Confirmar realizado"}</button>}
               </div>
               <details key={JSON.stringify([serv,p.name,p.phone,p.role,p.groups])}>
                 <summary className="cursor-pointer font-semibold">Editar cadastro e serviço</summary>
@@ -1578,7 +1614,7 @@ function CalendarioExtras({estado,atualizar}:{estado:EscalaState;atualizar:(fn:(
                   atualizar(c=>{
                     const pessoa=c.extraPeople[i]!;
                     Object.assign(pessoa,{name,role,phone,group,groups});
-                    (pessoa.servicos??={})[data]={local,entrada,saida,valor};
+                    (pessoa.servicos??={})[data]={local,entrada,saida,valor,realizado:feito};
                   });
                   form.closest("details")?.removeAttribute("open");
                 }}>
@@ -1594,16 +1630,16 @@ function CalendarioExtras({estado,atualizar}:{estado:EscalaState;atualizar:(fn:(
                 </form>
               </details>
               <div className="mt-2 flex flex-wrap gap-2">
-                <select className="min-w-0 flex-1 rounded border p-2" aria-label={"Substituir "+p.name} value="" disabled={!livres.length}
+                <select className="min-w-0 flex-1 rounded border p-2" aria-label={"Substituir "+p.name} value="" disabled={feito||!livres.length}
                   onChange={e=>{const id=e.target.value;if(id!=="")atualizar(c=>substituirExtra(c,data,i,Number(id)));}}>
                   <option value="">{livres.length?"Substituir nesta data":"Sem substitutos disponíveis"}</option>
                   {livres.map(({p:outro,i:j})=><option key={j} value={j}>{outro.name} · {outro.role}</option>)}
                 </select>
-                <button type="button" className="esc-btn" onClick={()=>{if(window.confirm("Retirar "+p.name+" deste dia e liberar a vaga?"))vincular(i,-1);}}>Retirar do dia</button>
+                <button type="button" className="esc-btn" disabled={feito} onClick={()=>{if(window.confirm("Retirar "+p.name+" deste dia e liberar a vaga?"))vincular(i,-1);}}>Retirar do dia</button>
               </div>
             </article>;
           })}
-          {restam>0 && <>
+          {(restam>0||avulso===g) && <>
             <select aria-label={"Escolher extra para "+GRUPOS[g]} className="my-2 w-full rounded border p-2" value="" onChange={e=>{if(e.target.value)vincular(Number(e.target.value),g);}}>
               <option value="">{livres.length?"Escolher extra disponível":"Sem contatos disponíveis"}</option>
               {livres.map(({p,i})=><option key={i} value={i}>{p.name} · {p.role} · {gruposExtra(p).map(j=>GRUPOS[j]).join(", ") || "Sem turno definido"}</option>)}

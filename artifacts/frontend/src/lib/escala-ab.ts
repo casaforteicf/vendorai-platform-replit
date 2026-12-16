@@ -32,7 +32,7 @@ export type EscalaStaff = {
 };
 
 export type EscalaDia = { date: string; pax: number; morning: number; targets: number[] };
-export type ServicoExtra = { local:string; entrada:string; saida:string; valor:number };
+export type ServicoExtra = { realizado?:boolean; local:string; entrada:string; saida:string; valor:number };
 export type EscalaExtra = { groups?:number[]; servicos?:Record<string,ServicoExtra>; bookings?: Record<string,number>; name: string; phone: string; role: string; group: number; days: number[]; notes: string };
 export type StatusAprovacao = "rascunho" | "aprovado" | "publicado";
 export type EscalaAprovacao = { status: StatusAprovacao; by?: string; at?: string; note?: string };
@@ -492,18 +492,57 @@ export function substituirExtra(c:EscalaState,data:string,i:number,j:number){
   delete antigo.bookings?.[data];
   delete antigo.servicos?.[data];
 }
+export function balancoExtras(state:EscalaState, hoje:string, grupos?:Set<number>){
+  const vazio=()=>({feitos:0,real:0,agendados:0,contratado:0,abertos:0,estimado:0,pendentes:0,conferir:0,semRegistro:0,futuros:0,restante:0,total:0,projecao:0});
+  const mes=vazio();
+  const dias=contar(state).slice(0,diasNoMes(state.start)).map(({extras},d)=>{
+    const r=vazio(), data=chaveData(state,d), passado=data<hoje;
+    const livres=extras.slice();
+    for(const p of state.extraPeople){
+      const g=p.bookings?.[data];
+      if(g===undefined || livres[g]===undefined || (grupos&&!grupos.has(g)))continue;
+      livres[g]=Math.max(0,livres[g]!-1);
+      const serv=servicoExtra(state,d,g,p);
+      const valor=Math.round(serv.valor*100);
+      if(serv.realizado===true && data<=hoje){r.feitos++;r.real+=valor;}
+      else if(passado){r.pendentes++;r.conferir+=valor;}
+      else {r.agendados++;r.contratado+=valor;}
+    }
+    const vagas=livres.reduce((n,v,g)=>n+(!grupos||grupos.has(g)?v:0),0);
+    if(passado)r.semRegistro=vagas;
+    else {r.abertos=vagas;r.estimado=vagas*Math.round(valorTarifa(state,d)*100);}
+    r.futuros=r.agendados+r.abertos;
+    r.restante=r.contratado+r.estimado;
+    r.total=r.feitos+r.futuros;
+    r.projecao=r.real+r.restante;
+    for(const chave of Object.keys(r) as (keyof typeof r)[])mes[chave]+=r[chave];
+    return r;
+  });
+  return {dias,mes};
+}
+
 export function custoExtras(state: EscalaState): number {
   const c = contar(state);
   return c.reduce((total, item, d) => total + custoDiaExtras(state,d,item.extras), 0);
 }
 
 export function paraCsv(state: EscalaState): string {
+  const {dias}=balancoExtras(state,new Intl.DateTimeFormat("sv-SE",{timeZone:"America/Sao_Paulo"}).format(new Date()));
+  function linhaExtra(titulo:string,key:keyof typeof dias[number],dinheiro=false){
+    return [titulo,...Array(9).fill(""),...state.days.map((_,d)=>dias[d]?(dinheiro?(dias[d]![key]/100).toFixed(2).replace(".",","):String(dias[d]![key])):"")];
+  }
   const c = contar(state);
   const rows: string[][] = [
     ["Nome", "Cargo", "Setor", "Turno", "Regime", "Entrada", "Intervalo início", "Intervalo fim", "Saída", ...state.days.map((_, d) => rotuloDia(state, d))],
     ...state.staff.map((s) => [s.name, s.role, s.sector, s.shift, s.regime, s.start, s.breakStart, s.breakEnd, s.end, ...s.schedule]),
     ["Extras", ...Array(9).fill(""), ...c.map((x) => String(x.totalExtras))],
-    ["Custo extras", ...Array(9).fill(""), ...c.map((x, d) => custoDiaExtras(state,d,x.extras)).map((v) => v.toFixed(2))],
+    linhaExtra("Extras realizados","feitos"),linhaExtra("Custo realizado","real",true),
+    linhaExtra("Passados a confirmar","pendentes"),linhaExtra("Valor a confirmar","conferir",true),
+    linhaExtra("Vagas passadas sem registro","semRegistro"),
+    linhaExtra("Agendados","agendados"),linhaExtra("Custo agendado","contratado",true),
+    linhaExtra("Vagas em aberto","abertos"),linhaExtra("Custo em aberto","estimado",true),
+    linhaExtra("Extras a realizar","futuros"),linhaExtra("Custo a realizar","restante",true),
+    linhaExtra("Projeção do mês por dia","projecao",true),
   ];
   return "\uFEFF" + rows.map((row) => row.map((v) => `"${String(v).replace(/"/g, '""')}"`).join(";")).join("\r\n");
 }
