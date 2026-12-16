@@ -1330,20 +1330,40 @@ const tonsExtras = [
   ["#cffafe","#155e75"],["#fce7f3","#9d174d"],["#f3e8ff","#6b21a8"],["#d1fae5","#065f46"]
 ].map(([backgroundColor,color])=>({backgroundColor,color}));
 
+type FiltroCalendario = {setor:string;turnos:number[]};
+function alternarSetorCalendario(fs:FiltroCalendario[],setor:string):FiltroCalendario[]{
+  return fs.some(f=>f.setor===setor)?fs.filter(f=>f.setor!==setor):[...fs,{setor,turnos:[]}];
+}
+function gruposCalendario(fs:FiltroCalendario[]){
+  return new Set(setoresDoExtra.flatMap(({setor,turnos})=>{
+    const filtro=fs.find(f=>f.setor===setor);
+    if(fs.length && !filtro)return [];
+    return filtro?.turnos.length?filtro.turnos:turnos.map(t=>t.g);
+  }));
+}
 function CalendarioExtras({estado,atualizar}:{estado:EscalaState;atualizar:(fn:(c:EscalaState)=>void)=>void}) {
   const janela = useRef<HTMLDialogElement>(null);
   const [dia,setDia] = useState(0);
-  const [tipo,setTipo] = useState(-1);
+  const [filtros,setFiltros]=useState<FiltroCalendario[]>([]);
+  const estilo=(ativo:boolean)=>"esc-btn "+(ativo?"esc-btn--primary":"");
+  function mudarTurno(setor:string,g?:number){
+    setFiltros(fs=>fs.map(f=>f.setor!==setor?f:{setor,turnos:g===undefined?[]:alternarTurnoExtra(f.turnos,g)}));
+  }
+  const grupos=gruposCalendario(filtros);
   const [abertas,setAbertas] = useState(false);
   const mes = useMemo(()=>vagasExtras(estado),[estado]);
   const inicio = new Date(estado.start+"T12:00:00");
   const data = chaveData(estado,dia);
-  const resumo = mes.flat().filter(v=>tipo<0 || v.g===tipo);
+  const visiveis=mes.map(lista=>lista.filter(v=>grupos.has(v.g) && (abertas?v.faltam>0:v.meta>0||v.alocados.length>0)));
+  const resumo = visiveis.flat();
   const demanda = resumo.reduce((n,v)=>n+v.meta,0);
   const faltam = resumo.reduce((n,v)=>n+v.faltam,0);
-  const diaAtual = (mes[dia]??[]).filter(v=>v.meta || v.alocados.length);
+  const diaAtual = visiveis[dia]??[];
   const reais=(n:number)=>n.toLocaleString("pt-BR",{style:"currency",currency:"BRL"});
-  const previsto=custoDiaExtras(estado,dia,(mes[dia]??[]).map(v=>v.meta));
+  // Índices ausentes excluem também as alocações dos turnos fora do filtro.
+  const metasFiltradas:number[]=[];
+  for(const v of diaAtual)metasFiltradas[v.g]=v.meta;
+  const previsto=custoDiaExtras(estado,dia,metasFiltradas);
   const vagas=diaAtual.reduce((n,v)=>n+v.meta,0);
   const pendentes=diaAtual.reduce((n,v)=>n+v.faltam,0);
   function vincular(i:number,g:number) {
@@ -1360,18 +1380,34 @@ function CalendarioExtras({estado,atualizar}:{estado:EscalaState;atualizar:(fn:(
       <h2 className="esc-section-title">Extras · {inicio.toLocaleDateString("pt-BR",{month:"long",year:"numeric"})}</h2>
       <strong className="text-sm">{demanda} vagas · {demanda-faltam} cobertas · {faltam} em aberto</strong>
     </div>
-    <div className="my-3 flex flex-wrap items-center gap-2 text-xs">
-      {["Todos",...GRUPOS].map((nome,j)=><button key={nome} type="button" style={tonsExtras[j-1]}
-        className={"rounded-lg border px-3 py-2 font-semibold "+(tipo===j-1?"ring-2 ring-amber-500":"")}
-        aria-pressed={tipo===j-1} onClick={()=>setTipo(j-1)}>{nome}</button>)}
-      <label><input type="checkbox" checked={abertas} onChange={e=>setAbertas(e.target.checked)}/> Só vagas abertas</label>
+    <div className="my-3 space-y-3 text-sm">
+      <div className="flex flex-wrap items-center gap-2" role="group" aria-label="Setores de extras">
+        <strong>1. Setor</strong>
+        <button type="button" className={estilo(!filtros.length)} aria-pressed={!filtros.length} onClick={()=>setFiltros([])}>Todos</button>
+        {setoresDoExtra.map(({setor})=>{
+          const ativo=filtros.some(f=>f.setor===setor);
+          return <button key={setor} type="button" className={estilo(ativo)} aria-pressed={ativo}
+            onClick={()=>setFiltros(fs=>alternarSetorCalendario(fs,setor))}>{setor}</button>;
+        })}
+      </div>
+      {!filtros.length ? <p className="esc-muted text-xs">Selecione um ou mais setores para escolher os turnos.</p> :
+        <div className="space-y-2">
+          <strong>2. Turno e horário</strong>
+          {filtros.map(({setor,turnos})=><div key={setor} role="group" aria-label={"Turnos de "+setor} className="flex flex-wrap items-center gap-2">
+            <span className="w-28">{setor}</span>
+            <button type="button" className={estilo(!turnos.length)} aria-pressed={!turnos.length} onClick={()=>mudarTurno(setor)}>Todos</button>
+            {setoresDoExtra.find(s=>s.setor===setor)?.turnos.map(({g,rotulo})=>
+              <button key={g} type="button" className={estilo(turnos.includes(g))} aria-pressed={turnos.includes(g)}
+                onClick={()=>mudarTurno(setor,g)}>{rotulo} · {JANELAS[g]}</button>)}
+          </div>)}
+        </div>}
+      <label className="flex items-center gap-2"><input type="checkbox" checked={abertas} onChange={e=>setAbertas(e.target.checked)}/> Só vagas abertas</label>
     </div>
-    <p className="esc-section-hint">Cada faixa mostra vagas abertas / necessárias. Clique na data para ver todos os turnos e definir os nomes.</p>
+    <p className="esc-section-hint">Cada faixa mostra vagas abertas / necessárias. Clique na data para definir os nomes nos turnos filtrados.</p>
     <div className="mt-3 overflow-auto">
       <div className="grid min-w-[940px] grid-cols-7 gap-1">
         {["Dom","Seg","Ter","Qua","Qui","Sex","Sáb"].map(d=><strong key={d} className="p-2 text-center text-xs">{d}</strong>)}
-        {mes.map((lista,d)=>{
-          const itens=lista.filter(v=>(tipo<0||v.g===tipo) && (abertas?v.faltam:v.meta||v.alocados.length));
+        {visiveis.map((itens,d)=>{
           return <button key={d} type="button" style={{gridColumnStart:d===0?inicio.getDay()+1:undefined}}
             className="flex min-h-[94px] flex-col gap-1 rounded-lg border p-2 text-left hover:border-amber-500"
             onClick={()=>{setDia(d);janela.current?.showModal();}}>
@@ -1390,7 +1426,7 @@ function CalendarioExtras({estado,atualizar}:{estado:EscalaState;atualizar:(fn:(
       </div>
       <div className="mt-3 flex flex-wrap justify-between gap-2 rounded-lg border p-3 text-sm">
         <strong>{vagas} vagas · {vagas-pendentes} cobertas · {pendentes} em aberto</strong>
-        <strong>Previsão do dia {reais(previsto)}</strong>
+        <strong>Previsão dos turnos exibidos {reais(previsto)}</strong>
       </div>
       <p className="my-2 text-sm">Tarifa por vaga {valorTarifa(estado,dia).toLocaleString("pt-BR",{style:"currency",currency:"BRL"})}. Salve o rascunho após as alterações.</p>
       <details className="my-3 rounded-lg border p-2 text-sm">
@@ -1416,7 +1452,7 @@ function CalendarioExtras({estado,atualizar}:{estado:EscalaState;atualizar:(fn:(
           <button type="submit" className="esc-btn">Adicionar ao banco</button>
         </form>
       </details>
-      {!diaAtual.length && <p>Nenhum reforço necessário nesta data.</p>}
+      {!diaAtual.length && <p>Nenhuma vaga para os filtros selecionados nesta data.</p>}
       {diaAtual.map(({g,meta,fixos,alocados,livres,faltam:restam})=>
         <section key={data+g} className="mt-3 rounded-lg border p-3 text-sm">
           <div className="flex flex-wrap justify-between gap-2 rounded p-2" style={tonsExtras[g]}>
