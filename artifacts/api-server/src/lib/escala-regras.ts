@@ -12,6 +12,7 @@
 export type EscalaRegrasState = {
   start?: unknown;
   staff?: unknown;
+  offPairs?: string[][];
 };
 
 type StaffLike = { name?: unknown; regime?: unknown; schedule?: unknown };
@@ -39,6 +40,17 @@ export function problemasEscala(state: EscalaRegrasState): string[] {
     return { nome: String(s.name ?? "") || "Sem nome", regime: String(s.regime ?? ""), schedule };
   });
 
+  for (const [a,b] of state.offPairs ?? []) {
+    const first = escalas.filter(s => s.nome === a);
+    const second = escalas.filter(s => s.nome === b);
+    if (!a?.trim() || !b?.trim() || a === b || first.length !== 1 || second.length !== 1) {
+      out.push("Revise o par de folgas (nome ausente ou repetido): " + a + " / " + b);
+      continue;
+    }
+    const dates = Array.from({length:total},(_,d)=>d)
+      .filter(d => first[0]!.schedule[d] === "F" && second[0]!.schedule[d] === "F");
+    if (dates.length) out.push(a + " e " + b + " • folgas simultâneas nos dias " + dates.map(d=>d+1).join(", "));
+  }
   for (const s of escalas) {
     if (s.regime === "12x36") continue;
     if (s.schedule.length < total) {
