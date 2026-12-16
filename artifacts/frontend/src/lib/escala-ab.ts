@@ -232,7 +232,7 @@ export function grupoIndice(s: EscalaStaff): number {
 
 export function gruposExtra(p:Pick<EscalaExtra,"group"|"groups">){
   const grupos=Array.isArray(p.groups)?p.groups.filter(g=>Number.isInteger(g)&&g>=0&&g<GRUPOS.length):[];
-  return grupos.length?Array.from(new Set(grupos)):[Number(p.group??2)];
+  return Array.isArray(p.groups) ? Array.from(new Set(grupos)) : [Number(p.group??2)];
 }
 
 export function funcoesExtra(texto:string){
