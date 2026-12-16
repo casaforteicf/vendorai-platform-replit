@@ -1,4 +1,4 @@
-import { type EscalaState } from "./escala-ab";
+import { type EscalaState, fmtHoras, minutosTrabalho, contar } from "./escala-ab";
 
 const MESES = ["janeiro", "fevereiro", "março", "abril", "maio", "junho", "julho", "agosto", "setembro", "outubro", "novembro", "dezembro"];
 const ORDEM_SETORES = ["Cozinha", "Salão", "Confeitaria", "Quiosque"];
@@ -102,8 +102,8 @@ export function htmlEscala(estado: EscalaState, setor?: string, alertas?: string
     const pessoas = estado.staff.filter((p) => p.sector === s);
     const linhas = pessoas.map((p) => {
       const celulas = dias.map((d) => {
-        const v = p.schedule[d.indice] === "T" ? "T" : "F";
-        return `<td class="dia ${v === "F" ? "f" : "t"}">${v === "F" ? "F" : ""}</td>`;
+        const v = p.schedule[d.indice] === "—" ? "—" : p.schedule[d.indice] === "T" ? "T" : "F";
+        return `<td class="dia ${v === "F" ? "f" : "t"}">${v === "F" ? "F" : v === "—" ? "—" : "T"}</td>`;
       }).join("");
       return `<tr>
         <td class="nome">${esc(p.name || "Sem nome")}</td>
@@ -113,7 +113,7 @@ export function htmlEscala(estado: EscalaState, setor?: string, alertas?: string
         ${celulas}
       </tr>`;
     }).join("");
-    const folgas = pessoas.reduce((total, p) => total + dias.filter((d) => p.schedule[d.indice] !== "T").length, 0);
+    const folgas = pessoas.reduce((total, p) => total + dias.filter((d) => p.schedule[d.indice] === "F").length, 0);
     return `<section class="setor">
       ${cabecalho(`Escala A&B — ${mesLabel(estado.start)}`, `Setor: ${s} · ${pessoas.length} colaborador(es) · emitido em ${emitido}`, true)}
       ${linhaStatus(estado)}
@@ -126,7 +126,7 @@ export function htmlEscala(estado: EscalaState, setor?: string, alertas?: string
         </tr></thead>
         <tbody>${linhas || `<tr><td colspan="${4 + dias.length}">Nenhum colaborador neste setor.</td></tr>`}</tbody>
       </table>
-      <div class="rodape"><span>Legenda: F = folga · T = trabalha.</span><span>${folgas} folga(s) no mês.</span></div>
+      <div class="rodape"><span>Legenda: F = folga · T = trabalha · — = não aplicável.</span><span>${folgas} folga(s) no mês.</span></div>
     </section>`;
   });
   return `<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><title>Escala A&B — ${esc(mesLabel(estado.start))}</title>${estilos(true)}</head><body>${blocos.join("")}</body></html>`;
@@ -142,7 +142,7 @@ export function htmlFolgas(estado: EscalaState, setor?: string, alertas?: string
     const pessoas = estado.staff.filter((p) => p.sector === s);
     let totalSetor = 0;
     const linhas = pessoas.map((p) => {
-      const folgas = dias.filter((d) => p.schedule[d.indice] !== "T");
+      const folgas = dias.filter((d) => p.schedule[d.indice] === "F");
       totalSetor += folgas.length;
       const datas = folgas.map((d) => `${d.dia}/${d.mes} ${d.semana}`).join(" · ") || "—";
       return `<tr>
@@ -197,4 +197,44 @@ export function imprimirHtml(html: string): void {
     }
   }, 600);
   setTimeout(remover, 60000);
+}
+
+export function htmlCompleta(estado: EscalaState, versao: number | null, editando: boolean): string {
+  const dias = diasDoMes(estado.start);
+  const contagem = contar(estado);
+  const emitido = new Date().toLocaleString("pt-BR");
+  const setores = [...new Set(estado.staff.map(p => p.sector))];
+  const blocos = setores.map(setor => {
+    const equipe = estado.staff.filter(p => p.sector === setor);
+    const linhas = equipe.map(p => {
+      const jornada = minutosTrabalho(p);
+      const trabalhos = dias.filter(d => p.schedule[d.indice] === "T").length;
+      const folgas = dias.filter(d => p.schedule[d.indice] === "F").length;
+      const valores = [p.name, p.role, p.shift, p.regime, p.start, p.breakStart, p.breakEnd, p.end,
+        fmtHoras(jornada), trabalhos, folgas, fmtHoras(trabalhos * jornada)];
+      return "<tr>" + valores.map(v => "<td>" + esc(v === "" ? "—" : v) + "</td>").join("") + "</tr>";
+    }).join("");
+    const grade = equipe.map(p => `<tr><td class="nome">${esc(p.name)}</td>${dias.map(d => {
+      const v = p.schedule[d.indice];
+      return v === "T" ? '<td class="dia">T</td>' : v === "F" ? '<td class="dia f">F</td>' : '<td class="dia">—</td>';
+    }).join("")}</tr>`).join("");
+    return `<section class="setor">
+      ${cabecalho("Horários e escala • " + mesLabel(estado.start), setor + " • " + equipe.length + " colaborador(es) • " + emitido, true)}
+      ${editando ? '<div class="status rascunho">RASCUNHO LOCAL • NÃO SALVO</div>' : linhaStatus(estado)}
+      <span class="meta"> ${versao ? "Versão de referência " + versao : "Sem versão no servidor"}</span>
+      <h2>Jornadas e intervalos</h2>
+      <table><colgroup><col style="width:19%"><col style="width:14%"><col style="width:5%"><col style="width:11%"><col span="8"></colgroup>
+      <thead><tr><th>Colaborador</th><th>Cargo</th><th>Turno</th><th>Regime</th><th>Entrada</th><th>Início do intervalo</th><th>Retorno</th><th>Saída</th><th>Jornada líquida</th><th>Dias T</th><th>Folgas</th><th>Horas no mês</th></tr></thead><tbody>${linhas}</tbody></table>
+      <h2>Escala mensal • ${esc(setor)}</h2>
+      <table><thead><tr><th style="width:20%">Colaborador</th>${dias.map(d => `<th class="dia">${d.dia}<small>${d.semana}</small></th>`).join("")}</tr></thead><tbody>${grade}</tbody></table>
+      <p class="meta">T = trabalho · F = folga · — = não aplicável. Horas previstas descontam o intervalo.</p>
+    </section>`;
+  }).join("");
+  return `<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><title>Horários e escalas</title>${estilos(true)}
+    <style>tr{break-inside:avoid}thead{display:table-header-group}td,th{overflow-wrap:anywhere;padding:3px;text-align:center}td:first-child{text-align:left}h2{break-after:avoid}td{font-size:8pt}</style></head>
+    <body>${blocos}<section class="setor">${cabecalho("Cobertura diária • " + mesLabel(estado.start), "Todos os setores • " + emitido, true)}
+    ${editando ? "RASCUNHO LOCAL • NÃO SALVO" : linhaStatus(estado)}
+    <table><thead><tr><th>Dia</th><th>Equipe fixa</th><th>Extras necessários</th><th>Hóspedes</th><th>Manhã</th></tr></thead><tbody>
+    ${dias.map(({indice:i,dia,semana}) => `<tr><td>${dia} ${semana}</td><td>${contagem[i]?.total ?? 0}</td><td>${contagem[i]?.totalExtras ?? 0}</td><td>${esc(estado.days[i]?.pax)}</td><td>${esc(estado.days[i]?.morning)}</td></tr>`).join("")}
+    </tbody></table></section></body></html>`;
 }

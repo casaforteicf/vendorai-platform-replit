@@ -35,7 +35,7 @@ export function problemasEscala(state: EscalaRegrasState): string[] {
   const domingos = Array.from({ length: total }, (_, d) => d).filter((d) => diaSemana(start, d) === 0);
   const out: string[] = [];
   const escalas = staff.map((s) => {
-    const schedule = Array.isArray(s.schedule) ? s.schedule.map((v) => (v === "T" ? "T" : "F")) : [];
+    const schedule = Array.isArray(s.schedule) ? s.schedule.map((v) => (v === "—" ? "—" : v === "T" ? "T" : "F")) : [];
     return { nome: String(s.name ?? "") || "Sem nome", regime: String(s.regime ?? ""), schedule };
   });
 
@@ -46,10 +46,12 @@ export function problemasEscala(state: EscalaRegrasState): string[] {
       continue;
     }
     for (let w = 0; w < semanas; w += 1) {
-      const folgas = 7 - s.schedule.slice(w * 7, w * 7 + 7).filter((v) => v === "T").length;
+      const semana = s.schedule.slice(w * 7, w * 7 + 7);
+      if (semana.every(v => v === "—")) continue;
+      const folgas = semana.filter(v => v === "F").length;
       if (folgas < 2) out.push(`${s.nome}: semana ${w + 1} com ${folgas} folga(s) (mínimo 2)`);
     }
-    if (domingos.length > 0 && !domingos.some((d) => s.schedule[d] !== "T")) {
+    if (domingos.length > 0 && !domingos.some((d) => s.schedule[d] === "F")) {
       out.push(`${s.nome}: sem domingo de folga no mês`);
     }
   }
