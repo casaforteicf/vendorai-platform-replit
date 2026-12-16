@@ -36,7 +36,7 @@ import {
 } from "@/lib/escala-ab";
 import { integrarGrade } from "@/lib/escala-import-pdf";
 import { lerPlanilhaEscala } from "@/lib/escala-xlsx";
-import { htmlCompleta, htmlEscala, htmlFolgas, imprimirHtml } from "@/lib/escala-print";
+import { campo, criterios, ordenarEquipe, htmlCompleta, htmlEscala, htmlFolgas, imprimirHtml } from "@/lib/escala-print";
 import "./escala-theme.css";
 
 const ABAS = ["Escala", "Ocupação e metas", "Colaboradores", "Extras", "Cobertura", "Parâmetros", "Validação"] as const;
@@ -72,7 +72,11 @@ function EditorEscalas() {
   const [dupla, setDupla] = useState(["",""]);
   const [editando, setEditando] = useState<number|null>(null);
   const [detalhe, setDetalhe] = useState<number | null>(null);
-  const [filtroSetor, setFiltroSetor] = useState("Todos");
+  const [grupos, setGrupos] = useState<string[]>([]);
+  const [ordem1,setOrdem1] = useState("Setor e turno");
+  const [ordem2,setOrdem2] = useState("Nome");
+  const [separar,setSeparar] = useState(false);
+  const [marcados,setMarcados] = useState<string[]>([]);
   const [carregando, setCarregando] = useState(true);
   const [versao, setVersao] = useState<number | null>(null);
   const [baseSalva, setBaseSalva] = useState("");
@@ -363,10 +367,12 @@ function EditorEscalas() {
   function imprimir(inicio: number, fim: number) {
     const periodo = { inicio, fim };
     if (alertas.length > 0 && !window.confirm(`A escala tem ${alertas.length} alerta(s): ${alertas.slice(0, 3).join(" · ")}${alertas.length > 3 ? " · …" : ""}. Imprimir mesmo assim?`)) return;
-    const dados = { ...estado, approval: aprovacao };
+    if (relatorio !== "completa" && !selecionados.length) return;
+    const dados = { ...estado, staff: selecionados, approval: aprovacao };
+    const agrupar = separar ? ordem1 : "";
     const html = relatorio === "completa" ? htmlCompleta(estado, versao, alterado, periodo)
-      : relatorio === "folgas" ? htmlFolgas(dados, filtroSetor, periodo)
-      : htmlEscala(dados, filtroSetor, periodo);
+      : relatorio === "folgas" ? htmlFolgas(dados, undefined, periodo, agrupar)
+      : htmlEscala(dados, undefined, periodo, agrupar);
     janelaImpressao.current?.close();
     imprimirHtml(html);
   }
@@ -416,7 +422,13 @@ function EditorEscalas() {
   const semanaAtual = semanaEfetiva * 7;
   const diasVisiveis = estado.days.slice(semanaAtual, Math.min(semanaAtual + 7, totalDiasMes));
   const staffDetalhe = detalhe === null ? null : estado.staff[detalhe] ?? null;
-  const staffVisivel = estado.staff.map((s, i) => ({ s, i })).filter(({ s }) => filtroSetor === "Todos" || s.sector === filtroSetor);
+  const opcoesGrupo = Array.from(new Set(estado.staff.map(s=>campo(s,"Setor e turno")))).sort();
+  const staffVisivel = ordenarEquipe(estado.staff,grupos,ordem1,ordem2);
+  const chavePessoa = (i:number)=>JSON.stringify([i,estado.staff[i]?.name]);
+  const selecionados = staffVisivel.filter(({i})=>!marcados.length || marcados.includes(chavePessoa(i))).map(({s})=>s);
+  const diasFicha = staffDetalhe?.schedule.slice(0,totalDiasMes) ?? [];
+  const trabalhos = diasFicha.filter(v=>v==="T").length;
+  const folgasFicha = diasFicha.flatMap((v,d)=>v==="F"?[rotuloDia(estado,d)]:[]);
 
   const contagem = contar(estado);
   const contagemMes = contagem.slice(0, totalDiasMes);
@@ -457,6 +469,7 @@ function EditorEscalas() {
             imprimir(inicio, fim);
           }}>
             <h2 className="font-semibold">Imprimir {relatorio === "completa" ? "escala completa" : relatorio}</h2>
+            {relatorio!=="completa" && <p>{selecionados.length} colaborador(es) · {separar ? "Separar por "+ordem1 : "Lista única"}</p>}
             <p className="text-sm">Para um único dia, escolha a mesma data nos dois campos.</p>
             <div className="flex flex-wrap gap-3">
               <label>De <input className="rounded border p-2" type="date" name="inicio" required min={primeiro} max={ultimo} defaultValue={primeiro} /></label>
@@ -585,22 +598,27 @@ function EditorEscalas() {
               </div>
             </div>
 
-            <div className="mt-3 flex flex-wrap items-center gap-2">
-              <label className="flex items-center gap-2 text-sm">
-                <span className="esc-muted">Setor</span>
-                <select
-                  className="px-2 py-1.5 text-sm"
-                  value={filtroSetor}
-                  onChange={(event) => setFiltroSetor(event.target.value)}
-                >
-                  {["Todos", "Cozinha", "Salão", "Confeitaria", "Quiosque"].map((setor) => (
-                    <option key={setor} value={setor}>{setor}</option>
-                  ))}
-                </select>
-              </label>
-              <button type="button" className="esc-btn" onClick={() => escolherDatas("escala")}>Imprimir escala</button>
-              <button type="button" className="esc-btn" onClick={() => escolherDatas("folgas")}>Imprimir folgas</button>
-              <span className="esc-muted text-xs">O filtro vale para a lista; o resumo abaixo é geral.</span>
+            <div className="mt-3 space-y-3">
+              <div className="flex flex-wrap items-center gap-2">
+                <strong className="text-sm">Setores e turnos</strong>
+                {["Todos",...opcoesGrupo].map(g=><button key={g} type="button" aria-pressed={g==="Todos"?!grupos.length:grupos.includes(g)}
+                  className={"esc-btn "+((g==="Todos"?!grupos.length:grupos.includes(g))?"esc-btn--primary":"")}
+                  onClick={()=>{setMarcados([]);setGrupos(g==="Todos"?[]:grupos.includes(g)?grupos.filter(x=>x!==g):[...grupos,g]);}}>{g}</button>)}
+              </div>
+              <div className="flex flex-wrap items-center gap-3 text-sm">
+                <label>Ordenar por <select className="p-2" value={ordem1} onChange={e=>{setOrdem1(e.target.value);if(ordem2===e.target.value)setOrdem2("");}}>
+                  {criterios.map(t=><option key={t}>{t}</option>)}</select></label>
+                <label>Depois por <select className="p-2" value={ordem2} onChange={e=>setOrdem2(e.target.value)}>
+                  <option value="">Sem segundo critério</option>{criterios.filter(t=>t!==ordem1).map(t=><option key={t}>{t}</option>)}</select></label>
+                <label><input type="checkbox" checked={separar} onChange={e=>setSeparar(e.target.checked)}/> Separar por {ordem1.toLowerCase()} na impressão</label>
+              </div>
+              <div className="flex flex-wrap items-center gap-2 text-sm">
+                <strong>{selecionados.length} de {staffVisivel.length} para imprimir</strong>
+                {marcados.length>0 && <button type="button" className="esc-btn" onClick={()=>setMarcados([])}>Limpar seleção</button>}
+                <button type="button" disabled={!selecionados.length} className="esc-btn" onClick={()=>escolherDatas("escala")}>Imprimir escala</button>
+                <button type="button" disabled={!selecionados.length} className="esc-btn" onClick={()=>escolherDatas("folgas")}>Imprimir folgas</button>
+              </div>
+              <p className="esc-muted text-xs">Marque nomes para imprimir só a seleção. Sem marcações, serão impressos todos os nomes filtrados. Alterar os grupos limpa as marcações. O resumo é geral.</p>
             </div>
 
             <div className="esc-legend mt-4 border-t pt-3" style={{ borderColor: "var(--esc-line)" }}>
@@ -632,6 +650,8 @@ function EditorEscalas() {
                   {staffVisivel.map(({ s, i }) => (
                     <tr key={i} className="esc-row">
                       <td className="esc-td esc-td--name">
+                        <input type="checkbox" className="mr-2" aria-label={"Selecionar "+s.name} checked={marcados.includes(chavePessoa(i))}
+                          onChange={()=>{const id=chavePessoa(i);setMarcados(m=>m.includes(id)?m.filter(x=>x!==id):[...m,id]);}}/>
                         <button type="button" onClick={() => setDetalhe(i)} className="esc-name">
                           {s.name || "Sem nome"}
                         </button>
@@ -666,7 +686,7 @@ function EditorEscalas() {
                     </tr>
                   ))}
                   {staffVisivel.length === 0 && (
-                    <tr><td colSpan={4 + diasVisiveis.length} className="esc-td p-6">Nenhum colaborador neste setor.</td></tr>
+                    <tr><td colSpan={4 + diasVisiveis.length} className="esc-td p-6">Nenhum colaborador nos grupos selecionados.</td></tr>
                   )}
                 </tbody>
                 <tfoot>
@@ -932,7 +952,7 @@ function EditorEscalas() {
 
         {detalhe !== null && staffDetalhe ? (
           <div className="esc-scrim" role="dialog" aria-modal="true" aria-label="Detalhes do colaborador" onClick={() => setDetalhe(null)}>
-            <div className="esc-modal max-h-[90vh] w-full max-w-3xl overflow-auto p-5" onClick={(evento) => evento.stopPropagation()}>
+            <div className="esc-modal max-h-[90vh] w-full max-w-5xl overflow-auto p-5" onClick={(evento) => evento.stopPropagation()}>
               <div className="flex items-start justify-between gap-3">
                 <div>
                   <h2 className="esc-title text-xl font-semibold">{staffDetalhe.name || "Sem nome"}</h2>
@@ -941,7 +961,7 @@ function EditorEscalas() {
                 <button type="button" className="esc-btn" onClick={() => setDetalhe(null)}>Fechar</button>
               </div>
 
-              <div className="mt-4 grid gap-3 sm:grid-cols-2">
+              <div className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
                 <label className="esc-field-label">Nome<input className="mt-1 w-full p-2 text-sm" value={staffDetalhe.name} onChange={(e) => { const nome=e.target.value; atualizar(c=>renomear(c,detalhe,nome)); }} /></label>
                 <label className="esc-field-label">Cargo<input className="mt-1 w-full p-2 text-sm" value={staffDetalhe.role} onChange={(e) => atualizar((c) => { c.staff[detalhe]!.role = e.target.value; })} /></label>
                 <label className="esc-field-label">Setor<select className="mt-1 w-full p-2 text-sm" value={staffDetalhe.sector} onChange={(e) => atualizar((c) => { c.staff[detalhe]!.sector = e.target.value; })}>{["Cozinha", "Salão", "Confeitaria", "Quiosque"].map((v) => <option key={v}>{v}</option>)}</select></label>
@@ -954,21 +974,30 @@ function EditorEscalas() {
               </div>
 
               <div className="esc-card-flat mt-5 p-3">
-                <p className="esc-section-hint">Semana {semanaEfetiva + 1} · {rotuloDia(estado, semanaAtual)}–{rotuloDia(estado, Math.min(semanaAtual + 6, totalDiasMes - 1))}</p>
-                <div className="mt-2 grid grid-cols-7 gap-1">
-                  {diasVisiveis.map((_, d) => {
-                    const dia = semanaAtual + d;
-                    const v = staffDetalhe.schedule[dia];
-                    const travado = v === "—" || staffDetalhe.regime === "12x36";
-                    return (
-                      <button key={dia} type="button" disabled={travado} aria-pressed={v === "T"} className={`esc-chip esc-chip--wide ${v === "T" ? "esc-chip--work" : "esc-chip--off"}${travado ? " esc-chip--locked" : ""}`} onClick={() => alternar(detalhe,dia)}>
-                        <span className="esc-chip__label">{rotuloDia(estado, dia)}</span>
-                        {v}
-                      </button>
-                    );
-                  })}
+                <div className="flex flex-wrap justify-between gap-2">
+                  <strong>{new Date(primeiro+"T12:00:00").toLocaleDateString("pt-BR",{month:"long",year:"numeric"})}</strong>
+                  <span className="text-sm">{trabalhos} dias de trabalho · {fmtHoras(trabalhos*minutosTrabalho(staffDetalhe))} previstos · {folgasFicha.length} folgas · {diasFicha.filter(v=>v==="FT").length} faltas · {diasFicha.filter(v=>v==="—").length} não aplicáveis</span>
                 </div>
-                <p className="esc-muted mt-2 text-xs">{staffDetalhe.schedule.slice(0, totalDiasMes).filter((v) => v === "T").length} dias trabalhados · {staffDetalhe.schedule.slice(0, totalDiasMes).filter((v) => v === "F").length} folgas no mês</p>
+                <p className="my-2 text-sm"><strong>Folgas</strong>  {folgasFicha.join(" · ") || "Nenhuma"}</p>
+                <div className="overflow-x-auto">
+                  <div className="grid min-w-[620px] grid-cols-7 gap-1 text-center text-xs">
+                    {["Dom","Seg","Ter","Qua","Qui","Sex","Sáb"].map(d=><strong key={d}>{d}</strong>)}
+                    {diasFicha.map((v,dia)=>{
+                      const protegido = staffDetalhe.regime==="12x36" || v==="—";
+                      const trabalha = v==="T";
+                      return <button key={dia} type="button" disabled={protegido} onClick={()=>alternar(detalhe,dia)}
+                        style={{gridColumnStart:dia===0?new Date(primeiro+"T12:00:00").getDay()+1:undefined,
+                          background:trabalha?"#e3f5ec":v==="FT"?"#ffe1db":v==="F"?"#fff1cb":"#eee",
+                          color:trabalha?"#155841":"#433a2c"}}
+                        className="rounded-lg border p-1.5">
+                        <strong>{dia+1} · {trabalha?"Trabalho":v==="F"?"Folga":v==="FT"?"Falta":"N/A"}</strong>
+                        {trabalha && <><span className="block">{staffDetalhe.start}–{staffDetalhe.end}</span>
+                          <span className="block text-[10px]">{staffDetalhe.breakStart && staffDetalhe.breakEnd ? "Pausa "+staffDetalhe.breakStart+"–"+staffDetalhe.breakEnd : "Sem pausa cadastrada"}</span></>}
+                      </button>;
+                    })}
+                  </div>
+                </div>
+                <p className="esc-muted mt-2 text-xs">Os horários acima valem para todos os dias de trabalho do mês. N/A indica dia fora da escala. Dias de 12x36 e N/A ficam protegidos.</p>
               </div>
             </div>
           </div>
