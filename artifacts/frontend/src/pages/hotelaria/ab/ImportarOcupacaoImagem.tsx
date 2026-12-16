@@ -60,6 +60,27 @@ function numeroOuNulo(valor: string): number | null {
   return Number.isFinite(numero) && numero >= 0 ? Math.round(numero) : null;
 }
 
+function lerCsvDiario(texto:string):Previa {
+  const [cabecalho,...dados]=texto.trim().split(/\r?\n/);
+  if(!/^data[;,]uh[;,]adultos?[;,](chd|crianças)[;,]total$/i.test(cabecalho??""))
+    throw new Error("Use as colunas Data, UH, Adulto, CHD e Total, nessa ordem.");
+  if(!dados.length||dados.length>60)throw new Error("Envie de 1 a 60 dias.");
+  const datas=new Set<string>();
+  const linhas=dados.map((linha,i)=>{
+    const [dia,...campos]=linha.split(/[;,]/).map(v=>v.trim());
+    const data=(dia??"").replace(/^(\d{2})\/(\d{2})\/(\d{4})$/,"$3-$2-$1");
+    if(!/^\d{4}-\d{2}-\d{2}$/.test(data)||!Number.isFinite(Date.parse(data))||new Date(data).toISOString().slice(0,10)!==data||datas.has(data))
+      throw new Error("Data inválida ou repetida na linha "+(i+2));
+    datas.add(data);
+    if(campos.length!==4||campos.some(v=>!/^\d+$/.test(v)||Number(v)>100000))
+      throw new Error("Confira os números na linha "+(i+2));
+    const uh=Number(campos[0]),adultos=Number(campos[1]),criancas=Number(campos[2]),total=Number(campos[3]);
+    if(adultos+criancas!==total)throw new Error("Total divergente em "+dia);
+    return {data,uh,adultos,criancas,total,chegadas:null,saidas:null,funcionarios:null,eventos:null,visitantes:null,dayUse:null,passantes:null,jantarExtra:null,observacao:null};
+  });
+  return {linhas,avisos:[],pendencias:[],confianca:null,resumo:{linhas:linhas.length,pessoas:linhas.reduce((s,l)=>s+l.total,0),pico:Math.max(...linhas.map(l=>l.total)),diasComZero:linhas.filter(l=>!l.total).length}};
+}
+
 export default function ImportarOcupacaoImagem({ embutido = false, aoImportar }: { embutido?: boolean; aoImportar?: (data?: string) => void } = {}) {
   const { user, token } = useAuth();
   const tenantId = user?.tenantId ?? "";
@@ -98,6 +119,11 @@ export default function ImportarOcupacaoImagem({ embutido = false, aoImportar }:
     setPrevia(null);
     setCarregando(true);
     try {
+      if(arquivo.name.toLowerCase().endsWith(".csv")){
+        setPrevia(lerCsvDiario(await arquivo.text()));
+        setAviso("CSV conferido. Revise os dias antes de confirmar a gravação.");
+        return;
+      }
       const base64 = await new Promise<string>((resolve, reject) => {
         const reader = new FileReader();
         reader.onload = () => resolve(String(reader.result));
@@ -161,14 +187,14 @@ export default function ImportarOcupacaoImagem({ embutido = false, aoImportar }:
 
   const conteudo = (
     <>
-      <Card titulo="1. Enviar imagem" descricao="PNG, JPG, WEBP ou PDF, até 10 MB. Zero impresso é zero; célula ilegível fica pendente.">
+      <Card titulo="1. Enviar relatório" descricao="PNG, JPG, WEBP, PDF ou CSV diário (Data, UH, Adulto, CHD, Total), até 10 MB. Zero impresso é zero; célula ilegível fica pendente.">
         <div className="flex flex-wrap items-end gap-3">
-          <Campo label="Imagem do relatório">
+          <Campo label="Arquivo do relatório">
             <input
               ref={entrada}
               type="file"
               disabled={carregando || salvando}
-              accept="image/png,image/jpeg,image/webp,application/pdf,.pdf"
+              accept="image/png,image/jpeg,image/webp,application/pdf,.pdf,text/csv,.csv"
               className={inputClass}
               onChange={(evento) => {
                 setArquivo(evento.target.files?.[0] ?? null);
@@ -180,7 +206,7 @@ export default function ImportarOcupacaoImagem({ embutido = false, aoImportar }:
           </Campo>
           <button type="button" className={botaoPrimarioClass} disabled={!arquivo || carregando || salvando} onClick={() => void ler()}>
             {carregando ? <Loader2 className="mr-1 inline h-4 w-4 animate-spin" /> : <ImageIcon className="mr-1 inline h-4 w-4" />}
-            {carregando ? "Lendo imagem…" : "Ler imagem"}
+            {carregando ? "Lendo arquivo…" : "Ler arquivo"}
           </button>
           {carregando && <p role="status" className="pb-2 text-sm">Preparando prévia · {segundos}s. A leitura pode levar até 2 minutos. Mantenha esta tela aberta.</p>}
           {arquivo ? <p className="pb-2 text-xs text-muted-foreground">{arquivo.name} · {(arquivo.size / 1024).toFixed(0)} KB</p> : null}
