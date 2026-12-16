@@ -3,7 +3,7 @@ import { Link } from "wouter";
 import { useAuth } from "@/contexts/AuthContext";
 import HotelSectorNav from "./HotelSectorNav";
 import {
-  GRUPOS,
+  GRUPOS, horaCobertura, setoresCobertura,
   JANELAS,
   MATRIZ_METAS,
   NIVEIS,
@@ -920,7 +920,7 @@ function EditorEscalas() {
             <h2 className="esc-section-title">Cobertura horária</h2>
             <p className="esc-section-hint mt-1">Equipe prevista a cada 30 minutos, das 04:00 às 23:30.</p>
             <div className="mt-3 flex flex-wrap gap-2">{estado.days.slice(0, totalDiasMes).map((_, d) => <button key={d} type="button" aria-pressed={diaCoberturaEfetivo === d} className="esc-daybtn min-w-[52px]" onClick={() => setDiaCobertura(d)}>{rotuloDia(estado, d)}</button>)}</div>
-            <GraficoCobertura linhas={cobertura(estado, diaCoberturaEfetivo)} data={rotuloDia(estado, diaCoberturaEfetivo)} />
+            <GraficoCobertura key={chaveData(estado,diaCoberturaEfetivo)} alterar={(g,valor)=>atualizar(c=>{c.days[diaCoberturaEfetivo]!.targets[g]=valor;})} linhas={cobertura(estado, diaCoberturaEfetivo)} data={rotuloDia(estado, diaCoberturaEfetivo)} />
           </section>
         )}
 
@@ -1201,10 +1201,16 @@ function EditorEscalas() {
 }
 
 
-function GraficoCobertura({ linhas, data }: { linhas: ReturnType<typeof cobertura>; data: string }) {
+function GraficoCobertura({ linhas, data, alterar }: { alterar:(g:number,valor:number)=>void; linhas: ReturnType<typeof cobertura>; data: string }) {
   const [filtro, setFiltro] = useState(-1);
   const [indice, setIndice] = useState(15);
-  const setores = ["Cozinha", "Salão", "Confeitaria", "Quiosque"]
+  const [selecionado,selecionar]=useState<number|null>(null);
+  const caixa=useRef<HTMLDialogElement>(null);
+  const periodo=selecionado===null?undefined:linhas[selecionado];
+  useEffect(()=>{
+    if(selecionado!==null && caixa.current && !caixa.current.open)caixa.current.showModal();
+  },[selecionado]);
+  const setores = setoresCobertura
     .map((nome, i) => ({ nome, i, cor: ["#0D9488", "#3974C5", "#D78B19", "#9563C7"][i] }))
     .filter(s => filtro === -1 || filtro === s.i);
   const serie = linhas.map(l => ({ ...l, total: setores.reduce((n, s) => n + l.setores[s.i], 0) }));
@@ -1237,7 +1243,7 @@ function GraficoCobertura({ linhas, data }: { linhas: ReturnType<typeof cobertur
               <button type="button" key={l.hora} className="flex flex-1 flex-col items-center justify-end rounded-sm"
                 style={{ height: 220, minWidth: 0, padding: 0, background: atual.hora === l.hora ? "rgba(205,163,58,.2)" : undefined }}
                 aria-label={l.hora + " · " + setores.map(s => s.nome + " " + l.setores[s.i]).join(", ")}
-                aria-pressed={atual.hora === l.hora} onFocus={() => setIndice(i)} onClick={() => setIndice(i)} onMouseEnter={() => setIndice(i)}>
+                aria-pressed={atual.hora === l.hora} onFocus={() => setIndice(i)} aria-haspopup="dialog" onClick={() => {setIndice(i);selecionar(i);}} onMouseEnter={() => setIndice(i)}>
                 <span className="text-xs font-semibold">{l.total}</span>
                 <span className="flex w-4 flex-col-reverse overflow-hidden rounded-t" style={{ height: 166 * l.total / (pico || 1) }}>
                   {setores.map(s => <span key={s.nome} style={{ backgroundColor: s.cor, flexGrow: l.setores[s.i] }} />)}
@@ -1247,14 +1253,70 @@ function GraficoCobertura({ linhas, data }: { linhas: ReturnType<typeof cobertur
             ))}
           </div>
         </div>
-        <p className="esc-section-hint mt-2">Passe o mouse ou toque em uma barra para ver a equipe naquele horário. Os intervalos cadastrados já foram descontados.</p>
+        <p className="esc-section-hint mt-2">Clique na coluna para conferir equipe e demanda. O gráfico mostra fixos e extras alocados no início de cada período, descontando intervalos.</p>
       </div>
+      <dialog ref={caixa} onClose={()=>selecionar(null)} aria-labelledby="titulo-cobertura"
+        className="m-auto rounded-xl bg-white text-slate-900 shadow-xl backdrop:bg-black/50"
+        style={{width:"min(760px,95vw)",maxHeight:"88dvh",overflowY:"auto",overscrollBehavior:"contain",padding:0}}>
+        {periodo && <>
+          <div className="sticky top-0 z-10 flex items-center justify-between gap-2 border-b bg-white p-4">
+            <h3 id="titulo-cobertura" className="font-semibold">Equipe e demanda · {data} · {periodo.hora}–{periodo.fim}</h3>
+            <button type="button" className="esc-btn" onClick={()=>caixa.current?.close()}>Fechar</button>
+          </div>
+          <div className="space-y-4 p-4 text-sm">
+            <p>A demanda é uma referência por turno. Na sobreposição, as metas dos turnos são somadas. A sugestão usa a ocupação, a matriz e os mínimos configurados.</p>
+            {setores.map(({i,nome,cor})=>{
+              const s=periodo.detalhes[i]!;
+              const faixas=s.faixas.filter((f,j)=>{
+                const ant=s.faixas[j-1];
+                return !ant || ant.meta!==f.meta || ant.presentes.length!==f.presentes.length || ant.presentes.some((p,k)=>p!==f.presentes[k]);
+              });
+              return <section key={nome} className="space-y-2 rounded-lg border p-3" style={{borderLeft:"4px solid "+cor}}>
+                <h4 className="font-semibold">{nome}</h4>
+                {faixas.map((f,j)=>{
+                  const saldo=f.meta===null?null:f.presentes.length-f.meta;
+                  return <div key={f.de} className="flex flex-wrap gap-2 rounded bg-slate-50 p-2">
+                    <b>{horaCobertura(f.de)}–{faixas[j+1]?horaCobertura(faixas[j+1]!.de):periodo.fim}</b>
+                    <span>{f.presentes.length} disponíveis</span>
+                    {saldo===null?<span>Sem meta neste horário</span>:<>
+                      <span>Meta {f.meta}</span>
+                      <strong className={saldo<0?"text-red-700":"text-teal-800"}>{saldo<0?"Faltam "+(-saldo):saldo>0?saldo+" acima da meta":"Meta atendida"}</strong>
+                    </>}
+                    {faixas.length>1 && <span className="w-full">{f.presentes.map(p=>p.nome).join(", ") || "Sem equipe disponível"}</span>}
+                  </div>;
+                })}
+                {s.pessoas.length===0 && <p>Ninguém escalado neste período.</p>}
+                {s.pessoas.map((p,k)=>{
+                  const ativo=s.faixas.some(f=>f.presentes.includes(p));
+                  return <div key={k} className="border-b py-1">
+                    <strong>{p.nome}</strong> · {p.cargo} · {p.extra?"Extra":p.turno} · {horaCobertura(p.inicio)}–{horaCobertura(p.fim)}
+                    {p.volta>p.pausa && <span> · Intervalo {horaCobertura(p.pausa)}–{horaCobertura(p.volta)}</span>}
+                    {!ativo && <b> · Em intervalo</b>}
+                  </div>;
+                })}
+                {s.turnos.map(g=><div key={g.g} className="flex flex-wrap items-center justify-between gap-2 pt-2">
+                  <div><strong>{g.nome} · {JANELAS[g.g]}</strong><p>{g.pax} hóspedes · Sugestão {g.sugestao} · Meta {g.meta}</p></div>
+                  <form key={g.meta} className="flex items-center gap-2" onSubmit={e=>{
+                    e.preventDefault();
+                    const valor=Number(new FormData(e.currentTarget).get("meta"));
+                    if(Number.isSafeInteger(valor)&&valor>=0&&valor!==g.meta&&window.confirm("Alterar a meta de "+g.nome+" em "+data+" de "+g.meta+" para "+valor+" no turno inteiro?"))alterar(g.g,valor);
+                  }}>
+                    <input aria-label={"Meta de "+g.nome} className="w-16 rounded border p-2" name="meta" type="number" required min={0} step={1} defaultValue={g.meta}/>
+                    <button type="submit" className="esc-btn">Ajustar turno</button>
+                  </form>
+                </div>)}
+              </section>;
+            })}
+            <p>Os ajustes valem para o turno inteiro desta data. Use Salvar rascunho na tela de Escalas para gravar no servidor.</p>
+          </div>
+        </>}
+      </dialog>
       <div className="esc-card-flat overflow-auto">
         <table className="esc-table"><thead><tr><th className="esc-th">Hora</th>
           {setores.map(s => <th key={s.nome} className="esc-th">{s.nome}</th>)}
           {filtro === -1 && <th className="esc-th">Total</th>}
         </tr></thead><tbody>{serie.map(l => <tr key={l.hora} className="esc-row">
-          <td className="esc-td esc-num">{l.hora}</td>
+          <td className="esc-td esc-num"><button type="button" className="underline" onClick={()=>selecionar(serie.indexOf(l))}>{l.hora}</button></td>
           {setores.map(s => <td key={s.nome} className="esc-td esc-num">{l.setores[s.i]}</td>)}
           {filtro === -1 && <td className="esc-td esc-num font-semibold">{l.total}</td>}
         </tr>)}</tbody></table>

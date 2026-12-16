@@ -508,19 +508,50 @@ export function paraCsv(state: EscalaState): string {
   return "\uFEFF" + rows.map((row) => row.map((v) => `"${String(v).replace(/"/g, '""')}"`).join(";")).join("\r\n");
 }
 
-export function cobertura(state: EscalaState, d: number) {
-  const slots: Array<{ hora: string; setores: number[] }> = [];
-  for (let t = 240; t < 1440; t += 30) {
-    const setores = ["Cozinha", "Salão", "Confeitaria", "Quiosque"].map((setor) => state.staff.filter((s) => {
-      if (s.sector !== setor || s.schedule[d] !== "T") return false;
-      const start = minutos(s.start), end = minutos(s.end), bs = minutos(s.breakStart), be = minutos(s.breakEnd);
-      return t >= start && t < end && !(t >= bs && t < be);
-    }).length);
-    slots.push({ hora: `${String(Math.floor(t / 60)).padStart(2, "0")}:${String(t % 60).padStart(2, "0")}`, setores });
-  }
-  return slots;
+export const setoresCobertura = ["Cozinha", "Salão", "Confeitaria", "Quiosque"];
+export function horaCobertura(t:number) {
+  return String(Math.floor(t/60)).padStart(2,"0")+":"+String(t%60).padStart(2,"0");
 }
 
+export function cobertura(state: EscalaState, d: number) {
+  const dia = state.days[d]!;
+  const data = chaveData(state,d);
+  const equipe = state.staff.filter(p=>p.schedule[d]==="T").map(p=>({
+    nome:p.name, setor:p.sector, cargo:p.role, turno:p.shift, extra:false,
+    inicio:minutos(p.start), fim:minutos(p.end), pausa:minutos(p.breakStart), volta:minutos(p.breakEnd)
+  }));
+  for(const p of state.extraPeople ?? []) {
+    const g=p.bookings?.[data];
+    if(g===undefined || !GRUPOS[g] || !p.name.trim())continue;
+    const servico=servicoExtra(state,d,g,p);
+    equipe.push({nome:p.name, setor:GRUPOS[g]!.split(" ")[0]!, cargo:p.role, turno:GRUPOS[g]!,
+      extra:true, inicio:minutos(servico.entrada), fim:minutos(servico.saida), pausa:NaN, volta:NaN});
+  }
+  const sugestoes=metasDoDia(dia.morning,dia.pax,state.matrix,state.minimums);
+  const grupos=GRUPOS.map((nome,g)=>{
+    const [a,b]=JANELAS[g]!.split("–");
+    return {nome,g,setor:nome.split(" ")[0]!,inicio:minutos(a!),fim:minutos(b!),
+      meta:dia.targets[g]??0,sugestao:sugestoes[g]!,pax:nome.endsWith(" M")?dia.morning:dia.pax};
+  });
+  const eventos=[...equipe.flatMap(p=>[p.inicio,p.fim,p.pausa,p.volta]),...grupos.flatMap(g=>[g.inicio,g.fim])];
+  return Array.from({length:40},(_,i)=>{
+    const t=240+i*30;
+    const cortes=[t,...Array.from(new Set(eventos.filter(x=>x>t && x<t+30))).sort((a,b)=>a-b)];
+    const detalhes=setoresCobertura.map(setor=>{
+      const pessoas=equipe.filter(p=>p.setor===setor && p.inicio<t+30 && p.fim>t);
+      const turnos=grupos.filter(g=>g.setor===setor && g.inicio<t+30 && g.fim>t);
+      const faixas=cortes.map((x,j)=>{
+        const presentes=pessoas.filter(p=>x>=p.inicio && x<p.fim && !(x>=p.pausa && x<p.volta));
+        const ativos=turnos.filter(g=>x>=g.inicio && x<g.fim);
+        return {de:x,ate:cortes[j+1]??t+30,presentes,
+          meta:ativos.length?ativos.reduce((s,g)=>s+g.meta,0):null};
+      });
+      return {setor,pessoas,turnos,faixas};
+    });
+    return {hora:horaCobertura(t),fim:horaCobertura(t+30),detalhes,
+      setores:detalhes.map(s=>s.faixas[0]!.presentes.length)};
+  });
+}
 export type ChoqueFolga = { dia:number; a:number; b:number };
 export function conflitosFolga(s:EscalaState) {
   const indices=new Map<string,number>();
