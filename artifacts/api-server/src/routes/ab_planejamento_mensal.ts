@@ -229,7 +229,7 @@ router.post("/tenants/:tenantId/ab/planejamento/briefings-periodo", async (req, 
             eventos: ocupacao?.eventos ?? 0,
             visitantes: ocupacao?.visitantes ?? (numeroParametro(config, "demanda.visitantes_padrao") ?? 0),
             funcionarios: servico === "refeitorio"
-              ? ocupacao?.funcionarios ?? (numeroParametro(config, "demanda.funcionarios_refeicao") ?? 0)
+              ? ocupacao?.refeicoesRefeitorio ?? ocupacao?.funcionarios ?? (numeroParametro(config, "demanda.funcionarios_refeicao") ?? 0)
               : (numeroParametro(config, "demanda.aplicar_funcionarios") === true ? ocupacao?.funcionarios ?? 0 : 0),
           }, parametrosDemanda(config, servico));
 

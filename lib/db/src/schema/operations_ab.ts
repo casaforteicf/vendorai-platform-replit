@@ -1318,6 +1318,8 @@ export const abOcupacaoDiariaTable = pgTable("ab_ocupacao_diaria", {
   chegadas: integer("chegadas"),
   saidas: integer("saidas"),
   funcionarios: integer("funcionarios"),
+  /** Refeições servidas no refeitório diurno; nulo = usar funcionários. */
+  refeicoesRefeitorio: integer("refeicoes_refeitorio"),
   eventos: integer("eventos"),
   /** Visitantes do dia; nulo = não informado (não vira zero). */
   visitantes: integer("visitantes"),
@@ -1343,6 +1345,7 @@ export const abOcupacaoDiariaTable = pgTable("ab_ocupacao_diaria", {
   check("ab_ocupacao_diaria_chegadas_check", sql`${table.chegadas} >= 0`),
   check("ab_ocupacao_diaria_saidas_check", sql`${table.saidas} >= 0`),
   check("ab_ocupacao_diaria_funcionarios_check", sql`${table.funcionarios} >= 0`),
+  check("ab_ocupacao_diaria_refeicoes_refeitorio_check", sql`${table.refeicoesRefeitorio} IS NULL OR ${table.refeicoesRefeitorio} >= 0`),
   check("ab_ocupacao_diaria_eventos_check", sql`${table.eventos} >= 0`),
   check("ab_ocupacao_diaria_visitantes_check", sql`${table.visitantes} IS NULL OR ${table.visitantes} >= 0`),
   check("ab_ocupacao_diaria_previsao_check", sql`(${table.previsaoAdultos} IS NULL OR ${table.previsaoAdultos} >= 0) AND (${table.previsaoCriancas} IS NULL OR ${table.previsaoCriancas} >= 0) AND (${table.previsaoUh} IS NULL OR ${table.previsaoUh} >= 0)`),

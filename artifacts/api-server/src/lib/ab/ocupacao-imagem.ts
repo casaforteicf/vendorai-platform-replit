@@ -19,6 +19,7 @@ export const linhaOcupacaoSchema = z.object({
   chegadas: z.number().finite().nullable().optional(),
   saidas: z.number().finite().nullable().optional(),
   funcionarios: z.number().finite().nullable().optional(),
+  refeicoesRefeitorio: z.number().finite().nullable().optional(),
   eventos: z.number().finite().nullable().optional(),
   visitantes: z.number().finite().nullable().optional(),
   dayUse: z.number().finite().nullable().optional(),
@@ -44,6 +45,7 @@ export type LinhaOcupacaoNormalizada = {
   chegadas: number | null;
   saidas: number | null;
   funcionarios: number | null;
+  refeicoesRefeitorio: number | null;
   eventos: number | null;
   visitantes: number | null;
   dayUse: number | null;
@@ -108,6 +110,7 @@ export function normalizarLinhasOcupacao(bruta: unknown): {
       chegadas: inteiro(item.chegadas),
       saidas: inteiro(item.saidas),
       funcionarios: inteiro(item.funcionarios),
+      refeicoesRefeitorio: inteiro(item.refeicoesRefeitorio),
       eventos: inteiro(item.eventos),
       visitantes: inteiro(item.visitantes),
       dayUse: inteiro(item.dayUse),
@@ -132,6 +135,7 @@ export function normalizarLinhasOcupacao(bruta: unknown): {
       chegadas: campos.chegadas.valor,
       saidas: campos.saidas.valor,
       funcionarios: campos.funcionarios.valor,
+      refeicoesRefeitorio: campos.refeicoesRefeitorio.valor,
       eventos: campos.eventos.valor,
       visitantes: campos.visitantes.valor,
       dayUse: campos.dayUse.valor,
@@ -161,13 +165,13 @@ Extraia exatamente o que está visível. Regras:
 1. NUNCA invente linha, data ou número. Célula ilegível/ausente = null.
 2. Zero impresso é zero; não confunda com célula vazia.
 3. Datas: preserve o ano do documento no formato AAAA-MM-DD. Se não houver ano visível, devolva a data como está e registre em "avisos" que o ano não foi identificado.
-4. Colunas possíveis: UH, PAX (adultos), CHD (crianças), total, chegadas, saídas, funcionários, eventos, visitantes, day use, passantes, jantar extra. Mapeie pelos títulos; se um título não existir, deixe null. "Day use" entra no almoço; passantes entram no almoço e jantar; jantar extra entra só no jantar.
+4. Colunas possíveis: UH, PAX (adultos), CHD (crianças), total, chegadas, saídas, funcionários, refeições refeitório, eventos, visitantes, day use, passantes, jantar extra. Mapeie pelos títulos; se um título não existir, deixe null. "Refeições refeitório" é a quantidade de refeições servidas no refeitório diurno. "Day use" entra no almoço; passantes entram no almoço e jantar; jantar extra entra só no jantar.
 5. Se houver coluna apenas "PAX" e também "CHD", PAX é adultos e CHD é crianças; o total é a soma quando impresso.
 6. "confianca": 0 a 1.
 7. "avisos": liste ambiguidades (coluna sem título, número rasurado, CHECK-IN etc.).
 
 Formato:
-{"linhas":[{"data":string|null,"adultos":number|null,"criancas":number|null,"uh":number|null,"chegadas":number|null,"saidas":number|null,"funcionarios":number|null,"eventos":number|null,"visitantes":number|null,"dayUse":number|null,"passantes":number|null,"jantarExtra":number|null,"total":number|null,"observacao":string|null}],"avisos":[string],"confianca":number}`;
+{"linhas":[{"data":string|null,"adultos":number|null,"criancas":number|null,"uh":number|null,"chegadas":number|null,"saidas":number|null,"funcionarios":number|null,"refeicoesRefeitorio":number|null,"eventos":number|null,"visitantes":number|null,"dayUse":number|null,"passantes":number|null,"jantarExtra":number|null,"total":number|null,"observacao":string|null}],"avisos":[string],"confianca":number}`;
 
 function extrairJson(texto: string): unknown {
   const limpo = texto.replace(/^```(?:json)?/i, "").replace(/```$/i, "").trim();

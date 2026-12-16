@@ -154,6 +154,8 @@ export interface OcupacaoDia {
   criancas712?: number | null;
   visitantes?: number | null;
   funcionarios?: number | null;
+  /** Refeições do refeitório diurno; quando informado, prevalece sobre funcionários. */
+  refeicoesRefeitorio?: number | null;
   eventos?: number | null;
   dayUse?: number | null;
   passantes?: number | null;
@@ -192,7 +194,8 @@ export function entradaDemandaDoServico(ocupacao: OcupacaoDia | undefined, servi
     return ocupacao.eventos == null ? null : { adultos: 0, criancas: 0, visitantes: ocupacao.eventos, funcionarios: 0 };
   }
   if (servico === "refeitorio") {
-    return funcionarios === null ? null : { adultos: 0, criancas: 0, visitantes: 0, funcionarios };
+    const pessoas = ocupacao.refeicoesRefeitorio ?? funcionarios;
+    return pessoas === null ? null : { adultos: 0, criancas: 0, visitantes: 0, funcionarios: pessoas };
   }
   if (servico === "refeitorio_noite") {
     return funcionariosNoite === null ? null : { adultos: 0, criancas: 0, visitantes: 0, funcionarios };

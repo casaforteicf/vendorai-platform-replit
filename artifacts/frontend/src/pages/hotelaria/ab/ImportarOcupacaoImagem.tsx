@@ -22,6 +22,7 @@ type Linha = {
   chegadas: number | null;
   saidas: number | null;
   funcionarios: number | null;
+  refeicoesRefeitorio: number | null;
   eventos: number | null;
   visitantes: number | null;
   dayUse: number | null;
@@ -46,6 +47,7 @@ const CAMPOS: Array<{ chave: keyof Linha; rotulo: string }> = [
   { chave: "chegadas", rotulo: "Chegadas" },
   { chave: "saidas", rotulo: "Saídas" },
   { chave: "funcionarios", rotulo: "Funcionários" },
+  { chave: "refeicoesRefeitorio", rotulo: "Refeições refeitório" },
   { chave: "eventos", rotulo: "Eventos" },
   { chave: "visitantes", rotulo: "Visitantes" },
   { chave: "dayUse", rotulo: "Day use (almoço)" },
@@ -76,7 +78,7 @@ function lerCsvDiario(texto:string):Previa {
       throw new Error("Confira os números na linha "+(i+2));
     const uh=Number(campos[0]),adultos=Number(campos[1]),criancas=Number(campos[2]),total=Number(campos[3]);
     if(adultos+criancas!==total)throw new Error("Total divergente em "+dia);
-    return {data,uh,adultos,criancas,total,chegadas:null,saidas:null,funcionarios:null,eventos:null,visitantes:null,dayUse:null,passantes:null,jantarExtra:null,observacao:null};
+    return {data,uh,adultos,criancas,total,chegadas:null,saidas:null,funcionarios:null,refeicoesRefeitorio:null,eventos:null,visitantes:null,dayUse:null,passantes:null,jantarExtra:null,observacao:null};
   });
   return {linhas,avisos:[],pendencias:[],confianca:null,resumo:{linhas:linhas.length,pessoas:linhas.reduce((s,l)=>s+l.total,0),pico:Math.max(...linhas.map(l=>l.total)),diasComZero:linhas.filter(l=>!l.total).length}};
 }
@@ -166,6 +168,7 @@ export default function ImportarOcupacaoImagem({ embutido = false, aoImportar }:
             chegadas: linha.chegadas,
             saidas: linha.saidas,
             funcionarios: linha.funcionarios,
+            refeicoesRefeitorio: linha.refeicoesRefeitorio,
             eventos: linha.eventos,
             visitantes: linha.visitantes,
             dayUse: linha.dayUse,
@@ -247,7 +250,7 @@ export default function ImportarOcupacaoImagem({ embutido = false, aoImportar }:
                 <tr><th className="p-2">Data</th>{CAMPOS.map((campo) => <th key={campo.chave} className="p-2">{campo.rotulo}</th>)}<th className="p-2">Total</th></tr>
               </thead>
               <tbody>
-                {previa.linhas.length === 0 ? <TabelaVazia colunas={10} mensagem="Nenhuma linha reconhecida. Tente uma imagem mais nítida." /> : previa.linhas.map((linha) => (
+                {previa.linhas.length === 0 ? <TabelaVazia colunas={CAMPOS.length + 2} mensagem="Nenhuma linha reconhecida. Tente uma imagem mais nítida." /> : previa.linhas.map((linha) => (
                   <tr key={linha.data} className="border-t">
                     <td className="p-2 font-mono">{linha.data}</td>
                     {CAMPOS.map((campo) => (
