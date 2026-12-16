@@ -605,3 +605,91 @@ export function propostasFolga(real:EscalaState, base:EscalaState, conflito:Choq
   }
   return opcoes.sort((x,y)=>y.resolvidos-x.resolvidos||x.extras-y.extras||x.custo-y.custo||Math.abs(x.destino-dia)-Math.abs(y.destino-dia));
 }
+
+/** Minutos-pessoa descobertos, sem compensar faltas entre setores. */
+function lacunasEquipe(s:EscalaState,d:number){
+  const porSetor=setoresCobertura.map(()=>0);
+  for(const linha of cobertura(s,d)){
+    linha.detalhes.forEach((det,i)=>{
+      for(const f of det.faixas)porSetor[i]!+=Math.max(0,(f.meta??0)-f.presentes.length)*(f.ate-f.de);
+    });
+  }
+  return porSetor;
+}
+
+export function comporEquipe(original:EscalaState,d:number,hoje:string,usarFixos:boolean,hora:string){
+  const estado=JSON.parse(JSON.stringify(original)) as EscalaState;
+  const data=chaveData(estado,d);
+  const dia=estado.days[d]!;
+  const antes=lacunasEquipe(estado,d);
+  const sugestao=metasDoDia(dia.morning,dia.pax,estado.matrix,estado.minimums);
+  const divergentes=GRUPOS.flatMap((nome,g)=>dia.targets[g]!==sugestao[g]?[nome+" "+dia.targets[g]+" (matriz "+sugestao[g]+")"]:[]);
+  const acoes:Array<{nome:string;grupo:number;motivo:string;valor:number}>=[];
+  const chave=(s:string)=>s.trim().toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/\s+/g," ");
+  const fixos=new Set(estado.staff.map(p=>chave(p.name)));
+  const reservados=estado.extraPeople.filter(p=>p.bookings?.[data]!==undefined);
+  const faltas=contar(estado)[d]!.extras.map((n,g)=>Math.max(0,Math.floor(n)-reservados.filter(p=>p.bookings?.[data]===g).length));
+  const iniciais=faltas.slice();
+  const inicio=7*Math.floor(d/7);
+  const limite=Math.min(inicio+7,diasNoMes(estado.start));
+  const anteriores=new Set(problemasEscala(estado));
+  const avisosAntes=new Set(validar(estado).map(a=>a.nome+"|"+a.alertas));
+  // Só troca uma folga por outro dia com excedente no mesmo grupo.
+  if(usarFixos && data>hoje && !domingo(estado,d)){
+    for(const p of estado.staff){
+      const g=grupoIndice(p);
+      if(g<0 || !faltas[g] || p.schedule[d]!=="F" || !p.regime.startsWith("5x2") ||
+        p.schedule.includes("—") || p.schedule.includes("FT") || reservados.some(e=>chave(e.name)===chave(p.name)))continue;
+      const setor=setoresCobertura.indexOf(p.sector);
+      const atual=lacunasEquipe(estado,d)[setor]!;
+      if(!atual)continue;
+      const contagem=contar(estado);
+      for(let j=inicio;j<limite;j++){
+        if(p.schedule[j]!=="T" || domingo(estado,j) || chaveData(estado,j)<=hoje ||
+          impedimento(estado,p.name,j) || contagem[j]!.ativos[g]!<=estado.days[j]!.targets[g]!)continue;
+        const origem=lacunasEquipe(estado,j)[setor]!;
+        p.schedule[d]="T";p.schedule[j]="F";
+        let seguidos=0;
+        const excesso=p.schedule.slice(0,diasNoMes(estado.start)).some(v=>(seguidos=v==="T"?seguidos+1:0)>6);
+        if(!excesso && !validar(estado).some(a=>!avisosAntes.has(a.nome+"|"+a.alertas)) && !problemasEscala(estado).some(t=>!anteriores.has(t)) &&
+           lacunasEquipe(estado,j)[setor]===origem && lacunasEquipe(estado,d)[setor]!<atual){
+          faltas[g]=faltas[g]!-1;
+          acoes.push({nome:p.name+" · "+p.role,grupo:g,valor:0,motivo:p.start+"–"+p.end+" · Trabalhar em "+rotuloDia(estado,d)+" e folgar em "+rotuloDia(estado,j)+". Há excedente no turno de origem."});
+          break;
+        }
+        p.schedule[d]="F";p.schedule[j]="T";
+      }
+    }
+  }
+  const disponiveis=estado.extraPeople.filter(p=>data>=hoje && chave(p.name) && p.role.trim() &&
+    !fixos.has(chave(p.name)) && p.bookings?.[data]===undefined && !p.servicos?.[data] &&
+    p.days.includes(diaDaSemana(estado,d)) && !estado.extraPeople.some(q=>q!==p &&
+      (chave(p.name)===chave(q.name) || (p.phone?.replace(/\D/g,"") && p.phone.replace(/\D/g,"")===q.phone?.replace(/\D/g,"")))));
+  const carga=(p:EscalaExtra)=>Object.keys(p.bookings??{}).filter(k=>k.slice(0,7)===data.slice(0,7)).length;
+  disponiveis.sort((a,b)=>carga(a)-carga(b)||gruposExtra(a).length-gruposExtra(b).length||a.name.localeCompare(b.name,"pt-BR"));
+  const opcoes=GRUPOS.map((_,g)=>disponiveis.filter(p=>gruposExtra(p).includes(g) && (data>hoje || JANELAS[g]!.slice(0,5)>hora)));
+  // Caminho aumentante: desloca um candidato polivalente para cobrir mais vagas.
+  const atribuicoes=new Map<EscalaExtra,number>();
+  function preencher(g:number,vistos:Set<EscalaExtra>):boolean{
+    const lista=opcoes[g]!;
+    const livre=lista.find(p=>!atribuicoes.has(p));
+    if(livre){atribuicoes.set(livre,g);return true;}
+    for(const p of lista){
+      if(vistos.has(p))continue;
+      vistos.add(p);
+      const outro=atribuicoes.get(p)!;
+      if(outro!==g && preencher(outro,vistos)){atribuicoes.set(p,g);return true;}
+    }
+    return false;
+  }
+  const ordem=GRUPOS.map((_,g)=>g).sort((a,b)=>opcoes[a]!.length-opcoes[b]!.length);
+  for(const g of ordem)for(let n=0;n<faltas[g]!;n++)if(!preencher(g,new Set()))break;
+  for(const [p,g] of atribuicoes){
+    const historico=carga(p);
+    (p.bookings??={})[data]=g;
+    faltas[g]=faltas[g]!-1;
+    acoes.push({nome:p.name+" · "+p.role,grupo:g,valor:servicoExtra(estado,d,g,p).valor,
+      motivo:JANELAS[g]+" · Extra disponível no dia da semana e habilitado para o turno. Alocações no mês antes desta sugestão: "+historico+"."});
+  }
+  return {estado,acoes,antes,depois:lacunasEquipe(estado,d),iniciais,faltas,divergentes};
+}
