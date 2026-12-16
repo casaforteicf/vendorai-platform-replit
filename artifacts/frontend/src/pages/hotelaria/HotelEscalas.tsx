@@ -31,7 +31,7 @@ import {
   tipoTarifa,
   trocarPeriodo,
   validar,
-  valorTarifa, vagasExtras,
+  valorTarifa, vagasExtras, servicoExtra, substituirExtra, custoDiaExtras,
   type EscalaState,
 } from "@/lib/escala-ab";
 import { integrarGrade } from "@/lib/escala-import-pdf";
@@ -1095,12 +1095,16 @@ function CalendarioExtras({estado,atualizar}:{estado:EscalaState;atualizar:(fn:(
   const demanda = resumo.reduce((n,v)=>n+v.meta,0);
   const faltam = resumo.reduce((n,v)=>n+v.faltam,0);
   const diaAtual = (mes[dia]??[]).filter(v=>v.meta || v.alocados.length);
+  const reais=(n:number)=>n.toLocaleString("pt-BR",{style:"currency",currency:"BRL"});
+  const previsto=custoDiaExtras(estado,dia,(mes[dia]??[]).map(v=>v.meta));
+  const vagas=diaAtual.reduce((n,v)=>n+v.meta,0);
+  const pendentes=diaAtual.reduce((n,v)=>n+v.faltam,0);
   function vincular(i:number,g:number) {
     atualizar(c=>{
       const p=c.extraPeople[i];
       if(!p)return;
       p.bookings ??= {};
-      if(g<0)delete p.bookings[data];
+      if(g<0){delete p.bookings[data];delete p.servicos?.[data];}
       else if(p.bookings[data]===undefined)p.bookings[data]=g;
     });
   }
@@ -1124,7 +1128,7 @@ function CalendarioExtras({estado,atualizar}:{estado:EscalaState;atualizar:(fn:(
           return <button key={d} type="button" style={{gridColumnStart:d===0?inicio.getDay()+1:undefined}}
             className="flex min-h-[94px] flex-col gap-1 rounded-lg border p-2 text-left hover:border-amber-500"
             onClick={()=>{setDia(d);janela.current?.showModal();}}>
-            <strong>{d+1}</strong>
+            <span className="flex w-full justify-between gap-1"><strong>{d+1}</strong><span className="text-xs">{itens.length ? itens.reduce((n,v)=>n+v.faltam,0)+" abertas" : ""}</span></span>
             {itens.map(v=><span key={v.g} className="flex w-full justify-between rounded px-1 py-1 text-xs" style={tonsExtras[v.g]}>
               {GRUPOS[v.g]} <b>{v.alocados.length>v.meta?"! ":""}{v.faltam}/{v.meta}</b>
             </span>)}
@@ -1137,7 +1141,32 @@ function CalendarioExtras({estado,atualizar}:{estado:EscalaState;atualizar:(fn:(
         <h2 className="esc-section-title">{diaSemana(estado,dia)} · {rotuloDia(estado,dia)} · Extras por turno</h2>
         <button type="button" className="esc-btn" onClick={()=>janela.current?.close()}>Fechar</button>
       </div>
+      <div className="mt-3 flex flex-wrap justify-between gap-2 rounded-lg border p-3 text-sm">
+        <strong>{vagas} vagas · {vagas-pendentes} cobertas · {pendentes} em aberto</strong>
+        <strong>Previsão do dia {reais(previsto)}</strong>
+      </div>
       <p className="my-2 text-sm">Tarifa por vaga {valorTarifa(estado,dia).toLocaleString("pt-BR",{style:"currency",currency:"BRL"})}. Salve o rascunho após as alterações.</p>
+      <details className="my-3 rounded-lg border p-2 text-sm">
+        <summary className="cursor-pointer font-semibold">Cadastrar extra no banco sem alocar</summary>
+        <form className="mt-2 grid gap-2 sm:grid-cols-2" onSubmit={ev=>{
+          ev.preventDefault();
+          const form=ev.currentTarget;
+          const fields=new FormData(form);
+          const name=String(fields.get("nome")).trim(),phone=String(fields.get("fone")).trim(),role=String(fields.get("cargo")).trim(),group=Number(fields.get("grupo"));
+          const numero=phone.replace(/\D/g,"");
+          if(!name||!role||estado.extraPeople.length>=500)return window.alert("Confira o nome, a função e o limite de 500 contatos.");
+          if(estado.extraPeople.some(p=>p.name.trim().toLowerCase()===name.toLowerCase() || (numero && p.phone.replace(/\D/g,"")===numero)))return window.alert("Contato já cadastrado.");
+          atualizar(c=>{c.extraPeople.push({name,phone,role,group,days:[0,1,2,3,4,5,6],notes:""});});
+          form.reset();
+          form.closest("details")?.removeAttribute("open");
+        }}>
+          <input className="rounded border p-2" name="nome" placeholder="Nome" required/>
+          <input className="rounded border p-2" name="cargo" placeholder="Função" required/>
+          <input className="rounded border p-2" name="fone" placeholder="Telefone" type="tel"/>
+          <select className="rounded border p-2" name="grupo" aria-label="Setor e turno preferencial">{GRUPOS.map((nome,j)=><option key={j} value={j}>{nome}</option>)}</select>
+          <button type="submit" className="esc-btn">Adicionar ao banco</button>
+        </form>
+      </details>
       {!diaAtual.length && <p>Nenhum reforço necessário nesta data.</p>}
       {diaAtual.map(({g,meta,fixos,alocados,livres,faltam:restam})=>
         <section key={data+g} className="mt-3 rounded-lg border p-3 text-sm">
@@ -1146,10 +1175,57 @@ function CalendarioExtras({estado,atualizar}:{estado:EscalaState;atualizar:(fn:(
             <span>Meta {estado.days[dia]?.targets[g]} · Fixos {fixos} · Extras {meta} · Faltam {restam}</span>
           </div>
           {alocados.length>meta && <p className="text-red-700">Há mais nomes que vagas. Revise a seleção.</p>}
-          {alocados.map(({p,i})=><div key={i} className="my-2 flex flex-wrap items-center justify-between gap-2">
-            <span><b>{p.name}</b> · {p.role} · {p.phone}</span>
-            <button type="button" className="esc-btn" onClick={()=>vincular(i,-1)}>Retirar do dia</button>
-          </div>)}
+          {alocados.map(({p,i})=>{
+            const serv=servicoExtra(estado,dia,g,p);
+            return <article key={i} className="my-3 rounded-lg border p-3">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <strong>{p.name} · {p.role}</strong><span>{p.phone||"Telefone não informado"}</span>
+              </div>
+              <div className="my-2 flex flex-wrap justify-between gap-2">
+                <span>{serv.local} · {serv.entrada}–{serv.saida}</span>
+                <b>{reais(serv.valor)}</b>
+              </div>
+              <details key={JSON.stringify([serv,p.name,p.phone,p.role])}>
+                <summary className="cursor-pointer font-semibold">Editar cadastro e serviço</summary>
+                <form className="mt-3 grid gap-3 sm:grid-cols-3" onSubmit={ev=>{
+                  ev.preventDefault();
+                  const form=ev.currentTarget;
+                  const dados=new FormData(form);
+                  const ler=(campo:string)=>String(dados.get(campo)??"").trim();
+                  const name=ler("nome"),role=ler("cargo"),phone=ler("fone");
+                  const local=ler("local"),entrada=ler("entrada"),saida=ler("saida"),valor=Number(ler("valor"));
+                  if(!name||!role||!local||entrada===saida||!Number.isFinite(valor)||valor<0)return window.alert("Confira o cadastro, o horário e o valor.");
+                  const numero=phone.replace(/\D/g,"");
+                  if(estado.extraPeople.some((e,j)=>j!==i && (e.name.trim().toLowerCase()===name.toLowerCase() || (numero && e.phone.replace(/\D/g,"")===numero))))
+                    return window.alert("Esse contato já existe. Para trocar a pessoa use Substituir nesta data.");
+                  atualizar(c=>{
+                    const pessoa=c.extraPeople[i]!;
+                    Object.assign(pessoa,{name,role,phone});
+                    (pessoa.servicos??={})[data]={local,entrada,saida,valor};
+                  });
+                  form.closest("details")?.removeAttribute("open");
+                }}>
+                  <p className="sm:col-span-3">Nome, função e telefone mudam no cadastro e em todas as datas desta escala.</p>
+                  <label>Nome<input className="block w-full rounded border p-2" name="nome" required defaultValue={p.name}/></label>
+                  <label>Função<input className="block w-full rounded border p-2" name="cargo" required defaultValue={p.role}/></label>
+                  <label>Telefone<input className="block w-full rounded border p-2" type="tel" name="fone" defaultValue={p.phone}/></label>
+                  <label className="sm:col-span-3">Local de trabalho em {rotuloDia(estado,dia)}<input className="block w-full rounded border p-2" name="local" required defaultValue={serv.local}/></label>
+                  <label>Entrada<input className="block w-full rounded border p-2" name="entrada" type="time" required defaultValue={serv.entrada}/></label>
+                  <label>Saída<input className="block w-full rounded border p-2" name="saida" type="time" required defaultValue={serv.saida}/></label>
+                  <label>Valor do serviço (R$)<input className="block w-full rounded border p-2" name="valor" type="number" step="0.01" min="0" required defaultValue={serv.valor}/></label>
+                  <button type="submit" className="esc-btn esc-btn--primary">Aplicar alterações</button>
+                </form>
+              </details>
+              <div className="mt-2 flex flex-wrap gap-2">
+                <select className="min-w-0 flex-1 rounded border p-2" aria-label={"Substituir "+p.name} value="" disabled={!livres.length}
+                  onChange={e=>{const id=e.target.value;if(id!=="")atualizar(c=>substituirExtra(c,data,i,Number(id)));}}>
+                  <option value="">{livres.length?"Substituir nesta data":"Sem substitutos disponíveis"}</option>
+                  {livres.map(({p:outro,i:j})=><option key={j} value={j}>{outro.name} · {outro.role}</option>)}
+                </select>
+                <button type="button" className="esc-btn" onClick={()=>{if(window.confirm("Retirar "+p.name+" deste dia e liberar a vaga?"))vincular(i,-1);}}>Retirar do dia</button>
+              </div>
+            </article>;
+          })}
           {restam>0 && <>
             <select aria-label={"Escolher extra para "+GRUPOS[g]} className="my-2 w-full rounded border p-2" value="" onChange={e=>{if(e.target.value)vincular(Number(e.target.value),g);}}>
               <option value="">{livres.length?"Escolher extra disponível":"Sem contatos disponíveis"}</option>
