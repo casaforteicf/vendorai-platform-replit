@@ -1,7 +1,7 @@
 import type { CSSProperties, ElementType, FormEvent, ReactNode } from "react";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Link, useLocation } from "wouter";
-import { Bell, Search } from "lucide-react";
+import { Bell, ChevronDown, LogOut, Search } from "lucide-react";
 import { useAuth } from "@/contexts/AuthContext";
 import { HotelariaLayoutContext } from "./HotelariaLayoutContext";
 import HotelariaSidebar from "./HotelariaSidebar";
@@ -47,7 +47,9 @@ function tituloDaTela(location: string) {
 export function HotelariaShell({ children }: { children: ReactNode }) {
   const [location, setLocation] = useLocation();
   const [busca, setBusca] = useState("");
-  const { user } = useAuth();
+  const [menuAberto, setMenuAberto] = useState(false);
+  const menuRef = useRef<HTMLDivElement>(null);
+  const { user, logout } = useAuth();
   const nome = user?.name?.trim() || "Equipe do hotel";
   const iniciais = nome.split(/\s+/).slice(0, 2).map((parte) => parte[0]).join("").toUpperCase();
   const destinos = [
@@ -74,6 +76,22 @@ export function HotelariaShell({ children }: { children: ReactNode }) {
     event.preventDefault();
     if (resultadosBusca[0]) selecionarDestino(resultadosBusca[0].href);
   };
+
+  useEffect(() => {
+    if (!menuAberto) return;
+    const fecharPorClique = (event: MouseEvent) => {
+      if (menuRef.current && !menuRef.current.contains(event.target as Node)) setMenuAberto(false);
+    };
+    const fecharPorTecla = (event: KeyboardEvent) => {
+      if (event.key === "Escape") setMenuAberto(false);
+    };
+    document.addEventListener("mousedown", fecharPorClique);
+    document.addEventListener("keydown", fecharPorTecla);
+    return () => {
+      document.removeEventListener("mousedown", fecharPorClique);
+      document.removeEventListener("keydown", fecharPorTecla);
+    };
+  }, [menuAberto]);
 
   return (
     <HotelariaLayoutContext.Provider value>
@@ -119,9 +137,37 @@ export function HotelariaShell({ children }: { children: ReactNode }) {
                 <Link href="/hotelaria/restaurante/alertas" aria-label="Alertas operacionais" title="Alertas operacionais" className="grid h-[34px] w-[34px] place-items-center rounded-full border border-[#e5ebe7] bg-white text-[#5e706a] hover:bg-[#f4f7f5]">
                   <Bell className="h-4 w-4" />
                 </Link>
-                <div className="flex min-w-0 items-center gap-2" title={nome}>
-                  <div className="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-[#e7f3ed] text-[11px] font-bold text-[#176b58]">{iniciais}</div>
-                  <span className="hidden max-w-32 truncate text-xs font-semibold text-[#192a2a] sm:block">{nome}</span>
+                <div ref={menuRef} className="relative">
+                  <button
+                    type="button"
+                    onClick={() => setMenuAberto((aberto) => !aberto)}
+                    aria-haspopup="menu"
+                    aria-expanded={menuAberto}
+                    aria-controls="menu-conta-hotelaria"
+                    aria-label={`Menu da conta de ${nome}`}
+                    title={nome}
+                    className="flex min-w-0 select-none items-center gap-2 rounded-lg px-1.5 py-1 text-left transition hover:bg-[#f4f7f5] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#8fbea4]"
+                  >
+                    <span className="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-[#e7f3ed] text-[11px] font-bold text-[#176b58]">{iniciais}</span>
+                    <span className="hidden max-w-32 truncate text-xs font-semibold text-[#192a2a] sm:block">{nome}</span>
+                    <ChevronDown className="hidden h-3.5 w-3.5 shrink-0 text-[#71807d] sm:block" aria-hidden="true" />
+                  </button>
+                  {menuAberto && (
+                    <div id="menu-conta-hotelaria" role="menu" className="absolute right-0 top-full z-50 mt-2 w-60 rounded-xl border border-[#e5ebe7] bg-white p-1.5 shadow-xl">
+                      <div className="border-b border-[#e5ebe7] px-3 py-2">
+                        <p className="truncate text-sm font-semibold text-[#192a2a]">{nome}</p>
+                        {user?.email && <p className="truncate text-xs text-[#71807d]">{user.email}</p>}
+                      </div>
+                      <button
+                        type="button"
+                        role="menuitem"
+                        onClick={() => { setMenuAberto(false); logout(); }}
+                        className="mt-1 flex w-full items-center gap-2 rounded-lg px-3 py-2 text-left text-xs font-medium text-[#192a2a] transition hover:bg-[#f4f7f5] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#8fbea4]"
+                      >
+                        <LogOut className="h-4 w-4" aria-hidden="true" /> Sair
+                      </button>
+                    </div>
+                  )}
                 </div>
               </div>
             </header>
