@@ -145,12 +145,9 @@ function EditorEscalas() {
     return () => controller.abort();
   }, [carregar]);
 
-  useEffect(() => {
-    if (detalhe === null) return;
-    const fechar = (evento: KeyboardEvent) => { if (evento.key === "Escape") setDetalhe(null); };
-    window.addEventListener("keydown", fechar);
-    return () => window.removeEventListener("keydown", fechar);
-  }, [detalhe]);
+  const abrirFicha = useCallback((el: HTMLDialogElement | null) => {
+    if (el && !el.open) el.showModal();
+  }, []);
 
   function mudarPeriodo(valor: string) {
     if (!/^\d{4}-\d{2}$/.test(valor)) return;
@@ -1029,16 +1026,20 @@ function EditorEscalas() {
           </section>
         )}
 
+        </fieldset>
         {detalhe !== null && staffDetalhe ? (
-          <div className="esc-scrim" role="dialog" aria-modal="true" aria-label="Detalhes do colaborador" onClick={() => setDetalhe(null)}>
-            <div className="esc-modal max-h-[90vh] w-full max-w-5xl overflow-auto p-5" onClick={(evento) => evento.stopPropagation()}>
-              <div className="flex items-start justify-between gap-3">
+          <dialog ref={abrirFicha} className="esc-modal esc-ficha" aria-label="Detalhes do colaborador"
+            onCancel={e=>{e.preventDefault();setDetalhe(null);}}
+            onClick={e=>{if(e.target===e.currentTarget)setDetalhe(null);}}>
+            <div className="esc-ficha-conteudo">
+              <div className="esc-ficha-topo">
                 <div>
                   <h2 className="esc-title text-xl font-semibold">{staffDetalhe.name || "Sem nome"}</h2>
                   <p className="esc-muted mt-1 text-sm">{staffDetalhe.role} · {staffDetalhe.sector} {staffDetalhe.shift} · {staffDetalhe.regime}</p>
                 </div>
-                <button type="button" className="esc-btn" onClick={() => setDetalhe(null)}>Fechar</button>
+                <button type="button" className="esc-btn" onClick={() => setDetalhe(null)}>Fechar ×</button>
               </div>
+              <fieldset disabled={salvando} className="esc-ficha-corpo">
 
               <div className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
                 <label className="esc-field-label">Nome<input className="mt-1 w-full p-2 text-sm" value={staffDetalhe.name} onChange={(e) => { const nome=e.target.value; atualizar(c=>renomear(c,detalhe,nome)); }} /></label>
@@ -1078,11 +1079,10 @@ function EditorEscalas() {
                 </div>
                 <p className="esc-muted mt-2 text-xs">Os horários acima valem para todos os dias de trabalho do mês. N/A indica dia fora da escala. Dias de 12x36 e N/A ficam protegidos.</p>
               </div>
+              </fieldset>
             </div>
-          </div>
+          </dialog>
         ) : null}
-
-        </fieldset>
         <footer className="esc-card-flat p-3 text-xs">
           <span className="esc-muted">Simulação gerencial. Confirme domingos, feriados, intervalos e contratos com o RH antes de publicar a escala.</span>
           <Link href="/hotelaria" className="esc-link ml-2">Voltar à Hotelaria</Link>
