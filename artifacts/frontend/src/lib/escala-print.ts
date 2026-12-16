@@ -48,6 +48,27 @@ function setoresVisiveis(estado: EscalaState, setor?: string): string[] {
   return ORDEM_SETORES.filter((s) => presentes.has(s));
 }
 
+type Pessoa = EscalaState["staff"][number];
+export const criterios = ["Setor e turno","Setor","Turno","Cargo","Regime","Entrada","Nome"] as const;
+export function campo(p: Pessoa, tipo: string) {
+  switch (tipo) {
+    case "Setor e turno": return (p.sector+" "+p.shift).trim();
+    case "Setor": return p.sector;
+    case "Turno": return p.shift;
+    case "Cargo": return p.role;
+    case "Regime": return p.regime;
+    case "Entrada": return p.start;
+    default: return p.name;
+  }
+}
+export function ordenarEquipe(staff: Pessoa[], grupos:string[], primeiro:string, segundo:string) {
+  const ordem = new Intl.Collator("pt-BR",{numeric:true});
+  return staff.map((s,i)=>({s,i})).filter(({s})=>!grupos.length || grupos.includes(campo(s,"Setor e turno")))
+    .sort(({s:a},{s:b})=>ordem.compare(campo(a,primeiro),campo(b,primeiro))
+      || (segundo ? ordem.compare(campo(a,segundo),campo(b,segundo)) : 0)
+      || ordem.compare(a.name,b.name));
+}
+
 function origem(): string {
   return typeof location !== "undefined" ? location.origin : "";
 }
@@ -105,12 +126,13 @@ function linhaStatus(estado: EscalaState): string {
   return `<div class="status ${aprov.status}">${partes.join(" · ")}</div>`;
 }
 
-export function htmlEscala(estado: EscalaState, setor?: string, periodo?: Periodo): string {
+export function htmlEscala(estado: EscalaState, setor?: string, periodo?: Periodo, grupo?: string): string {
   const { dias, rotulo } = periodoImpressao(estado.start, periodo);
-  const setores = setoresVisiveis(estado, setor);
+  const chave = (p:Pessoa) => grupo === "" ? "Seleção" : grupo ? campo(p,grupo) || "Não informado" : p.sector;
+  const setores = grupo === undefined ? setoresVisiveis(estado, setor) : Array.from(new Set(estado.staff.map(chave)));
   const emitido = new Date().toLocaleString("pt-BR");
   const blocos = setores.map((s) => {
-    const pessoas = estado.staff.filter((p) => p.sector === s);
+    const pessoas = estado.staff.filter((p) => chave(p) === s);
     const linhas = pessoas.map((p) => {
       const celulas = dias.map((d) => {
         const v = p.schedule[d.indice] === "FT" ? "FT" : p.schedule[d.indice] === "—" ? "—" : p.schedule[d.indice] === "T" ? "T" : "F";
@@ -126,7 +148,7 @@ export function htmlEscala(estado: EscalaState, setor?: string, periodo?: Period
     }).join("");
     const folgas = pessoas.reduce((total, p) => total + dias.filter((d) => p.schedule[d.indice] === "F").length, 0);
     return `<section class="setor">
-      ${cabecalho(`Escala A&B — ${rotulo}`, `Setor: ${s} · ${pessoas.length} colaborador(es) · emitido em ${emitido}`, true)}
+      ${cabecalho(`Escala A&B — ${rotulo}`, `${grupo === undefined ? "Setor: " : grupo ? grupo+": " : ""}${s} · ${pessoas.length} colaborador(es) · emitido em ${emitido}`, true)}
       ${linhaStatus(estado)}
       <table>
         <colgroup><col style="width:14%"><col style="width:8%"><col style="width:8%"><col style="width:9%">${dias.map(() => `<col style="width:${(61 / dias.length).toFixed(3)}%">`).join("")}</colgroup>
@@ -143,12 +165,13 @@ export function htmlEscala(estado: EscalaState, setor?: string, periodo?: Period
 }
 
 /** HTML imprimível das folgas do mês, com datas e total por setor. */
-export function htmlFolgas(estado: EscalaState, setor?: string, periodo?: Periodo): string {
+export function htmlFolgas(estado: EscalaState, setor?: string, periodo?: Periodo, grupo?: string): string {
   const { dias, rotulo } = periodoImpressao(estado.start, periodo);
-  const setores = setoresVisiveis(estado, setor);
+  const chave = (p:Pessoa) => grupo === "" ? "Seleção" : grupo ? campo(p,grupo) || "Não informado" : p.sector;
+  const setores = grupo === undefined ? setoresVisiveis(estado, setor) : Array.from(new Set(estado.staff.map(chave)));
   const emitido = new Date().toLocaleString("pt-BR");
   const blocos = setores.map((s) => {
-    const pessoas = estado.staff.filter((p) => p.sector === s);
+    const pessoas = estado.staff.filter((p) => chave(p) === s);
     let totalSetor = 0;
     const linhas = pessoas.map((p) => {
       const folgas = dias.filter((d) => p.schedule[d.indice] === "F");
@@ -163,13 +186,13 @@ export function htmlFolgas(estado: EscalaState, setor?: string, periodo?: Period
       </tr>`;
     }).join("");
     return `<section class="setor">
-      ${cabecalho(`Folgas — ${rotulo}`, `Setor: ${s} · ${pessoas.length} colaborador(es) · emitido em ${emitido}`, false)}
+      ${cabecalho(`Folgas — ${rotulo}`, `${grupo === undefined ? "Setor: " : grupo ? grupo+": " : ""}${s} · ${pessoas.length} colaborador(es) · emitido em ${emitido}`, false)}
       ${linhaStatus(estado)}
       <table class="folgas">
         <colgroup><col style="width:28%"><col style="width:18%"><col style="width:18%"><col style="width:8%"><col style="width:28%"></colgroup>
         <thead><tr><th>Colaborador</th><th>Setor / turno</th><th>Regime</th><th>Folgas</th><th>Datas</th></tr></thead>
         <tbody>${linhas || `<tr><td colspan="5">Nenhum colaborador neste setor.</td></tr>`}
-          <tr class="total"><td colspan="3">Total do setor</td><td class="num">${totalSetor}</td><td></td></tr>
+          <tr class="total"><td colspan="3">${grupo === undefined ? "Total do setor" : "Total"}</td><td class="num">${totalSetor}</td><td></td></tr>
         </tbody>
       </table>
       <div class="rodape"><span>Folgas de ${esc(rotulo)}.</span><span>Conferir com o RH antes de publicar.</span></div>
