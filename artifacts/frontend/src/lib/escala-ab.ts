@@ -153,7 +153,7 @@ export function normalizarEstado(input: unknown, fallbackStart: string): EscalaS
       breakEnd: String(s.breakEnd ?? "13:00"),
       end: String(s.end ?? "17:24"),
       sunday: Number(s.sunday ?? 1),
-      schedule: Array.isArray(s.schedule) && s.schedule.length === 35 ? s.schedule.map((v) => (v === "—" ? "—" : v === "T" ? "T" : "F")) : base.days.map((_, d) => d % 7 < 5 ? "T" : "F"),
+      schedule: Array.isArray(s.schedule) && s.schedule.length === 35 ? s.schedule.map((v) => (v === "FT" ? "FT" : v === "—" ? "—" : v === "T" ? "T" : "F")) : base.days.map((_, d) => d % 7 < 5 ? "T" : "F"),
     })),
     days: Array.isArray(raw.days) && raw.days.length === 35
       ? raw.days.map((d, i) => ({
@@ -267,12 +267,12 @@ export function gerarEscala(state: EscalaState) {
   const domingosCompletos = domingos.filter((d) => d < semanas * 7);
 
   for (const staff of state.staff) {
-    if (staff.regime === "12x36" || staff.schedule.slice(0,total).includes("—")) continue;
+    if (staff.regime === "12x36" || staff.schedule.slice(0,total).some(v => v === "—" || v === "FT")) continue;
     for (let d = 0; d < 35; d += 1) staff.schedule[d] = d < total ? "T" : "F";
   }
 
   state.staff.forEach((staff, idx) => {
-    if (staff.regime === "12x36" || staff.schedule.slice(0,total).includes("—")) return;
+    if (staff.regime === "12x36" || staff.schedule.slice(0,total).some(v => v === "—" || v === "FT")) return;
     const folgasPorSemana = staff.regime === "5x2 parcial" ? 3 : 2;
     const alvo = domingosCompletos.length > 0 ? domingosCompletos[idx % domingosCompletos.length]! : null;
 
@@ -316,7 +316,7 @@ export function gerarEscala(state: EscalaState) {
     if (state.staff.some((s) => s.schedule[d] === "T")) continue;
     const inicio = Math.floor(d / 7) * 7;
     const fim = Math.min(inicio + 6, total - 1);
-    const pessoa = state.staff.find((s) => s.regime !== "12x36" && !s.schedule.slice(0,total).includes("—") && s.schedule[d] === "F" &&
+    const pessoa = state.staff.find((s) => s.regime !== "12x36" && !s.schedule.slice(0,total).some(v => v === "—" || v === "FT") && s.schedule[d] === "F" &&
       Array.from({ length: fim - inicio + 1 }, (_, i) => inicio + i)
         .some((x) => x !== d && diaDaSemana(state, x) !== 0 && s.schedule[x] === "T"));
     if (!pessoa) continue;
