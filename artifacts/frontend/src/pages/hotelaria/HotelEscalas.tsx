@@ -18,7 +18,7 @@ import {
   diasNoMes,
   estadoInicial,
   fmtHoras,
-  gerarEscala, impedimento,
+  gerarEscala, impedimento, conflitosFolga, propostasFolga,
   gerarMetas,
   minutosTrabalho,
   matrizPadrao,
@@ -189,7 +189,7 @@ function EditorEscalas() {
     const v = s.schedule[dia];
     if (s.regime === "12x36" || v === "—") return;
     const outro = v === "T" && impedimento(estado,s.name,dia);
-    if (outro) return window.alert(s.name+" não pode folgar com "+outro+" em "+rotuloDia(estado,dia)+".");
+    if (outro) {setPedido({i,dia});return;}
     atualizar(c=>{ c.staff[i]!.schedule[dia] = v === "T" ? "F" : "T"; });
   }
 
@@ -436,6 +436,45 @@ function EditorEscalas() {
   const contagemMes = contagem.slice(0, totalDiasMes);
   const estadoMes = { ...estado, days: estado.days.slice(0, totalDiasMes), staff: estado.staff.map((s) => ({ ...s, schedule: s.schedule.slice(0, totalDiasMes) })) };
   const pendencias = problemasEscala(estadoMes);
+  const [pedido,setPedido]=useState<{i:number;dia:number}|null>(null);
+  const [escolha,setEscolha]=useState(0);
+  const [abrir,setAbrir]=useState(false);
+  const caixa=useRef<HTMLDialogElement>(null);
+  const hojeBR=new Intl.DateTimeFormat("sv-SE",{timeZone:"America/Sao_Paulo"}).format(new Date());
+  const previa=useMemo(()=>{
+    if(!pedido)return estado;
+    return {...estado,staff:estado.staff.map((p,i)=>{
+      if(i!==pedido.i)return p;
+      const schedule=p.schedule.slice();schedule[pedido.dia]="F";
+      return {...p,schedule};
+    })};
+  },[estado,pedido]);
+  const conflitos=useMemo(()=>conflitosFolga(previa).filter(c=>!pedido||
+    (c.dia===pedido.dia&&(c.a===pedido.i||c.b===pedido.i))),[previa,pedido]);
+  const indiceInicial=Math.max(0,conflitos.findIndex(c=>chaveData(previa,c.dia)>=hojeBR));
+  const assinatura=JSON.stringify([estado.start,conflitos.map(c=>[c.a,c.b,c.dia])]);
+  const foco=conflitos[escolha]??conflitos[indiceInicial];
+  const pronto=!!baseSalva&&!carregando;
+  const anterior=useRef("");
+  useEffect(()=>{
+    if(!pronto)return;
+    if(assinatura!==anterior.current || pedido){
+      anterior.current=assinatura;
+      setEscolha(indiceInicial);
+      setAbrir(conflitos.length>0);
+    }
+  },[assinatura,pronto,pedido,indiceInicial,conflitos.length]);
+  useEffect(()=>{
+    const el=caixa.current;
+    if(!el)return;
+    if(abrir&&foco&&pronto){if(!el.open)el.showModal();}
+    else if(el.open)el.close();
+  },[abrir,foco,pronto]);
+  function fecharProposta(){
+    anterior.current=JSON.stringify([estado.start,conflitosFolga(estado).map(c=>[c.a,c.b,c.dia])]);
+    setAbrir(false);setPedido(null);
+  }
+  const propostas=useMemo(()=>abrir&&foco?propostasFolga(estado,previa,foco,hojeBR,pedido?.i):[],[abrir,foco,estado,previa,hojeBR,pedido]);
   const pares = estado.offPairs ?? [];
   const limparPar = () => { setDupla(["",""]); setEditando(null); };
   const invalido = dupla[0] === dupla[1] || dupla.some(n=>!n.trim() || estado.staff.filter(s=>s.name===n).length!==1)
@@ -459,6 +498,41 @@ function EditorEscalas() {
   const ultimo = mesImpressao + "-" + totalDiasMes;
   return (
     <main className="escala-page min-h-screen p-4 sm:p-8">
+      <dialog ref={caixa} onCancel={e=>{e.preventDefault();fecharProposta();}} aria-label="Soluções para conflito de folgas" className="m-auto max-h-[88vh] w-[min(94vw,720px)] overflow-auto rounded-xl p-5 shadow-xl backdrop:bg-black/40">
+        {foco && <>
+          <div className="flex items-center justify-between gap-2">
+            <h2 className="esc-section-title">Conflito de folgas · {rotuloDia(estado,foco.dia)}</h2>
+            <button type="button" className="esc-btn" onClick={fecharProposta}>Fechar</button>
+          </div>
+          <p className="my-3 font-semibold">{estado.staff[foco.a]?.name} e {estado.staff[foco.b]?.name} não podem folgar juntos.</p>
+          {pedido && <p>Pedido de folga de {estado.staff[pedido.i]?.name} ainda não aplicado.</p>}
+          {conflitos.length>1 && <label className="block text-sm">Revisar conflito ({conflitos.length})
+            <select className="my-2 w-full rounded border p-2" value={conflitos.indexOf(foco)} onChange={e=>setEscolha(Number(e.target.value))}>
+              {conflitos.map((c,j)=><option key={j} value={j}>{rotuloDia(estado,c.dia)} · {estado.staff[c.a]?.name} + {estado.staff[c.b]?.name}</option>)}
+            </select>
+          </label>}
+          {!propostas.length && <p className="my-3 rounded-lg bg-amber-50 p-3 text-amber-900">{chaveData(estado,foco.dia)<hojeBR?"Data passada. Confira o histórico antes de fazer uma correção manual.":"Nenhuma troca simples disponível na mesma semana. Confira as folgas de domingo, os turnos protegidos e os demais pares."}</p>}
+          {propostas.map(({i,destino,extras,custo,resolvidos},j)=>
+            <div key={i+"-"+destino} className="my-2 rounded-lg border p-3 text-sm">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <strong>{j===0?"Sugestão · ":""}{estado.staff[i]?.name}</strong>
+                <button type="button" className={j===0?"esc-btn esc-btn--primary":"esc-btn"} onClick={()=>{
+                  atualizar(c=>{
+                    if(pedido)c.staff[pedido.i]!.schedule[foco.dia]="F";
+                    c.staff[i]!.schedule[foco.dia]="T";
+                    c.staff[i]!.schedule[destino]="F";
+                  });
+                  setPedido(null);
+                  setMensagem("Proposta aplicada. Confira a escala e salve o rascunho.");
+                }}>Aplicar proposta</button>
+              </div>
+              <p>Trabalha em {rotuloDia(estado,foco.dia)} e folga em {rotuloDia(estado,destino)} ({diaSemana(estado,destino)}).</p>
+              {pedido&&pedido.i!==i&&<p>{estado.staff[pedido.i]?.name} recebe a folga solicitada em {rotuloDia(estado,foco.dia)}.</p>}
+              <p className="esc-muted mt-1">Resolve {resolvidos} conflito(s) · Variação de vagas abertas {extras>0?"+":""}{extras} · Custo {custo>0?"+":""}{custo.toLocaleString("pt-BR",{style:"currency",currency:"BRL"})}</p>
+            </div>)}
+          <p className="esc-muted mt-2 text-xs">Confira as datas antes de aplicar. Fechar mantém a escala como está.</p>
+        </>}
+      </dialog>
       <div className="mx-auto w-full max-w-[1600px] space-y-5">
         <HotelSectorNav />
         <dialog ref={janelaImpressao} key={mesImpressao} className="m-auto rounded-xl p-5 shadow-xl backdrop:bg-black/40" aria-label="Período de impressão">
@@ -835,6 +909,7 @@ function EditorEscalas() {
                   const next = pares.slice();
                   next[editando ?? next.length] = dupla;
                   atualizar(c=>{c.offPairs=next;});
+                  anterior.current="";
                   limparPar();
                 }}>{editando===null?"Adicionar par":"Atualizar par"}</button>
                 {editando!==null && <button type="button" className="esc-btn" onClick={limparPar}>Cancelar</button>}
@@ -845,6 +920,7 @@ function EditorEscalas() {
                 <button type="button" className="esc-btn" onClick={()=>{setDupla([...p]);setEditando(i);}}>Editar</button>
                 <button type="button" className="esc-btn esc-btn--danger" onClick={()=>{atualizar(c=>{c.offPairs?.splice(i,1);});limparPar();}}>Excluir</button>
               </div>)}
+              {conflitos.length>0 && <button type="button" className="esc-btn mt-2" onClick={()=>{setEscolha(indiceInicial);setAbrir(true);}}>Ver propostas de solução ({conflitos.length})</button>}
               {pendencias.filter(t=>t.includes("folgas simultâneas") || t.includes("Revise o par")).map((t,i)=><p key={i} className="text-sm text-red-700">{t}</p>)}
             </div>
             <div className="esc-card p-4">
@@ -910,7 +986,8 @@ function EditorEscalas() {
         {aba === "Validação" && (
           <section className="esc-card p-4">
             <h2 className="esc-section-title">Validação</h2>
-            <p className="esc-section-hint mt-1">Pendências bloqueiam o salvamento; avisos apenas sinalizam.</p>
+            <p className="esc-section-hint mt-1">Pendências impedem aprovação e publicação. O rascunho pode ser salvo.</p>
+              {conflitos.length>0 && <button type="button" className="esc-btn mt-2" onClick={()=>{setEscolha(indiceInicial);setAbrir(true);}}>Ver propostas de solução ({conflitos.length})</button>}
             {pendencias.length > 0 && (
               <div className="esc-alert esc-alert--error mt-3">
                 <p className="esc-alert__title">Pendências que impedem aprovação e publicação ({pendencias.length})</p>

@@ -507,3 +507,57 @@ export function cobertura(state: EscalaState, d: number) {
   }
   return slots;
 }
+
+export type ChoqueFolga = { dia:number; a:number; b:number };
+export function conflitosFolga(s:EscalaState) {
+  const indices=new Map<string,number>();
+  s.staff.forEach((p,i)=>indices.set(p.name,indices.has(p.name)?-1:i));
+  const conflitos:ChoqueFolga[]=[];
+  const total=diasNoMes(s.start);
+  for(const par of s.offPairs??[]){
+    const a=indices.get(par[0]??"")??-1,b=indices.get(par[1]??"")??-1;
+    if(a<0||b<0||a===b)continue;
+    for(let dia=0;dia<total;dia++)
+      if(s.staff[a]!.schedule[dia]==="F" && s.staff[b]!.schedule[dia]==="F")conflitos.push({dia,a,b});
+  }
+  return conflitos.sort((x,y)=>x.dia-y.dia);
+}
+
+export function propostasFolga(real:EscalaState, base:EscalaState, conflito:ChoqueFolga, hoje:string, pedido?:number){
+  const {a,b,dia}=conflito;
+  const total=diasNoMes(base.start), inicio=7*Math.floor(dia/7);
+  if(chaveData(base,dia)<hoje)return [];
+  const antes=contar(real);
+  const opcoes:{i:number;destino:number;extras:number;custo:number;resolvidos:number}[]=[];
+  for(const i of [a,b]){
+    const p=base.staff[i]!;
+    if(p.regime==="12x36"||p.schedule[dia]!=="F")continue;
+    if(pedido!==undefined && i!==pedido && base.staff.some((q,j)=>j!==i && j!==pedido && q.schedule[dia]==="F" &&
+      base.offPairs?.some(par=>par.includes(q.name)&&par.includes(base.staff[pedido]!.name))))continue;
+    const resolvidos=conflitosFolga(base).filter(c=>c.dia===dia&&(c.a===i||c.b===i)).length;
+    for(let destino=inicio;destino<Math.min(inicio+7,total);destino++){
+      if(p.schedule[destino]!=="T" || chaveData(base,destino)<hoje || impedimento(base,p.name,destino))continue;
+      const schedule=p.schedule.slice();
+      schedule[dia]="T";schedule[destino]="F";
+      if(domingo(base,dia)&&!schedule.slice(0,total).some((v,d)=>v==="F"&&domingo(base,d)))continue;
+      const sim={...base,staff:base.staff.map((q,j)=>j===i?{...p,schedule}:q)};
+      const depois=contar(sim);
+      if(!depois[destino]!.total)continue;
+      let extras=0,custo=0;
+      for(const d of [dia,destino]){
+        const pendentes=(grupo:number[])=>{
+          const vagas=grupo.slice();
+          for(const pessoa of real.extraPeople){
+            const g=pessoa.bookings?.[chaveData(real,d)];
+            if(g!==undefined&&vagas[g])vagas[g]=vagas[g]!-1;
+          }
+          return vagas.reduce((n,v)=>n+v,0);
+        };
+        extras+=pendentes(depois[d]!.extras)-pendentes(antes[d]!.extras);
+        custo+=custoDiaExtras(real,d,depois[d]!.extras)-custoDiaExtras(real,d,antes[d]!.extras);
+      }
+      opcoes.push({i,destino,extras,custo:Math.round(custo*100)/100,resolvidos});
+    }
+  }
+  return opcoes.sort((x,y)=>y.resolvidos-x.resolvidos||x.extras-y.extras||x.custo-y.custo||Math.abs(x.destino-dia)-Math.abs(y.destino-dia));
+}
