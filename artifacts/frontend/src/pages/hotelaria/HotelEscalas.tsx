@@ -31,7 +31,7 @@ import {
   tipoTarifa,
   trocarPeriodo,
   validar,
-  valorTarifa,
+  valorTarifa, vagasExtras,
   type EscalaState,
 } from "@/lib/escala-ab";
 import { integrarGrade } from "@/lib/escala-import-pdf";
@@ -331,6 +331,7 @@ function EditorEscalas() {
         ].join("\n");
         if (!window.confirm(resumo)) return;
         resultado.estado.offPairs = estado.offPairs;
+        resultado.estado.extraPeople = estado.extraPeople;
         setEstado(resultado.estado);
         setAba("Colaboradores");
         setMensagem("PDF lido. Novos: "+resultado.novos.length+". Atualizados: "+resultado.atualizados.length+". Confira horários, cargos e intervalos e salve a equipe.");
@@ -383,6 +384,7 @@ function EditorEscalas() {
     try {
       const { estado: novo, resumo } = await lerPlanilhaEscala(await arquivo.arrayBuffer(), estado.start, estado);
       novo.offPairs = estado.offPairs;
+      novo.extraPeople = estado.extraPeople;
       if (resumo.colaboradores === 0) throw new Error(`nenhum colaborador encontrado para ${rotuloPeriodo(estado.start)}${resumo.abasIgnoradas.length > 0 ? ` — abas ignoradas: ${resumo.abasIgnoradas.join(", ")}` : ""}`);
       const ignoradas = resumo.abasIgnoradas.length > 0 ? ` Abas ignoradas: ${resumo.abasIgnoradas.join(", ")}.` : "";
       const setores = Object.entries(resumo.setores).map(([setor, n]) => `${setor} ${n}`).join(", ");
@@ -766,9 +768,9 @@ function EditorEscalas() {
 
         {aba === "Extras" && (
           <section className="esc-card p-4">
-            <h2 className="esc-section-title">Reforços por dia</h2>
-            <p className="esc-section-hint mt-1">Lacunas de cobertura do mês. Tarifas, feriados e banco de extras ficam em Parâmetros.</p>
-            <div className="esc-card-flat mt-3 overflow-auto"><table className="esc-table"><thead><tr>{["Data", "Setor", "Meta", "Fixos", "Extras", "Janela"].map((h) => <th key={h} className="esc-th">{h}</th>)}</tr></thead><tbody>{contagem.slice(0, totalDiasMes).map((c, d) => c.extras.map((n, g) => n > 0 ? <tr key={`${d}-${g}`} className="esc-row"><td className="esc-td">{rotuloDia(estado, d)}</td><td className="esc-td">{GRUPOS[g]}</td><td className="esc-td esc-num">{estado.days[d]!.targets[g]}</td><td className="esc-td esc-num">{c.ativos[g]}</td><td className="esc-td esc-num font-semibold">{n}</td><td className="esc-td">{JANELAS[g]}</td></tr> : null))}</tbody></table></div>
+            <CalendarioExtras key={estado.start} estado={estado} atualizar={atualizar}/>
+            <details className="mt-4"><summary>Ver tabela de reforços</summary>
+            <div className="esc-card-flat mt-3 overflow-auto"><table className="esc-table"><thead><tr>{["Data", "Setor", "Meta", "Fixos", "Extras", "Janela"].map((h) => <th key={h} className="esc-th">{h}</th>)}</tr></thead><tbody>{contagem.slice(0, totalDiasMes).map((c, d) => c.extras.map((n, g) => n > 0 ? <tr key={`${d}-${g}`} className="esc-row"><td className="esc-td">{rotuloDia(estado, d)}</td><td className="esc-td">{GRUPOS[g]}</td><td className="esc-td esc-num">{estado.days[d]!.targets[g]}</td><td className="esc-td esc-num">{c.ativos[g]}</td><td className="esc-td esc-num font-semibold">{n}</td><td className="esc-td">{JANELAS[g]}</td></tr> : null))}</tbody></table></div></details>
           </section>
         )}
 
@@ -855,7 +857,7 @@ function EditorEscalas() {
               <h2 className="esc-section-title">Banco de extras</h2>
               <p className="esc-section-hint mt-1">Contatos de reserva para cobrir faltas e picos.</p>
               <button type="button" className="esc-btn mt-2" onClick={() => atualizar((c) => c.extraPeople.push({ name: "", phone: "", role: "", group: 2, days: [0, 1, 2, 3, 4, 5, 6], notes: "" }))}>Adicionar contato</button>
-              <div className="mt-3 space-y-2">{estado.extraPeople.map((e, i) => <div key={i} className="esc-card-flat grid gap-2 p-2 text-xs sm:grid-cols-2"><input placeholder="Nome" className="p-2" value={e.name} onChange={(ev) => atualizar((c) => { c.extraPeople[i]!.name = ev.target.value; })} /><input placeholder="Telefone" className="p-2" value={e.phone} onChange={(ev) => atualizar((c) => { c.extraPeople[i]!.phone = ev.target.value; })} /><input placeholder="Função" className="p-2" value={e.role} onChange={(ev) => atualizar((c) => { c.extraPeople[i]!.role = ev.target.value; })} /><select className="p-2" value={e.group} onChange={(ev) => atualizar((c) => { c.extraPeople[i]!.group = Number(ev.target.value); })}>{GRUPOS.map((g, j) => <option key={g} value={j}>{g}</option>)}</select><button type="button" className="esc-btn esc-btn--danger justify-self-start" onClick={() => atualizar((c) => c.extraPeople.splice(i, 1))}>Excluir</button></div>)}</div>
+              <div className="mt-3 space-y-2">{estado.extraPeople.map((e, i) => <div key={i} className="esc-card-flat grid gap-2 p-2 text-xs sm:grid-cols-2"><input placeholder="Nome" className="p-2" value={e.name} onChange={(ev) => atualizar((c) => { c.extraPeople[i]!.name = ev.target.value; })} /><input placeholder="Telefone" className="p-2" value={e.phone} onChange={(ev) => atualizar((c) => { c.extraPeople[i]!.phone = ev.target.value; })} /><input placeholder="Função" className="p-2" value={e.role} onChange={(ev) => atualizar((c) => { c.extraPeople[i]!.role = ev.target.value; })} /><select className="p-2" value={e.group} onChange={(ev) => atualizar((c) => { c.extraPeople[i]!.group = Number(ev.target.value); })}>{GRUPOS.map((g, j) => <option key={g} value={j}>{g}</option>)}</select><button type="button" className="esc-btn esc-btn--danger justify-self-start" onClick={() => { if(!Object.keys(e.bookings??{}).length || window.confirm("Excluir o contato e todas as alocações dele nesta escala?")) atualizar((c) => c.extraPeople.splice(i, 1)); }}>Excluir</button></div>)}</div>
             </div>
 
             <div className="esc-card p-4 lg:col-span-2">
@@ -1074,4 +1076,103 @@ function GraficoCobertura({ linhas, data }: { linhas: ReturnType<typeof cobertur
       </div>
     </div>
   );
+}
+
+const tonsExtras = [
+  ["#ffedd5","#9a3412"],["#fee2e2","#991b1b"],["#dbeafe","#1e40af"],["#e0e7ff","#3730a3"],
+  ["#cffafe","#155e75"],["#fce7f3","#9d174d"],["#f3e8ff","#6b21a8"],["#d1fae5","#065f46"]
+].map(([backgroundColor,color])=>({backgroundColor,color}));
+
+function CalendarioExtras({estado,atualizar}:{estado:EscalaState;atualizar:(fn:(c:EscalaState)=>void)=>void}) {
+  const janela = useRef<HTMLDialogElement>(null);
+  const [dia,setDia] = useState(0);
+  const [tipo,setTipo] = useState(-1);
+  const [abertas,setAbertas] = useState(false);
+  const mes = useMemo(()=>vagasExtras(estado),[estado]);
+  const inicio = new Date(estado.start+"T12:00:00");
+  const data = chaveData(estado,dia);
+  const resumo = mes.flat().filter(v=>tipo<0 || v.g===tipo);
+  const demanda = resumo.reduce((n,v)=>n+v.meta,0);
+  const faltam = resumo.reduce((n,v)=>n+v.faltam,0);
+  const diaAtual = (mes[dia]??[]).filter(v=>v.meta || v.alocados.length);
+  function vincular(i:number,g:number) {
+    atualizar(c=>{
+      const p=c.extraPeople[i];
+      if(!p)return;
+      p.bookings ??= {};
+      if(g<0)delete p.bookings[data];
+      else if(p.bookings[data]===undefined)p.bookings[data]=g;
+    });
+  }
+  return <>
+    <div className="flex flex-wrap items-center justify-between gap-3">
+      <h2 className="esc-section-title">Extras · {inicio.toLocaleDateString("pt-BR",{month:"long",year:"numeric"})}</h2>
+      <strong className="text-sm">{demanda} vagas · {demanda-faltam} cobertas · {faltam} em aberto</strong>
+    </div>
+    <div className="my-3 flex flex-wrap items-center gap-2 text-xs">
+      {["Todos",...GRUPOS].map((nome,j)=><button key={nome} type="button" style={tonsExtras[j-1]}
+        className={"rounded-lg border px-3 py-2 font-semibold "+(tipo===j-1?"ring-2 ring-amber-500":"")}
+        aria-pressed={tipo===j-1} onClick={()=>setTipo(j-1)}>{nome}</button>)}
+      <label><input type="checkbox" checked={abertas} onChange={e=>setAbertas(e.target.checked)}/> Só vagas abertas</label>
+    </div>
+    <p className="esc-section-hint">Cada faixa mostra vagas abertas / necessárias. Clique na data para ver todos os turnos e definir os nomes.</p>
+    <div className="mt-3 overflow-auto">
+      <div className="grid min-w-[940px] grid-cols-7 gap-1">
+        {["Dom","Seg","Ter","Qua","Qui","Sex","Sáb"].map(d=><strong key={d} className="p-2 text-center text-xs">{d}</strong>)}
+        {mes.map((lista,d)=>{
+          const itens=lista.filter(v=>(tipo<0||v.g===tipo) && (abertas?v.faltam:v.meta||v.alocados.length));
+          return <button key={d} type="button" style={{gridColumnStart:d===0?inicio.getDay()+1:undefined}}
+            className="flex min-h-[94px] flex-col gap-1 rounded-lg border p-2 text-left hover:border-amber-500"
+            onClick={()=>{setDia(d);janela.current?.showModal();}}>
+            <strong>{d+1}</strong>
+            {itens.map(v=><span key={v.g} className="flex w-full justify-between rounded px-1 py-1 text-xs" style={tonsExtras[v.g]}>
+              {GRUPOS[v.g]} <b>{v.alocados.length>v.meta?"! ":""}{v.faltam}/{v.meta}</b>
+            </span>)}
+          </button>;
+        })}
+      </div>
+    </div>
+    <dialog ref={janela} className="m-auto max-h-[90vh] w-[min(94vw,850px)] overflow-auto rounded-xl p-5 shadow-xl backdrop:bg-black/40">
+      <div className="flex items-center justify-between">
+        <h2 className="esc-section-title">{diaSemana(estado,dia)} · {rotuloDia(estado,dia)} · Extras por turno</h2>
+        <button type="button" className="esc-btn" onClick={()=>janela.current?.close()}>Fechar</button>
+      </div>
+      <p className="my-2 text-sm">Tarifa por vaga {valorTarifa(estado,dia).toLocaleString("pt-BR",{style:"currency",currency:"BRL"})}. Salve o rascunho após as alterações.</p>
+      {!diaAtual.length && <p>Nenhum reforço necessário nesta data.</p>}
+      {diaAtual.map(({g,meta,fixos,alocados,livres,faltam:restam})=>
+        <section key={data+g} className="mt-3 rounded-lg border p-3 text-sm">
+          <div className="flex flex-wrap justify-between gap-2 rounded p-2" style={tonsExtras[g]}>
+            <strong>{GRUPOS[g]} · {JANELAS[g]}</strong>
+            <span>Meta {estado.days[dia]?.targets[g]} · Fixos {fixos} · Extras {meta} · Faltam {restam}</span>
+          </div>
+          {alocados.length>meta && <p className="text-red-700">Há mais nomes que vagas. Revise a seleção.</p>}
+          {alocados.map(({p,i})=><div key={i} className="my-2 flex flex-wrap items-center justify-between gap-2">
+            <span><b>{p.name}</b> · {p.role} · {p.phone}</span>
+            <button type="button" className="esc-btn" onClick={()=>vincular(i,-1)}>Retirar do dia</button>
+          </div>)}
+          {restam>0 && <>
+            <select aria-label={"Escolher extra para "+GRUPOS[g]} className="my-2 w-full rounded border p-2" value="" onChange={e=>{if(e.target.value)vincular(Number(e.target.value),g);}}>
+              <option value="">{livres.length?"Escolher extra disponível":"Sem contatos disponíveis"}</option>
+              {livres.map(({p,i})=><option key={i} value={i}>{p.name} · {p.role} · {GRUPOS[p.group]}</option>)}
+            </select>
+            <form className="flex flex-wrap gap-2" onSubmit={ev=>{
+              ev.preventDefault();
+              const dados=new FormData(ev.currentTarget);
+              const name=String(dados.get("nome")).trim(),phone=String(dados.get("telefone")).trim(),role=String(dados.get("cargo")).trim();
+              if(!name||!role)return window.alert("Informe nome e função.");
+              if(estado.extraPeople.length>=500)return window.alert("Banco de extras cheio.");
+              if(estado.extraPeople.some(p=>p.name.trim().toLowerCase()===name.toLowerCase() || (phone.replace(/\D/g,"") && p.phone.replace(/\D/g,"")===phone.replace(/\D/g,""))))
+                return window.alert("Contato já cadastrado. Verifique a disponibilidade e os nomes alocados no dia.");
+              atualizar(c=>{c.extraPeople.push({name,phone,role,group:g,days:[0,1,2,3,4,5,6],notes:"",bookings:{[data]:g}});});
+              ev.currentTarget.reset();
+            }}>
+              <input className="min-w-0 flex-1 rounded border p-2" name="nome" placeholder="Nome" required/>
+              <input className="min-w-0 flex-1 rounded border p-2" name="cargo" placeholder="Função" required/>
+              <input className="min-w-0 flex-1 rounded border p-2" name="telefone" type="tel" placeholder="Telefone"/>
+              <button type="submit" className="esc-btn esc-btn--primary">Cadastrar e alocar</button>
+            </form>
+          </>}
+        </section>)}
+    </dialog>
+  </>;
 }
