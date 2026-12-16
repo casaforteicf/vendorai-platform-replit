@@ -42,12 +42,13 @@ export async function abFetch<T>(
   auth: AbAuth,
   caminho: string,
   init: RequestInit = {},
+  espera: { limiteMs: number; mensagem: string } = { limiteMs: 20_000, mensagem: "A consulta demorou demais. Tente novamente." },
 ): Promise<T> {
   if (!auth.token || !auth.tenantId) {
     throw new Error("Sessão sem hotel/token: recarregue a página.");
   }
   const controller = new AbortController();
-  const timeout = setTimeout(() => controller.abort(), 20_000);
+  const timeout = setTimeout(() => controller.abort(), espera.limiteMs);
   try {
     const resposta = await fetch(
       `/api/tenants/${encodeURIComponent(auth.tenantId)}/ab${caminho}`,
@@ -63,7 +64,7 @@ export async function abFetch<T>(
     );
     return await respostaJson<T>(resposta);
   } catch (erro) {
-    if ((erro as Error).name === "AbortError") throw new Error("A consulta demorou demais. Tente novamente.");
+    if ((erro as Error).name === "AbortError") throw new Error(espera.mensagem);
     throw erro;
   } finally {
     clearTimeout(timeout);
