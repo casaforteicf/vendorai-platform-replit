@@ -432,6 +432,9 @@ function EditorEscalas() {
   const contagem = contar(estado);
   const contagemMes = contagem.slice(0, totalDiasMes);
   const estadoMes = { ...estado, days: estado.days.slice(0, totalDiasMes), staff: estado.staff.map((s) => ({ ...s, schedule: s.schedule.slice(0, totalDiasMes) })) };
+  // validar lista a equipe na ordem da escala antes das regras coletivas.
+  const validacoes = aba === "Validação" || detalhe !== null ? validar(estadoMes) : [];
+  const alertaFicha = detalhe === null ? undefined : validacoes[detalhe]?.alertas;
   const pendencias = problemasEscala(estadoMes);
   const [pedido,setPedido]=useState<{i:number;dia:number}|null>(null);
   const [escolha,setEscolha]=useState(0);
@@ -1010,13 +1013,22 @@ function EditorEscalas() {
                 <p className="mt-1 text-xs">Detalhes por dia e grupo na aba Extras.</p>
               </div>
             )}
-            <p className="esc-muted mt-2 text-xs">Pares críticos são configurados na aba Parâmetros.</p>
+            <p className="esc-muted mt-2 text-xs">Clique no nome ou no alerta para editar o cadastro e as folgas. Pares críticos são configurados na aba Parâmetros.</p>
             <div className="esc-card-flat mt-3 overflow-auto">
               <table className="esc-table">
                 <thead><tr><th className="esc-th esc-th--name">Colaborador / regra</th><th className="esc-th">Alertas</th></tr></thead>
-                <tbody>{validar(estadoMes).map((row, i) => (
-                  <tr key={i} className="esc-row">
-                    <td className="esc-td esc-td--name">{row.nome}</td>
+                <tbody>{validacoes.map((row, i) => (
+                  <tr key={i} className="esc-row"
+                    style={{ cursor: i < estadoMes.staff.length ? "pointer" : undefined }}
+                    onClick={i < estadoMes.staff.length && !salvando ? () => setDetalhe(i) : undefined}>
+                    <td className="esc-td esc-td--name">
+                      {i < estadoMes.staff.length ? (
+                        <button type="button" className="esc-name" aria-label={`Editar ${row.nome}`}
+                          onClick={e => { e.stopPropagation(); setDetalhe(i); }}>
+                          {row.nome} <span className="esc-link ml-2 text-xs">Editar</span>
+                        </button>
+                      ) : row.nome}
+                    </td>
                     <td className="esc-td">{row.alertas === "OK" ? <span className="esc-badge esc-badge--published">OK</span> : <span className="esc-badge esc-badge--warn">{row.alertas}</span>}</td>
                   </tr>
                 ))}</tbody>
@@ -1040,6 +1052,11 @@ function EditorEscalas() {
                 <button type="button" className="esc-btn" onClick={() => setDetalhe(null)}>Fechar ×</button>
               </div>
               <fieldset disabled={salvando} className="esc-ficha-corpo">
+              {aba === "Validação" && <div className="mt-3 text-sm" aria-live="polite">
+                {alertaFicha && alertaFicha !== "OK" ? <p className="rounded-lg bg-amber-50 p-3 text-amber-900">{alertaFicha}</p>
+                  : <p className="esc-badge esc-badge--published">OK</p>}
+                <p className="esc-muted mt-2">Após editar, feche a ficha e clique em Salvar rascunho no topo da página.</p>
+              </div>}
 
               <div className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
                 <label className="esc-field-label">Nome<input className="mt-1 w-full p-2 text-sm" value={staffDetalhe.name} onChange={(e) => { const nome=e.target.value; atualizar(c=>renomear(c,detalhe,nome)); }} /></label>
