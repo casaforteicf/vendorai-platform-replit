@@ -103,7 +103,7 @@ export function htmlEscala(estado: EscalaState, setor?: string, alertas?: string
     const linhas = pessoas.map((p) => {
       const celulas = dias.map((d) => {
         const v = p.schedule[d.indice] === "—" ? "—" : p.schedule[d.indice] === "T" ? "T" : "F";
-        return `<td class="dia ${v === "F" ? "f" : "t"}">${v === "F" ? "F" : v === "—" ? "—" : ""}</td>`;
+        return `<td class="dia ${v === "F" ? "f" : "t"}">${v === "F" ? "F" : v === "—" ? "—" : "T"}</td>`;
       }).join("");
       return `<tr>
         <td class="nome">${esc(p.name || "Sem nome")}</td>
@@ -126,7 +126,7 @@ export function htmlEscala(estado: EscalaState, setor?: string, alertas?: string
         </tr></thead>
         <tbody>${linhas || `<tr><td colspan="${4 + dias.length}">Nenhum colaborador neste setor.</td></tr>`}</tbody>
       </table>
-      <div class="rodape"><span>Legenda: F = folga · T = trabalha.</span><span>${folgas} folga(s) no mês.</span></div>
+      <div class="rodape"><span>Legenda: F = folga · T = trabalha · — = não aplicável.</span><span>${folgas} folga(s) no mês.</span></div>
     </section>`;
   });
   return `<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><title>Escala A&B — ${esc(mesLabel(estado.start))}</title>${estilos(true)}</head><body>${blocos.join("")}</body></html>`;
@@ -227,7 +227,7 @@ export function htmlCompleta(estado: EscalaState, versao: number | null, editand
       <thead><tr><th>Colaborador</th><th>Cargo</th><th>Turno</th><th>Regime</th><th>Entrada</th><th>Início do intervalo</th><th>Retorno</th><th>Saída</th><th>Jornada líquida</th><th>Dias T</th><th>Folgas</th><th>Horas no mês</th></tr></thead><tbody>${linhas}</tbody></table>
       <h2>Escala mensal • ${esc(setor)}</h2>
       <table><thead><tr><th style="width:20%">Colaborador</th>${dias.map(d => `<th class="dia">${d.dia}<small>${d.semana}</small></th>`).join("")}</tr></thead><tbody>${grade}</tbody></table>
-      <p class="meta">T = trabalho · F = folga · — = sem informação. Horas previstas descontam o intervalo.</p>
+      <p class="meta">T = trabalho · F = folga · — = não aplicável. Horas previstas descontam o intervalo.</p>
     </section>`;
   }).join("");
   return `<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><title>Horários e escalas</title>${estilos(true)}
