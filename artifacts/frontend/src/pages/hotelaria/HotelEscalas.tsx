@@ -3,7 +3,7 @@ import { Link } from "wouter";
 import { useAuth } from "@/contexts/AuthContext";
 import HotelSectorNav from "./HotelSectorNav";
 import {
-  GRUPOS, horaCobertura, setoresCobertura,
+  GRUPOS, comporEquipe, horaCobertura, setoresCobertura,
   JANELAS,
   MATRIZ_METAS,
   NIVEIS,
@@ -920,6 +920,7 @@ function EditorEscalas() {
             <h2 className="esc-section-title">Cobertura horária</h2>
             <p className="esc-section-hint mt-1">Equipe prevista a cada 30 minutos, das 04:00 às 23:30.</p>
             <div className="mt-3 flex flex-wrap gap-2">{estado.days.slice(0, totalDiasMes).map((_, d) => <button key={d} type="button" aria-pressed={diaCoberturaEfetivo === d} className="esc-daybtn min-w-[52px]" onClick={() => setDiaCobertura(d)}>{rotuloDia(estado, d)}</button>)}</div>
+            <PlanejarEquipe key={"equipe"+chaveData(estado,diaCoberturaEfetivo)} estado={estado} d={diaCoberturaEfetivo} hoje={hojeBR} bloqueado={!podeAprovar||salvando||conflito||carregando||aprovacao.status!=="rascunho"} aplicar={s=>{setEstado(s);setMensagem("Proposta aplicada localmente. Confira a cobertura e salve o rascunho.");}}/>
             <GraficoCobertura key={chaveData(estado,diaCoberturaEfetivo)} alterar={(g,valor)=>atualizar(c=>{c.days[diaCoberturaEfetivo]!.targets[g]=valor;})} linhas={cobertura(estado, diaCoberturaEfetivo)} data={rotuloDia(estado, diaCoberturaEfetivo)} />
           </section>
         )}
@@ -1200,6 +1201,56 @@ function EditorEscalas() {
   );
 }
 
+
+function PlanejarEquipe({estado,d,hoje,aplicar,bloqueado}:{estado:EscalaState;d:number;hoje:string;aplicar:(s:EscalaState)=>void;bloqueado:boolean}){
+  const [trocas,setTrocas]=useState(true);
+  const [previa,setPrevia]=useState<{base:EscalaState;plano:ReturnType<typeof comporEquipe>}|null>(null);
+  const plano=previa?.base===estado?previa.plano:null;
+  const data=chaveData(estado,d);
+  function calcular(){
+    const agora=new Date();
+    const diaBR=new Intl.DateTimeFormat("sv-SE",{timeZone:"America/Sao_Paulo"}).format(agora);
+    const hora=new Intl.DateTimeFormat("pt-BR",{timeZone:"America/Sao_Paulo",hour:"2-digit",minute:"2-digit",hourCycle:"h23"}).format(agora);
+    return comporEquipe(estado,d,diaBR,trocas,hora);
+  }
+  const reais=(v:number)=>v.toLocaleString("pt-BR",{style:"currency",currency:"BRL"});
+  return <section className="my-3 space-y-3 rounded-xl border bg-white p-4 text-sm">
+    <div className="flex flex-wrap items-center justify-between gap-2">
+      <strong>Composição da equipe · {rotuloDia(estado,d)} · Todos os setores</strong>
+      <button type="button" className="esc-btn esc-btn--primary" disabled={data<hoje}
+        onClick={()=>setPrevia({base:estado,plano:calcular()})}>Sugerir equipe</button>
+    </div>
+    {data<hoje?<p>Selecione hoje ou uma data futura para simular.</p>:data===hoje?
+      <p>Hoje serão sugeridos apenas extras para turnos que ainda não começaram.</p>:
+      <label><input type="checkbox" checked={trocas} onChange={e=>{setTrocas(e.target.checked);setPrevia(null);}}/> Priorizar trocas de folga na mesma semana antes de sugerir extras</label>}
+    {plano && data>=hoje && <>
+      {plano.divergentes.length>0 && <p className="rounded bg-amber-50 p-2 text-amber-950">Usamos as metas do dia. Diferenças em relação à matriz de ocupação · {plano.divergentes.join(" · ")}</p>}
+      <div className="flex flex-wrap gap-4 font-semibold">
+        <span>Vagas por turno · {plano.iniciais.reduce((a,b)=>a+b,0)} em aberto → {plano.faltas.reduce((a,b)=>a+b,0)} restantes</span>
+        <span>Diárias sugeridas · {reais(plano.acoes.reduce((n,a)=>n+a.valor,0))}</span>
+      </div>
+      {plano.acoes.map((a,i)=><div key={i} className="rounded border p-3">
+        <b>{a.nome}</b> · {GRUPOS[a.grupo]} · {a.valor?reais(a.valor):"Sem diária adicional"}
+        <p>{a.motivo}</p>
+      </div>)}
+      {!plano.acoes.length && <p>Nenhuma nova alocação sugerida. Confira as metas, os horários e a disponibilidade dos extras.</p>}
+      {plano.faltas.map((n,g)=>n>0?<p key={g} className="font-semibold text-red-700">{GRUPOS[g]} · {JANELAS[g]} · {n} vaga(s) sem cobertura</p>:null)}
+      <strong className="block">Tempo sem cobertura por setor · antes e depois</strong>
+      <p>Uma pessoa faltando por 30 minutos equivale a 30 minutos-pessoa. Lacunas por intervalo podem continuar mesmo com o turno completo.</p>
+      {setoresCobertura.map((nome,i)=><p key={nome}>{nome} · {plano.antes[i]} → {plano.depois[i]} minutos-pessoa</p>)}
+      <p>Confirme as funções e a disponibilidade com a equipe. Cada extra pode assumir um turno por dia. Nenhuma mensagem será enviada.</p>
+      {bloqueado && <p>Para aplicar, use um rascunho editável e sem conflito de versão.</p>}
+      <div className="flex flex-wrap gap-2">
+        <button type="button" className="esc-btn esc-btn--primary" disabled={bloqueado||!plano.acoes.length} onClick={()=>{
+          const novo=calcular();
+          if(JSON.stringify(novo.estado)!==JSON.stringify(plano.estado)){setPrevia({base:estado,plano:novo});window.alert("A proposta mudou. Revise novamente.");return;}
+          if(window.confirm("Aplicar todas as sugestões no rascunho? Revise os horários antes de salvar.")){aplicar(novo.estado);setPrevia(null);}
+        }}>Aplicar ao rascunho</button>
+        <button className="esc-btn" type="button" onClick={()=>setPrevia(null)}>Dispensar</button>
+      </div>
+    </>}
+  </section>;
+}
 
 function compararCobertura(l:ReturnType<typeof cobertura>[number],i:number){
   const detalhe=l.detalhes[i]!;
