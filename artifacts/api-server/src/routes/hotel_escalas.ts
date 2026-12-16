@@ -1,5 +1,5 @@
 import pdfParse from "pdf-parse";
-import { lerGrade } from "../lib/escala-pdf.js";
+import { lerDocumento } from "../lib/escala-pdf.js";
 import { Router, type IRouter } from "express";
 import { and, desc, eq, sql } from "drizzle-orm";
 import { z } from "zod/v4";
@@ -264,13 +264,13 @@ router.post("/tenants/:tenantId/hotelaria/escalas/ler-pdf", async (req,res) => {
   const raw=req.body?.base64;
   if (typeof raw!=="string" || raw.length>2800000 || !raw.startsWith("JVBERi0")) return res.status(422).json({error:"Selecione um PDF de até 2 MB."});
   try {
-    let grade: ReturnType<typeof lerGrade> | undefined;
+    let grade: ReturnType<typeof lerDocumento> | undefined;
     const doc=await pdfParse(Buffer.from(raw,"base64"),{max:1,pagerender:async (page: any)=>{
       const content=await page.getTextContent({ normalizeWhitespace:true });
-      grade=lerGrade(content.items);
+      grade=lerDocumento(content.items);
       return "";
     }});
-    if(doc.numpages!==1 || !grade) return res.status(422).json({error:"Use a escala de um setor por PDF, em uma página com texto e legenda de folgas."});
+    if(doc.numpages!==1 || !grade) return res.status(422).json({error:"Use uma página com texto, setor e datas. Envie a grade de folgas ou os horários de ponto com entrada, intervalo, retorno e saída."});
     return res.json(grade);
   } catch {
     return res.status(422).json({error:"Não foi possível conferir a grade. Use o PDF original com texto, horários, datas e total de folgas."});

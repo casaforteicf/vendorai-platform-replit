@@ -301,6 +301,37 @@ function EditorEscalas() {
     setTimeout(() => URL.revokeObjectURL(url), 1000);
   }
 
+  type Ponto = {period:string; first:number; sector:string; horarios:{name:string;opcoes:[string,string,string,string][]}[]};
+  const [ponto,setPonto] = useState<Ponto|null>(null);
+  const abrirPonto = useCallback((el:HTMLDialogElement|null)=>{if(el&&!el.open) el.showModal();},[]);
+  function aplicarPonto(form: HTMLFormElement) {
+    if (!ponto || ponto.period!==estado.start.slice(0,7)) return;
+    const dados = new FormData(form);
+    const nomes = new Set<string>();
+    const staff = [...estado.staff];
+    for (const [i,h] of ponto.horarios.entries()) {
+      const alvo = String(dados.get("p"+i));
+      if (alvo==="ignorar") continue;
+      const destino = alvo==="novo" ? undefined : estado.staff[Number(alvo)];
+      const nome = (destino?.name || h.name).trim().toUpperCase();
+      if (nomes.has(nome) || (!destino && staff.some(p=>p.name.trim().toUpperCase()===nome))) {
+        window.alert("Confira o cadastro repetido de "+nome); return;
+      }
+      nomes.add(nome);
+      const horas=h.opcoes[Number(dados.get("h"+i))];
+      if (!horas) { window.alert("Escolha um turno para "+nome); return; }
+      const [start,breakStart,breakEnd,end]=horas;
+      const turno = {start,breakStart,breakEnd,end,shift:start<"12:00"?"M" as const:"N" as const,regime:"5x2 integral" as const};
+      if (destino) staff[Number(alvo)]={...destino,...turno};
+      else staff.push({...turno,name:nome,role:h.opcoes.length>1?"Folguista":"",sector:ponto.sector,sunday:1,schedule:Array(35).fill("—")});
+    }
+    if (!nomes.size || staff.length>500) { window.alert("Selecione colaboradores e confira o limite de 500 pessoas.");return; }
+    setEstado({...estado,staff});
+    setPonto(null);
+    setAba("Colaboradores");
+    setMensagem(nomes.size+" horários aplicados ao rascunho. Confira cargos e marque os dias dos novos colaboradores na ficha antes de salvar.");
+  }
+
   async function abrirArquivo(arquivo: File) {
     setMensagem(null);
     setErro(null);
@@ -317,6 +348,11 @@ function EditorEscalas() {
         });
         const resposta = await fetch(base+"/ler-pdf",{method:"POST",headers,body:JSON.stringify({base64})});
         const grade = await resposta.json().catch(()=>null);
+        if (resposta.ok && Array.isArray(grade?.horarios)) {
+          if (grade.period!==estado.start.slice(0,7)) throw Error("Selecione o mês do PDF antes de importar.");
+          setPonto(grade);
+          return;
+        }
         if (!resposta.ok || !grade?.staff) throw Error(grade?.error || "Leitura de PDF indisponível no servidor. Preserve o arquivo e tente novamente.");
         const resultado = integrarGrade(estado,grade);
         const resumo = [
@@ -844,7 +880,7 @@ function EditorEscalas() {
               <table className="esc-table"><thead><tr>{["Nome", "Cargo", "Setor", "Turno", "Regime", "Entrada", "Início int.", "Fim int.", "Saída", "Horas", "Ação"].map((h) => <th key={h} className="esc-th">{h}</th>)}</tr></thead>
                 {/* EscalaStaff não tem ID. A posição permanece estável durante a digitação. */}
                 <tbody>{estado.staff.map((s, i) => <tr key={i} className="esc-row">
-                  <td className="esc-td"><input className="w-40 p-1 text-sm" aria-label={`Nome do colaborador ${i + 1}`} value={s.name} onChange={(e) => {
+                  <td className="esc-td"><button type="button" className="esc-link mr-2" onClick={()=>setDetalhe(i)}>Ficha</button><input className="w-40 p-1 text-sm" aria-label={`Nome do colaborador ${i + 1}`} value={s.name} onChange={(e) => {
                     const valor = e.currentTarget.value;
                     atualizar((c) => { renomear(c,i,valor); });
                   }} /></td>
@@ -1063,6 +1099,26 @@ function EditorEscalas() {
         )}
 
         </fieldset>
+        {ponto && <dialog ref={abrirPonto} className="esc-modal m-auto max-h-[88vh] w-[min(920px,94vw)] overflow-auto rounded-xl p-5" onCancel={()=>setPonto(null)} aria-label="Conferir horários de ponto">
+          <form onSubmit={e=>{e.preventDefault();aplicarPonto(e.currentTarget);}}>
+            <div className="flex items-center justify-between"><strong>{ponto.sector} · Horários de ponto · 5x2</strong>
+              <button type="button" className="esc-btn" onClick={()=>setPonto(null)}>Fechar ×</button></div>
+            <p className="my-3 text-sm">Documento de {ponto.first}/{ponto.period.split("-").reverse().join("/")}. Os horários e o regime valem para o mês inteiro. As folgas existentes serão mantidas. Novos cadastros começam sem dias marcados.</p>
+            <p className="mb-3 text-sm">Vincule cada nome ao cadastro correto ou escolha Adicionar. Para folguistas, selecione somente um turno base. A alternância não é automática.</p>
+            {ponto.horarios.map((h,i)=><div key={i} className="grid gap-2 border-t py-3 sm:grid-cols-3">
+              <strong>{h.name}</strong>
+              <select aria-label={"Cadastro de "+h.name} name={"p"+i} required defaultValue="" className="min-w-0 rounded border p-2">
+                <option disabled value="">Escolher cadastro</option><option value="ignorar">Ignorar</option><option value="novo">Adicionar como novo</option>
+                {estado.staff.map((p,j)=>p.sector===ponto.sector && p.regime!=="12x36" ? <option key={j} value={j}>{p.name} · {p.shift}</option>:null)}
+              </select>
+              <select aria-label={"Horário de "+h.name} name={"h"+i} className="min-w-0 rounded border p-2" defaultValue={h.opcoes.length>1?"-1":"0"}>
+                {h.opcoes.length>1 && <option value="-1">Escolher turno base</option>}
+                {h.opcoes.map((op,j)=><option key={j} value={j}>{op.join(" · ")}</option>)}
+              </select>
+            </div>)}
+            <button type="submit" className="esc-btn esc-btn--primary">Aplicar ao rascunho</button>
+          </form>
+        </dialog>}
         {detalhe !== null && staffDetalhe ? (
           <dialog ref={abrirFicha} className="esc-modal esc-ficha" aria-label="Detalhes do colaborador"
             onCancel={e=>{e.preventDefault();setDetalhe(null);}}
@@ -1104,7 +1160,11 @@ function EditorEscalas() {
                   <div className="grid min-w-[620px] grid-cols-7 gap-1 text-center text-xs">
                     {["Dom","Seg","Ter","Qua","Qui","Sex","Sáb"].map(d=><strong key={d}>{d}</strong>)}
                     {diasFicha.map((v,dia)=>{
-                      const protegido = staffDetalhe.regime==="12x36" || v==="—";
+                      const protegido = staffDetalhe.regime==="12x36";
+                      if (v==="—" && !protegido) return <button key={dia} type="button"
+                        className="rounded-lg border p-1.5" style={{gridColumnStart:dia===0?new Date(primeiro+"T12:00:00").getDay()+1:undefined}}
+                        onClick={()=>{if(window.confirm("Marcar "+rotuloDia(estado,dia)+" como trabalho?")) atualizar(c=>{c.staff[detalhe]!.schedule[dia]="T";});}}>
+                        {dia+1} · N/A · Definir</button>;
                       const trabalha = v==="T";
                       return <button key={dia} type="button" disabled={protegido} onClick={()=>alternar(detalhe,dia)}
                         style={{gridColumnStart:dia===0?new Date(primeiro+"T12:00:00").getDay()+1:undefined,
