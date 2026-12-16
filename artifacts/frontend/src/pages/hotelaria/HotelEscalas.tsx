@@ -441,7 +441,7 @@ export default function HotelEscalas() {
                 </thead>
                 <tbody>
                   {staffVisivel.map(({ s, i }) => (
-                    <tr key={`${s.name}-${i}`} className="esc-row">
+                    <tr key={i} className="esc-row">
                       <td className="esc-td esc-td--name">
                         <button type="button" onClick={() => setDetalhe(i)} className="esc-name">
                           {s.name || "Sem nome"}
@@ -531,9 +531,16 @@ export default function HotelEscalas() {
             </div>
             <div className="esc-card-flat overflow-auto">
               <table className="esc-table"><thead><tr>{["Nome", "Cargo", "Setor", "Turno", "Regime", "Entrada", "Início int.", "Fim int.", "Saída", "Horas", "Ação"].map((h) => <th key={h} className="esc-th">{h}</th>)}</tr></thead>
-                <tbody>{estado.staff.map((s, i) => <tr key={`${s.name}-${i}`} className="esc-row">
-                  <td className="esc-td"><input className="w-40 p-1 text-sm" value={s.name} onChange={(e) => atualizar((c) => { c.staff[i]!.name = e.target.value; })} /></td>
-                  <td className="esc-td"><input className="w-28 p-1 text-sm" value={s.role} onChange={(e) => atualizar((c) => { c.staff[i]!.role = e.target.value; })} /></td>
+                {/* EscalaStaff não tem ID. A posição permanece estável durante a digitação. */}
+                <tbody>{estado.staff.map((s, i) => <tr key={i} className="esc-row">
+                  <td className="esc-td"><input className="w-40 p-1 text-sm" aria-label={`Nome do colaborador ${i + 1}`} value={s.name} onChange={(e) => {
+                    const valor = e.currentTarget.value;
+                    atualizar((c) => { c.staff[i]!.name = valor; });
+                  }} /></td>
+                  <td className="esc-td"><input className="w-28 p-1 text-sm" aria-label={`Cargo do colaborador ${i + 1}`} value={s.role} onChange={(e) => {
+                    const valor = e.currentTarget.value;
+                    atualizar((c) => { c.staff[i]!.role = valor; });
+                  }} /></td>
                   <td className="esc-td"><select className="p-1 text-sm" value={s.sector} onChange={(e) => atualizar((c) => { c.staff[i]!.sector = e.target.value; })}>{["Cozinha", "Salão", "Confeitaria", "Quiosque"].map((v) => <option key={v}>{v}</option>)}</select></td>
                   <td className="esc-td"><select className="p-1 text-sm" value={s.shift} onChange={(e) => atualizar((c) => { c.staff[i]!.shift = e.target.value; })}>{["M", "N", "P", "E"].map((v) => <option key={v}>{v}</option>)}</select></td>
                   <td className="esc-td"><select className="p-1 text-sm" value={s.regime} onChange={(e) => atualizar((c) => { c.staff[i]!.regime = e.target.value; })}>{["5x2 integral", "5x2 parcial", "12x36"].map((v) => <option key={v}>{v}</option>)}</select></td>
