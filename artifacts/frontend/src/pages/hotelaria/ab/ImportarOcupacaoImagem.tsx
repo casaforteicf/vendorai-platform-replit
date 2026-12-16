@@ -1,4 +1,4 @@
-import { useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { Link } from "wouter";
 import { Image as ImageIcon, Loader2, Save } from "lucide-react";
 import { useAuth } from "@/contexts/AuthContext";
@@ -74,12 +74,25 @@ export default function ImportarOcupacaoImagem({ embutido = false, aoImportar }:
   const [erro, setErro] = useState<string | null>(null);
   const [aviso, setAviso] = useState<string | null>(null);
 
+  const [segundos, setSegundos] = useState(0);
+  useEffect(() => {
+    if (!carregando) return;
+    const inicio = Date.now();
+    const relogio = window.setInterval(() => setSegundos(Math.floor((Date.now() - inicio) / 1000)), 1000);
+    return () => window.clearInterval(relogio);
+  }, [carregando]);
+
   function atualizarLinha(data: string, mudanca: Partial<Linha>) {
     setPrevia((atual) => atual ? { ...atual, linhas: atual.linhas.map((linha) => (linha.data === data ? { ...linha, ...mudanca } : linha)) } : atual);
   }
 
   async function ler() {
-    if (!arquivo) return;
+    if (!arquivo || carregando || salvando) return;
+    if (arquivo.size > 10 * 1024 * 1024 || !arquivo.size) {
+      setErro("Selecione um arquivo não vazio de até 10 MB.");
+      return;
+    }
+    setSegundos(0);
     setErro(null);
     setAviso(null);
     setPrevia(null);
@@ -94,11 +107,17 @@ export default function ImportarOcupacaoImagem({ embutido = false, aoImportar }:
       const resposta = await abFetch<Previa>(auth, "/ocupacao/importar-imagem/previa", {
         method: "POST",
         body: JSON.stringify({ imagemBase64: base64, nomeArquivo: arquivo.name }),
+      }, {
+        limiteMs: 120_000,
+        mensagem: "A leitura excedeu 2 minutos. Nenhum dado foi gravado. Tente novamente com o mesmo arquivo ou envie o relatório em partes.",
       });
       setPrevia(resposta);
       setAviso("Imagem lida. Revise a tabela e confirme; nada foi gravado ainda.");
     } catch (falha) {
-      setErro(mensagemApi(falha));
+      const status = (falha as { status?: number } | null)?.status;
+      setErro(status === 504 || status === 524
+        ? "O servidor excedeu o tempo de leitura. Nada foi gravado. Tente novamente ou envie o relatório em partes."
+        : mensagemApi(falha));
     } finally {
       setCarregando(false);
     }
@@ -148,6 +167,7 @@ export default function ImportarOcupacaoImagem({ embutido = false, aoImportar }:
             <input
               ref={entrada}
               type="file"
+              disabled={carregando || salvando}
               accept="image/png,image/jpeg,image/webp,application/pdf,.pdf"
               className={inputClass}
               onChange={(evento) => {
@@ -158,10 +178,11 @@ export default function ImportarOcupacaoImagem({ embutido = false, aoImportar }:
               }}
             />
           </Campo>
-          <button type="button" className={botaoPrimarioClass} disabled={!arquivo || carregando} onClick={() => void ler()}>
+          <button type="button" className={botaoPrimarioClass} disabled={!arquivo || carregando || salvando} onClick={() => void ler()}>
             {carregando ? <Loader2 className="mr-1 inline h-4 w-4 animate-spin" /> : <ImageIcon className="mr-1 inline h-4 w-4" />}
             {carregando ? "Lendo imagem…" : "Ler imagem"}
           </button>
+          {carregando && <p role="status" className="pb-2 text-sm">Preparando prévia · {segundos}s. A leitura pode levar até 2 minutos. Mantenha esta tela aberta.</p>}
           {arquivo ? <p className="pb-2 text-xs text-muted-foreground">{arquivo.name} · {(arquivo.size / 1024).toFixed(0)} KB</p> : null}
         </div>
       </Card>
