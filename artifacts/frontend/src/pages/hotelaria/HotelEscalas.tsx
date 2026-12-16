@@ -956,7 +956,7 @@ function EditorEscalas() {
             <div className="esc-card p-4">
               <h2 className="esc-section-title">Banco de extras</h2>
               <p className="esc-section-hint mt-1">Contatos de reserva para cobrir faltas e picos.</p>
-              <button type="button" className="esc-btn mt-2" onClick={() => atualizar((c) => c.extraPeople.push({ name: "", phone: "", role: "", group: 2, days: [0, 1, 2, 3, 4, 5, 6], notes: "" }))}>Adicionar contato</button>
+              <button type="button" className="esc-btn mt-2" onClick={() => atualizar((c) => c.extraPeople.push({ name: "", phone: "", role: "", group: 2, groups: [], days: [0, 1, 2, 3, 4, 5, 6], notes: "" }))}>Adicionar contato</button>
               <div className="mt-3 space-y-2">{estado.extraPeople.map((e, i) => <div key={i+"-"+estado.extraPeople.length} className="esc-card-flat grid gap-2 p-2 text-xs sm:grid-cols-2"><input placeholder="Nome" className="p-2" value={e.name} onChange={(ev) => atualizar((c) => { c.extraPeople[i]!.name = ev.target.value; })} /><input placeholder="Telefone" className="p-2" value={e.phone} onChange={(ev) => atualizar((c) => { c.extraPeople[i]!.phone = ev.target.value; })} /><PerfilExtra estado={estado} contato={e} alterar={(role,groups)=>atualizar(c=>{Object.assign(c.extraPeople[i]!,{role,groups,group:groups[0]??2});})}/><button type="button" className="esc-btn esc-btn--danger justify-self-start" onClick={() => { if(!Object.keys(e.bookings??{}).length || window.confirm("Excluir o contato e todas as alocações dele nesta escala?")) atualizar((c) => c.extraPeople.splice(i, 1)); }}>Excluir</button></div>)}</div>
             </div>
 
@@ -1351,7 +1351,7 @@ function CalendarioExtras({estado,atualizar}:{estado:EscalaState;atualizar:(fn:(
           {restam>0 && <>
             <select aria-label={"Escolher extra para "+GRUPOS[g]} className="my-2 w-full rounded border p-2" value="" onChange={e=>{if(e.target.value)vincular(Number(e.target.value),g);}}>
               <option value="">{livres.length?"Escolher extra disponível":"Sem contatos disponíveis"}</option>
-              {livres.map(({p,i})=><option key={i} value={i}>{p.name} · {p.role} · {gruposExtra(p).map(j=>GRUPOS[j]).join(", ")}</option>)}
+              {livres.map(({p,i})=><option key={i} value={i}>{p.name} · {p.role} · {gruposExtra(p).map(j=>GRUPOS[j]).join(", ") || "Sem turno definido"}</option>)}
             </select>
             <form className="flex flex-wrap gap-2" onSubmit={ev=>{
               ev.preventDefault();
@@ -1376,6 +1376,20 @@ function CalendarioExtras({estado,atualizar}:{estado:EscalaState;atualizar:(fn:(
   </>;
 }
 
+const setoresDoExtra = Array.from(new Set(GRUPOS.map(nome=>nome.replace(/ [MNP]$/, "")))).map(setor=>({
+  setor,
+  turnos:GRUPOS.flatMap((nome,g)=>{
+    if(nome.replace(/ [MNP]$/, "")!==setor)return [];
+    const codigo=nome.slice(setor.length).trim();
+    return [{g,rotulo:codigo==="M"?"Manhã":codigo==="N"?"Noite":codigo==="P"?"Parcial":"Único"}];
+  })
+}));
+
+function alternarTurnoExtra(grupos:number[],g:number,fixo?:number){
+  if(g===fixo)return grupos;
+  return grupos.includes(g)?grupos.filter(j=>j!==g):[...grupos,g];
+}
+
 function PerfilExtra({estado,contato,fixo,alterar}:{
   estado:EscalaState;
   contato?:EscalaState["extraPeople"][number];
@@ -1383,7 +1397,23 @@ function PerfilExtra({estado,contato,fixo,alterar}:{
   alterar?:(role:string,groups:number[])=>void;
 }){
   const selecionadas=funcoesExtra(contato?.role??"");
-  const grupos=contato?gruposExtra(contato):fixo!==undefined?[fixo]:[];
+  const iniciais=()=>contato?gruposExtra(contato):fixo!==undefined?[fixo]:[];
+  const [temporarios,setTemporarios]=useState<number[]>(iniciais);
+  const [expandidos,setExpandidos]=useState<string[]>([]);
+  const painel=useRef<HTMLDivElement>(null);
+  const grupos=alterar?iniciais():temporarios;
+  const visiveis=setoresDoExtra.filter(s=>expandidos.includes(s.setor)||s.turnos.some(t=>grupos.includes(t.g))).map(s=>s.setor);
+  function definir(proximos:number[]){
+    if(alterar)alterar(contato?.role??"",proximos);
+    else setTemporarios(proximos);
+  }
+  useEffect(()=>{
+    const form=painel.current?.closest("form");
+    if(!form)return;
+    const reset=()=>{setExpandidos([]);setTemporarios(contato?gruposExtra(contato):fixo!==undefined?[fixo]:[]);setBusca("");};
+    form.addEventListener("reset",reset);
+    return ()=>form.removeEventListener("reset",reset);
+  },[contato,fixo]);
   const sugestoes=funcoesExtra(["Garçom","Cumim","Barman","Cozinheiro","Auxiliar de cozinha","Confeiteiro","Churrasqueiro",
     ...estado.staff.map(p=>p.role),...estado.extraPeople.map(p=>p.role),...selecionadas].join(";"));
   const [nova,setNova]=useState("");
@@ -1409,15 +1439,41 @@ function PerfilExtra({estado,contato,fixo,alterar}:{
       <input className="min-w-0 flex-1 rounded border p-2" placeholder="Outra função" value={nova} onChange={e=>setNova(e.target.value)}/>
       <button className="esc-btn" type="button" disabled={!nova.trim()} onClick={()=>{alterar(funcoesExtra([...selecionadas,nova].join(";")).join("; "),grupos);setNova("");}}>Adicionar</button>
     </div>:<input className="w-full rounded border p-2" name="outras" placeholder="Outras funções separadas por ponto e vírgula"/>}
-    <strong className="block">Setores e turnos</strong>
-    <div className="flex flex-wrap gap-2">
-      {GRUPOS.map((nome,g)=>{
-        const ativo=grupos.includes(g);
-        return <label key={g} className="flex items-center gap-1 rounded border px-2 py-1">
-          <input type="checkbox" name="gruposExtra" value={g} disabled={g===fixo||!!alterar&&ativo&&grupos.length===1}
-            {...(alterar?{checked:ativo,onChange:()=>alterar(contato?.role??"",ativo?grupos.filter(v=>v!==g):[...grupos,g])}:{defaultChecked:ativo})}/>{nome}
-        </label>;
-      })}
+    <div ref={painel} className="space-y-2">
+      <strong className="block">1. Setores</strong>
+      <div className="flex flex-wrap gap-2">
+        {setoresDoExtra.map(({setor,turnos})=>{
+          const ativo=visiveis.includes(setor);
+          return <label key={setor} className="flex items-center gap-1 rounded border px-2 py-1">
+            <input type="checkbox" checked={ativo} disabled={turnos.some(t=>t.g===fixo)}
+              onChange={()=>{
+                if(ativo){
+                  setExpandidos(lista=>lista.filter(s=>s!==setor));
+                  definir(grupos.filter(g=>!turnos.some(t=>t.g===g)));
+                }else{
+                  setExpandidos(lista=>[...lista,setor]);
+                  if(turnos.length===1)definir([...grupos,turnos[0]!.g]);
+                }
+              }}/>{setor}
+          </label>;
+        })}
+      </div>
+      <strong className="block">2. Turnos</strong>
+      {!visiveis.length && <p className="esc-muted text-xs">Escolha um ou mais setores para ver os turnos.</p>}
+      {setoresDoExtra.filter(s=>visiveis.includes(s.setor)).map(({setor,turnos})=>
+        <div key={setor} role="group" aria-label={"Turnos de "+setor} className="rounded-lg border p-2">
+          <b>{setor}</b>
+          <div className="mt-1 flex flex-wrap gap-2">
+            {turnos.map(({g,rotulo})=><label key={g} className="flex items-center gap-1 rounded border px-2 py-1" title={JANELAS[g]}>
+              <input type="checkbox" name="gruposExtra" value={g} checked={grupos.includes(g)} disabled={g===fixo}
+                onChange={()=>{
+                  setExpandidos(lista=>lista.includes(setor)?lista:[...lista,setor]);
+                  definir(alternarTurnoExtra(grupos,g,fixo));
+                }}/>{rotulo}{turnos.length===1?" · "+JANELAS[g]:""}
+            </label>)}
+          </div>
+          {!turnos.some(t=>grupos.includes(t.g)) && <p className="mt-1 text-xs text-amber-700">Marque um turno para incluir este setor no cadastro.</p>}
+        </div>)}
     </div>
   </div>;
 }
