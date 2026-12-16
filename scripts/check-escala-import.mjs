@@ -64,3 +64,13 @@ assert.equal(ctx.conflito,true);
 assert.equal(ctx.versao,12);
 assert.equal(ctx.salvando,false);
 console.log("OK: salvar como rascunho e tratar resposta de conflito simulada");
+
+const onlyNew=integrarGrade(estadoInicial("2026-12-01"),grade).estado;
+const previous=JSON.stringify(onlyNew.staff.map(p=>p.schedule));
+scope.gerarEscala(onlyNew);
+assert.equal(JSON.stringify(onlyNew.staff.map(p=>p.schedule)),previous);
+assert.ok(onlyNew.staff.every(p=>p.schedule.slice(0,15).every(v=>v==="—")));
+assert.ok(scope.contar(onlyNew).slice(0,15).every(d=>d.total===0));
+assert.equal(onlyNew.staff.flatMap(p=>p.schedule).filter(v=>v==="F").length,grade.count);
+assert.ok(htmlCompleta(onlyNew,null,true).includes("não aplicável"));
+console.log("OK: dias 1–15 excluídos inclusive após gerar a escala");
