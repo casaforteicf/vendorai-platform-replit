@@ -56,6 +56,82 @@ function textoCelula(valor: unknown): string {
  * antigo (abas por setor com blocos ALMOCO/JANTAR), aqui o turno e o setor ja
  * vem na linha do colaborador — nao ha nada a inferir.
  */
+
+/** Grade por linha com data e dia da semana no mesmo cabeçalho. */
+function lerGeral(rows: unknown[][], aba: string, inicio: string, atual: EscalaState) {
+  const h = rows.findIndex(row => ["SETOR","COLABORADOR","TURNO","ENTRADA","SAIDA"].every((k,i)=>normalizar(row[i])===k));
+  if (h < 0) return null;
+  const ano = inicio.slice(0,4);
+  const titulo = normalizar(rows.slice(0,h).flat().join(" "));
+  const anoArquivo = titulo.match(/\b20\d{2}\b/)?.[0];
+  if (anoArquivo && anoArquivo !== ano) throw Error("O ano do arquivo difere do período selecionado.");
+  const dias: {col:number; dia:number}[] = [];
+  rows[h]!.forEach((valor,col)=>{
+    const m = normalizar(valor).match(/^(\d{1,2})\/(\d{1,2})(?:\/(\d{4}))?(?:\s+(?:SEG|TER|QUA|QUI|SEX|SAB|DOM)\.?)?$/);
+    if (!m) return;
+    const dia = Number(m[1]), mes = Number(m[2]);
+    if ((m[3] && m[3]!==ano) || mes!==Number(inicio.slice(5,7)) || dia<1 || dia>new Date(Number(ano),mes,0).getDate()) throw Error("Confira o mês e o ano da escala.");
+    if (dias.some(d=>d.dia===dia)) throw Error("Data repetida na grade.");
+    dias.push({col,dia});
+  });
+  if (!dias.length) return null;
+  const horario = (v:unknown) => {
+    if (typeof v==="number" && v>=0 && v<1) {
+      const min = Math.round(v*1440)%1440;
+      return String(Math.floor(min/60)).padStart(2,"0")+":"+String(min%60).padStart(2,"0");
+    }
+    const m=normalizar(v).match(/^([01]?\d|2[0-3]):([0-5]\d)(?::00)?$/);
+    if (!m && normalizar(v)) throw Error("Confira os horários de entrada e saída.");
+    return m ? m[1]!.padStart(2,"0")+":"+m[2] : "";
+  };
+  const chave=(v:string)=>normalizar(v).replace(/\s*\([^)]*\)\s*/g," ").replace(/\s+EXTRA$/,"").trim();
+  const staff=atual.staff.map(p=>({...p,schedule:[...p.schedule]}));
+  const vistos=new Set<string>();
+  const novos:string[]=[], revisados:string[]=[];
+  const setores:Record<string,number>={};
+  let faltas=0, pendentes=0;
+  for(let n=h+1;n<rows.length;n++){
+    const row=rows[n]!;
+    if(!normalizar(row[1]) && !normalizar(row[0])) continue;
+    const sector=setorDaAba(String(row[0]??""));
+    const name=String(row[1]??"").trim();
+    const shift=normalizar(row[2])==="EXTRA"?"Extra":normalizar(row[2]);
+    if(!sector || !name || !["M","N","P","E","Extra"].includes(shift)) throw Error("Confira setor, nome e turno na linha "+(n+1));
+    const id=chave(name);
+    const matches=staff.filter(p=>chave(p.name)===id);
+    if(!id || vistos.has(id) || matches.length>1) throw Error("Nome ambíguo na linha "+(n+1)+": "+name);
+    vistos.add(id);
+    let p=matches[0];
+    const start=horario(row[3]),end=horario(row[4]);
+    if(Boolean(start)!==Boolean(end)) throw Error("Horário incompleto na linha "+(n+1));
+    if(!p){
+      p={name,role:name.match(/\(([^)]+)\)/)?.[1]??"",sector,shift,start,end,regime:shift==="Extra"?"Extra":shift==="P"?"5x2 parcial":"5x2 integral",breakStart:"",breakEnd:"",sunday:1,schedule:Array(35).fill("—")};
+      staff.push(p);
+      novos.push(name);
+    }else{
+      if(p.sector!==sector) throw Error("Setor divergente para "+name+". Confira o cadastro.");
+      revisados.push(p.name);
+      p.shift=shift;
+      if(start){p.start=start;p.end=end;}
+    }
+    for(const {col,dia} of dias){
+      const val=normalizar(row[col]);
+      if(!val) throw Error("Célula vazia na linha "+(n+1)+", dia "+dia+". Use — para indicar sem escala.");
+      const pair=val.match(/^(\d\d:\d\d)\s+(\d\d:\d\d)$/);
+      if(pair && (pair[1]!==start || pair[2]!==end)) throw Error("Horário diferente do cadastro na linha "+(n+1)+", dia "+dia+". Confira as fórmulas.");
+      const v=pair?"T":val;
+      if(!["T","F","FT","—"].includes(v)) throw Error("Valor não reconhecido na linha "+(n+1)+", dia "+dia);
+      if(v==="FT") faltas++;
+      if(v==="T" && !start) pendentes++;
+      p.schedule[dia-1]=v;
+    }
+    setores[sector]=(setores[sector]??0)+1;
+  }
+  if(!vistos.size || staff.length>500) throw Error("Quantidade de colaboradores inválida.");
+  return {estado:{...atual,staff},resumo:{colaboradores:vistos.size,setores,abas:[aba],abasIgnoradas:[],diasComOcupacao:0,
+    geral:{novos,revisados,faltas,pendentes,dias:dias.length}}};
+}
+
 function lerEscalaUnica(
   wb: { SheetNames: string[]; Sheets: Record<string, unknown> },
   XLSX: { utils: { sheet_to_json: (ws: unknown, opts: Record<string, unknown>) => unknown } },
@@ -67,6 +143,11 @@ function lerEscalaUnica(
     if (!ws) return [];
     return XLSX.utils.sheet_to_json(ws, { header: 1, raw: true, defval: "" }) as unknown[][];
   };
+  for (const aba of wb.SheetNames) {
+    if (normalizar(aba) !== "ESCALA GERAL") continue;
+    const geral = lerGeral(linhasDe(aba), aba, inicio, atual);
+    if (geral) return geral;
+  }
   const normalizarLinha = (linha: unknown[] | undefined) => (linha ?? []).map((v) => normalizar(v));
 
   let abaEscala: string | null = null;
@@ -222,6 +303,7 @@ function lerEscalaUnica(
 }
 
 export type ResumoPlanilha = {
+  geral?: { novos:string[]; revisados:string[]; faltas:number; pendentes:number; dias:number };
   colaboradores: number;
   setores: Record<string, number>;
   abas: string[];
