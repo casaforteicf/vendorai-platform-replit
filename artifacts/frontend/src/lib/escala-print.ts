@@ -100,6 +100,9 @@ function estilos(paisagem: boolean): string {
     th, td { border: .5px solid #8a8a8a; padding: 1.5px 2px; vertical-align: middle; overflow: hidden; }
     th { background: #f1e3b8; font-weight: 600; }
     th.dia, td.dia { text-align: center; padding: 1px; }
+    tr { break-inside: avoid; }
+    .horario { text-align: center; white-space: nowrap; font-variant-numeric: tabular-nums; }
+    .horario small { display: block; font-size: 6.5pt; color: #333; margin-top: 1px; }
     th.dia small { display: block; font-weight: 400; font-size: 5.5pt; color: #555; }
     td.f { background: #f4d06f; font-weight: 700; text-align: center; }
     td.t { text-align: center; color: #777; }
@@ -142,7 +145,7 @@ export function htmlEscala(estado: EscalaState, setor?: string, periodo?: Period
         <td class="nome">${esc(p.name || "Sem nome")}</td>
         <td>${esc(p.sector)} ${esc(p.shift)}</td>
         <td>${esc(p.regime)}</td>
-        <td>${esc(p.start)}–${esc(p.end)}</td>
+        <td class="horario">${esc(p.start)}–${esc(p.end)}<small>${p.breakStart || p.breakEnd ? `Int. ${esc(p.breakStart || "—")}–${esc(p.breakEnd || "—")}` : "Int. —"}</small></td>
         ${celulas}
       </tr>`;
     }).join("");
@@ -153,7 +156,7 @@ export function htmlEscala(estado: EscalaState, setor?: string, periodo?: Period
       <table>
         <colgroup><col style="width:14%"><col style="width:8%"><col style="width:8%"><col style="width:9%">${dias.map(() => `<col style="width:${(61 / dias.length).toFixed(3)}%">`).join("")}</colgroup>
         <thead><tr>
-          <th class="nome">Colaborador</th><th>Setor / turno</th><th>Regime</th><th>Horário</th>
+          <th class="nome">Colaborador</th><th>Setor / turno</th><th>Regime</th><th>Horário<br>Intervalo</th>
           ${dias.map((d) => `<th class="dia">${d.dia}<small>${d.semana}</small></th>`).join("")}
         </tr></thead>
         <tbody>${linhas || `<tr><td colspan="${4 + dias.length}">Nenhum colaborador neste setor.</td></tr>`}</tbody>
