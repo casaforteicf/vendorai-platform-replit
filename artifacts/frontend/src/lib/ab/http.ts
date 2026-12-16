@@ -42,12 +42,13 @@ export async function abFetch<T>(
   auth: AbAuth,
   caminho: string,
   init: RequestInit = {},
+  timeoutMs = 20_000,
 ): Promise<T> {
   if (!auth.token || !auth.tenantId) {
     throw new Error("Sessão sem hotel/token: recarregue a página.");
   }
   const controller = new AbortController();
-  const timeout = setTimeout(() => controller.abort(), 20_000);
+  const timeout = setTimeout(() => controller.abort(), timeoutMs);
   try {
     const resposta = await fetch(
       `/api/tenants/${encodeURIComponent(auth.tenantId)}/ab${caminho}`,

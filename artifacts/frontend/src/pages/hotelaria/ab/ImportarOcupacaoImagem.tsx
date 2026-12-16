@@ -10,8 +10,8 @@ import { AbPage, botaoClass, botaoPrimarioClass, Campo, Card, inputClass, Tabela
  * Importação da ocupação por imagem.
  *
  * A IA lê a foto/print; a tabela vem para revisão e SÓ é gravada após
- * confirmação. Zero impresso é zero; célula ausente fica nula. Previsão já
- * existente não é sobrescrita sem a opção explícita.
+ * confirmação. Zero impresso é zero; célula ausente fica nula. Por padrão,
+ * dias já lançados são atualizados; a opção permite preservá-los.
  */
 
 type Linha = {
@@ -70,7 +70,7 @@ export default function ImportarOcupacaoImagem({ embutido = false, aoImportar }:
   const [previa, setPrevia] = useState<Previa | null>(null);
   const [carregando, setCarregando] = useState(false);
   const [salvando, setSalvando] = useState(false);
-  const [sobrescrever, setSobrescrever] = useState(false);
+  const [sobrescrever, setSobrescrever] = useState(true);
   const [erro, setErro] = useState<string | null>(null);
   const [aviso, setAviso] = useState<string | null>(null);
 
@@ -94,7 +94,7 @@ export default function ImportarOcupacaoImagem({ embutido = false, aoImportar }:
       const resposta = await abFetch<Previa>(auth, "/ocupacao/importar-imagem/previa", {
         method: "POST",
         body: JSON.stringify({ imagemBase64: base64, nomeArquivo: arquivo.name }),
-      });
+      }, 180_000);
       setPrevia(resposta);
       setAviso("Imagem lida. Revise a tabela e confirme; nada foi gravado ainda.");
     } catch (falha) {
@@ -130,7 +130,7 @@ export default function ImportarOcupacaoImagem({ embutido = false, aoImportar }:
           sobrescrever,
           origemArquivo: arquivo?.name,
         }),
-      });
+      }, 180_000);
       setAviso(resposta.mensagem);
       if (resposta.gravadas > 0) aoImportar?.(previa.linhas[0]?.data);
     } catch (falha) {
@@ -142,7 +142,7 @@ export default function ImportarOcupacaoImagem({ embutido = false, aoImportar }:
 
   const conteudo = (
     <>
-      <Card titulo="1. Enviar imagem" descricao="PNG, JPG, WEBP ou PDF, até 10 MB. Zero impresso é zero; célula ilegível fica pendente.">
+      <Card titulo="1. Enviar imagem" descricao="PNG, JPG, WEBP ou PDF, até 10 MB; tabelas de até 120 dias. Zero impresso é zero; célula ilegível fica pendente. A leitura por IA pode levar alguns minutos.">
         <div className="flex flex-wrap items-end gap-3">
           <Campo label="Imagem do relatório">
             <input
@@ -174,7 +174,7 @@ export default function ImportarOcupacaoImagem({ embutido = false, aoImportar }:
             <div className="flex flex-wrap items-center gap-2">
               <label className="flex items-center gap-2 text-xs">
                 <input type="checkbox" checked={sobrescrever} onChange={(evento) => setSobrescrever(evento.target.checked)} />
-                Sobrescrever dias já lançados
+                Atualizar dias já lançados (substituir valores)
               </label>
               <button type="button" className={botaoPrimarioClass} disabled={salvando || previa.linhas.length === 0} onClick={() => void gravar()}>
                 <Save className="mr-1 inline h-4 w-4" /> {salvando ? "Gravando…" : "Confirmar e gravar"}
@@ -222,7 +222,7 @@ export default function ImportarOcupacaoImagem({ embutido = false, aoImportar }:
               </tbody>
             </table>
           </div>
-          <p className="mt-2 text-xs text-muted-foreground">Conferência: o total é o informado no documento; campos vazios ficam nulos e não apagam o que já estava lançado.</p>
+          <p className="mt-2 text-xs text-muted-foreground">Conferência: o total é o informado no documento; valores presentes substituem os dias já lançados e campos vazios preservam o valor atual.</p>
         </Card>
       ) : null}
     </>
