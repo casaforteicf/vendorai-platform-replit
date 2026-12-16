@@ -34,8 +34,9 @@ import {
   valorTarifa,
   type EscalaState,
 } from "@/lib/escala-ab";
+import { integrarGrade } from "@/lib/escala-import-pdf";
 import { lerPlanilhaEscala } from "@/lib/escala-xlsx";
-import { htmlEscala, htmlFolgas, imprimirHtml } from "@/lib/escala-print";
+import { htmlCompleta, htmlEscala, htmlFolgas, imprimirHtml } from "@/lib/escala-print";
 import "./escala-theme.css";
 
 const ABAS = ["Escala", "Ocupação e metas", "Colaboradores", "Extras", "Cobertura", "Parâmetros", "Validação"] as const;
@@ -57,6 +58,11 @@ function ehFimDeSemana(estado: EscalaState, dia: number): boolean {
 }
 
 export default function HotelEscalas() {
+  const { user } = useAuth();
+  return <EditorEscalas key={JSON.stringify([user?.tenantId, user?.id])} />;
+}
+
+function EditorEscalas() {
   const { user, token } = useAuth();
   const tenantId = user?.tenantId ?? "";
   const [estado, setEstado] = useState<EscalaState>(() => estadoInicial(inicioDoMes()));
@@ -65,43 +71,73 @@ export default function HotelEscalas() {
   const [semana, setSemana] = useState(0);
   const [detalhe, setDetalhe] = useState<number | null>(null);
   const [filtroSetor, setFiltroSetor] = useState("Todos");
-  const [carregando, setCarregando] = useState(false);
+  const [carregando, setCarregando] = useState(true);
+  const [versao, setVersao] = useState<number | null>(null);
+  const [baseSalva, setBaseSalva] = useState("");
+  const serial = JSON.stringify(estado);
+  const alterado = !!baseSalva && serial !== baseSalva;
+  const chaveLocal = "escala:edicao:" + JSON.stringify([tenantId, user?.id]);
+  const [falhaLocal, setFalhaLocal] = useState(false);
+  const [conflito, setConflito] = useState(false);
+  useEffect(() => {
+    if (!baseSalva || !user?.id || !tenantId || carregando) return;
+    try {
+      if (alterado) sessionStorage.setItem(chaveLocal, JSON.stringify({ versao, estado }));
+      else if (!conflito) sessionStorage.removeItem(chaveLocal);
+      setFalhaLocal(false);
+    } catch { setFalhaLocal(true); }
+    if (!alterado) return;
+    function proteger(e: BeforeUnloadEvent) { e.preventDefault(); e.returnValue = ""; }
+    window.addEventListener("beforeunload", proteger);
+    return () => window.removeEventListener("beforeunload", proteger);
+  }, [alterado, baseSalva, chaveLocal, carregando, estado, tenantId, user?.id, versao, conflito]);
   const [salvando, setSalvando] = useState(false);
   const [mensagem, setMensagem] = useState<string | null>(null);
   const [erro, setErro] = useState<string | null>(null);
-  const [versao, setVersao] = useState<number | null>(null);
-  const [historico, setHistorico] = useState<Array<{ id: string; version: number; createdAt: string; inicio?: string | null }>>([]);
+  const [historico, setHistorico] = useState<Array<{ id: string; version: number; createdAt: string; colaboradores?: number; inicio?: string | null }>>([]);
   const inputImport = useRef<HTMLInputElement>(null);
   const base = tenantId ? `/api/tenants/${encodeURIComponent(tenantId)}/hotelaria/escalas` : "";
 
   const headers = useMemo(() => ({ Authorization: `Bearer ${token ?? ""}`, "Content-Type": "application/json" }), [token]);
 
-  const carregar = useCallback(async () => {
+  const carregar = useCallback(async (signal?: AbortSignal) => {
     if (!tenantId || !token) return;
     setCarregando(true);
     setErro(null);
     try {
-      const resposta = await fetch(base, { headers, cache: "no-store" });
+      const resposta = await fetch(base, { headers, cache: "no-store", signal });
       const body = await resposta.json();
       if (!resposta.ok) throw new Error(body?.error ?? "Falha ao carregar a escala");
-      if (body.config?.state) {
-        setEstado(normalizarEstado(body.config.state, inicioDoMes()));
-        setVersao(body.config.version ?? null);
-      } else {
-        setEstado(estadoInicial(inicioDoMes()));
-        setVersao(null);
-      }
-      const inicioCarregado = body.config?.state && typeof body.config.state.start === "string" ? body.config.state.start : inicioDoMes();
-      setSemana(semanaDoMes(inicioCarregado));
+      if (signal?.aborted) return;
+      const salvo = body.config?.state ? normalizarEstado(body.config.state, inicioDoMes()) : estadoInicial(inicioDoMes());
+      const atual = body.config?.version ?? null;
+      setBaseSalva(JSON.stringify(salvo));
+      setVersao(atual);
+      let visivel = salvo;
+      try {
+        const local = JSON.parse(sessionStorage.getItem(chaveLocal) ?? "null");
+        if (local?.estado && Array.isArray(local.estado.staff)) {
+          visivel = normalizarEstado(local.estado, salvo.start);
+          setConflito(local.versao !== atual && JSON.stringify(visivel) !== JSON.stringify(salvo));
+          setMensagem("Edição recuperada desta aba. Confira os colaboradores antes de salvar.");
+        }
+      } catch { setFalhaLocal(true); }
+      setEstado(visivel);
+      setSemana(semanaDoMes(visivel.start));
       setDiaCobertura(0);
     } catch (falha) {
+      if (signal?.aborted) return;
       setErro(falha instanceof Error ? falha.message : String(falha));
     } finally {
-      setCarregando(false);
+      if (!signal?.aborted) setCarregando(false);
     }
-  }, [base, headers, tenantId, token]);
+  }, [base, headers, tenantId, token, chaveLocal]);
 
-  useEffect(() => { void carregar(); }, [carregar]);
+  useEffect(() => {
+    const controller = new AbortController();
+    void carregar(controller.signal);
+    return () => controller.abort();
+  }, [carregar]);
 
   useEffect(() => {
     if (detalhe === null) return;
@@ -136,6 +172,7 @@ export default function HotelEscalas() {
   }
 
   function gerar() {
+    if (estado.staff.some(p=>p.schedule.slice(0,diasNoMes(estado.start)).includes("—")) && !window.confirm("Gerar a escala pode substituir os dias importados e preencher dias sem informação. Continuar?")) return;
     gerarMetas(estado);
     gerarEscala(estado);
     setEstado({ ...estado, days: [...estado.days], staff: [...estado.staff] });
@@ -149,37 +186,47 @@ export default function HotelEscalas() {
 
   async function aprovar(acao: "aprovar" | "publicar" | "reabrir") {
     if (!tenantId || !token) return;
-    const observacao = window.prompt(acao === "reabrir" ? "Motivo da reabertura (opcional):" : "Observação (opcional):") ?? "";
+    if (alterado || salvando) return;
+    const observacao = window.prompt(acao === "reabrir" ? "Motivo da reabertura (opcional):" : "Observação (opcional):");
+    if (observacao === null) return;
+    setSalvando(true);
     setErro(null);
     try {
-      const resposta = await fetch(`${base}/aprovacao`, { method: "POST", headers, body: JSON.stringify({ acao, observacao }) });
+      const resposta = await fetch(`${base}/aprovacao`, { method: "POST", headers, body: JSON.stringify({ acao, observacao, versaoBase: versao ?? 0 }) });
       const body = await resposta.json();
       if (!resposta.ok) throw new Error(body?.error ?? "Falha na aprovação");
-      if (body.config?.state) setEstado(normalizarEstado(body.config.state, estado.start));
+      if (!body.config?.state || !body.config.version) throw new Error("O servidor não confirmou a versão.");
+      const confirmado = normalizarEstado(body.config.state, estado.start);
+      setBaseSalva(JSON.stringify(confirmado));
+      setEstado(confirmado);
       setVersao(body.config?.version ?? null);
       setMensagem(acao === "aprovar" ? "Escala aprovada." : acao === "publicar" ? "Escala publicada." : "Escala reaberta como rascunho.");
     } catch (falha) {
       setErro(falha instanceof Error ? falha.message : String(falha));
-    }
+    } finally { setSalvando(false); }
   }
 
   async function salvar() {
     if (!tenantId || !token) return;
-    if (pendencias.length > 0) {
-      setErro(`Não é possível salvar: ${pendencias.slice(0, 6).join(" · ")}${pendencias.length > 6 ? ` · +${pendencias.length - 6} pendência(s)` : ""}`);
-      setMensagem(null);
-      return;
-    }
+    if (!baseSalva || salvando || conflito) return;
+    if (estado.approval?.status && estado.approval.status !== "rascunho" &&
+        !window.confirm("Salvar cria uma nova versão em rascunho e remove a aprovação atual. A versão anterior fica no histórico. Continuar?")) return;
     setSalvando(true);
     setErro(null);
     setMensagem(null);
     try {
-      const resposta = await fetch(base, { method: "PUT", headers, body: JSON.stringify({ nome: "Escala A&B", state: estado }) });
+      const resposta = await fetch(base, { method: "PUT", headers, body: JSON.stringify({ nome: "Escala A&B", state: estado, salvarRascunho: true, versaoBase: versao ?? 0 }) });
       const body = await resposta.json();
+      if (resposta.status === 409) setConflito(true);
       if (!resposta.ok) throw new Error(body?.error ?? "Falha ao salvar");
-      if (body.config?.state) setEstado(normalizarEstado(body.config.state, estado.start));
+      if (body.config?.state?.staff?.length !== estado.staff.length) throw new Error("O total de colaboradores retornado não confere. Preserve o backup.");
+      if (!body.config?.state || !body.config.version) throw new Error("O servidor não confirmou a versão.");
+      const confirmado = normalizarEstado(body.config.state, estado.start);
+      setBaseSalva(JSON.stringify(confirmado));
+      setEstado(confirmado);
       setVersao(body.config?.version ?? null);
-      setMensagem(`Escala salva na versão ${body.config?.version ?? "?"} (rascunho).`);
+      setHistorico([]);
+      setMensagem(`Rascunho salvo no servidor • versão ${body.config.version} • ${confirmado.staff.length} colaboradores. ${body.pendencias?.length ? "Veja as pendências em Validação antes de aprovar." : ""}`);
     } catch (falha) {
       setErro(falha instanceof Error ? falha.message : String(falha));
     } finally {
@@ -189,22 +236,34 @@ export default function HotelEscalas() {
 
   async function carregarHistorico() {
     if (!base) return;
-    const resposta = await fetch(`${base}/historico`, { headers, cache: "no-store" });
-    const body = await resposta.json();
-    if (resposta.ok) setHistorico(body.versoes ?? []);
+    if (historico.length) { setHistorico([]); return; }
+    try {
+      const resposta = await fetch(`${base}/historico`, { headers, cache: "no-store" });
+      const body = await resposta.json();
+      if (!resposta.ok) throw new Error(body?.error ?? "Não foi possível carregar o histórico.");
+      setHistorico(body.versoes ?? []);
+      if (!body.versoes?.length) setMensagem("Nenhuma versão anterior encontrada.");
+    } catch (e) { setErro(String(e)); }
   }
 
   async function restaurar(id: string) {
+    if (alterado || salvando) return;
     if (!window.confirm("Restaurar esta versão como uma nova versão da escala?")) return;
+    setSalvando(true);
+    try {
     const resposta = await fetch(`${base}/historico/${encodeURIComponent(id)}/restaurar`, { method: "POST", headers });
     const body = await resposta.json();
     if (!resposta.ok) { setErro(body?.error ?? "Falha ao restaurar"); return; }
-    if (body.config?.state) setEstado(normalizarEstado(body.config.state, estado.start));
+    if (!body.config?.state || !body.config.version) throw new Error("O servidor não confirmou a versão.");
+      const confirmado = normalizarEstado(body.config.state, estado.start);
+      setBaseSalva(JSON.stringify(confirmado));
+      setEstado(confirmado);
     const inicioRestaurado = typeof body.config?.state?.start === "string" ? body.config.state.start : estado.start;
     setSemana(semanaDoMes(inicioRestaurado));
     setDiaCobertura(0);
     setVersao(body.config?.version ?? null);
     setMensagem("Versão restaurada.");
+    } catch (e) { setErro(String(e)); } finally { setSalvando(false); }
   }
 
   function exportarJson() {
@@ -223,9 +282,47 @@ export default function HotelEscalas() {
     setTimeout(() => URL.revokeObjectURL(url), 1000);
   }
 
+  async function abrirArquivo(arquivo: File) {
+    setMensagem(null);
+    setErro(null);
+    setSalvando(true);
+    try {
+      const assinatura = await arquivo.slice(0,5).text();
+      if (assinatura === "%PDF-") {
+        if (arquivo.size>2000000) throw Error("O PDF deve ter no máximo 2 MB.");
+        const base64 = await new Promise<string>((resolve,reject) => {
+          const reader = new FileReader();
+          reader.onload = () => resolve(String(reader.result).split(",")[1] ?? "");
+          reader.onerror = () => reject(Error("Falha ao ler o PDF."));
+          reader.readAsDataURL(arquivo);
+        });
+        const resposta = await fetch(base+"/ler-pdf",{method:"POST",headers,body:JSON.stringify({base64})});
+        const grade = await resposta.json().catch(()=>null);
+        if (!resposta.ok || !grade?.staff) throw Error(grade?.error || "Leitura de PDF indisponível no servidor. Preserve o arquivo e tente novamente.");
+        const resultado = integrarGrade(estado,grade);
+        const resumo = [
+          grade.sector+" • "+grade.first+" a "+grade.last+" • "+grade.count+" folgas",
+          "Novos: "+(resultado.novos.join(", ") || "nenhum"),
+          "Atualizar: "+(resultado.atualizados.join(", ") || "nenhum"),
+          "Os horários são mensais. A grade de dias já cadastrados fora do período será preservada. Para novos nomes, — indica dia sem informação. Confira cargos e intervalos antes de aprovar.",
+          "Aplicar à edição sem salvar no servidor?"
+        ].join("\n");
+        if (!window.confirm(resumo)) return;
+        setEstado(resultado.estado);
+        setAba("Colaboradores");
+        setMensagem("PDF lido. Novos: "+resultado.novos.length+". Atualizados: "+resultado.atualizados.length+". Confira horários, cargos e intervalos e salve a equipe.");
+      } else if (/\.xlsx?$/i.test(arquivo.name)) await importarPlanilha(arquivo);
+      else if (/\.json$/i.test(arquivo.name)) await importar(arquivo);
+      else throw Error("Selecione uma escala PDF, uma planilha Excel ou um backup JSON.");
+    } catch (e) { setErro(e instanceof Error ? e.message : "Não foi possível ler o arquivo."); }
+    finally { setSalvando(false); }
+  }
+
   async function importar(arquivo: File) {
     try {
       const bruto = JSON.parse(await arquivo.text());
+      if (!Array.isArray(bruto?.staff) || !Array.isArray(bruto?.days) || bruto.days.length !== 35) throw new Error("Selecione um backup de Escalas.");
+      if (!window.confirm("Substituir a edição atual pelo backup com " + bruto.staff.length + " colaboradores?")) return;
       const normalizado = normalizarEstado(bruto, estado.start);
       if (normalizado.staff.length > 500) throw new Error("Backup grande demais");
       setEstado(normalizado);
@@ -280,7 +377,7 @@ export default function HotelEscalas() {
   const avisos = avisosEscala(estadoMes);
   const coberturaAlertas = alertasCobertura(estadoMes);
   const alertas = [...pendencias, ...avisos];
-  const aprovacao = estado.approval ?? { status: "rascunho" as const };
+  const aprovacao: NonNullable<EscalaState["approval"]> = alterado ? { status: "rascunho" } : estado.approval ?? { status: "rascunho" as const };
   const podeAprovar = Boolean(user?.platformRole === "tenant_admin" || user?.role === "admin" || user?.userFunction === "administrador");
   const totalExtras = contagemMes.reduce((a, b) => a + b.totalExtras, 0);
   const custo = custoExtras(estadoMes);
@@ -288,11 +385,14 @@ export default function HotelEscalas() {
   const rotuloStatus = ROTULOS_APROVACAO[aprovacao.status];
   const classeStatus = aprovacao.status === "publicado" ? "esc-badge esc-badge--published" : aprovacao.status === "aprovado" ? "esc-badge esc-badge--approved" : "esc-badge esc-badge--draft";
 
+  if (!baseSalva || carregando) return <main className="p-6"><p role="status">{erro || "Carregando escala…"}</p>{erro && <button type="button" onClick={() => void carregar()}>Tentar novamente</button>}</main>;
+  const imprimirTudo = () => imprimirHtml(htmlCompleta(estado, versao, alterado));
   return (
     <main className="escala-page min-h-screen p-4 sm:p-8">
       <div className="mx-auto w-full max-w-[1600px] space-y-5">
         <HotelSectorNav />
 
+        <fieldset className="m-0 min-w-0 space-y-5 border-0 p-0" disabled={salvando}>
         <header className="esc-card flex flex-wrap items-center gap-5 p-5">
           <img src="/logo-full-light.svg" alt="Vendor.ai" className="h-10 w-auto object-contain dark:hidden" />
           <img src="/logo-full-dark.svg" alt="" aria-hidden="true" className="hidden h-10 w-auto object-contain dark:block" />
@@ -313,11 +413,12 @@ export default function HotelEscalas() {
               />
             </label>
             <button type="button" className="esc-btn esc-btn--primary" onClick={gerar}>Gerar / melhorar escala</button>
-            <button type="button" className="esc-btn" onClick={() => void salvar()} disabled={salvando}>{salvando ? "Salvando..." : `Salvar${versao ? ` v${versao}` : ""}`}</button>
+            <button type="button" className="esc-btn" onClick={() => void salvar()} disabled={!podeAprovar || conflito}>{salvando ? "Salvando..." : "Salvar rascunho"}</button>
+            <button type="button" className="esc-btn" onClick={imprimirTudo}>Imprimir escala completa</button>
             <button type="button" className="esc-btn" onClick={exportarCsv}>CSV</button>
             <button type="button" className="esc-btn" onClick={exportarJson}>Backup</button>
-            <button type="button" className="esc-btn" title="Importar backup JSON ou planilha XLSX" onClick={() => inputImport.current?.click()}>Importar</button>
-            <input ref={inputImport} type="file" accept=".json,.xlsx,.xls,application/json,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" className="hidden" onChange={(event) => { const file = event.target.files?.[0]; if (!file) return; if (/\.xlsx?$/i.test(file.name)) void importarPlanilha(file); else void importar(file); event.target.value = ""; }} />
+            <button type="button" className="esc-btn" title="Importar PDF de escala, Excel ou backup JSON" onClick={() => inputImport.current?.click()}>Importar PDF / Excel / JSON</button>
+            <input ref={inputImport} type="file" accept=".pdf,application/pdf,.json,.xlsx,.xls,application/json,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" className="hidden" onChange={(event) => { const file = event.target.files?.[0]; if (!file) return; void abrirArquivo(file); event.target.value = ""; }} />
             <button type="button" className="esc-btn" onClick={() => void carregarHistorico()}>Histórico</button>
           </div>
         </header>
@@ -335,20 +436,30 @@ export default function HotelEscalas() {
           {aprovacao.at && <span className="esc-muted text-xs">· {new Date(aprovacao.at).toLocaleString("pt-BR")}</span>}
           {aprovacao.note && <span className="esc-muted text-xs">· {aprovacao.note}</span>}
           <div className="ml-auto flex flex-wrap items-center gap-2">
-            {podeAprovar && aprovacao.status === "rascunho" && <button type="button" className="esc-btn esc-btn--primary" onClick={() => void aprovar("aprovar")}>Aprovar</button>}
-            {podeAprovar && aprovacao.status === "aprovado" && <button type="button" className="esc-btn esc-btn--primary" onClick={() => void aprovar("publicar")}>Publicar</button>}
-            {podeAprovar && aprovacao.status !== "rascunho" && <button type="button" className="esc-btn" onClick={() => void aprovar("reabrir")}>Reabrir</button>}
+            {!alterado && podeAprovar && aprovacao.status === "rascunho" && <button type="button" className="esc-btn esc-btn--primary" onClick={() => void aprovar("aprovar")}>Aprovar</button>}
+            {!alterado && podeAprovar && aprovacao.status === "aprovado" && <button type="button" className="esc-btn esc-btn--primary" onClick={() => void aprovar("publicar")}>Publicar</button>}
+            {!alterado && podeAprovar && aprovacao.status !== "rascunho" && <button type="button" className="esc-btn" onClick={() => void aprovar("reabrir")}>Reabrir</button>}
             {!podeAprovar && <span className="esc-muted text-xs">Aprovação restrita ao administrador.</span>}
           </div>
         </div>
 
+        {alterado && <p role="status" className="esc-alert esc-alert--info">Alterações não salvas no servidor. {falhaLocal ? "Faça Backup antes de sair." : "Cópia temporária nesta aba. Salve antes de fechar."}</p>}
+        {conflito && <div role="alert">O servidor tem outra versão. Faça Backup antes de descartar a cópia local. <button type="button" className="esc-btn" onClick={() => {
+          if (window.confirm("Descartar a cópia local e abrir a versão do servidor?")) {
+            sessionStorage.removeItem(chaveLocal);
+            setConflito(false);
+            void carregar();
+            setMensagem(null);
+          }
+        }}>Abrir versão do servidor</button></div>}
+            {historico.length > 0 && <div className="mt-4"><h3 className="esc-section-title text-sm">Histórico</h3><div className="mt-2 space-y-1 text-xs">{historico.map((v) => <div key={v.id} className="flex items-center justify-between gap-2 border-b py-1.5" style={{ borderColor: "var(--esc-line)" }}><span className="esc-muted">v{v.version} {v.colaboradores != null && " · " + v.colaboradores + " colaboradores"}{v.inicio ? ` · ${rotuloPeriodo(v.inicio)}` : ""} · {new Date(v.createdAt).toLocaleString("pt-BR")}</span><button type="button" className="esc-btn" disabled={alterado || !podeAprovar} onClick={() => void restaurar(v.id)}>Restaurar</button></div>)}</div></div>}
         {erro && (
           <p role="alert" className="esc-alert esc-alert--error">
             <span className="esc-alert__title">Não foi possível concluir</span>
             {erro}
           </p>
         )}
-        {mensagem && <p role="status" className="esc-alert esc-alert--info">{mensagem}</p>}
+        {mensagem && (!alterado || !mensagem.startsWith("Rascunho salvo")) && <p role="status" className="esc-alert esc-alert--info">{mensagem}</p>}
         {carregando && <p className="esc-muted text-sm">Carregando escala...</p>}
 
         <section className="grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
@@ -409,8 +520,8 @@ export default function HotelEscalas() {
                   ))}
                 </select>
               </label>
-              <button type="button" className="esc-btn" onClick={() => imprimir(htmlEscala(estado, filtroSetor, alertas))}>Imprimir escala</button>
-              <button type="button" className="esc-btn" onClick={() => imprimir(htmlFolgas(estado, filtroSetor, alertas))}>Imprimir folgas</button>
+              <button type="button" className="esc-btn" onClick={() => imprimir(htmlEscala({ ...estado, approval: aprovacao }, filtroSetor, alertas))}>Imprimir escala</button>
+              <button type="button" className="esc-btn" onClick={() => imprimir(htmlFolgas({ ...estado, approval: aprovacao }, filtroSetor, alertas))}>Imprimir folgas</button>
               <span className="esc-muted text-xs">O filtro vale para a lista; o resumo abaixo é geral.</span>
             </div>
 
@@ -464,7 +575,7 @@ export default function HotelEscalas() {
                             <button
                               type="button"
                               title={`${s.name} · ${rotuloDia(estado, dia)}${travado ? " (12x36)" : ""}`}
-                              aria-label={`${s.name}, ${rotuloDia(estado, dia)}: ${v === "T" ? "trabalha" : "folga"}`}
+                              aria-label={`${s.name}, ${rotuloDia(estado, dia)}: ${v === "T" ? "trabalha" : v === "F" ? "folga" : "sem informação"}`}
                               disabled={travado}
                               className={`esc-chip ${v === "T" ? "esc-chip--work" : "esc-chip--off"}${travado ? " esc-chip--locked" : ""}`}
                               onClick={() => atualizar((c) => { if (c.staff[i]!.regime !== "12x36") c.staff[i]!.schedule[dia] = v === "T" ? "F" : "T"; })}
@@ -498,7 +609,7 @@ export default function HotelEscalas() {
                 </tfoot>
               </table>
             </div>
-            <p className="esc-muted mt-3 text-xs">T = trabalha · F = folga. Em telas menores a tabela rola na horizontal e a coluna de nomes fica fixa.</p>
+            <p className="esc-muted mt-3 text-xs">T = trabalha · F = folga · — = sem informação. Em telas menores a tabela rola na horizontal e a coluna de nomes fica fixa.</p>
           </section>
         )}
 
@@ -527,6 +638,8 @@ export default function HotelEscalas() {
                 <h2 className="esc-section-title">Cadastro e horários</h2>
                 <p className="esc-section-hint mt-1">Jornada calculada pelo regime e pelos horários informados.</p>
               </div>
+              <button type="button" className="esc-btn" onClick={imprimirTudo}>Imprimir horários, intervalos e escala</button>
+              <button type="button" className="esc-btn esc-btn--primary" disabled={!podeAprovar || conflito} onClick={() => void salvar()}>Salvar equipe e escala</button>
               <button type="button" className="esc-btn" onClick={() => atualizar((c) => c.staff.push({ name: "NOVO COLABORADOR", role: "Auxiliar", sector: "Salão", shift: "M", regime: "5x2 integral", start: "08:00", breakStart: "12:00", breakEnd: "13:00", end: "17:24", sunday: 1, schedule: c.days.map((_, d) => d % 7 < 5 ? "T" : "F") }))}>Adicionar</button>
             </div>
             <div className="esc-card-flat overflow-auto">
@@ -709,7 +822,7 @@ export default function HotelEscalas() {
                 ))}</tbody>
               </table>
             </div>
-            {historico.length > 0 && <div className="mt-4"><h3 className="esc-section-title text-sm">Histórico</h3><div className="mt-2 space-y-1 text-xs">{historico.map((v) => <div key={v.id} className="flex items-center justify-between gap-2 border-b py-1.5" style={{ borderColor: "var(--esc-line)" }}><span className="esc-muted">v{v.version}{v.inicio ? ` · ${rotuloPeriodo(v.inicio)}` : ""} · {new Date(v.createdAt).toLocaleString("pt-BR")}</span><button type="button" className="esc-btn" onClick={() => void restaurar(v.id)}>Restaurar</button></div>)}</div></div>}
+
           </section>
         )}
 
@@ -751,12 +864,13 @@ export default function HotelEscalas() {
                     );
                   })}
                 </div>
-                <p className="esc-muted mt-2 text-xs">{staffDetalhe.schedule.slice(0, totalDiasMes).filter((v) => v === "T").length} dias trabalhados · {totalDiasMes - staffDetalhe.schedule.slice(0, totalDiasMes).filter((v) => v === "T").length} folgas no mês</p>
+                <p className="esc-muted mt-2 text-xs">{staffDetalhe.schedule.slice(0, totalDiasMes).filter((v) => v === "T").length} dias trabalhados · {staffDetalhe.schedule.slice(0, totalDiasMes).filter((v) => v === "F").length} folgas no mês</p>
               </div>
             </div>
           </div>
         ) : null}
 
+        </fieldset>
         <footer className="esc-card-flat p-3 text-xs">
           <span className="esc-muted">Simulação gerencial. Confirme domingos, feriados, intervalos e contratos com o RH antes de publicar a escala.</span>
           <Link href="/hotelaria" className="esc-link ml-2">Voltar à Hotelaria</Link>
