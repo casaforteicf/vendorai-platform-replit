@@ -1,3 +1,5 @@
+import pdfParse from "pdf-parse";
+import { lerGrade } from "../lib/escala-pdf.js";
 import { Router, type IRouter } from "express";
 import { and, desc, eq, sql } from "drizzle-orm";
 import { z } from "zod/v4";
@@ -33,6 +35,8 @@ const stateSchema = z.object({
 const bodySchema = z.object({
   nome: z.string().trim().min(1).max(120).optional(),
   state: stateSchema,
+  salvarRascunho: z.boolean().optional(),
+  versaoBase: z.number().int().nonnegative().optional(),
 }).strict();
 
 function serializar(state: unknown): string {
@@ -62,7 +66,7 @@ router.put("/tenants/:tenantId/hotelaria/escalas", async (req, res) => {
   // Qualquer edição/salvamento invalida a aprovação anterior.
   const estado = { ...parsed.data.state, approval: { status: "rascunho" } };
   const pendencias = problemasEscala(estado);
-  if (pendencias.length > 0) {
+  if (pendencias.length > 0 && !parsed.data.salvarRascunho) {
     return res.status(422).json({
       error: `Escala não cumpre as regras: ${pendencias.slice(0, 4).join(" · ")}${pendencias.length > 4 ? ` · +${pendencias.length - 4}` : ""}`,
       pendencias,
@@ -72,7 +76,8 @@ router.put("/tenants/:tenantId/hotelaria/escalas", async (req, res) => {
 
   try {
     const salvo = await withTenantTx(tenantId, async (tx) => {
-      const [existente] = await tx.select().from(hotelEscalaConfigTable).where(eq(hotelEscalaConfigTable.tenantId, tenantId));
+      const [existente] = await tx.select().from(hotelEscalaConfigTable).where(eq(hotelEscalaConfigTable.tenantId, tenantId)).for("update");
+      if (parsed.data.versaoBase !== undefined && parsed.data.versaoBase !== (existente?.version ?? 0)) return null;
       const now = new Date();
       let config;
       if (existente) {
@@ -104,7 +109,8 @@ router.put("/tenants/:tenantId/hotelaria/escalas", async (req, res) => {
       });
       return config;
     });
-    return res.json({ config: salvo });
+    if (!salvo) return res.status(409).json({ error: "Outra versão já foi salva. Faça Backup das suas edições antes de recarregar." });
+    return res.json({ config: salvo, pendencias });
   } catch (erro) {
     console.error("[hotel-escalas] put", erro);
     return res.status(500).json({ error: "Não foi possível salvar a escala" });
@@ -112,6 +118,7 @@ router.put("/tenants/:tenantId/hotelaria/escalas", async (req, res) => {
 });
 
 const aprovacaoBodySchema = z.object({
+  versaoBase: z.number().int().nonnegative().optional(),
   acao: z.enum(["aprovar", "publicar", "reabrir"]),
   observacao: z.string().trim().max(500).optional(),
 }).strict();
@@ -123,8 +130,9 @@ router.post("/tenants/:tenantId/hotelaria/escalas/aprovacao", async (req, res) =
   if (!parsed.success) return res.status(422).json({ error: "Ação inválida", fields: camposInvalidos(parsed.error) });
   try {
     const resultado = await withTenantTx(tenantId, async (tx) => {
-      const [config] = await tx.select().from(hotelEscalaConfigTable).where(eq(hotelEscalaConfigTable.tenantId, tenantId));
+      const [config] = await tx.select().from(hotelEscalaConfigTable).where(eq(hotelEscalaConfigTable.tenantId, tenantId)).for("update");
       if (!config) return { erro: "sem-config" as const };
+      if (parsed.data.versaoBase !== undefined && config.version !== parsed.data.versaoBase) return { erro: "A versão mudou. Recarregue antes de continuar." as const };
       const estado = { ...(config.state as Record<string, unknown>) };
       const atual = (estado.approval as { status?: string } | undefined)?.status ?? "rascunho";
       if (parsed.data.acao !== "reabrir") {
@@ -182,6 +190,7 @@ router.get("/tenants/:tenantId/hotelaria/escalas/historico", async (req, res) =>
         version: hotelEscalaVersoesTable.version,
         savedBy: hotelEscalaVersoesTable.savedBy,
         createdAt: hotelEscalaVersoesTable.createdAt,
+        colaboradores: sql<number>`jsonb_array_length((${hotelEscalaVersoesTable.state}->'staff')::jsonb)`.as("colaboradores"),
         inicio: sql<string | null>`${hotelEscalaVersoesTable.state}->>'start'`.as("inicio"),
       })
       .from(hotelEscalaVersoesTable)
@@ -246,6 +255,24 @@ router.post("/tenants/:tenantId/hotelaria/escalas/historico/:id/restaurar", asyn
   } catch (erro) {
     console.error("[hotel-escalas] restaurar", erro);
     return res.status(500).json({ error: "Não foi possível restaurar a versão" });
+  }
+});
+
+router.post("/tenants/:tenantId/hotelaria/escalas/ler-pdf", async (req,res) => {
+  if (!allowed(req,String(req.params.tenantId),true)) return res.status(403).json({error:"Sem permissão para importar."});
+  const raw=req.body?.base64;
+  if (typeof raw!=="string" || raw.length>2800000 || !raw.startsWith("JVBERi0")) return res.status(422).json({error:"Selecione um PDF de até 2 MB."});
+  try {
+    let grade: ReturnType<typeof lerGrade> | undefined;
+    const doc=await pdfParse(Buffer.from(raw,"base64"),{max:1,pagerender:async (page: any)=>{
+      const content=await page.getTextContent({ normalizeWhitespace:true });
+      grade=lerGrade(content.items);
+      return "";
+    }});
+    if(doc.numpages!==1 || !grade) return res.status(422).json({error:"Use a escala de um setor por PDF, em uma página com texto e legenda de folgas."});
+    return res.json(grade);
+  } catch {
+    return res.status(422).json({error:"Não foi possível conferir a grade. Use o PDF original com texto, horários, datas e total de folgas."});
   }
 });
 
