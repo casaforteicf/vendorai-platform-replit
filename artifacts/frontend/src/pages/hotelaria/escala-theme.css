@@ -593,22 +593,28 @@ dialog.esc-ficha {
   padding: 0;
   width: min(1040px, 96vw);
   max-width: 96vw;
+  max-height: 94vh;
   max-height: 94dvh;
-  overflow: hidden;
+  overflow-y: auto;
+  overflow-x: hidden;
+  overscroll-behavior: contain;
+  scrollbar-gutter: stable;
+  scroll-padding-top: calc(20dvh + 28px);
   color: inherit;
 }
 .esc-ficha::backdrop { background: rgb(9 10 14 / 0.62); }
-.esc-ficha-conteudo { display: flex; flex-direction: column; max-height: calc(94dvh - 4px); }
+.esc-ficha-conteudo { min-width: 0; }
 .esc-ficha-topo {
+  position: sticky; top: 0; z-index: 2;
+  background: var(--esc-surface, Canvas);
   display: flex; align-items: center; justify-content: space-between;
   gap: 12px; padding: 12px 16px; border-bottom: 1px solid var(--esc-line);
-  flex: none;
 }
 .esc-ficha-topo > div { min-width: 0; max-height: 20dvh; overflow: auto; overflow-wrap: anywhere; }
 .esc-ficha-topo button { flex: none; min-height: 40px; }
 .esc-ficha-corpo {
   min-height: 0; min-width: 0; margin: 0; border: 0; padding: 0 16px 16px;
-  overflow: auto; overscroll-behavior: contain;
+  overflow: visible;
 }
 
 .esc-modal {
