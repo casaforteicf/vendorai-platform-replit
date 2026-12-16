@@ -32,7 +32,8 @@ export type EscalaStaff = {
 };
 
 export type EscalaDia = { date: string; pax: number; morning: number; targets: number[] };
-export type EscalaExtra = { bookings?: Record<string,number>; name: string; phone: string; role: string; group: number; days: number[]; notes: string };
+export type ServicoExtra = { local:string; entrada:string; saida:string; valor:number };
+export type EscalaExtra = { servicos?:Record<string,ServicoExtra>; bookings?: Record<string,number>; name: string; phone: string; role: string; group: number; days: number[]; notes: string };
 export type StatusAprovacao = "rascunho" | "aprovado" | "publicado";
 export type EscalaAprovacao = { status: StatusAprovacao; by?: string; at?: string; note?: string };
 export const ROTULOS_APROVACAO: Record<StatusAprovacao, string> = { rascunho: "Rascunho", aprovado: "Aprovado", publicado: "Publicado" };
@@ -129,7 +130,7 @@ export function trocarPeriodo(state: EscalaState, novoInicio: string): EscalaSta
     criticalPairs: state.criticalPairs.map((p) => [...p]),
     rates: { ...state.rates },
     holidays: {},
-    extraPeople: state.extraPeople.map((e) => ({ ...e, bookings: {}, days: [...e.days] })),
+    extraPeople: state.extraPeople.map((e) => ({ ...e, servicos:{}, bookings: {}, days: [...e.days] })),
     approval: { status: "rascunho" },
   };
 }
@@ -174,6 +175,10 @@ export function normalizarEstado(input: unknown, fallbackStart: string): EscalaS
     holidays: raw.holidays && typeof raw.holidays === "object" ? raw.holidays : {},
     extraPeople: Array.isArray(raw.extraPeople) ? raw.extraPeople.map((e) => ({
       name: String(e.name ?? ""),
+      servicos: Object.fromEntries(Object.entries(e.servicos ?? {}).filter(([date,v])=>
+        /^\d{4}-\d{2}-\d{2}$/.test(date) && v && typeof v.local==="string" &&
+        [v.entrada,v.saida].every(t=>/^([01]\d|2[0-3]):[0-5]\d$/.test(t)) &&
+        Number.isFinite(v.valor) && v.valor>=0)),
       bookings: Object.fromEntries(Object.entries(e.bookings ?? {}).filter(([date,g]) =>
         /^\d{4}-\d{2}-\d{2}$/.test(date) && typeof g==="number" && Number.isInteger(g) && g>=0 && g<GRUPOS.length)),
       phone: String(e.phone ?? ""),
@@ -448,9 +453,35 @@ export function tipoTarifa(state: EscalaState, d: number): "weekday" | "weekend"
 export function valorTarifa(state: EscalaState, d: number): number {
   return Number(state.rates[tipoTarifa(state, d)] ?? state.cost ?? 0);
 }
+export function servicoExtra(state:EscalaState,d:number,g:number,p?:EscalaExtra):ServicoExtra {
+  const [entrada,saida]=JANELAS[g]!.split("–");
+  return p?.servicos?.[chaveData(state,d)] ?? {local:GRUPOS[g]!,entrada:entrada!,saida:saida!,valor:valorTarifa(state,d)};
+}
+export function custoDiaExtras(state:EscalaState,d:number,necessidade:number[]) {
+  const abertas=necessidade.slice();
+  let centavos=0;
+  for(const p of state.extraPeople ?? []){
+    const g=p.bookings?.[chaveData(state,d)];
+    if(g===undefined || abertas[g]===undefined)continue;
+    abertas[g]=Math.max(0,abertas[g]!-1);
+    centavos+=Math.round(servicoExtra(state,d,g,p).valor*100);
+  }
+  return (centavos+abertas.reduce((a,b)=>a+b,0)*Math.round(valorTarifa(state,d)*100))/100;
+}
+export function substituirExtra(c:EscalaState,data:string,i:number,j:number){
+  const antigo=c.extraPeople[i],novo=c.extraPeople[j];
+  const grupo=antigo?.bookings?.[data];
+  if(!antigo||!novo||grupo===undefined||novo.bookings?.[data]!==undefined)return;
+  (novo.bookings??={})[data]=grupo;
+  const servico=antigo.servicos?.[data];
+  if(servico)(novo.servicos??={})[data]=servico;
+  else delete novo.servicos?.[data];
+  delete antigo.bookings?.[data];
+  delete antigo.servicos?.[data];
+}
 export function custoExtras(state: EscalaState): number {
   const c = contar(state);
-  return c.reduce((total, item, d) => total + item.totalExtras * valorTarifa(state, d), 0);
+  return c.reduce((total, item, d) => total + custoDiaExtras(state,d,item.extras), 0);
 }
 
 export function paraCsv(state: EscalaState): string {
@@ -459,7 +490,7 @@ export function paraCsv(state: EscalaState): string {
     ["Nome", "Cargo", "Setor", "Turno", "Regime", "Entrada", "Intervalo início", "Intervalo fim", "Saída", ...state.days.map((_, d) => rotuloDia(state, d))],
     ...state.staff.map((s) => [s.name, s.role, s.sector, s.shift, s.regime, s.start, s.breakStart, s.breakEnd, s.end, ...s.schedule]),
     ["Extras", ...Array(9).fill(""), ...c.map((x) => String(x.totalExtras))],
-    ["Custo extras", ...Array(9).fill(""), ...c.map((x, d) => x.totalExtras * valorTarifa(state, d)).map((v) => v.toFixed(2))],
+    ["Custo extras", ...Array(9).fill(""), ...c.map((x, d) => custoDiaExtras(state,d,x.extras)).map((v) => v.toFixed(2))],
   ];
   return "\uFEFF" + rows.map((row) => row.map((v) => `"${String(v).replace(/"/g, '""')}"`).join(";")).join("\r\n");
 }
