@@ -31,7 +31,7 @@ import {
   tipoTarifa,
   trocarPeriodo,
   validar,
-  valorTarifa, vagasExtras, servicoExtra, substituirExtra, custoDiaExtras,
+  valorTarifa, gruposExtra, funcoesExtra, vagasExtras, servicoExtra, substituirExtra, custoDiaExtras,
   type EscalaState,
 } from "@/lib/escala-ab";
 import { integrarGrade } from "@/lib/escala-import-pdf";
@@ -930,7 +930,7 @@ function EditorEscalas() {
               <h2 className="esc-section-title">Banco de extras</h2>
               <p className="esc-section-hint mt-1">Contatos de reserva para cobrir faltas e picos.</p>
               <button type="button" className="esc-btn mt-2" onClick={() => atualizar((c) => c.extraPeople.push({ name: "", phone: "", role: "", group: 2, days: [0, 1, 2, 3, 4, 5, 6], notes: "" }))}>Adicionar contato</button>
-              <div className="mt-3 space-y-2">{estado.extraPeople.map((e, i) => <div key={i} className="esc-card-flat grid gap-2 p-2 text-xs sm:grid-cols-2"><input placeholder="Nome" className="p-2" value={e.name} onChange={(ev) => atualizar((c) => { c.extraPeople[i]!.name = ev.target.value; })} /><input placeholder="Telefone" className="p-2" value={e.phone} onChange={(ev) => atualizar((c) => { c.extraPeople[i]!.phone = ev.target.value; })} /><input placeholder="Função" className="p-2" value={e.role} onChange={(ev) => atualizar((c) => { c.extraPeople[i]!.role = ev.target.value; })} /><select className="p-2" value={e.group} onChange={(ev) => atualizar((c) => { c.extraPeople[i]!.group = Number(ev.target.value); })}>{GRUPOS.map((g, j) => <option key={g} value={j}>{g}</option>)}</select><button type="button" className="esc-btn esc-btn--danger justify-self-start" onClick={() => { if(!Object.keys(e.bookings??{}).length || window.confirm("Excluir o contato e todas as alocações dele nesta escala?")) atualizar((c) => c.extraPeople.splice(i, 1)); }}>Excluir</button></div>)}</div>
+              <div className="mt-3 space-y-2">{estado.extraPeople.map((e, i) => <div key={i+"-"+estado.extraPeople.length} className="esc-card-flat grid gap-2 p-2 text-xs sm:grid-cols-2"><input placeholder="Nome" className="p-2" value={e.name} onChange={(ev) => atualizar((c) => { c.extraPeople[i]!.name = ev.target.value; })} /><input placeholder="Telefone" className="p-2" value={e.phone} onChange={(ev) => atualizar((c) => { c.extraPeople[i]!.phone = ev.target.value; })} /><PerfilExtra estado={estado} contato={e} alterar={(role,groups)=>atualizar(c=>{Object.assign(c.extraPeople[i]!,{role,groups,group:groups[0]??2});})}/><button type="button" className="esc-btn esc-btn--danger justify-self-start" onClick={() => { if(!Object.keys(e.bookings??{}).length || window.confirm("Excluir o contato e todas as alocações dele nesta escala?")) atualizar((c) => c.extraPeople.splice(i, 1)); }}>Excluir</button></div>)}</div>
             </div>
 
             <div className="esc-card p-4 lg:col-span-2">
@@ -1229,18 +1229,20 @@ function CalendarioExtras({estado,atualizar}:{estado:EscalaState;atualizar:(fn:(
           ev.preventDefault();
           const form=ev.currentTarget;
           const fields=new FormData(form);
-          const name=String(fields.get("nome")).trim(),phone=String(fields.get("fone")).trim(),role=String(fields.get("cargo")).trim(),group=Number(fields.get("grupo"));
+          const name=String(fields.get("nome")).trim(),phone=String(fields.get("fone")).trim();
+          const {role,group,groups}=lerPerfilExtra(fields);
+          if(!groups.length)return window.alert("Selecione um setor e turno.");
           const numero=phone.replace(/\D/g,"");
           if(!name||!role||estado.extraPeople.length>=500)return window.alert("Confira o nome, a função e o limite de 500 contatos.");
           if(estado.extraPeople.some(p=>p.name.trim().toLowerCase()===name.toLowerCase() || (numero && p.phone.replace(/\D/g,"")===numero)))return window.alert("Contato já cadastrado.");
-          atualizar(c=>{c.extraPeople.push({name,phone,role,group,days:[0,1,2,3,4,5,6],notes:""});});
+          atualizar(c=>{c.extraPeople.push({name,phone,role,group,groups,days:[0,1,2,3,4,5,6],notes:""});});
           form.reset();
           form.closest("details")?.removeAttribute("open");
         }}>
           <input className="rounded border p-2" name="nome" placeholder="Nome" required/>
-          <input className="rounded border p-2" name="cargo" placeholder="Função" required/>
+          <PerfilExtra estado={estado}/>
           <input className="rounded border p-2" name="fone" placeholder="Telefone" type="tel"/>
-          <select className="rounded border p-2" name="grupo" aria-label="Setor e turno preferencial">{GRUPOS.map((nome,j)=><option key={j} value={j}>{nome}</option>)}</select>
+
           <button type="submit" className="esc-btn">Adicionar ao banco</button>
         </form>
       </details>
@@ -1262,14 +1264,16 @@ function CalendarioExtras({estado,atualizar}:{estado:EscalaState;atualizar:(fn:(
                 <span>{serv.local} · {serv.entrada}–{serv.saida}</span>
                 <b>{reais(serv.valor)}</b>
               </div>
-              <details key={JSON.stringify([serv,p.name,p.phone,p.role])}>
+              <details key={JSON.stringify([serv,p.name,p.phone,p.role,p.groups])}>
                 <summary className="cursor-pointer font-semibold">Editar cadastro e serviço</summary>
                 <form className="mt-3 grid gap-3 sm:grid-cols-3" onSubmit={ev=>{
                   ev.preventDefault();
                   const form=ev.currentTarget;
                   const dados=new FormData(form);
                   const ler=(campo:string)=>String(dados.get(campo)??"").trim();
-                  const name=ler("nome"),role=ler("cargo"),phone=ler("fone");
+                  const name=ler("nome"),phone=ler("fone");
+                  const {role,groups,group}=lerPerfilExtra(dados);
+                  if(!groups.length)return window.alert("Selecione um setor e turno.");
                   const local=ler("local"),entrada=ler("entrada"),saida=ler("saida"),valor=Number(ler("valor"));
                   if(!name||!role||!local||entrada===saida||!Number.isFinite(valor)||valor<0)return window.alert("Confira o cadastro, o horário e o valor.");
                   const numero=phone.replace(/\D/g,"");
@@ -1277,14 +1281,14 @@ function CalendarioExtras({estado,atualizar}:{estado:EscalaState;atualizar:(fn:(
                     return window.alert("Esse contato já existe. Para trocar a pessoa use Substituir nesta data.");
                   atualizar(c=>{
                     const pessoa=c.extraPeople[i]!;
-                    Object.assign(pessoa,{name,role,phone});
+                    Object.assign(pessoa,{name,role,phone,group,groups});
                     (pessoa.servicos??={})[data]={local,entrada,saida,valor};
                   });
                   form.closest("details")?.removeAttribute("open");
                 }}>
                   <p className="sm:col-span-3">Nome, função e telefone mudam no cadastro e em todas as datas desta escala.</p>
                   <label>Nome<input className="block w-full rounded border p-2" name="nome" required defaultValue={p.name}/></label>
-                  <label>Função<input className="block w-full rounded border p-2" name="cargo" required defaultValue={p.role}/></label>
+                  <PerfilExtra estado={estado} contato={p}/>
                   <label>Telefone<input className="block w-full rounded border p-2" type="tel" name="fone" defaultValue={p.phone}/></label>
                   <label className="sm:col-span-3">Local de trabalho em {rotuloDia(estado,dia)}<input className="block w-full rounded border p-2" name="local" required defaultValue={serv.local}/></label>
                   <label>Entrada<input className="block w-full rounded border p-2" name="entrada" type="time" required defaultValue={serv.entrada}/></label>
@@ -1306,21 +1310,22 @@ function CalendarioExtras({estado,atualizar}:{estado:EscalaState;atualizar:(fn:(
           {restam>0 && <>
             <select aria-label={"Escolher extra para "+GRUPOS[g]} className="my-2 w-full rounded border p-2" value="" onChange={e=>{if(e.target.value)vincular(Number(e.target.value),g);}}>
               <option value="">{livres.length?"Escolher extra disponível":"Sem contatos disponíveis"}</option>
-              {livres.map(({p,i})=><option key={i} value={i}>{p.name} · {p.role} · {GRUPOS[p.group]}</option>)}
+              {livres.map(({p,i})=><option key={i} value={i}>{p.name} · {p.role} · {gruposExtra(p).map(j=>GRUPOS[j]).join(", ")}</option>)}
             </select>
             <form className="flex flex-wrap gap-2" onSubmit={ev=>{
               ev.preventDefault();
               const dados=new FormData(ev.currentTarget);
-              const name=String(dados.get("nome")).trim(),phone=String(dados.get("telefone")).trim(),role=String(dados.get("cargo")).trim();
+              const name=String(dados.get("nome")).trim(),phone=String(dados.get("telefone")).trim();
+              const {role,groups}=lerPerfilExtra(dados,g);
               if(!name||!role)return window.alert("Informe nome e função.");
               if(estado.extraPeople.length>=500)return window.alert("Banco de extras cheio.");
               if(estado.extraPeople.some(p=>p.name.trim().toLowerCase()===name.toLowerCase() || (phone.replace(/\D/g,"") && p.phone.replace(/\D/g,"")===phone.replace(/\D/g,""))))
                 return window.alert("Contato já cadastrado. Verifique a disponibilidade e os nomes alocados no dia.");
-              atualizar(c=>{c.extraPeople.push({name,phone,role,group:g,days:[0,1,2,3,4,5,6],notes:"",bookings:{[data]:g}});});
+              atualizar(c=>{c.extraPeople.push({name,phone,role,group:g,groups,days:[0,1,2,3,4,5,6],notes:"",bookings:{[data]:g}});});
               ev.currentTarget.reset();
             }}>
               <input className="min-w-0 flex-1 rounded border p-2" name="nome" placeholder="Nome" required/>
-              <input className="min-w-0 flex-1 rounded border p-2" name="cargo" placeholder="Função" required/>
+              <PerfilExtra estado={estado} fixo={g}/>
               <input className="min-w-0 flex-1 rounded border p-2" name="telefone" type="tel" placeholder="Telefone"/>
               <button type="submit" className="esc-btn esc-btn--primary">Cadastrar e alocar</button>
             </form>
@@ -1328,4 +1333,56 @@ function CalendarioExtras({estado,atualizar}:{estado:EscalaState;atualizar:(fn:(
         </section>)}
     </dialog>
   </>;
+}
+
+function PerfilExtra({estado,contato,fixo,alterar}:{
+  estado:EscalaState;
+  contato?:EscalaState["extraPeople"][number];
+  fixo?:number;
+  alterar?:(role:string,groups:number[])=>void;
+}){
+  const selecionadas=funcoesExtra(contato?.role??"");
+  const grupos=contato?gruposExtra(contato):fixo!==undefined?[fixo]:[];
+  const sugestoes=funcoesExtra(["Garçom","Cumim","Barman","Cozinheiro","Auxiliar de cozinha","Confeiteiro","Churrasqueiro",
+    ...estado.staff.map(p=>p.role),...estado.extraPeople.map(p=>p.role),...selecionadas].join(";"));
+  const [nova,setNova]=useState("");
+  const [busca,setBusca]=useState("");
+  return <div className="col-span-full w-full space-y-2 rounded-lg border p-2 text-sm">
+    <strong>Funções</strong>
+    <div className="flex flex-wrap gap-2">
+      {alterar && selecionadas.map(nome=><span key={nome} className="rounded bg-emerald-100 px-2 py-1 text-emerald-950">{nome}</span>)}
+    </div>
+    <details open={!alterar}>
+      <summary className="cursor-pointer">Selecionar funções</summary>
+      <input type="search" placeholder="Buscar função" className="my-2 w-full rounded border p-2" value={busca} onChange={e=>setBusca(e.target.value)}/>
+      <div className="grid max-h-44 grid-cols-2 gap-2 overflow-auto">
+        {sugestoes.map(nome=>{
+          const ativo=selecionadas.some(n=>n.toLowerCase()===nome.toLowerCase());
+          return <label key={nome} style={{display:nome.toLowerCase().includes(busca.toLowerCase())?"flex":"none"}} className="items-center gap-2">
+            <input type="checkbox" name="funcaoExtra" value={nome} {...(alterar?{checked:ativo,onChange:()=>alterar((ativo?selecionadas.filter(n=>n.toLowerCase()!==nome.toLowerCase()):[...selecionadas,nome]).join("; "),grupos)}:{defaultChecked:ativo})}/>{nome}
+          </label>;
+        })}
+      </div>
+    </details>
+    {alterar?<div className="flex gap-2">
+      <input className="min-w-0 flex-1 rounded border p-2" placeholder="Outra função" value={nova} onChange={e=>setNova(e.target.value)}/>
+      <button className="esc-btn" type="button" disabled={!nova.trim()} onClick={()=>{alterar(funcoesExtra([...selecionadas,nova].join(";")).join("; "),grupos);setNova("");}}>Adicionar</button>
+    </div>:<input className="w-full rounded border p-2" name="outras" placeholder="Outras funções separadas por ponto e vírgula"/>}
+    <strong className="block">Setores e turnos</strong>
+    <div className="flex flex-wrap gap-2">
+      {GRUPOS.map((nome,g)=>{
+        const ativo=grupos.includes(g);
+        return <label key={g} className="flex items-center gap-1 rounded border px-2 py-1">
+          <input type="checkbox" name="gruposExtra" value={g} disabled={g===fixo||!!alterar&&ativo&&grupos.length===1}
+            {...(alterar?{checked:ativo,onChange:()=>alterar(contato?.role??"",ativo?grupos.filter(v=>v!==g):[...grupos,g])}:{defaultChecked:ativo})}/>{nome}
+        </label>;
+      })}
+    </div>
+  </div>;
+}
+
+function lerPerfilExtra(dados:FormData,fixo?:number){
+  const role=funcoesExtra([...dados.getAll("funcaoExtra"),dados.get("outras")??""].join(";")).join("; ");
+  const groups=Array.from(new Set([...(fixo===undefined?[]:[fixo]),...dados.getAll("gruposExtra").map(Number)]));
+  return {role,groups,group:groups[0]??2};
 }
