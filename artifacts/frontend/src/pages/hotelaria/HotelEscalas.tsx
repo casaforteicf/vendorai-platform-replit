@@ -186,6 +186,7 @@ function EditorEscalas() {
     const v = s.schedule[dia];
     if (s.regime === "12x36" || v === "—") return;
     const outro = v === "T" && impedimento(estado,s.name,dia);
+    if (outro && chaveData(estado,dia)<hojeBR) {setMensagem("A alteração criaria uma folga simultânea em data passada. A escala foi mantida.");return;}
     if (outro) {setPedido({i,dia});return;}
     atualizar(c=>{ c.staff[i]!.schedule[dia] = v === "T" ? "F" : "T"; });
   }
@@ -487,7 +488,13 @@ function EditorEscalas() {
   const [escolha,setEscolha]=useState(0);
   const [abrir,setAbrir]=useState(false);
   const caixa=useRef<HTMLDialogElement>(null);
-  const hojeBR=new Intl.DateTimeFormat("sv-SE",{timeZone:"America/Sao_Paulo"}).format(new Date());
+  const [hojeBR,setHojeBR]=useState(()=>new Intl.DateTimeFormat("sv-SE",{timeZone:"America/Sao_Paulo"}).format(new Date()));
+  useEffect(()=>{
+    const atualizarData=()=>setHojeBR(new Intl.DateTimeFormat("sv-SE",{timeZone:"America/Sao_Paulo"}).format(new Date()));
+    const timer=window.setInterval(atualizarData,60000);
+    window.addEventListener("focus",atualizarData);
+    return ()=>{window.clearInterval(timer);window.removeEventListener("focus",atualizarData);};
+  },[]);
   const previa=useMemo(()=>{
     if(!pedido)return estado;
     return {...estado,staff:estado.staff.map((p,i)=>{
@@ -496,9 +503,9 @@ function EditorEscalas() {
       return {...p,schedule};
     })};
   },[estado,pedido]);
-  const conflitos=useMemo(()=>conflitosFolga(previa).filter(c=>!pedido||
-    (c.dia===pedido.dia&&(c.a===pedido.i||c.b===pedido.i))),[previa,pedido]);
-  const indiceInicial=Math.max(0,conflitos.findIndex(c=>chaveData(previa,c.dia)>=hojeBR));
+  const conflitos=useMemo(()=>conflitosFolga(previa).filter(c=>chaveData(previa,c.dia)>=hojeBR && (!pedido||
+    (c.dia===pedido.dia&&(c.a===pedido.i||c.b===pedido.i)))),[previa,pedido,hojeBR]);
+  const indiceInicial=0;
   const assinatura=JSON.stringify([estado.start,conflitos.map(c=>[c.a,c.b,c.dia])]);
   const foco=conflitos[escolha]??conflitos[indiceInicial];
   const pronto=!!baseSalva&&!carregando;
@@ -518,7 +525,7 @@ function EditorEscalas() {
     else if(el.open)el.close();
   },[abrir,foco,pronto]);
   function fecharProposta(){
-    anterior.current=JSON.stringify([estado.start,conflitosFolga(estado).map(c=>[c.a,c.b,c.dia])]);
+    anterior.current=JSON.stringify([estado.start,conflitosFolga(estado).filter(c=>chaveData(estado,c.dia)>=hojeBR).map(c=>[c.a,c.b,c.dia])]);
     setAbrir(false);setPedido(null);
   }
   const propostas=useMemo(()=>abrir&&foco?propostasFolga(estado,previa,foco,hojeBR,pedido?.i):[],[abrir,foco,estado,previa,hojeBR,pedido]);
@@ -558,7 +565,7 @@ function EditorEscalas() {
               {conflitos.map((c,j)=><option key={j} value={j}>{rotuloDia(estado,c.dia)} · {estado.staff[c.a]?.name} + {estado.staff[c.b]?.name}</option>)}
             </select>
           </label>}
-          {!propostas.length && <p className="my-3 rounded-lg bg-amber-50 p-3 text-amber-900">{chaveData(estado,foco.dia)<hojeBR?"Data passada. Confira o histórico antes de fazer uma correção manual.":"Nenhuma troca simples disponível na mesma semana. Confira as folgas de domingo, os turnos protegidos e os demais pares."}</p>}
+          {!propostas.length && <p className="my-3 rounded-lg bg-amber-50 p-3 text-amber-900">{"Nenhuma troca simples disponível na mesma semana. Confira as folgas de domingo, os turnos protegidos e os demais pares."}</p>}
           {propostas.map(({i,destino,extras,custo,resolvidos},j)=>
             <div key={i+"-"+destino} className="my-2 rounded-lg border p-3 text-sm">
               <div className="flex flex-wrap items-center justify-between gap-2">
