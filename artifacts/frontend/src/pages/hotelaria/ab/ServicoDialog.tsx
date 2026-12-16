@@ -52,7 +52,17 @@ type PratoDaMatriz = { id: string; item: string; tipo?: string; secao?: string; 
 
 type Linha = Omit<CardapioItemInput, "porcoesPorPax" | "percentualRateio"> & { porcoesPorPax: string; percentualRateio: string };
 
+type RefCafe = {grupo:string; nome:string; fator:number|null; unidade:string};
+function chaveCafe(nome:string) {
+  return nome.normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase().replace(/^\s*\d+[.-]\s*|^\s*·\s*/,"").replace("preencher duas formas da estufa com pao de queijo","pao de queijo (duas formas)").replace(/\s+/g," ").trim();
+}
+function totalCafe(fator:number, unidade:string, base:number) {
+  const escala = unidade==="kg" || unidade==="litro" ? 1000 : 1;
+  return Math.round(fator*base*escala+1e-8)/escala;
+}
+function numeroCafe(n:number) { return n.toLocaleString("pt-BR",{maximumFractionDigits:4}); }
 export default function ServicoDialog(props: Props) {
+  const [refsCafe,setRefsCafe]=useState<RefCafe[]>([]);
   const { auth, data, servico, rotulo, previsto, equivalentesPrevistos, fechar, aoSalvar, telaCheia = false } = props;
   const [fichas, setFichas] = useState<FichaTecnica[]>([]);
   const [matrizes, setMatrizes] = useState<MatrizSemanal[]>([]);
@@ -177,9 +187,11 @@ export default function ServicoDialog(props: Props) {
 
   useEffect(() => {
     let ativo = true;
-    void abFetch<{ matrizes: MatrizSemanal[] }>(auth, "/cardapios/matrizes")
-      .then(({ matrizes: lista }) => {
+    setRefsCafe([]);
+    void abFetch<{ matrizes: MatrizSemanal[]; referenciaCafe?: RefCafe[] }>(auth, "/cardapios/matrizes"+(servico==="cafe_manha"?"?referencia=cafe_manha":""))
+      .then(({ matrizes: lista, referenciaCafe }) => {
         if (!ativo) return;
+        setRefsCafe(referenciaCafe ?? []);
         const confirmadas = lista.filter((matriz) => matriz.servico === servico && matriz.finalidadeConfirmada && matriz.status === "confirmada");
         setMatrizes(confirmadas);
         setMatrizId(confirmadas[0]?.id ?? "");
@@ -300,12 +312,15 @@ export default function ServicoDialog(props: Props) {
     porTipo.set(chave, grupo);
   }
   const gruposMatriz = Array.from(porTipo.values());
+  const parametroCafe = (id:string) => refsCafe.find(r=>chaveCafe(r.nome)===chaveCafe(modelosPorId.get(id)?.item ?? ""));
+  const referenciaEdicao = edicaoMatriz && parametroCafe(edicaoMatriz.id);
   const editorMatriz = (edicaoMatriz ? <section id="edicao-item-matriz" className="space-y-3 rounded-lg border bg-card p-3">
                         <h3 className="font-semibold">Editar modelo semanal · {pratosMatriz?.find((item) => item.id === edicaoMatriz.id)?.item}</h3>
                         <p className="text-xs text-muted-foreground">A quantidade sugerida é recalculada para cada data. A alteração vale para o modelo semanal.</p>
-                        <Campo label="Origem"><select className={inputClass} value={edicaoMatriz.comprado ? "comprado" : "producao"} disabled={salvando} onChange={(e) => { setInsumoPrecoId(""); setEdicaoMatriz({ ...edicaoMatriz, comprado: e.target.value === "comprado", regra: e.target.value === "comprado" ? "pax" : edicaoMatriz.regra, valor: e.target.value === "comprado" && edicaoMatriz.regra === "rateio" ? "" : edicaoMatriz.valor }); }}><option value="producao">Produção própria</option><option value="comprado">Comprado / servido diretamente</option></select></Campo>
+                        {referenciaEdicao?.fator != null && <button type="button" className={botaoClass} disabled={salvando} onClick={()=>setEdicaoMatriz({...edicaoMatriz,regra:"pax",valor:String(referenciaEdicao.fator),medida:referenciaEdicao.unidade==="ovos"?"unidade":referenciaEdicao.unidade})}>Usar referência do café · {numeroCafe(referenciaEdicao.fator)} {referenciaEdicao.unidade} por equivalente</button>}
+                        <div className="grid gap-2 sm:grid-cols-2">                        <Campo label="Origem"><select className={inputClass} value={edicaoMatriz.comprado ? "comprado" : "producao"} disabled={salvando} onChange={(e) => { setInsumoPrecoId(""); setEdicaoMatriz({ ...edicaoMatriz, comprado: e.target.value === "comprado", regra: e.target.value === "comprado" ? "pax" : edicaoMatriz.regra, valor: e.target.value === "comprado" && edicaoMatriz.regra === "rateio" ? "" : edicaoMatriz.valor }); }}><option value="producao">Produção própria</option><option value="comprado">Comprado / servido diretamente</option></select></Campo>
                         {edicaoMatriz.comprado ? <Campo label="Produto do catálogo"><select className={inputClass} value={edicaoMatriz.insumoId} onChange={(e) => { setInsumoPrecoId(""); setEdicaoMatriz({ ...edicaoMatriz, insumoId: e.target.value }); }}><option value="">Selecionar produto</option>{insumosMatriz.map(i => <option key={i.id} value={i.id}>{i.nome} ({i.unidade})</option>)}</select></Campo>
-                          : <Campo label="Ficha técnica"><select className={inputClass} value={edicaoMatriz.fichaId} onChange={(e) => { setInsumoPrecoId(""); setEdicaoMatriz({ ...edicaoMatriz, fichaId: e.target.value }); }}><option value="">Selecionar ficha</option>{fichas.filter(f => f.ativo).map(f => <option key={f.id} value={f.id}>{f.nome}</option>)}</select></Campo>}
+                          : <Campo label="Ficha técnica"><select className={inputClass} value={edicaoMatriz.fichaId} onChange={(e) => { setInsumoPrecoId(""); setEdicaoMatriz({ ...edicaoMatriz, fichaId: e.target.value }); }}><option value="">Selecionar ficha</option>{fichas.filter(f => f.ativo).map(f => <option key={f.id} value={f.id}>{f.nome}</option>)}</select></Campo>}</div>
                         <div className="grid gap-2 sm:grid-cols-3">
                           <Campo label="Regra"><select className={inputClass} value={edicaoMatriz.regra} disabled={edicaoMatriz.comprado} onChange={(e) => setEdicaoMatriz({ ...edicaoMatriz, regra: e.target.value as "pax" | "rateio", valor: "" })}><option value="pax">Por pessoa</option><option value="rateio">Percentual do grupo</option></select></Campo>
                           <Campo label={edicaoMatriz.regra === "rateio" ? "Percentual (%)" : "Quantidade por pessoa"}><input className={inputClass} type="number" min="0" step="any" value={edicaoMatriz.valor} onChange={(e) => setEdicaoMatriz({ ...edicaoMatriz, valor: e.target.value })} /></Campo>
@@ -313,15 +328,15 @@ export default function ServicoDialog(props: Props) {
                         </div>
                         {edicaoMatriz.regra === "pax" && baseEdicao > 0 ? <Campo label={`Quantidade total sugerida para a base de ${baseEdicao.toLocaleString("pt-BR")} pessoas`}><input className={inputClass} type="number" min="0" step="any" value={edicaoMatriz.valor === "" ? "" : Number((Number(edicaoMatriz.valor) * baseEdicao).toFixed(3))} onChange={(e) => setEdicaoMatriz({ ...edicaoMatriz, valor: e.target.value === "" ? "" : String(Number(e.target.value) / baseEdicao) })} /></Campo> : null}
                         <div className="flex gap-2"><button type="button" className={botaoPrimarioClass} disabled={salvando} onClick={() => void salvarItemMatriz()}>Salvar item semanal</button><button type="button" className={botaoClass} disabled={salvando} onClick={() => setEdicaoMatriz(null)}>Cancelar</button></div>
-                        <div className="space-y-2 border-t pt-3">
-                          <h4 className="font-medium">Atualizar custo de aquisição</h4>
+                        <details className="space-y-2 border-t pt-3">
+                          <summary className="cursor-pointer font-medium">Atualizar custo de aquisição no catálogo</summary>
                           <p className="text-xs text-muted-foreground">O preço é por unidade do catálogo e afeta outras preparações que usam o mesmo insumo.</p>
                           <select className={inputClass} value={insumoPrecoId} onChange={(e) => { const id = e.target.value; setInsumoPrecoId(id); setPrecoNovo(String(insumosMatriz.find(i => i.id === id)?.precoUnitario ?? "")); }}>
                             <option value="">Escolher insumo para atualizar o preço</option>
                             {insumosMatriz.filter(i => edicaoMatriz.comprado ? i.id === edicaoMatriz.insumoId : fichas.find(f => f.id === edicaoMatriz.fichaId)?.insumos.some(insumo => insumo.insumoId === i.id)).map(i => <option key={i.id} value={i.id}>{i.nome} · {i.unidade}</option>)}
                           </select>
                           {insumoPrecoId ? <div className="flex items-end gap-2"><Campo label="Preço por unidade (R$)"><input type="number" min="0" step="any" className={inputClass} value={precoNovo} onChange={(e) => setPrecoNovo(e.target.value)} /></Campo><button type="button" className={botaoClass} disabled={salvando} onClick={() => void salvarPrecoCatalogo()}>Atualizar preço</button></div> : null}
-                        </div>
+                        </details>
                       </section> : null);
 
   const porFicha = new Map(fichas.map((ficha) => [ficha.id, ficha]));
@@ -440,7 +455,7 @@ export default function ServicoDialog(props: Props) {
         {erro ? <p role="alert" className="text-sm text-red-700 dark:text-red-300">{erro}</p> : null}
         {aviso ? <p role="status" className="text-sm text-emerald-700 dark:text-emerald-300">{aviso}</p> : null}
         {carregouDados ? (
-          <div className={`grid w-full gap-4 ${telaCheia ? "lg:grid-cols-[minmax(0,1.6fr)_minmax(340px,1fr)]" : "lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]"}`}>
+          <div className={servico==="cafe_manha" ? "grid w-full min-w-0 grid-cols-1 gap-4" : `grid w-full gap-4 ${telaCheia ? "lg:grid-cols-[minmax(0,1.6fr)_minmax(340px,1fr)]" : "lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]"}`}>
             <div className="space-y-4">
               <section className="rounded-xl border p-4">
                 <h2 className="font-semibold">Previsão do serviço</h2>
@@ -455,6 +470,7 @@ export default function ServicoDialog(props: Props) {
               </section>
               <section className="space-y-3 rounded-xl border p-4">
                 <h2 className="font-semibold">Cardápio</h2>
+                {refsCafe.length>0 && <PainelCafe key={data} itens={refsCafe} baseDia={baseBriefing} />}
                 {erroMatriz ? <p role="alert" className="text-sm text-red-700 dark:text-red-300">{erroMatriz}</p> : null}
                 {!menus.length ? <p className="text-sm text-muted-foreground">Nenhum cardápio salvo para este serviço na data.</p> : null}
                 {matrizes.length ? (
@@ -497,7 +513,10 @@ export default function ServicoDialog(props: Props) {
                                     <tr className="border-b">
                                       <td className="py-2 pr-3">{item.item}{item.motivoCusto ? <p className="text-xs text-muted-foreground">{item.motivoCusto}</p> : null}</td>
                                       <td className="px-2">{item.origem === "comprado" ? "Comprado / direto" : "Produção própria"}</td>
-                                      <td className="px-2 text-right">{item.pendencias.length ? "A conferir" : `${item.quantidade.toLocaleString("pt-BR", { maximumFractionDigits: 3 })} ${item.medida}`}</td>
+                                    <td className="px-2 text-right">{item.pendencias.length ? (() => {
+                                      const ref=parametroCafe(item.matrizItemId);
+                                      return ref?.fator!=null && baseBriefing!=null ? <span className="text-sm font-medium">{numeroCafe(totalCafe(ref.fator,ref.unidade,baseBriefing))} {ref.unidade}<small className="block">Referência · não salva</small></span> : "A conferir";
+                                    })() : `${item.quantidade.toLocaleString("pt-BR", { maximumFractionDigits: 3 })} ${item.medida}`}</td>
                                       <td className="px-2 text-right">{item.custo != null ? formatarMoeda(item.custo) : "Não apurado"}</td>
                                       <td className="pl-2"><button type="button" className={botaoClass} disabled={salvando || !pratosMatriz?.some(prato => prato.id === item.matrizItemId)} aria-expanded={edicaoMatriz?.id === item.matrizItemId} onClick={() => {
                                         if (edicaoMatriz?.id === item.matrizItemId) setEdicaoMatriz(null);
@@ -672,4 +691,57 @@ export default function ServicoDialog(props: Props) {
       </DialogContent>
     </Dialog>
   );
+}
+
+function PainelCafe({itens,baseDia}:{itens:RefCafe[];baseDia:number|null}) {
+  const [simular,setSimular]=useState(baseDia==null);
+  const [campos,setCampos]=useState(["100","50","50"]);
+  const [grupo,setGrupo]=useState("Estufa");
+  const [busca,setBusca]=useState("");
+  const [ajustes,setAjustes]=useState<Record<string,string>>({});
+  const [unidades,setUnidades]=useState<Record<string,string>>({});
+  const [fora,setFora]=useState<string[]>([]);
+  const valido=campos.every((v,i)=>v.trim()!=="" && Number.isInteger(+v) && +v>=0 && +v<=(i===2?100:100000));
+  const base=simular ? valido ? Number(campos[0])+Number(campos[1])*Number(campos[2])/100 : null : baseDia;
+  const fator=(r:RefCafe)=>{
+    const v=ajustes[r.nome];
+    if(v===undefined)return r.fator;
+    const n=Number(v.replace(",","."));
+    return v.trim()!=="" && n>=0 && n<=1000 && Number.isFinite(n)?n:null;
+  };
+  const frutas=itens.filter(r=>r.grupo==="Frutas"&&!fora.includes(r.nome)).reduce((n,r)=>n+(fator(r)??0)*1000,0);
+  const lista=itens.filter(r=>(grupo==="Todos"||grupo===r.grupo)&&chaveCafe(r.nome).includes(chaveCafe(busca)));
+  return <section className="my-3 space-y-3 rounded-xl border p-3">
+    <div className="flex flex-wrap items-center justify-between gap-2">
+      <h3 className="font-semibold">Café da manhã · Quantidades de referência</h3>
+      <strong className="rounded-md bg-muted px-3 py-2">{base==null?"Confira o público":numeroCafe(base)+" adultos equivalentes"}</strong>
+    </div>
+    <div className="flex flex-wrap gap-2">
+      <button type="button" className={!simular?botaoPrimarioClass:botaoClass} disabled={baseDia==null} onClick={()=>setSimular(false)}>Previsão do dia</button>
+      <button type="button" className={simular?botaoPrimarioClass:botaoClass} onClick={()=>{setCampos(["100","50","50"]);setSimular(true);}}>Simular 100 adultos + 50 crianças</button>
+      <button type="button" className={botaoClass} onClick={()=>{setAjustes({});setFora([]);setUnidades({});}}>Restaurar parâmetros</button>
+    </div>
+    {simular && <div className="grid gap-2 sm:grid-cols-3">{["Adultos","Crianças","Consumo infantil (%)"].map((label,i)=><Campo key={label} label={label}>
+      <input className={inputClass} type="number" min="0" max={i===2?100:100000} value={campos[i]} onChange={e=>setCampos(campos.map((v,j)=>i===j?e.target.value:v))}/>
+    </Campo>)}</div>}
+    <p className="text-xs text-muted-foreground">Simulação temporária. Não altera a ocupação, as compras nem o cardápio. Para gravar um parâmetro original, use Editar no modelo semanal.</p>
+    <div className="flex flex-wrap gap-2">
+      <select aria-label="Grupo de preparações" className={inputClass+" max-w-xs"} value={grupo} onChange={e=>setGrupo(e.target.value)}>
+        {["Todos",...new Set(itens.map(r=>r.grupo))].map(g=><option key={g}>{g}</option>)}
+      </select>
+      <input aria-label="Buscar preparação" placeholder="Buscar em todos os grupos" className={inputClass+" max-w-xs"} value={busca} onChange={e=>{setBusca(e.target.value);setGrupo("Todos");}}/>
+    </div>
+    {(grupo==="Frutas"||grupo==="Todos") && <p className="rounded-md bg-muted p-2 text-sm">Frutas · Meta 180 g por equivalente · Seleção {numeroCafe(frutas)} g {base!=null && " · "+numeroCafe(frutas*base/1000)+" kg"} · Desmarque opções para ajustar.</p>}
+    <div className="max-h-[48vh] overflow-auto"><table className="w-full text-sm"><thead className="sticky top-0 bg-card"><tr className="text-left"><th className="p-2">Servir</th><th>Preparação</th><th>Por equivalente</th><th>Medida</th><th className="text-right">Preparar</th></tr></thead>
+    <tbody>{lista.map(r=>{
+      const ativo=!fora.includes(r.nome),valor=fator(r),unidade=unidades[r.nome]??r.unidade;
+      return <tr className="border-t" key={r.nome}>
+        <td className="p-2"><input type="checkbox" aria-label={"Servir "+r.nome} checked={ativo} onChange={()=>setFora(ativo?[...fora,r.nome]:fora.filter(n=>n!==r.nome))}/></td>
+        <td className="min-w-[160px] py-2 pr-2">{r.nome}</td>
+        <td><input className="w-24 rounded border bg-background p-2" aria-label={"Parâmetro de "+r.nome} inputMode="decimal" disabled={!ativo||!unidade} value={ajustes[r.nome]??(r.fator==null?"":numeroCafe(r.fator))} onChange={e=>setAjustes({...ajustes,[r.nome]:e.target.value})}/></td>
+        <td className="px-2">{r.unidade||<select className="rounded border bg-background p-1" aria-label={"Medida de "+r.nome} value={unidade} onChange={e=>setUnidades({...unidades,[r.nome]:e.target.value})}><option value="">A definir</option>{["unidade","kg","litro","fatia","porção"].map(u=><option key={u}>{u}</option>)}</select>}</td>
+        <td className="text-right font-semibold tabular-nums">{!ativo?"—":valor==null||base==null||!unidade?"A definir":numeroCafe(totalCafe(valor,unidade,base))}</td>
+      </tr>;
+    })}</tbody></table>{!lista.length && <p className="p-3">Nenhum item encontrado.</p>}</div>
+  </section>;
 }
