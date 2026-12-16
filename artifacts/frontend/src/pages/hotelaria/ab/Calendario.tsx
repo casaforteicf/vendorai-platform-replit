@@ -107,7 +107,6 @@ export default function Calendario() {
       titulo="Operação do dia"
       descricao="Acompanhe todos os serviços da data selecionada, abra cada refeição para editar e imprima os briefings."
       erro={erro}
-      aviso={aviso}
       carregando={carregando && !dados}
     >
       <div className="mb-3">
