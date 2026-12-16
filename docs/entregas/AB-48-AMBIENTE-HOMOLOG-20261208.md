@@ -1,5 +1,13 @@
 # AB-48 — Auditoria de ambiente (homologação e produção) antes do deploy
 
+
+> **CORREÇÃO (2026-12-17, AB-57):** a afirmação de que a produção estava **vazia**
+> está **ERRADA**. A contagem foi feita com o usuário da aplicação **sem**
+> `set_config('app.tenant_id', …)`, e a RLS filtrou todas as linhas. Com o
+> contexto do tenant, a produção do AJ tem **303 fichas, 1.811 itens de ficha,
+> 121 cardápios e 15 matrizes** (desde 25/11). Ver `AB-57-CORRECAO-RLS-20261217.md`.
+
+
 Atualização: 2026-12-08. **Versão 1.0.**
 Branch: `feat/ab-46-impressao-lote` (mesma pilha; commit documental).
 Estado: **auditoria read-only concluída**. Nenhuma alteração em ambiente.

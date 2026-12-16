@@ -1,5 +1,13 @@
 # AB-40 — Diagnóstico de aderência do restaurante (A&B) de hotel
 
+
+> **CORREÇÃO (2026-12-17, AB-57):** a afirmação de que a produção estava **vazia**
+> está **ERRADA**. A contagem foi feita com o usuário da aplicação **sem**
+> `set_config('app.tenant_id', …)`, e a RLS filtrou todas as linhas. Com o
+> contexto do tenant, a produção do AJ tem **303 fichas, 1.811 itens de ficha,
+> 121 cardápios e 15 matrizes** (desde 25/11). Ver `AB-57-CORRECAO-RLS-20261217.md`.
+
+
 Atualização: 2026-12-08. **Versão 1.0.**
 Estado: **diagnóstico concluído**. Nenhum código de produção foi alterado neste lote.
 Referência auditada: `origin/main` @ `98179eef0`.
