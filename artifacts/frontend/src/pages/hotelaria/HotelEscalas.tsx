@@ -731,9 +731,9 @@ function EditorEscalas() {
         {aba === "Cobertura" && (
           <section className="esc-card p-4">
             <h2 className="esc-section-title">Cobertura horária</h2>
-            <p className="esc-section-hint mt-1">Pessoas presentes por hora e por setor no dia selecionado.</p>
+            <p className="esc-section-hint mt-1">Equipe prevista a cada 30 minutos, das 04:00 às 23:30.</p>
             <div className="mt-3 flex flex-wrap gap-2">{estado.days.slice(0, totalDiasMes).map((_, d) => <button key={d} type="button" aria-pressed={diaCoberturaEfetivo === d} className="esc-daybtn min-w-[52px]" onClick={() => setDiaCobertura(d)}>{rotuloDia(estado, d)}</button>)}</div>
-            <div className="esc-card-flat mt-3 overflow-auto"><table className="esc-table"><thead><tr><th className="esc-th">Hora</th>{["Cozinha", "Salão", "Confeitaria", "Quiosque"].map((s) => <th key={s} className="esc-th">{s}</th>)}</tr></thead><tbody>{cobertura(estado, diaCoberturaEfetivo).map((row) => <tr key={row.hora} className="esc-row"><td className="esc-td esc-num">{row.hora}</td>{row.setores.map((n, i) => <td key={i} className="esc-td esc-num">{n}</td>)}</tr>)}</tbody></table></div>
+            <GraficoCobertura linhas={cobertura(estado, diaCoberturaEfetivo)} data={rotuloDia(estado, diaCoberturaEfetivo)} />
           </section>
         )}
 
@@ -931,5 +931,68 @@ function EditorEscalas() {
         </footer>
       </div>
     </main>
+  );
+}
+
+
+function GraficoCobertura({ linhas, data }: { linhas: ReturnType<typeof cobertura>; data: string }) {
+  const [filtro, setFiltro] = useState(-1);
+  const [indice, setIndice] = useState(15);
+  const setores = ["Cozinha", "Salão", "Confeitaria", "Quiosque"]
+    .map((nome, i) => ({ nome, i, cor: ["#0D9488", "#3974C5", "#D78B19", "#9563C7"][i] }))
+    .filter(s => filtro === -1 || filtro === s.i);
+  const serie = linhas.map(l => ({ ...l, total: setores.reduce((n, s) => n + l.setores[s.i], 0) }));
+  const pico = Math.max(0, ...serie.map(l => l.total));
+  const atual = serie[indice] ?? serie[0];
+  if (!atual) return null;
+  return (
+    <div className="mt-4 space-y-3">
+      <div className="flex flex-wrap items-center gap-2" role="group" aria-label="Filtrar cobertura por setor">
+        {["Todos", "Cozinha", "Salão", "Confeitaria", "Quiosque"].map((nome, i) => (
+          <button key={nome} type="button" className="esc-daybtn" aria-pressed={filtro === i - 1}
+            onClick={() => setFiltro(i - 1)}>{nome}</button>
+        ))}
+      </div>
+      <div className="esc-card-flat p-3">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <strong>Disponíveis em {data}</strong>
+          <span className="text-sm">{pico ? "Pico de " + pico + " às " + serie.find(l => l.total === pico)?.hora : "Sem cobertura registrada"}</span>
+        </div>
+        <div className="my-3 flex flex-wrap items-center gap-4 text-sm" aria-live="polite">
+          <strong>{atual.hora} · {atual.total} disponíveis</strong>
+          {setores.map(s => <span key={s.nome} className="flex items-center gap-1">
+            <span className="inline-block h-3 w-3 rounded-sm" style={{ backgroundColor: s.cor }} />
+            {s.nome} <b>{atual.setores[s.i]}</b>
+          </span>)}
+        </div>
+        <div className="overflow-x-auto">
+          <div className="flex" style={{ minWidth: 920 }}>
+            {serie.map((l, i) => (
+              <button type="button" key={l.hora} className="flex flex-1 flex-col items-center justify-end rounded-sm"
+                style={{ height: 220, minWidth: 0, padding: 0, background: atual.hora === l.hora ? "rgba(205,163,58,.2)" : undefined }}
+                aria-label={l.hora + " · " + setores.map(s => s.nome + " " + l.setores[s.i]).join(", ")}
+                aria-pressed={atual.hora === l.hora} onFocus={() => setIndice(i)} onClick={() => setIndice(i)} onMouseEnter={() => setIndice(i)}>
+                <span className="text-xs font-semibold">{l.total}</span>
+                <span className="flex w-4 flex-col-reverse overflow-hidden rounded-t" style={{ height: 166 * l.total / (pico || 1) }}>
+                  {setores.map(s => <span key={s.nome} style={{ backgroundColor: s.cor, flexGrow: l.setores[s.i] }} />)}
+                </span>
+                <span className="mt-1 text-xs">{l.hora.endsWith(":00") ? l.hora.slice(0, 2) + "h" : "·"}</span>
+              </button>
+            ))}
+          </div>
+        </div>
+        <p className="esc-section-hint mt-2">Passe o mouse ou toque em uma barra para ver a equipe naquele horário. Os intervalos cadastrados já foram descontados.</p>
+      </div>
+      <div className="esc-card-flat overflow-auto">
+        <table className="esc-table"><thead><tr><th className="esc-th">Hora</th>
+          {setores.map(s => <th key={s.nome} className="esc-th">{s.nome}</th>)}
+          {filtro === -1 && <th className="esc-th">Total</th>}
+        </tr></thead><tbody>{serie.map(l => <tr key={l.hora} className="esc-row">
+          <td className="esc-td esc-num">{l.hora}</td>
+          {setores.map(s => <td key={s.nome} className="esc-td esc-num">{l.setores[s.i]}</td>)}
+          {filtro === -1 && <td className="esc-td esc-num font-semibold">{l.total}</td>}
+        </tr>)}</tbody></table>
+      </div>
+    </div>
   );
 }
