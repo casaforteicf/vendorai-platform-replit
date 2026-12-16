@@ -1007,7 +1007,7 @@ function EditorEscalas() {
               <div className="flex flex-wrap items-start justify-between gap-2">
                 <div>
                   <h2 className="esc-section-title">Matriz de metas</h2>
-                  <p className="esc-section-hint mt-1">Base por faixa de Pax. Acima de 200 há acréscimo automático em Cozinha/Salão/Confeitaria.</p>
+                  <p className="esc-section-hint mt-1">Base por faixa de Pax. Para aplicar a todos os dias, use Recalcular metas. Isso substitui ajustes manuais. Acima de 200 há acréscimo automático em Cozinha/Salão/Confeitaria.</p>
                 </div>
                 <div className="flex flex-wrap gap-2">
                   <button type="button" className="esc-btn" onClick={() => { gerarMetas(estado); setEstado({ ...estado, days: [...estado.days] }); setMensagem("Metas recalculadas com a matriz atual."); }}>Recalcular metas</button>
@@ -1201,9 +1201,24 @@ function EditorEscalas() {
 }
 
 
+function compararCobertura(l:ReturnType<typeof cobertura>[number],i:number){
+  const detalhe=l.detalhes[i]!;
+  const faixa=detalhe.faixas[0]!;
+  const ativos=detalhe.turnos.filter(g=>g.inicio<=faixa.de && g.fim>faixa.de);
+  const matriz=ativos.length?ativos.reduce((n,g)=>n+g.sugestao,0):null;
+  const disponiveis=faixa.presentes.length;
+  const meta=faixa.meta;
+  const falta=meta===null?0:Math.max(0,meta-disponiveis);
+  const faltamMatriz=matriz===null?0:Math.max(0,matriz-disponiveis);
+  const saldo=meta===null?"Sem meta":falta?(falta===1?"Falta 1":"Faltam "+falta):
+    disponiveis===meta?(faltamMatriz?"Meta do dia atendida":"Meta atendida"):(disponiveis-meta)+" acima da meta";
+  const referencia=matriz===meta?"":"Matriz "+matriz+" · "+(faltamMatriz?(faltamMatriz===1?"falta 1":"faltam "+faltamMatriz):"atendida");
+  return {meta,disponiveis,falta,saldo,referencia,faltamMatriz};
+}
+
 function GraficoCobertura({ linhas, data, alterar }: { alterar:(g:number,valor:number)=>void; linhas: ReturnType<typeof cobertura>; data: string }) {
   const [filtro, setFiltro] = useState(-1);
-  const [indice, setIndice] = useState(15);
+  const [indice, setIndice] = useState(0);
   const [selecionado,selecionar]=useState<number|null>(null);
   const caixa=useRef<HTMLDialogElement>(null);
   const periodo=selecionado===null?undefined:linhas[selecionado];
@@ -1213,7 +1228,11 @@ function GraficoCobertura({ linhas, data, alterar }: { alterar:(g:number,valor:n
   const setores = setoresCobertura
     .map((nome, i) => ({ nome, i, cor: ["#0D9488", "#3974C5", "#D78B19", "#9563C7"][i] }))
     .filter(s => filtro === -1 || filtro === s.i);
-  const serie = linhas.map(l => ({ ...l, total: setores.reduce((n, s) => n + l.setores[s.i], 0) }));
+  const serie = linhas.map(l => {
+    const comparativos=l.detalhes.map((_,i)=>compararCobertura(l,i));
+    return {...l,comparativos,total:setores.reduce((n,s)=>n+l.setores[s.i],0),
+      faltam:setores.reduce((n,s)=>n+comparativos[s.i]!.falta,0)};
+  });
   const pico = Math.max(0, ...serie.map(l => l.total));
   const atual = serie[indice] ?? serie[0];
   if (!atual) return null;
@@ -1227,23 +1246,35 @@ function GraficoCobertura({ linhas, data, alterar }: { alterar:(g:number,valor:n
       </div>
       <div className="esc-card-flat p-3">
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <strong>Disponíveis em {data}</strong>
+          <strong>Cobertura em {data}</strong>
           <span className="text-sm">{pico ? "Pico de " + pico + " às " + serie.find(l => l.total === pico)?.hora : "Sem cobertura registrada"}</span>
         </div>
-        <div className="my-3 flex flex-wrap items-center gap-4 text-sm" aria-live="polite">
-          <strong>{atual.hora} · {atual.total} disponíveis</strong>
-          {setores.map(s => <span key={s.nome} className="flex items-center gap-1">
-            <span className="inline-block h-3 w-3 rounded-sm" style={{ backgroundColor: s.cor }} />
-            {s.nome} <b>{atual.setores[s.i]}</b>
-          </span>)}
+        <div className="my-3 space-y-2 text-sm" aria-live="polite">
+          <strong>Às {atual.hora} · {atual.total} {atual.total===1?"disponível":"disponíveis"}</strong>
+          <div className="flex flex-wrap gap-2">
+            {setores.map(s=>{
+              const c=atual.comparativos[s.i]!;
+              return <button type="button" key={s.nome} className="min-w-[190px] flex-1 rounded-lg border p-3 text-left"
+                style={{borderTop:"4px solid "+s.cor,backgroundColor:c.falta?"#fff1f2":c.faltamMatriz?"#fffbeb":"#fff",color:"#172033"}}
+                onClick={()=>selecionar(indice)}>
+                <strong>{s.nome}</strong>
+                <div className="my-1">Necessários <b>{c.meta??"—"}</b> · Disponíveis <b>{c.disponiveis}</b></div>
+                <strong className={c.falta?"text-lg text-red-700":c.faltamMatriz?"text-amber-900":c.meta===null?"text-slate-500":"text-teal-800"}>{c.saldo}</strong>
+                {c.referencia && <div className="mt-1 font-semibold text-amber-900">{c.referencia}</div>}
+              </button>;
+            })}
+          </div>
+          {atual.comparativos.some((c,i)=>c.referencia && (filtro===-1||filtro===i)) &&
+            <p className="rounded bg-amber-50 p-2 text-amber-950">A meta do dia difere da matriz de ocupação. Clique no setor para revisar o turno. O gráfico usa a meta do dia.</p>}
         </div>
         <div className="overflow-x-auto">
           <div className="flex" style={{ minWidth: 920 }}>
             {serie.map((l, i) => (
               <button type="button" key={l.hora} className="flex flex-1 flex-col items-center justify-end rounded-sm"
-                style={{ height: 220, minWidth: 0, padding: 0, background: atual.hora === l.hora ? "rgba(205,163,58,.2)" : undefined }}
-                aria-label={l.hora + " · " + setores.map(s => s.nome + " " + l.setores[s.i]).join(", ")}
+                style={{ height: 248, minWidth: 0, padding: 0, background: atual.hora === l.hora ? "rgba(205,163,58,.2)" : undefined }}
+                aria-label={l.hora + " · " + setores.map(s => s.nome + " " + l.setores[s.i]+" disponíveis, "+l.comparativos[s.i]!.saldo).join(", ")}
                 aria-pressed={atual.hora === l.hora} onFocus={() => setIndice(i)} aria-haspopup="dialog" onClick={() => {setIndice(i);selecionar(i);}} onMouseEnter={() => setIndice(i)}>
+                {l.faltam>0 && <b className="rounded bg-red-100 px-1 text-xs text-red-800">−{l.faltam}</b>}
                 <span className="text-xs font-semibold">{l.total}</span>
                 <span className="flex w-4 flex-col-reverse overflow-hidden rounded-t" style={{ height: 166 * l.total / (pico || 1) }}>
                   {setores.map(s => <span key={s.nome} style={{ backgroundColor: s.cor, flexGrow: l.setores[s.i] }} />)}
@@ -1253,7 +1284,7 @@ function GraficoCobertura({ linhas, data, alterar }: { alterar:(g:number,valor:n
             ))}
           </div>
         </div>
-        <p className="esc-section-hint mt-2">Clique na coluna para conferir equipe e demanda. O gráfico mostra fixos e extras alocados no início de cada período, descontando intervalos.</p>
+        <p className="esc-section-hint mt-2">Em vermelho, quantas pessoas faltam nos setores exibidos, sem compensar com sobras de outros setores. Clique na coluna para ver os nomes. O gráfico mostra fixos e extras alocados no início de cada período, descontando intervalos.</p>
       </div>
       <dialog ref={caixa} onClose={()=>selecionar(null)} aria-labelledby="titulo-cobertura"
         className="m-auto rounded-xl bg-white text-slate-900 shadow-xl backdrop:bg-black/50"
@@ -1264,7 +1295,7 @@ function GraficoCobertura({ linhas, data, alterar }: { alterar:(g:number,valor:n
             <button type="button" className="esc-btn" onClick={()=>caixa.current?.close()}>Fechar</button>
           </div>
           <div className="space-y-4 p-4 text-sm">
-            <p>A demanda é uma referência por turno. Na sobreposição, as metas dos turnos são somadas. A sugestão usa a ocupação, a matriz e os mínimos configurados.</p>
+            <p>A demanda é uma referência por turno. Na sobreposição, as metas dos turnos são somadas. O cálculo da matriz usa a ocupação, a matriz e os mínimos configurados.</p>
             {setores.map(({i,nome,cor})=>{
               const s=periodo.detalhes[i]!;
               const faixas=s.faixas.filter((f,j)=>{
@@ -1295,7 +1326,7 @@ function GraficoCobertura({ linhas, data, alterar }: { alterar:(g:number,valor:n
                   </div>;
                 })}
                 {s.turnos.map(g=><div key={g.g} className="flex flex-wrap items-center justify-between gap-2 pt-2">
-                  <div><strong>{g.nome} · {JANELAS[g.g]}</strong><p>{g.pax} hóspedes · Sugestão {g.sugestao} · Meta {g.meta}</p></div>
+                  <div><strong>{g.nome} · {JANELAS[g.g]}</strong><p>{g.pax} hóspedes · Matriz {g.sugestao} · Meta do dia {g.meta}</p></div>
                   <form key={g.meta} className="flex items-center gap-2" onSubmit={e=>{
                     e.preventDefault();
                     const valor=Number(new FormData(e.currentTarget).get("meta"));
@@ -1317,8 +1348,16 @@ function GraficoCobertura({ linhas, data, alterar }: { alterar:(g:number,valor:n
           {filtro === -1 && <th className="esc-th">Total</th>}
         </tr></thead><tbody>{serie.map(l => <tr key={l.hora} className="esc-row">
           <td className="esc-td esc-num"><button type="button" className="underline" onClick={()=>selecionar(serie.indexOf(l))}>{l.hora}</button></td>
-          {setores.map(s => <td key={s.nome} className="esc-td esc-num">{l.setores[s.i]}</td>)}
-          {filtro === -1 && <td className="esc-td esc-num font-semibold">{l.total}</td>}
+          {setores.map(s=>{
+            const c=l.comparativos[s.i]!;
+            return <td key={s.nome} className="esc-td esc-num" style={c.falta?{background:"#fff1f2",color:"#991b1b"}:undefined}>
+              <button type="button" onClick={()=>selecionar(serie.indexOf(l))}>
+                {c.meta===null?c.disponiveis+" · Sem meta":<><b>{c.disponiveis} de {c.meta}</b> · {c.saldo}</>}
+                {c.referencia && <span className="block text-xs text-amber-900">{c.referencia}</span>}
+              </button>
+            </td>;
+          })}
+          {filtro === -1 && <td className="esc-td esc-num font-semibold">{l.total}{l.faltam>0 && <span className="block text-red-700">{l.faltam===1?"Falta 1":"Faltam "+l.faltam}</span>}</td>}
         </tr>)}</tbody></table>
       </div>
     </div>
