@@ -32,7 +32,7 @@ export type EscalaStaff = {
 };
 
 export type EscalaDia = { date: string; pax: number; morning: number; targets: number[] };
-export type EscalaExtra = { name: string; phone: string; role: string; group: number; days: number[]; notes: string };
+export type EscalaExtra = { bookings?: Record<string,number>; name: string; phone: string; role: string; group: number; days: number[]; notes: string };
 export type StatusAprovacao = "rascunho" | "aprovado" | "publicado";
 export type EscalaAprovacao = { status: StatusAprovacao; by?: string; at?: string; note?: string };
 export const ROTULOS_APROVACAO: Record<StatusAprovacao, string> = { rascunho: "Rascunho", aprovado: "Aprovado", publicado: "Publicado" };
@@ -129,7 +129,7 @@ export function trocarPeriodo(state: EscalaState, novoInicio: string): EscalaSta
     criticalPairs: state.criticalPairs.map((p) => [...p]),
     rates: { ...state.rates },
     holidays: {},
-    extraPeople: state.extraPeople.map((e) => ({ ...e, days: [...e.days] })),
+    extraPeople: state.extraPeople.map((e) => ({ ...e, bookings: {}, days: [...e.days] })),
     approval: { status: "rascunho" },
   };
 }
@@ -174,6 +174,8 @@ export function normalizarEstado(input: unknown, fallbackStart: string): EscalaS
     holidays: raw.holidays && typeof raw.holidays === "object" ? raw.holidays : {},
     extraPeople: Array.isArray(raw.extraPeople) ? raw.extraPeople.map((e) => ({
       name: String(e.name ?? ""),
+      bookings: Object.fromEntries(Object.entries(e.bookings ?? {}).filter(([date,g]) =>
+        /^\d{4}-\d{2}-\d{2}$/.test(date) && typeof g==="number" && Number.isInteger(g) && g>=0 && g<GRUPOS.length)),
       phone: String(e.phone ?? ""),
       role: String(e.role ?? ""),
       group: Number(e.group ?? 2),
@@ -220,6 +222,20 @@ export function fmtHoras(m: number): string {
 export function grupoIndice(s: EscalaStaff): number {
   const key = s.sector === "Quiosque" ? "Quiosque" : `${s.sector} ${s.shift}`;
   return GRUPOS.indexOf(key as (typeof GRUPOS)[number]);
+}
+
+export function vagasExtras(state: EscalaState) {
+  const contatos = state.extraPeople.map((p,i)=>({p,i}));
+  return contar(state).slice(0,diasNoMes(state.start)).map((c,d)=>{
+    const date = chaveData(state,d);
+    const weekday = dataDe(state.start,d).getDay();
+    return c.extras.map((meta,g)=>{
+      const alocados = contatos.filter(({p})=>p.bookings?.[date]===g);
+      const livres = contatos.filter(({p})=>p.name.trim() && p.bookings?.[date]===undefined && p.days.includes(weekday))
+        .sort((a,b)=>Number(b.p.group===g)-Number(a.p.group===g) || a.p.name.localeCompare(b.p.name,"pt-BR"));
+      return {date,g,meta,fixos:c.ativos[g],alocados,livres,faltam:Math.max(0,meta-alocados.length)};
+    });
+  });
 }
 
 export function contar(state: EscalaState) {
