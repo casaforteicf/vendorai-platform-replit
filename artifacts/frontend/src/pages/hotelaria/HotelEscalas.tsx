@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Link } from "wouter";
 import { useAuth } from "@/contexts/AuthContext";
 import HotelSectorNav from "./HotelSectorNav";
+import EscalaVersaoPreview, { type EscalaVersaoHistorico } from "./EscalaVersaoPreview";
 import {
   GRUPOS,
   JANELAS,
@@ -94,7 +95,8 @@ function EditorEscalas() {
   const [salvando, setSalvando] = useState(false);
   const [mensagem, setMensagem] = useState<string | null>(null);
   const [erro, setErro] = useState<string | null>(null);
-  const [historico, setHistorico] = useState<Array<{ id: string; version: number; createdAt: string; colaboradores?: number; inicio?: string | null }>>([]);
+  const [historico, setHistorico] = useState<EscalaVersaoHistorico[]>([]);
+  const [versaoEmVista, setVersaoEmVista] = useState<EscalaVersaoHistorico | null>(null);
   const inputImport = useRef<HTMLInputElement>(null);
   const base = tenantId ? `/api/tenants/${encodeURIComponent(tenantId)}/hotelaria/escalas` : "";
 
@@ -244,26 +246,6 @@ function EditorEscalas() {
       setHistorico(body.versoes ?? []);
       if (!body.versoes?.length) setMensagem("Nenhuma versão anterior encontrada.");
     } catch (e) { setErro(String(e)); }
-  }
-
-  async function restaurar(id: string) {
-    if (alterado || salvando) return;
-    if (!window.confirm("Restaurar esta versão como uma nova versão da escala?")) return;
-    setSalvando(true);
-    try {
-    const resposta = await fetch(`${base}/historico/${encodeURIComponent(id)}/restaurar`, { method: "POST", headers });
-    const body = await resposta.json();
-    if (!resposta.ok) { setErro(body?.error ?? "Falha ao restaurar"); return; }
-    if (!body.config?.state || !body.config.version) throw new Error("O servidor não confirmou a versão.");
-      const confirmado = normalizarEstado(body.config.state, estado.start);
-      setBaseSalva(JSON.stringify(confirmado));
-      setEstado(confirmado);
-    const inicioRestaurado = typeof body.config?.state?.start === "string" ? body.config.state.start : estado.start;
-    setSemana(semanaDoMes(inicioRestaurado));
-    setDiaCobertura(0);
-    setVersao(body.config?.version ?? null);
-    setMensagem("Versão restaurada.");
-    } catch (e) { setErro(String(e)); } finally { setSalvando(false); }
   }
 
   function exportarJson() {
@@ -506,7 +488,7 @@ function EditorEscalas() {
             setMensagem(null);
           }
         }}>Abrir versão do servidor</button></div>}
-            {historico.length > 0 && <div className="mt-4"><h3 className="esc-section-title text-sm">Histórico</h3><div className="mt-2 space-y-1 text-xs">{historico.map((v) => <div key={v.id} className="flex items-center justify-between gap-2 border-b py-1.5" style={{ borderColor: "var(--esc-line)" }}><span className="esc-muted">v{v.version} {v.colaboradores != null && " · " + v.colaboradores + " colaboradores"}{v.inicio ? ` · ${rotuloPeriodo(v.inicio)}` : ""} · {new Date(v.createdAt).toLocaleString("pt-BR")}</span><button type="button" className="esc-btn" disabled={alterado || !podeAprovar} onClick={() => void restaurar(v.id)}>Restaurar</button></div>)}</div></div>}
+            {historico.length > 0 && <div className="mt-4"><h3 className="esc-section-title text-sm">Histórico</h3><div className="mt-2 space-y-1 text-xs">{historico.map((v) => <div key={v.id} className="flex items-center justify-between gap-2 border-b py-1.5" style={{ borderColor: "var(--esc-line)" }}><span className="esc-muted">v{v.version} {v.colaboradores != null && " · " + v.colaboradores + " colaboradores"}{v.inicio ? ` · ${rotuloPeriodo(v.inicio)}` : ""} · {new Date(v.createdAt).toLocaleString("pt-BR")}</span><button type="button" className="esc-btn" onClick={() => setVersaoEmVista(v)}>Visualizar</button></div>)}</div></div>}
         {erro && (
           <p role="alert" className="esc-alert esc-alert--error">
             <span className="esc-alert__title">Não foi possível concluir</span>
@@ -925,6 +907,14 @@ function EditorEscalas() {
         ) : null}
 
         </fieldset>
+        {versaoEmVista && (
+          <EscalaVersaoPreview
+            base={base}
+            headers={headers}
+            versao={versaoEmVista}
+            onClose={() => setVersaoEmVista(null)}
+          />
+        )}
         <footer className="esc-card-flat p-3 text-xs">
           <span className="esc-muted">Simulação gerencial. Confirme domingos, feriados, intervalos e contratos com o RH antes de publicar a escala.</span>
           <Link href="/hotelaria" className="esc-link ml-2">Voltar à Hotelaria</Link>
