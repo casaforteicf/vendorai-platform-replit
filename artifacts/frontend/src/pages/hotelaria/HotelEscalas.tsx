@@ -334,8 +334,21 @@ function EditorEscalas() {
     }
   }
 
-  function imprimir(html: string) {
+  const janelaImpressao = useRef<HTMLDialogElement>(null);
+  const [relatorio, setRelatorio] = useState<"escala" | "folgas" | "completa">("escala");
+  function escolherDatas(tipo: typeof relatorio) {
+    setRelatorio(tipo);
+    janelaImpressao.current?.showModal();
+  }
+
+  function imprimir(inicio: number, fim: number) {
+    const periodo = { inicio, fim };
     if (alertas.length > 0 && !window.confirm(`A escala tem ${alertas.length} alerta(s): ${alertas.slice(0, 3).join(" · ")}${alertas.length > 3 ? " · …" : ""}. Imprimir mesmo assim?`)) return;
+    const dados = { ...estado, approval: aprovacao };
+    const html = relatorio === "completa" ? htmlCompleta(estado, versao, alterado, periodo)
+      : relatorio === "folgas" ? htmlFolgas(dados, filtroSetor, periodo)
+      : htmlEscala(dados, filtroSetor, periodo);
+    janelaImpressao.current?.close();
     imprimirHtml(html);
   }
 
@@ -402,11 +415,36 @@ function EditorEscalas() {
   const classeStatus = aprovacao.status === "publicado" ? "esc-badge esc-badge--published" : aprovacao.status === "aprovado" ? "esc-badge esc-badge--approved" : "esc-badge esc-badge--draft";
 
   if (!baseSalva || carregando) return <main className="p-6"><p role="status">{erro || "Carregando escala…"}</p>{erro && <button type="button" onClick={() => void carregar()}>Tentar novamente</button>}</main>;
-  const imprimirTudo = () => imprimirHtml(htmlCompleta(estado, versao, alterado));
+  const imprimirTudo = () => escolherDatas("completa");
+  const mesImpressao = estado.start.slice(0, 7);
+  const primeiro = mesImpressao + "-01";
+  const ultimo = mesImpressao + "-" + totalDiasMes;
   return (
     <main className="escala-page min-h-screen p-4 sm:p-8">
       <div className="mx-auto w-full max-w-[1600px] space-y-5">
         <HotelSectorNav />
+        <dialog ref={janelaImpressao} key={mesImpressao} className="m-auto rounded-xl p-5 shadow-xl backdrop:bg-black/40" aria-label="Período de impressão">
+          <form className="space-y-4" onSubmit={event => {
+            event.preventDefault();
+            const dados = new FormData(event.currentTarget);
+            const inicio = Number(String(dados.get("inicio")).slice(-2));
+            const fim = Number(String(dados.get("fim")).slice(-2));
+            if (inicio > fim) return window.alert("A data final deve ser igual ou posterior à inicial.");
+            imprimir(inicio, fim);
+          }}>
+            <h2 className="font-semibold">Imprimir {relatorio === "completa" ? "escala completa" : relatorio}</h2>
+            <p className="text-sm">Para um único dia, escolha a mesma data nos dois campos.</p>
+            <div className="flex flex-wrap gap-3">
+              <label>De <input className="rounded border p-2" type="date" name="inicio" required min={primeiro} max={ultimo} defaultValue={primeiro} /></label>
+              <label>Até <input className="rounded border p-2" type="date" name="fim" required min={primeiro} max={ultimo} defaultValue={ultimo} /></label>
+            </div>
+            <div className="flex flex-wrap justify-end gap-2">
+              <button className="esc-btn" type="reset">Mês inteiro</button>
+              <button className="esc-btn" type="button" onClick={() => janelaImpressao.current?.close()}>Cancelar</button>
+              <button className="esc-btn esc-btn--primary" type="submit">Imprimir</button>
+            </div>
+          </form>
+        </dialog>
 
         <fieldset className="m-0 min-w-0 space-y-5 border-0 p-0" disabled={salvando}>
         <header className="esc-card flex flex-wrap items-center gap-5 p-5">
@@ -536,8 +574,8 @@ function EditorEscalas() {
                   ))}
                 </select>
               </label>
-              <button type="button" className="esc-btn" onClick={() => imprimir(htmlEscala({ ...estado, approval: aprovacao }, filtroSetor, alertas))}>Imprimir escala</button>
-              <button type="button" className="esc-btn" onClick={() => imprimir(htmlFolgas({ ...estado, approval: aprovacao }, filtroSetor, alertas))}>Imprimir folgas</button>
+              <button type="button" className="esc-btn" onClick={() => escolherDatas("escala")}>Imprimir escala</button>
+              <button type="button" className="esc-btn" onClick={() => escolherDatas("folgas")}>Imprimir folgas</button>
               <span className="esc-muted text-xs">O filtro vale para a lista; o resumo abaixo é geral.</span>
             </div>
 
