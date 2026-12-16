@@ -40,6 +40,8 @@ export function problemasEscala(state: EscalaRegrasState): string[] {
     return { nome: String(s.name ?? "") || "Sem nome", regime: String(s.regime ?? ""), schedule };
   });
 
+  const hojeFolgas = new Intl.DateTimeFormat("sv-SE", { timeZone: "America/Sao_Paulo" }).format(new Date());
+  const primeiroDia = Math.max(0, Math.round((Date.parse(hojeFolgas) - Date.parse(start)) / 86400000));
   for (const [a,b] of state.offPairs ?? []) {
     const first = escalas.filter(s => s.nome === a);
     const second = escalas.filter(s => s.nome === b);
@@ -48,7 +50,7 @@ export function problemasEscala(state: EscalaRegrasState): string[] {
       continue;
     }
     const dates = Array.from({length:total},(_,d)=>d)
-      .filter(d => first[0]!.schedule[d] === "F" && second[0]!.schedule[d] === "F");
+      .filter(d => d >= primeiroDia && first[0]!.schedule[d] === "F" && second[0]!.schedule[d] === "F");
     if (dates.length) out.push(a + " e " + b + " • folgas simultâneas nos dias " + dates.map(d=>d+1).join(", "));
   }
   for (const s of escalas) {
