@@ -112,7 +112,7 @@ export default function HotelDashboard() {
       href: "/hotelaria/restaurante",
       icon: UtensilsCrossed,
       title: "Restaurante",
-      description: "Receitas, ingredientes, cardápios, briffing, compras e CMV.",
+      description: "Receitas, ingredientes, cardápios, briefing, compras e CMV.",
       stats: [
         textoIndicador("fichas", fichas, `${activeFichas ?? 0} ficha(s) ativa(s)`),
         textoIndicador("cardapios", cardapios, `${listaCardapios?.length ?? 0} cardápio(s) hoje`),
