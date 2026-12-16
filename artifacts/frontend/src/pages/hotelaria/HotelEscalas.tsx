@@ -347,6 +347,22 @@ function EditorEscalas() {
       if (resumo.colaboradores === 0) throw new Error(`nenhum colaborador encontrado para ${rotuloPeriodo(estado.start)}${resumo.abasIgnoradas.length > 0 ? ` — abas ignoradas: ${resumo.abasIgnoradas.join(", ")}` : ""}`);
       const ignoradas = resumo.abasIgnoradas.length > 0 ? ` Abas ignoradas: ${resumo.abasIgnoradas.join(", ")}.` : "";
       const setores = Object.entries(resumo.setores).map(([setor, n]) => `${setor} ${n}`).join(", ");
+      if (resumo.geral) {
+        const g = resumo.geral;
+        const previa = [
+          "Escala geral • "+rotuloPeriodo(estado.start)+" • "+g.dias+" dias",
+          setores+" • "+g.faltas+" falta(s) • "+g.pendentes+" jornada(s) sem horário na planilha",
+          "Adicionar ("+g.novos.length+"): "+(g.novos.join(", ") || "ninguém"),
+          "Atualizar ("+g.revisados.length+"): "+(g.revisados.join(", ") || "ninguém"),
+          "Confira nomes, regimes e intervalos. Horários são mensais. Pessoas ausentes da planilha e datas anteriores dos cadastrados serão preservadas.",
+          "Aplicar na tela? Para gravar, use Salvar equipe e escala."
+        ].join("\n");
+        if (!window.confirm(previa)) { setMensagem(null); return; }
+        setEstado(novo);
+        setAba("Colaboradores");
+        setMensagem("Escala geral lida. Novos: "+g.novos.length+" • Atualizados: "+g.revisados.length+" • Jornadas sem horário na planilha: "+g.pendentes+". Revise e salve.");
+        return;
+      }
       if (!window.confirm(`Importar ${resumo.colaboradores} colaborador(es) para ${rotuloPeriodo(estado.start)} (${setores})? A escala atual será substituída até você salvar.${ignoradas}`)) {
         setMensagem(null);
         return;
@@ -575,7 +591,7 @@ function EditorEscalas() {
                             <button
                               type="button"
                               title={`${s.name} · ${rotuloDia(estado, dia)}${v === "—" ? " (não aplicável)" : travado ? " (12x36)" : ""}`}
-                              aria-label={`${s.name}, ${rotuloDia(estado, dia)}: ${v === "T" ? "trabalha" : v === "F" ? "folga" : "não aplicável"}`}
+                              aria-label={`${s.name}, ${rotuloDia(estado, dia)}: ${v === "T" ? "trabalha" : v === "F" ? "folga" : v === "FT" ? "falta" : "não aplicável"}`}
                               disabled={travado}
                               className={`esc-chip ${v === "T" ? "esc-chip--work" : "esc-chip--off"}${travado ? " esc-chip--locked" : ""}`}
                               onClick={() => atualizar((c) => { if (c.staff[i]!.regime !== "12x36") c.staff[i]!.schedule[dia] = v === "T" ? "F" : "T"; })}
@@ -609,7 +625,7 @@ function EditorEscalas() {
                 </tfoot>
               </table>
             </div>
-            <p className="esc-muted mt-3 text-xs">T = trabalha · F = folga · — = não aplicável. Em telas menores a tabela rola na horizontal e a coluna de nomes fica fixa.</p>
+            <p className="esc-muted mt-3 text-xs">T = trabalha · F = folga · FT = falta · — = não aplicável. Em telas menores a tabela rola na horizontal e a coluna de nomes fica fixa.</p>
           </section>
         )}
 
@@ -655,8 +671,8 @@ function EditorEscalas() {
                     atualizar((c) => { c.staff[i]!.role = valor; });
                   }} /></td>
                   <td className="esc-td"><select className="p-1 text-sm" value={s.sector} onChange={(e) => atualizar((c) => { c.staff[i]!.sector = e.target.value; })}>{["Cozinha", "Salão", "Confeitaria", "Quiosque"].map((v) => <option key={v}>{v}</option>)}</select></td>
-                  <td className="esc-td"><select className="p-1 text-sm" value={s.shift} onChange={(e) => atualizar((c) => { c.staff[i]!.shift = e.target.value; })}>{["M", "N", "P", "E"].map((v) => <option key={v}>{v}</option>)}</select></td>
-                  <td className="esc-td"><select className="p-1 text-sm" value={s.regime} onChange={(e) => atualizar((c) => { c.staff[i]!.regime = e.target.value; })}>{["5x2 integral", "5x2 parcial", "12x36"].map((v) => <option key={v}>{v}</option>)}</select></td>
+                  <td className="esc-td"><select className="p-1 text-sm" value={s.shift} onChange={(e) => atualizar((c) => { c.staff[i]!.shift = e.target.value; })}>{["M", "N", "P", "E", "Extra"].map((v) => <option key={v}>{v}</option>)}</select></td>
+                  <td className="esc-td"><select className="p-1 text-sm" value={s.regime} onChange={(e) => atualizar((c) => { c.staff[i]!.regime = e.target.value; })}>{["5x2 integral", "5x2 parcial", "12x36", "Extra"].map((v) => <option key={v}>{v}</option>)}</select></td>
                   {(["start", "breakStart", "breakEnd", "end"] as const).map((key) => <td key={key} className="esc-td"><input type="time" className="p-1 text-sm" value={s[key]} onChange={(e) => atualizar((c) => { c.staff[i]![key] = e.target.value; })} /></td>)}
                   <td className="esc-td esc-num text-xs">{fmtHoras(minutosTrabalho(s))}</td>
                   <td className="esc-td"><button type="button" className="esc-btn esc-btn--danger" onClick={() => atualizar((c) => c.staff.splice(i, 1))}>Excluir</button></td>
@@ -841,8 +857,8 @@ function EditorEscalas() {
                 <label className="esc-field-label">Nome<input className="mt-1 w-full p-2 text-sm" value={staffDetalhe.name} onChange={(e) => atualizar((c) => { c.staff[detalhe]!.name = e.target.value; })} /></label>
                 <label className="esc-field-label">Cargo<input className="mt-1 w-full p-2 text-sm" value={staffDetalhe.role} onChange={(e) => atualizar((c) => { c.staff[detalhe]!.role = e.target.value; })} /></label>
                 <label className="esc-field-label">Setor<select className="mt-1 w-full p-2 text-sm" value={staffDetalhe.sector} onChange={(e) => atualizar((c) => { c.staff[detalhe]!.sector = e.target.value; })}>{["Cozinha", "Salão", "Confeitaria", "Quiosque"].map((v) => <option key={v}>{v}</option>)}</select></label>
-                <label className="esc-field-label">Turno<select className="mt-1 w-full p-2 text-sm" value={staffDetalhe.shift} onChange={(e) => atualizar((c) => { c.staff[detalhe]!.shift = e.target.value; })}>{["M", "N", "P", "E"].map((v) => <option key={v}>{v}</option>)}</select></label>
-                <label className="esc-field-label">Regime<select className="mt-1 w-full p-2 text-sm" value={staffDetalhe.regime} onChange={(e) => atualizar((c) => { c.staff[detalhe]!.regime = e.target.value; })}>{["5x2 integral", "5x2 parcial", "12x36"].map((v) => <option key={v}>{v}</option>)}</select></label>
+                <label className="esc-field-label">Turno<select className="mt-1 w-full p-2 text-sm" value={staffDetalhe.shift} onChange={(e) => atualizar((c) => { c.staff[detalhe]!.shift = e.target.value; })}>{["M", "N", "P", "E", "Extra"].map((v) => <option key={v}>{v}</option>)}</select></label>
+                <label className="esc-field-label">Regime<select className="mt-1 w-full p-2 text-sm" value={staffDetalhe.regime} onChange={(e) => atualizar((c) => { c.staff[detalhe]!.regime = e.target.value; })}>{["5x2 integral", "5x2 parcial", "12x36", "Extra"].map((v) => <option key={v}>{v}</option>)}</select></label>
                 <div className="esc-field-label self-end">Jornada: <span className="esc-title esc-num font-semibold">{fmtHoras(minutosTrabalho(staffDetalhe))}</span></div>
                 {(["start", "breakStart", "breakEnd", "end"] as const).map((key) => (
                   <label key={key} className="esc-field-label">{key === "start" ? "Entrada" : key === "breakStart" ? "Início do intervalo" : key === "breakEnd" ? "Fim do intervalo" : "Saída"}<input type="time" className="mt-1 w-full p-2 text-sm" value={staffDetalhe[key]} onChange={(e) => atualizar((c) => { c.staff[detalhe]![key] = e.target.value; })} /></label>
