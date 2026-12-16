@@ -57,10 +57,17 @@ describe("AJEscala — impressão", () => {
     expect(html).not.toContain("BRUNO");
   });
 
-  it("mostra avisos no cabeçalho da impressão", () => {
-    const html = htmlEscala(base(), "Salão", ["Cozinha: sem colaboradores"]);
-    expect(html).toContain("Atenção:");
-    expect(html).toContain("Cozinha: sem colaboradores");
+  it("limita o período sem imprimir alertas de gestão", () => {
+    const periodo = { inicio: 16, fim: 30 };
+    const html = htmlEscala(base(), "Salão", periodo);
+    expect(html).not.toContain("15<small>");
+    expect(html).toContain("30<small>");
+    expect(html).not.toContain('class="aviso"');
+    expect(html).toContain("2 folga(s)");
+    const dia = htmlFolgas(base(), "Salão", { inicio: 17, fim: 17 });
+    expect(dia).toContain("17/11 TER");
+    expect(dia).not.toContain("24/11 TER");
+    expect(() => htmlEscala(base(), "Todos", { inicio: 2, fim: 1 })).toThrow();
   });
 
   it("mostra o status de aprovação", () => {
