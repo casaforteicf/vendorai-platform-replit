@@ -26,6 +26,7 @@ const stateSchema = z.object({
   cost: z.number().finite().min(0).max(1000000).default(120),
   staff: z.array(z.record(z.string(), z.unknown())).max(500),
   days: z.array(z.record(z.string(), z.unknown())).length(35),
+  offPairs: z.array(z.array(z.string()).length(2)).max(1000).optional(),
   criticalPairs: z.array(z.array(z.string())).max(100).optional().default([]),
   rates: z.record(z.string(), z.number()).optional(),
   holidays: z.record(z.string(), z.boolean()).optional(),

@@ -41,6 +41,7 @@ export type EscalaState = {
   cost: number;
   staff: EscalaStaff[];
   days: EscalaDia[];
+  offPairs?: string[][];
   criticalPairs: string[][];
   rates: { weekday: number; weekend: number; holiday: number };
   holidays: Record<string, boolean>;
@@ -163,6 +164,7 @@ export function normalizarEstado(input: unknown, fallbackStart: string): EscalaS
           targets: Array.isArray(d.targets) && d.targets.length === GRUPOS.length ? d.targets.map(Number) : Array(GRUPOS.length).fill(0),
         }))
       : base.days,
+    offPairs: Array.isArray(raw.offPairs) ? raw.offPairs.filter(p => Array.isArray(p) && p.length === 2 && p.every(v => typeof v === "string")) : [],
     criticalPairs: Array.isArray(raw.criticalPairs) ? raw.criticalPairs.map((p) => (Array.isArray(p) ? p.map(String) : [])).filter((p) => p.length > 0) : [],
     rates: {
       weekday: Number(raw.rates?.weekday ?? raw.cost ?? 120),
@@ -260,6 +262,11 @@ const diaDaSemana = (state: EscalaState, d: number) => dataDe(state.start, d).ge
  * trabalhados (cobre o fim do mês); nenhum dia fica sem ninguém.
  * 12x36 é preservado. "5x2 parcial" recebe 3 folgas por semana.
  */
+export function impedimento(state: EscalaState, name: string, day: number) {
+  const peers = (state.offPairs ?? []).filter(p => p.includes(name)).flat();
+  return state.staff.find(s => s.name !== name && peers.includes(s.name) && s.schedule[day] === "F")?.name;
+}
+
 export function gerarEscala(state: EscalaState) {
   const total = diasNoMes(state.start);
   const semanas = Math.floor(total / 7);
@@ -274,7 +281,9 @@ export function gerarEscala(state: EscalaState) {
   state.staff.forEach((staff, idx) => {
     if (staff.regime === "12x36" || staff.schedule.slice(0,total).some(v => v === "—" || v === "FT")) return;
     const folgasPorSemana = staff.regime === "5x2 parcial" ? 3 : 2;
-    const alvo = domingosCompletos.length > 0 ? domingosCompletos[idx % domingosCompletos.length]! : null;
+    const livre = (d:number) => !impedimento(state, staff.name, d);
+    const alvo = domingosCompletos.map((_,i)=>domingosCompletos[(idx+i)%domingosCompletos.length]!).find(livre)
+      ?? domingosCompletos[idx % domingosCompletos.length] ?? null;
 
     for (let w = 0; w < semanas; w += 1) {
       const inicio = w * 7;
@@ -282,7 +291,8 @@ export function gerarEscala(state: EscalaState) {
       const domingo = dias.find((d) => diaDaSemana(state, d) === 0) ?? null;
       const escolhidos: number[] = [];
       if (alvo !== null && alvo >= inicio && alvo < inicio + 7 && domingo !== null) escolhidos.push(domingo);
-      const candidatos = dias.filter((d) => d !== domingo);
+      const opcoes = dias.filter(d => d !== domingo);
+      const candidatos = opcoes.filter(livre).length >= folgasPorSemana - escolhidos.length ? opcoes.filter(livre) : opcoes;
       const base = (idx * 2 + w) % candidatos.length;
       for (let k = 0; escolhidos.length < folgasPorSemana && k < candidatos.length; k += 1) {
         const d = candidatos[(base + k) % candidatos.length]!;
@@ -294,10 +304,10 @@ export function gerarEscala(state: EscalaState) {
     const resto = total % 7;
     if (resto > 0) {
       const inicio = semanas * 7;
-      const diasParciais = Array.from({ length: resto }, (_, i) => inicio + i);
+      const diasParciais = Array.from({ length: resto }, (_, i) => inicio + (idx+i)%resto).sort((a,b)=>Number(livre(b))-Number(livre(a)));
       const minimo = Math.round((resto * folgasPorSemana) / 7);
       for (let k = 0; k < minimo && k < diasParciais.length; k += 1) {
-        staff.schedule[diasParciais[(idx + k) % diasParciais.length]!] = "F";
+        staff.schedule[diasParciais[k]!] = "F";
       }
     }
 
@@ -321,7 +331,7 @@ export function gerarEscala(state: EscalaState) {
         .some((x) => x !== d && diaDaSemana(state, x) !== 0 && s.schedule[x] === "T"));
     if (!pessoa) continue;
     const destino = Array.from({ length: fim - inicio + 1 }, (_, i) => inicio + i)
-      .find((x) => x !== d && diaDaSemana(state, x) !== 0 && pessoa.schedule[x] === "T");
+      .find((x) => x !== d && diaDaSemana(state, x) !== 0 && pessoa.schedule[x] === "T" && !impedimento(state,pessoa.name,x));
     if (destino === undefined) continue;
     pessoa.schedule[d] = "T";
     pessoa.schedule[destino] = "F";
@@ -342,6 +352,18 @@ export function problemasEscala(state: EscalaState): string[] {
   const semanas = Math.floor(total / 7);
   const domingos = Array.from({ length: total }, (_, d) => d).filter((d) => diaDaSemana(state, d) === 0);
   const out: string[] = [];
+  const staff = state.staff;
+  for (const [a,b] of state.offPairs ?? []) {
+    const first = staff.filter(s => s.name === a);
+    const second = staff.filter(s => s.name === b);
+    if (!a?.trim() || !b?.trim() || a === b || first.length !== 1 || second.length !== 1) {
+      out.push("Revise o par de folgas (nome ausente ou repetido): " + a + " / " + b);
+      continue;
+    }
+    const dates = Array.from({length:total},(_,d)=>d)
+      .filter(d => first[0]!.schedule[d] === "F" && second[0]!.schedule[d] === "F");
+    if (dates.length) out.push(a + " e " + b + " • folgas simultâneas nos dias " + dates.map(d=>d+1).join(", "));
+  }
   for (const staff of state.staff) {
     if (staff.regime === "12x36") continue;
     const nome = staff.name || "Sem nome";

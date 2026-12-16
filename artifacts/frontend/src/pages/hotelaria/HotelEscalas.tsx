@@ -18,7 +18,7 @@ import {
   diasNoMes,
   estadoInicial,
   fmtHoras,
-  gerarEscala,
+  gerarEscala, impedimento,
   gerarMetas,
   minutosTrabalho,
   matrizPadrao,
@@ -69,6 +69,8 @@ function EditorEscalas() {
   const [aba, setAba] = useState<Aba>("Escala");
   const [diaCobertura, setDiaCobertura] = useState(0);
   const [semana, setSemana] = useState(0);
+  const [dupla, setDupla] = useState(["",""]);
+  const [editando, setEditando] = useState<number|null>(null);
   const [detalhe, setDetalhe] = useState<number | null>(null);
   const [filtroSetor, setFiltroSetor] = useState("Todos");
   const [carregando, setCarregando] = useState(true);
@@ -169,6 +171,22 @@ function EditorEscalas() {
       alteracao(copia);
       return copia;
     });
+  }
+
+  function renomear(c:EscalaState, i:number, nome:string) {
+    const antes = c.staff[i]!.name;
+    if (c.staff.filter(s=>s.name===antes).length===1)
+      c.offPairs = c.offPairs?.map(p=>p.map(n=>n===antes ? nome : n));
+    c.staff[i]!.name = nome;
+  }
+
+  function alternar(i:number, dia:number) {
+    const s = estado.staff[i]!;
+    const v = s.schedule[dia];
+    if (s.regime === "12x36" || v === "—") return;
+    const outro = v === "T" && impedimento(estado,s.name,dia);
+    if (outro) return window.alert(s.name+" não pode folgar com "+outro+" em "+rotuloDia(estado,dia)+".");
+    atualizar(c=>{ c.staff[i]!.schedule[dia] = v === "T" ? "F" : "T"; });
   }
 
   function gerar() {
@@ -308,6 +326,7 @@ function EditorEscalas() {
           "Aplicar à edição sem salvar no servidor?"
         ].join("\n");
         if (!window.confirm(resumo)) return;
+        resultado.estado.offPairs = estado.offPairs;
         setEstado(resultado.estado);
         setAba("Colaboradores");
         setMensagem("PDF lido. Novos: "+resultado.novos.length+". Atualizados: "+resultado.atualizados.length+". Confira horários, cargos e intervalos e salve a equipe.");
@@ -357,6 +376,7 @@ function EditorEscalas() {
     setMensagem("Lendo planilha...");
     try {
       const { estado: novo, resumo } = await lerPlanilhaEscala(await arquivo.arrayBuffer(), estado.start, estado);
+      novo.offPairs = estado.offPairs;
       if (resumo.colaboradores === 0) throw new Error(`nenhum colaborador encontrado para ${rotuloPeriodo(estado.start)}${resumo.abasIgnoradas.length > 0 ? ` — abas ignoradas: ${resumo.abasIgnoradas.join(", ")}` : ""}`);
       const ignoradas = resumo.abasIgnoradas.length > 0 ? ` Abas ignoradas: ${resumo.abasIgnoradas.join(", ")}.` : "";
       const setores = Object.entries(resumo.setores).map(([setor, n]) => `${setor} ${n}`).join(", ");
@@ -402,6 +422,10 @@ function EditorEscalas() {
   const contagemMes = contagem.slice(0, totalDiasMes);
   const estadoMes = { ...estado, days: estado.days.slice(0, totalDiasMes), staff: estado.staff.map((s) => ({ ...s, schedule: s.schedule.slice(0, totalDiasMes) })) };
   const pendencias = problemasEscala(estadoMes);
+  const pares = estado.offPairs ?? [];
+  const limparPar = () => { setDupla(["",""]); setEditando(null); };
+  const invalido = dupla[0] === dupla[1] || dupla.some(n=>!n.trim() || estado.staff.filter(s=>s.name===n).length!==1)
+    || pares.some((p,i)=>i!==editando && dupla.every(n=>p.includes(n)));
   const feriadosMes = estado.days.slice(0, totalDiasMes).filter((_, d) => estado.holidays[chaveData(estado, d)]).length;
   const avisos = avisosEscala(estadoMes);
   const coberturaAlertas = alertasCobertura(estadoMes);
@@ -632,7 +656,7 @@ function EditorEscalas() {
                               aria-label={`${s.name}, ${rotuloDia(estado, dia)}: ${v === "T" ? "trabalha" : v === "F" ? "folga" : v === "FT" ? "falta" : "não aplicável"}`}
                               disabled={travado}
                               className={`esc-chip ${v === "T" ? "esc-chip--work" : "esc-chip--off"}${travado ? " esc-chip--locked" : ""}`}
-                              onClick={() => atualizar((c) => { if (c.staff[i]!.regime !== "12x36") c.staff[i]!.schedule[dia] = v === "T" ? "F" : "T"; })}
+                              onClick={() => alternar(i,dia)}
                             >
                               {v}
                             </button>
@@ -702,7 +726,7 @@ function EditorEscalas() {
                 <tbody>{estado.staff.map((s, i) => <tr key={i} className="esc-row">
                   <td className="esc-td"><input className="w-40 p-1 text-sm" aria-label={`Nome do colaborador ${i + 1}`} value={s.name} onChange={(e) => {
                     const valor = e.currentTarget.value;
-                    atualizar((c) => { c.staff[i]!.name = valor; });
+                    atualizar((c) => { renomear(c,i,valor); });
                   }} /></td>
                   <td className="esc-td"><input className="w-28 p-1 text-sm" aria-label={`Cargo do colaborador ${i + 1}`} value={s.role} onChange={(e) => {
                     const valor = e.currentTarget.value;
@@ -776,6 +800,32 @@ function EditorEscalas() {
             </div>
 
             <div className="esc-card p-4">
+              <h2 className="esc-section-title">Quem não pode folgar junto?</h2>
+              <p className="esc-section-hint mt-1">Escolha dois nomes distintos e únicos. Repita para outras combinações e salve o rascunho.</p>
+              <div className="my-3 flex flex-wrap items-end gap-2">
+                {[0,1].map(i=><label key={i} className="esc-field-label">Colaborador {i+1}
+                  <select className="block w-full p-2" value={dupla[i]} onChange={e=>setDupla(dupla.map((n,j)=>i===j?e.target.value:n))}>
+                    <option value="">Selecione</option>
+                    {estado.staff.map((s,j)=><option key={j} value={s.name} disabled={!s.name.trim() || s.name===dupla[1-i]}>{s.name} · {s.sector} {s.shift}</option>)}
+                  </select>
+                </label>)}
+                <button type="button" className="esc-btn esc-btn--primary" disabled={invalido || (editando===null && pares.length>=1000)} onClick={()=>{
+                  const next = pares.slice();
+                  next[editando ?? next.length] = dupla;
+                  atualizar(c=>{c.offPairs=next;});
+                  limparPar();
+                }}>{editando===null?"Adicionar par":"Atualizar par"}</button>
+                {editando!==null && <button type="button" className="esc-btn" onClick={limparPar}>Cancelar</button>}
+              </div>
+              {pares.length===0 && <p>Nenhum par cadastrado.</p>}
+              {pares.map((p,i)=><div key={i} className="flex flex-wrap items-center gap-2 py-1">
+                <strong className="mr-auto">{p.join(" + ")}</strong>
+                <button type="button" className="esc-btn" onClick={()=>{setDupla([...p]);setEditando(i);}}>Editar</button>
+                <button type="button" className="esc-btn esc-btn--danger" onClick={()=>{atualizar(c=>{c.offPairs?.splice(i,1);});limparPar();}}>Excluir</button>
+              </div>)}
+              {pendencias.filter(t=>t.includes("folgas simultâneas") || t.includes("Revise o par")).map((t,i)=><p key={i} className="text-sm text-red-700">{t}</p>)}
+            </div>
+            <div className="esc-card p-4">
               <h2 className="esc-section-title">Pares críticos</h2>
               <p className="esc-section-hint mt-1">Um par por linha, nomes separados por vírgula. A Validação avisa quando estiverem juntos no mesmo dia.</p>
               <textarea className="mt-2 h-28 w-full p-2 text-sm" value={estado.criticalPairs.map((p) => p.join(", ")).join("\n")} onChange={(e) => atualizar((c) => { c.criticalPairs = e.target.value.split(/\n/).map((linha) => linha.split(",").map((v) => v.trim()).filter(Boolean)).filter((p) => p.length > 0); })} />
@@ -841,7 +891,7 @@ function EditorEscalas() {
             <p className="esc-section-hint mt-1">Pendências bloqueiam o salvamento; avisos apenas sinalizam.</p>
             {pendencias.length > 0 && (
               <div className="esc-alert esc-alert--error mt-3">
-                <p className="esc-alert__title">Pendências que impedem o salvamento ({pendencias.length})</p>
+                <p className="esc-alert__title">Pendências que impedem aprovação e publicação ({pendencias.length})</p>
                 <ul className="mt-1 list-disc space-y-0.5 pl-5">
                   {pendencias.map((item, i) => <li key={i}>{item}</li>)}
                 </ul>
@@ -892,7 +942,7 @@ function EditorEscalas() {
               </div>
 
               <div className="mt-4 grid gap-3 sm:grid-cols-2">
-                <label className="esc-field-label">Nome<input className="mt-1 w-full p-2 text-sm" value={staffDetalhe.name} onChange={(e) => atualizar((c) => { c.staff[detalhe]!.name = e.target.value; })} /></label>
+                <label className="esc-field-label">Nome<input className="mt-1 w-full p-2 text-sm" value={staffDetalhe.name} onChange={(e) => { const nome=e.target.value; atualizar(c=>renomear(c,detalhe,nome)); }} /></label>
                 <label className="esc-field-label">Cargo<input className="mt-1 w-full p-2 text-sm" value={staffDetalhe.role} onChange={(e) => atualizar((c) => { c.staff[detalhe]!.role = e.target.value; })} /></label>
                 <label className="esc-field-label">Setor<select className="mt-1 w-full p-2 text-sm" value={staffDetalhe.sector} onChange={(e) => atualizar((c) => { c.staff[detalhe]!.sector = e.target.value; })}>{["Cozinha", "Salão", "Confeitaria", "Quiosque"].map((v) => <option key={v}>{v}</option>)}</select></label>
                 <label className="esc-field-label">Turno<select className="mt-1 w-full p-2 text-sm" value={staffDetalhe.shift} onChange={(e) => atualizar((c) => { c.staff[detalhe]!.shift = e.target.value; })}>{["M", "N", "P", "E", "Extra"].map((v) => <option key={v}>{v}</option>)}</select></label>
@@ -911,7 +961,7 @@ function EditorEscalas() {
                     const v = staffDetalhe.schedule[dia];
                     const travado = v === "—" || staffDetalhe.regime === "12x36";
                     return (
-                      <button key={dia} type="button" disabled={travado} aria-pressed={v === "T"} className={`esc-chip esc-chip--wide ${v === "T" ? "esc-chip--work" : "esc-chip--off"}${travado ? " esc-chip--locked" : ""}`} onClick={() => atualizar((c) => { if (c.staff[detalhe]!.regime !== "12x36") c.staff[detalhe]!.schedule[dia] = v === "T" ? "F" : "T"; })}>
+                      <button key={dia} type="button" disabled={travado} aria-pressed={v === "T"} className={`esc-chip esc-chip--wide ${v === "T" ? "esc-chip--work" : "esc-chip--off"}${travado ? " esc-chip--locked" : ""}`} onClick={() => alternar(detalhe,dia)}>
                         <span className="esc-chip__label">{rotuloDia(estado, dia)}</span>
                         {v}
                       </button>
