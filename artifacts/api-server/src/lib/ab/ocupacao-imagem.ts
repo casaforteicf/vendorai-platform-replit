@@ -29,7 +29,7 @@ export const linhaOcupacaoSchema = z.object({
 });
 
 export const extracaoOcupacaoSchema = z.object({
-  linhas: z.array(linhaOcupacaoSchema).max(60),
+  linhas: z.array(linhaOcupacaoSchema).max(120),
   avisos: z.array(z.string().trim().max(300)).max(50).default([]),
   confianca: z.number().min(0).max(1).nullable().optional(),
 });
@@ -165,6 +165,7 @@ Extraia exatamente o que está visível. Regras:
 5. Se houver coluna apenas "PAX" e também "CHD", PAX é adultos e CHD é crianças; o total é a soma quando impresso.
 6. "confianca": 0 a 1.
 7. "avisos": liste ambiguidades (coluna sem título, número rasurado, CHECK-IN etc.).
+8. Extraia TODAS as linhas de datas visíveis na tabela, mesmo que o período seja longo; não resuma, não agrupe e não omita dias.
 
 Formato:
 {"linhas":[{"data":string|null,"adultos":number|null,"criancas":number|null,"uh":number|null,"chegadas":number|null,"saidas":number|null,"funcionarios":number|null,"eventos":number|null,"visitantes":number|null,"dayUse":number|null,"passantes":number|null,"jantarExtra":number|null,"total":number|null,"observacao":string|null}],"avisos":[string],"confianca":number}`;
@@ -192,14 +193,14 @@ export async function interpretarOcupacaoImagem(
         "document_extraction",
         { buffer: arquivo.buffer, mimeType: mime, filename: arquivo.nomeArquivo },
         PROMPT,
-        { maxTokens: 3000, model: "gpt-4.1-mini" },
+        { maxTokens: 16000, model: "gpt-4.1-mini" },
       )
     : await callOpenAIImageExtraction(
         tenantId,
         "document_extraction",
         { buffer: arquivo.buffer, mimeType: mime },
         PROMPT,
-        { maxTokens: 3000, model: "gpt-4.1-mini" },
+        { maxTokens: 16000, model: "gpt-4.1-mini" },
       );
   const normalizado = normalizarLinhasOcupacao(extrairJson(resposta.content || ""));
   return {

@@ -42,7 +42,7 @@ const linhaGravavel = z.object({
 });
 
 const corpoGravacao = z.object({
-  linhas: z.array(linhaGravavel).min(1).max(60),
+  linhas: z.array(linhaGravavel).min(1).max(120),
   sobrescrever: z.boolean().optional().default(false),
   /** Recalcula café/almoço/jantar do período; padrão true na importação. */
   sobrescreverBriefings: z.boolean().optional().default(true),

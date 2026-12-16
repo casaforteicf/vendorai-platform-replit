@@ -83,6 +83,23 @@ describe("normalizarLinhasOcupacao", () => {
     expect(pendencias.join(" ")).toMatch(/adultos ilegível ou negativo/);
   });
 
+  it("aceita tabela longa acima de 60 dias (até 120)", () => {
+    const linhas = Array.from({ length: 90 }, (_, indice) => {
+      const data = new Date(Date.UTC(2026, 11, 1 + indice)).toISOString().slice(0, 10);
+      return { data, adultos: 10, criancas: 1, total: 11 };
+    });
+    const { linhas: resultado } = normalizarLinhasOcupacao({ linhas, avisos: [] });
+    expect(resultado).toHaveLength(90);
+  });
+
+  it("recusa mais de 120 linhas", () => {
+    const linhas = Array.from({ length: 121 }, (_, indice) => {
+      const data = new Date(Date.UTC(2026, 11, 1 + indice)).toISOString().slice(0, 10);
+      return { data, adultos: 10, criancas: 1, total: 11 };
+    });
+    expect(() => normalizarLinhasOcupacao({ linhas, avisos: [] })).toThrow(/tabela válida/i);
+  });
+
   it("recusa resposta sem estrutura", () => {
     expect(() => normalizarLinhasOcupacao({ foo: "bar" })).toThrow(/tabela válida/i);
   });
