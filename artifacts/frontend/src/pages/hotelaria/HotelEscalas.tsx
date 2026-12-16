@@ -82,7 +82,7 @@ function EditorEscalas() {
   useEffect(() => {
     if (!baseSalva || !user?.id || !tenantId || carregando) return;
     try {
-      if (alterado) sessionStorage.setItem(chaveLocal, JSON.stringify({ versao, estado }));
+      if (alterado) sessionStorage.setItem(chaveLocal, JSON.stringify({ versao: conflito ? -1 : versao, estado }));
       else if (!conflito) sessionStorage.removeItem(chaveLocal);
       setFalhaLocal(false);
     } catch { setFalhaLocal(true); }
@@ -172,7 +172,7 @@ function EditorEscalas() {
   }
 
   function gerar() {
-    if (estado.staff.some(p=>p.schedule.slice(0,diasNoMes(estado.start)).includes("—")) && !window.confirm("Gerar a escala pode substituir os dias importados e preencher dias sem informação. Continuar?")) return;
+    if (estado.staff.some(p=>p.schedule.slice(0,diasNoMes(estado.start)).includes("—")) && !window.confirm("As linhas com dias não aplicáveis serão preservadas. Recalcular os demais colaboradores?")) return;
     gerarMetas(estado);
     gerarEscala(estado);
     setEstado({ ...estado, days: [...estado.days], staff: [...estado.staff] });
@@ -304,7 +304,7 @@ function EditorEscalas() {
           grade.sector+" • "+grade.first+" a "+grade.last+" • "+grade.count+" folgas",
           "Novos: "+(resultado.novos.join(", ") || "nenhum"),
           "Atualizar: "+(resultado.atualizados.join(", ") || "nenhum"),
-          "Os horários são mensais. A grade de dias já cadastrados fora do período será preservada. Para novos nomes, — indica dia sem informação. Confira cargos e intervalos antes de aprovar.",
+          "Os horários são mensais. A grade de dias já cadastrados fora do período será preservada. Para novos nomes, — indica dia não aplicável. Confira cargos e intervalos antes de aprovar.",
           "Aplicar à edição sem salvar no servidor?"
         ].join("\n");
         if (!window.confirm(resumo)) return;
@@ -569,13 +569,13 @@ function EditorEscalas() {
                       {diasVisiveis.map((_, d) => {
                         const dia = semanaAtual + d;
                         const v = s.schedule[dia];
-                        const travado = s.regime === "12x36";
+                        const travado = v === "—" || s.regime === "12x36";
                         return (
                           <td key={dia} className="esc-td">
                             <button
                               type="button"
-                              title={`${s.name} · ${rotuloDia(estado, dia)}${travado ? " (12x36)" : ""}`}
-                              aria-label={`${s.name}, ${rotuloDia(estado, dia)}: ${v === "T" ? "trabalha" : v === "F" ? "folga" : "sem informação"}`}
+                              title={`${s.name} · ${rotuloDia(estado, dia)}${v === "—" ? " (não aplicável)" : travado ? " (12x36)" : ""}`}
+                              aria-label={`${s.name}, ${rotuloDia(estado, dia)}: ${v === "T" ? "trabalha" : v === "F" ? "folga" : "não aplicável"}`}
                               disabled={travado}
                               className={`esc-chip ${v === "T" ? "esc-chip--work" : "esc-chip--off"}${travado ? " esc-chip--locked" : ""}`}
                               onClick={() => atualizar((c) => { if (c.staff[i]!.regime !== "12x36") c.staff[i]!.schedule[dia] = v === "T" ? "F" : "T"; })}
@@ -609,7 +609,7 @@ function EditorEscalas() {
                 </tfoot>
               </table>
             </div>
-            <p className="esc-muted mt-3 text-xs">T = trabalha · F = folga · — = sem informação. Em telas menores a tabela rola na horizontal e a coluna de nomes fica fixa.</p>
+            <p className="esc-muted mt-3 text-xs">T = trabalha · F = folga · — = não aplicável. Em telas menores a tabela rola na horizontal e a coluna de nomes fica fixa.</p>
           </section>
         )}
 
@@ -855,7 +855,7 @@ function EditorEscalas() {
                   {diasVisiveis.map((_, d) => {
                     const dia = semanaAtual + d;
                     const v = staffDetalhe.schedule[dia];
-                    const travado = staffDetalhe.regime === "12x36";
+                    const travado = v === "—" || staffDetalhe.regime === "12x36";
                     return (
                       <button key={dia} type="button" disabled={travado} aria-pressed={v === "T"} className={`esc-chip esc-chip--wide ${v === "T" ? "esc-chip--work" : "esc-chip--off"}${travado ? " esc-chip--locked" : ""}`} onClick={() => atualizar((c) => { if (c.staff[detalhe]!.regime !== "12x36") c.staff[detalhe]!.schedule[dia] = v === "T" ? "F" : "T"; })}>
                         <span className="esc-chip__label">{rotuloDia(estado, dia)}</span>
