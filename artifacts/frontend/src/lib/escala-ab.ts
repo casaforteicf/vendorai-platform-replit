@@ -663,7 +663,7 @@ export function comporEquipe(original:EscalaState,d:number,hoje:string,usarFixos
   const antes=lacunasEquipe(estado,d);
   const sugestao=metasDoDia(dia.morning,dia.pax,estado.matrix,estado.minimums);
   const divergentes=GRUPOS.flatMap((nome,g)=>dia.targets[g]!==sugestao[g]?[nome+" "+dia.targets[g]+" (matriz "+sugestao[g]+")"]:[]);
-  const acoes:Array<{nome:string;grupo:number;motivo:string;valor:number}>=[];
+  const acoes:Array<{nome:string;grupo:number;motivo:string;valor:number;tipo?:"folga"|"extra"}>=[];
   const chave=(s:string)=>s.trim().toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/\s+/g," ");
   const fixos=new Set(estado.staff.map(p=>chave(p.name)));
   const reservados=estado.extraPeople.filter(p=>p.bookings?.[data]!==undefined);
