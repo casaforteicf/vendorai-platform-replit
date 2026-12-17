@@ -2,7 +2,7 @@
 
 Atualização: 2026-12-17. **Versão 1.0.**
 Autor: agente DSH.
-Estado: **validado tecnicamente; PR aberto; homologação e publicação pendentes.**
+Estado: **validado tecnicamente; PR #4219 aberto; homologação e publicação pendentes.**
 
 ---
 
@@ -51,6 +51,7 @@ sugeridos + pergunta livre).
 ## 4. Branch e commit
 
 - Branch: `feat/ia-escala-inteligente-20261217`
+- PR: [#4219](https://github.com/casaforteicf/vendorai-platform-replit/pull/4219)
 - Commits: `20d31be04` (implementação), `8d8b28203` (registro), `46989aa57` (testes de rota), `8c6571638` (extras por cenário e recomendação distinguível), `e6360d3ec` (fallback para cenário inexistente), `71f0a51f5` (simulação de ocupação e resumo mensal), `cc4f1b254` (correção de tipagem das ações), `d8a53833c` (pergunta sugerida de custos do mês)
 - Working tree isolado a partir de `origin/main` (`b3cc0b411`).
 
@@ -67,7 +68,7 @@ sugeridos + pergunta livre).
 
 ## 6. Pendências reais
 
-- PR nesta branch (aguardando abertura/cota da API) e homologação na Contabo.
+- Homologação na Contabo e publicação em produção (PR #4219).
 - Confirmar disponibilidade de créditos/IA no tenant de homologação.
 - Promover para produção somente após homologação com evidência.
 
