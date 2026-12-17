@@ -250,11 +250,12 @@ function extrairJson(texto: string): unknown {
   throw new Error("Resposta da IA não contém JSON válido");
 }
 
-function validarAnalise(analise: Analise, body: Corpo, cenarioSelecionado: Cenario): Analise {
+function validarAnalise(analise: Analise, body: Corpo, cenarioSelecionado: Cenario): { analise: Analise; usouFallback: boolean } {
   const existentes = new Set(body.contexto.cenarios.map((c) => c.id));
-  const recomendado = analise.cenarioRecomendado === "manter" || existentes.has(analise.cenarioRecomendado as Cenario["id"])
-    ? analise.cenarioRecomendado
-    : "manter";
+  if (analise.cenarioRecomendado !== "manter" && !existentes.has(analise.cenarioRecomendado as Cenario["id"])) {
+    return { analise: analiseFallback(body, "Cenário inválido"), usouFallback: true };
+  }
+  const recomendado = analise.cenarioRecomendado;
   const escolhido = recomendado === "manter" ? cenarioSelecionado : body.contexto.cenarios.find((c) => c.id === recomendado)!;
   const setoresValidos = new Set(escolhido.setores.map((s) => s.setor));
   const porSetor = analise.porSetor.filter((s) => setoresValidos.has(s.setor));
@@ -269,15 +270,18 @@ function validarAnalise(analise: Analise, body: Corpo, cenarioSelecionado: Cenar
   }
   const alternativas = analise.alternativas.filter((a) => existentes.has(a.cenario));
   return {
-    ...analise,
-    cenarioRecomendado: recomendado,
-    risco: escolhido.risco,
-    porSetor,
-    alternativas: alternativas.length ? alternativas : body.contexto.cenarios.map((c) => ({
-      cenario: c.id,
-      quandoUsar: c.descricao,
-      impacto: `Custo adicional R$ ${c.custoAdicional.toFixed(2)} · cobertura ${c.cobertura.toFixed(1)}% · risco ${c.risco}`,
-    })),
+    analise: {
+      ...analise,
+      cenarioRecomendado: recomendado,
+      risco: escolhido.risco,
+      porSetor,
+      alternativas: alternativas.length ? alternativas : body.contexto.cenarios.map((c) => ({
+        cenario: c.id,
+        quandoUsar: c.descricao,
+        impacto: `Custo adicional R$ ${c.custoAdicional.toFixed(2)} · cobertura ${c.cobertura.toFixed(1)}% · risco ${c.risco}`,
+      })),
+    },
+    usouFallback: false,
   };
 }
 
@@ -322,9 +326,11 @@ router.post("/tenants/:tenantId/hotelaria/escalas/ia/composicao", async (req, re
       const fallback = analiseFallback(body, "Resposta da IA inválida");
       return res.json({ analise: fallback, iaDisponivel: false, aviso: "A IA retornou uma resposta inválida; exibindo a análise determinística do motor." });
     }
+    const validada = validarAnalise(analise, body, cenarioSelecionado);
     return res.json({
-      analise: validarAnalise(analise, body, cenarioSelecionado),
-      iaDisponivel: true,
+      analise: validada.analise,
+      iaDisponivel: !validada.usouFallback,
+      ...(validada.usouFallback ? { aviso: "A IA sugeriu um cenário inexistente; exibindo a análise determinística do motor." } : {}),
       uso: { inputTokens: resposta.inputTokens, outputTokens: resposta.outputTokens, custoUsd: resposta.costUsd },
     });
   } catch (erro) {

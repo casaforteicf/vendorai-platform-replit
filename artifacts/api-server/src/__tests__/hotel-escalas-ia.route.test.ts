@@ -121,14 +121,15 @@ describe("POST /api/tenants/:tenantId/hotelaria/escalas/ia/composicao", () => {
     );
   });
 
-  it("transforma recomendação fora dos cenários recebidos em 'manter'", async () => {
+  it("usa fallback quando a IA recomenda um cenário que não recebeu", async () => {
     mockResposta(analiseJSON({ cenarioRecomendado: "reforcado" }));
     const res = await request(app)
       .post(`/api/tenants/${TENANT_A}/hotelaria/escalas/ia/composicao`)
       .set("Authorization", `Bearer ${tokenA}`)
       .send(corpo(["economico", "balanceado"]));
     expect(res.status).toBe(200);
-    expect(res.body.analise.cenarioRecomendado).toBe("manter");
+    expect(res.body.iaDisponivel).toBe(false);
+    expect(res.body.analise.cenarioRecomendado).toBe("economico");
     expect(res.body.analise.risco).toBe("baixo");
   });
 
