@@ -22,6 +22,7 @@ const acaoSchema = z.object({
   grupo: z.number().int().min(0).max(50),
   motivo: z.string().trim().max(800),
   valor: z.number().finite().min(0).max(10_000_000),
+  tipo: z.enum(["folga", "extra"]).optional(),
 });
 
 const setorSchema = z.object({
@@ -135,7 +136,7 @@ function resumirCenario(c: Cenario): Record<string, unknown> {
     coberturaPct: Number(c.cobertura.toFixed(1)),
     risco: c.risco,
     setores: c.setores,
-    acoes: c.acoes.map((a) => ({ nome: a.nome, grupo: a.grupo, motivo: a.motivo, valor: a.valor })),
+    acoes: c.acoes.map((a) => ({ nome: a.nome, grupo: a.grupo, motivo: a.motivo, valor: a.valor, tipo: a.tipo })),
   };
 }
 

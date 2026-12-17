@@ -693,7 +693,7 @@ export function comporEquipe(original:EscalaState,d:number,hoje:string,usarFixos
         if(!excesso && !validar(estado).some(a=>!avisosAntes.has(a.nome+"|"+a.alertas)) && !problemasEscala(estado).some(t=>!anteriores.has(t)) &&
            lacunasEquipe(estado,j)[setor]===origem && lacunasEquipe(estado,d)[setor]!<atual){
           faltas[g]=faltas[g]!-1;
-          acoes.push({nome:p.name+" · "+p.role,grupo:g,valor:0,motivo:p.start+"–"+p.end+" · Trabalhar em "+rotuloDia(estado,d)+" e folgar em "+rotuloDia(estado,j)+". Há excedente no turno de origem."});
+          acoes.push({nome:p.name+" · "+p.role,grupo:g,valor:0,motivo:p.start+"–"+p.end+" · Trabalhar em "+rotuloDia(estado,d)+" e folgar em "+rotuloDia(estado,j)+". Há excedente no turno de origem.",tipo:"folga"});
           break;
         }
         p.schedule[d]="F";p.schedule[j]="T";
@@ -728,7 +728,7 @@ export function comporEquipe(original:EscalaState,d:number,hoje:string,usarFixos
     (p.bookings??={})[data]=g;
     faltas[g]=faltas[g]!-1;
     acoes.push({nome:p.name+" · "+p.role,grupo:g,valor:servicoExtra(estado,d,g,p).valor,
-      motivo:JANELAS[g]+" · Extra disponível no dia da semana e habilitado para o turno. Alocações no mês antes desta sugestão: "+historico+"."});
+      motivo:JANELAS[g]+" · Extra disponível no dia da semana e habilitado para o turno. Alocações no mês antes desta sugestão: "+historico+".", tipo:"extra"});
   }
   return {estado,acoes,antes,depois:lacunasEquipe(estado,d),iniciais,faltas,divergentes};
 }
@@ -750,7 +750,7 @@ export type CenarioEquipe = {
   nome: string;
   descricao: string;
   estado: EscalaState;
-  acoes: Array<{ nome: string; grupo: number; motivo: string; valor: number }>;
+  acoes: Array<{ nome: string; grupo: number; motivo: string; valor: number; tipo?: "folga" | "extra" }>;
   antes: number[];
   depois: number[];
   iniciais: number[];

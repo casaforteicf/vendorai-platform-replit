@@ -44,6 +44,7 @@ export default function PlanejarEquipeIA({ estado, d, hoje, bloqueado, tenantId,
   const [aviso, setAviso] = useState<string | null>(null);
   const [cenarios, setCenarios] = useState<CenarioEquipe[] | null>(null);
   const [selecionado, setSelecionado] = useState<CenarioEquipeId | null>(null);
+  const [cenarioDaAnalise, setCenarioDaAnalise] = useState<CenarioEquipeId | null>(null);
   const [snapshot, setSnapshot] = useState("");
   const [mensagem, setMensagem] = useState("");
   const [historico, setHistorico] = useState<MensagemIA[]>([]);
@@ -60,6 +61,10 @@ export default function PlanejarEquipeIA({ estado, d, hoje, bloqueado, tenantId,
   const cenarioSelecionado = useMemo(
     () => cenarios?.find((c) => c.id === selecionado) ?? null,
     [cenarios, selecionado],
+  );
+  const cenarioDaIA = useMemo(
+    () => cenarios?.find((c) => c.id === cenarioDaAnalise) ?? cenarioSelecionado,
+    [cenarios, cenarioDaAnalise, cenarioSelecionado],
   );
 
   function gerarCenarios() {
@@ -88,8 +93,11 @@ export default function PlanejarEquipeIA({ estado, d, hoje, bloqueado, tenantId,
       setAnalise(resposta.analise);
       setIaDisponivel(resposta.iaDisponivel);
       setAviso(resposta.aviso ?? null);
-      if (resposta.analise.cenarioRecomendado !== "manter") setSelecionado(resposta.analise.cenarioRecomendado);
-      else setSelecionado((atual) => atual ?? (novos.find((c) => c.id === resposta.analise.cenarioRecomendado)?.id ?? novos[0]!.id));
+      const escolhido: CenarioEquipeId = resposta.analise.cenarioRecomendado !== "manter"
+        ? resposta.analise.cenarioRecomendado
+        : (selecionado ?? novos[0]!.id);
+      setSelecionado(escolhido);
+      setCenarioDaAnalise(escolhido);
       return resposta;
     } catch (falha) {
       setErro(falha instanceof Error ? falha.message : String(falha));
@@ -126,6 +134,7 @@ export default function PlanejarEquipeIA({ estado, d, hoje, bloqueado, tenantId,
     setAnalise(null);
     setCenarios(null);
     setSelecionado(null);
+    setCenarioDaAnalise(null);
     setHistorico([]);
     setMensagem("");
   }
@@ -159,13 +168,13 @@ export default function PlanejarEquipeIA({ estado, d, hoje, bloqueado, tenantId,
 
       {analise && cenarios && cenarioSelecionado && (
         <>
-          <div className={`rounded-lg border p-3 ${COR_RISCO[analise.risco] ?? "border-slate-200"}`}>
+          <div className={`rounded-lg border p-3 ${COR_RISCO[cenarioDaIA?.risco ?? analise.risco] ?? "border-slate-200"}`}>
             <div className="flex flex-wrap items-center gap-2">
               <strong>{analise.titulo}</strong>
-              <span className="rounded-full border px-2 py-0.5 text-xs">Risco: {ROTULO_RISCO[analise.risco]}</span>
-              <span className="rounded-full border px-2 py-0.5 text-xs">Cobertura: {cenarioSelecionado.cobertura.toFixed(1)}%</span>
-              <span className="rounded-full border px-2 py-0.5 text-xs">Custo adicional: {reais(cenarioSelecionado.custoAdicional)}</span>
-              <span className="rounded-full border px-2 py-0.5 text-xs">Extras no dia: {reais(cenarioSelecionado.custoExtras)}</span>
+              <span className="rounded-full border px-2 py-0.5 text-xs">Risco: {ROTULO_RISCO[cenarioDaIA?.risco ?? analise.risco]}</span>
+              <span className="rounded-full border px-2 py-0.5 text-xs">Cobertura: {(cenarioDaIA ?? cenarioSelecionado).cobertura.toFixed(1)}%</span>
+              <span className="rounded-full border px-2 py-0.5 text-xs">Custo adicional: {reais((cenarioDaIA ?? cenarioSelecionado).custoAdicional)}</span>
+              <span className="rounded-full border px-2 py-0.5 text-xs">Extras no dia: {reais((cenarioDaIA ?? cenarioSelecionado).custoExtras)}</span>
               {!iaDisponivel && <span className="rounded-full border px-2 py-0.5 text-xs">Análise determinística</span>}
             </div>
             <p className="mt-1">{analise.resumo}</p>
@@ -183,13 +192,17 @@ export default function PlanejarEquipeIA({ estado, d, hoje, bloqueado, tenantId,
                     <span className={`rounded-full border px-2 py-0.5 text-xs ${COR_RISCO[c.risco] ?? ""}`}>{ROTULO_RISCO[c.risco]}</span>
                   </div>
                   <p className="mt-1 text-xs text-slate-600">{c.descricao}</p>
-                  <p className="mt-2 text-xs font-medium">Custo adicional: {reais(c.custoAdicional)} · Extras no dia: {reais(c.custoExtras)}</p>
+                  <p className="mt-2 text-xs font-medium">Extras: {c.acoes.filter((a) => a.tipo === "extra").length} · Custo adicional: {reais(c.custoAdicional)}</p>
+                  <p className="text-xs">Extras no dia: {reais(c.custoExtras)}</p>
                   <p className="text-xs">Vagas restantes: {c.faltas.reduce((a, b) => a + b, 0)} · Cobertura: {c.cobertura.toFixed(1)}%</p>
                 </button>
               );
             })}
           </div>
 
+          {cenarioSelecionado.id !== cenarioDaAnalise && cenarioDaIA && (
+            <p className="rounded border border-slate-200 bg-slate-50 p-2 text-xs text-slate-700">Prévia do cenário {cenarioSelecionado.nome}. A recomendação da IA permanece: {cenarioDaIA.nome}.</p>
+          )}
           <div className="rounded-lg border p-3">
             <strong>Comparativo por setor · {cenarioSelecionado.nome}</strong>
             <div className="mt-2 overflow-auto">
@@ -205,7 +218,9 @@ export default function PlanejarEquipeIA({ estado, d, hoje, bloqueado, tenantId,
                 </thead>
                 <tbody>
                   {cenarioSelecionado.setores.map((s) => {
-                    const explicacao = analise.porSetor.find((p) => p.setor === s.setor)?.explicacao ?? "";
+                    const explicacao = cenarioSelecionado.id === cenarioDaAnalise
+                      ? (analise.porSetor.find((p) => p.setor === s.setor)?.explicacao ?? "")
+                      : "";
                     return (
                       <tr key={s.setor} className="border-b last:border-0">
                         <td className="py-1 pr-2 font-medium">{s.setor}</td>
