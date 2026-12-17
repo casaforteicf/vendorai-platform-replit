@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Link } from "wouter";
 import { useAuth } from "@/contexts/AuthContext";
 import HotelSectorNav from "./HotelSectorNav";
+import PlanejarEquipeIA from "./escala-ia/PlanejarEquipeIA";
 import {
   GRUPOS, comporEquipe, horaCobertura, setoresCobertura,
   JANELAS,
@@ -920,6 +921,7 @@ function EditorEscalas() {
             <h2 className="esc-section-title">Cobertura horária</h2>
             <p className="esc-section-hint mt-1">Equipe prevista a cada 30 minutos, das 04:00 às 23:30.</p>
             <div className="mt-3 flex flex-wrap gap-2">{estado.days.slice(0, totalDiasMes).map((_, d) => <button key={d} type="button" aria-pressed={diaCoberturaEfetivo === d} className="esc-daybtn min-w-[52px]" onClick={() => setDiaCobertura(d)}>{rotuloDia(estado, d)}</button>)}</div>
+            <PlanejarEquipeIA key={"ia"+chaveData(estado,diaCoberturaEfetivo)} estado={estado} d={diaCoberturaEfetivo} hoje={hojeBR} bloqueado={!podeAprovar||salvando||conflito||carregando||aprovacao.status!=="rascunho"} tenantId={tenantId} token={token ?? ""} usuarioId={user?.id} aplicar={s=>{setEstado(s);setMensagem("Cenário aplicado localmente. Confira a cobertura e salve o rascunho.");}}/>
             <PlanejarEquipe key={"equipe"+chaveData(estado,diaCoberturaEfetivo)} estado={estado} d={diaCoberturaEfetivo} hoje={hojeBR} bloqueado={!podeAprovar||salvando||conflito||carregando||aprovacao.status!=="rascunho"} aplicar={s=>{setEstado(s);setMensagem("Proposta aplicada localmente. Confira a cobertura e salve o rascunho.");}}/>
             <GraficoCobertura key={chaveData(estado,diaCoberturaEfetivo)} alterar={(g,valor)=>atualizar(c=>{c.days[diaCoberturaEfetivo]!.targets[g]=valor;})} linhas={cobertura(estado, diaCoberturaEfetivo)} data={rotuloDia(estado, diaCoberturaEfetivo)} />
           </section>

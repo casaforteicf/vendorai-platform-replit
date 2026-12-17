@@ -656,7 +656,7 @@ function lacunasEquipe(s:EscalaState,d:number){
   return porSetor;
 }
 
-export function comporEquipe(original:EscalaState,d:number,hoje:string,usarFixos:boolean,hora:string){
+export function comporEquipe(original:EscalaState,d:number,hoje:string,usarFixos:boolean,hora:string,limiteSeguidos=6){
   const estado=JSON.parse(JSON.stringify(original)) as EscalaState;
   const data=chaveData(estado,d);
   const dia=estado.days[d]!;
@@ -689,7 +689,7 @@ export function comporEquipe(original:EscalaState,d:number,hoje:string,usarFixos
         const origem=lacunasEquipe(estado,j)[setor]!;
         p.schedule[d]="T";p.schedule[j]="F";
         let seguidos=0;
-        const excesso=p.schedule.slice(0,diasNoMes(estado.start)).some(v=>(seguidos=v==="T"?seguidos+1:0)>6);
+        const excesso=p.schedule.slice(0,diasNoMes(estado.start)).some(v=>(seguidos=v==="T"?seguidos+1:0)>limiteSeguidos);
         if(!excesso && !validar(estado).some(a=>!avisosAntes.has(a.nome+"|"+a.alertas)) && !problemasEscala(estado).some(t=>!anteriores.has(t)) &&
            lacunasEquipe(estado,j)[setor]===origem && lacunasEquipe(estado,d)[setor]!<atual){
           faltas[g]=faltas[g]!-1;
@@ -731,4 +731,147 @@ export function comporEquipe(original:EscalaState,d:number,hoje:string,usarFixos
       motivo:JANELAS[g]+" · Extra disponível no dia da semana e habilitado para o turno. Alocações no mês antes desta sugestão: "+historico+"."});
   }
   return {estado,acoes,antes,depois:lacunasEquipe(estado,d),iniciais,faltas,divergentes};
+}
+
+/* ── Composição inteligente: cenários, risco e comparativo por setor ───────── */
+
+export type CenarioEquipeId = "economico" | "balanceado" | "reforcado";
+export type RiscoEquipe = "baixo" | "medio" | "alto";
+export type ResumoSetorCenario = {
+  setor: string;
+  necessarios: number;
+  disponiveis: number;
+  faltam: number;
+  antes: number;
+  depois: number;
+};
+export type CenarioEquipe = {
+  id: CenarioEquipeId;
+  nome: string;
+  descricao: string;
+  estado: EscalaState;
+  acoes: Array<{ nome: string; grupo: number; motivo: string; valor: number }>;
+  antes: number[];
+  depois: number[];
+  iniciais: number[];
+  faltas: number[];
+  divergentes: string[];
+  custoAdicional: number;
+  custoExtras: number;
+  descoberto: number;
+  cobertura: number;
+  risco: RiscoEquipe;
+  setores: ResumoSetorCenario[];
+};
+
+/** Minutos-pessoa de demanda considerada nas metas do dia. */
+export function demandaEquipe(state: EscalaState, d: number): number {
+  let total = 0;
+  for (const linha of cobertura(state, d)) {
+    for (const det of linha.detalhes) {
+      for (const faixa of det.faixas) {
+        if (faixa.meta) total += faixa.meta * (faixa.ate - faixa.de);
+      }
+    }
+  }
+  return total;
+}
+
+/** Vagas ainda descobertas por grupo, descontando extras já alocados. */
+function faltasRestantes(state: EscalaState, d: number): number[] {
+  const base = contar(state)[d]!.extras;
+  const data = chaveData(state, d);
+  const alocados = GRUPOS.map((_, g) => (state.extraPeople ?? []).filter((p) => p.bookings?.[data] === g).length);
+  return base.map((n, g) => Math.max(0, n - (alocados[g] ?? 0)));
+}
+
+function divergenciasMeta(state: EscalaState, d: number): string[] {
+  const dia = state.days[d]!;
+  const sugestao = metasDoDia(dia.morning, dia.pax, state.matrix, state.minimums);
+  return GRUPOS.flatMap((nome, g) => dia.targets[g] !== sugestao[g] ? [nome + " " + dia.targets[g] + " (matriz " + sugestao[g] + ")"] : []);
+}
+
+function resumoSetores(state: EscalaState, d: number, faltas: number[], antes: number[], depois: number[]): ResumoSetorCenario[] {
+  const base = contar(state)[d]!;
+  const data = chaveData(state, d);
+  return setoresCobertura.map((setor, i) => {
+    const grupos = GRUPOS.map((_, g) => g).filter((g) => GRUPOS[g]!.split(" ")[0] === setor);
+    const necessarios = grupos.reduce((n, g) => n + (state.days[d]!.targets[g] ?? 0), 0);
+    const fixos = grupos.reduce((n, g) => n + base.ativos[g]!, 0);
+    const extras = grupos.reduce((n, g) => n + (state.extraPeople ?? []).filter((p) => p.bookings?.[data] === g).length, 0);
+    return {
+      setor,
+      necessarios,
+      disponiveis: fixos + extras,
+      faltam: grupos.reduce((n, g) => n + (faltas[g] ?? 0), 0),
+      antes: antes[i] ?? 0,
+      depois: depois[i] ?? 0,
+    };
+  });
+}
+
+function classificarRisco(depois: number[], cobertura: number): RiscoEquipe {
+  const total = depois.reduce((a, b) => a + b, 0);
+  if (total <= 0) return cobertura >= 99.5 ? "baixo" : "medio";
+  const criticos = (depois[0] ?? 0) > 0 || (depois[2] ?? 0) > 0; // Cozinha e Confeitaria
+  if (criticos || cobertura < 90) return "alto";
+  return "medio";
+}
+
+function montarCenario(id: CenarioEquipeId, nome: string, descricao: string, plano: ReturnType<typeof comporEquipe>, d: number): CenarioEquipe {
+  const demanda = Math.max(0, demandaEquipe(plano.estado, d));
+  const descoberto = plano.depois.reduce((a, b) => a + b, 0);
+  const cobertura = demanda > 0 ? Math.max(0, Math.min(100, 100 * (1 - descoberto / demanda))) : 100;
+  return {
+    id,
+    nome,
+    descricao,
+    estado: plano.estado,
+    acoes: plano.acoes,
+    antes: plano.antes,
+    depois: plano.depois,
+    iniciais: plano.iniciais,
+    faltas: plano.faltas,
+    divergentes: plano.divergentes,
+    custoAdicional: Math.round(plano.acoes.reduce((n, a) => n + a.valor, 0) * 100) / 100,
+    custoExtras: custoDiaExtras(plano.estado, d, contar(plano.estado)[d]!.extras),
+    descoberto,
+    cobertura,
+    risco: classificarRisco(plano.depois, cobertura),
+    setores: resumoSetores(plano.estado, d, plano.faltas, plano.antes, plano.depois),
+  };
+}
+
+function comporEquipeReforcada(original: EscalaState, d: number, hoje: string, usarFixos: boolean, hora: string) {
+  const base = JSON.parse(JSON.stringify(original)) as EscalaState;
+  const alvosOriginais = [...base.days[d]!.targets];
+  // Um profissional adicional por turno com demanda, quando houver extra habilitado.
+  base.days[d]!.targets = alvosOriginais.map((t) => t > 0 ? t + 1 : t);
+  const plano = comporEquipe(base, d, hoje, usarFixos, hora);
+  plano.estado.days[d]!.targets = alvosOriginais;
+  return {
+    ...plano,
+    antes: lacunasEquipe(original, d),
+    depois: lacunasEquipe(plano.estado, d),
+    faltas: faltasRestantes(plano.estado, d),
+    iniciais: faltasRestantes(original, d),
+    divergentes: divergenciasMeta(original, d),
+  };
+}
+
+/**
+ * Gera três alternativas válidas usando o mesmo motor determinístico:
+ * econômica (custo mínimo), balanceada (limite de dias seguidos mais rígido)
+ * e reforçada (um adicional por turno com demanda). O motor nunca compensa
+ * falta de um setor com sobra de outro.
+ */
+export function comporCenariosEquipe(original: EscalaState, d: number, hoje: string, usarFixos: boolean, hora: string): CenarioEquipe[] {
+  const economico = comporEquipe(original, d, hoje, usarFixos, hora, 6);
+  const balanceado = comporEquipe(original, d, hoje, usarFixos, hora, 5);
+  const reforcado = comporEquipeReforcada(original, d, hoje, usarFixos, hora);
+  return [
+    montarCenario("economico", "Econômico", "Prioriza trocas de folga e cobre as metas com o menor custo adicional.", economico, d),
+    montarCenario("balanceado", "Balanceado", "Mantém a cobertura com limite mais rígido de dias consecutivos, preservando o descanso.", balanceado, d),
+    montarCenario("reforcado", "Reforçado", "Cobre as metas e acrescenta um profissional por turno com demanda, ampliando a margem de atendimento.", reforcado, d),
+  ];
 }
