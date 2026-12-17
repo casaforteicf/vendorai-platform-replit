@@ -3,10 +3,12 @@
 - **Data:** 2026-12-17
 - **Versão:** v1
 - **Solicitante:** Marcos Reisdorfer (print da Central de Trabalho)
-- **Status:** implementado e validado tecnicamente; **não** homologado, **não** aprovado, **não** publicado.
-- **Branch:** `fix/crm-workcenter-lead-mix-20261217` (base `origin/main` `57ef4d648`)
-- **Commit:** `764b2186a`
-- **PR:** [#4222](https://github.com/casaforteicf/vendorai-platform-replit/pull/4222) (rascunho; Dev não faz merge).
+- **Status:** implementado, validado tecnicamente, aprovado pelo dono e **publicado** em 2026-12-17; **homologação visual da tela não foi executada antes da publicação**.
+- **Branch:** `fix/crm-workcenter-lead-mix-20261217` (base `origin/main` `57ef4d648`; mergeada)
+- **Commits:** `764b2186a` (correção + testes), `4a5c94982` e `6b264e769` (registro), merge `1d7c87061`
+- **PR:** [#4222](https://github.com/casaforteicf/vendorai-platform-replit/pull/4222) (mergeado por squash em 2026-12-17)
+- **Aprovação:** solicitação explícita do dono em 2026-12-17 ("Sim, publicar agora")
+- **Publicação:** backend `vendorai-api:main-1d7c87061` (`commit=1d7c87061…`); frontend release `104187b816b2f0959cebd9b8c4adeeb78eef8459` (main de 2026-12-17, contém o merge `1d7c87061` e o commit seguinte `#4223`).
 
 ## Sintoma
 
@@ -74,7 +76,8 @@ Sem alteração de contrato de API, banco, migration ou deploy.
 | Tipos do frontend (com libs compiladas) | `pnpm exec tsc -p tsconfig.json --noEmit` | **371 erros**, todos pré-existentes: comparação antes/depois no mesmo worktree deu **0 novos e 0 removidos**; zero erros nos arquivos tocados |
 | `typecheck:libs` | `pnpm run typecheck:libs` | **EXIT 2** por erro pré-existente em arquivo não tocado: `lib/vendor-brain/src/arqdor-concept-adapter.test.ts(38,12): TS2790` |
 | Contabo — checkout isolado (`/tmp/val-crm-fila-20261217`, commit `4a5c94982`) | `vitest` direcionado + `pnpm run build` | **6/6 testes** e **build EXIT 0** (57,56s); `audit:bundle` **OK**. Checkout temporário removido depois. |
-| Homologação funcional | — | **pendente** (Integração/Contabo) |
+| Publicação em produção (Contabo) | `last-frontend-status` / `last-status` + bundle publicado | **Publicado**: frontend `104187b8…` ativo; `WorkCenterHome-local-G8CPMRve.js` contém o filtro `aquecimento_retomado` (release anterior não continha); `GET /api/auth/healthz` **200**; `https://app.appvendorai.com/` **200**. |
+| Homologação funcional visual | — | **não executada antes da publicação**; autorizada a publicação direta pelo dono. Validação visual na tela pelo usuário (Ctrl+Shift+R) permanece pendente de confirmação. |
 
 Baseline de tipos: `origin/main` `57ef4d648` no mesmo worktree, com a alteração revertida
 temporariamente; logs em `.work-tsc-frontend-baseline.log` e `.work-tsc-frontend-2.log`
@@ -92,12 +95,15 @@ isolado do branch (`4a5c94982`), sem tocar nos containers de produção/homologa
 
 ## Pendências
 
-1. ~~Abrir PR em rascunho com esta evidência.~~ Feito: [#4222](https://github.com/casaforteicf/vendorai-platform-replit/pull/4222).
-2. Integração: reconciliar com a `main`, repetir gates e validar visualmente na Central de
-   Trabalho em homologação (`:5000`) com um tenant que tenha retomada e múltiplos negócios.
-3. Aprovação do dono e promoção conforme processo de releases; após publicar, conferir o
-   release do frontend e recarregar com Ctrl+Shift+R.
+1. ~~Abrir PR em rascunho com esta evidência.~~ Feito: [#4222](https://github.com/casaforteicf/vendorai-platform-replit/pull/4222), mergeado em `1d7c87061`.
+2. ~~Integração: reconciliar com a `main`, repetir gates e validar.~~ Feito: a branch estava na
+   base da `main` vigente (`57ef4d648`), sem conflitos; gates repetidos em sandbox e Contabo.
+3. ~~Aprovação do dono e promoção.~~ Feito: aprovação explícita do dono e publicação verificada
+   nos status de deploy e no bundle do frontend.
+4. Confirmar visualmente a Fila de Trabalho em produção com Ctrl+Shift+R; se o problema ainda
+   ocorrer, abrir novo lote com novo print e logs.
 
 ## Próximo passo
 
-Abrir o PR em rascunho e encaminhar à Integração. Nenhum bloqueio técnico no escopo deste lote.
+Validação visual da tela pelo usuário em produção. Nenhum bloqueio técnico conhecido no escopo
+deste lote.
