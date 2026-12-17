@@ -13,6 +13,7 @@ import {
   useListTenantUsers,
 } from "@workspace/api-client-react";
 import { useAuth } from "@/contexts/AuthContext";
+import { buildWorkCenterQueue, type WorkCenterQueueItem } from "@/lib/workCenterQueue";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -29,20 +30,6 @@ const FALLBACK_LABELS: Record<string, string> = {
   novo: "Novo", em_aquecimento: "Em aquecimento", qualificado: "Qualificado",
   proposta: "Proposta", negociacao: "Negociação", conferencia_estoque: "Conferência de estoque",
   ganho: "Ganho", em_execucao: "Em execução", entregue: "Entregue", perdido: "Perdido",
-};
-
-type QueueItem = {
-  key: string;
-  leadId?: string;
-  dataIssue?: boolean;
-  dealId?: string;
-  leadName: string;
-  company?: string | null;
-  dealTitle: string;
-  stage: string;
-  ownerId?: string | null;
-  nextActivity?: { titulo: string; dataVencimento?: string | null; responsavelId?: string | null };
-  updatedAt?: string | null;
 };
 
 type AttentionFilter = "todos" | "vencidos" | "sem_responsavel" | "incompletos";
@@ -69,23 +56,6 @@ function formatDeadline(value: string) {
     hour: "2-digit",
     minute: "2-digit",
   }).format(date);
-}
-
-function leadFallbackNextActivity(
-  lead: { proximaAcao?: string | null; updatedAt?: string | Date | null } | undefined,
-  dealTitle?: string | null,
-) {
-  const title = lead?.proximaAcao?.trim();
-  if (!title) return undefined;
-
-  const isProspectorAuto = Boolean(dealTitle?.toLocaleLowerCase("pt-BR").includes("prospector auto"));
-  const actionDefinedAt = lead?.updatedAt ? new Date(lead.updatedAt).getTime() : Number.NaN;
-  const dataVencimento =
-    isProspectorAuto && Number.isFinite(actionDefinedAt)
-      ? new Date(actionDefinedAt + 2 * 60 * 60 * 1000).toISOString()
-      : null;
-
-  return { titulo: title, dataVencimento };
 }
 
 export default function WorkCenterHome() {
@@ -128,7 +98,6 @@ export default function WorkCenterHome() {
   const autoOpenSingle = initialParams?.get("autoOpen") === "single";
   const autoOpenHandled = useRef(false);
 
-  const leadById = useMemo(() => new Map(leads.map((lead) => [lead.id, lead])), [leads]);
   const userById = useMemo(() => new Map(users.map((person) => [person.id, person.name || person.email || person.id])), [users]);
   const stageLabel = useMemo(() => new Map(stages.map((stage) => [stage.key, stage.label])), [stages]);
   const terminalStageKeys = useMemo(() => {
@@ -139,77 +108,10 @@ export default function WorkCenterHome() {
     return terminal;
   }, [stages]);
 
-  const { pendingByDeal, pendingByLead } = useMemo(() => {
-    const byDeal = new Map<string, typeof activities>();
-    const byLead = new Map<string, typeof activities>();
-    for (const activity of activities) {
-      if (!["pendente", "planejado"].includes(activity.status)) continue;
-      if (activity.dealId) {
-        const dealList = byDeal.get(activity.dealId) ?? [];
-        dealList.push(activity);
-        byDeal.set(activity.dealId, dealList);
-      }
-      if (activity.leadId) {
-        const leadList = byLead.get(activity.leadId) ?? [];
-        leadList.push(activity);
-        byLead.set(activity.leadId, leadList);
-      }
-    }
-    const sortPending = (list: typeof activities) =>
-      list.sort((a, b) => new Date(a.dataVencimento ?? "9999-12-31").getTime() - new Date(b.dataVencimento ?? "9999-12-31").getTime());
-    for (const list of byDeal.values()) sortPending(list);
-    for (const list of byLead.values()) sortPending(list);
-    return { pendingByDeal: byDeal, pendingByLead: byLead };
-  }, [activities]);
-
-  const queue = useMemo<QueueItem[]>(() => {
-    const items: QueueItem[] = [];
-    const leadsWithDeal = new Set<string>();
-    for (const deal of deals) {
-      const lead = deal.leadId ? leadById.get(deal.leadId) : undefined;
-      if (deal.leadId && lead) leadsWithDeal.add(deal.leadId);
-      items.push({
-        key: deal.id,
-        leadId: lead?.id,
-        dealId: deal.id,
-        leadName: lead?.nome ?? deal.titulo ?? "Negócio sem identificação",
-        company: lead?.empresa,
-        dealTitle: deal.titulo,
-        stage: deal.etapa,
-        ownerId: deal.assignedTo ?? lead?.assignedTo,
-        nextActivity:
-          pendingByDeal.get(deal.id)?.[0] ??
-          (lead?.id ? pendingByLead.get(lead.id)?.[0] : undefined) ??
-          leadFallbackNextActivity(lead, deal.titulo),
-        updatedAt: deal.updatedAt,
-        dataIssue: !lead,
-      });
-    }
-    for (const lead of leads) {
-      if (leadsWithDeal.has(lead.id)) continue;
-      items.push({
-        key: "lead-" + lead.id,
-        leadId: lead.id,
-        leadName: lead.nome,
-        company: lead.empresa,
-        dealTitle: "Atendimento ainda não iniciado",
-        stage: "sem_negocio",
-        ownerId: lead.assignedTo,
-        nextActivity: pendingByLead.get(lead.id)?.[0] ?? leadFallbackNextActivity(lead, null),
-      });
-    }
-
-    const now = Date.now();
-    return items.sort((a, b) => {
-      const aDue = a.nextActivity?.dataVencimento ? new Date(a.nextActivity.dataVencimento).getTime() : null;
-      const bDue = b.nextActivity?.dataVencimento ? new Date(b.nextActivity.dataVencimento).getTime() : null;
-      const aPriority = aDue != null && aDue < now ? 0 : (!a.nextActivity || aDue == null ? 1 : 2);
-      const bPriority = bDue != null && bDue < now ? 0 : (!b.nextActivity || bDue == null ? 1 : 2);
-      if (aPriority !== bPriority) return aPriority - bPriority;
-      if (aDue != null && bDue != null && aDue !== bDue) return aDue - bDue;
-      return new Date(b.updatedAt ?? 0).getTime() - new Date(a.updatedAt ?? 0).getTime();
-    });
-  }, [deals, leadById, leads, pendingByDeal, pendingByLead]);
+  const queue = useMemo<WorkCenterQueueItem[]>(
+    () => buildWorkCenterQueue({ deals, leads, activities }),
+    [activities, deals, leads],
+  );
 
   const now = Date.now();
   const activeQueue = queue.filter((item) => !terminalStageKeys.has(item.stage));
@@ -269,7 +171,7 @@ export default function WorkCenterHome() {
     setAttentionFilter("todos");
   }
 
-  function openItem(item: QueueItem) {
+  function openItem(item: WorkCenterQueueItem) {
     if (!item.leadId) {
       navigate("/deals?dealId=" + item.dealId + "&cadastro=incompleto");
       return;
