@@ -49,7 +49,7 @@ sugeridos + pergunta livre).
 ## 4. Branch e commit
 
 - Branch: `feat/ia-escala-inteligente-20261217`
-- Commits: `20d31be04` (implementação), `8d8b28203` (registro), `46989aa57` (testes de rota)
+- Commits: `20d31be04` (implementação), `8d8b28203` (registro), `46989aa57` (testes de rota), `8c6571638` (extras por cenário e recomendação distinguível)
 - Working tree isolado a partir de `origin/main` (`b3cc0b411`).
 
 ## 5. Validações executadas
