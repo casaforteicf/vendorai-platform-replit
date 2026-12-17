@@ -73,11 +73,13 @@ Sem alteração de contrato de API, banco, migration ou deploy.
 | Encoding | `node scripts/check-source-encoding.mjs artifacts/frontend/src` | **OK** |
 | Tipos do frontend (com libs compiladas) | `pnpm exec tsc -p tsconfig.json --noEmit` | **371 erros**, todos pré-existentes: comparação antes/depois no mesmo worktree deu **0 novos e 0 removidos**; zero erros nos arquivos tocados |
 | `typecheck:libs` | `pnpm run typecheck:libs` | **EXIT 2** por erro pré-existente em arquivo não tocado: `lib/vendor-brain/src/arqdor-concept-adapter.test.ts(38,12): TS2790` |
+| Contabo — checkout isolado (`/tmp/val-crm-fila-20261217`, commit `4a5c94982`) | `vitest` direcionado + `pnpm run build` | **6/6 testes** e **build EXIT 0** (57,56s); `audit:bundle` **OK**. Checkout temporário removido depois. |
 | Homologação funcional | — | **pendente** (Integração/Contabo) |
 
 Baseline de tipos: `origin/main` `57ef4d648` no mesmo worktree, com a alteração revertida
 temporariamente; logs em `.work-tsc-frontend-baseline.log` e `.work-tsc-frontend-2.log`
-(não versionados).
+(não versionados). A validação técnica também foi reexecutada na Contabo, em clone raso
+isolado do branch (`4a5c94982`), sem tocar nos containers de produção/homologação.
 
 ## Impacto e riscos
 
