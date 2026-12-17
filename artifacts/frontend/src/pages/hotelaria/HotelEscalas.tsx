@@ -1947,6 +1947,7 @@ function CalendarioExtras({estado,atualizar,hoje}:{hoje:string;estado:EscalaStat
         {["Dom","Seg","Ter","Qua","Qui","Sex","Sáb"].map(d=><strong key={d} className="p-2 text-center text-xs">{d}</strong>)}
         {visiveis.map((itens,d)=>{
           return <button key={d} type="button" style={{gridColumnStart:d===0?inicio.getDay()+1:undefined}}
+            aria-label={`Abrir extras de ${rotuloDia(estado,d)}`}
             className="flex min-h-[94px] flex-col gap-1 rounded-lg border p-2 text-left hover:border-amber-500"
             onClick={()=>{setDia(d);setAvulso(-1);janela.current?.showModal();}}>
             <span className="flex w-full justify-between gap-1"><strong>{d+1}</strong><span className="text-xs">{itens.length ? itens.reduce((n,v)=>n+v.faltam,0)+(chaveData(estado,d)<hoje?" s/ registro":" abertas") : ""}</span></span>
@@ -1973,7 +1974,7 @@ function CalendarioExtras({estado,atualizar,hoje}:{hoje:string;estado:EscalaStat
       </div>
       <p className="my-2 text-sm">Tarifa por vaga {valorTarifa(estado,dia).toLocaleString("pt-BR",{style:"currency",currency:"BRL"})}. Salve o rascunho após as alterações.</p>
       <details className="my-3 rounded-lg border p-2 text-sm">
-        <summary className="cursor-pointer font-semibold">Cadastrar extra no banco sem alocar</summary>
+        <summary className="cursor-pointer font-semibold">Cadastrar extra para reutilizar (perfil completo)</summary>
         <form className="mt-2 grid gap-2 sm:grid-cols-2" onSubmit={ev=>{
           ev.preventDefault();
           const form=ev.currentTarget;
@@ -2070,29 +2071,32 @@ function CalendarioExtras({estado,atualizar,hoje}:{hoje:string;estado:EscalaStat
               </div>
             </article>;
           })}
-          {(restam>0||avulso===g) && <>
-            <select aria-label={"Escolher extra para "+GRUPOS[g]} className="my-2 w-full rounded border p-2" value="" onChange={e=>{if(e.target.value)vincular(Number(e.target.value),g);}}>
-              <option value="">{livres.length?"Escolher extra disponível":"Sem contatos disponíveis"}</option>
-              {livres.map(({p,i})=><option key={i} value={i}>{p.name} · {p.role} · {gruposExtra(p).map(j=>GRUPOS[j]).join(", ") || "Sem turno definido"}</option>)}
-            </select>
-            <form className="flex flex-wrap gap-2" onSubmit={ev=>{
-              ev.preventDefault();
-              const dados=new FormData(ev.currentTarget);
-              const name=String(dados.get("nome")).trim(),phone=String(dados.get("telefone")).trim();
-              const {role,groups}=lerPerfilExtra(dados,g);
-              if(!name||!role)return window.alert("Informe nome e função.");
-              if(estado.extraPeople.length>=500)return window.alert("Banco de extras cheio.");
-              if(estado.extraPeople.some(p=>p.name.trim().toLowerCase()===name.toLowerCase() || (phone.replace(/\D/g,"") && p.phone.replace(/\D/g,"")===phone.replace(/\D/g,""))))
-                return window.alert("Contato já cadastrado. Verifique a disponibilidade e os nomes alocados no dia.");
-              atualizar(c=>{c.extraPeople.push({name,phone,role,group:g,groups,days:[0,1,2,3,4,5,6],notes:"",bookings:{[data]:g}});});
-              ev.currentTarget.reset();
-            }}>
-              <input className="min-w-0 flex-1 rounded border p-2" name="nome" placeholder="Nome" required/>
-              <PerfilExtra estado={estado} fixo={g}/>
-              <input className="min-w-0 flex-1 rounded border p-2" name="telefone" type="tel" placeholder="Telefone"/>
-              <button type="submit" className="esc-btn esc-btn--primary">Cadastrar e alocar</button>
-            </form>
-          </>}
+          {(restam>0||avulso===g) && <div className="mt-2 space-y-2">
+            <div>
+              <span className="mb-1 block text-xs font-medium text-slate-600">Extras cadastrados disponíveis</span>
+              <select aria-label={"Adicionar extra cadastrado para "+GRUPOS[g]} className="w-full rounded border p-2" value="" onChange={e=>{if(e.target.value)vincular(Number(e.target.value),g);}}>
+                <option value="">{livres.length?"Escolher extra cadastrado":estado.extraPeople.length?"Nenhum extra disponível nesta data":"Nenhum extra cadastrado no banco"}</option>
+                {livres.map(({p,i})=><option key={i} value={i}>{p.name} · {p.role || "Extra"}</option>)}
+              </select>
+            </div>
+            <details className="rounded border p-2 text-xs" open={livres.length === 0}>
+              <summary className="cursor-pointer font-semibold">Cadastrar novo extra (só o nome)</summary>
+              <form aria-label={"Cadastro rápido de extra em "+GRUPOS[g]} className="mt-2 flex flex-wrap gap-2" onSubmit={ev=>{
+                ev.preventDefault();
+                const name=String(new FormData(ev.currentTarget).get("nome") ?? "").trim();
+                if(!name)return window.alert("Informe o nome do extra.");
+                if(estado.extraPeople.length>=500)return window.alert("Banco de extras cheio.");
+                if(estado.extraPeople.some(p=>p.name.trim().toLowerCase()===name.toLowerCase()))
+                  return window.alert("Já existe um extra com esse nome. Use a lista de extras cadastrados acima.");
+                atualizar(c=>{c.extraPeople.push({name,phone:"",role:"Extra",group:g,groups:[g],days:[0,1,2,3,4,5,6],notes:"",bookings:{[data]:g}});});
+                ev.currentTarget.reset();
+              }}>
+                <input aria-label={"Nome do novo extra para "+GRUPOS[g]} className="min-w-0 flex-1 rounded border p-2" name="nome" placeholder="Nome do extra" required/>
+                <button type="submit" className="esc-btn esc-btn--primary">Adicionar extra</button>
+              </form>
+              <p className="mt-1 text-[11px] text-slate-500">Usa o setor, o turno e o horário deste cabeçalho. Não pede função; o cadastro fica como “Extra” e pode ser completado depois.</p>
+            </details>
+          </div>}
         </section>)}
     </dialog>
   </>;
