@@ -153,7 +153,7 @@ export default function PlanejarEquipeIA({ estado, d, hoje, bloqueado, tenantId,
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div>
           <strong>Composição inteligente · {rotuloDia(estado, d)}</strong>
-          <p className="text-xs text-slate-600">A IA compara três cenários válidos do motor de escalas e explica a melhor decisão. Nenhuma regra trabalhista é ignorada.</p>
+          <p className="text-xs text-slate-600">A IA compara três cenários válidos do motor de escalas e explica a melhor decisão. Nenhuma regra cadastrada é ignorada.</p>
         </div>
         <button type="button" className="esc-btn esc-btn--primary" disabled={carregando || !token} onClick={otimizar}>
           {carregando ? "Analisando…" : "✨ Otimizar escala com IA"}
