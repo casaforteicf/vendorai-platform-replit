@@ -5,7 +5,8 @@
 - **Solicitante:** Marcos Reisdorfer (print da Central de Trabalho)
 - **Status:** implementado e validado tecnicamente; **não** homologado, **não** aprovado, **não** publicado.
 - **Branch:** `fix/crm-workcenter-lead-mix-20261217` (base `origin/main` `57ef4d648`)
-- **PR:** a abrir em rascunho (Dev não faz merge).
+- **Commit:** `764b2186a`
+- **PR:** [#4222](https://github.com/casaforteicf/vendorai-platform-replit/pull/4222) (rascunho; Dev não faz merge).
 
 ## Sintoma
 
@@ -89,7 +90,7 @@ temporariamente; logs em `.work-tsc-frontend-baseline.log` e `.work-tsc-frontend
 
 ## Pendências
 
-1. Abrir PR em rascunho com esta evidência.
+1. ~~Abrir PR em rascunho com esta evidência.~~ Feito: [#4222](https://github.com/casaforteicf/vendorai-platform-replit/pull/4222).
 2. Integração: reconciliar com a `main`, repetir gates e validar visualmente na Central de
    Trabalho em homologação (`:5000`) com um tenant que tenha retomada e múltiplos negócios.
 3. Aprovação do dono e promoção conforme processo de releases; após publicar, conferir o
