@@ -28,6 +28,8 @@ sugeridos + pergunta livre).
 - Custo adicional e custo total de extras no dia por cenário.
 - Risco classificado (baixo/médio/alto) e cobertura percentual.
 - Chat híbrido: comandos sugeridos e pergunta livre, com histórico curto.
+- Simulação de ocupação pelo chat (ex.: “Simule uma ocupação de 250 hóspedes”), com metas recalculadas e bloqueio de aplicação durante a simulação.
+- Resumo mensal de extras, custos e alertas de cobertura enviado à IA para responder perguntas de custo.
 - Aplicação híbrida: por padrão a IA apenas propõe; a aplicação no rascunho
   exige habilitar a opção na sessão e confirmar.
 - Validador no backend: a IA só pode recomendar um dos cenários recebidos ou
@@ -49,7 +51,7 @@ sugeridos + pergunta livre).
 ## 4. Branch e commit
 
 - Branch: `feat/ia-escala-inteligente-20261217`
-- Commits: `20d31be04` (implementação), `8d8b28203` (registro), `46989aa57` (testes de rota), `8c6571638` (extras por cenário e recomendação distinguível), `e6360d3ec` (fallback para cenário inexistente)
+- Commits: `20d31be04` (implementação), `8d8b28203` (registro), `46989aa57` (testes de rota), `8c6571638` (extras por cenário e recomendação distinguível), `e6360d3ec` (fallback para cenário inexistente), `71f0a51f5` (simulação de ocupação e resumo mensal)
 - Working tree isolado a partir de `origin/main` (`b3cc0b411`).
 
 ## 5. Validações executadas
@@ -59,7 +61,7 @@ sugeridos + pergunta livre).
 | Backend `tsc -p tsconfig.launch-ci.json --noEmit` | **EXIT 0** | executado em `artifacts/api-server` |
 | Backend `node ./build.mjs` | **EXIT 0** | bundle gerado |
 | Frontend `vite build --config vite.config.ts` | **EXIT 0** | bundle produzido |
-| Frontend Vitest — cenários | **3 testes passaram** | `src/lib/escala-ab-cenarios.test.ts` |
+| Frontend Vitest — cenários e simulação | **5 testes passaram** | `src/lib/escala-ab-cenarios.test.ts` |
 | Backend Vitest — rota de IA | **6 testes passaram** | `src/__tests__/hotel-escalas-ia.route.test.ts` (auth, validação, fallback e créditos) |
 | Frontend `tsc -p tsconfig.json --noEmit` | **EXIT 2 (pré-existente)** | 1.667 linhas de erros fora deste lote (ex.: `TS6305`, `toast`, `ConceptWebGLScene`). Nenhum erro nos arquivos deste lote. |
 
