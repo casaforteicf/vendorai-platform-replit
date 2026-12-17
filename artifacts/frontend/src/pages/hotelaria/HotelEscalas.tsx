@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import { Link } from "wouter";
 import { useAuth } from "@/contexts/AuthContext";
 import HotelSectorNav from "./HotelSectorNav";
@@ -20,6 +20,8 @@ import {
   fmtHoras,
   gerarEscala, impedimento, conflitosFolga, propostasFolga,
   gerarMetas,
+  horarioStaffNoDia,
+  minutos,
   minutosTrabalho,
   matrizPadrao,
   minimosPadrao,
@@ -33,6 +35,7 @@ import {
   validar,
   valorTarifa, gruposExtra, funcoesExtra, vagasExtras, servicoExtra, substituirExtra,
   type EscalaState,
+  type PessoaCobertura,
 } from "@/lib/escala-ab";
 import { integrarGrade } from "@/lib/escala-import-pdf";
 import { lerPlanilhaEscala } from "@/lib/escala-xlsx";
@@ -921,7 +924,18 @@ function EditorEscalas() {
             <p className="esc-section-hint mt-1">Equipe prevista a cada 30 minutos, das 04:00 às 23:30.</p>
             <div className="mt-3 flex flex-wrap gap-2">{estado.days.slice(0, totalDiasMes).map((_, d) => <button key={d} type="button" aria-pressed={diaCoberturaEfetivo === d} className="esc-daybtn min-w-[52px]" onClick={() => setDiaCobertura(d)}>{rotuloDia(estado, d)}</button>)}</div>
             <PlanejarEquipe key={"equipe"+chaveData(estado,diaCoberturaEfetivo)} estado={estado} d={diaCoberturaEfetivo} hoje={hojeBR} bloqueado={!podeAprovar||salvando||conflito||carregando||aprovacao.status!=="rascunho"} aplicar={s=>{setEstado(s);setMensagem("Proposta aplicada localmente. Confira a cobertura e salve o rascunho.");}}/>
-            <GraficoCobertura key={chaveData(estado,diaCoberturaEfetivo)} alterar={(g,valor)=>atualizar(c=>{c.days[diaCoberturaEfetivo]!.targets[g]=valor;})} linhas={cobertura(estado, diaCoberturaEfetivo)} data={rotuloDia(estado, diaCoberturaEfetivo)} />
+            <GraficoCobertura
+              key={chaveData(estado,diaCoberturaEfetivo)}
+              estado={estado}
+              d={diaCoberturaEfetivo}
+              alterar={(g,valor)=>atualizar(c=>{c.days[diaCoberturaEfetivo]!.targets[g]=valor;})}
+              atualizar={atualizar}
+              linhas={cobertura(estado, diaCoberturaEfetivo)}
+              data={rotuloDia(estado, diaCoberturaEfetivo)}
+              notificar={setMensagem}
+              onMudarDia={(dia)=>{setDiaCobertura(dia);}}
+              onVerEscala={()=>{setSemana(Math.floor(diaCoberturaEfetivo/7));setAba("Escala");}}
+            />
           </section>
         )}
 
@@ -1267,11 +1281,311 @@ function compararCobertura(l:ReturnType<typeof cobertura>[number],i:number){
   return {meta,disponiveis,falta,saldo,referencia,faltamMatriz};
 }
 
-function GraficoCobertura({ linhas, data, alterar }: { alterar:(g:number,valor:number)=>void; linhas: ReturnType<typeof cobertura>; data: string }) {
+type EditorCoberturaTipo = "novo-extra" | "novo-colaborador" | "editar";
+
+type EditorCoberturaState = {
+  tipo: EditorCoberturaTipo;
+  setor: number;
+  setorNome: string;
+  grupoInicial: number;
+  alvo?: { extra: boolean; indice: number };
+};
+
+type PessoaAgenda = { nome: string; setor: string; funcao: string; tipo: string; inicio: string; fim: string; pausa: string; volta: string };
+
+function indiceDoDia(estado: EscalaState, data: string) {
+  return estado.days.findIndex((_, i) => chaveData(estado, i) === data);
+}
+
+function EditorAlocacao({
+  estado, d, setorNome, grupoInicial, tipo, alvo, horaSlot, fimSlot,
+  atualizar, notificar, onFechar, onIrParaDia,
+}: {
+  estado: EscalaState;
+  d: number;
+  setorNome: string;
+  grupoInicial: number;
+  tipo: EditorCoberturaTipo;
+  alvo?: { extra: boolean; indice: number };
+  horaSlot: string;
+  fimSlot: string;
+  atualizar: (fn: (c: EscalaState) => void) => void;
+  notificar: (msg: string) => void;
+  onFechar: () => void;
+  onIrParaDia: (d: number) => void;
+}) {
+  const dataAtual = chaveData(estado, d);
+  const alvoExtra = alvo?.extra ? estado.extraPeople[alvo.indice] : undefined;
+  const alvoStaff = alvo && !alvo.extra ? estado.staff[alvo.indice] : undefined;
+  const grupoAlvo = alvoExtra?.bookings?.[dataAtual] ?? grupoInicial;
+  const servicoAtual = alvoExtra ? servicoExtra(estado, d, grupoAlvo, alvoExtra) : null;
+  const horarioAlvo = alvoStaff ? horarioStaffNoDia(estado, alvoStaff, d) : null;
+  const gruposDoSetor = GRUPOS.map((nome, g) => ({ nome, g })).filter(({ nome }) => nome.split(" ")[0] === setorNome);
+  const editando = tipo === "editar";
+  const [data, setData] = useState(dataAtual);
+  const [grupo, setGrupo] = useState(grupoAlvo);
+  const [escopo, setEscopo] = useState<"dia" | "periodo">("dia");
+  const [inicio, setInicio] = useState(alvoExtra ? servicoAtual?.entrada ?? horaSlot : alvoStaff ? horarioAlvo?.start ?? horaSlot : horaSlot);
+  const [fim, setFim] = useState(alvoExtra ? servicoAtual?.saida ?? fimSlot : alvoStaff ? horarioAlvo?.end ?? fimSlot : fimSlot);
+  const [contato, setContato] = useState("__novo__");
+  const [novoNome, setNovoNome] = useState("");
+  const [novoTelefone, setNovoTelefone] = useState("");
+  const [novoRole, setNovoRole] = useState("");
+  const staffElegiveis = estado.staff.map((s, i) => ({ s, i })).filter(({ s }) => s.sector === setorNome && s.regime !== "12x36");
+  const [staffIndex, setStaffIndex] = useState<number>(() => {
+    if (alvoStaff && alvo) return alvo.indice;
+    return staffElegiveis.find(({ s }) => s.schedule[d] !== "T")?.i ?? staffElegiveis[0]?.i ?? -1;
+  });
+  const [erro, setErro] = useState<string | null>(null);
+  const diaSemanaData = /^\d{4}-\d{2}-\d{2}$/.test(data) ? new Date(`${data}T12:00:00`).getDay() : -1;
+  const livres = estado.extraPeople.map((p, i) => ({ p, i }))
+    .filter(({ p }) => !p.bookings?.[data] && p.name.trim() && p.days.includes(diaSemanaData));
+  const usaPeriodo = editando || escopo === "periodo";
+  const inicioMes = estado.start;
+  const fimMes = chaveData(estado, Math.max(0, diasNoMes(estado.start) - 1));
+  const janelaGrupo = JANELAS[grupo]?.split("–") ?? ["", ""];
+
+  function concluir(indiceDia: number, mensagem: string) {
+    notificar(mensagem);
+    onFechar();
+    if (indiceDia !== d) onIrParaDia(indiceDia);
+  }
+
+  function enviar(evento: FormEvent<HTMLFormElement>) {
+    evento.preventDefault();
+    setErro(null);
+    const indiceDia = indiceDoDia(estado, data);
+    if (indiceDia < 0 || indiceDia >= diasNoMes(estado.start)) {
+      setErro("Escolha uma data dentro do mês da escala.");
+      return;
+    }
+    if (usaPeriodo) {
+      const a = minutos(inicio), b = minutos(fim);
+      if (!Number.isFinite(a) || !Number.isFinite(b) || b <= a) {
+        setErro("Informe um horário de início e saída válido, com a saída depois da entrada.");
+        return;
+      }
+    }
+
+    if (tipo === "novo-extra") {
+      const inicioFinal = usaPeriodo ? inicio : janelaGrupo[0] ?? "";
+      const fimFinal = usaPeriodo ? fim : janelaGrupo[1] ?? "";
+      const base = { local: GRUPOS[grupo]!, entrada: inicioFinal, saida: fimFinal, valor: valorTarifa(estado, indiceDia) };
+      if (contato === "__novo__") {
+        const nome = novoNome.trim(), funcao = novoRole.trim(), telefone = novoTelefone.trim();
+        if (!nome || !funcao) { setErro("Informe o nome e a função do extra."); return; }
+        if (estado.extraPeople.length >= 500) { setErro("Banco de extras cheio."); return; }
+        const numero = telefone.replace(/\D/g, "");
+        if (estado.extraPeople.some((p) => p.name.trim().toLowerCase() === nome.toLowerCase() || (numero && p.phone.replace(/\D/g, "") === numero))) {
+          setErro("Já existe um contato com esse nome ou telefone.");
+          return;
+        }
+        atualizar((c) => {
+          c.extraPeople.push({
+            name: nome, phone: telefone, role: funcao, group: grupo, groups: [grupo],
+            days: [0, 1, 2, 3, 4, 5, 6], notes: "", bookings: { [data]: grupo },
+            ...(usaPeriodo ? { servicos: { [data]: base } } : {}),
+          });
+        });
+        concluir(indiceDia, `${nome} adicionado como extra em ${data} · ${inicioFinal}–${fimFinal}.`);
+        return;
+      }
+      const indiceExtra = Number(contato);
+      const pessoa = estado.extraPeople[indiceExtra];
+      if (!pessoa || !livres.some(({ i }) => i === indiceExtra)) {
+        setErro("Escolha um contato disponível para essa data.");
+        return;
+      }
+      atualizar((c) => {
+        const p = c.extraPeople[indiceExtra]!;
+        (p.bookings ??= {})[data] = grupo;
+        if (usaPeriodo) (p.servicos ??= {})[data] = base;
+        else delete p.servicos?.[data];
+      });
+      concluir(indiceDia, `${pessoa.name} adicionado como extra em ${data} · ${inicioFinal}–${fimFinal}.`);
+      return;
+    }
+
+    if (tipo === "novo-colaborador") {
+      const s = estado.staff[staffIndex];
+      if (!s) { setErro("Escolha um colaborador."); return; }
+      if (s.sector !== setorNome) { setErro("Selecione um colaborador deste setor."); return; }
+      if (s.regime === "12x36") { setErro("Colaboradores 12x36 são protegidos; ajuste o horário na ficha do colaborador."); return; }
+      const atual = s.schedule[indiceDia] ?? "F";
+      if (atual === "—") { setErro("Este dia não é aplicável para o colaborador."); return; }
+      atualizar((c) => {
+        const p = c.staff[staffIndex]!;
+        if (p.schedule[indiceDia] !== "T") p.schedule[indiceDia] = "T";
+        if (usaPeriodo) (p.overrides ??= {})[data] = { start: inicio, end: fim };
+        else delete p.overrides?.[data];
+      });
+      concluir(indiceDia, `${s.name} ${atual === "T" ? "já estava escalado" : "adicionado à escala"} em ${data}${usaPeriodo ? ` · ${inicio}–${fim}` : ""}.`);
+      return;
+    }
+
+    if (tipo === "editar" && alvo) {
+      if (alvo.extra) {
+        const p = estado.extraPeople[alvo.indice];
+        if (!p) { setErro("Extra não encontrado."); return; }
+        const g = p.bookings?.[dataAtual] ?? grupoAlvo;
+        const atual = servicoExtra(estado, d, g, p);
+        atualizar((c) => {
+          const e = c.extraPeople[alvo.indice]!;
+          (e.servicos ??= {})[dataAtual] = { ...atual, entrada: inicio, saida: fim };
+        });
+        concluir(d, `Horário de ${p.name} ajustado em ${dataAtual}: ${inicio}–${fim}.`);
+      } else {
+        const s = estado.staff[alvo.indice];
+        if (!s) { setErro("Colaborador não encontrado."); return; }
+        atualizar((c) => {
+          const p = c.staff[alvo.indice]!;
+          (p.overrides ??= {})[dataAtual] = { ...(p.overrides?.[dataAtual] ?? {}), start: inicio, end: fim };
+        });
+        concluir(d, `Horário de ${s.name} ajustado em ${dataAtual}: ${inicio}–${fim}.`);
+      }
+    }
+  }
+
+  function restaurar() {
+    if (!alvo) return;
+    if (alvo.extra) {
+      const p = estado.extraPeople[alvo.indice];
+      if (!p) return;
+      const g = p.bookings?.[dataAtual] ?? grupoAlvo;
+      const janela = JANELAS[g]!.split("–");
+      const atual = servicoExtra(estado, d, g, p);
+      atualizar((c) => {
+        const e = c.extraPeople[alvo.indice]!;
+        (e.servicos ??= {})[dataAtual] = { ...atual, entrada: janela[0]!, saida: janela[1]! };
+      });
+      setInicio(janela[0]!);
+      setFim(janela[1]!);
+      notificar(`Horário do turno restaurado para ${p.name}.`);
+      return;
+    }
+    const s = estado.staff[alvo.indice];
+    if (!s) return;
+    atualizar((c) => {
+      const p = c.staff[alvo.indice]!;
+      if (p.overrides) delete p.overrides[dataAtual];
+    });
+    setInicio(s.start);
+    setFim(s.end);
+    notificar(`Horário padrão restaurado para ${s.name}.`);
+  }
+
+  function remover() {
+    if (!alvo) return;
+    if (alvo.extra) {
+      const p = estado.extraPeople[alvo.indice];
+      if (!p || !window.confirm(`Retirar ${p.name} de ${dataAtual}?`)) return;
+      atualizar((c) => {
+        const e = c.extraPeople[alvo.indice]!;
+        delete e.bookings?.[dataAtual];
+        delete e.servicos?.[dataAtual];
+      });
+      notificar(`${p.name} retirado de ${dataAtual}.`);
+    } else {
+      const s = estado.staff[alvo.indice];
+      if (!s || !window.confirm(`Marcar ${s.name} como folga em ${dataAtual}?`)) return;
+      atualizar((c) => {
+        const p = c.staff[alvo.indice]!;
+        p.schedule[d] = "F";
+        if (p.overrides) delete p.overrides[dataAtual];
+      });
+      notificar(`${s.name} marcado como folga em ${dataAtual}.`);
+    }
+    onFechar();
+  }
+
+  const rotuloData = dataAtual.split("-").reverse().join("/");
+
+  return <form onSubmit={enviar} className="space-y-3 rounded-lg border border-slate-300 bg-slate-50 p-3 text-sm">
+    <div className="flex items-center justify-between gap-2">
+      <strong>{tipo === "novo-extra" ? "Adicionar extra" : tipo === "novo-colaborador" ? "Adicionar colaborador" : "Ajustar horário"}</strong>
+      <button type="button" className="esc-btn" onClick={onFechar}>Cancelar</button>
+    </div>
+    {erro && <p role="alert" className="rounded border border-red-300 bg-red-50 p-2 text-red-800">{erro}</p>}
+    {editando ? (
+      <p>{alvoExtra ? alvoExtra.name : alvoStaff?.name} · {rotuloData}</p>
+    ) : (
+      <label className="block">Data
+        <input className="mt-1 block w-full rounded border p-2" type="date" min={inicioMes} max={fimMes} value={data} onChange={(e) => setData(e.target.value)} />
+      </label>
+    )}
+    {tipo === "novo-extra" && <>
+      <label className="block">Turno/setor da vaga
+        <select className="mt-1 block w-full rounded border p-2" value={grupo} onChange={(e) => setGrupo(Number(e.target.value))}>
+          {gruposDoSetor.map(({ nome, g }) => <option key={g} value={g}>{nome} · {JANELAS[g]}</option>)}
+        </select>
+      </label>
+      <label className="block">Contato
+        <select className="mt-1 block w-full rounded border p-2" value={contato} onChange={(e) => setContato(e.target.value)}>
+          <option value="__novo__">Novo contato (cadastrar agora)</option>
+          {livres.map(({ p, i }) => <option key={i} value={i}>{p.name} · {p.role || "Sem função"}</option>)}
+        </select>
+      </label>
+      {contato === "__novo__" && <div className="grid gap-2 sm:grid-cols-2">
+        <label>Nome<input className="mt-1 block w-full rounded border p-2" value={novoNome} onChange={(e) => setNovoNome(e.target.value)} /></label>
+        <label>Função<input className="mt-1 block w-full rounded border p-2" value={novoRole} onChange={(e) => setNovoRole(e.target.value)} /></label>
+        <label>Telefone<input className="mt-1 block w-full rounded border p-2" type="tel" value={novoTelefone} onChange={(e) => setNovoTelefone(e.target.value)} /></label>
+      </div>}
+    </>}
+    {tipo === "novo-colaborador" && (
+      <label className="block">Colaborador
+        <select className="mt-1 block w-full rounded border p-2" value={staffIndex} onChange={(e) => setStaffIndex(Number(e.target.value))}>
+          <option value={-1}>Selecione</option>
+          {staffElegiveis.map(({ s, i }) => {
+            const indiceData = indiceDoDia(estado, data);
+            const status = indiceData >= 0 ? s.schedule[indiceData] : "F";
+            return <option key={i} value={i}>{s.name} · {s.shift} · {s.regime}{status === "T" ? " · já escalado" : status === "FT" ? " · falta" : " · folga"}</option>;
+          })}
+        </select>
+      </label>
+    )}
+    {editando ? (
+      <div className="grid gap-2 sm:grid-cols-2">
+        <label>Entrada<input className="mt-1 block w-full rounded border p-2" type="time" value={inicio} onChange={(e) => setInicio(e.target.value)} /></label>
+        <label>Saída<input className="mt-1 block w-full rounded border p-2" type="time" value={fim} onChange={(e) => setFim(e.target.value)} /></label>
+      </div>
+    ) : (
+      <fieldset className="space-y-2">
+        <legend className="font-semibold">Cobertura</legend>
+        <label className="flex items-center gap-2"><input type="radio" name={`escopo-${setorNome}-${tipo}`} checked={escopo === "dia"} onChange={() => setEscopo("dia")} /> Dia inteiro</label>
+        <label className="flex items-center gap-2"><input type="radio" name={`escopo-${setorNome}-${tipo}`} checked={escopo === "periodo"} onChange={() => setEscopo("periodo")} /> Período específico</label>
+        {escopo === "periodo" && <div className="grid gap-2 sm:grid-cols-2">
+          <label>Entrada<input className="mt-1 block w-full rounded border p-2" type="time" value={inicio} onChange={(e) => setInicio(e.target.value)} /></label>
+          <label>Saída<input className="mt-1 block w-full rounded border p-2" type="time" value={fim} onChange={(e) => setFim(e.target.value)} /></label>
+        </div>}
+        <p className="text-xs text-slate-600">{escopo === "dia" ? (tipo === "novo-extra" ? `Usa a janela do turno ${janelaGrupo[0]}–${janelaGrupo[1]}.` : "Usa o horário padrão do colaborador.") : "Vale somente para a data e o intervalo informados."}</p>
+      </fieldset>
+    )}
+    <div className="flex flex-wrap gap-2">
+      <button type="submit" className="esc-btn esc-btn--primary">{editando ? "Salvar horário" : tipo === "novo-extra" ? "Adicionar extra" : "Adicionar colaborador"}</button>
+      {editando && <button type="button" className="esc-btn" onClick={restaurar}>Restaurar horário padrão</button>}
+      {editando && <button type="button" className="esc-btn esc-btn--danger" onClick={remover}>Retirar do dia</button>}
+    </div>
+    <p className="text-xs text-slate-600">As alterações ficam no rascunho local até você clicar em Salvar rascunho na tela de Escalas.</p>
+  </form>;
+}
+
+function GraficoCobertura({ estado, d, linhas, data, alterar, atualizar, notificar, onMudarDia, onVerEscala }: {
+  estado: EscalaState;
+  d: number;
+  linhas: ReturnType<typeof cobertura>;
+  data: string;
+  alterar: (g: number, valor: number) => void;
+  atualizar: (fn: (c: EscalaState) => void) => void;
+  notificar: (msg: string) => void;
+  onMudarDia: (d: number) => void;
+  onVerEscala: () => void;
+}) {
   const [filtro, setFiltro] = useState(-1);
   const [indice, setIndice] = useState(0);
   const [selecionado,selecionar]=useState<number|null>(null);
+  const [editor, setEditor] = useState<EditorCoberturaState | null>(null);
   const caixa=useRef<HTMLDialogElement>(null);
+  const agendaCaixa = useRef<HTMLDialogElement>(null);
   const periodo=selecionado===null?undefined:linhas[selecionado];
   useEffect(()=>{
     if(selecionado!==null && caixa.current && !caixa.current.open)caixa.current.showModal();
@@ -1285,6 +1599,37 @@ function GraficoCobertura({ linhas, data, alterar }: { alterar:(g:number,valor:n
       faltam:setores.reduce((n,s)=>n+comparativos[s.i]!.falta,0)};
   });
   const pico = Math.max(0, ...serie.map(l => l.total));
+  const dataChave = chaveData(estado, d);
+  const agendaPessoas: PessoaAgenda[] = [];
+  for (const s of estado.staff) {
+    if (s.schedule[d] !== "T") continue;
+    const h = horarioStaffNoDia(estado, s, d);
+    agendaPessoas.push({ nome: s.name, setor: s.sector, funcao: s.role, tipo: "Fixo", inicio: h.start, fim: h.end, pausa: h.breakStart, volta: h.breakEnd });
+  }
+  for (const p of estado.extraPeople) {
+    const g = p.bookings?.[dataChave];
+    if (g === undefined) continue;
+    const serv = servicoExtra(estado, d, g, p);
+    agendaPessoas.push({ nome: p.name, setor: GRUPOS[g]!.split(" ")[0]!, funcao: p.role, tipo: "Extra", inicio: serv.entrada, fim: serv.saida, pausa: "", volta: "" });
+  }
+  agendaPessoas.sort((a, b) => (minutos(a.inicio) || 0) - (minutos(b.inicio) || 0) || a.nome.localeCompare(b.nome, "pt-BR"));
+  const horaSelecionada = periodo ? minutos(periodo.hora) : NaN;
+
+  function grupoPadraoSetor(setorIndex: number): number {
+    const ativos = periodo?.detalhes[setorIndex]?.turnos ?? [];
+    return ativos[0]?.g ?? GRUPOS.findIndex((nome) => nome.split(" ")[0] === setoresCobertura[setorIndex]);
+  }
+
+  function abrirNovo(tipo: "novo-extra" | "novo-colaborador", setor: number, setorNome: string) {
+    setEditor({ tipo, setor, setorNome, grupoInicial: grupoPadraoSetor(setor) });
+  }
+
+  function abrirEdicao(setor: number, setorNome: string, p: PessoaCobertura) {
+    const indicePessoa = p.extra ? p.extraIndex : p.staffIndex;
+    if (indicePessoa === undefined) return;
+    setEditor({ tipo: "editar", setor, setorNome, grupoInicial: grupoPadraoSetor(setor), alvo: { extra: p.extra, indice: indicePessoa } });
+  }
+
   const atual = serie[indice] ?? serie[0];
   if (!atual) return null;
   return (
@@ -1337,13 +1682,16 @@ function GraficoCobertura({ linhas, data, alterar }: { alterar:(g:number,valor:n
         </div>
         <p className="esc-section-hint mt-2">Em vermelho, quantas pessoas faltam nos setores exibidos, sem compensar com sobras de outros setores. Clique na coluna para ver os nomes. O gráfico mostra fixos e extras alocados no início de cada período, descontando intervalos.</p>
       </div>
-      <dialog ref={caixa} onClose={()=>selecionar(null)} aria-labelledby="titulo-cobertura"
+      <dialog ref={caixa} onClose={()=>{selecionar(null);setEditor(null);agendaCaixa.current?.close();}} aria-labelledby="titulo-cobertura"
         className="m-auto rounded-xl bg-white text-slate-900 shadow-xl backdrop:bg-black/50"
         style={{width:"min(760px,95vw)",maxHeight:"88dvh",overflowY:"auto",overscrollBehavior:"contain",padding:0}}>
         {periodo && <>
           <div className="sticky top-0 z-10 flex items-center justify-between gap-2 border-b bg-white p-4">
             <h3 id="titulo-cobertura" className="font-semibold">Equipe e demanda · {data} · {periodo.hora}–{periodo.fim}</h3>
-            <button type="button" className="esc-btn" onClick={()=>caixa.current?.close()}>Fechar</button>
+            <div className="flex items-center gap-2">
+              <button type="button" className="esc-btn" onClick={()=>agendaCaixa.current?.showModal()}>Agenda do dia</button>
+              <button type="button" className="esc-btn" onClick={()=>caixa.current?.close()}>Fechar</button>
+            </div>
           </div>
           <div className="space-y-4 p-4 text-sm">
             <p>A demanda é uma referência por turno. Na sobreposição, as metas dos turnos são somadas. O cálculo da matriz usa a ocupação, a matriz e os mínimos configurados.</p>
@@ -1355,6 +1703,27 @@ function GraficoCobertura({ linhas, data, alterar }: { alterar:(g:number,valor:n
               });
               return <section key={nome} className="space-y-2 rounded-lg border p-3" style={{borderLeft:"4px solid "+cor}}>
                 <h4 className="font-semibold">{nome}</h4>
+                <div className="flex flex-wrap gap-2">
+                  <button type="button" className="esc-btn" onClick={() => abrirNovo("novo-extra", i, nome)}>+ Extra</button>
+                  <button type="button" className="esc-btn" onClick={() => abrirNovo("novo-colaborador", i, nome)}>+ Colaborador</button>
+                </div>
+                {editor && editor.setor === i && (
+                  <EditorAlocacao
+                    key={`${editor.tipo}:${editor.setor}:${editor.alvo?.extra ? "e" : "f"}:${editor.alvo?.indice ?? "novo"}`}
+                    estado={estado}
+                    d={d}
+                    setorNome={editor.setorNome}
+                    grupoInicial={editor.grupoInicial}
+                    tipo={editor.tipo}
+                    alvo={editor.alvo}
+                    horaSlot={periodo.hora}
+                    fimSlot={periodo.fim}
+                    atualizar={atualizar}
+                    notificar={notificar}
+                    onFechar={() => setEditor(null)}
+                    onIrParaDia={onMudarDia}
+                  />
+                )}
                 {faixas.map((f,j)=>{
                   const saldo=f.meta===null?null:f.presentes.length-f.meta;
                   return <div key={f.de} className="flex flex-wrap gap-2 rounded bg-slate-50 p-2">
@@ -1370,10 +1739,13 @@ function GraficoCobertura({ linhas, data, alterar }: { alterar:(g:number,valor:n
                 {s.pessoas.length===0 && <p>Ninguém escalado neste período.</p>}
                 {s.pessoas.map((p,k)=>{
                   const ativo=s.faixas.some(f=>f.presentes.includes(p));
-                  return <div key={k} className="border-b py-1">
-                    <strong>{p.nome}</strong> · {p.cargo} · {p.extra?"Extra":p.turno} · {horaCobertura(p.inicio)}–{horaCobertura(p.fim)}
-                    {p.volta>p.pausa && <span> · Intervalo {horaCobertura(p.pausa)}–{horaCobertura(p.volta)}</span>}
-                    {!ativo && <b> · Em intervalo</b>}
+                  return <div key={k} className="flex flex-wrap items-center gap-2 border-b py-1">
+                    <span className="flex-1">
+                      <strong>{p.nome}</strong> · {p.cargo} · {p.extra?"Extra":p.turno} · {horaCobertura(p.inicio)}–{horaCobertura(p.fim)}
+                      {p.volta>p.pausa && <span> · Intervalo {horaCobertura(p.pausa)}–{horaCobertura(p.volta)}</span>}
+                      {!ativo && <b> · Em intervalo</b>}
+                    </span>
+                    <button type="button" className="esc-btn esc-btn--quiet" onClick={() => abrirEdicao(i, nome, p)}>Ajustar horário</button>
                   </div>;
                 })}
                 {s.turnos.map(g=><div key={g.g} className="flex flex-wrap items-center justify-between gap-2 pt-2">
@@ -1389,9 +1761,37 @@ function GraficoCobertura({ linhas, data, alterar }: { alterar:(g:number,valor:n
                 </div>)}
               </section>;
             })}
-            <p>Os ajustes valem para o turno inteiro desta data. Use Salvar rascunho na tela de Escalas para gravar no servidor.</p>
+            <p>Os ajustes de meta valem para o turno inteiro desta data. Os ajustes de equipe podem valer para o dia inteiro ou para um período específico. Use Salvar rascunho na tela de Escalas para gravar no servidor.</p>
           </div>
         </>}
+      </dialog>
+      <dialog ref={agendaCaixa} aria-labelledby="titulo-agenda-dia"
+        className="m-auto rounded-xl bg-white text-slate-900 shadow-xl backdrop:bg-black/50"
+        style={{width:"min(720px,95vw)",maxHeight:"88dvh",overflowY:"auto",overscrollBehavior:"contain",padding:0}}>
+        <div className="sticky top-0 z-10 flex items-center justify-between gap-2 border-b bg-white p-4">
+          <h3 id="titulo-agenda-dia" className="font-semibold">Agenda de trabalho · {data}{periodo ? ` · ${periodo.hora}–${periodo.fim}` : ""}</h3>
+          <button type="button" className="esc-btn" onClick={() => agendaCaixa.current?.close()}>Fechar</button>
+        </div>
+        <div className="space-y-3 p-4 text-sm">
+          <p>{agendaPessoas.length} {agendaPessoas.length === 1 ? "pessoa escalada" : "pessoas escaladas"} neste dia.</p>
+          {agendaPessoas.length === 0 && <p>Ninguém escalado neste dia.</p>}
+          {agendaPessoas.map((p, k) => {
+            const a = minutos(p.inicio), b = minutos(p.fim), pi = minutos(p.pausa), pv = minutos(p.volta);
+            const temIntervalo = Boolean(p.pausa && p.volta);
+            const emIntervalo = temIntervalo && Number.isFinite(pi) && Number.isFinite(pv) && pi <= horaSelecionada && horaSelecionada < pv;
+            const presente = Number.isFinite(horaSelecionada) && a <= horaSelecionada && horaSelecionada < b && !emIntervalo;
+            return <div key={`${p.nome}-${k}`} className="flex flex-wrap items-center gap-2 border-b py-1">
+              <span className="flex-1">
+                <strong>{p.nome}</strong> · {p.setor} · {p.tipo} · {p.inicio}–{p.fim}
+                {temIntervalo && <span> · Intervalo {p.pausa}–{p.volta}</span>}
+              </span>
+              {Number.isFinite(horaSelecionada) && <strong className={presente ? "text-teal-700" : "text-slate-500"}>{presente ? "No período" : emIntervalo ? "Em intervalo" : "Fora do período"}</strong>}
+            </div>;
+          })}
+          <div className="flex flex-wrap gap-2 border-t pt-3">
+            <button type="button" className="esc-btn esc-btn--primary" onClick={() => { agendaCaixa.current?.close(); caixa.current?.close(); onVerEscala(); }}>Ver na grade da escala</button>
+          </div>
+        </div>
       </dialog>
       <div className="esc-card-flat overflow-auto">
         <table className="esc-table"><thead><tr><th className="esc-th">Hora</th>

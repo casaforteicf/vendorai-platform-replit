@@ -17,6 +17,9 @@ export function horarioDoGrupo(sector: string, shift: string) {
   return HORARIOS[sector === "Quiosque" ? "Quiosque" : `${sector} ${shift}`] ?? HORARIOS["Salão M"]!;
 }
 
+/** Horário excepcional de um colaborador em uma data específica. */
+export type HorarioOverride = { start?: string; end?: string; breakStart?: string; breakEnd?: string };
+
 export type EscalaStaff = {
   name: string;
   role: string;
@@ -29,6 +32,8 @@ export type EscalaStaff = {
   end: string;
   sunday: number;
   schedule: string[];
+  /** Exceções por data (YYYY-MM-DD), sem alterar o horário padrão do mês. */
+  overrides?: Record<string, HorarioOverride>;
 };
 
 export type EscalaDia = { date: string; pax: number; morning: number; targets: number[] };
@@ -126,12 +131,41 @@ export function trocarPeriodo(state: EscalaState, novoInicio: string): EscalaSta
     ...state,
     start: novoInicio,
     days: estadoInicial(novoInicio).days,
-    staff: state.staff.map((s) => ({ ...s, schedule: s.schedule.map((v, d) => v === "—" ? (s.regime === "12x36" ? (s.schedule.findIndex(x=>x==="T") % 2 === d % 2 ? "T" : "F") : "F") : v) })),
+    staff: state.staff.map((s) => ({ ...s, overrides: {}, schedule: s.schedule.map((v, d) => v === "—" ? (s.regime === "12x36" ? (s.schedule.findIndex(x=>x==="T") % 2 === d % 2 ? "T" : "F") : "F") : v) })),
     criticalPairs: state.criticalPairs.map((p) => [...p]),
     rates: { ...state.rates },
     holidays: {},
     extraPeople: state.extraPeople.map((e) => ({ ...e, servicos:{}, bookings: {}, days: [...e.days] })),
     approval: { status: "rascunho" },
+  };
+}
+
+const HORA_VALIDA = /^([01]\d|2[0-3]):[0-5]\d$/;
+
+function normalizarOverrides(input: unknown): Record<string, HorarioOverride> {
+  if (!input || typeof input !== "object") return {};
+  const out: Record<string, HorarioOverride> = {};
+  for (const [date, valor] of Object.entries(input as Record<string, unknown>)) {
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(date) || !valor || typeof valor !== "object") continue;
+    const bruto = valor as Record<string, unknown>;
+    const horario: HorarioOverride = {};
+    for (const key of ["start", "breakStart", "breakEnd", "end"] as const) {
+      const hora = bruto[key];
+      if (typeof hora === "string" && HORA_VALIDA.test(hora)) horario[key] = hora;
+    }
+    if (Object.keys(horario).length) out[date] = horario;
+  }
+  return out;
+}
+
+/** Horário efetivo do colaborador na data: exceção do dia ou horário padrão. */
+export function horarioStaffNoDia(state: EscalaState, staff: EscalaStaff, d: number) {
+  const override = staff.overrides?.[chaveData(state, d)];
+  return {
+    start: override?.start ?? staff.start,
+    breakStart: override?.breakStart ?? staff.breakStart,
+    breakEnd: override?.breakEnd ?? staff.breakEnd,
+    end: override?.end ?? staff.end,
   };
 }
 
@@ -156,6 +190,7 @@ export function normalizarEstado(input: unknown, fallbackStart: string): EscalaS
       end: String(s.end ?? "17:24"),
       sunday: Number(s.sunday ?? 1),
       schedule: Array.isArray(s.schedule) && s.schedule.length === 35 ? s.schedule.map((v) => (v === "FT" ? "FT" : v === "—" ? "—" : v === "T" ? "T" : "F")) : base.days.map((_, d) => d % 7 < 5 ? "T" : "F"),
+      overrides: normalizarOverrides(s.overrides),
     })),
     days: Array.isArray(raw.days) && raw.days.length === 35
       ? raw.days.map((d, i) => ({
@@ -552,19 +587,37 @@ export function horaCobertura(t:number) {
   return String(Math.floor(t/60)).padStart(2,"0")+":"+String(t%60).padStart(2,"0");
 }
 
+export type PessoaCobertura = {
+  nome: string; setor: string; cargo: string; turno: string; extra: boolean;
+  inicio: number; fim: number; pausa: number; volta: number;
+  /** Índice no cadastro de colaboradores (quando extra=false). */
+  staffIndex?: number;
+  /** Índice no banco de extras (quando extra=true). */
+  extraIndex?: number;
+};
+
 export function cobertura(state: EscalaState, d: number) {
   const dia = state.days[d]!;
   const data = chaveData(state,d);
-  const equipe = state.staff.filter(p=>p.schedule[d]==="T").map(p=>({
-    nome:p.name, setor:p.sector, cargo:p.role, turno:p.shift, extra:false,
-    inicio:minutos(p.start), fim:minutos(p.end), pausa:minutos(p.breakStart), volta:minutos(p.breakEnd)
-  }));
-  for(const p of state.extraPeople ?? []) {
-    const g=p.bookings?.[data];
-    if(g===undefined || !GRUPOS[g] || !p.name.trim())continue;
-    const servico=servicoExtra(state,d,g,p);
-    equipe.push({nome:p.name, setor:GRUPOS[g]!.split(" ")[0]!, cargo:p.role, turno:GRUPOS[g]!,
-      extra:true, inicio:minutos(servico.entrada), fim:minutos(servico.saida), pausa:NaN, volta:NaN});
+  const equipe: PessoaCobertura[] = state.staff
+    .map((p, staffIndex) => ({ p, staffIndex }))
+    .filter(({ p }) => p.schedule[d] === "T")
+    .map(({ p, staffIndex }) => {
+      const horario = horarioStaffNoDia(state, p, d);
+      return {
+        nome: p.name, setor: p.sector, cargo: p.role, turno: p.shift, extra: false, staffIndex,
+        inicio: minutos(horario.start), fim: minutos(horario.end),
+        pausa: minutos(horario.breakStart), volta: minutos(horario.breakEnd),
+      };
+    });
+  for (const [extraIndex, p] of (state.extraPeople ?? []).entries()) {
+    const g = p.bookings?.[data];
+    if (g === undefined || !GRUPOS[g] || !p.name.trim()) continue;
+    const servico = servicoExtra(state, d, g, p);
+    equipe.push({
+      nome: p.name, setor: GRUPOS[g]!.split(" ")[0]!, cargo: p.role, turno: GRUPOS[g]!, extra: true, extraIndex,
+      inicio: minutos(servico.entrada), fim: minutos(servico.saida), pausa: NaN, volta: NaN,
+    });
   }
   const sugestoes=metasDoDia(dia.morning,dia.pax,state.matrix,state.minimums);
   const grupos=GRUPOS.map((nome,g)=>{
