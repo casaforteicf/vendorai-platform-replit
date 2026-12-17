@@ -53,7 +53,7 @@ const SERVICOS_DIA: Array<{ chave: Exclude<CardapioServico, "outro">; label: str
   { chave: "refeitorio", label: "Refeitório" },
 ];
 
-const ROTULOS_DIARIOS: Record<CampoOcupacaoDiaria, string> = { adultos: "Adultos (13+)", criancas: "Crianças (total)", criancas06: "Crianças 0–6 anos", criancas712: "Crianças 7–12 anos", uh: "UH ocupadas", chegadas: "Chegadas (pessoas)", saidas: "Saídas (pessoas)", funcionarios: "Funcionários", eventos: "Participantes de eventos", visitantes: "Visitantes", dayUse: "Day use (almoço)", passantes: "Passantes", jantarExtra: "Jantar extra" };
+const ROTULOS_DIARIOS: Record<CampoOcupacaoDiaria, string> = { adultos: "Adultos (13+)", criancas: "Crianças (total)", criancas06: "Crianças 0–6 anos", criancas712: "Crianças 7–12 anos", uh: "UH ocupadas", chegadas: "Chegadas (pessoas)", saidas: "Saídas (pessoas)", funcionarios: "Funcionários", refeicoesRefeitorio: "Refeições refeitório", eventos: "Participantes de eventos", visitantes: "Visitantes", dayUse: "Day use (almoço)", passantes: "Passantes", jantarExtra: "Jantar extra" };
 type LinhaDiaria = { data: string } & Record<CampoOcupacaoDiaria, string>;
 function totalCriancas(linha: LinhaDiaria): string {
   return linha.criancas06 !== "" && linha.criancas712 !== "" ? String(Number(linha.criancas06) + Number(linha.criancas712)) : linha.criancas;

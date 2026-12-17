@@ -83,6 +83,13 @@ describe("normalizarLinhasOcupacao", () => {
     expect(pendencias.join(" ")).toMatch(/adultos ilegível ou negativo/);
   });
 
+  it("preserva refeições do refeitório", () => {
+    const { linhas } = normalizarLinhasOcupacao({
+      linhas: [{ data: "01/12/2026", adultos: 10, criancas: 2, refeicoesRefeitorio: 55 }],
+    });
+    expect(linhas[0]?.refeicoesRefeitorio).toBe(55);
+  });
+
   it("recusa resposta sem estrutura", () => {
     expect(() => normalizarLinhasOcupacao({ foo: "bar" })).toThrow(/tabela válida/i);
   });
