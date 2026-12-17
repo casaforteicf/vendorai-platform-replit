@@ -859,6 +859,20 @@ function comporEquipeReforcada(original: EscalaState, d: number, hoje: string, u
   };
 }
 
+/** Clona o dia e recalcula as metas para uma ocupação simulada, sem alterar o rascunho. */
+export function simularOcupacaoEquipe(original: EscalaState, d: number, pax: number): EscalaState {
+  const estado = JSON.parse(JSON.stringify(original)) as EscalaState;
+  const dia = estado.days[d]!;
+  const novoPax = Math.max(0, Math.floor(Number(pax) || 0));
+  const novoMorning = dia.pax > 0
+    ? Math.max(0, Math.round(novoPax * dia.morning / dia.pax))
+    : novoPax;
+  dia.pax = novoPax;
+  dia.morning = novoMorning;
+  dia.targets = metasDoDia(dia.morning, dia.pax, estado.matrix, estado.minimums);
+  return estado;
+}
+
 /**
  * Gera três alternativas válidas usando o mesmo motor determinístico:
  * econômica (custo mínimo), balanceada (limite de dias seguidos mais rígido)

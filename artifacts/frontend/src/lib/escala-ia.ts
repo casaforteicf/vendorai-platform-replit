@@ -1,6 +1,8 @@
 import {
   GRUPOS,
   JANELAS,
+  alertasCobertura,
+  balancoExtras,
   chaveData,
   contar,
   dataDe,
@@ -31,7 +33,15 @@ export type RespostaEquipeIA = {
   aviso?: string;
 };
 
-export function montarContextoIA(estado: EscalaState, d: number, cenarios: CenarioEquipe[]) {
+export function detectarSimulacaoOcupacao(texto: string): number | null {
+  const match = texto.match(/(\d{1,5})\s*(?:h[óo]spedes|pax|pessoas)/i);
+  if (!match) return null;
+  if (!/simul|ocupa|cen[áa]rio|prever|proje[cç]/i.test(texto)) return null;
+  const pax = Number(match[1]);
+  return Number.isFinite(pax) && pax >= 0 ? pax : null;
+}
+
+export function montarContextoIA(estado: EscalaState, d: number, cenarios: CenarioEquipe[], hoje: string) {
   const dia = estado.days[d]!;
   const data = chaveData(estado, d);
   const contagem = contar(estado)[d]!;
@@ -54,6 +64,7 @@ export function montarContextoIA(estado: EscalaState, d: number, cenarios: Cenar
       cargo: p.role,
       grupos: gruposExtra(p).map((g) => GRUPOS[g] ?? "").filter(Boolean),
     }));
+  const balanco = balancoExtras(estado, hoje).mes;
   return {
     rotuloDia: dia.date,
     pax: dia.pax,
@@ -68,6 +79,17 @@ export function montarContextoIA(estado: EscalaState, d: number, cenarios: Cenar
       presente: p.schedule[d] === "T",
     })),
     extrasDisponiveis,
+    resumoMes: {
+      extrasRealizados: balanco.feitos,
+      extrasAgendados: balanco.agendados,
+      extrasEmAberto: balanco.abertos,
+      extrasPendentes: balanco.pendentes,
+      custoRealizado: Math.round(balanco.real) / 100,
+      custoContratado: Math.round(balanco.contratado) / 100,
+      custoEstimado: Math.round(balanco.estimado) / 100,
+      custoProjecao: Math.round(balanco.projecao) / 100,
+    },
+    alertasMes: alertasCobertura(estado),
     cenarios: cenarios.map((c) => ({
       id: c.id,
       nome: c.nome,
@@ -95,6 +117,7 @@ export async function solicitarComposicaoIA(args: {
   cenarioSelecionado?: CenarioEquipeId | "auto";
   mensagem?: string;
   historico?: MensagemIA[];
+  simulacaoPax?: number;
 }): Promise<RespostaEquipeIA> {
   const resposta = await fetch(args.url, {
     method: "POST",
@@ -106,7 +129,8 @@ export async function solicitarComposicaoIA(args: {
       cenarioSelecionado: args.cenarioSelecionado ?? "auto",
       ...(args.mensagem ? { mensagem: args.mensagem } : {}),
       ...(args.historico?.length ? { historico: args.historico.slice(-12) } : {}),
-      contexto: montarContextoIA(args.estado, args.d, args.cenarios),
+      ...(args.simulacaoPax !== undefined ? { simulacaoPax: args.simulacaoPax } : {}),
+      contexto: montarContextoIA(args.estado, args.d, args.cenarios, args.hoje),
     }),
   });
   const corpo = await resposta.json().catch(() => null) as { error?: string } & Partial<RespostaEquipeIA>;

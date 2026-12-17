@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
-import { GRUPOS, chaveData, comporCenariosEquipe, rotuloDia, type CenarioEquipe, type CenarioEquipeId, type EscalaState } from "@/lib/escala-ab";
-import { solicitarComposicaoIA, type AnaliseEquipeIA, type MensagemIA } from "@/lib/escala-ia";
+import { GRUPOS, chaveData, comporCenariosEquipe, rotuloDia, simularOcupacaoEquipe, type CenarioEquipe, type CenarioEquipeId, type EscalaState } from "@/lib/escala-ab";
+import { detectarSimulacaoOcupacao, solicitarComposicaoIA, type AnaliseEquipeIA, type MensagemIA } from "@/lib/escala-ia";
 
 type Props = {
   estado: EscalaState;
@@ -26,6 +26,7 @@ const COMANDOS = [
   "Por que falta gente neste setor?",
   "Compare os cenários por custo",
   "Simule um atendimento reforçado",
+  "Simule uma ocupação de 250 hóspedes",
 ];
 
 function reais(valor: number) {
@@ -48,6 +49,7 @@ export default function PlanejarEquipeIA({ estado, d, hoje, bloqueado, tenantId,
   const [snapshot, setSnapshot] = useState("");
   const [mensagem, setMensagem] = useState("");
   const [historico, setHistorico] = useState<MensagemIA[]>([]);
+  const [simulacao, setSimulacao] = useState<{ pax: number; morning: number; estado: EscalaState } | null>(null);
   const chaveAplicar = `escala:ia:aplicar:${tenantId}:${usuarioId ?? ""}`;
   const [aplicarHabilitado, setAplicarHabilitado] = useState(() => {
     try { return sessionStorage.getItem(chaveAplicar) === "1"; } catch { return false; }
@@ -67,19 +69,21 @@ export default function PlanejarEquipeIA({ estado, d, hoje, bloqueado, tenantId,
     [cenarios, cenarioDaAnalise, cenarioSelecionado],
   );
 
-  function gerarCenarios() {
-    return comporCenariosEquipe(estado, d, hoje, true, horaAtualBR());
+  function gerarCenarios(base = simulacao?.estado ?? estado) {
+    return comporCenariosEquipe(base, d, hoje, true, horaAtualBR());
   }
 
-  async function consultar(extra: { mensagem?: string; historico?: MensagemIA[] } = {}) {
-    const novos = gerarCenarios();
+  async function consultar(extra: { mensagem?: string; historico?: MensagemIA[]; estadoBase?: EscalaState; simulacaoPax?: number | null } = {}) {
+    const base = extra.estadoBase ?? simulacao?.estado ?? estado;
+    const simulacaoPax = extra.simulacaoPax === null ? undefined : (extra.simulacaoPax ?? simulacao?.pax);
+    const novos = gerarCenarios(base);
     setCarregando(true);
     setErro(null);
     try {
       const resposta = await solicitarComposicaoIA({
         url,
         token,
-        estado,
+        estado: base,
         d,
         hoje,
         hora: horaAtualBR(),
@@ -87,9 +91,10 @@ export default function PlanejarEquipeIA({ estado, d, hoje, bloqueado, tenantId,
         cenarioSelecionado: selecionado ?? "auto",
         mensagem: extra.mensagem,
         historico: extra.historico,
+        simulacaoPax,
       });
       setCenarios(novos);
-      setSnapshot(JSON.stringify(estado));
+      setSnapshot(JSON.stringify(base));
       setAnalise(resposta.analise);
       setIaDisponivel(resposta.iaDisponivel);
       setAviso(resposta.aviso ?? null);
@@ -108,23 +113,45 @@ export default function PlanejarEquipeIA({ estado, d, hoje, bloqueado, tenantId,
   }
 
   function otimizar() {
+    setSimulacao(null);
     setHistorico([]);
     setMensagem("");
-    void consultar().catch(() => undefined);
+    void consultar({ estadoBase: estado, simulacaoPax: null }).catch(() => undefined);
   }
 
   function enviarPergunta(texto = mensagem) {
     const limpa = texto.trim();
     if (!limpa || carregando) return;
+    const paxSimulado = detectarSimulacaoOcupacao(limpa);
+    let estadoBase: EscalaState | undefined;
+    if (paxSimulado !== null) {
+      const sim = simularOcupacaoEquipe(estado, d, paxSimulado);
+      estadoBase = sim;
+      setSimulacao({ pax: paxSimulado, morning: sim.days[d]!.morning, estado: sim });
+    }
     const novoHistorico: MensagemIA[] = [...historico, { papel: "user", texto: limpa }];
-    void consultar({ mensagem: limpa, historico: historico }).then((resposta) => {
+    void consultar({
+      mensagem: limpa,
+      historico,
+      ...(estadoBase ? { estadoBase, simulacaoPax: paxSimulado ?? undefined } : {}),
+    }).then((resposta) => {
       setHistorico([...novoHistorico, { papel: "assistant", texto: resposta.analise.resposta || resposta.analise.resumo }]);
       setMensagem("");
     }).catch(() => undefined);
   }
 
+  function sairSimulacao() {
+    setSimulacao(null);
+    setAnalise(null);
+    setCenarios(null);
+    setSelecionado(null);
+    setCenarioDaAnalise(null);
+    setHistorico([]);
+    setMensagem("");
+  }
+
   function aplicarCenario() {
-    if (!cenarioSelecionado || carregando) return;
+    if (!cenarioSelecionado || carregando || simulacao) return;
     if (JSON.stringify(estado) !== snapshot) {
       window.alert("A escala mudou desde a análise. Gere uma nova proposta antes de aplicar.");
       return;
@@ -160,6 +187,12 @@ export default function PlanejarEquipeIA({ estado, d, hoje, bloqueado, tenantId,
         </button>
       </div>
 
+      {simulacao && (
+        <div className="rounded border border-sky-200 bg-sky-50 p-2 text-xs text-sky-900">
+          Simulação de ocupação: <b>{simulacao.pax} hóspedes</b> ({simulacao.morning} no café da manhã). Nada será aplicado ao rascunho.
+          <button type="button" className="ml-2 underline" onClick={sairSimulacao}>Sair da simulação</button>
+        </div>
+      )}
       {erro && <p className="rounded border border-red-200 bg-red-50 p-2 text-red-800">{erro}</p>}
       {aviso && <p className="rounded border border-amber-200 bg-amber-50 p-2 text-amber-900">{aviso}</p>}
       {!analise && !erro && (
@@ -273,7 +306,7 @@ export default function PlanejarEquipeIA({ estado, d, hoje, bloqueado, tenantId,
                 <span className="block text-xs text-slate-600">Por padrão a IA só propõe. Ao habilitar, você ainda precisa confirmar antes de alterar a escala.</span>
               </span>
             </label>
-            {aplicarHabilitado && (
+            {aplicarHabilitado && !simulacao && (
               <div className="mt-2 flex flex-wrap items-center gap-2">
                 <button type="button" className="esc-btn esc-btn--primary" disabled={bloqueado || carregando} onClick={aplicarCenario}>
                   Aplicar cenário {cenarioSelecionado.nome} ao rascunho
@@ -281,6 +314,7 @@ export default function PlanejarEquipeIA({ estado, d, hoje, bloqueado, tenantId,
                 {bloqueado && <span className="text-xs text-slate-600">A aplicação exige um rascunho editável e sem conflito de versão.</span>}
               </div>
             )}
+            {simulacao && <p className="mt-2 text-xs text-slate-600">A aplicação fica indisponível durante uma simulação de ocupação.</p>}
           </div>
         </>
       )}

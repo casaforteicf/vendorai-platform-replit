@@ -52,6 +52,7 @@ const corpoSchema = z.object({
   data: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
   hoje: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
   hora: z.string().regex(/^\d{2}:\d{2}$/),
+  simulacaoPax: z.number().int().min(0).max(100_000).optional(),
   cenarioSelecionado: z.union([z.enum(CENARIOS), z.literal("auto")]).optional(),
   mensagem: z.string().trim().max(600).optional(),
   historico: z.array(z.object({
@@ -82,6 +83,17 @@ const corpoSchema = z.object({
       cargo: z.string().trim().max(160),
       grupos: z.array(z.string().trim().max(60)).max(20),
     })).max(500),
+    resumoMes: z.object({
+      extrasRealizados: z.number().int().min(0).max(100_000),
+      extrasAgendados: z.number().int().min(0).max(100_000),
+      extrasEmAberto: z.number().int().min(0).max(100_000),
+      extrasPendentes: z.number().int().min(0).max(100_000),
+      custoRealizado: z.number().finite().min(0).max(100_000_000),
+      custoContratado: z.number().finite().min(0).max(100_000_000),
+      custoEstimado: z.number().finite().min(0).max(100_000_000),
+      custoProjecao: z.number().finite().min(0).max(100_000_000),
+    }).optional(),
+    alertasMes: z.array(z.string().trim().max(500)).max(40).optional(),
     cenarios: z.array(cenarioSchema).min(1).max(3),
   }),
 }).strict();
@@ -154,6 +166,8 @@ function sistemaPrompt(): string {
     "6. Se o usuário perguntar algo sem dados suficientes, diga isso claramente e não complete com suposições.",
     "7. Explique a escolha de forma curta, prática e voltada para o gestor da operação.",
     "8. Em 'resposta', escreva uma resposta direta à solicitação atual. No primeiro clique (sem mensagem), resuma a recomendação.",
+    "9. Quando houver simulacaoPax, deixe explícito que o número é uma simulação e que nada foi aplicado à escala.",
+    "10. Para perguntas sobre custos do mês, use resumoMes e informe a projeção sem inventar valores.",
     "",
     "FORMATO DE SAÍDA: retorne SOMENTE um JSON válido, sem markdown, com estas chaves:",
     "{",
@@ -174,6 +188,7 @@ function mensagemContexto(body: Corpo, cenario: Cenario): string {
     data: body.data,
     hoje: body.hoje,
     hora: body.hora,
+    ...(body.simulacaoPax !== undefined ? { simulacaoPax: body.simulacaoPax } : {}),
     cenarioSelecionado: cenario.id,
     contexto: {
       rotuloDia: body.contexto.rotuloDia,
@@ -182,6 +197,8 @@ function mensagemContexto(body: Corpo, cenario: Cenario): string {
       grupos: body.contexto.grupos,
       colaboradores: body.contexto.colaboradores,
       extrasDisponiveis: body.contexto.extrasDisponiveis,
+      resumoMes: body.contexto.resumoMes,
+      alertasMes: body.contexto.alertasMes,
       cenarios: body.contexto.cenarios.map(resumirCenario),
     },
   }, null, 2);

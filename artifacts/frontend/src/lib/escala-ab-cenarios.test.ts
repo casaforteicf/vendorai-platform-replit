@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { comporCenariosEquipe, dataDe, estadoInicial, type EscalaExtra, type EscalaStaff } from "./escala-ab";
+import { comporCenariosEquipe, dataDe, estadoInicial, metasDoDia, simularOcupacaoEquipe, type EscalaExtra, type EscalaStaff } from "./escala-ab";
+import { detectarSimulacaoOcupacao } from "./escala-ia";
 
 function equipe(schedule: string[] = []): EscalaStaff {
   return {
@@ -73,5 +74,23 @@ describe("comporCenariosEquipe", () => {
     expect(reforcado.acoes).toHaveLength(1);
     expect(reforcado.setores.find((s) => s.setor === "Cozinha")).toMatchObject({ necessarios: 1, disponiveis: 2, faltam: 0 });
     expect(reforcado.custoAdicional).toBeGreaterThan(cenarios[0]!.custoAdicional);
+  });
+});
+
+describe("simulação de ocupação", () => {
+  it("recalcula metas do dia sem alterar o estado original", () => {
+    const estado = estadoInicial("2026-12-01");
+    estado.days[0]!.pax = 100;
+    estado.days[0]!.morning = 50;
+    const simulado = simularOcupacaoEquipe(estado, 0, 250);
+    expect(simulado.days[0]!.pax).toBe(250);
+    expect(simulado.days[0]!.morning).toBe(125);
+    expect(estado.days[0]!.pax).toBe(100);
+    expect(simulado.days[0]!.targets).toEqual(metasDoDia(125, 250, estado.matrix, estado.minimums));
+  });
+
+  it("detecta comandos de simulação de ocupação", () => {
+    expect(detectarSimulacaoOcupacao("Simule uma ocupação de 250 hóspedes")).toBe(250);
+    expect(detectarSimulacaoOcupacao("Quem pode substituir o Rômulo?")).toBeNull();
   });
 });
