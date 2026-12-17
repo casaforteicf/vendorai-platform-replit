@@ -25,6 +25,7 @@ const COMANDOS = [
   "Quem pode substituir alguém hoje?",
   "Por que falta gente neste setor?",
   "Compare os cenários por custo",
+  "Quanto já gastamos e quanto vamos gastar?",
   "Simule um atendimento reforçado",
   "Simule uma ocupação de 250 hóspedes",
 ];
