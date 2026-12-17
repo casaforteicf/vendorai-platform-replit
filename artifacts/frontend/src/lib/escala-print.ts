@@ -1,4 +1,4 @@
-import { type EscalaState, fmtHoras, minutosTrabalho, contar } from "./escala-ab";
+import { type EscalaState, chaveData, fmtHoras, horarioStaffNoDia, minutosTrabalho, contar } from "./escala-ab";
 
 const MESES = ["janeiro", "fevereiro", "março", "abril", "maio", "junho", "julho", "agosto", "setembro", "outubro", "novembro", "dezembro"];
 const ORDEM_SETORES = ["Cozinha", "Salão", "Confeitaria", "Quiosque"];
@@ -111,6 +111,8 @@ function estilos(paisagem: boolean): string {
     .folgas td.datas { font-size: 7pt; }
     .folgas td.num { text-align: center; font-weight: 700; }
     .total { background: #f7f0da; font-weight: 700; }
+    .ajustes { margin-top: 4px; }
+    .ajustes td, .ajustes th { font-size: 6.5pt; padding: 1.5px 3px; }
     .status { display: inline-block; padding: 2px 6px; border-radius: 3px; font-size: 8pt; margin-bottom: 6px; border: 1px solid #999; }
     .status.aprovado { background: #fff4d6; border-color: #b8860b; color: #6b4e00; }
     .status.publicado { background: #e6f4ea; border-color: #2e7d32; color: #1b5e20; }
@@ -129,6 +131,35 @@ function linhaStatus(estado: EscalaState): string {
   return `<div class="status ${aprov.status}">${partes.join(" · ")}</div>`;
 }
 
+function ajustesDoPeriodo(estado: EscalaState, pessoas: Pessoa[], dias: ReturnType<typeof diasDoMes>) {
+  const linhas: string[] = [];
+  for (const p of pessoas) {
+    for (const d of dias) {
+      if (p.schedule[d.indice] !== "T") continue;
+      const data = chaveData(estado, d.indice);
+      if (!p.overrides?.[data]) continue;
+      const horario = horarioStaffNoDia(estado, p, d.indice);
+      linhas.push(`<tr>
+        <td>${esc(p.name || "Sem nome")}</td>
+        <td>${esc(p.sector)} ${esc(p.shift)}</td>
+        <td>${d.dia}/${d.mes} ${d.semana}</td>
+        <td>${esc(horario.start)}</td>
+        <td>${horario.breakStart || horario.breakEnd ? `${esc(horario.breakStart || "—")}–${esc(horario.breakEnd || "—")}` : "—"}</td>
+        <td>${esc(horario.end)}</td>
+      </tr>`);
+    }
+  }
+  if (!linhas.length) return { tem: false, html: "" };
+  return {
+    tem: true,
+    html: `<h2>Ajustes de horário por data</h2>
+      <table class="ajustes">
+        <thead><tr><th>Colaborador</th><th>Setor / turno</th><th>Data</th><th>Entrada</th><th>Intervalo</th><th>Saída</th></tr></thead>
+        <tbody>${linhas.join("")}</tbody>
+      </table>`,
+  };
+}
+
 export function htmlEscala(estado: EscalaState, setor?: string, periodo?: Periodo, grupo?: string): string {
   const { dias, rotulo } = periodoImpressao(estado.start, periodo);
   const chave = (p:Pessoa) => grupo === "" ? "Seleção" : grupo ? campo(p,grupo) || "Não informado" : p.sector;
@@ -138,8 +169,9 @@ export function htmlEscala(estado: EscalaState, setor?: string, periodo?: Period
     const pessoas = estado.staff.filter((p) => chave(p) === s);
     const linhas = pessoas.map((p) => {
       const celulas = dias.map((d) => {
-        const v = p.schedule[d.indice] === "FT" ? "FT" : p.schedule[d.indice] === "—" ? "—" : p.schedule[d.indice] === "T" ? "T" : "F";
-        return `<td class="dia ${v === "F" ? "f" : "t"}">${v === "FT" ? "FT" : v === "F" ? "F" : v === "—" ? "—" : "T"}</td>`;
+        const valor = p.schedule[d.indice] === "FT" ? "FT" : p.schedule[d.indice] === "—" ? "—" : p.schedule[d.indice] === "T" ? "T" : "F";
+        const ajustado = valor === "T" && Boolean(p.overrides?.[chaveData(estado, d.indice)]);
+        return `<td class="dia ${valor === "F" ? "f" : "t"}">${valor}${ajustado ? "*" : ""}</td>`;
       }).join("");
       return `<tr>
         <td class="nome">${esc(p.name || "Sem nome")}</td>
@@ -150,6 +182,7 @@ export function htmlEscala(estado: EscalaState, setor?: string, periodo?: Period
       </tr>`;
     }).join("");
     const folgas = pessoas.reduce((total, p) => total + dias.filter((d) => p.schedule[d.indice] === "F").length, 0);
+    const ajustes = ajustesDoPeriodo(estado, pessoas, dias);
     return `<section class="setor">
       ${cabecalho(`Escala A&B — ${rotulo}`, `${grupo === undefined ? "Setor: " : grupo ? grupo+": " : ""}${s} · ${pessoas.length} colaborador(es) · emitido em ${emitido}`, true)}
       ${linhaStatus(estado)}
@@ -161,7 +194,8 @@ export function htmlEscala(estado: EscalaState, setor?: string, periodo?: Period
         </tr></thead>
         <tbody>${linhas || `<tr><td colspan="${4 + dias.length}">Nenhum colaborador neste setor.</td></tr>`}</tbody>
       </table>
-      <div class="rodape"><span>Legenda: F = folga · FT = falta · T = trabalha · — = não aplicável.</span><span>${folgas} folga(s) no período.</span></div>
+      ${ajustes.html}
+      <div class="rodape"><span>Legenda: F = folga · FT = falta · T = trabalha · — = não aplicável.${ajustes.tem ? " · T* = horário ajustado na data." : ""}</span><span>${folgas} folga(s) no período.</span></div>
     </section>`;
   });
   return `<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><title>Escala A&B — ${esc(rotulo)}</title>${estilos(true)}</head><body>${blocos.join("")}</body></html>`;
@@ -250,8 +284,14 @@ export function htmlCompleta(estado: EscalaState, versao: number | null, editand
     }).join("");
     const grade = equipe.map(p => `<tr><td class="nome">${esc(p.name)}</td>${dias.map(d => {
       const v = p.schedule[d.indice];
-      return v === "FT" ? '<td class="dia">FT</td>' : v === "T" ? '<td class="dia">T</td>' : v === "F" ? '<td class="dia f">F</td>' : '<td class="dia">—</td>';
+      if (v === "FT") return '<td class="dia">FT</td>';
+      if (v === "T") {
+        const ajustado = Boolean(p.overrides?.[chaveData(estado, d.indice)]);
+        return `<td class="dia">T${ajustado ? "*" : ""}</td>`;
+      }
+      return v === "F" ? '<td class="dia f">F</td>' : '<td class="dia">—</td>';
     }).join("")}</tr>`).join("");
+    const ajustes = ajustesDoPeriodo(estado, equipe, dias);
     return `<section class="setor">
       ${cabecalho("Horários e escala • " + rotulo, setor + " • " + equipe.length + " colaborador(es) • " + emitido, true)}
       ${editando ? '<div class="status rascunho">RASCUNHO LOCAL • NÃO SALVO</div>' : linhaStatus(estado)}
@@ -259,9 +299,11 @@ export function htmlCompleta(estado: EscalaState, versao: number | null, editand
       <h2>Jornadas e intervalos</h2>
       <table><colgroup><col style="width:19%"><col style="width:14%"><col style="width:5%"><col style="width:11%"><col span="8"></colgroup>
       <thead><tr><th>Colaborador</th><th>Cargo</th><th>Turno</th><th>Regime</th><th>Entrada</th><th>Início do intervalo</th><th>Retorno</th><th>Saída</th><th>Jornada líquida</th><th>Dias T</th><th>Folgas</th><th>Horas no período</th></tr></thead><tbody>${linhas}</tbody></table>
+      ${ajustes.tem ? '<p class="meta">Entrada, intervalo e saída acima são do cadastro padrão. Exceções por data estão no quadro de ajustes.</p>' : ""}
       <h2>Escala mensal • ${esc(setor)}</h2>
       <table><thead><tr><th style="width:20%">Colaborador</th>${dias.map(d => `<th class="dia">${d.dia}<small>${d.semana}</small></th>`).join("")}</tr></thead><tbody>${grade}</tbody></table>
-      <p class="meta">T = trabalho · F = folga · FT = falta · — = não aplicável. Horas previstas descontam o intervalo.</p>
+      ${ajustes.html}
+      <p class="meta">T = trabalho · F = folga · FT = falta · — = não aplicável.${ajustes.tem ? " T* = horário ajustado na data; veja o quadro de ajustes." : ""} Horas previstas descontam o intervalo.</p>
     </section>`;
   }).join("");
   return `<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><title>Horários e escalas</title>${estilos(true)}
