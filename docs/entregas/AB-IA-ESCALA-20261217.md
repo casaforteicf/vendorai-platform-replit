@@ -2,7 +2,7 @@
 
 Atualização: 2026-12-17. **Versão 1.0.**
 Autor: agente DSH.
-Estado: **validado tecnicamente; PR #4219 aberto; homologação e publicação pendentes.**
+Estado: **homologado e publicado em produção.**
 
 ---
 
@@ -45,6 +45,7 @@ sugeridos + pergunta livre).
 - `artifacts/frontend/src/lib/escala-ab.ts`
 - `artifacts/frontend/src/lib/escala-ia.ts` (novo)
 - `artifacts/frontend/src/lib/escala-ab-cenarios.test.ts` (novo)
+- `artifacts/api-server/src/__tests__/hotel-escalas-ia.route.test.ts` (novo)
 - `artifacts/frontend/src/pages/hotelaria/HotelEscalas.tsx`
 - `artifacts/frontend/src/pages/hotelaria/escala-ia/PlanejarEquipeIA.tsx` (novo)
 
@@ -52,8 +53,9 @@ sugeridos + pergunta livre).
 
 - Branch: `feat/ia-escala-inteligente-20261217`
 - PR: [#4219](https://github.com/casaforteicf/vendorai-platform-replit/pull/4219)
-- Commits: `20d31be04` (implementação), `8d8b28203` (registro), `46989aa57` (testes de rota), `8c6571638` (extras por cenário e recomendação distinguível), `e6360d3ec` (fallback para cenário inexistente), `71f0a51f5` (simulação de ocupação e resumo mensal), `cc4f1b254` (correção de tipagem das ações), `d8a53833c` (pergunta sugerida de custos do mês)
-- Working tree isolado a partir de `origin/main` (`b3cc0b411`).
+- Commits da branch: `20d31be04` (implementação), `8d8b28203` (registro), `46989aa57` (testes de rota), `8c6571638` (extras por cenário e recomendação distinguível), `e6360d3ec` (fallback para cenário inexistente), `71f0a51f5` (simulação de ocupação e resumo mensal), `cc4f1b254` (correção de tipagem das ações), `d8a53833c` (pergunta sugerida de custos do mês).
+- Merge squash do PR #4219 na main: `6634cd2d9`.
+- Working tree isolado a partir de `origin/main` (`b3cc0b411`); antes do merge, a main avançou com #4218 (`dabbd54ee`), que foi integrado e revalidado.
 
 ## 5. Validações executadas
 
@@ -65,14 +67,25 @@ sugeridos + pergunta livre).
 | Frontend Vitest — cenários e simulação | **5 testes passaram** | `src/lib/escala-ab-cenarios.test.ts` |
 | Backend Vitest — rota de IA | **6 testes passaram** | `src/__tests__/hotel-escalas-ia.route.test.ts` (auth, validação, fallback e créditos) |
 | Frontend `tsc -p tsconfig.json --noEmit` | **EXIT 2 (pré-existente)** | 1.667 linhas de erros fora deste lote (ex.: `TS6305`, `toast`, `ConceptWebGLScene`). Nenhum erro nos arquivos deste lote após corrigir a tipagem das ações. |
+| Testes após integrar #4218 | **23/23** | `escala-ab.test.ts` (17), `escala-ab-cenarios.test.ts` (5), `HotelEscalas.cobertura.test.tsx` (1) |
+| Deploy backend Contabo | **OK** | `last-status`: `20261217-125201 imagem=vendorai-api:main-6634cd2d9 commit=6634cd2d9...`; homologação e produção com healthcheck 200 |
+| Deploy frontend Contabo | **OK** | `last-frontend-status`: `20261217-130001 frontend=6634cd2d9...`; bundle publicado contém os novos textos |
+| Rota em homologação e produção | **401** (autenticação exigida) | POST sem token em `/api/tenants/smoke/hotelaria/escalas/ia/composicao` → 401, sem 404 |
 
-## 6. Pendências reais
+## 6. Publicação
 
-- Homologação na Contabo e publicação em produção (PR #4219).
-- Confirmar disponibilidade de créditos/IA no tenant de homologação.
-- Promover para produção somente após homologação com evidência.
+- PR #4219 mergeado na `main` em squash: `6634cd2d9`.
+- Backend: homologação e produção no commit `6634cd2d9` (healthcheck 200 nos dois).
+- Frontend: release `6634cd2d9` publicado; `current` aponta para `releases/6634cd2d9...`.
+- O bundle `HotelEscalas-local-*.js` publicado contém “Otimizar escala com IA”, “Composição inteligente” e “Simule uma ocupação de 250 hóspedes”.
 
-## 7. Regras preservadas
+## 7. Pendências reais
+
+- A chamada real de IA em homologação não foi exercitada porque os tenants de homologação estão sem créditos/BYOK. O contrato da rota, o validador e o fallback estão cobertos por testes unitários; a produção mantém `OPENAI_API_KEY` no container e o consumo continua sujeito a créditos/BYOK do tenant.
+- A otimização automática é diária. O chat responde perguntas do mês com resumo/custos e alertas, mas ainda não reorganiza o mês inteiro com um clique.
+- Nenhuma chamada real de IA foi feita contra a produção neste lote (para não consumir créditos ou dados reais sem autorização específica).
+
+## 8. Regras preservadas
 
 - O motor determinístico continua validando folgas, jornada, domingos,
   cobertura e restrições antes de propor qualquer alteração.
