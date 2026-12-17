@@ -49,7 +49,7 @@ sugeridos + pergunta livre).
 ## 4. Branch e commit
 
 - Branch: `feat/ia-escala-inteligente-20261217`
-- Commit: `20d31be04` — `feat(escalas): composição de equipe com IA, cenários e comparativo por setor`
+- Commits: `20d31be04` (implementação), `8d8b28203` (registro), `46989aa57` (testes de rota)
 - Working tree isolado a partir de `origin/main` (`b3cc0b411`).
 
 ## 5. Validações executadas
@@ -60,11 +60,12 @@ sugeridos + pergunta livre).
 | Backend `node ./build.mjs` | **EXIT 0** | bundle gerado |
 | Frontend `vite build --config vite.config.ts` | **EXIT 0** | bundle produzido |
 | Frontend Vitest — cenários | **3 testes passaram** | `src/lib/escala-ab-cenarios.test.ts` |
+| Backend Vitest — rota de IA | **6 testes passaram** | `src/__tests__/hotel-escalas-ia.route.test.ts` (auth, validação, fallback e créditos) |
 | Frontend `tsc -p tsconfig.json --noEmit` | **EXIT 2 (pré-existente)** | 1.667 linhas de erros fora deste lote (ex.: `TS6305`, `toast`, `ConceptWebGLScene`). Nenhum erro nos arquivos deste lote. |
 
 ## 6. Pendências reais
 
-- Abrir PR e aguardar/realizar homologação na Contabo.
+- PR nesta branch (aguardando abertura/cota da API) e homologação na Contabo.
 - Confirmar disponibilidade de créditos/IA no tenant de homologação.
 - Promover para produção somente após homologação com evidência.
 
