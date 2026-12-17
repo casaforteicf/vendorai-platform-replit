@@ -23,6 +23,25 @@ const PESO_SIMULTANEIDADE = 1;
 const DELTAS_TURNO = [-180, -150, -120, -90, -60, -30, 30, 60, 90, 120, 150, 180];
 const DELTAS_INTERVALO = [-120, -90, -60, -30, 30, 60, 90, 120];
 
+/** Horário de abertura/fechamento de cada setor, considerando todos os seus turnos. */
+const JANELA_SETOR = setoresCobertura.map((setor) => {
+  let inicio = Infinity;
+  let fim = -Infinity;
+  GRUPOS.forEach((nome, g) => {
+    if (nome.split(" ")[0] !== setor) return;
+    const [a, b] = (JANELAS[g] ?? "").split("–");
+    const i = minutos(a ?? "");
+    const f = minutos(b ?? "");
+    if (!Number.isFinite(i) || !Number.isFinite(f)) return;
+    inicio = Math.min(inicio, i);
+    fim = Math.max(fim, f);
+  });
+  return {
+    inicio: Number.isFinite(inicio) ? inicio : 0,
+    fim: Number.isFinite(fim) ? fim : MAX_FIM_MINUTOS,
+  };
+});
+
 export type HorarioEfetivo = { inicio: string; pausa: string; volta: string; fim: string };
 export type MetricasJornada = {
   /** Minutos-pessoa sem cobertura. */
@@ -204,10 +223,16 @@ function metricasSetor(setorIdx: number, presenca: Int32Array[], demanda: Int32A
 function candidatosDoTurno(w: Trabalhador, limiteDeslocamento: number): HorarioMinutos[] {
   const lista: HorarioMinutos[] = [];
   const atual = w.atual;
+  const janela = JANELA_SETOR[w.setorIdx] ?? { inicio: 0, fim: MAX_FIM_MINUTOS };
+  // O turno pode se mover dentro do funcionamento do setor. Se o horário-base
+  // já estiver fora da janela, ele é preservado como limite (não piora).
+  const inicioMinimo = Math.min(w.base.start, janela.inicio);
+  const fimMaximo = Math.max(w.base.end, janela.fim);
   for (const delta of DELTAS_TURNO) {
     const start = atual.start + delta;
     const end = atual.end + delta;
     if (start < 0 || end > MAX_FIM_MINUTOS || end <= start) continue;
+    if (start < inicioMinimo || end > fimMaximo) continue;
     if (Math.abs(start - w.base.start) > limiteDeslocamento || Math.abs(end - w.base.end) > limiteDeslocamento) continue;
     const candidato: HorarioMinutos = {
       ...atual,
