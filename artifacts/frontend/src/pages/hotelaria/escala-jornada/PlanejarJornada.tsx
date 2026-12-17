@@ -187,7 +187,7 @@ export default function PlanejarJornada({
           <p className="mt-1 text-xs text-slate-600">
             Usa as metas atuais de ocupação e matriz como número necessário por turno. Ajusta entrada, intervalo e saída de quem já trabalha no dia
             para aproximar a equipe da demanda a cada faixa, sem mudar folgas, metas, jornada líquida ou duração do intervalo.
-            Nada é aplicado sem sua confirmação.
+            O turno nunca começa antes da abertura do setor nem termina depois do fechamento. Nada é aplicado sem sua confirmação.
           </p>
         </div>
         <div className="flex flex-wrap gap-2">

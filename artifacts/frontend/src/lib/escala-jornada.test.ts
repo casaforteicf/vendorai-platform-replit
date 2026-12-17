@@ -58,6 +58,24 @@ describe("AJEscala — inteligência de jornada", () => {
     expect(proposta.estado.staff[0]!.overrides).toBeUndefined();
   });
 
+  it("não puxa o turno antes da abertura do setor só para reduzir excesso", () => {
+    const estado = estadoInicial("2026-12-01");
+    estado.days[0]!.targets = [0, 0, 1, 0, 0, 0, 0, 0]; // Salão M
+    estado.staff = ["A", "B"].map((name) => ({
+      name, role: "Garçom", sector: "Salão", shift: "M", regime: "5x2 integral",
+      start: "06:00", breakStart: "10:30", breakEnd: "11:30", end: "15:24", sunday: 1,
+      schedule: estado.days.map(() => "T"),
+    }));
+
+    const proposta = otimizarJornadaDia(estado, 0);
+    expect(proposta.ajustes.length).toBeGreaterThan(0);
+    for (const staff of proposta.estado.staff) {
+      const efetivo = horarioStaffNoDia(proposta.estado, staff, 0);
+      expect(minutos(efetivo.start)).toBeGreaterThanOrEqual(minutos("06:00"));
+      expect(minutos(efetivo.end)).toBeLessThanOrEqual(minutos("23:20"));
+    }
+  });
+
   it("agrega dias no período e preserva a escala fora dos dias otimizados", () => {
     const estado = estadoInicial("2026-12-01");
     estado.days[0]!.targets = [1, 0, 0, 0, 0, 0, 0, 0];
