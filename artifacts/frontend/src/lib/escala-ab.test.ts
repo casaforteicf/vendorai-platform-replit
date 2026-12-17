@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { alertasCobertura, avisosEscala, contar, diasNoMes, estadoInicial, fmtHoras, gerarEscala, gerarMetas, matrizPadrao, metasDoDia, minutosTrabalho, normalizarEstado, problemasEscala, rotuloDia, tipoTarifa, trocarPeriodo, validar, valorTarifa } from "./escala-ab";
+import { alertasCobertura, avisosEscala, cobertura, contar, diasNoMes, estadoInicial, fmtHoras, gerarEscala, gerarMetas, matrizPadrao, metasDoDia, minutosTrabalho, normalizarEstado, problemasEscala, rotuloDia, tipoTarifa, trocarPeriodo, validar, valorTarifa } from "./escala-ab";
 
 describe("AJEscala — cálculo", () => {
   it("cria 35 dias e datas sequenciais", () => {
@@ -176,5 +176,38 @@ describe("AJEscala — cálculo", () => {
     expect(novo.extraPeople[0]!.days).toEqual([1, 2]);
     expect(estado.start).toBe("2026-11-01");
     expect(estado.days[0]!.pax).toBe(200);
+  });
+
+  it("aplica horário excepcional só na data escolhida", () => {
+    const estado = estadoInicial("2026-12-01");
+    estado.staff.push({
+      name: "A", role: "Auxiliar", sector: "Salão", shift: "M", regime: "5x2 integral",
+      start: "08:00", breakStart: "", breakEnd: "", end: "17:24", sunday: 1,
+      schedule: estado.days.map(() => "T"),
+      overrides: { "2026-12-01": { start: "10:00", end: "12:00" } },
+    });
+    const presentes = (linha: ReturnType<typeof cobertura>[number], setor: number) => linha.setores[setor]!;
+    const linhasDia1 = cobertura(estado, 0);
+    expect(presentes(linhasDia1.find((l) => l.hora === "08:30")!, 1)).toBe(0);
+    expect(presentes(linhasDia1.find((l) => l.hora === "10:30")!, 1)).toBe(1);
+    expect(presentes(linhasDia1.find((l) => l.hora === "12:00")!, 1)).toBe(0);
+    const linhasDia2 = cobertura(estado, 1);
+    expect(presentes(linhasDia2.find((l) => l.hora === "08:30")!, 1)).toBe(1);
+  });
+
+  it("normaliza exceções de horário por data e descarta horários inválidos", () => {
+    const normalizado = normalizarEstado({
+      start: "2026-12-01",
+      staff: [{
+        name: "A", sector: "Salão", shift: "M",
+        schedule: Array(35).fill("T"),
+        overrides: {
+          "2026-12-01": { start: "08:00", end: "12:00" },
+          "2026-12-02": { start: "25:99" },
+        },
+      }],
+    }, "2026-12-01");
+    expect(normalizado.staff[0]!.overrides?.["2026-12-01"]).toEqual({ start: "08:00", end: "12:00" });
+    expect(normalizado.staff[0]!.overrides?.["2026-12-02"]).toBeUndefined();
   });
 });
