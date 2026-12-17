@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { estadoInicial, type EscalaStaff, type EscalaState } from "./escala-ab";
-import { htmlEscala, htmlFolgas } from "./escala-print";
+import { htmlCompleta, htmlEscala, htmlFolgas } from "./escala-print";
 
 function pessoa(over: Partial<EscalaStaff> & { name: string; sector: string }): EscalaStaff {
   return {
@@ -81,5 +81,25 @@ describe("AJEscala — impressão", () => {
     const html = htmlEscala(base(), "Salão");
     expect(html).not.toContain("<script>");
     expect(html).toContain("&lt;script&gt;");
+  });
+
+  it("marca o dia com horário ajustado e lista a exceção por data", () => {
+    const estado = base();
+    estado.staff[0]!.overrides = { "2026-11-02": { start: "08:00", end: "12:00" } };
+    const html = htmlEscala(estado, "Salão");
+    expect(html).toContain("T*</td>");
+    expect(html).toContain("Ajustes de horário por data");
+    expect(html).toContain("02/11 SEG");
+    expect(html).toContain("08:00");
+    expect(html).toContain("T* = horário ajustado na data.");
+  });
+
+  it("marca e lista ajustes também na escala completa", () => {
+    const estado = base();
+    estado.staff[0]!.overrides = { "2026-11-02": { start: "08:00", end: "12:00" } };
+    const html = htmlCompleta(estado, 7, false);
+    expect(html).toContain("T*</td>");
+    expect(html).toContain("Ajustes de horário por data");
+    expect(html).toContain("Exceções por data");
   });
 });

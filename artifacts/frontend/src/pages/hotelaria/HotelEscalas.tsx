@@ -3,6 +3,7 @@ import { Link } from "wouter";
 import { useAuth } from "@/contexts/AuthContext";
 import HotelSectorNav from "./HotelSectorNav";
 import PlanejarEquipeIA from "./escala-ia/PlanejarEquipeIA";
+import PlanejarJornada from "./escala-jornada/PlanejarJornada";
 import {
   GRUPOS, comporEquipe, horaCobertura, setoresCobertura,
   JANELAS,
@@ -71,6 +72,7 @@ function EditorEscalas() {
   const tenantId = user?.tenantId ?? "";
   const [estado, setEstado] = useState<EscalaState>(() => estadoInicial(inicioDoMes()));
   const [aba, setAba] = useState<Aba>("Escala");
+  const [iniciarJornada, setIniciarJornada] = useState(false);
   const [diaCobertura, setDiaCobertura] = useState(0);
   const [semana, setSemana] = useState(0);
   const [dupla, setDupla] = useState(["",""]);
@@ -206,6 +208,17 @@ function EditorEscalas() {
     setMensagem(restantes.length > 0
       ? `Escala gerada com ${restantes.length} pendência(s): ${restantes.slice(0, 3).join(" · ")}`
       : "Escala gerada com 2 folgas por semana e domingo de folga. Revise e salve.");
+  }
+
+  function abrirPensarJornada() {
+    const total = diasNoMes(estado.start);
+    const primeiroFuturo = estado.days.slice(0, total).findIndex((_, i) => chaveData(estado, i) >= hojeBR);
+    if (primeiroFuturo >= 0) setDiaCobertura(primeiroFuturo);
+    setAba("Cobertura");
+    window.setTimeout(() => {
+      setIniciarJornada(true);
+      document.getElementById("pensar-escala")?.scrollIntoView({ behavior: "smooth", block: "start" });
+    }, 80);
   }
 
   async function aprovar(acao: "aprovar" | "publicar" | "reabrir") {
@@ -638,6 +651,7 @@ function EditorEscalas() {
               />
             </label>
             <button type="button" className="esc-btn esc-btn--primary" onClick={gerar}>Gerar / melhorar escala</button>
+            <button type="button" className="esc-btn" title="Analisar picos, cobertura e horários do mês" onClick={abrirPensarJornada}>Pensar escala</button>
             <button type="button" className="esc-btn" onClick={() => void salvar()} disabled={!podeAprovar || conflito}>{salvando ? "Salvando..." : "Salvar rascunho"}</button>
             <button type="button" className="esc-btn" onClick={imprimirTudo}>Imprimir escala completa</button>
             <button type="button" className="esc-btn" onClick={exportarCsv}>CSV</button>
@@ -815,17 +829,20 @@ function EditorEscalas() {
                         const dia = semanaAtual + d;
                         const v = s.schedule[dia];
                         const travado = v === "—" || s.regime === "12x36";
+                        const horarioAjustado = v === "T" && s.overrides?.[chaveData(estado, dia)]
+                          ? horarioStaffNoDia(estado, s, dia)
+                          : null;
                         return (
                           <td key={dia} className="esc-td">
                             <button
                               type="button"
-                              title={`${s.name} · ${rotuloDia(estado, dia)}${v === "—" ? " (não aplicável)" : travado ? " (12x36)" : ""}`}
-                              aria-label={`${s.name}, ${rotuloDia(estado, dia)}: ${v === "T" ? "trabalha" : v === "F" ? "folga" : v === "FT" ? "falta" : "não aplicável"}`}
+                              title={`${s.name} · ${rotuloDia(estado, dia)}${v === "—" ? " (não aplicável)" : travado ? " (12x36)" : ""}${horarioAjustado ? ` · horário ajustado ${horarioAjustado.start}–${horarioAjustado.end}${horarioAjustado.breakStart && horarioAjustado.breakEnd ? ` · intervalo ${horarioAjustado.breakStart}–${horarioAjustado.breakEnd}` : ""}` : ""}`}
+                              aria-label={`${s.name}, ${rotuloDia(estado, dia)}: ${v === "T" ? "trabalha" : v === "F" ? "folga" : v === "FT" ? "falta" : "não aplicável"}${horarioAjustado ? ", horário ajustado na data" : ""}`}
                               disabled={travado}
                               className={`esc-chip ${v === "T" ? "esc-chip--work" : "esc-chip--off"}${travado ? " esc-chip--locked" : ""}`}
                               onClick={() => alternar(i,dia)}
                             >
-                              {v}
+                              {v}{horarioAjustado ? "*" : ""}
                             </button>
                           </td>
                         );
@@ -854,7 +871,7 @@ function EditorEscalas() {
                 </tfoot>
               </table>
             </div>
-            <p className="esc-muted mt-3 text-xs">T = trabalha · F = folga · FT = falta · — = não aplicável. Em telas menores a tabela rola na horizontal e a coluna de nomes fica fixa.</p>
+            <p className="esc-muted mt-3 text-xs">T = trabalha · F = folga · FT = falta · — = não aplicável · T* = horário ajustado na data. Em telas menores a tabela rola na horizontal e a coluna de nomes fica fixa.</p>
           </section>
         )}
 
@@ -924,6 +941,16 @@ function EditorEscalas() {
             <h2 className="esc-section-title">Cobertura horária</h2>
             <p className="esc-section-hint mt-1">Equipe prevista a cada 30 minutos, das 04:00 às 23:30.</p>
             <div className="mt-3 flex flex-wrap gap-2">{estado.days.slice(0, totalDiasMes).map((_, d) => <button key={d} type="button" aria-pressed={diaCoberturaEfetivo === d} className="esc-daybtn min-w-[52px]" onClick={() => setDiaCobertura(d)}>{rotuloDia(estado, d)}</button>)}</div>
+            <PlanejarJornada
+              key={"jornada"+chaveData(estado,diaCoberturaEfetivo)}
+              estado={estado}
+              d={diaCoberturaEfetivo}
+              hoje={hojeBR}
+              bloqueado={!podeAprovar||salvando||conflito||carregando||aprovacao.status!=="rascunho"}
+              iniciarAutomatico={iniciarJornada}
+              onIniciado={() => setIniciarJornada(false)}
+              aplicar={s=>{setEstado(s);setMensagem("Ajustes de horário aplicados localmente. Confira a cobertura e salve o rascunho.");}}
+            />
             <PlanejarEquipeIA key={"ia"+chaveData(estado,diaCoberturaEfetivo)} estado={estado} d={diaCoberturaEfetivo} hoje={hojeBR} bloqueado={!podeAprovar||salvando||conflito||carregando||aprovacao.status!=="rascunho"} tenantId={tenantId} token={token ?? ""} usuarioId={user?.id} aplicar={s=>{setEstado(s);setMensagem("Cenário aplicado localmente. Confira a cobertura e salve o rascunho.");}}/>
             <PlanejarEquipe key={"equipe"+chaveData(estado,diaCoberturaEfetivo)} estado={estado} d={diaCoberturaEfetivo} hoje={hojeBR} bloqueado={!podeAprovar||salvando||conflito||carregando||aprovacao.status!=="rascunho"} aplicar={s=>{setEstado(s);setMensagem("Proposta aplicada localmente. Confira a cobertura e salve o rascunho.");}}/>
             <GraficoCobertura
@@ -1190,19 +1217,21 @@ function EditorEscalas() {
                         onClick={()=>{if(window.confirm("Marcar "+rotuloDia(estado,dia)+" como trabalho?")) atualizar(c=>{c.staff[detalhe]!.schedule[dia]="T";});}}>
                         {dia+1} · N/A · Definir</button>;
                       const trabalha = v==="T";
+                      const horarioDia = trabalha ? horarioStaffNoDia(estado, staffDetalhe, dia) : null;
+                      const ajusteDia = trabalha && Boolean(staffDetalhe.overrides?.[chaveData(estado, dia)]);
                       return <button key={dia} type="button" disabled={protegido} onClick={()=>alternar(detalhe,dia)}
                         style={{gridColumnStart:dia===0?new Date(primeiro+"T12:00:00").getDay()+1:undefined,
                           background:trabalha?"#e3f5ec":v==="FT"?"#ffe1db":v==="F"?"#fff1cb":"#eee",
                           color:trabalha?"#155841":"#433a2c"}}
                         className="rounded-lg border p-1.5">
                         <strong>{dia+1} · {trabalha?"Trabalho":v==="F"?"Folga":v==="FT"?"Falta":"N/A"}</strong>
-                        {trabalha && <><span className="block">{staffDetalhe.start}–{staffDetalhe.end}</span>
-                          <span className="block text-[10px]">{staffDetalhe.breakStart && staffDetalhe.breakEnd ? "Pausa "+staffDetalhe.breakStart+"–"+staffDetalhe.breakEnd : "Sem pausa cadastrada"}</span></>}
+                        {horarioDia && <><span className="block">{horarioDia.start}–{horarioDia.end}{ajusteDia ? " *" : ""}</span>
+                          <span className="block text-[10px]">{horarioDia.breakStart && horarioDia.breakEnd ? "Pausa "+horarioDia.breakStart+"–"+horarioDia.breakEnd : "Sem pausa cadastrada"}</span></>}
                       </button>;
                     })}
                   </div>
                 </div>
-                <p className="esc-muted mt-2 text-xs">Os horários acima valem para todos os dias de trabalho do mês. N/A indica dia fora da escala. Dias de 12x36 e N/A ficam protegidos.</p>
+                <p className="esc-muted mt-2 text-xs">Os campos de entrada, intervalo e saída acima são o padrão do mês. Cada dia mostra o horário efetivo; * indica ajuste por data, feito na Cobertura ou na Agenda do dia. N/A indica dia fora da escala. Dias de 12x36 e N/A ficam protegidos.</p>
               </div>
               </fieldset>
             </div>
