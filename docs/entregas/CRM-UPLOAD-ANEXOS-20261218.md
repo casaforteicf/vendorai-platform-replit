@@ -2,7 +2,7 @@
 
 - Versão: v1 — 2026-12-18.
 - Branch: `fix/crm-upload-anexos-20261218`.
-- PR: será aberto após este registro.
+- PR: #4227 (https://github.com/casaforteicf/vendorai-platform-replit/pull/4227).
 - Estado: implementado, validação técnica e promoção pendentes.
 - Escopo: CRM / upload de anexo. Não altera titularidade de cadastros ou negócios, dados de clientes, permissões administrativas nem isolamento de tenants.
 
@@ -17,7 +17,7 @@ No cliente Ricardo - Rohr Maquinas, o card e a Central de Trabalho exibem Edi Kr
 
 ## Evidência e gates
 Leitura do código da main confirmou divergência no escopo e contrato colaborativo de 02/12/2026. Health da API de produção via MCP Contabo: status ok; não significa correção publicada.
-Pendente execução isolada na Contabo (suite CRM, testes de rota e helper), build/checagem de tipos e promoção conforme processo de releases. Nenhum dado de produção foi alterado.
+Execução isolada na Contabo solicitada, mas a ferramenta `request_test` rejeitou os identificadores descritivos: exige IDs AGENT-01…14 e LOT-01…14 previamente alocados/autorizados. Não foi possível identificar a alocação deste lote, sem interferir em outros lotes. GitHub Actions não tem execução para o SHA 3ee3217c1dd653fec5cb0866529c8766561cd15a. Comparação com main confirmou três arquivos alterados, sem mudanças alheias. Build/checagem de tipos, testes e promoção continuam pendentes. Nenhum dado de produção foi alterado.
 
 ## Próximo passo
 Operador central: validar SHA do PR com suíte CRM, revisar logs/build e promover somente pelo fluxo aprovado. Após publicação, Edi deve repetir importação do orçamento nesse cliente; verificar upload e visualização do arquivo e ausência de acesso indevido entre tenants.
