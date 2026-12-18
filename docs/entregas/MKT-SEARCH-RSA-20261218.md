@@ -20,3 +20,10 @@
 - Não havia checkout do monorepo, nem dependências no workspace. Clone direto indisponível. Vitest, typecheck completo, build API/frontend, teste integrado de retry e homologação Contabo estão pendentes; não são equivalentes às asserções de contrato. Branch isolada para solicitar validação no operador Contabo, sem merge automático.
 - Não houve criação de anúncio, publicação, gasto, alteração de DB ou deploy da produção. Promoção depende dos gates operacionais e de validação do SHA exato.
 - Próximo passo: validação isolada do PR, observar logs e reproduzir Search Ads em tenant de teste; confirmar que 1 item cria apenas 1 campanha, texto RSA e destino revisável, executar retomada e só então promover o lote.
+
+## Atualização 18/12/2026 — bloqueio de compilação
+
+- PR #4226, primeiro SHA `da000640d95b10760316af4570f457b600fd7ab0`. Build Contabo `MKTSEARCH-261218` interrompido na etapa `@workspace/vendor-brain typecheck`: TS2790 em `src/arqdor-concept-adapter.test.ts:38` (delete de propriedade obrigatória). O arquivo tem o mesmo blob na base main `383da99b1`; portanto trata-se de falha preexistente, não provocada pelo Search Ads.
+- Correção mínima de fixture: construir o objeto de teste sem o campo `updatedAt`, mantendo a mesma expectativa de rejeição; não altera a geometria nem o runtime Arqdor.
+- Novo Dockerfile exclusivamente de validação `Dockerfile.mkt-search-validation`: typecheck Vendor Brain e API, teste Arqdor corrigido, testes RSA, build API e frontend. Não executar essa imagem em produção. Nenhuma alteração na automação de deploy.
+- Novo SHA deve ser sincronizado e validado em lote isolado, sem reutilizar o manifesto imutável anterior. Ainda sem teste integrado, homologação ou publicação.
