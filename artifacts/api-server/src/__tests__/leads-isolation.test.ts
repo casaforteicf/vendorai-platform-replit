@@ -33,7 +33,13 @@ vi.mock("@workspace/db", () => ({
     tenantId: "tenantId",
     createdAt: "createdAt",
     updatedAt: "updatedAt",
+    assignedTo: "assignedTo",
+    representativeFunctionId: "representativeFunctionId",
+    excluidoEm: "excluidoEm",
+    metadata: "metadata",
   },
+  tenantUserFunctionsTable: { id: "id", tenantId: "tenantId", linkedTenantId: "linkedTenantId", kind: "kind" },
+  dealTenantParticipationsTable: { dealId: "dealId", partnerTenantId: "partnerTenantId", status: "status", operationalUserId: "operationalUserId" },
   conversationsTable: { id: "id", tenantId: "tenantId", leadId: "leadId" },
   messagesTable: { id: "id", tenantId: "tenantId", leadId: "leadId" },
   dealsTable: { id: "id", tenantId: "tenantId", leadId: "leadId" },
@@ -60,7 +66,7 @@ vi.mock("@workspace/db", () => ({
     safeParse: () => ({ success: false, error: { message: "not exercised" } }),
   },
   updateLeadSchema: {
-    safeParse: () => ({ success: true, data: {} }),
+    safeParse: (data: { nome: string }) => ({ success: true, data }),
   },
 }));
 
@@ -72,7 +78,7 @@ const app = express();
 app.use(express.json());
 app.use("/api", authenticate, leadsRouter);
 
-const { setupSelectReturning, setupUpdateReturning, setupDeleteSuccess } = createDbHelpers({
+const { setupSelectReturning, setupUpdateReturning } = createDbHelpers({
   mockDbSelect,
   mockDbUpdate,
   mockDbDelete,
@@ -85,7 +91,22 @@ const recordOwnedByTenantB: MockRow = {
   id: RECORD_ID,
   tenantId: TENANT_B,
   nome: "Acme Corp",
+  assignedTo: `user-${TENANT_B}`,
+  representativeFunctionId: null,
+  excluidoEm: null,
 };
+
+function setupUnrelatedTenant(read: boolean) {
+  mockDbSelect.mockReturnValueOnce({ from: () => ({ where: async () => [recordOwnedByTenantB] }) });
+  mockDbSelect.mockReturnValueOnce({
+    from: () => ({ where: () => ({ limit: async () => [] }) }),
+  });
+  if (read) {
+    mockDbSelect.mockReturnValueOnce({
+      from: () => ({ innerJoin: () => ({ where: async () => [] }) }),
+    });
+  }
+}
 
 describe("GET /api/leads/:id — cross-tenant isolation", () => {
   beforeEach(() => {
@@ -94,6 +115,7 @@ describe("GET /api/leads/:id — cross-tenant isolation", () => {
   });
 
   it("returns 403 when tenant A requests a record owned by tenant B", async () => {
+    setupUnrelatedTenant(true);
     const res = await request(app)
       .get(`/api/leads/${RECORD_ID}`)
       .set("Authorization", `Bearer ${tokenA}`);
@@ -139,13 +161,15 @@ describe("PATCH /api/leads/:id — cross-tenant isolation", () => {
   });
 
   it("returns 403 when tenant A patches a record owned by tenant B", async () => {
+    setupUnrelatedTenant(false);
     const res = await request(app)
       .patch(`/api/leads/${RECORD_ID}`)
       .set("Authorization", `Bearer ${tokenA}`)
       .send({ nome: "Updated Corp" });
 
     expect(res.status).toBe(403);
-    expect(res.body).toMatchObject({ error: expect.stringContaining("Access denied") });
+    expect(res.body).toMatchObject({ code: "LEAD_OTHER_TENANT" });
+    expect(mockDbUpdate).not.toHaveBeenCalled();
   });
 
   it("returns 200 when tenant B patches its own record", async () => {
@@ -182,10 +206,7 @@ describe("DELETE /api/leads/:id — cross-tenant isolation", () => {
   beforeEach(() => {
     vi.clearAllMocks();
     setupSelectReturning([recordOwnedByTenantB]);
-    setupDeleteSuccess();
-    mockDbTransaction.mockImplementation(async (callback) =>
-      callback({ delete: mockDbDelete }),
-    );
+    setupUpdateReturning([{ ...recordOwnedByTenantB, excluidoEm: new Date() }]);
   });
 
   it("returns 403 when tenant A deletes a record owned by tenant B", async () => {
@@ -195,22 +216,30 @@ describe("DELETE /api/leads/:id — cross-tenant isolation", () => {
 
     expect(res.status).toBe(403);
     expect(res.body).toMatchObject({ error: expect.stringContaining("Access denied") });
+    expect(mockDbUpdate).not.toHaveBeenCalled();
+    expect(mockDbDelete).not.toHaveBeenCalled();
   });
 
-  it("returns 204 when tenant B deletes its own record", async () => {
+  it("returns 200 when tenant B deletes its own record", async () => {
     const res = await request(app)
       .delete(`/api/leads/${RECORD_ID}`)
       .set("Authorization", `Bearer ${tokenB}`);
 
-    expect(res.status).toBe(204);
+    expect(res.status).toBe(200);
+    expect(res.body).toMatchObject({ id: RECORD_ID, excluidoEm: expect.any(String) });
+    expect(mockDbUpdate).toHaveBeenCalledOnce();
+    expect(mockDbDelete).not.toHaveBeenCalled();
   });
 
-  it("returns 204 when super_admin deletes a cross-tenant record", async () => {
+  it("returns 200 when super_admin deletes a cross-tenant record", async () => {
     const res = await request(app)
       .delete(`/api/leads/${RECORD_ID}`)
       .set("Authorization", `Bearer ${tokenSuperAdmin}`);
 
-    expect(res.status).toBe(204);
+    expect(res.status).toBe(200);
+    expect(res.body).toMatchObject({ id: RECORD_ID, excluidoEm: expect.any(String) });
+    expect(mockDbUpdate).toHaveBeenCalledOnce();
+    expect(mockDbDelete).not.toHaveBeenCalled();
   });
 
   it("returns 404 when the record does not exist", async () => {
