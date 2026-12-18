@@ -15,6 +15,7 @@
 import { anthropic } from "@workspace/integrations-anthropic-ai";
 import type { Logger } from "pino";
 import { getOpenAIForTenant } from "./agent-engine.js";
+import { parseSearchAdDraft, type SearchAdDraft } from "./search-ad-draft.js";
 
 const MAX_HEADLINE_CHARS = 30;
 const MAX_DESCRIPTION_CHARS = 90;
@@ -113,5 +114,35 @@ export async function gerarCriativoRSA(item: ItemAnunciavel, log: Logger, tenant
       log.error({ err: fallbackErr, itemNome: item.nomeCurto }, "gerarCriativoRSA: fallback OpenAI também falhou");
       return null;
     }
+  }
+}
+
+
+/** Search usa briefing validado e inclui termos de pesquisa; nunca chama geradores sociais. */
+export async function gerarCriativoSearch(briefing: string, log: Logger, tenantId: string): Promise<SearchAdDraft | null> {
+  const system = SYSTEM_PROMPT.replace(
+    '{"headlines": [...], "descriptions": [...]}',
+    '{"headlines": [...], "descriptions": [...], "keywords": [...]}',
+  ) + "\nInclua 5 a 15 palavras-chave de intenção comercial coerentes com o produto e a região, sem aspas, rótulos ou alegações inventadas. Não crie URLs. Cada termo tem até 80 caracteres e 10 palavras.";
+  const messages = [{ role: "user" as const, content: briefing.slice(0, 10000) }];
+  try {
+    const response = await anthropic.messages.create({ model: "claude-sonnet-4-6", max_tokens: 1600, system, messages });
+    const block = response.content.find((entry) => entry.type === "text");
+    const draft = block?.type === "text" ? parseSearchAdDraft(block.text) : null;
+    if (draft) return draft;
+    log.warn({ tenantId }, "search-ad: resposta RSA incompleta; tentando fallback");
+  } catch (err) {
+    log.warn({ err, tenantId }, "search-ad: Anthropic indisponível; tentando fallback");
+  }
+  try {
+    const openai = await getOpenAIForTenant(tenantId);
+    const response = await openai.chat.completions.create({
+      model: "gpt-4o-mini", max_tokens: 1600, response_format: { type: "json_object" },
+      messages: [{ role: "system", content: system }, ...messages],
+    });
+    return parseSearchAdDraft(response.choices[0]?.message?.content ?? "");
+  } catch (err) {
+    log.error({ err, tenantId }, "search-ad: fallback indisponível");
+    return null;
   }
 }

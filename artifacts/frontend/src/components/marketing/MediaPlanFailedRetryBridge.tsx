@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { createPortal } from "react-dom";
 import { Loader2, RefreshCw } from "lucide-react";
-import { mediaPlanAdDraftSettings } from "./MediaPlanAutoProductionBridge";
+import { createSearchAdDraft, mediaPlanAdDraftSettings } from "./MediaPlanAutoProductionBridge";
+import { findCampaignForItem } from "@workspace/vendor-brain/media-plan-execution";
 
 const USER_CACHE_KEY = "vendorai_user_cache";
 const OVERRIDE_KEY = "vendorai_sa_tenant_override";
@@ -73,14 +74,8 @@ function headers(json = false): Record<string, string> {
   };
 }
 
-function normalize(value: string) {
-  return value.normalize("NFD").replace(/[\u0300-\u036f]/g, "").trim().toLowerCase();
-}
-
 function campaignFor(plan: MediaPlan, item: CalendarItem) {
-  const name = normalize(item.pilar.split(" · ")[0] || "");
-  const campaigns = plan.conteudo.campanhas ?? [];
-  return campaigns.find((campaign) => normalize(campaign.nome) === name) ?? campaigns[0] ?? null;
+  return findCampaignForItem(plan.conteudo.campanhas ?? [], item);
 }
 
 function generatorType(item: CalendarItem): "feed" | "stories" | "reels" | "linkedin" | "youtube" {
@@ -130,6 +125,7 @@ export function MediaPlanFailedRetryBridge() {
   const [host, setHost] = useState<HTMLElement | null>(null);
   const [running, setRunning] = useState(false);
   const [progress, setProgress] = useState({ done: 0, total: 0, failed: 0 });
+  const [selectedItemId, setSelectedItemId] = useState("");
 
   const onContent = window.location.pathname === "/content";
 
@@ -228,7 +224,7 @@ export function MediaPlanFailedRetryBridge() {
         "x-vendorai-campaign-id": campaign.id,
       },
       body: JSON.stringify({
-        type: generatorType(item),
+        type: item.tipo === "search_ad" ? "search_ad" : generatorType(item),
         theme: promptFor(campaign, item).slice(0, 8000),
         variations: 1,
         imageCount: item.tipo === "carrossel" ? 4 : 1,
@@ -237,7 +233,7 @@ export function MediaPlanFailedRetryBridge() {
       }),
     });
     const generation = await response.json().catch(() => ({})) as Generation & { error?: string };
-    if (!response.ok || !generation.id) throw new Error(generation.error ?? "O gerador não criou o rascunho.");
+    if (!response.ok || !generation.id) throw new Error(item.tipo === "search_ad" ? `Search Ads · geração RSA (HTTP ${response.status}): ${generation.error ?? "O gerador não criou o rascunho."}` : generation.error ?? "O gerador não criou o rascunho.");
     let variation = generation.result?.variations?.[0];
     if (visual && extractImages(variation).length === 0) {
       const imageResponse = await fetch(`/api/tenants/${tid}/content/${generation.id}/variations/0/regenerate-image`, {
@@ -286,6 +282,19 @@ export function MediaPlanFailedRetryBridge() {
           executorUrl: `/content?tab=gerador&calendarItemId=${encodeURIComponent(item.id)}`,
           executorDetail: DIRECT_TYPES.has(item.tipo) ? "Conteúdo criado após nova tentativa" : `${item.tipo.toUpperCase()} criado após nova tentativa`,
           contentGenerationId: generation.id,
+        });
+        return;
+      }
+
+      if (item.tipo === "search_ad") {
+        const { generation } = await generate(item, campaign, false, plan.id);
+        const ad = await createSearchAdDraft({ tenantId: tid, plan, calendar, campaign, item, generationId: generation.id, requestHeaders: headers(true) });
+        await patchCalendar(item, ad.contentGenerationId);
+        await patchProject(project, {
+          materializationStatus: "draft_ready", executorKind: "ad", executorDraftId: ad.id,
+          executorUrl: `/ads?campaignId=${encodeURIComponent(ad.id)}&from=media-plan`,
+          executorDetail: ad.destinationWarning ? `Rascunho RSA criado. Pendência: ${ad.destinationWarning}` : "Rascunho RSA criado após nova tentativa; revisão necessária.",
+          contentGenerationId: ad.contentGenerationId,
         });
         return;
       }
@@ -363,43 +372,51 @@ export function MediaPlanFailedRetryBridge() {
   }, [calendar, generate, patchCalendar, patchProject, plan, projectByItem, tid]);
 
   const retryAll = useCallback(async () => {
-    if (running || failedItems.length === 0) return;
+    const queue = selectedItemId ? failedItems.filter((item) => item.id === selectedItemId) : failedItems;
+    if (running || queue.length === 0) return;
     setRunning(true);
-    setProgress({ done: 0, total: failedItems.length, failed: 0 });
+    setProgress({ done: 0, total: queue.length, failed: 0 });
     let nextIndex = 0;
     let done = 0;
     let failed = 0;
     const worker = async () => {
       while (true) {
         const index = nextIndex++;
-        if (index >= failedItems.length) return;
+        if (index >= queue.length) return;
         try {
-          await retryOne(failedItems[index]!);
+          await retryOne(queue[index]!);
         } catch {
           failed += 1;
         }
         done += 1;
-        setProgress({ done, total: failedItems.length, failed });
+        setProgress({ done, total: queue.length, failed });
       }
     };
     await Promise.all([worker(), worker()]);
     setRunning(false);
+    setSelectedItemId("");
     await load();
-  }, [failedItems, load, retryOne, running]);
+  }, [failedItems, load, retryOne, running, selectedItemId]);
 
   if (!host || !plan || plan.conteudo.statusPlanejamento !== "aprovado" || failedItems.length === 0) return null;
 
   return createPortal(
+    <div className="flex items-center gap-2">
+      <select aria-label="Escolha qual falha reprocessar" value={selectedItemId} disabled={running} onChange={(event) => setSelectedItemId(event.target.value)} className="h-8 max-w-64 rounded-md border bg-background px-2 text-xs">
+        <option value="">Todas as falhas ({failedItems.length})</option>
+        {failedItems.map((item) => <option key={item.id} value={item.id}>{item.temaSugerido}</option>)}
+      </select>
     <button
       type="button"
-      disabled={running}
+      disabled={running || (!!selectedItemId && !failedItems.some((item) => item.id === selectedItemId))}
       onClick={() => void retryAll()}
       className="inline-flex h-8 items-center gap-1.5 rounded-md border border-red-500/30 bg-red-500/15 px-3 text-xs font-semibold text-red-700 dark:text-red-300   hover:bg-red-500/15 disabled:opacity-60"
       title="Reprocessa somente itens que falharam, sem recriar rascunhos já concluídos"
     >
       {running ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <RefreshCw className="h-3.5 w-3.5" />}
-      {running ? `Refazendo ${progress.done}/${progress.total}${progress.failed ? ` · ${progress.failed} falha(s)` : ""}` : `Reprocessar falhas (${failedItems.length})`}
-    </button>,
+      {running ? `Refazendo ${progress.done}/${progress.total}${progress.failed ? ` · ${progress.failed} falha(s)` : ""}` : selectedItemId ? "Reprocessar item selecionado" : `Reprocessar falhas (${failedItems.length})`}
+    </button>
+    </div>,
     host,
   );
 }

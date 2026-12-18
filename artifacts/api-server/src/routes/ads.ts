@@ -14,6 +14,7 @@ import {
   businessProfilesTable,
   generatedSitesTable,
   contentGenerationsTable,
+  contentCalendarItemsTable,
   contentPublishedPostsTable,
   contentAutopilotConfigTable,
   adCampaignEventsTable,
@@ -21,6 +22,7 @@ import {
 import type { AdCampaign } from "@workspace/db";
 import { logger } from "../lib/logger.js";
 import { gerarCriativoRSA } from "../lib/adContentGenerator.js";
+import { normalizeSearchAdDraft } from "../lib/search-ad-draft.js";
 import { gerarCriativoImagem } from "../lib/adContentGeneratorImagem.js";
 import { gerarShoppingFeedXml, gerarFeedToken, validarFeedToken } from "../lib/adShoppingFeed.js";
 import { buildResumoItem } from "../lib/adItemSummary.js";
@@ -30,7 +32,7 @@ import { enrichAdsSegmentacao, repairStoredAudiencePlan } from "../services/ad-a
 import { pickLibraryImages } from "../services/ad-creative-media.js";
 import { variantLabel } from "../services/ad-creative-variants.js";
 import { isAllowedAdVideoUrl, startAdCreativeVideo } from "../services/ad-creative-video.js";
-import { setGoogleAdsCampaignStatus, syncGoogleAdsReviewStatus, GoogleAdsPublishError } from "../services/google-ads-campaign-publish.js";
+import { setGoogleAdsCampaignStatus, syncGoogleAdsReviewStatus, resolveGoogleAdsFinalUrl, GoogleAdsPublishError } from "../services/google-ads-campaign-publish.js";
 import { setMetaAdsCampaignStatus, syncMetaAdsReviewStatus, MetaAdsPublishError } from "../services/meta-ads-campaign-publish.js";
 import { publishCampaignThroughChannelRegistry } from "../services/channelPublishBridge.js";
 import { getAdsOverview, recordAdCampaignEvent } from "../services/adCampaignIntelligence.js";
@@ -475,6 +477,105 @@ router.post("/tenants/:tenantId/ads/campaigns", async (req, res) => {
   }
   if (control.conversionTracking?.mode === "platform" && !control.conversionTracking?.confirmed) {
     return res.status(422).json({ error: "Confirme que a conversão da plataforma foi instalada e testada antes de publicar." });
+  }
+
+  // Search do Plano de Mídia: materialização idempotente, sem autopatrocínio.
+  // O criativo vem da geração RSA persistida e validada (não de texto social enviado pelo cliente).
+  const sourceMarker = (segmentacao as Record<string, any>).mediaPlanDraft;
+  if (sourceMarker?.source === "media-plan" && sourceMarker?.contentType === "search_ad") {
+    if (parsed.data.plataforma !== "google" || parsed.data.tipoAnuncio !== "rsa_pmax" ||
+        dailyBudget !== 0 || control.totalBudget !== 0 || !parsed.data.contentGenerationId) {
+      return res.status(422).json({ error: "Search Ads do plano deve nascer como Google RSA, vinculado à geração e com orçamento zero.", code: "SEARCH_AD_INVALID_DRAFT" });
+    }
+    let stage = "validar origem RSA";
+    try {
+      const [source] = await db.select().from(contentGenerationsTable).where(and(
+        eq(contentGenerationsTable.id, parsed.data.contentGenerationId),
+        eq(contentGenerationsTable.tenantId, tenantId),
+      )).limit(1);
+      const result = source?.result as Record<string, any> | undefined;
+      const audit = result?.contextAudit;
+      const draft = normalizeSearchAdDraft(result?.searchAdDraft);
+      if (!draft || audit?.source !== "validated-media-plan" || audit?.contentType !== "search_ad" ||
+          audit.tenantId !== tenantId || typeof audit.calendarItemId !== "string" ||
+          typeof audit.mediaPlanId !== "string" || typeof audit.campaignId !== "string" ||
+          segmentacao.marketingContext?.calendarItemId !== audit.calendarItemId ||
+          segmentacao.marketingContext?.mediaPlanId !== audit.mediaPlanId ||
+          segmentacao.marketingContext?.campaignId !== audit.campaignId) {
+        return res.status(422).json({ error: "A geração RSA não pertence à peça deste plano de mídia.", code: "SEARCH_AD_SOURCE_MISMATCH" });
+      }
+      const calendarItemId: string = audit.calendarItemId;
+      const mediaPlanId: string = audit.mediaPlanId;
+      stage = "gravar campanha e criativo";
+      const outcome = await db.transaction(async (tx) => {
+        // A mesma peça nunca cria duas campanhas, mesmo com resposta perdida ou retry concorrente.
+        await tx.execute(sql`select pg_advisory_xact_lock(hashtext(${tenantId}), hashtext(${calendarItemId}))`);
+        const [item] = await tx.select().from(contentCalendarItemsTable).where(and(
+          eq(contentCalendarItemsTable.id, calendarItemId),
+          eq(contentCalendarItemsTable.tenantId, tenantId),
+          eq(contentCalendarItemsTable.mediaPlanId, mediaPlanId),
+        )).limit(1);
+        if (!item || item.tipo !== "search_ad" || !["planejado", "aprovado", "gerado"].includes(item.status)) {
+          throw new AdAutomationError("A peça Search Ads não está liberada para materialização neste plano.", 409);
+        }
+        const existing = await tx.select().from(adCampaignsTable).where(and(
+          eq(adCampaignsTable.tenantId, tenantId),
+          eq(adCampaignsTable.plataforma, "google"),
+          eq(adCampaignsTable.tipoAnuncio, "rsa_pmax"),
+          sql`${adCampaignsTable.segmentacao}->'marketingContext'->>'calendarItemId' = ${calendarItemId}`,
+        )).limit(2);
+        if (existing.length > 1) throw new AdAutomationError("Mais de um rascunho legado vinculado à peça. Revise os anúncios antes de repetir.", 409);
+        const current = existing[0];
+        if (current && (current.externalCampaignId || current.status !== "rascunho" || Number(current.orcamentoDiario) !== 0)) {
+          throw new AdAutomationError("Já existe uma campanha vinculada que não é um rascunho sem orçamento. Nenhuma campanha adicional foi criada.", 409);
+        }
+        const [previousCreative] = current ? await tx.select().from(adCreativesTable)
+          .where(eq(adCreativesTable.campaignId, current.id))
+          .orderBy(desc(adCreativesTable.geradoEm)).limit(1) : [];
+        if (current && previousCreative?.status === "aprovado") {
+          throw new AdAutomationError("Já existe um criativo aprovado para esta peça; a nova tentativa não o substituirá.", 409);
+        }
+        if (current && previousCreative && current.contentGenerationId === parsed.data.contentGenerationId &&
+            normalizeSearchAdDraft({ headlines: previousCreative.headlines, descriptions: previousCreative.descriptions, keywords: current.segmentacao?.audiencePlan?.google?.keywords })) {
+          return { row: current, creative: previousCreative, reused: true };
+        }
+        const rsaSegmentacao = {
+          ...segmentacao,
+          audiencePlan: { ...(segmentacao.audiencePlan ?? { summary: "Palavras-chave do anúncio RSA", meta: { interestQueries: [] } }), google: { keywords: draft.keywords } },
+          mediaPlanDraft: { ...sourceMarker, requiresBudgetBeforePublish: true, requiresReviewBeforePublish: true, calendarItemId },
+        };
+        const [row] = current
+          ? await tx.update(adCampaignsTable).set({ ...parsed.data, segmentacao: rsaSegmentacao, updatedAt: new Date() })
+              .where(and(eq(adCampaignsTable.id, current.id), eq(adCampaignsTable.tenantId, tenantId))).returning()
+          : await tx.insert(adCampaignsTable).values({ ...parsed.data, segmentacao: rsaSegmentacao, utmCode: `vai_${crypto.randomUUID().replace(/-/g, "").slice(0, 10)}` }).returning();
+        if (!row) throw new Error("search_ad_campaign_not_persisted");
+        const [creative] = await tx.insert(adCreativesTable).values({
+          campaignId: row.id, headlines: draft.headlines, descriptions: draft.descriptions, imagens: [],
+        }).returning();
+        if (!creative) throw new Error("search_ad_creative_not_persisted");
+        return { row, creative, reused: Boolean(current) };
+      });
+      if (!outcome.reused) {
+        await recordAdCampaignEvent({ tenantId, campaignId: outcome.row.id, userId: (req as any).user?.sub, eventType: "created", message: "Anúncio de pesquisa criado como rascunho pelo Plano de Mídia." })
+          .catch((err) => req.log.warn({ err, tenantId, calendarItemId }, "search-ad: histórico indisponível, rascunho preservado"));
+      }
+      // A landing page pode estar sendo criada no mesmo lote. Não descartar o
+      // texto ou a campanha por isso; informar a pendência antes da publicação.
+      let destinationWarning: string | undefined;
+      try {
+        const url = new URL(await resolveGoogleAdsFinalUrl(tenantId, outcome.row));
+        if (url.protocol !== "https:") throw new Error("Destino sem HTTPS");
+      } catch (err) {
+        destinationWarning = err instanceof GoogleAdsPublishError ? err.message : "Confirme uma URL de destino HTTPS válida antes da publicação.";
+      }
+      return res.status(outcome.reused ? 200 : 201).json({
+        ...outcome.row, latestCreative: outcome.creative, autonomousExecution: null, destinationWarning,
+      });
+    } catch (err) {
+      if (err instanceof AdAutomationError) return res.status(err.status).json({ error: err.message, code: "SEARCH_AD_CONFLICT" });
+      req.log.error({ err, tenantId, stage, calendarItemId: sourceMarker?.calendarItemId }, "search-ad: falha ao materializar rascunho");
+      return res.status(500).json({ error: `Anúncio de pesquisa: falha ao ${stage}. Consulte os logs pelo identificador da peça.`, code: "SEARCH_AD_DRAFT_FAILED" });
+    }
   }
 
   const utmCode = `vai_${crypto.randomUUID().replace(/-/g, "").slice(0, 10)}`;

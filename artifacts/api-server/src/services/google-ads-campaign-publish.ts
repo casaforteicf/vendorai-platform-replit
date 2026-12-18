@@ -145,7 +145,7 @@ async function resolveGoogleGeoTargets(accessToken: string, locationNames: strin
 // Resolve pra onde o clique do anúncio vai, de acordo com o eixo
 // destino_clique + a origem do item. Lança erro claro quando o destino
 // exige algo que o tenant ainda não tem configurado.
-async function resolveFinalUrl(tenantId: string, campanha: AdCampaign): Promise<string> {
+export async function resolveGoogleAdsFinalUrl(tenantId: string, campanha: AdCampaign): Promise<string> {
   if (campanha.destinoClique === "formulario_lead") {
     throw new GoogleAdsPublishError(
       "Destino \"Formulário de lead nativo\" ainda não implementado — publique com destino Landing Page ou WhatsApp por enquanto.",
@@ -274,12 +274,13 @@ export async function publishCampaignToGoogleAds(tenantId: string, campaignId: s
   if (!creative) {
     throw new GoogleAdsPublishError("Nenhum criativo aprovado pra essa campanha — gere e aprove o criativo antes de publicar.");
   }
-  if (creative.headlines.length === 0 || creative.descriptions.length === 0) {
-    throw new GoogleAdsPublishError("Criativo aprovado está sem títulos ou descrições.");
+  if (creative.headlines.length < 3 || creative.headlines.length > 15 || creative.headlines.some((text) => !text.trim() || text.length > 30) ||
+      creative.descriptions.length < 2 || creative.descriptions.length > 4 || creative.descriptions.some((text) => !text.trim() || text.length > 90)) {
+    throw new GoogleAdsPublishError("Revise o criativo RSA: 3–15 títulos de até 30 caracteres e 2–4 descrições de até 90 caracteres.");
   }
 
   const finalUrl = withVariantUtm(
-    await resolveFinalUrl(tenantId, campanha),
+    await resolveGoogleAdsFinalUrl(tenantId, campanha),
     // Marcador da versão para atribuir lead/venda ao criativo publicado.
     await resolveCreativeVariantLabel(campanha.id, creative.id).catch(() => null),
   );
