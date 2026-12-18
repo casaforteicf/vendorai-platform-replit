@@ -51,6 +51,8 @@ import { generateMarketingCopy } from "../services/marketingCopyGenerator.js";
 import { applyBrandToGeneration } from "../services/marketingBrandApplication.js";
 import { HOTEL_PHOTOS_REQUIRED, selectHotelLibraryPhotos, tenantUsesHotelPhotos } from "../services/marketing-hotel-media.js";
 import { ObjectStorageService } from "../lib/objectStorage.js";
+import { gerarCriativoSearch } from "../lib/adContentGenerator.js";
+import { normalizeSearchAdDraft } from "../lib/search-ad-draft.js";
 import {
   normalizeInstagramCoverSource,
   renderInstagramProfileCover,
@@ -65,7 +67,7 @@ const PLAN_LIMITS: Record<string, number> = {
 };
 
 const generateBodySchema = z.object({
-  type: z.enum(["feed", "stories", "reels", "linkedin", "youtube", "tiktok"]),
+  type: z.enum(["feed", "stories", "reels", "linkedin", "youtube", "tiktok", "search_ad"]),
   theme: z.string().min(3, "Descreva o tema (mín. 3 caracteres)"),
   productId: z.string().optional().nullable(),
   productSource: z.enum(["catalog", "varejo", "supermercado", "insumo"]).optional().default("catalog"),
@@ -248,6 +250,87 @@ router.post("/tenants/:tenantId/content/generate", async (req, res) => {
       res.status(409).json({ error: "A ação não pertence à campanha informada. A geração foi bloqueada." });
       return;
     }
+  }
+
+  // A origem validada decide o executor inclusive para o frontend antigo (que enviava linkedin).
+  if (type === "search_ad" && plannerContext?.tipo !== "search_ad") {
+    res.status(422).json({ error: "Search Ads exige uma peça de pesquisa vinculada ao Plano de Mídia." });
+    return;
+  }
+  if (plannerContext?.tipo === "search_ad") {
+    const context = plannerContext;
+    let stage = "localizar rascunho anterior";
+    try {
+      const [previous] = await db.select().from(contentGenerationsTable).where(and(
+        eq(contentGenerationsTable.tenantId, tenantId),
+        sql`result->'contextAudit'->>'mediaPlanId' = ${context.mediaPlanId}`,
+        sql`result->'contextAudit'->>'campaignId' = ${context.campaignId}`,
+        sql`result->'contextAudit'->>'calendarItemId' = ${context.calendarItemId}`,
+        sql`result ? 'searchAdDraft'`,
+      )).orderBy(desc(contentGenerationsTable.createdAt)).limit(1);
+      if (previous && normalizeSearchAdDraft((previous.result as Record<string, unknown>).searchAdDraft)) {
+        res.json({ ...previous, contextSources: [] });
+        return;
+      }
+      stage = "verificar franquia";
+      const usage = await getMonthlyUsage(tenantId);
+      if (usage.used >= usage.limit) {
+        res.status(402).json({ error: `Limite mensal de ${usage.limit} gerações atingido.` });
+        return;
+      }
+      stage = "gerar títulos, descrições e palavras-chave RSA";
+      const [[profile], [identity]] = await Promise.all([
+        db.select().from(businessProfilesTable).where(eq(businessProfilesTable.tenantId, tenantId)).limit(1),
+        db.select({ name: tenantsTable.name, nomeEmpresa: tenantsTable.nomeEmpresa })
+          .from(tenantsTable).where(eq(tenantsTable.id, tenantId)).limit(1),
+      ]);
+      const campaign = context.campaign;
+      const briefing = [
+        `Empresa: ${profile?.nomeFantasia || identity?.nomeEmpresa || identity?.name || ""}`,
+        `Campanha: ${campaign.nome}`,
+        `Produto/serviço: ${campaign.produtoServico}`,
+        `Objetivo: ${campaign.objetivo}`,
+        `Público: ${campaign.publico}`,
+        `Região: ${campaign.regiao || ""}`,
+        `Oferta/CTA: ${campaign.oferta}`,
+        `Mensagem validada: ${campaign.mensagemCentral}`,
+        `Pauta: ${context.temaSugerido}`,
+      ].join("\n");
+      const draft = await gerarCriativoSearch(briefing, req.log, tenantId);
+      if (!draft) {
+        res.status(502).json({ error: "A IA não entregou um anúncio de pesquisa válido (mín. 3 títulos, 2 descrições e uma palavra-chave). Reprocesse apenas esta peça.", code: "SEARCH_AD_INVALID_CREATIVE" });
+        return;
+      }
+      stage = "salvar texto RSA";
+      const saved = await db.transaction(async (tx) => {
+        const [row] = await tx.insert(contentGenerationsTable).values({
+          tenantId,
+          // O formato de persistência legado aceita LinkedIn textual; o gerador
+          // é exclusivamente RSA e o formato real fica explícito no resultado.
+          type: "linkedin",
+          productName: campaign.produtoServico,
+          theme: context.temaSugerido,
+          result: {
+            variations: [{ hook: draft.headlines[0], caption: draft.descriptions.join("\n"), hashtags: [] }],
+            searchAdDraft: draft,
+            contextAudit: { source: "validated-media-plan", tenantId, mediaPlanId: context.mediaPlanId, campaignId: context.campaignId, calendarItemId: context.calendarItemId, contentType: "search_ad" },
+            automation: { source: "media-plan", mediaPlanId: context.mediaPlanId, campaignId: context.campaignId, calendarItemId: context.calendarItemId, contentType: "search_ad", status: "copy_ready" },
+          } as typeof contentGenerationsTable.$inferInsert.result,
+        }).returning();
+        if (!row) throw new Error("search_ad_copy_not_persisted");
+        if (usage.configId) {
+          await tx.update(agentConfigsTable)
+            .set({ contentGenerationsThisMonth: sql`${agentConfigsTable.contentGenerationsThisMonth} + 1` })
+            .where(and(eq(agentConfigsTable.id, usage.configId), eq(agentConfigsTable.tenantId, tenantId)));
+        }
+        return row;
+      });
+      res.json({ ...saved, contextSources: [] });
+    } catch (err) {
+      req.log.error({ err, tenantId, calendarItemId: context.calendarItemId, stage }, "search-ad: falha na produção");
+      res.status(500).json({ error: `Anúncio de pesquisa: falha ao ${stage}. Consulte o log pelo identificador da ação ${context.calendarItemId}.`, code: "SEARCH_AD_GENERATION_FAILED" });
+    }
+    return;
   }
 
   const { used, limit, configId } = await getMonthlyUsage(tenantId);

@@ -284,13 +284,46 @@ export function mediaPlanAdDraftSettings(
       totalBudget: 0,
       specialAdCategory: specialCategory,
       // Objetivo de contato/conversão não pode declarar medição por
-      // clique (a rota rejeita). Awareness/visita usam cliques.
-      conversionTracking: objective === "awareness" || objective === "visit"
+      // clique (a rota rejeita). Só awareness usa cliques.
+      conversionTracking: objective === "awareness"
         ? { mode: "clicks" as const, confirmed: true }
         : { mode: "vendorai" as const, confirmed: true },
       automation: { autoPauseNoResults: true, allowBudgetIncrease: false },
     },
   };
+}
+
+export async function createSearchAdDraft(input: {
+  tenantId: string;
+  plan: MediaPlan;
+  calendar: CalendarItem[];
+  campaign: MediaPlanCampaign;
+  item: CalendarItem;
+  generationId: string;
+  requestHeaders: Record<string, string>;
+}) {
+  const { tenantId, plan, calendar, campaign, item, generationId, requestHeaders } = input;
+  const { destination, campaignControl } = mediaPlanAdDraftSettings(plan, calendar, campaign, item);
+  const response = await fetch(`/api/tenants/${tenantId}/ads/campaigns`, {
+    method: "POST",
+    headers: requestHeaders,
+    body: JSON.stringify({
+      plataforma: "google", tipoAnuncio: "rsa_pmax", vertical: "Marketing",
+      itemTipo: "livre", itemLabel: item.temaSugerido.slice(0, 180), modo: "unico",
+      contentGenerationId: generationId, destinoClique: destination, orcamentoDiario: "0.00",
+      segmentacao: {
+        marketingContext: marketingContext(plan, campaign, item), campaignControl,
+        mediaPlanDraft: { source: "media-plan", contentType: "search_ad", calendarItemId: item.id, requiresBudgetBeforePublish: true, requiresReviewBeforePublish: true },
+      },
+    }),
+  });
+  const data = await response.json().catch(() => ({})) as { id?: string; contentGenerationId?: string; destinationWarning?: string; error?: unknown };
+  if (!response.ok || !data.id || !data.contentGenerationId) {
+    const detail = typeof data.error === "string" ? data.error
+      : data.error && typeof data.error === "object" ? JSON.stringify(data.error).slice(0, 450) : "O servidor não devolveu um rascunho vinculado.";
+    throw new Error(`Search Ads · criação do rascunho (HTTP ${response.status}): ${detail}`);
+  }
+  return { id: data.id, contentGenerationId: data.contentGenerationId, destinationWarning: data.destinationWarning };
 }
 
 export function MediaPlanAutoProductionBridge() {
@@ -499,7 +532,8 @@ export function MediaPlanAutoProductionBridge() {
       headers: authHeaders(true),
       body: JSON.stringify({ status: patch.materializationStatus === "failed" ? project.status : "ready", context: nextContext }),
     });
-    const body = await response.json().catch(() => ({})) as { project?: MediaProject };
+    const body = await response.json().catch(() => ({})) as { project?: MediaProject; error?: string };
+    if (!response.ok) throw new Error(body.error ?? `Falha ao registrar produção (HTTP ${response.status}).`);
     const updated = body.project ?? { ...project, context: nextContext };
     setProjects((current) => current.map((entry) => entry.id === project.id ? updated : entry));
     return updated;
@@ -516,9 +550,9 @@ export function MediaPlanAutoProductionBridge() {
   const generateContent = useCallback(async (
     item: CalendarItem,
     campaign: MediaPlanCampaign,
-    options: { generatorType?: "feed" | "stories" | "reels" | "linkedin" | "youtube"; imageCount?: number; visual?: boolean; prompt?: string } = {},
+    options: { generatorType?: "feed" | "stories" | "reels" | "linkedin" | "youtube" | "search_ad"; imageCount?: number; visual?: boolean; prompt?: string } = {},
   ) => {
-    const generatorType = options.generatorType ?? generatorTypeFor(item);
+    const generatorType = item.tipo === "search_ad" ? "search_ad" : options.generatorType ?? generatorTypeFor(item);
     const direction = options.prompt ?? specialPrompt(item, directionText(campaign, item));
     const selectedImages = selectMedia(assets, campaign, item, ["image"], item.tipo === "carrossel" ? 6 : 3);
     const finalMaterials = selectedImages.filter((asset) => asset.metadata?.aiRole === "final_material");
@@ -547,7 +581,7 @@ export function MediaPlanAutoProductionBridge() {
     const payload = await response.json().catch(() => ({})) as ContentGeneration & { error?: string };
     if (!response.ok || !payload.id) {
       if (response.status === 402) throw new Error("quota_exhausted:" + (payload.error ?? "Franquia de gerações esgotada."));
-      throw new Error(payload.error ?? "O gerador não criou o rascunho.");
+      throw new Error(item.tipo === "search_ad" ? `Search Ads · geração RSA (HTTP ${response.status}): ${payload.error ?? "O gerador não criou o rascunho."}` : payload.error ?? "O gerador não criou o rascunho.");
     }
 
     let variation = (payload.result?.variations ?? [])[0] as GenerationVariation | undefined;
@@ -675,8 +709,18 @@ export function MediaPlanAutoProductionBridge() {
   }, [assets, generateContent, patchCalendar, plan?.id, recordVersion, tenantId, updateProject]);
 
   const materializeAd = useCallback(async (item: CalendarItem, campaign: MediaPlanCampaign, project: MediaProject) => {
-    const visual = item.tipo !== "search_ad";
-    const source = await generateContent(item, campaign, { generatorType: visual ? "feed" : "linkedin", visual, imageCount: item.tipo === "performance_max" ? 3 : 1 });
+    if (item.tipo === "search_ad") {
+      const source = await generateContent(item, campaign, { generatorType: "search_ad", visual: false });
+      const ad = await createSearchAdDraft({ tenantId, plan: plan!, calendar, campaign, item, generationId: source.generation.id, requestHeaders: authHeaders(true) });
+      await patchCalendar(item.id, { status: "gerado", contentGenerationId: ad.contentGenerationId, variationIdx: 0 });
+      const executorUrl = `/ads?campaignId=${encodeURIComponent(ad.id)}&from=media-plan`;
+      const detail = ad.destinationWarning ? `Rascunho RSA criado. Pendência: ${ad.destinationWarning}` : "Rascunho RSA criado; revisão e orçamento necessários antes de publicar.";
+      const updated = await updateProject(project, { materializationStatus: "draft_ready", executorKind: "ad", executorDraftId: ad.id, executorUrl, executorDetail: detail, contentGenerationId: ad.contentGenerationId });
+      await recordVersion(updated, item, { kind: "ad", adCampaignId: ad.id, contentGenerationId: ad.contentGenerationId, images: 0 });
+      return { itemId: item.id, status: "ready", kind: "ad", label: item.temaSugerido, executorUrl, detail } satisfies ProductionResult;
+    }
+    const visual = true;
+    const source = await generateContent(item, campaign, { generatorType: "feed", visual, imageCount: item.tipo === "performance_max" ? 3 : 1 });
     const variation = source.variation ?? {};
     const caption = String(variation.caption ?? variation.text ?? item.temaSugerido);
     const hook = String(variation.hook ?? caption.split(/[.!?\n]/)[0] ?? item.temaSugerido).trim();
@@ -822,6 +866,9 @@ export function MediaPlanAutoProductionBridge() {
     const claim = await claimProduction(item.id);
     if (claim === "busy") {
       return { itemId: item.id, status: "processing", kind: item.tipo, label: item.temaSugerido, detail: "Produção já iniciada em outra sessão" };
+    }
+    if (claim === "already" && item.tipo === "search_ad") {
+      return { itemId: item.id, status: "ready", kind: "ad", label: item.temaSugerido, detail: "Peça já produzida; nenhum rascunho duplicado." };
     }
     const release = async () => { if (claim === "claimed") await releaseClaim(item.id, item.status); };
 
