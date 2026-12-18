@@ -167,17 +167,17 @@ router.post("/storage/uploads/request-url", async (req: Request, res: Response) 
     return;
   }
 
-  // Pré-checagem de escrita quando o upload é para um lead (anexos).
+  // Pré-checagem de anexo, com o mesmo escopo colaborativo do PATCH do lead.
   // Sem isto o arquivo era enviado ao storage e só depois o PATCH do lead
   // respondia 403 — deixando objeto órfão e um toast em inglês.
   const leadIdRaw = (req.body as { leadId?: unknown } | null | undefined)?.leadId;
   const leadId = typeof leadIdRaw === "string" && leadIdRaw.trim() ? leadIdRaw.trim() : null;
   if (leadId) {
-    const access = await resolveLeadWriteAccess(req as { user?: { sub?: string | null; tenantId?: string | null; platformRole?: string | null; userFunction?: string | null } | null }, leadId);
+    const access = await resolveLeadWriteAccess(req as { user?: { sub?: string | null; tenantId?: string | null; platformRole?: string | null; userFunction?: string | null } | null }, leadId, { scope: "attachments" });
     if (!access.ok) {
       req.log?.warn(
         { userId: (req as any).user?.sub, leadId, reason: access.code },
-        "storage: upload bloqueado pela regra de escrita do lead",
+        "storage: upload bloqueado pela regra de acesso aos anexos do lead",
       );
       res.status(access.status).json({ error: access.message, code: access.code });
       return;
