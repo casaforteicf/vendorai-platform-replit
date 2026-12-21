@@ -337,7 +337,7 @@ export default function OrdensCompra() {
                 className={`w-full rounded-md border p-3 text-left text-sm ${selecionada?.id === ordem.id ? "ring-2 ring-primary" : ""}`}
               >
                 <div className="flex flex-wrap items-center justify-between gap-2">
-                  <span>{formatarDataBR(ordem.coberturaInicio)} → {formatarDataBR(ordem.coberturaFim)}</span>
+                  <span title={ordem.id}><strong>OC-{ordem.id.slice(0,8).toUpperCase()}</strong> · {formatarDataBR(ordem.coberturaInicio)} → {formatarDataBR(ordem.coberturaFim)}</span>
                   <span className={`rounded px-2 py-0.5 text-xs ${classeStatus(ordem.status)}`}>{rotuloStatus(ordem.status)}</span>
                 </div>
                 <p className="mt-1 text-xs text-muted-foreground">

@@ -1,5 +1,7 @@
+import { conferirCobertura, CompraRepetida } from "../lib/ab/ordem-unica.js";
+import { createHash } from "node:crypto";
 import { Router, type IRouter } from "express";
-import { and, desc, eq, inArray, sql } from "drizzle-orm";
+import { and, ne, desc, eq, inArray, sql } from "drizzle-orm";
 import { z } from "zod/v4";
 import {
   AB_STATUS_ORDEM_COMPRA,
@@ -206,11 +208,9 @@ router.post("/tenants/:tenantId/ab/ordens-compra/a-partir-necessidade", async (r
   const datasSelecao = (input.data.ocorrencias ?? []).map((item) => item.data).sort();
   const inicio = input.data.dataInicio ?? datasSelecao[0]!;
   const fim = input.data.dataFim ?? datasSelecao.at(-1)!;
-  const observacao =
-    input.data.observacao ??
-    (input.data.ocorrencias
-      ? `Seleção · ${input.data.ocorrencias.length} ocorrência(s)`
-      : `Cardápio · ${inicio.split("-").reverse().join("/")} a ${fim.split("-").reverse().join("/")}`);
+  const observacao = input.data.ocorrencias
+    ? "Seleção · "+createHash("sha256").update(JSON.stringify([...new Set(input.data.ocorrencias.map(o=>o.data+"|"+o.servico))].sort())).digest("hex")
+    : `Cardápio · ${inicio.split("-").reverse().join("/")} a ${fim.split("-").reverse().join("/")}`;
 
   try {
     const resultado = await withTenantTx(tenantId, async (tx) => {
@@ -258,7 +258,7 @@ router.post("/tenants/:tenantId/ab/ordens-compra/a-partir-necessidade", async (r
           and(
             eq(abOrdensCompraTable.tenantId, tenantId),
             eq(abOrdensCompraTable.observacao, observacao),
-            eq(abOrdensCompraTable.status, "sugerida"),
+            ne(abOrdensCompraTable.status, "cancelada"),
           ),
         )
         .limit(1);
@@ -267,6 +267,7 @@ router.post("/tenants/:tenantId/ab/ordens-compra/a-partir-necessidade", async (r
         return { ordem, reutilizada: true as const, avisos, calculo: resumoCalculo(calculo) } as const;
       }
 
+      await conferirCobertura(tx,tenantId,inicio,fim,comId.map(i=>i.insumoId));
       const [criada] = await tx
         .insert(abOrdensCompraTable)
         .values({
@@ -304,6 +305,7 @@ router.post("/tenants/:tenantId/ab/ordens-compra/a-partir-necessidade", async (r
     }
     return res.status(201).json(resultado);
   } catch (erro) {
+    if(erro instanceof CompraRepetida)return res.status(409).json({error:erro.message});
     console.error("[ab-ordens] necessidade", erro);
     return res.status(500).json({ error: "Não foi possível gerar a ordem de compra" });
   }
@@ -348,7 +350,7 @@ router.post("/tenants/:tenantId/ab/ordens-compra", async (req, res) => {
         const [existente] = await tx.select({ id: abOrdensCompraTable.id }).from(abOrdensCompraTable).where(and(
           eq(abOrdensCompraTable.tenantId, tenantId),
           eq(abOrdensCompraTable.observacao, observacao!),
-          eq(abOrdensCompraTable.status, "sugerida"),
+          ne(abOrdensCompraTable.status, "cancelada"),
         )).limit(1);
         if (existente) return carregarOrdem(tx, tenantId, existente.id);
       }
@@ -365,6 +367,7 @@ router.post("/tenants/:tenantId/ab/ordens-compra", async (req, res) => {
       const hoje = new Date().toISOString().slice(0, 10);
       const fim = new Date(`${hoje}T12:00:00Z`);
       fim.setUTCDate(fim.getUTCDate() + 7);
+      if(inicioPlanejado && fimPlanejado)await conferirCobertura(tx,tenantId,inicioPlanejado,fimPlanejado,ids);
       const [criada] = await tx.insert(abOrdensCompraTable).values({
         tenantId,
         coberturaInicio: inicioPlanejado ?? hoje,
@@ -388,6 +391,7 @@ router.post("/tenants/:tenantId/ab/ordens-compra", async (req, res) => {
     if (ordem && "erro" in ordem) return res.status(422).json({ error: ordem.erro });
     return res.status(201).json(ordem);
   } catch (erro) {
+    if(erro instanceof CompraRepetida)return res.status(409).json({error:erro.message});
     console.error("[ab-ordens] manual", erro);
     return res.status(500).json({ error: "Não foi possível criar a ordem" });
   }

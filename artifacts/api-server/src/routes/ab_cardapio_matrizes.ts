@@ -534,6 +534,28 @@ router.get("/tenants/:tenantId/ab/comprados", async (req, res) => {
 });
 
 // POST /tenants/:tenantId/ab/cardapios/matrizes/previa
+router.post("/tenants/:tenantId/ab/cardapios/matrizes/manual",async(req,res)=>{
+  const tenantId=String(req.params.tenantId);
+  if(!abAllowed(req,tenantId,true))return res.status(403).json({error:"Forbidden"});
+  const entrada=z.object({nome:z.string().trim().min(2).max(100),servico:z.enum(SERVICOS)}).strict().safeParse(req.body);
+  if(!entrada.success || entrada.data.servico==="outro")return res.status(422).json({error:"Escolha um serviço e informe o nome."});
+  const {nome,servico}=entrada.data;
+  try{
+    const id=await withTenantTx(tenantId,async tx=>{
+      const origemHash=hashDocumento("manual|"+servico+"|"+nome.toLowerCase());
+      await tx.execute(sql`SELECT pg_advisory_xact_lock(hashtextextended(${tenantId+origemHash},0))`);
+      const [anterior]=await tx.select({id:abCardapioMatrizesTable.id}).from(abCardapioMatrizesTable)
+        .where(and(eq(abCardapioMatrizesTable.tenantId,tenantId),eq(abCardapioMatrizesTable.origemHash,origemHash)));
+      if(anterior)return anterior.id;
+      const id=crypto.randomUUID();
+      await tx.insert(abCardapioMatrizesTable).values({id,tenantId,nome,servico,origem:"outra_origem",origemHash,
+        finalidadeConfirmada:false,status:"rascunho",createdBy:req.user!.sub});
+      return id;
+    });
+    return res.json({id});
+  }catch{return res.status(500).json({error:"Não foi possível iniciar o cardápio."});}
+});
+
 router.post("/tenants/:tenantId/ab/cardapios/matrizes/previa", async (req, res) => {
   const tenantId = String(req.params.tenantId);
   if (!abAllowed(req, tenantId)) return res.status(403).json({ error: "Forbidden" });
@@ -846,6 +868,11 @@ router.post("/tenants/:tenantId/ab/cardapios/matrizes/:id/itens", async (req, re
       const [matriz] = await tx.select({ id: abCardapioMatrizesTable.id }).from(abCardapioMatrizesTable)
         .where(and(eq(abCardapioMatrizesTable.tenantId, tenantId), eq(abCardapioMatrizesTable.id, String(req.params.id))));
       if (!matriz) return null;
+      if(parsed.data.fichaId){
+        const [ficha]=await tx.select({id:abFichasTecnicasTable.id}).from(abFichasTecnicasTable)
+          .where(and(eq(abFichasTecnicasTable.tenantId,tenantId),eq(abFichasTecnicasTable.id,parsed.data.fichaId)));
+        if(!ficha)return null;
+      }
       const [max] = await tx.select({ ordem: sql<number>`coalesce(max(${abCardapioMatrizItensTable.ordem}), -1)` })
         .from(abCardapioMatrizItensTable)
         .where(and(eq(abCardapioMatrizItensTable.tenantId, tenantId), eq(abCardapioMatrizItensTable.matrizId, matriz.id)));
