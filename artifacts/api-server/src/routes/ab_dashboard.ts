@@ -27,7 +27,7 @@ import { entradaDemandaDoServico } from "../lib/ab/quantitativo-cardapio.js";
 import { calcularDemandaServico, composicaoPrevista, SERVICOS_ALIMENTACAO } from "../lib/ab/demanda.js";
 import { consolidarConfiguracao, numeroParametro, percentualParaFracao } from "../lib/ab/parametros.js";
 import { diaAnterior, servicoUsaDiaAnterior } from "../lib/ab/ocupacao-servico.js";
-import { calcularReceitaAtribuida } from "../lib/ab/cmv.js";
+import { calcularReceitaAtribuida, custoPorHospedeDia } from "../lib/ab/cmv.js";
 import { dimensionarEquipe } from "../lib/ab/equipe.js";
 
 const router: IRouter = Router();
@@ -456,7 +456,7 @@ router.get("/tenants/:tenantId/ab/dashboard", async (req, res) => {
         percentual: null,
         motivoPercentual: "Depende de receita atribuível configurada por pensionamento.",
         custoPorRefeicao,
-        custoPorHospedeDia: cmvMes !== null && ocupacao?.hospedes ? Math.round((cmvMes / ocupacao.hospedes) * 100) / 100 : null,
+        custoPorHospedeDia: custoPorHospedeDia(cmvMes, pessoasDiaMes),
         custoPorColaborador,
         serie: serieCmv,
       },

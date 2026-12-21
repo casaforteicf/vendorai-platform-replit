@@ -442,12 +442,12 @@ export function problemasEscala(state: EscalaState): string[] {
       const folgas = semana.filter(v => v === "F").length;
       if (folgas < 2) out.push(`${nome}: semana ${w + 1} com ${folgas} folga(s) (mínimo 2)`);
     }
-    if (domingos.length > 0 && !domingos.some((d) => staff.schedule[d] === "F")) {
+    if (domingos.some(d => staff.schedule[d] !== "—") && !domingos.some((d) => staff.schedule[d] === "F")) {
       out.push(`${nome}: sem domingo de folga no mês`);
     }
   }
   for (let d = 0; d < total; d += 1) {
-    if (!state.staff.some((s) => s.schedule[d] === "T")) out.push(`${rotuloDia(state, d)}: todos os colaboradores de folga`);
+    if (state.staff.some(s => s.schedule[d] !== "—") && !state.staff.some((s) => s.schedule[d] === "T")) out.push(`${rotuloDia(state, d)}: todos os colaboradores de folga`);
   }
   return out;
 }
@@ -456,22 +456,22 @@ export function problemasEscala(state: EscalaState): string[] {
 /** Resumo dos dias com cobertura abaixo da meta (extras necessários). */
 export function alertasCobertura(state: EscalaState): string[] {
   const total = diasNoMes(state.start);
-  const recorte = { ...state, days: state.days.slice(0, total), staff: state.staff.map((s) => ({ ...s, schedule: s.schedule.slice(0, total) })) };
-  const dias = contar(recorte)
-    .map((c, d) => ({ d, extras: c.totalExtras }))
+  const dias = contar(state).slice(0, total)
+    .map((c, d) => ({ d, extras: vagasRestantes(state, d, c.extras).reduce((a, b) => a + b, 0) }))
     .filter((x) => x.extras > 0);
   if (dias.length === 0) return [];
   const totalExtras = dias.reduce((a, x) => a + x.extras, 0);
   const maiores = [...dias].sort((a, b) => b.extras - a.extras).slice(0, 3).map((x) => `${rotuloDia(state, x.d)} (${x.extras})`).join(", ");
-  return [`${dias.length} dia(s) com cobertura abaixo da meta; ${totalExtras} extra(s) no mês. Maiores: ${maiores}.`];
+  return [`${dias.length} dia(s) com cobertura abaixo da meta; ${totalExtras} vaga(s) de extra sem alocação no mês. Maiores: ${maiores}.`];
 }
 
 export function validar(state: EscalaState): Array<{ nome: string; alertas: string }> {
   const out: Array<{ nome: string; alertas: string }> = [];
   for (const s of state.staff) {
     const alertas: string[] = [];
+    const escalaMes = s.schedule.slice(0, diasNoMes(state.start));
     if (s.regime !== "12x36") {
-      const semanasCompletas = Math.floor(s.schedule.length / 7);
+      const semanasCompletas = Math.floor(escalaMes.length / 7);
       for (let w = 0; w < semanasCompletas; w += 1) {
         const semana = s.schedule.slice(w * 7, w * 7 + 7);
       if (semana.every(v => v === "—")) continue;
@@ -479,10 +479,10 @@ export function validar(state: EscalaState): Array<{ nome: string; alertas: stri
         if (folgas < 2) alertas.push(`semana ${w + 1} com ${folgas} folga(s) (mínimo 2)`);
       }
       let run = 0;
-      for (const v of s.schedule) { run = v === "T" ? run + 1 : 0; if (run > 6) { alertas.push("mais de 6 dias seguidos"); break; } }
+      for (const v of escalaMes) { run = v === "T" ? run + 1 : 0; if (run > 6) { alertas.push("mais de 6 dias seguidos"); break; } }
     }
-    const domingosFolga = s.schedule.filter((v, d) => domingo(state, d) && v === "F").length;
-    if (s.regime !== "12x36" && domingosFolga === 0) alertas.push("sem domingo de folga no mês");
+    const domingosAplicaveis = escalaMes.filter((v, d) => v !== "—" && domingo(state, d));
+    if (s.regime !== "12x36" && domingosAplicaveis.length > 0 && !domingosAplicaveis.includes("F")) alertas.push("sem domingo de folga no mês");
     out.push({ nome: s.name || "Sem nome", alertas: alertas.join("; ") || "OK" });
   }
   for (const pair of state.criticalPairs) {
@@ -832,7 +832,10 @@ export function demandaEquipe(state: EscalaState, d: number): number {
 
 /** Vagas ainda descobertas por grupo, descontando extras já alocados. */
 function faltasRestantes(state: EscalaState, d: number): number[] {
-  const base = contar(state)[d]!.extras;
+  return vagasRestantes(state, d, contar(state)[d]!.extras);
+}
+
+function vagasRestantes(state: EscalaState, d: number, base: number[]): number[] {
   const data = chaveData(state, d);
   const alocados = GRUPOS.map((_, g) => (state.extraPeople ?? []).filter((p) => p.bookings?.[data] === g).length);
   return base.map((n, g) => Math.max(0, n - (alocados[g] ?? 0)));

@@ -1,3 +1,4 @@
+import { resumoAtendimentos, totalHospedes } from "./ab/resumoRestaurante";
 import { useEffect, useMemo, useState } from "react";
 import { Link } from "wouter";
 import { Activity, AlertTriangle, Banknote, ChefHat, Package, RefreshCw, Users, UtensilsCrossed } from "lucide-react";
@@ -103,8 +104,8 @@ export default function RestaurantDashboard() {
 
   const ocupacao = dados?.ocupacao;
   const financeiro = dados?.financeiro;
-  const totalAtendimentos = dados?.demandaPorServico.reduce((soma, item) => soma + (item.atendimentosPrevistos ?? 0), 0) ?? null;
-  const pessoasHoje = ocupacao ? (ocupacao.adultos ?? 0) + (ocupacao.criancas ?? 0) : null;
+  const { total: totalAtendimentos, parcial } = resumoAtendimentos(dados?.demandaPorServico ?? []);
+  const pessoasHoje = totalHospedes(ocupacao);
   // Base de produção = adultos equivalentes do almoço: é o número que
   // dimensiona a cozinha (criança consome fração do adulto).
   const baseProducao = dados?.demandaPorServico.find((item) => item.servico === "almoco")?.adultosEquivalentes ?? null;
@@ -134,7 +135,7 @@ export default function RestaurantDashboard() {
     {
       titulo: "Atendimentos previstos hoje",
       valor: totalAtendimentos === null ? "Sem previsão" : formatarNumero(totalAtendimentos),
-      detalhe: "Soma dos serviços com demanda confirmada ou calculada",
+      detalhe: totalAtendimentos === null ? "Aguardando previsão dos serviços" : parcial ? "Parcial · há serviços sem previsão" : "Soma dos serviços com demanda confirmada ou calculada",
       icone: UtensilsCrossed,
       href: "/hotelaria/restaurante/demanda",
     },

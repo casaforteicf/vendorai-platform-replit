@@ -289,3 +289,9 @@ export function indicadoresDesperdicio(entrada: {
     percentualSobreCmv: entrada.cmv && entrada.cmv > 0 ? arredondar((custo / entrada.cmv) * 100, 2) : null,
   };
 }
+
+/** O CMV e o total de hóspedes-dia devem abranger o mesmo período. */
+export function custoPorHospedeDia(cmv: number | null, hospedesDia: number): number | null {
+  if (cmv === null || !Number.isFinite(cmv) || !Number.isFinite(hospedesDia) || hospedesDia <= 0) return null;
+  return arredondar(cmv / hospedesDia);
+}
