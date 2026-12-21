@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { alertasCobertura, avisosEscala, cobertura, contar, diasNoMes, estadoInicial, fmtHoras, gerarEscala, gerarMetas, matrizPadrao, metasDoDia, minutosTrabalho, normalizarEstado, problemasEscala, rotuloDia, tipoTarifa, trocarPeriodo, validar, valorTarifa } from "./escala-ab";
+import { balancoExtras, alertasCobertura, avisosEscala, cobertura, contar, diasNoMes, estadoInicial, fmtHoras, gerarEscala, gerarMetas, matrizPadrao, metasDoDia, minutosTrabalho, normalizarEstado, problemasEscala, rotuloDia, tipoTarifa, trocarPeriodo, validar, valorTarifa } from "./escala-ab";
 
 describe("AJEscala — cálculo", () => {
   it("cria 35 dias e datas sequenciais", () => {
@@ -209,5 +209,40 @@ describe("AJEscala — cálculo", () => {
     }, "2026-12-01");
     expect(normalizado.staff[0]!.overrides?.["2026-12-01"]).toEqual({ start: "08:00", end: "12:00" });
     expect(normalizado.staff[0]!.overrides?.["2026-12-02"]).toBeUndefined();
+  });
+});
+
+describe("cobertura da escala mensal", () => {
+  it("desconta extras só na data e no turno reservados, sem compensar outro setor", () => {
+    const s = estadoInicial("2026-12-01");
+    s.days[0]!.targets[5] = 3;
+    s.days[1]!.targets[5] = 1;
+    for (const [index, group] of [5, 5, 0, 0].entries()) {
+      s.extraPeople.push({ name: "Extra " + index, phone: "", role: "", notes: "", days: [], group,
+        bookings: { "2026-12-01": group } });
+    }
+    expect(alertasCobertura(s)[0]).toContain("2 dia(s) com cobertura abaixo da meta; 2");
+    expect(balancoExtras(s, s.start).mes.abertos).toBe(2);
+    expect(cobertura(s, 0).find(l => l.hora === "08:00")!.detalhes.find(d => d.setor === "Confeitaria")!.faixas[0]!.presentes).toHaveLength(2);
+    s.extraPeople[2]!.bookings = { "2026-12-01": 5, "2026-12-02": 5 };
+    expect(alertasCobertura(s)).toEqual([]);
+    expect(balancoExtras(s, s.start).mes.abertos).toBe(0);
+  });
+
+  it("não acusa folga coletiva antes da entrada e mantém aviso em folga efetiva", () => {
+    const s = estadoInicial("2026-12-01");
+    s.staff.push({ name: "A", role: "Auxiliar", sector: "Quiosque", shift: "M", regime: "12x36",
+      start: "07:00", end: "19:00", breakStart: "", breakEnd: "", sunday: 0,
+      schedule: Array.from({ length: 35 }, (_, d) => d < 15 ? "—" : d === 15 ? "F" : "T") });
+    expect(problemasEscala(s)).toEqual(["16/12: todos os colaboradores de folga"]);
+  });
+
+  it("não exige domingo de folga sem domingos aplicáveis no mês", () => {
+    const s = estadoInicial("2026-12-01");
+    s.staff.push({ name: "B", role: "Auxiliar", sector: "Quiosque", shift: "M", regime: "5x2 integral",
+      start: "07:00", end: "16:24", breakStart: "11:00", breakEnd: "12:00", sunday: 0,
+      schedule: Array.from({length: 35}, (_, d) => d >= 28 ? "T" : "—") });
+    expect(problemasEscala(s)).toEqual([]);
+    expect(validar(s)[0]!.alertas).toBe("OK");
   });
 });

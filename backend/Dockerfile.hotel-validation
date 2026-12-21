@@ -1,0 +1,21 @@
+FROM node:24-bookworm-slim
+
+WORKDIR /app
+
+RUN corepack enable \
+  && corepack prepare pnpm@10.26.1 --activate
+
+COPY . .
+
+ENV DATABASE_URL=postgresql://postgres:postgres@127.0.0.1:5432/vendorai_ci
+ENV NODE_OPTIONS=--max-old-space-size=6144
+
+RUN pnpm install --frozen-lockfile
+RUN pnpm --filter @workspace/vendor-brain typecheck
+RUN pnpm --filter @workspace/vendor-brain exec vitest run src/arqdor-concept-adapter.test.ts
+RUN pnpm --filter @workspace/api-server exec vitest run src/lib/ab/cmv.test.ts
+RUN pnpm --filter @workspace/frontend exec vitest run --config vitest.config.ts src/lib/escala-ab.test.ts src/pages/hotelaria/ab/resumoRestaurante.test.ts src/pages/hotelaria/ab/resumoEntrega.test.ts
+RUN pnpm --filter @workspace/api-server exec tsc -p tsconfig.launch-ci.json --noEmit
+RUN pnpm --filter @workspace/api-server run build
+RUN pnpm --filter @workspace/frontend run build
+CMD ["node", "-e", "console.log('Validation only')"]

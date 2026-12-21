@@ -1,3 +1,4 @@
+import { totalHospedes } from "./resumoRestaurante";
 import { useEffect, useMemo, useState } from "react";
 import { ArrowLeft, ChevronLeft, ChevronRight } from "lucide-react";
 import { useAuth } from "@/contexts/AuthContext";
@@ -92,9 +93,14 @@ export default function Calendario() {
   const diaAtivo = dados?.days.find((dia) => dia.data === selectedDay) ?? null;
   const diasDaSemana = dados?.days ?? [];
   const servicosAtivos = servicosConfigurados.filter((servico) => servico.ativo);
-  const pessoasPrevistas = diaAtivo?.ocupacao ? (diaAtivo.ocupacao.adultos ?? 0) + (diaAtivo.ocupacao.criancas ?? 0) : null;
+  const pessoasPrevistas = totalHospedes(diaAtivo?.ocupacao);
   const servicosComCardapio = servicosAtivos.filter((servico) => Boolean(diaAtivo?.servicos[servico.chave]?.menu)).length;
   const servicosPendentes = Math.max(0, servicosAtivos.length - servicosComCardapio);
+
+  function resumoDia(dia: Dia) {
+    const total = totalHospedes(dia.ocupacao);
+    return total === null ? "Ocupação pendente" : `${formatarNumero(total)} hóspedes`;
+  }
 
   function selecionarDia(data: string) {
     setSelectedDay(data);
@@ -121,7 +127,7 @@ export default function Calendario() {
             <h2 className="mt-1 text-xl font-semibold capitalize">{formatarDataBR(selectedDay)}</h2>
             <p className="mt-1 text-sm text-muted-foreground">
               {diaAtivo?.ocupacao
-                ? `${diaAtivo.ocupacao.adultos ?? 0} adultos · ${diaAtivo.ocupacao.criancas ?? 0} crianças`
+                ? `${diaAtivo.ocupacao.adultos == null ? "Adultos não lançados" : `${diaAtivo.ocupacao.adultos} adultos`} · ${diaAtivo.ocupacao.criancas == null ? "crianças não lançadas" : `${diaAtivo.ocupacao.criancas} crianças`}`
                 : "Ocupação do dia ainda não lançada"}
             </p>
           </div>
@@ -173,7 +179,7 @@ export default function Calendario() {
         <article className="rounded-xl border bg-card p-4 shadow-sm">
           <p className="text-xs text-muted-foreground">Pessoas previstas</p>
           <strong className="mt-1 block text-2xl">{pessoasPrevistas ?? "—"}</strong>
-          <span className="text-xs text-muted-foreground">hóspedes da data selecionada</span>
+          <span className="text-xs text-muted-foreground">{pessoasPrevistas == null ? "Ocupação pendente" : "hóspedes da data selecionada"}</span>
         </article>
         <article className="rounded-xl border bg-card p-4 shadow-sm">
           <p className="text-xs text-muted-foreground">Serviços ativos</p>
@@ -299,9 +305,7 @@ export default function Calendario() {
                 <span className="min-w-0">
                   <span className="block text-sm font-medium capitalize">{formatarDia(dia.data)}</span>
                   <span className="block text-xs text-muted-foreground">
-                    {dia.ocupacao
-                      ? `${formatarNumero((dia.ocupacao.adultos ?? 0) + (dia.ocupacao.criancas ?? 0))} hóspedes · `
-                      : "Ocupação pendente · "}
+                    {resumoDia(dia)} · {" "}
                     {servicosAtivos.filter((servico) => Boolean(dia.servicos?.[servico.chave]?.menu)).length} serviço(s) com cardápio
                   </span>
                 </span>
