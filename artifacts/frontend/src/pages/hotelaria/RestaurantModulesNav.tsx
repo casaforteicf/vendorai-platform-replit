@@ -36,9 +36,11 @@ export const DESTINOS: Destino[] = [
     ],
   },
   {
-    nome: "Planejamento",
+    nome: "Cardápios e demanda",
     itens: [
-      { href: "/hotelaria/restaurante/cardapios-matriz", nome: "Matriz semanal", descricao: "Cardápio modelo por dia", alias: ["/hotelaria/ab/cardapios-matriz"] },
+      { href: "/hotelaria/restaurante/cardapios-matriz", nome: "Cardápio semanal", descricao: "Cardápio modelo por dia", alias: ["/hotelaria/ab/cardapios-matriz"] },
+      { href: "/hotelaria/restaurante/receitas", nome: "Receitas", descricao: "Receitas e rendimento", alias: ["/hotelaria/ab/fichas-tecnicas"] },
+      { href: "/hotelaria/restaurante/receitas/importar", nome: "Importar receita (PDF)", descricao: "Importar e revisar ficha técnica", alias: ["/hotelaria/ab/receitas/importar"] },
       { href: "/hotelaria/restaurante/demanda", nome: "Previsão de demanda", descricao: "Adesão e equivalentes" },
       { href: "/hotelaria/restaurante/planejamento-mensal", nome: "Planejamento mensal", descricao: "Gerar cardápios e briefings mensais; selecionar dias para compras", alias: ["/hotelaria/ab/planejamento-mensal"] },
     ],
@@ -77,8 +79,6 @@ export const DESTINOS: Destino[] = [
   {
     nome: "Cadastros",
     itens: [
-      { href: "/hotelaria/restaurante/receitas", nome: "Fichas técnicas", descricao: "Receitas e rendimento", alias: ["/hotelaria/ab/fichas-tecnicas"] },
-      { href: "/hotelaria/restaurante/receitas/importar", nome: "Importar receita (PDF)", descricao: "Importar e revisar ficha técnica", alias: ["/hotelaria/ab/receitas/importar"] },
       { href: "/hotelaria/restaurante/ingredientes", nome: "Ingredientes", descricao: "Insumos e preços" },
       { href: "/hotelaria/restaurante/equipamentos", nome: "Equipamentos", descricao: "Capacidade e programas" },
       { href: "/hotelaria/restaurante/escalas", nome: "Escalas", descricao: "Equipe, extras e produtividade" },
@@ -203,3 +203,4 @@ export default function RestaurantModulesNav() {
     </div>
   );
 }
+

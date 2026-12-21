@@ -1,3 +1,4 @@
+import { alinharPrevisoes, usaOcupacaoDoDia, doHotel } from "../lib/ab/ocupacao-aj.js";
 import { Router, type IRouter } from "express";
 import { and, eq, gte, lte } from "drizzle-orm";
 import { z } from "zod/v4";
@@ -85,6 +86,7 @@ router.get("/tenants/:tenantId/ab/demanda", async (req, res) => {
 
   try {
     const resultado = await withTenantTx(tenantId, async (tx) => {
+      const aj = await usaOcupacaoDoDia(tx, tenantId);
       const config = await carregarConfig(tx, tenantId);
       const ocupacoes = await tx
         .select()
@@ -94,7 +96,7 @@ router.get("/tenants/:tenantId/ab/demanda", async (req, res) => {
           gte(abOcupacaoDiariaTable.data, diaAnterior(inicio)),
           lte(abOcupacaoDiariaTable.data, fim),
         ));
-      const previsoes = await tx
+      const salvas = await tx
         .select()
         .from(abBriffingPrevisoesTable)
         .where(and(
@@ -102,6 +104,7 @@ router.get("/tenants/:tenantId/ab/demanda", async (req, res) => {
           gte(abBriffingPrevisoesTable.data, inicio),
           lte(abBriffingPrevisoesTable.data, fim),
         ));
+      const previsoes = await alinharPrevisoes(tx, tenantId, salvas, aj);
 
       const ocupacaoPorData = new Map(ocupacoes.map((item) => [item.data, item]));
       const previsaoPorChave = new Map(previsoes.map((item) => [`${item.data}|${item.servico}`, item]));
@@ -121,7 +124,7 @@ router.get("/tenants/:tenantId/ab/demanda", async (req, res) => {
           const previsao = previsaoPorChave.get(`${data}|${servico}`);
           // Café, lanche da manhã e almoço são dimensionados por quem dormiu na
           // véspera: a diária só vale depois das 15h.
-          const ocupacaoServico = ocupacaoPorData.get(dataBaseOcupacao(data, servico));
+          const ocupacaoServico = ocupacaoPorData.get(aj ? data : dataBaseOcupacao(data, servico));
           const base = entradaDemandaDoServico(ocupacaoServico, servico);
           if (!base) {
             servicos[servico] = {
@@ -135,7 +138,7 @@ router.get("/tenants/:tenantId/ab/demanda", async (req, res) => {
             };
             continue;
           }
-          const demanda = calcularDemandaServico(base, parametrosDemanda(config, servico));
+          const demanda = calcularDemandaServico(base, { ...parametrosDemanda(config, servico), ...(aj && doHotel(servico) ? { adesao: 1, margemSeguranca: 0 } : {}) });
 
           servicos[servico] = {
             demanda,
@@ -198,7 +201,7 @@ router.get("/tenants/:tenantId/ab/demanda", async (req, res) => {
       });
 
       return {
-        periodo: { inicio, fim },
+        ocupacaoDoDia: aj, periodo: { inicio, fim },
         dias,
         resumo,
         servicos: SERVICOS,
@@ -236,6 +239,7 @@ router.post("/tenants/:tenantId/ab/demanda/confirmar", async (req, res) => {
 
   try {
     const resultado = await withTenantTx(tenantId, async (tx) => {
+      const aj = await usaOcupacaoDoDia(tx, tenantId);
       const config = await carregarConfig(tx, tenantId);
       const datas = diasEntre(entrada.data.dataInicio, entrada.data.dataFim);
       const ocupacoes = await tx
@@ -268,12 +272,12 @@ router.post("/tenants/:tenantId/ab/demanda/confirmar", async (req, res) => {
             preservadas += 1;
             continue;
           }
-          const base = entradaDemandaDoServico(ocupacaoPorData.get(dataBaseOcupacao(data, servico)), servico);
+          const base = entradaDemandaDoServico(ocupacaoPorData.get(aj ? data : dataBaseOcupacao(data, servico)), servico);
           if (!base) {
             semDados.push(data);
             continue;
           }
-          const demanda = calcularDemandaServico(base, parametrosDemanda(config, servico));
+          const demanda = calcularDemandaServico(base, { ...parametrosDemanda(config, servico), ...(aj && doHotel(servico) ? { adesao: 1, margemSeguranca: 0 } : {}) });
 
           if (demanda.pessoasPrevistas === null) continue;
           const pessoas = Math.round(demanda.pessoasPrevistas);

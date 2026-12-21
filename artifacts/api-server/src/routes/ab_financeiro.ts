@@ -1,3 +1,4 @@
+import { alinharPrevisoes } from "../lib/ab/ocupacao-aj.js";
 import { Router, type IRouter } from "express";
 import { and, asc, eq, gte, inArray, lte, sql } from "drizzle-orm";
 import { z } from "zod/v4";
@@ -469,7 +470,7 @@ router.get("/tenants/:tenantId/ab/financeiro/projetado", async (req, res) => {
             inArray(abFichaInsumosTable.fichaId, fichaIds),
           ))
         : [];
-      const previsoes = await tx
+      const salvas = await tx
         .select()
         .from(abBriffingPrevisoesTable)
         .where(and(
@@ -477,6 +478,7 @@ router.get("/tenants/:tenantId/ab/financeiro/projetado", async (req, res) => {
           gte(abBriffingPrevisoesTable.data, inicio),
           lte(abBriffingPrevisoesTable.data, fim),
         ));
+      const previsoes = await alinharPrevisoes(tx, tenantId, salvas);
       // Itens comprados de fornecedor: não estão no cardápio (não têm ficha),
       // mas pesam no CMV. A matriz confirmada de cada serviço é a fonte.
       const matrizes = await tx

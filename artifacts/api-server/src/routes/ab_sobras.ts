@@ -1,5 +1,5 @@
 import { Router, type IRouter } from "express";
-import { and, desc, eq, gte, lte } from "drizzle-orm";
+import { and, sql, desc, eq, gte, lte } from "drizzle-orm";
 import { z } from "zod/v4";
 import { AB_MOTIVOS_SOBRA, abSobrasTable, insertAbSobraSchema } from "@workspace/db";
 import {
@@ -18,6 +18,37 @@ const router: IRouter = Router();
  * forçado para o usuário do token — aceitar do corpo deixaria alguém registrar
  * sobra no nome de outra pessoa.
  */
+const gruposRetorno = ["Proteínas", "Acompanhamentos", "Saladas", "Pratos dos hóspedes"];
+router.post("/tenants/:tenantId/ab/sobras/fechamento", async (req,res)=>{
+  const tenantId=String(req.params.tenantId);
+  if(!abAllowed(req,tenantId,true)) return res.status(403).json({error:"Forbidden"});
+  const entrada=z.object({
+    data:z.iso.date(),
+    servico:z.enum(["cafe_manha","lanche_manha","almoco","lanche_tarde","jantar","refeitorio","refeitorio_noite","evento","outro"]),
+    gramas:z.array(z.number().int().min(0).max(99999999)).length(4).refine(v=>v.some(n=>n>0)),
+  }).strict().safeParse(req.body);
+  if(!entrada.success) return res.status(422).json({error:"Confira os quatro pesos."});
+  const {data,servico,gramas}=entrada.data;
+  const observacao="Pesagem consolidada por serviço";
+  try{
+    const ok=await withTenantTx(tenantId,async tx=>{
+      await tx.execute(sql`SELECT pg_advisory_xact_lock(hashtextextended(${'pesagem:'+tenantId+':'+data+':'+servico},0))`);
+      const [existe]=await tx.select({id:abSobrasTable.id}).from(abSobrasTable).where(and(
+        eq(abSobrasTable.tenantId,tenantId),eq(abSobrasTable.data,data),eq(abSobrasTable.servico,servico),
+        eq(abSobrasTable.observacao,observacao))).limit(1);
+      if(existe)return false;
+      await tx.insert(abSobrasTable).values(gramas.flatMap((g,i)=>g?[{
+        tenantId,data,servico,observacao,registradoPor:req.user?.sub??null,
+        insumoNome:i===3?gruposRetorno[i]!: "Buffet · "+gruposRetorno[i],
+        motivo:"sobra_buffet",classificacao:i===3?"resto_prato":"sobra_buffet_exposto",
+        secao:["proteinas","acompanhamentos","saladas","pratos"][i]!,pesoKg:(g/1000).toFixed(3),
+      }]:[]));
+      return true;
+    });
+    return ok?res.status(201).json({ok}):res.status(409).json({error:"Já há um fechamento para esta data e serviço."});
+  }catch{return res.status(500).json({error:"Não foi possível gravar o fechamento."});}
+});
+
 const corpoSobra = insertAbSobraSchema.omit({ registradoPor: true });
 
 const filtros = z.object({
@@ -130,3 +161,4 @@ router.get("/tenants/:tenantId/ab/sobras", async (req, res) => {
 });
 
 export default router;
+

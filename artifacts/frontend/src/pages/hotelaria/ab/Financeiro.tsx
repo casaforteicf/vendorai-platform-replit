@@ -121,6 +121,17 @@ export default function Financeiro({ aba }: { aba: "cmv" | "custos" | "lucrativi
           <button type="button" className={botaoClass} onClick={() => void carregar()} disabled={carregando}>Consultar</button>
         </div>
       </Card>
+      {projetado && <Card titulo="Custo previsto por serviço" descricao="Soma das receitas e dos itens comprados no período selecionado.">
+        {projetado.pendencias.length>0 && <p className="text-amber-700">Projeção parcial. Confira os itens sem preço ou ficha.</p>}
+        {Array.from(new Set(projetado.itens.map(i=>i.servico))).sort().map(servico=>{
+          const itens=projetado.itens.filter(i=>i.servico===servico);
+          const total=itens.reduce((v,i)=>v+i.custoTotal,0);
+          return <details key={servico} className="border-b py-2 text-sm"><summary className="cursor-pointer font-medium">
+            {({cafe_manha:"Café da manhã",lanche_manha:"Lanche da manhã",almoco:"Almoço",lanche_tarde:"Lanche da tarde",jantar:"Jantar",refeitorio:"Refeitório",evento:"Eventos"} as Record<string,string>)[servico]??servico} · {formatarMoeda(total)}
+          </summary>{itens.map((i,k)=><p key={k}>{formatarDataBR(i.data)} · {i.prato} · {formatarMoeda(i.custoTotal)}</p>)}</details>;
+        })}
+        {!projetado.itens.length && <p>Sem itens calculados para este período.</p>}
+      </Card>}
 
       {cmv && (
         <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
@@ -232,3 +243,4 @@ export default function Financeiro({ aba }: { aba: "cmv" | "custos" | "lucrativi
     </AbPage>
   );
 }
+

@@ -1,3 +1,4 @@
+import { alinharPrevisoes } from "./ocupacao-aj.js";
 import { and, asc, eq, gte, inArray, lte, sql } from "drizzle-orm";
 import {
   abBriffingPrevisoesTable,
@@ -105,7 +106,7 @@ export async function carregarDadosNecessidade(
     ))
     .orderBy(asc(abCardapiosTable.data), asc(abCardapiosTable.servico));
 
-  const previsoes = await tx
+  const salvas = await tx
     .select()
     .from(abBriffingPrevisoesTable)
     .where(and(
@@ -113,6 +114,7 @@ export async function carregarDadosNecessidade(
       gte(abBriffingPrevisoesTable.data, inicio),
       lte(abBriffingPrevisoesTable.data, fim),
     ));
+      const previsoes = await alinharPrevisoes(tx, tenantId, salvas);
 
   const menuIds = menus.map((menu) => menu.id);
   const itens = menuIds.length

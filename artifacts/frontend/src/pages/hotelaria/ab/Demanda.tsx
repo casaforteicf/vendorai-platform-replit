@@ -1,3 +1,4 @@
+import { ReceitaAberta } from "./ReceitaAberta";
 import { useEffect, useMemo, useState } from "react";
 import { Link } from "wouter";
 import { useAuth } from "@/contexts/AuthContext";
@@ -32,7 +33,7 @@ type Dia = {
 };
 
 type Resposta = {
-  periodo: { inicio: string; fim: string };
+  ocupacaoDoDia?: boolean; periodo: { inicio: string; fim: string };
   dias: Dia[];
   resumo: Array<{ servico: string; pessoas: number; equivalentes: number; diasConfirmados: number; diasCalculados: number; diasSemDados: number }>;
   servicos: string[];
@@ -119,8 +120,8 @@ export default function Demanda() {
       setDetalheCardapio(null);
     }
     try {
-      const painel = await abFetch<{ cmv: { custoPorRefeicao: number | null } }>(auth, "/dashboard");
-      setDetalheCusto(painel.cmv.custoPorRefeicao);
+      const painel = await abFetch<{ custoIngredientes:number; itens:unknown[]; pendenciasIngredientes:string[] }>(auth, `/financeiro/projetado?dataInicio=${data}&dataFim=${data}&servico=${encodeURIComponent(servico)}`);
+      setDetalheCusto(painel.itens.length && !painel.pendenciasIngredientes.length ? painel.custoIngredientes : null);
     } catch {
       setDetalheCusto(null);
     } finally {
@@ -192,7 +193,7 @@ export default function Demanda() {
         ))}
       </div>
 
-      <Card titulo="Demanda por data e serviço" descricao="Café, temática da manhã e almoço usam a noite anterior. Demais serviços usam a data do serviço. Previsões confirmadas divergentes aparecem para revisão.">
+      <Card titulo="Demanda por data e serviço" descricao={dados?.ocupacaoDoDia ? "Hóspedes da data selecionada. Equivalentes orientam as porções. Refeitório e eventos têm público próprio." : "Café, lanche da manhã e almoço usam a noite anterior."}>
         <div className="overflow-x-auto">
           <table className="w-full min-w-[900px] text-sm">
             <thead className="text-left text-muted-foreground">
@@ -238,7 +239,7 @@ export default function Demanda() {
         </div>
       </Card>
 
-      <Card titulo="Confirmar previsões" descricao="A confirmação grava a demanda revisada em ab_briffing_previsoes. Sem marcar ‘sobrescrever’, datas já preenchidas são preservadas.">
+      <Card titulo="Confirmar previsões" descricao="Confirme o período para preparar briefings e compras. Sem marcar ‘sobrescrever’, datas já preenchidas são preservadas.">
         <div className="flex flex-wrap items-center gap-3">
           {servicos.map((servico) => (
             <label key={servico} className="inline-flex items-center gap-2 rounded-md border px-3 py-2 text-sm">
@@ -322,7 +323,7 @@ export default function Demanda() {
                       ) : (
                         <ul className="mt-1 flex flex-wrap gap-1">
                           {detalheCardapio.itens.map((prato) => (
-                            <li key={prato.id} className="rounded-full border px-2 py-0.5 text-xs">{prato.fichaNome}</li>
+                            <li key={prato.id}><ReceitaAberta key={auth.tenantId+prato.fichaId} auth={auth} id={prato.fichaId} nome={prato.fichaNome}/></li>
                           ))}
                         </ul>
                       )}
@@ -347,13 +348,14 @@ export default function Demanda() {
                 <div className="rounded-lg border p-3">
                   <p className="text-xs text-muted-foreground">Custo estimado do serviço</p>
                   {detalheCusto !== null && pessoasAtuais !== null ? (
-                    <p className="mt-1 font-semibold tabular-nums">{formatarMoeda(detalheCusto * pessoasAtuais)}</p>
+                    <p className="mt-1 font-semibold tabular-nums">{formatarMoeda(detalheCusto)}</p>
                   ) : (
                     <p className="mt-1 text-xs text-muted-foreground">Custo por refeição não apurado — depende de ficha e avaliação de estoque.</p>
                   )}
                 </div>
 
-                <div className="rounded-lg border border-dashed p-3">
+                <a className={botaoPrimarioClass} href={`/hotelaria/restaurante/briffing/imprimir?data=${detalhe.data}&sel=${detalhe.data}:${detalhe.servico}`}>Imprimir briefing do serviço</a>
+                {dados?.ocupacaoDoDia && !["evento","outro"].includes(detalhe.servico) ? <a className={botaoClass} href="/hotelaria/restaurante/ocupacao">Alterar ocupação ou colaboradores</a> : <div className="rounded-lg border border-dashed p-3">
                   <p className="font-medium">Adicionar ou subtrair hóspedes</p>
                   <p className="text-xs text-muted-foreground">Grava a previsão confirmada deste serviço nesta data.</p>
                   <div className="mt-2 flex flex-wrap items-center gap-2">
@@ -368,7 +370,7 @@ export default function Demanda() {
                     <button type="button" className={botaoClass} disabled={salvandoAjuste} onClick={() => void ajustarHospedes(1)}>+1</button>
                     <button type="button" className={botaoPrimarioClass} disabled={salvandoAjuste} onClick={() => void ajustarHospedes(0)}>Salvar pessoas</button>
                   </div>
-                </div>
+                </div>}
               </div>
             )}
           </div>

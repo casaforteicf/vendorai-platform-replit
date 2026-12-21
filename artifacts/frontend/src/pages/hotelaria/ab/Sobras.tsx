@@ -1,3 +1,4 @@
+import { abFetch } from "@/lib/ab/http";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import RestaurantModulesNav from "@/pages/hotelaria/RestaurantModulesNav";
 import { useAuth } from "@/contexts/AuthContext";
@@ -205,6 +206,7 @@ export default function Sobras() {
           Registro do fechamento: o que sobrou de cada preparo, por quê, e a foto como evidência.
         </p>
       </header>
+      <Pesagem key={auth.tenantId+data} auth={auth} data={data} setData={setData}/>
 
       <Card>
         <CardHeader className="gap-1">
@@ -389,4 +391,33 @@ export default function Sobras() {
       </Card>
     </main>
   );
+}
+
+function Pesagem({auth,data,setData}:{auth:AbAuth;data:string;setData:(d:string)=>void}){
+  const [servico,setServico]=useState("almoco");
+  const [pesos,setPesos]=useState(["","","",""]);
+  const [msg,setMsg]=useState("");
+  const [ocupado,setOcupado]=useState(false);
+  const gramas=pesos.map(p=>/^\d+([.,]\d{1,3})?$/.test(p)?Math.round(Number(p.replace(",","."))*1000):NaN);
+  const buffet=gramas.slice(0,3).reduce((a,b)=>a+b,0);
+  const pratos=gramas[3]!;
+  const kg=(g:number)=>Number.isFinite(g)?(g/1000).toLocaleString("pt-BR",{maximumFractionDigits:3})+" kg":"—";
+  async function salvar(){
+    setOcupado(true);
+    try{
+      await abFetch(auth,"/sobras/fechamento",{method:"POST",body:JSON.stringify({data,servico,gramas})});
+      setMsg("Fechamento registrado em "+formatarDataBR(data)+" · Buffet "+kg(buffet)+" · Pratos "+kg(pratos));
+      setPesos(["","","",""]);
+    }catch(e){setMsg(mensagemDoErro(e));}finally{setOcupado(false);}
+  }
+  return <Card><CardHeader><CardTitle>Pesagem por serviço</CardTitle>
+    <CardDescription>Informe o peso líquido em kg. Use 0 quando não houver retorno. Registre uma vez por serviço, sem repetir esses pesos por insumo.</CardDescription></CardHeader>
+    <CardContent><fieldset disabled={ocupado} className="grid gap-3 sm:grid-cols-2" onChange={()=>setMsg("")}>
+      <label>Dia<Input type="date" value={data} onChange={e=>setData(e.target.value)}/></label>
+      <label>Serviço<select className="block w-full rounded-md border p-2" value={servico} onChange={e=>setServico(e.target.value)}>
+      {Object.entries({cafe_manha:"Café da manhã",lanche_manha:"Lanche da manhã",almoco:"Almoço",lanche_tarde:"Lanche da tarde",jantar:"Jantar",refeitorio:"Refeitório",refeitorio_noite:"Refeitório à noite",evento:"Evento",outro:"Outro"}).map(([v,l])=><option key={v} value={v}>{l}</option>)}</select></label>
+      {["Buffet · proteínas","Buffet · acompanhamentos","Buffet · saladas","Pratos dos hóspedes · total"].map((l,i)=><label key={l}>{l}<Input inputMode="decimal" placeholder="0,000 kg" value={pesos[i]} onChange={e=>setPesos(pesos.map((p,j)=>i===j?e.target.value:p))}/></label>)}
+      <p>Buffet {kg(buffet)} · Pratos {kg(pratos)} · Total {kg(buffet+pratos)}</p>
+      <Button type="button" disabled={!data||!(buffet+pratos>0)} onClick={()=>void salvar()}>Registrar fechamento</Button>
+    </fieldset><p role="status">{msg}</p></CardContent></Card>;
 }

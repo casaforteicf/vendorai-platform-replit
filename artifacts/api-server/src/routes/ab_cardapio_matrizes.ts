@@ -1,3 +1,4 @@
+import { alinharPrevisoes, usaOcupacaoDoDia } from "../lib/ab/ocupacao-aj.js";
 import { createHash } from "node:crypto";
 import { Router, type IRouter } from "express";
 import { and, asc, desc, eq, gte, inArray, sql } from "drizzle-orm";
@@ -197,7 +198,8 @@ async function carregarContextoDia(
   data: string,
 ): Promise<ContextoDia> {
   // Café, lanche da manhã e almoço usam a ocupação da véspera (diária após 15h).
-  const dataOcupacao = dataBaseOcupacao(data, matriz.servico);
+  const aj = await usaOcupacaoDoDia(tx, tenantId);
+  const dataOcupacao = aj ? data : dataBaseOcupacao(data, matriz.servico);
   const [linhasParametros, ocupacoes, previsoes] = await Promise.all([
     tx.select({ chave: abParametrosTable.chave, servico: abParametrosTable.servico, valor: abParametrosTable.valor })
       .from(abParametrosTable)
@@ -222,11 +224,11 @@ async function carregarContextoDia(
   if (entrada) {
     const demanda = calcularDemandaServico(entrada, {
       servico,
-      adesao: percentualParaFracao(numeroParametro(config, "demanda.adesao", servico)) ?? 1,
+      adesao: aj ? 1 : percentualParaFracao(numeroParametro(config, "demanda.adesao", servico)) ?? 1,
       equivalenciaInfantil: percentualParaFracao(numeroParametro(config, "demanda.equivalencia_infantil", servico)),
       equivalenciaInfantil06: percentualParaFracao(numeroParametro(config, "demanda.equivalencia_infantil_0_6", servico)),
       equivalenciaInfantil712: percentualParaFracao(numeroParametro(config, "demanda.equivalencia_infantil_7_12", servico)),
-      margemSeguranca: percentualParaFracao(numeroParametro(config, "demanda.margem_seguranca", servico)),
+      margemSeguranca: aj ? 0 : percentualParaFracao(numeroParametro(config, "demanda.margem_seguranca", servico)),
     });
     const equivalentes = demanda.pessoasPrevistas === null ? null : composicaoPrevista(entrada, demanda, Math.ceil(demanda.pessoasPrevistas)).equivalentes;
     paxHospedes = Math.max(Number(equivalentes ?? 0), 0);
@@ -240,7 +242,7 @@ async function carregarContextoDia(
     ? Math.max(ocupacao?.funcionariosNoite ?? 0, 0)
     : Math.max(ocupacao?.funcionarios ?? 0, 0);
 
-  const previsao = previsoes[0];
+  const previsao = (await alinharPrevisoes(tx, tenantId, previsoes, aj))[0];
   if (previsao?.adultosEquivalentes != null && Number.isFinite(Number(previsao.adultosEquivalentes))) {
     paxHospedes = Math.max(0, Number(previsao.adultosEquivalentes));
   }
@@ -445,13 +447,14 @@ router.get("/tenants/:tenantId/ab/comprados", async (req, res) => {
       for (const matriz of matrizes) if (!porServico.has(matriz.servico)) porServico.set(matriz.servico, matriz);
       if (porServico.size === 0) return { itens: [], pendencias: [], custoTotal: 0 };
 
-      const previsoes = await tx
+      const salvas = await tx
         .select()
         .from(abBriffingPrevisoesTable)
         .where(and(
           eq(abBriffingPrevisoesTable.tenantId, tenantId),
           eq(abBriffingPrevisoesTable.data, filtro.data.data),
         ));
+      const previsoes = await alinharPrevisoes(tx, tenantId, salvas);
       const previsaoPorServico = new Map(previsoes.map((previsao) => [previsao.servico, previsao]));
 
       const matrizIds = [...porServico.values()].map((matriz) => matriz.id);

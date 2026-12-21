@@ -1,3 +1,4 @@
+import { ReceitaAberta } from "./ReceitaAberta";
 import { confirmar } from "@/components/ab/Confirmar";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useSearch } from "wouter";
@@ -753,12 +754,18 @@ export default function MatrizCardapioPage() {
 
   return (
     <AbPage
-      titulo="Matriz semanal de cardápio"
+      titulo="Cardápio semanal"
       descricao="Importe a planilha do hotel preservando o texto original. A matriz nasce como rascunho e não presume se é almoço, jantar ou semana alternada."
       erro={erro}
       aviso={aviso}
       carregando={carregando}
     >
+      <nav className="flex flex-wrap gap-3 text-sm font-medium text-primary">
+        <a href="/hotelaria/restaurante/receitas">Escrever receita</a>
+        <a href="/hotelaria/restaurante/receitas/importar">Importar PDF</a>
+        <a href="/hotelaria/restaurante/calendario">Serviços e impressão</a>
+        <a href="/hotelaria/restaurante/compras">Compras do período</a>
+      </nav>
       <Card
         titulo="1. Receber o documento"
         descricao="Aceita a tabela colada ou arquivo .md/.txt/.csv. Formatos de imagem dependem do serviço de IA oficial e de revisão humana."
@@ -969,7 +976,8 @@ export default function MatrizCardapioPage() {
                       return (
                         <tr key={linha.matrizItemId} className="border-t align-top">
                           <td className="p-2">
-                            <input className={inputClass} defaultValue={linha.item} onBlur={(evento) => void editarItem(item, evento.target.value)} />
+                            {item.fichaId && <ReceitaAberta key={auth.tenantId+item.fichaId} auth={auth} id={item.fichaId} nome={linha.item}/>}
+                            <input aria-label="Editar nome no cardápio" className={inputClass} defaultValue={linha.item} onBlur={(evento) => void editarItem(item, evento.target.value)} />
                             {item.comprado ? (
                               <span className="mt-1 inline-block rounded-full border px-2 py-0.5 text-xs text-muted-foreground">Comprado de fornecedor</span>
                             ) : null}
@@ -1240,3 +1248,4 @@ export default function MatrizCardapioPage() {
     </AbPage>
   );
 }
+

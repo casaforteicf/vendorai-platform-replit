@@ -53,7 +53,7 @@ const SERVICOS_DIA: Array<{ chave: Exclude<CardapioServico, "outro">; label: str
   { chave: "refeitorio", label: "Refeitório" },
 ];
 
-const ROTULOS_DIARIOS: Record<CampoOcupacaoDiaria, string> = { adultos: "Adultos (13+)", criancas: "Crianças (total)", criancas06: "Crianças 0–6 anos", criancas712: "Crianças 7–12 anos", uh: "UH ocupadas", chegadas: "Chegadas (pessoas)", saidas: "Saídas (pessoas)", funcionarios: "Funcionários", eventos: "Participantes de eventos", visitantes: "Visitantes", dayUse: "Day use (almoço)", passantes: "Passantes", jantarExtra: "Jantar extra" };
+const ROTULOS_DIARIOS: Record<CampoOcupacaoDiaria, string> = { adultos: "Adultos (13+)", criancas: "Crianças (total)", criancas06: "Crianças 0–6 anos", criancas712: "Crianças 7–12 anos", uh: "UH ocupadas", chegadas: "Chegadas (pessoas)", saidas: "Saídas (pessoas)", funcionarios: "Colaboradores • almoço no refeitório", eventos: "Participantes de eventos", visitantes: "Visitantes", dayUse: "Day use (almoço)", passantes: "Passantes", jantarExtra: "Jantar extra" };
 type LinhaDiaria = { data: string } & Record<CampoOcupacaoDiaria, string>;
 function totalCriancas(linha: LinhaDiaria): string {
   return linha.criancas06 !== "" && linha.criancas712 !== "" ? String(Number(linha.criancas06) + Number(linha.criancas712)) : linha.criancas;
@@ -153,7 +153,7 @@ function PeriodoOcupacao() {
       const avisoServidor = (resposta as { aviso?: string | null } | null)?.aviso;
       setAvisoDiario(avisoServidor
         ? String(avisoServidor)
-        : "Ocupação diária salva. Café, lanche da manhã e almoço do dia seguinte usam estes hóspedes.");
+        : "Ocupação diária salva. Confira a demanda por serviço.");
     } catch (falha) { setErroDiario(mensagemDoErro(falha)); }
     finally { setSalvandoDiario(false); }
   }
@@ -334,7 +334,7 @@ function PeriodoOcupacao() {
             <h2 className="font-semibold">Ocupação geral do hotel</h2>
             <p className="text-sm text-muted-foreground">Informe adultos (13 anos ou mais) e crianças em duas faixas: 0–6 e 7–12 anos. O total de crianças é calculado; deixe as duas faixas vazias apenas para manter um registro legado sem detalhamento. Campo vazio = desconhecido; zero = confirmado.</p>
             <p className="mt-1 text-xs text-muted-foreground">
-              A diária vale a partir das 15h: o número lançado em uma data é de quem <strong>dorme aquela noite</strong>. Ele alimenta o lanche da tarde e o jantar do mesmo dia e o café da manhã, o lanche da manhã e o almoço do dia seguinte.
+              Informe os hóspedes por data e, separadamente, quantos colaboradores almoçam no refeitório.
             </p>
           </div>
           <button type="button" disabled={salvando !== null || escopoDiario !== escopo || salvandoDiario || !token} onClick={() => void salvarDiarias()} className="rounded-md bg-primary px-3 py-2 text-sm text-primary-foreground disabled:opacity-50">{salvandoDiario ? "Salvando..." : "Salvar ocupação diária"}</button>

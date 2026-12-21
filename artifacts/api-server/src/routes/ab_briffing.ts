@@ -1,3 +1,4 @@
+import { alinharPrevisoes } from "../lib/ab/ocupacao-aj.js";
 import { Router, type IRouter } from "express";
 import { and, desc, eq, gte, lte } from "drizzle-orm";
 import { z } from "zod/v4";
@@ -60,12 +61,13 @@ router.get("/tenants/:tenantId/ab/briffing/previsoes", async (req, res) => {
       if (filtro.data.de) conditions.push(gte(abBriffingPrevisoesTable.data, filtro.data.de));
       if (filtro.data.ate) conditions.push(lte(abBriffingPrevisoesTable.data, filtro.data.ate));
       if (filtro.data.servico) conditions.push(eq(abBriffingPrevisoesTable.servico, filtro.data.servico));
-      return tx
+      const salvas = await tx
         .select(selectPrevisao())
         .from(abBriffingPrevisoesTable)
         .where(and(...conditions))
         .orderBy(desc(abBriffingPrevisoesTable.data), abBriffingPrevisoesTable.servico)
-        .limit(200);
+        .limit(800);
+      return alinharPrevisoes(tx, tenantId, salvas);
     });
     return res.json({ previsoes });
   } catch (error) {

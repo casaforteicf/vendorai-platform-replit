@@ -1,3 +1,4 @@
+import { alinharPrevisoes } from "../lib/ab/ocupacao-aj.js";
 import { Router, type IRouter } from "express";
 import { and, eq, gte, inArray, lte, sql } from "drizzle-orm";
 import { z } from "zod/v4";
@@ -328,12 +329,13 @@ router.get("/tenants/:tenantId/ab/planejamento/compras-mensal", async (req, res)
         lte(abCardapiosTable.data, fim),
         dias ? inArray(abCardapiosTable.data, dias) : undefined,
       ));
-      const previsoes = await tx.select().from(abBriffingPrevisoesTable).where(and(
+      const salvas = await tx.select().from(abBriffingPrevisoesTable).where(and(
         eq(abBriffingPrevisoesTable.tenantId, tenantId),
         gte(abBriffingPrevisoesTable.data, inicio),
         lte(abBriffingPrevisoesTable.data, fim),
         dias ? inArray(abBriffingPrevisoesTable.data, dias) : undefined,
       ));
+      const previsoes = await alinharPrevisoes(tx,tenantId,salvas);
       const menuIds = menus.map((menu) => menu.id);
       const itens = menuIds.length
         ? await tx.select().from(abCardapioItensTable).where(and(
@@ -566,3 +568,4 @@ router.get("/tenants/:tenantId/ab/planejamento/compras-mensal", async (req, res)
 });
 
 export default router;
+

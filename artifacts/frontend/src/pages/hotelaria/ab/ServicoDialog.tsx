@@ -1,3 +1,4 @@
+import { ReceitaAberta } from "./ReceitaAberta";
 import { Fragment, useEffect, useRef, useState } from "react";
 import { ArrowLeft, ChevronRight } from "lucide-react";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
@@ -557,10 +558,10 @@ export default function ServicoDialog(props: Props) {
                     const custoItem = itemSalvo ? custo?.itens.find((item) => item.origem === "ficha" && item.itemId === itemSalvo.id) : undefined;
                     return (
                       <li key={linha.fichaId} className="grid grid-cols-[minmax(0,1fr)_5rem_auto] items-center gap-2 py-2">
-                        <span className="min-w-0 text-sm">{fichaNome}<span className="block text-xs text-muted-foreground">
+                        <div className="min-w-0 text-sm"><ReceitaAberta key={auth.tenantId+linha.fichaId} auth={auth} id={linha.fichaId} nome={fichaNome}/><span className="block text-xs text-muted-foreground">
                           {previsaoAlterada || outroMenuAlterado ? "Custo atualizado após salvar" : custoItem?.apuracao && custoItem.apuracao !== "pendente"
                             ? `${formatarMoeda(custoItem.custoTotal)}${custoItem.apuracao === "parcial" ? " · parcial" : ""}` : "Custo não apurado"}
-                        </span></span>
+                        </span></div>
                         <input aria-label={`Porções por pessoa de ${fichaNome}`} title="Porções por pessoa" type="number" min="0.001" max="20" step="0.001" className={inputClass} value={linha.porcoesPorPax} disabled={salvando} onChange={(e) => {
                           setAlterouMenu(true);
                           setLinhas((atuais) => atuais.map((item) => item.fichaId === linha.fichaId ? { ...item, porcoesPorPax: e.target.value } : item));
@@ -745,3 +746,4 @@ function PainelCafe({itens,baseDia}:{itens:RefCafe[];baseDia:number|null}) {
     })}</tbody></table>{!lista.length && <p className="p-3">Nenhum item encontrado.</p>}</div>
   </section>;
 }
+
