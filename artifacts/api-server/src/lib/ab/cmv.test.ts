@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+  custoPorHospedeDia,
   calcularCmvProjetado,
   calcularCmvReal,
   calcularReceitaAtribuida,
@@ -121,5 +122,17 @@ describe("CMV projetado e resultado operacional", () => {
     expect(indicadores.kg).toBe(3.5);
     expect(indicadores.custo).toBe(50);
     expect(indicadores.percentualSobreCmv).toBe(5);
+  });
+});
+
+describe("custo por hóspede-dia", () => {
+  it("usa a soma do período e arredonda em centavos", () => {
+    expect(custoPorHospedeDia(3000, 100 + 50)).toBe(20);
+    expect(custoPorHospedeDia(100, 3)).toBe(33.33);
+  });
+  it("distingue CMV zero de ausência de dados", () => {
+    expect(custoPorHospedeDia(0, 50)).toBe(0);
+    expect(custoPorHospedeDia(null, 50)).toBeNull();
+    expect(custoPorHospedeDia(3000, 0)).toBeNull();
   });
 });
