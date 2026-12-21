@@ -492,7 +492,7 @@ router.post("/tenants/:tenantId/ab/cotacoes/:id/adjudicar-itens", async (req, re
   }
 });
 
-export default router;
+
 
 
 /** O operador escolhe os convidados. O servidor resolve os endereços no próprio tenant. */
@@ -503,7 +503,7 @@ router.post("/tenants/:tenantId/ab/cotacoes/:id/convidar",async(req,res)=>{
   if(!key || !from) return res.status(503).json({error:"Configure o envio de e-mail antes de solicitar preços."});
   try{
     const cotacao=await withTenantTx(tenantId,tx=>detalhe(tx,tenantId,id));
-    if(!cotacao || cotacao.status!=="aberta")return res.status(409).json({error:"Cotação indisponível ou encerrada."});
+    if(!cotacao || !["aberta","respondida"].includes(cotacao.status))return res.status(409).json({error:"Cotação indisponível ou encerrada."});
     const itens=cotacao.itens.map((i:{insumoNome:string;quantidade:string;unidade:string})=>
       [i.insumoNome,i.quantidade,i.unidade].join(" · ")).join("\n");
     const texto=["Solicitação de preços para "+cotacao.dataInicio+" a "+cotacao.dataFim,
@@ -516,6 +516,8 @@ router.post("/tenants/:tenantId/ab/cotacoes/:id/convidar",async(req,res)=>{
       if(f.status!=="convidado" || f.observacao?.startsWith("Resend "))continue;
       try{
         const resultado=await withTenantTx(tenantId,async tx=>{
+          const [atual]=await tx.select().from(abCotacoesTable).where(and(eq(abCotacoesTable.tenantId,tenantId),eq(abCotacoesTable.id,id))).for("update");
+          if(!atual || !["aberta","respondida"].includes(atual.status))return false;
           const [linha]=await tx.select().from(abCotacaoFornecedoresTable).where(and(
             eq(abCotacaoFornecedoresTable.tenantId,tenantId),eq(abCotacaoFornecedoresTable.cotacaoId,id),
             eq(abCotacaoFornecedoresTable.id,f.id))).for("update");
@@ -537,3 +539,5 @@ router.post("/tenants/:tenantId/ab/cotacoes/:id/convidar",async(req,res)=>{
   }catch{return res.status(500).json({error:"Verifique os convites antes de repetir o envio."});}
 });
 
+
+export default router;

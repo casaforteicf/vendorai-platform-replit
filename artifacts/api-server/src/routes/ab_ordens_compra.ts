@@ -367,7 +367,7 @@ router.post("/tenants/:tenantId/ab/ordens-compra", async (req, res) => {
       const hoje = new Date().toISOString().slice(0, 10);
       const fim = new Date(`${hoje}T12:00:00Z`);
       fim.setUTCDate(fim.getUTCDate() + 7);
-      if(inicioPlanejado && fimPlanejado)await conferirCobertura(tx,tenantId,inicioPlanejado,fimPlanejado,ids);
+      await conferirCobertura(tx,tenantId,inicioPlanejado??hoje,fimPlanejado??input.data.dataEntregaPrevista??fim.toISOString().slice(0,10),ids);
       const [criada] = await tx.insert(abOrdensCompraTable).values({
         tenantId,
         coberturaInicio: inicioPlanejado ?? hoje,

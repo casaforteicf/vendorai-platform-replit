@@ -290,7 +290,7 @@ export default function AbCotacoes() {
 
               <div>
                 <h3 className="font-medium">Fornecedores convidados</h3>
-                {selecionada.status==="aberta" && <button type="button" disabled={ocupado} className="rounded border px-3 py-2" onClick={async()=>{
+                {["aberta","respondida"].includes(selecionada.status) && <button type="button" disabled={ocupado} className="rounded border px-3 py-2" onClick={async()=>{
                   if(!await confirmar("Enviar por e-mail a lista de itens e quantidades a todos os convidados pendentes desta cotação?"))return;
                   setOcupado(true);
                   try{
