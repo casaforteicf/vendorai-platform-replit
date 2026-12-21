@@ -1,3 +1,4 @@
+import { resumoEntrega } from "./resumoEntrega";
 import { confirmar } from "@/components/ab/Confirmar";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { Link } from "wouter";
@@ -231,6 +232,8 @@ export default function OrdensCompra() {
 
   const chegadas = ordens
     .filter((ordem) => ["aprovada", "pendente_entrega", "parcialmente_recebida"].includes(ordem.status))
+    .map((ordem) => ({ ...ordem, resumo: resumoEntrega(ordem.itens) }))
+    .filter((ordem) => ordem.resumo.pendentes > 0)
     .sort((a, b) => String(a.dataEntregaPrevista ?? "9999").localeCompare(String(b.dataEntregaPrevista ?? "9999")));
 
   const totalEstimado = (ordem: OrdemCompra) =>
@@ -306,15 +309,13 @@ export default function OrdensCompra() {
         ) : (
           <div className="mt-2 grid gap-2 sm:grid-cols-2">
             {chegadas.map((ordem) => {
-              const pendentes = ordem.itens.filter((item) => Number(item.quantidadeRecebida) < Number(item.quantidade));
-              const totalPendente = pendentes.reduce((soma, item) => soma + (Number(item.quantidade) - Number(item.quantidadeRecebida)), 0);
               return (
                 <div key={ordem.id} className="rounded-md border bg-card p-3 text-sm">
                   <p className="font-medium">{ordem.fornecedor ?? "Fornecedor não informado"}</p>
                   <p className="text-xs text-muted-foreground">
                     {ordem.dataEntregaPrevista ? `Entrega prevista: ${ordem.dataEntregaPrevista}` : "Sem data prevista"} · {ordem.status}
                   </p>
-                  <p className="text-xs">{pendentes.length} item(ns) · {totalPendente.toLocaleString("pt-BR")} unidade(s) pendente(s)</p>
+                  <p className="text-xs">{ordem.resumo.pendentes} {ordem.resumo.pendentes === 1 ? "item pendente" : "itens pendentes"} · {ordem.resumo.quantidades}</p>
                 </div>
               );
             })}
@@ -430,7 +431,7 @@ export default function OrdensCompra() {
                       <strong className="text-sm">{item.insumoNome}</strong>
                       <p className="text-xs text-muted-foreground">Unidade base: {item.unidade}</p>
                       <p className="text-xs text-muted-foreground">
-                        Recebido: {Number(item.quantidadeRecebida)} · Pendente: {Math.max(0, Number(item.quantidade) - Number(item.quantidadeRecebida))}
+                        Recebido: {Number(item.quantidadeRecebida).toLocaleString("pt-BR")} {item.unidade} · Pendente: {resumoEntrega([item]).quantidades || `0 ${item.unidade}`}
                       </p>
                     </div>
                     <label className="text-xs">
