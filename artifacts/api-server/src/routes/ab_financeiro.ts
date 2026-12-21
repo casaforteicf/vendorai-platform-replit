@@ -22,6 +22,7 @@ import {
 } from "@workspace/db";
 import { abAllowed, camposInvalidos, withTenantTx } from "../lib/ab/escopo.js";
 import {
+  custoPorHospedeDia,
   calcularCmvProjetado,
   calcularCmvReal,
   calcularReceitaAtribuida,
@@ -415,7 +416,7 @@ router.get("/tenants/:tenantId/ab/financeiro/cmv", async (req, res) => {
       resultado,
       refeicoes: Number(refeicoes?.total ?? 0),
       custoPorRefeicao: Number(refeicoes?.total ?? 0) > 0 ? arredondar(cmv.cmv / Number(refeicoes!.total)) : null,
-      custoPorHospedeDia: dados.receita.pessoasDia > 0 ? arredondar(cmv.cmv / dados.receita.pessoasDia) : null,
+      custoPorHospedeDia: custoPorHospedeDia(cmv.cmv, dados.receita.pessoasDia),
       pendencias: [...new Set(pendencias)],
     });
   } catch (error) {
