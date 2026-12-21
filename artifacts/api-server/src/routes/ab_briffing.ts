@@ -158,6 +158,7 @@ const corpoOcupacaoDiaria = z.object({
   chegadas: quantidadeDiaria,
   saidas: quantidadeDiaria,
   funcionarios: quantidadeDiaria,
+  refeicoesRefeitorio: quantidadeDiaria.optional(),
   eventos: quantidadeDiaria,
   visitantes: quantidadeDiaria,
   dayUse: quantidadeDiaria,

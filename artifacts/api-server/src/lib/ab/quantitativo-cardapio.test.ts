@@ -234,6 +234,11 @@ describe("demanda por serviço", () => {
     expect(entradaDemandaDoServico(ocupacao, "jantar")?.visitantes).toBe(10);
   });
 
+  it("refeições do refeitório prevalecem sobre funcionários quando informadas", () => {
+    expect(entradaDemandaDoServico({ funcionarios: 40, refeicoesRefeitorio: 55 }, "refeitorio")).toEqual({ adultos: 0, criancas: 0, visitantes: 0, funcionarios: 55 });
+    expect(entradaDemandaDoServico({ funcionarios: 40, refeicoesRefeitorio: null }, "refeitorio")).toEqual({ adultos: 0, criancas: 0, visitantes: 0, funcionarios: 40 });
+  });
+
   it("sem ocupação devolve null em vez de zero", () => {
     expect(entradaDemandaDoServico(undefined, "almoco")).toBeNull();
     expect(entradaDemandaDoServico({ funcionarios: null }, "refeitorio")).toBeNull();

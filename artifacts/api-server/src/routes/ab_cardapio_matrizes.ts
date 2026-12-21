@@ -238,7 +238,7 @@ async function carregarContextoDia(
   // hóspedes — o mesmo arquivo de matriz traz o bloco do refeitório.
   const paxRefeitorio = servico === "refeitorio_noite"
     ? Math.max(ocupacao?.funcionariosNoite ?? 0, 0)
-    : Math.max(ocupacao?.funcionarios ?? 0, 0);
+    : Math.max(ocupacao?.refeicoesRefeitorio ?? ocupacao?.funcionarios ?? 0, 0);
 
   const previsao = previsoes[0];
   if (previsao?.adultosEquivalentes != null && Number.isFinite(Number(previsao.adultosEquivalentes))) {
