@@ -18,11 +18,15 @@ RUN pnpm --filter @workspace/api-server exec vitest run \
   src/lib/vendorai-subscription-lifecycle.test.ts \
   src/lib/vendorai-subscription-rules.test.ts \
   src/services/google-ads-pmax-publish.test.ts
-RUN pnpm --filter @workspace/api-server run audit:tenant:baseline
-RUN pnpm --filter @workspace/api-server run build
-
-RUN pnpm --filter @workspace/api-server exec vitest run src/lib/ab/escopo-escrita.test.ts src/lib/ab/ocupacao-aj.test.ts src/lib/ab/ocupacao-servico.test.ts
-RUN pnpm --filter @workspace/frontend exec vitest run --config vitest.config.ts src/pages/hotelaria/ab/cotacao-csv.test.ts src/pages/hotelaria/ab/Sobras.test.tsx src/pages/hotelaria/ab/OrdensCompra.test.tsx src/pages/hotelaria/ab/AbCotacoes.test.tsx
-RUN pnpm --filter @workspace/frontend run build
+# Validação isolada. Executar todas as verificações e bloquear se qualquer uma falhar.
+RUN set -eu; \
+    verificar() { nome="$1"; shift; if "$@"; then rc=0; else rc=$?; fi; echo "AJAB_RESULT $nome=$rc"; test "$rc" = 0 || falhou=1; }; \
+    falhou=0; \
+    verificar testes_api pnpm --filter @workspace/api-server exec vitest run src/lib/ab/escopo-escrita.test.ts src/lib/ab/ocupacao-aj.test.ts src/lib/ab/ocupacao-servico.test.ts; \
+    verificar testes_telas pnpm --filter @workspace/frontend exec vitest run --config vitest.config.ts src/pages/hotelaria/ab/cotacao-csv.test.ts src/pages/hotelaria/ab/Sobras.test.tsx src/pages/hotelaria/ab/OrdensCompra.test.tsx src/pages/hotelaria/ab/AbCotacoes.test.tsx; \
+    verificar build_api pnpm --filter @workspace/api-server run build; \
+    verificar build_telas pnpm --filter @workspace/frontend run build; \
+    verificar isolamento pnpm --filter @workspace/api-server run audit:tenant:baseline; \
+    exit "$falhou"
 CMD ["node", "-e", "console.log('VendorAI PR validation passed')"]
 
