@@ -568,7 +568,7 @@ function NovaCotacao({auth,abrir}:{auth:AbAuth;abrir:(c:Cotacao)=>Promise<void>}
     <div className="flex flex-wrap gap-3"><label>De <input type="date" value={inicio} onChange={e=>{setInicio(e.target.value);setItens([]);}}/></label>
     <label>Até <input type="date" value={fim} onChange={e=>{setFim(e.target.value);setItens([]);}}/></label>
     <button type="button" className="rounded border px-3" disabled={!inicio||fim<inicio} onClick={()=>void calcular()}>Calcular demanda</button></div>
-    <p role="status">{msg}</p>
+    {msg && <p role="status">{msg}</p>}
     {!!itens.length && <><div className="my-3 max-h-52 overflow-auto">{itens.map(i=><p key={i.insumoId}>{i.insumoNome} · {i.comprar} {i.unidade}</p>)}</div>
       {lista.map(f=><label className="mr-3 inline-flex gap-1" key={f.id}><input type="checkbox" checked={ids.includes(f.id)} onChange={e=>setIds(e.target.checked?[...ids,f.id]:ids.filter(id=>id!==f.id))}/>{f.nome}</label>)}
       <button type="button" className="block rounded bg-primary px-3 py-2 text-primary-foreground" disabled={!ids.length} onClick={()=>void criar()}>Preparar cotação</button></>}

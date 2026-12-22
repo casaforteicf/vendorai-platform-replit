@@ -419,5 +419,5 @@ function Pesagem({auth,data,setData}:{auth:AbAuth;data:string;setData:(d:string)
       {["Buffet · proteínas","Buffet · acompanhamentos","Buffet · saladas","Pratos dos hóspedes · total"].map((l,i)=><label key={l}>{l}<Input inputMode="decimal" placeholder="0,000 kg" value={pesos[i]} onChange={e=>setPesos(pesos.map((p,j)=>i===j?e.target.value:p))}/></label>)}
       <p>Buffet {kg(buffet)} · Pratos {kg(pratos)} · Total {kg(buffet+pratos)}</p>
       <Button type="button" disabled={!data||!(buffet+pratos>0)} onClick={()=>void salvar()}>Registrar fechamento</Button>
-    </fieldset><p role="status">{msg}</p></CardContent></Card>;
+    </fieldset>{msg && <p role="status">{msg}</p>}</CardContent></Card>;
 }
