@@ -1,3 +1,4 @@
+import { resolveRouteTenant } from "../lib/resolve-route-tenant.js";
 import { Router, type IRouter } from "express";
 import { and, asc, desc, eq, gte, isNull, lte, sql } from "drizzle-orm";
 import { z } from "zod/v4";
@@ -53,7 +54,8 @@ const corpoExtra = z.object({
 }).strict();
 
 router.get("/tenants/:tenantId/ab/extras", async (req, res) => {
-  const tenantId = String(req.params.tenantId);
+  const tenantId = resolveRouteTenant(req);
+  if (!tenantId) return res.status(403).json({ error: "Forbidden" });
   if (!abAllowed(req, tenantId)) return res.status(403).json({ error: "Forbidden" });
   try {
     const extras = await withTenantTx(tenantId, async (tx) => tx
@@ -69,7 +71,8 @@ router.get("/tenants/:tenantId/ab/extras", async (req, res) => {
 });
 
 router.post("/tenants/:tenantId/ab/extras", async (req, res) => {
-  const tenantId = String(req.params.tenantId);
+  const tenantId = resolveRouteTenant(req);
+  if (!tenantId) return res.status(403).json({ error: "Forbidden" });
   if (!abAllowed(req, tenantId, true)) return res.status(403).json({ error: "Forbidden" });
   const entrada = corpoExtra.safeParse(req.body);
   if (!entrada.success) return res.status(422).json({ error: "Extra inválido", fields: camposInvalidos(entrada.error) });
@@ -97,7 +100,8 @@ router.post("/tenants/:tenantId/ab/extras", async (req, res) => {
 });
 
 router.patch("/tenants/:tenantId/ab/extras/:id", async (req, res) => {
-  const tenantId = String(req.params.tenantId);
+  const tenantId = resolveRouteTenant(req);
+  if (!tenantId) return res.status(403).json({ error: "Forbidden" });
   const id = String(req.params.id);
   if (!abAllowed(req, tenantId, true)) return res.status(403).json({ error: "Forbidden" });
   const entrada = corpoExtra.partial().safeParse(req.body);
@@ -126,7 +130,8 @@ router.patch("/tenants/:tenantId/ab/extras/:id", async (req, res) => {
 // ─── Convocação com custo por tipo de dia ──────────────────────────────────
 
 router.get("/tenants/:tenantId/ab/extras/convocacoes", async (req, res) => {
-  const tenantId = String(req.params.tenantId);
+  const tenantId = resolveRouteTenant(req);
+  if (!tenantId) return res.status(403).json({ error: "Forbidden" });
   if (!abAllowed(req, tenantId)) return res.status(403).json({ error: "Forbidden" });
   const filtro = z.object({ dataInicio: dataISO.optional(), dataFim: dataISO.optional() }).safeParse(req.query);
   if (!filtro.success) return res.status(422).json({ error: "Filtro inválido" });
@@ -150,7 +155,8 @@ router.get("/tenants/:tenantId/ab/extras/convocacoes", async (req, res) => {
 });
 
 router.post("/tenants/:tenantId/ab/extras/convocacoes", async (req, res) => {
-  const tenantId = String(req.params.tenantId);
+  const tenantId = resolveRouteTenant(req);
+  if (!tenantId) return res.status(403).json({ error: "Forbidden" });
   if (!abAllowed(req, tenantId, true)) return res.status(403).json({ error: "Forbidden" });
   const entrada = z.object({
     extraId: z.string().uuid(),
@@ -240,7 +246,8 @@ router.post("/tenants/:tenantId/ab/extras/convocacoes", async (req, res) => {
 // ─── Produtividade por função ─────────────────────────────────────────────
 
 router.get("/tenants/:tenantId/ab/produtividade", async (req, res) => {
-  const tenantId = String(req.params.tenantId);
+  const tenantId = resolveRouteTenant(req);
+  if (!tenantId) return res.status(403).json({ error: "Forbidden" });
   if (!abAllowed(req, tenantId)) return res.status(403).json({ error: "Forbidden" });
   try {
     const funcoes = await withTenantTx(tenantId, async (tx) => tx
@@ -256,7 +263,8 @@ router.get("/tenants/:tenantId/ab/produtividade", async (req, res) => {
 });
 
 router.put("/tenants/:tenantId/ab/produtividade", async (req, res) => {
-  const tenantId = String(req.params.tenantId);
+  const tenantId = resolveRouteTenant(req);
+  if (!tenantId) return res.status(403).json({ error: "Forbidden" });
   if (!abAllowed(req, tenantId, true)) return res.status(403).json({ error: "Forbidden" });
   const entrada = z.object({
     funcao: z.string().trim().min(1).max(80),
@@ -305,7 +313,8 @@ router.put("/tenants/:tenantId/ab/produtividade", async (req, res) => {
 // ─── Dimensionamento ─────────────────────────────────────────────────────
 
 router.get("/tenants/:tenantId/ab/equipe/dimensionamento", async (req, res) => {
-  const tenantId = String(req.params.tenantId);
+  const tenantId = resolveRouteTenant(req);
+  if (!tenantId) return res.status(403).json({ error: "Forbidden" });
   if (!abAllowed(req, tenantId)) return res.status(403).json({ error: "Forbidden" });
   const filtro = z.object({
     data: dataISO.optional(),

@@ -1,3 +1,4 @@
+import { resolveRouteTenant } from "../lib/resolve-route-tenant.js";
 import { Router, type IRouter } from "express";
 import { and, asc, desc, eq, inArray, sql } from "drizzle-orm";
 import { z } from "zod/v4";
@@ -339,13 +340,15 @@ async function executeSponsoredContentAutonomously(tenantId: string, campanha: A
 }
 
 router.get("/tenants/:tenantId/ads/overview", async (req, res) => {
-  const tenantId = req.params.tenantId as string;
+  const tenantId = resolveRouteTenant(req, "platform-admin");
+  if (!tenantId) return res.status(403).json({ error: "Forbidden" });
   if (!canAccess(req, tenantId)) return res.status(403).json({ error: "Forbidden" });
   return res.json(await getAdsOverview(tenantId));
 });
 
 router.get("/tenants/:tenantId/ads/campaigns/:id/events", async (req, res) => {
-  const tenantId = req.params.tenantId as string;
+  const tenantId = resolveRouteTenant(req, "platform-admin");
+  if (!tenantId) return res.status(403).json({ error: "Forbidden" });
   if (!canAccess(req, tenantId)) return res.status(403).json({ error: "Forbidden" });
   const events = await db.select().from(adCampaignEventsTable)
     .where(and(eq(adCampaignEventsTable.tenantId, tenantId), eq(adCampaignEventsTable.campaignId, req.params.id as string)))
@@ -354,7 +357,8 @@ router.get("/tenants/:tenantId/ads/campaigns/:id/events", async (req, res) => {
 });
 
 router.post("/tenants/:tenantId/ads/events/:id/resolve", async (req, res) => {
-  const tenantId = req.params.tenantId as string;
+  const tenantId = resolveRouteTenant(req, "platform-admin");
+  if (!tenantId) return res.status(403).json({ error: "Forbidden" });
   if (!canAccess(req, tenantId)) return res.status(403).json({ error: "Forbidden" });
   const [event] = await db.update(adCampaignEventsTable)
     .set({ resolvedAt: new Date() })
@@ -365,7 +369,8 @@ router.post("/tenants/:tenantId/ads/events/:id/resolve", async (req, res) => {
 });
 
 router.get("/tenants/:tenantId/ads/campaigns", async (req, res) => {
-  const tenantId = req.params.tenantId as string;
+  const tenantId = resolveRouteTenant(req, "platform-admin");
+  if (!tenantId) return res.status(403).json({ error: "Forbidden" });
   if (!canAccess(req, tenantId)) return res.status(403).json({ error: "Forbidden" });
   const rows = await db.select().from(adCampaignsTable).where(eq(adCampaignsTable.tenantId, tenantId));
   if (rows.length === 0) return res.json([]);
@@ -393,7 +398,8 @@ router.get("/tenants/:tenantId/ads/campaigns", async (req, res) => {
 });
 
 router.delete("/tenants/:tenantId/ads/campaigns/:id", async (req, res) => {
-  const tenantId = req.params.tenantId as string;
+  const tenantId = resolveRouteTenant(req, "platform-admin");
+  if (!tenantId) return res.status(403).json({ error: "Forbidden" });
   const campaignId = req.params.id as string;
   if (!canAccess(req, tenantId)) return res.status(403).json({ error: "Forbidden" });
 
@@ -408,7 +414,8 @@ router.delete("/tenants/:tenantId/ads/campaigns/:id", async (req, res) => {
 });
 
 router.post("/tenants/:tenantId/ads/campaigns", async (req, res) => {
-  const tenantId = req.params.tenantId as string;
+  const tenantId = resolveRouteTenant(req, "platform-admin");
+  if (!tenantId) return res.status(403).json({ error: "Forbidden" });
   if (!canAccess(req, tenantId)) return res.status(403).json({ error: "Forbidden" });
 
   const parsed = insertAdCampaignSchema.safeParse({ destinoClique: "whatsapp", ...req.body, tenantId });
@@ -519,7 +526,8 @@ router.post("/tenants/:tenantId/ads/campaigns", async (req, res) => {
 });
 
 router.post("/tenants/:tenantId/ads/campaigns/:id/retry", async (req, res) => {
-  const tenantId = req.params.tenantId as string;
+  const tenantId = resolveRouteTenant(req, "platform-admin");
+  if (!tenantId) return res.status(403).json({ error: "Forbidden" });
   if (!canAccess(req, tenantId)) return res.status(403).json({ error: "Forbidden" });
 
   const [campaign] = await db.select().from(adCampaignsTable)
@@ -557,7 +565,8 @@ router.post("/tenants/:tenantId/ads/campaigns/:id/retry", async (req, res) => {
 });
 
 router.post("/tenants/:tenantId/ads/campaigns/:id/prepare-recommendation", async (req, res) => {
-  const tenantId = req.params.tenantId as string;
+  const tenantId = resolveRouteTenant(req, "platform-admin");
+  if (!tenantId) return res.status(403).json({ error: "Forbidden" });
   if (!canAccess(req, tenantId)) return res.status(403).json({ error: "Forbidden" });
   const action = req.body?.action;
   if (!["review_targeting", "improve_destination", "extend_campaign"].includes(action)) {
@@ -611,7 +620,8 @@ router.post("/tenants/:tenantId/ads/campaigns/:id/prepare-recommendation", async
 });
 
 router.post("/tenants/:tenantId/ads/campaigns/:id/vehicle-interest", async (req, res) => {
-  const tenantId = req.params.tenantId as string;
+  const tenantId = resolveRouteTenant(req, "platform-admin");
+  if (!tenantId) return res.status(403).json({ error: "Forbidden" });
   if (!canAccess(req, tenantId)) return res.status(403).json({ error: "Forbidden" });
   const leadId = typeof req.body?.leadId === "string" ? req.body.leadId : "";
   if (!leadId) return res.status(422).json({ error: "leadId é obrigatório" });
@@ -627,7 +637,8 @@ router.post("/tenants/:tenantId/ads/campaigns/:id/vehicle-interest", async (req,
 });
 
 router.get("/tenants/:tenantId/ads/vehicle-reservations", async (req, res) => {
-  const tenantId = req.params.tenantId as string;
+  const tenantId = resolveRouteTenant(req, "platform-admin");
+  if (!tenantId) return res.status(403).json({ error: "Forbidden" });
   if (!canAccess(req, tenantId)) return res.status(403).json({ error: "Forbidden" });
   const rows = await db.select().from(vehicleAdReservationsTable)
     .where(eq(vehicleAdReservationsTable.tenantId, tenantId))
@@ -636,7 +647,8 @@ router.get("/tenants/:tenantId/ads/vehicle-reservations", async (req, res) => {
 });
 
 router.post("/tenants/:tenantId/ads/vehicle-reservations/:id/decision", async (req, res) => {
-  const tenantId = req.params.tenantId as string;
+  const tenantId = resolveRouteTenant(req, "platform-admin");
+  if (!tenantId) return res.status(403).json({ error: "Forbidden" });
   if (!canAccess(req, tenantId)) return res.status(403).json({ error: "Forbidden" });
   const decision = req.body?.decision;
   if (!["manter", "avancar", "perdido"].includes(decision)) {
@@ -655,7 +667,8 @@ router.post("/tenants/:tenantId/ads/vehicle-reservations/:id/decision", async (r
 });
 
 router.post("/tenants/:tenantId/ads/campaigns/:id/item-interest", async (req, res) => {
-  const tenantId = req.params.tenantId as string;
+  const tenantId = resolveRouteTenant(req, "platform-admin");
+  if (!tenantId) return res.status(403).json({ error: "Forbidden" });
   if (!canAccess(req, tenantId)) return res.status(403).json({ error: "Forbidden" });
   const leadId = typeof req.body?.leadId === "string" ? req.body.leadId : "";
   if (!leadId) return res.status(422).json({ error: "leadId é obrigatório" });
@@ -671,7 +684,8 @@ router.post("/tenants/:tenantId/ads/campaigns/:id/item-interest", async (req, re
 });
 
 router.get("/tenants/:tenantId/ads/item-reservations", async (req, res) => {
-  const tenantId = req.params.tenantId as string;
+  const tenantId = resolveRouteTenant(req, "platform-admin");
+  if (!tenantId) return res.status(403).json({ error: "Forbidden" });
   if (!canAccess(req, tenantId)) return res.status(403).json({ error: "Forbidden" });
   const rows = await db.select().from(itemAdReservationsTable)
     .where(eq(itemAdReservationsTable.tenantId, tenantId))
@@ -680,7 +694,8 @@ router.get("/tenants/:tenantId/ads/item-reservations", async (req, res) => {
 });
 
 router.post("/tenants/:tenantId/ads/item-reservations/:id/decision", async (req, res) => {
-  const tenantId = req.params.tenantId as string;
+  const tenantId = resolveRouteTenant(req, "platform-admin");
+  if (!tenantId) return res.status(403).json({ error: "Forbidden" });
   if (!canAccess(req, tenantId)) return res.status(403).json({ error: "Forbidden" });
   const decision = req.body?.decision;
   if (!["manter", "avancar", "perdido"].includes(decision)) {
@@ -699,7 +714,8 @@ router.post("/tenants/:tenantId/ads/item-reservations/:id/decision", async (req,
 });
 
 router.post("/tenants/:tenantId/ads/campaigns/:id/gerar-criativo", async (req, res) => {
-  const tenantId = req.params.tenantId as string;
+  const tenantId = resolveRouteTenant(req, "platform-admin");
+  if (!tenantId) return res.status(403).json({ error: "Forbidden" });
   if (!canAccess(req, tenantId)) return res.status(403).json({ error: "Forbidden" });
 
   const [campanha] = await db.select().from(adCampaignsTable)
@@ -749,7 +765,8 @@ async function loadCreativeForTenant(tenantId: string, creativeId: string) {
  * aprovado de novo antes de publicar (o texto publicado já não é mais o mesmo).
  */
 router.patch("/tenants/:tenantId/ads/creatives/:id/media", async (req, res) => {
-  const tenantId = req.params.tenantId as string;
+  const tenantId = resolveRouteTenant(req, "platform-admin");
+  if (!tenantId) return res.status(403).json({ error: "Forbidden" });
   if (!canAccess(req, tenantId)) return res.status(403).json({ error: "Forbidden" });
   const parsed = creativeMediaBodySchema.safeParse(req.body ?? {});
   if (!parsed.success) return res.status(422).json({ error: parsed.error.message });
@@ -791,7 +808,8 @@ const creativeVideoBodySchema = z.object({
 }).optional();
 
 router.post("/tenants/:tenantId/ads/creatives/:id/video", async (req, res) => {
-  const tenantId = req.params.tenantId as string;
+  const tenantId = resolveRouteTenant(req, "platform-admin");
+  if (!tenantId) return res.status(403).json({ error: "Forbidden" });
   if (!canAccess(req, tenantId)) return res.status(403).json({ error: "Forbidden" });
   const parsed = creativeVideoBodySchema.safeParse(req.body ?? {});
   if (!parsed.success) return res.status(422).json({ error: parsed.error.message });
@@ -828,7 +846,8 @@ router.post("/tenants/:tenantId/ads/creatives/:id/video", async (req, res) => {
 });
 
 router.post("/tenants/:tenantId/ads/creatives/:id/imagem", async (req, res) => {
-  const tenantId = req.params.tenantId as string;
+  const tenantId = resolveRouteTenant(req, "platform-admin");
+  if (!tenantId) return res.status(403).json({ error: "Forbidden" });
   if (!canAccess(req, tenantId)) return res.status(403).json({ error: "Forbidden" });
   const found = await loadCreativeForTenant(tenantId, req.params.id as string);
   if (!found) return res.status(404).json({ error: "Criativo não encontrado" });
@@ -858,7 +877,8 @@ router.post("/tenants/:tenantId/ads/creatives/:id/imagem", async (req, res) => {
 });
 
 router.post("/tenants/:tenantId/ads/creatives/:id/aprovar", async (req, res) => {
-  const tenantId = req.params.tenantId as string;
+  const tenantId = resolveRouteTenant(req, "platform-admin");
+  if (!tenantId) return res.status(403).json({ error: "Forbidden" });
   if (!canAccess(req, tenantId)) return res.status(403).json({ error: "Forbidden" });
 
   const [creative] = await db.select({ id: adCreativesTable.id, campaignId: adCreativesTable.campaignId })
@@ -901,7 +921,8 @@ async function getCampanhaPlataforma(tenantId: string, campaignId: string): Prom
  * Impressões/cliques/gasto continuam sendo da campanha inteira.
  */
 router.get("/tenants/:tenantId/ads/campaigns/:id/variants", async (req, res) => {
-  const tenantId = req.params.tenantId as string;
+  const tenantId = resolveRouteTenant(req, "platform-admin");
+  if (!tenantId) return res.status(403).json({ error: "Forbidden" });
   const campaignId = req.params.id as string;
   if (!canAccess(req, tenantId)) return res.status(403).json({ error: "Forbidden" });
 
@@ -967,7 +988,8 @@ router.get("/tenants/:tenantId/ads/campaigns/:id/variants", async (req, res) => 
 });
 
 router.post("/tenants/:tenantId/ads/campaigns/:id/publicar", async (req, res) => {
-  const tenantId = req.params.tenantId as string;
+  const tenantId = resolveRouteTenant(req, "platform-admin");
+  if (!tenantId) return res.status(403).json({ error: "Forbidden" });
   const campaignId = req.params.id as string;
   if (!canAccess(req, tenantId)) return res.status(403).json({ error: "Forbidden" });
 
@@ -1010,7 +1032,8 @@ router.post("/tenants/:tenantId/ads/campaigns/:id/publicar", async (req, res) =>
 });
 
 router.post("/tenants/:tenantId/ads/campaigns/:id/sync-status", async (req, res) => {
-  const tenantId = req.params.tenantId as string;
+  const tenantId = resolveRouteTenant(req, "platform-admin");
+  if (!tenantId) return res.status(403).json({ error: "Forbidden" });
   const campaignId = req.params.id as string;
   if (!canAccess(req, tenantId)) return res.status(403).json({ error: "Forbidden" });
 
@@ -1032,7 +1055,8 @@ router.post("/tenants/:tenantId/ads/campaigns/:id/sync-status", async (req, res)
 });
 
 router.post("/tenants/:tenantId/ads/campaigns/:id/ativar", async (req, res) => {
-  const tenantId = req.params.tenantId as string;
+  const tenantId = resolveRouteTenant(req, "platform-admin");
+  if (!tenantId) return res.status(403).json({ error: "Forbidden" });
   const campaignId = req.params.id as string;
   if (!canAccess(req, tenantId)) return res.status(403).json({ error: "Forbidden" });
 
@@ -1056,7 +1080,8 @@ router.post("/tenants/:tenantId/ads/campaigns/:id/ativar", async (req, res) => {
 });
 
 router.post("/tenants/:tenantId/ads/campaigns/:id/pausar", async (req, res) => {
-  const tenantId = req.params.tenantId as string;
+  const tenantId = resolveRouteTenant(req, "platform-admin");
+  if (!tenantId) return res.status(403).json({ error: "Forbidden" });
   const campaignId = req.params.id as string;
   if (!canAccess(req, tenantId)) return res.status(403).json({ error: "Forbidden" });
 
@@ -1082,7 +1107,8 @@ router.post("/tenants/:tenantId/ads/campaigns/:id/pausar", async (req, res) => {
 export default router;
 
 router.get("/tenants/:tenantId/ads/campaigns/:id/performance", async (req, res) => {
-  const tenantId = req.params.tenantId as string;
+  const tenantId = resolveRouteTenant(req, "platform-admin");
+  if (!tenantId) return res.status(403).json({ error: "Forbidden" });
   if (!canAccess(req, tenantId)) return res.status(403).json({ error: "Forbidden" });
 
   const [campanha] = await db.select().from(adCampaignsTable)
@@ -1134,7 +1160,8 @@ router.get("/tenants/:tenantId/ads/campaigns/:id/performance", async (req, res) 
 });
 
 router.get("/tenants/:tenantId/ads/shopping-feed/url", async (req, res) => {
-  const tenantId = req.params.tenantId as string;
+  const tenantId = resolveRouteTenant(req, "platform-admin");
+  if (!tenantId) return res.status(403).json({ error: "Forbidden" });
   if (!canAccess(req, tenantId)) return res.status(403).json({ error: "Forbidden" });
 
   res.setHeader("Cache-Control", "no-store");
@@ -1142,7 +1169,8 @@ router.get("/tenants/:tenantId/ads/shopping-feed/url", async (req, res) => {
 });
 
 router.post("/tenants/:tenantId/ads/shopping-feed/copy-url", async (req, res) => {
-  const tenantId = req.params.tenantId as string;
+  const tenantId = resolveRouteTenant(req, "platform-admin");
+  if (!tenantId) return res.status(403).json({ error: "Forbidden" });
   if (!canAccess(req, tenantId)) return res.status(403).json({ error: "Forbidden" });
 
   const token = gerarFeedToken(tenantId);

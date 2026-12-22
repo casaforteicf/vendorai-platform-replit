@@ -1,3 +1,4 @@
+import { resolveRouteTenant } from "../lib/resolve-route-tenant.js";
 import { alinharPrevisoes } from "../lib/ab/ocupacao-aj.js";
 import { Router, type IRouter } from "express";
 import { and, desc, eq, gte, lte } from "drizzle-orm";
@@ -44,7 +45,8 @@ function selectPrevisao() {
 }
 
 router.get("/tenants/:tenantId/ab/briffing/previsoes", async (req, res) => {
-  const tenantId = String(req.params.tenantId);
+  const tenantId = resolveRouteTenant(req);
+  if (!tenantId) return res.status(403).json({ error: "Forbidden" });
   if (!abAllowed(req, tenantId)) return res.status(403).json({ error: "Forbidden" });
   const filtro = z.object({
     data: z.iso.date().optional(),
@@ -77,7 +79,8 @@ router.get("/tenants/:tenantId/ab/briffing/previsoes", async (req, res) => {
 });
 
 router.put("/tenants/:tenantId/ab/briffing/previsoes", async (req, res) => {
-  const tenantId = String(req.params.tenantId);
+  const tenantId = resolveRouteTenant(req);
+  if (!tenantId) return res.status(403).json({ error: "Forbidden" });
   if (!abAllowed(req, tenantId, true)) return res.status(403).json({ error: "Forbidden" });
   const input = corpoPrevisao.safeParse(req.body);
   if (!input.success) {
@@ -131,7 +134,8 @@ router.put("/tenants/:tenantId/ab/briffing/previsoes", async (req, res) => {
 });
 
 router.delete("/tenants/:tenantId/ab/briffing/previsoes/:id", async (req, res) => {
-  const tenantId = String(req.params.tenantId);
+  const tenantId = resolveRouteTenant(req);
+  if (!tenantId) return res.status(403).json({ error: "Forbidden" });
   const id = String(req.params.id);
   if (!abAllowed(req, tenantId, true)) return res.status(403).json({ error: "Forbidden" });
   if (!z.string().trim().min(1).max(100).safeParse(id).success) return res.status(422).json({ error: "Previsão inválida" });
@@ -168,7 +172,8 @@ const corpoOcupacaoDiaria = z.object({
 }).strict().refine(item => (item.criancas06 == null && item.criancas712 == null) || (item.criancas06 != null && item.criancas712 != null && item.criancas06 + item.criancas712 === item.criancas), { path: ["criancas06"], message: "As faixas de crianças devem somar o total de crianças" });
 
 router.get("/tenants/:tenantId/ab/ocupacao-diaria", async (req, res) => {
-  const tenantId = String(req.params.tenantId);
+  const tenantId = resolveRouteTenant(req);
+  if (!tenantId) return res.status(403).json({ error: "Forbidden" });
   if (!abAllowed(req, tenantId)) return res.status(403).json({ error: "Forbidden" });
   const filtro = z.object({ de: z.iso.date(), ate: z.iso.date() }).safeParse(req.query);
   if (!filtro.success) return res.status(422).json({ error: "Período inválido" });
@@ -186,7 +191,8 @@ router.get("/tenants/:tenantId/ab/ocupacao-diaria", async (req, res) => {
 });
 
 router.put("/tenants/:tenantId/ab/ocupacao-diaria", async (req, res) => {
-  const tenantId = String(req.params.tenantId);
+  const tenantId = resolveRouteTenant(req);
+  if (!tenantId) return res.status(403).json({ error: "Forbidden" });
   if (!abAllowed(req, tenantId, true)) return res.status(403).json({ error: "Forbidden" });
   const entrada = z.object({
     ocupacoes: z.array(corpoOcupacaoDiaria).min(1).max(31),

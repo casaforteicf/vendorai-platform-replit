@@ -1,3 +1,4 @@
+import { resolveRouteTenant } from "../lib/resolve-route-tenant.js";
 import { Router, type IRouter } from "express";
 import { and, asc, desc, eq } from "drizzle-orm";
 import {
@@ -30,7 +31,8 @@ const corpoCriacao = insertAbRequisicaoSchema.omit({ unidadeBase: true });
 
 // ── POST /tenants/:tenantId/ab/requisicoes ───────────────────────────────────
 router.post("/tenants/:tenantId/ab/requisicoes", async (req, res) => {
-  const t = String(req.params.tenantId);
+  const t = resolveRouteTenant(req);
+  if (!t) return res.status(403).json({ error: "Forbidden" });
   if (!abAllowed(req, t, true)) return res.status(403).json({ error: "Forbidden" });
 
   const parsed = corpoCriacao.safeParse(req.body);
@@ -92,7 +94,8 @@ router.post("/tenants/:tenantId/ab/requisicoes", async (req, res) => {
 
 // ── GET /tenants/:tenantId/ab/requisicoes ────────────────────────────────────
 router.get("/tenants/:tenantId/ab/requisicoes", async (req, res) => {
-  const t = String(req.params.tenantId);
+  const t = resolveRouteTenant(req);
+  if (!t) return res.status(403).json({ error: "Forbidden" });
   if (!abAllowed(req, t)) return res.status(403).json({ error: "Forbidden" });
 
   const statusParam = typeof req.query.status === "string" ? req.query.status : undefined;
@@ -142,7 +145,8 @@ router.get("/tenants/:tenantId/ab/requisicoes", async (req, res) => {
 
 // ── PATCH /tenants/:tenantId/ab/requisicoes/:id/entregar ─────────────────────
 router.patch("/tenants/:tenantId/ab/requisicoes/:id/entregar", async (req, res) => {
-  const t = String(req.params.tenantId);
+  const t = resolveRouteTenant(req);
+  if (!t) return res.status(403).json({ error: "Forbidden" });
   if (!abAllowed(req, t, true)) return res.status(403).json({ error: "Forbidden" });
 
   const id = req.params.id ?? "";

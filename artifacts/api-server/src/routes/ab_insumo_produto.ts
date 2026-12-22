@@ -1,3 +1,4 @@
+import { resolveRouteTenant } from "../lib/resolve-route-tenant.js";
 import { Router, type IRouter } from "express";
 import { and, asc, eq, sql } from "drizzle-orm";
 import { z } from "zod/v4";
@@ -29,7 +30,8 @@ const insumoId = z.uuid();
 
 // ── GET /tenants/:tenantId/ab/insumos ────────────────────────────────────────
 router.get("/tenants/:tenantId/ab/insumos", async (req, res) => {
-  const t = String(req.params.tenantId);
+  const t = resolveRouteTenant(req);
+  if (!t) return res.status(403).json({ error: "Forbidden" });
   if (!abAllowed(req, t)) return res.status(403).json({ error: "Forbidden" });
 
   try {
@@ -65,7 +67,8 @@ router.get("/tenants/:tenantId/ab/insumos", async (req, res) => {
 // Quando o tenant não tem o estoque HOTEL-01 migrado, a rota devolve o catálogo
 // com saldo nulo em vez de falhar — a tela mostra "sem saldo apurado".
 router.get("/tenants/:tenantId/ab/insumo-produto/produtos", async (req, res) => {
-  const t = String(req.params.tenantId);
+  const t = resolveRouteTenant(req);
+  if (!t) return res.status(403).json({ error: "Forbidden" });
   if (!abAllowed(req, t)) return res.status(403).json({ error: "Forbidden" });
 
   const semSaldo = async () =>
@@ -137,7 +140,8 @@ router.get("/tenants/:tenantId/ab/insumo-produto/produtos", async (req, res) => 
 
 // ── GET /tenants/:tenantId/ab/insumo-produto ─────────────────────────────────
 router.get("/tenants/:tenantId/ab/insumo-produto", async (req, res) => {
-  const t = String(req.params.tenantId);
+  const t = resolveRouteTenant(req);
+  if (!t) return res.status(403).json({ error: "Forbidden" });
   if (!abAllowed(req, t)) return res.status(403).json({ error: "Forbidden" });
 
   try {
@@ -186,7 +190,8 @@ router.get("/tenants/:tenantId/ab/insumo-produto", async (req, res) => {
 // o fator — não cria linha duplicada, o que é o que a tela espera ao "salvar"
 // novamente depois de corrigir.
 router.post("/tenants/:tenantId/ab/insumo-produto", async (req, res) => {
-  const t = String(req.params.tenantId);
+  const t = resolveRouteTenant(req);
+  if (!t) return res.status(403).json({ error: "Forbidden" });
   if (!abAllowed(req, t, true)) return res.status(403).json({ error: "Forbidden" });
 
   const corpo = insertAbInsumoProdutoSchema.extend({
@@ -239,7 +244,8 @@ router.post("/tenants/:tenantId/ab/insumo-produto", async (req, res) => {
 
 // ── DELETE /tenants/:tenantId/ab/insumo-produto/:produtoId ───────────────────
 router.delete("/tenants/:tenantId/ab/insumo-produto/:produtoId", async (req, res) => {
-  const t = String(req.params.tenantId);
+  const t = resolveRouteTenant(req);
+  if (!t) return res.status(403).json({ error: "Forbidden" });
   if (!abAllowed(req, t, true)) return res.status(403).json({ error: "Forbidden" });
 
   const id = produtoId.safeParse(req.params.produtoId);

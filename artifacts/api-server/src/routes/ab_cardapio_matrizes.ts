@@ -1,3 +1,4 @@
+import { resolveRouteTenant } from "../lib/resolve-route-tenant.js";
 import { alinharPrevisoes, usaOcupacaoDoDia } from "../lib/ab/ocupacao-aj.js";
 import { createHash } from "node:crypto";
 import { Router, type IRouter } from "express";
@@ -339,7 +340,8 @@ async function gravarQuantitativo(
 
 // GET /tenants/:tenantId/ab/cardapios/matrizes
 router.get("/tenants/:tenantId/ab/cardapios/matrizes", async (req, res) => {
-  const tenantId = String(req.params.tenantId);
+  const tenantId = resolveRouteTenant(req);
+  if (!tenantId) return res.status(403).json({ error: "Forbidden" });
   if (!abAllowed(req, tenantId)) return res.status(403).json({ error: "Forbidden" });
   try {
     const matrizes = await withTenantTx(tenantId, async (tx) => {
@@ -401,7 +403,8 @@ router.get("/tenants/:tenantId/ab/cardapios/matrizes", async (req, res) => {
 
 // GET /tenants/:tenantId/ab/cardapios/matrizes/:id
 router.get("/tenants/:tenantId/ab/cardapios/matrizes/:id", async (req, res) => {
-  const tenantId = String(req.params.tenantId);
+  const tenantId = resolveRouteTenant(req);
+  if (!tenantId) return res.status(403).json({ error: "Forbidden" });
   if (!abAllowed(req, tenantId)) return res.status(403).json({ error: "Forbidden" });
   if (!z.string().uuid().safeParse(req.params.id).success) return res.status(422).json({ error: "Matriz inválida" });
   try {
@@ -421,7 +424,8 @@ router.get("/tenants/:tenantId/ab/cardapios/matrizes/:id", async (req, res) => {
 // insumo, sem preço ou com unidade incompatível, o item continua visível com
 // o motivo: nunca custo zero silencioso.
 router.get("/tenants/:tenantId/ab/comprados", async (req, res) => {
-  const tenantId = String(req.params.tenantId);
+  const tenantId = resolveRouteTenant(req);
+  if (!tenantId) return res.status(403).json({ error: "Forbidden" });
   if (!abAllowed(req, tenantId)) return res.status(403).json({ error: "Forbidden" });
   const filtro = z.object({
     data: z.iso.date(),
@@ -557,7 +561,8 @@ router.post("/tenants/:tenantId/ab/cardapios/matrizes/manual",async(req,res)=>{
 });
 
 router.post("/tenants/:tenantId/ab/cardapios/matrizes/previa", async (req, res) => {
-  const tenantId = String(req.params.tenantId);
+  const tenantId = resolveRouteTenant(req);
+  if (!tenantId) return res.status(403).json({ error: "Forbidden" });
   if (!abAllowed(req, tenantId)) return res.status(403).json({ error: "Forbidden" });
   const parsed = corpoPrevia.safeParse(req.body);
   if (!parsed.success) return res.status(422).json({ error: "Documento inválido", fields: camposInvalidos(parsed.error) });
@@ -577,7 +582,8 @@ router.post("/tenants/:tenantId/ab/cardapios/matrizes/previa", async (req, res) 
 
 // POST /tenants/:tenantId/ab/cardapios/matrizes
 router.post("/tenants/:tenantId/ab/cardapios/matrizes", async (req, res) => {
-  const tenantId = String(req.params.tenantId);
+  const tenantId = resolveRouteTenant(req);
+  if (!tenantId) return res.status(403).json({ error: "Forbidden" });
   if (!abAllowed(req, tenantId, true)) return res.status(403).json({ error: "Forbidden" });
   const parsed = corpoCriacao.safeParse(req.body);
   if (!parsed.success) return res.status(422).json({ error: "Matriz inválida", fields: camposInvalidos(parsed.error) });
@@ -649,7 +655,8 @@ router.post("/tenants/:tenantId/ab/cardapios/matrizes", async (req, res) => {
 
 // PATCH /tenants/:tenantId/ab/cardapios/matrizes/:id
 router.patch("/tenants/:tenantId/ab/cardapios/matrizes/:id", async (req, res) => {
-  const tenantId = String(req.params.tenantId);
+  const tenantId = resolveRouteTenant(req);
+  if (!tenantId) return res.status(403).json({ error: "Forbidden" });
   if (!abAllowed(req, tenantId, true)) return res.status(403).json({ error: "Forbidden" });
   if (!z.string().uuid().safeParse(req.params.id).success) return res.status(422).json({ error: "Matriz inválida" });
   const parsed = corpoEdicao.safeParse(req.body);
@@ -706,7 +713,8 @@ router.patch("/tenants/:tenantId/ab/cardapios/matrizes/:id", async (req, res) =>
 
 // PATCH /tenants/:tenantId/ab/cardapios/matrizes/:id/itens/:itemId
 router.patch("/tenants/:tenantId/ab/cardapios/matrizes/:id/itens/:itemId", async (req, res) => {
-  const tenantId = String(req.params.tenantId);
+  const tenantId = resolveRouteTenant(req);
+  if (!tenantId) return res.status(403).json({ error: "Forbidden" });
   if (!abAllowed(req, tenantId, true)) return res.status(403).json({ error: "Forbidden" });
   if (!z.string().uuid().safeParse(req.params.id).success || !z.string().uuid().safeParse(req.params.itemId).success) {
     return res.status(422).json({ error: "Matriz ou item inválido" });
@@ -858,7 +866,8 @@ router.patch("/tenants/:tenantId/ab/cardapios/matrizes/:id/itens/:itemId", async
 
 // POST /tenants/:tenantId/ab/cardapios/matrizes/:id/itens
 router.post("/tenants/:tenantId/ab/cardapios/matrizes/:id/itens", async (req, res) => {
-  const tenantId = String(req.params.tenantId);
+  const tenantId = resolveRouteTenant(req);
+  if (!tenantId) return res.status(403).json({ error: "Forbidden" });
   if (!abAllowed(req, tenantId, true)) return res.status(403).json({ error: "Forbidden" });
   if (!z.string().uuid().safeParse(req.params.id).success) return res.status(422).json({ error: "Matriz inválida" });
   const parsed = corpoItemNovo.safeParse(req.body);
@@ -899,7 +908,8 @@ router.post("/tenants/:tenantId/ab/cardapios/matrizes/:id/itens", async (req, re
 
 // DELETE /tenants/:tenantId/ab/cardapios/matrizes/:id/itens/:itemId
 router.delete("/tenants/:tenantId/ab/cardapios/matrizes/:id/itens/:itemId", async (req, res) => {
-  const tenantId = String(req.params.tenantId);
+  const tenantId = resolveRouteTenant(req);
+  if (!tenantId) return res.status(403).json({ error: "Forbidden" });
   if (!abAllowed(req, tenantId, true)) return res.status(403).json({ error: "Forbidden" });
   if (!z.string().uuid().safeParse(req.params.id).success || !z.string().uuid().safeParse(req.params.itemId).success) {
     return res.status(422).json({ error: "Matriz ou item inválido" });
@@ -924,7 +934,8 @@ router.delete("/tenants/:tenantId/ab/cardapios/matrizes/:id/itens/:itemId", asyn
 
 // POST /tenants/:tenantId/ab/cardapios/matrizes/:id/gerar-cardapio
 router.post("/tenants/:tenantId/ab/cardapios/matrizes/:id/gerar-cardapio", async (req, res) => {
-  const tenantId = String(req.params.tenantId);
+  const tenantId = resolveRouteTenant(req);
+  if (!tenantId) return res.status(403).json({ error: "Forbidden" });
   if (!abAllowed(req, tenantId, true)) return res.status(403).json({ error: "Forbidden" });
   if (!z.string().uuid().safeParse(req.params.id).success) return res.status(422).json({ error: "Matriz inválida" });
   const parsed = corpoGeracao.safeParse(req.body);
@@ -1046,7 +1057,8 @@ router.post("/tenants/:tenantId/ab/cardapios/matrizes/:id/gerar-cardapio", async
 // O cardápio é SEMANAL e repete: gera uma ocorrência por dia do período,
 // usando os itens do dia da semana correspondente na matriz.
 router.post("/tenants/:tenantId/ab/cardapios/matrizes/:id/gerar-periodo", async (req, res) => {
-  const tenantId = String(req.params.tenantId);
+  const tenantId = resolveRouteTenant(req);
+  if (!tenantId) return res.status(403).json({ error: "Forbidden" });
   if (!abAllowed(req, tenantId, true)) return res.status(403).json({ error: "Forbidden" });
   if (!z.string().uuid().safeParse(req.params.id).success) return res.status(422).json({ error: "Matriz inválida" });
   const parsed = z.object({
@@ -1187,7 +1199,8 @@ router.post("/tenants/:tenantId/ab/cardapios/matrizes/:id/gerar-periodo", async 
 // Quantitativo do dia calculado na hora (não grava): é o que o operador vê
 // enquanto ajusta o percentual do modelo.
 router.get("/tenants/:tenantId/ab/cardapios/matrizes/:id/quantitativo", async (req, res) => {
-  const tenantId = String(req.params.tenantId);
+  const tenantId = resolveRouteTenant(req);
+  if (!tenantId) return res.status(403).json({ error: "Forbidden" });
   if (!abAllowed(req, tenantId)) return res.status(403).json({ error: "Forbidden" });
   if (!z.string().uuid().safeParse(req.params.id).success) return res.status(422).json({ error: "Matriz inválida" });
   const data = z.iso.date().safeParse(req.query.data);
@@ -1302,7 +1315,8 @@ router.get("/tenants/:tenantId/ab/cardapios/matrizes/:id/quantitativo", async (r
 // Cruza o quantitativo congelado com a sobra pesada por prato e propõe ajuste
 // de percentual. A proposta NUNCA é aplicada aqui — ver POST .../aplicar.
 router.get("/tenants/:tenantId/ab/cardapios/matrizes/:id/sugestoes", async (req, res) => {
-  const tenantId = String(req.params.tenantId);
+  const tenantId = resolveRouteTenant(req);
+  if (!tenantId) return res.status(403).json({ error: "Forbidden" });
   if (!abAllowed(req, tenantId)) return res.status(403).json({ error: "Forbidden" });
   if (!z.string().uuid().safeParse(req.params.id).success) return res.status(422).json({ error: "Matriz inválida" });
   const janela = z.coerce.number().int().min(7).max(180).default(60).safeParse(req.query.dias ?? req.query.janela);
@@ -1453,7 +1467,8 @@ router.get("/tenants/:tenantId/ab/cardapios/matrizes/:id/sugestoes", async (req,
 // Aplica os percentuais aprovados pelo operador. É o único caminho que muda o
 // modelo a partir da sobra — a IA sugere, quem decide é gente.
 router.post("/tenants/:tenantId/ab/cardapios/matrizes/:id/sugestoes/aplicar", async (req, res) => {
-  const tenantId = String(req.params.tenantId);
+  const tenantId = resolveRouteTenant(req);
+  if (!tenantId) return res.status(403).json({ error: "Forbidden" });
   if (!abAllowed(req, tenantId, true)) return res.status(403).json({ error: "Forbidden" });
   if (!z.string().uuid().safeParse(req.params.id).success) return res.status(422).json({ error: "Matriz inválida" });
   const parsed = corpoAplicarSugestoes.safeParse(req.body);
@@ -1542,7 +1557,8 @@ router.post("/tenants/:tenantId/ab/cardapios/matrizes/:id/sugestoes/aplicar", as
 // "semana inverno", ou o mesmo cardápio no jantar. A cópia é independente:
 // editar uma não altera a outra, e o serviço pode ser o mesmo da original.
 router.post("/tenants/:tenantId/ab/cardapios/matrizes/:id/duplicar", async (req, res) => {
-  const tenantId = String(req.params.tenantId);
+  const tenantId = resolveRouteTenant(req);
+  if (!tenantId) return res.status(403).json({ error: "Forbidden" });
   if (!abAllowed(req, tenantId, true)) return res.status(403).json({ error: "Forbidden" });
   if (!z.string().uuid().safeParse(req.params.id).success) return res.status(422).json({ error: "Matriz inválida" });
   const parsed = z.object({

@@ -1,3 +1,4 @@
+import { resolveRouteTenant } from "../lib/resolve-route-tenant.js";
 import { Router, type IRouter } from "express";
 import { and, eq, desc, ilike } from "drizzle-orm";
 import {
@@ -21,7 +22,8 @@ function canAccess(req: Express.Request, tenantId: string) {
 // ─── Cardápio ─────────────────────────────────────────────────────────────────
 
 router.get("/tenants/:tenantId/restaurante/cardapio", async (req, res) => {
-  const tenantId = req.params.tenantId as string;
+  const tenantId = resolveRouteTenant(req, "platform-admin");
+  if (!tenantId) return res.status(403).json({ error: "Forbidden" });
   if (!canAccess(req, tenantId)) return res.status(403).json({ error: "Forbidden" });
 
   const { categoria, destaque, q } = req.query;
@@ -38,7 +40,8 @@ router.get("/tenants/:tenantId/restaurante/cardapio", async (req, res) => {
 });
 
 router.post("/tenants/:tenantId/restaurante/cardapio", async (req, res) => {
-  const tenantId = req.params.tenantId as string;
+  const tenantId = resolveRouteTenant(req, "platform-admin");
+  if (!tenantId) return res.status(403).json({ error: "Forbidden" });
   if (!canAccess(req, tenantId)) return res.status(403).json({ error: "Forbidden" });
 
   const [row] = await db.insert(restauranteCardapioTable)
@@ -48,7 +51,8 @@ router.post("/tenants/:tenantId/restaurante/cardapio", async (req, res) => {
 });
 
 router.get("/tenants/:tenantId/restaurante/cardapio/:itemId", async (req, res) => {
-  const tenantId = req.params.tenantId as string;
+  const tenantId = resolveRouteTenant(req, "platform-admin");
+  if (!tenantId) return res.status(403).json({ error: "Forbidden" });
   const itemId = req.params.itemId as string;
   if (!canAccess(req, tenantId)) return res.status(403).json({ error: "Forbidden" });
 
@@ -59,7 +63,8 @@ router.get("/tenants/:tenantId/restaurante/cardapio/:itemId", async (req, res) =
 });
 
 router.put("/tenants/:tenantId/restaurante/cardapio/:itemId", async (req, res) => {
-  const tenantId = req.params.tenantId as string;
+  const tenantId = resolveRouteTenant(req, "platform-admin");
+  if (!tenantId) return res.status(403).json({ error: "Forbidden" });
   const itemId = req.params.itemId as string;
   if (!canAccess(req, tenantId)) return res.status(403).json({ error: "Forbidden" });
 
@@ -72,7 +77,8 @@ router.put("/tenants/:tenantId/restaurante/cardapio/:itemId", async (req, res) =
 });
 
 router.delete("/tenants/:tenantId/restaurante/cardapio/:itemId", async (req, res) => {
-  const tenantId = req.params.tenantId as string;
+  const tenantId = resolveRouteTenant(req, "platform-admin");
+  if (!tenantId) return res.status(403).json({ error: "Forbidden" });
   const itemId = req.params.itemId as string;
   if (!canAccess(req, tenantId)) return res.status(403).json({ error: "Forbidden" });
 
@@ -84,7 +90,8 @@ router.delete("/tenants/:tenantId/restaurante/cardapio/:itemId", async (req, res
 // ─── Pedidos ──────────────────────────────────────────────────────────────────
 
 router.get("/tenants/:tenantId/restaurante/pedidos", async (req, res) => {
-  const tenantId = req.params.tenantId as string;
+  const tenantId = resolveRouteTenant(req, "platform-admin");
+  if (!tenantId) return res.status(403).json({ error: "Forbidden" });
   if (!canAccess(req, tenantId)) return res.status(403).json({ error: "Forbidden" });
 
   const conditions = [eq(restaurantePedidoTable.tenantId, tenantId)];
@@ -98,7 +105,8 @@ router.get("/tenants/:tenantId/restaurante/pedidos", async (req, res) => {
 });
 
 router.post("/tenants/:tenantId/restaurante/pedidos", async (req, res) => {
-  const tenantId = req.params.tenantId as string;
+  const tenantId = resolveRouteTenant(req, "platform-admin");
+  if (!tenantId) return res.status(403).json({ error: "Forbidden" });
   if (!canAccess(req, tenantId)) return res.status(403).json({ error: "Forbidden" });
 
   const { itens, origem, numeroMesa, ...pedidoData } = req.body;
@@ -138,7 +146,8 @@ router.post("/tenants/:tenantId/restaurante/pedidos", async (req, res) => {
 });
 
 router.get("/tenants/:tenantId/restaurante/pedidos/:pedidoId", async (req, res) => {
-  const tenantId = req.params.tenantId as string;
+  const tenantId = resolveRouteTenant(req, "platform-admin");
+  if (!tenantId) return res.status(403).json({ error: "Forbidden" });
   const pedidoId = req.params.pedidoId as string;
   if (!canAccess(req, tenantId)) return res.status(403).json({ error: "Forbidden" });
 
@@ -160,7 +169,8 @@ router.get("/tenants/:tenantId/restaurante/pedidos/:pedidoId", async (req, res) 
 });
 
 router.put("/tenants/:tenantId/restaurante/pedidos/:pedidoId", async (req, res) => {
-  const tenantId = req.params.tenantId as string;
+  const tenantId = resolveRouteTenant(req, "platform-admin");
+  if (!tenantId) return res.status(403).json({ error: "Forbidden" });
   const pedidoId = req.params.pedidoId as string;
   if (!canAccess(req, tenantId)) return res.status(403).json({ error: "Forbidden" });
 

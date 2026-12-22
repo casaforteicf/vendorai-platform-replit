@@ -1,3 +1,4 @@
+import { resolveRouteTenant } from "../lib/resolve-route-tenant.js";
 import { Router, type IRouter, type Request } from "express";
 import {
   and, eq, count, sql, desc, gte, isNotNull, lte,
@@ -36,7 +37,8 @@ function canAccess(req: Request, tid: string) {
 // ─── Agent Performance ────────────────────────────────────────────────────────
 
 router.get("/tenants/:tenantId/analytics/agents", async (req, res) => {
-  const { tenantId: tid } = req.params;
+  const tid = resolveRouteTenant(req, "platform-admin");
+  if (!tid) return res.status(403).json({ error: "Forbidden" });
   if (!canAccess(req, tid)) { res.status(403).json({ error: "Forbidden" }); return; }
 
   const thirtyDaysAgo = new Date(Date.now() - 30 * 24 * 60 * 60 * 1000);
@@ -179,7 +181,8 @@ router.get("/tenants/:tenantId/analytics/agents", async (req, res) => {
 // Nunca devolve o payload bruto ao frontend, reduzindo risco de vazar contexto sensível.
 
 router.get("/tenants/:tenantId/analytics/agent-actions", async (req, res) => {
-  const { tenantId: tid } = req.params;
+  const tid = resolveRouteTenant(req, "platform-admin");
+  if (!tid) return res.status(403).json({ error: "Forbidden" });
   if (!canAccess(req, tid)) { res.status(403).json({ error: "Forbidden" }); return; }
 
   const thirtyDaysAgo = new Date(Date.now() - 30 * 24 * 60 * 60 * 1000);
@@ -258,7 +261,8 @@ router.get("/tenants/:tenantId/analytics/agent-actions", async (req, res) => {
 // ─── Channel Conversion Analytics ───────────────────────────────────────────
 
 router.get("/tenants/:tenantId/analytics/channels", async (req, res) => {
-  const { tenantId: tid } = req.params;
+  const tid = resolveRouteTenant(req, "platform-admin");
+  if (!tid) return res.status(403).json({ error: "Forbidden" });
   if (!canAccess(req, tid)) { res.status(403).json({ error: "Forbidden" }); return; }
 
   const thirtyDaysAgo = new Date(Date.now() - 30 * 24 * 60 * 60 * 1000);
@@ -362,7 +366,8 @@ router.get("/tenants/:tenantId/analytics/channels", async (req, res) => {
 // ─── Customer Intelligence Analytics ──────────────────────────────────────────
 
 router.get("/tenants/:tenantId/analytics/intelligence", async (req, res) => {
-  const { tenantId: tid } = req.params;
+  const tid = resolveRouteTenant(req, "platform-admin");
+  if (!tid) return res.status(403).json({ error: "Forbidden" });
   if (!canAccess(req, tid)) { res.status(403).json({ error: "Forbidden" }); return; }
 
   const [
@@ -474,7 +479,8 @@ router.get("/tenants/:tenantId/analytics/intelligence", async (req, res) => {
 });
 
 router.get("/tenants/:tenantId/analytics/vendas", async (req, res) => {
-  const tenantId = String(req.params.tenantId);
+  const tenantId = resolveRouteTenant(req, "platform-admin");
+  if (!tenantId) return res.status(403).json({ error: "Forbidden" });
   if (!canAccess(req, tenantId)) {
     res.status(403).json({ error: "Access denied" });
     return;
@@ -540,7 +546,8 @@ router.get("/tenants/:tenantId/analytics/vendas", async (req, res) => {
 // ─── Flow Metrics ─────────────────────────────────────────────────────────────
 
 router.get("/tenants/:tenantId/analytics/flow-metrics", async (req, res) => {
-  const { tenantId: tid } = req.params;
+  const tid = resolveRouteTenant(req, "platform-admin");
+  if (!tid) return res.status(403).json({ error: "Forbidden" });
   if (!canAccess(req, tid)) { res.status(403).json({ error: "Forbidden" }); return; }
 
   const [
@@ -681,7 +688,8 @@ router.get("/tenants/:tenantId/analytics/flow-metrics", async (req, res) => {
 // Painel consolidado de saúde de todos os agentes — filas, métricas e execuções recentes.
 
 router.get("/tenants/:tenantId/analytics/agents-dashboard", async (req, res) => {
-  const { tenantId: tid } = req.params;
+  const tid = resolveRouteTenant(req, "platform-admin");
+  if (!tid) return res.status(403).json({ error: "Forbidden" });
   if (!canAccess(req, tid)) { res.status(403).json({ error: "Forbidden" }); return; }
 
   const today = new Date();

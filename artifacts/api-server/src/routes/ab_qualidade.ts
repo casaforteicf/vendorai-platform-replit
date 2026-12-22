@@ -1,3 +1,4 @@
+import { resolveRouteTenant } from "../lib/resolve-route-tenant.js";
 import { Router, type IRouter } from "express";
 import { and, desc, eq, inArray } from "drizzle-orm";
 import { z } from "zod/v4";
@@ -15,7 +16,8 @@ const router: IRouter = Router();
  */
 
 router.get("/tenants/:tenantId/ab/qualidade/sobras", async (req, res) => {
-  const tenantId = String(req.params.tenantId);
+  const tenantId = resolveRouteTenant(req);
+  if (!tenantId) return res.status(403).json({ error: "Forbidden" });
   if (!abAllowed(req, tenantId)) return res.status(403).json({ error: "Forbidden" });
   const filtro = z.object({
     aprovacao: z.enum(["pendente", "aprovado", "rejeitado"]).optional(),
@@ -52,7 +54,8 @@ router.get("/tenants/:tenantId/ab/qualidade/sobras", async (req, res) => {
 });
 
 router.patch("/tenants/:tenantId/ab/qualidade/sobras/:id", async (req, res) => {
-  const tenantId = String(req.params.tenantId);
+  const tenantId = resolveRouteTenant(req);
+  if (!tenantId) return res.status(403).json({ error: "Forbidden" });
   const id = String(req.params.id);
   if (!abAllowed(req, tenantId, true)) return res.status(403).json({ error: "Forbidden" });
   const entrada = z.object({
@@ -103,7 +106,8 @@ router.patch("/tenants/:tenantId/ab/qualidade/sobras/:id", async (req, res) => {
 });
 
 router.get("/tenants/:tenantId/ab/qualidade/resumo", async (req, res) => {
-  const tenantId = String(req.params.tenantId);
+  const tenantId = resolveRouteTenant(req);
+  if (!tenantId) return res.status(403).json({ error: "Forbidden" });
   if (!abAllowed(req, tenantId)) return res.status(403).json({ error: "Forbidden" });
   try {
     const registros = await withTenantTx(tenantId, async (tx) => tx

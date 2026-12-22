@@ -1,3 +1,4 @@
+import { resolveRouteTenant } from "../lib/resolve-route-tenant.js";
 import { Router, type IRouter } from "express";
 import multer from "multer";
 import Anthropic from "@anthropic-ai/sdk";
@@ -286,7 +287,8 @@ router.get("/obras/sinapi/search", (req, res) => {
 // ─── Obras ────────────────────────────────────────────────────────────────────
 
 router.get("/tenants/:tenantId/obras", async (req, res) => {
-  const { tenantId: tid } = req.params;
+  const tid = resolveRouteTenant(req, "platform-admin");
+  if (!tid) return res.status(403).json({ error: "Forbidden" });
   if (!canAccessTenant(req, tid)) return res.status(403).json({ error: "Forbidden" });
 
   const filters = [eq(obrasTable.tenantId, tid)];
@@ -297,7 +299,8 @@ router.get("/tenants/:tenantId/obras", async (req, res) => {
 });
 
 router.post("/tenants/:tenantId/obras", async (req, res) => {
-  const { tenantId: tid } = req.params;
+  const tid = resolveRouteTenant(req, "platform-admin");
+  if (!tid) return res.status(403).json({ error: "Forbidden" });
   if (!canAccessTenant(req, tid)) return res.status(403).json({ error: "Forbidden" });
 
   const parsed = insertObraSchema.safeParse({ ...req.body, tenantId: tid });
@@ -308,7 +311,9 @@ router.post("/tenants/:tenantId/obras", async (req, res) => {
 });
 
 router.get("/tenants/:tenantId/obras/:obraId", async (req, res) => {
-  const { tenantId: tid, obraId } = req.params;
+  const tid = resolveRouteTenant(req, "platform-admin");
+  if (!tid) return res.status(403).json({ error: "Forbidden" });
+  const { obraId } = req.params;
   if (!canAccessTenant(req, tid)) return res.status(403).json({ error: "Forbidden" });
 
   const [obra] = await db.select().from(obrasTable).where(and(eq(obrasTable.id, obraId), eq(obrasTable.tenantId, tid)));
@@ -325,7 +330,9 @@ router.get("/tenants/:tenantId/obras/:obraId", async (req, res) => {
 });
 
 router.put("/tenants/:tenantId/obras/:obraId", async (req, res) => {
-  const { tenantId: tid, obraId } = req.params;
+  const tid = resolveRouteTenant(req, "platform-admin");
+  if (!tid) return res.status(403).json({ error: "Forbidden" });
+  const { obraId } = req.params;
   if (!canAccessTenant(req, tid)) return res.status(403).json({ error: "Forbidden" });
 
   const parsed = updateObraSchema.safeParse(req.body);
@@ -341,7 +348,9 @@ router.put("/tenants/:tenantId/obras/:obraId", async (req, res) => {
 
 // Arquivar obra (soft delete — status → arquivada)
 router.delete("/tenants/:tenantId/obras/:obraId", async (req, res) => {
-  const { tenantId: tid, obraId } = req.params;
+  const tid = resolveRouteTenant(req, "platform-admin");
+  if (!tid) return res.status(403).json({ error: "Forbidden" });
+  const { obraId } = req.params;
   if (!canAccessTenant(req, tid)) return res.status(403).json({ error: "Forbidden" });
 
   const [obra] = await db.update(obrasTable)
@@ -355,7 +364,9 @@ router.delete("/tenants/:tenantId/obras/:obraId", async (req, res) => {
 // ─── Etapas ──────────────────────────────────────────────────────────────────
 
 router.get("/tenants/:tenantId/obras/:obraId/etapas", async (req, res) => {
-  const { tenantId: tid, obraId } = req.params;
+  const tid = resolveRouteTenant(req, "platform-admin");
+  if (!tid) return res.status(403).json({ error: "Forbidden" });
+  const { obraId } = req.params;
   if (!canAccessTenant(req, tid)) return res.status(403).json({ error: "Forbidden" });
 
   const rows = await db.select().from(obraEtapasTable).where(eq(obraEtapasTable.obraId, obraId)).orderBy(asc(obraEtapasTable.ordem));
@@ -363,7 +374,9 @@ router.get("/tenants/:tenantId/obras/:obraId/etapas", async (req, res) => {
 });
 
 router.post("/tenants/:tenantId/obras/:obraId/etapas", async (req, res) => {
-  const { tenantId: tid, obraId } = req.params;
+  const tid = resolveRouteTenant(req, "platform-admin");
+  if (!tid) return res.status(403).json({ error: "Forbidden" });
+  const { obraId } = req.params;
   if (!canAccessTenant(req, tid)) return res.status(403).json({ error: "Forbidden" });
 
   const parsed = insertObraEtapaSchema.safeParse({ ...req.body, obraId });
@@ -389,7 +402,9 @@ router.put("/tenants/:tenantId/obras/:obraId/etapas/:etapaId", async (req, res) 
 });
 
 router.delete("/tenants/:tenantId/obras/:obraId/etapas/:etapaId", async (req, res) => {
-  const { tenantId: tid, obraId, etapaId } = req.params;
+  const tid = resolveRouteTenant(req, "platform-admin");
+  if (!tid) return res.status(403).json({ error: "Forbidden" });
+  const { obraId, etapaId } = req.params;
   if (!canAccessTenant(req, tid)) return res.status(403).json({ error: "Forbidden" });
 
   await db.delete(obraEtapasTable).where(and(eq(obraEtapasTable.id, etapaId), eq(obraEtapasTable.obraId, obraId)));
@@ -398,7 +413,9 @@ router.delete("/tenants/:tenantId/obras/:obraId/etapas/:etapaId", async (req, re
 
 // Conveniência: editar/deletar etapa por ID direto (sem obraId no path)
 router.put("/tenants/:tenantId/obras/etapas/:etapaId", async (req, res) => {
-  const { tenantId: tid, etapaId } = req.params;
+  const tid = resolveRouteTenant(req, "platform-admin");
+  if (!tid) return res.status(403).json({ error: "Forbidden" });
+  const { etapaId } = req.params;
   if (!canAccessTenant(req, tid)) return res.status(403).json({ error: "Forbidden" });
 
   const parsed = updateObraEtapaSchema.safeParse(req.body);
@@ -422,7 +439,9 @@ router.put("/tenants/:tenantId/obras/etapas/:etapaId", async (req, res) => {
 });
 
 router.delete("/tenants/:tenantId/obras/etapas/:etapaId", async (req, res) => {
-  const { tenantId: tid, etapaId } = req.params;
+  const tid = resolveRouteTenant(req, "platform-admin");
+  if (!tid) return res.status(403).json({ error: "Forbidden" });
+  const { etapaId } = req.params;
   if (!canAccessTenant(req, tid)) return res.status(403).json({ error: "Forbidden" });
 
   // Mesma correção do PUT acima -- confirmar posse antes de apagar.
@@ -439,7 +458,9 @@ router.delete("/tenants/:tenantId/obras/etapas/:etapaId", async (req, res) => {
 // ─── Medições ─────────────────────────────────────────────────────────────────
 
 router.get("/tenants/:tenantId/obras/:obraId/etapas/:etapaId/medicoes", async (req, res) => {
-  const { tenantId: tid, etapaId } = req.params;
+  const tid = resolveRouteTenant(req, "platform-admin");
+  if (!tid) return res.status(403).json({ error: "Forbidden" });
+  const { etapaId } = req.params;
   if (!canAccessTenant(req, tid)) return res.status(403).json({ error: "Forbidden" });
 
   const rows = await db.select().from(obraEtapaMedicoesTable).where(eq(obraEtapaMedicoesTable.etapaId, etapaId)).orderBy(desc(obraEtapaMedicoesTable.createdAt));
@@ -447,7 +468,9 @@ router.get("/tenants/:tenantId/obras/:obraId/etapas/:etapaId/medicoes", async (r
 });
 
 router.post("/tenants/:tenantId/obras/:obraId/etapas/:etapaId/medicoes", async (req, res) => {
-  const { tenantId: tid, obraId, etapaId } = req.params;
+  const tid = resolveRouteTenant(req, "platform-admin");
+  if (!tid) return res.status(403).json({ error: "Forbidden" });
+  const { obraId, etapaId } = req.params;
   if (!canAccessTenant(req, tid)) return res.status(403).json({ error: "Forbidden" });
 
   const [etapa] = await db.select().from(obraEtapasTable).where(and(eq(obraEtapasTable.id, etapaId), eq(obraEtapasTable.obraId, obraId)));
@@ -473,7 +496,9 @@ router.post("/tenants/:tenantId/obras/:obraId/etapas/:etapaId/medicoes", async (
 // ─── Fases e medições financeiras ─────────────────────────────────────────────
 
 router.get("/tenants/:tenantId/obras/:obraId/etapas/:etapaId/fases", async (req, res) => {
-  const { tenantId: tid, obraId, etapaId } = req.params;
+  const tid = resolveRouteTenant(req, "platform-admin");
+  if (!tid) return res.status(403).json({ error: "Forbidden" });
+  const { obraId, etapaId } = req.params;
   if (!canAccessTenant(req, tid)) return res.status(403).json({ error: "Forbidden" });
 
   const [etapa] = await db.select({ id: obraEtapasTable.id })
@@ -620,7 +645,9 @@ router.post("/tenants/:tenantId/obras/:obraId/fases/:faseId/medicoes", async (re
 // ─── Diário de Obra ───────────────────────────────────────────────────────────
 
 router.get("/tenants/:tenantId/obras/:obraId/diario", async (req, res) => {
-  const { tenantId: tid, obraId } = req.params;
+  const tid = resolveRouteTenant(req, "platform-admin");
+  if (!tid) return res.status(403).json({ error: "Forbidden" });
+  const { obraId } = req.params;
   if (!canAccessTenant(req, tid)) return res.status(403).json({ error: "Forbidden" });
 
   const rows = await db.select().from(obraDiarioTable).where(eq(obraDiarioTable.obraId, obraId)).orderBy(desc(obraDiarioTable.data));
@@ -629,7 +656,9 @@ router.get("/tenants/:tenantId/obras/:obraId/diario", async (req, res) => {
 
 // POST /tenants/:tenantId/obras/:obraId/diario/relatorio-pdf
 router.post("/tenants/:tenantId/obras/:obraId/diario/relatorio-pdf", async (req, res) => {
-  const { tenantId: tid, obraId } = req.params;
+  const tid = resolveRouteTenant(req, "platform-admin");
+  if (!tid) return res.status(403).json({ error: "Forbidden" });
+  const { obraId } = req.params;
   if (!canAccessTenant(req, tid)) return res.status(403).json({ error: "Forbidden" });
 
   const { dataInicio, dataFim } = req.body as { dataInicio?: string; dataFim?: string };
@@ -743,7 +772,9 @@ router.post("/tenants/:tenantId/obras/:obraId/orcamentos/:orcamentoId/pdf", asyn
 });
 
 router.post("/tenants/:tenantId/obras/:obraId/diario", async (req, res) => {
-  const { tenantId: tid, obraId } = req.params;
+  const tid = resolveRouteTenant(req, "platform-admin");
+  if (!tid) return res.status(403).json({ error: "Forbidden" });
+  const { obraId } = req.params;
   if (!canAccessTenant(req, tid)) return res.status(403).json({ error: "Forbidden" });
 
   const parsed = insertObraDiarioSchema.safeParse({
@@ -759,7 +790,9 @@ router.post("/tenants/:tenantId/obras/:obraId/diario", async (req, res) => {
 
 // Buscar entrada do diário por ID direto
 router.get("/tenants/:tenantId/obras/diario/:diarioId", async (req, res) => {
-  const { tenantId: tid, diarioId } = req.params;
+  const tid = resolveRouteTenant(req, "platform-admin");
+  if (!tid) return res.status(403).json({ error: "Forbidden" });
+  const { diarioId } = req.params;
   if (!canAccessTenant(req, tid)) return res.status(403).json({ error: "Forbidden" });
 
   // obra_diario não tem tenant_id próprio, só obra_id -- mesma correção de
@@ -775,7 +808,9 @@ router.get("/tenants/:tenantId/obras/diario/:diarioId", async (req, res) => {
 
 // Conveniência: atualizar entrada do diário por ID direto (sem obraId no path)
 router.put("/tenants/:tenantId/obras/diario/:diarioId", async (req, res) => {
-  const { tenantId: tid, diarioId } = req.params;
+  const tid = resolveRouteTenant(req, "platform-admin");
+  if (!tid) return res.status(403).json({ error: "Forbidden" });
+  const { diarioId } = req.params;
   if (!canAccessTenant(req, tid)) return res.status(403).json({ error: "Forbidden" });
 
   const parsed = updateObraDiarioSchema.safeParse(req.body);
@@ -802,7 +837,9 @@ router.put("/tenants/:tenantId/obras/diario/:diarioId", async (req, res) => {
 });
 
 router.put("/tenants/:tenantId/obras/:obraId/diario/:diarioId", async (req, res) => {
-  const { tenantId: tid, obraId, diarioId } = req.params;
+  const tid = resolveRouteTenant(req, "platform-admin");
+  if (!tid) return res.status(403).json({ error: "Forbidden" });
+  const { obraId, diarioId } = req.params;
   if (!canAccessTenant(req, tid)) return res.status(403).json({ error: "Forbidden" });
 
   const parsed = updateObraDiarioSchema.safeParse(req.body);
@@ -823,7 +860,9 @@ router.put("/tenants/:tenantId/obras/:obraId/diario/:diarioId", async (req, res)
 });
 
 router.delete("/tenants/:tenantId/obras/:obraId/diario/:diarioId", async (req, res) => {
-  const { tenantId: tid, obraId, diarioId } = req.params;
+  const tid = resolveRouteTenant(req, "platform-admin");
+  if (!tid) return res.status(403).json({ error: "Forbidden" });
+  const { obraId, diarioId } = req.params;
   if (!canAccessTenant(req, tid)) return res.status(403).json({ error: "Forbidden" });
 
   await db.delete(obraDiarioTable).where(and(eq(obraDiarioTable.id, diarioId), eq(obraDiarioTable.obraId, obraId)));
@@ -880,7 +919,9 @@ router.post(
 // POST /tenants/:tenantId/obras/:obraId/diario/:diarioId/resumo-ia
 // Gera um resumo textual do dia com IA (Anthropic Claude) e salva no registro
 router.post("/tenants/:tenantId/obras/:obraId/diario/:diarioId/resumo-ia", async (req, res) => {
-  const { tenantId: tid, obraId, diarioId } = req.params;
+  const tid = resolveRouteTenant(req, "platform-admin");
+  if (!tid) return res.status(403).json({ error: "Forbidden" });
+  const { obraId, diarioId } = req.params;
   if (!canAccessTenant(req, tid)) return res.status(403).json({ error: "Forbidden" });
 
   const [entry] = await db
@@ -929,7 +970,9 @@ router.post("/tenants/:tenantId/obras/:obraId/diario/:diarioId/resumo-ia", async
 // ─── Estoque da Obra ──────────────────────────────────────────────────────────
 
 router.get("/tenants/:tenantId/obras/:obraId/estoque", async (req, res) => {
-  const { tenantId: tid, obraId } = req.params;
+  const tid = resolveRouteTenant(req, "platform-admin");
+  if (!tid) return res.status(403).json({ error: "Forbidden" });
+  const { obraId } = req.params;
   if (!canAccessTenant(req, tid)) return res.status(403).json({ error: "Forbidden" });
 
   const rows = await db
@@ -951,7 +994,9 @@ router.get("/tenants/:tenantId/obras/:obraId/estoque", async (req, res) => {
 // ─── Compras da Obra ──────────────────────────────────────────────────────────
 
 router.get("/tenants/:tenantId/obras/:obraId/compras", async (req, res) => {
-  const { tenantId: tid, obraId } = req.params;
+  const tid = resolveRouteTenant(req, "platform-admin");
+  if (!tid) return res.status(403).json({ error: "Forbidden" });
+  const { obraId } = req.params;
   if (!canAccessTenant(req, tid)) return res.status(403).json({ error: "Forbidden" });
 
   const rows = await db
@@ -981,7 +1026,9 @@ router.get("/tenants/:tenantId/obras/:obraId/compras", async (req, res) => {
 });
 
 router.post("/tenants/:tenantId/obras/:obraId/compras", async (req, res) => {
-  const { tenantId: tid, obraId } = req.params;
+  const tid = resolveRouteTenant(req, "platform-admin");
+  if (!tid) return res.status(403).json({ error: "Forbidden" });
+  const { obraId } = req.params;
   if (!canAccessTenant(req, tid)) return res.status(403).json({ error: "Forbidden" });
 
   const parsed = insertCompraObraSchema.safeParse({ ...req.body, tenantId: tid, obraId });
@@ -992,7 +1039,9 @@ router.post("/tenants/:tenantId/obras/:obraId/compras", async (req, res) => {
 });
 
 router.put("/tenants/:tenantId/compras-obras/:compraId", async (req, res) => {
-  const { tenantId: tid, compraId } = req.params;
+  const tid = resolveRouteTenant(req, "platform-admin");
+  if (!tid) return res.status(403).json({ error: "Forbidden" });
+  const { compraId } = req.params;
   if (!canAccessTenant(req, tid)) return res.status(403).json({ error: "Forbidden" });
 
   const [compra] = await db.update(comprasObrasTable)
@@ -1051,7 +1100,8 @@ async function custoUnitarioEquipe(tenantId: string, equipeId: string, unidade: 
 }
 
 router.get("/tenants/:tenantId/mao-obra/recursos", async (req, res) => {
-  const { tenantId: tid } = req.params;
+  const tid = resolveRouteTenant(req, "platform-admin");
+  if (!tid) return res.status(403).json({ error: "Forbidden" });
   if (!canAccessTenant(req, tid)) return res.status(403).json({ error: "Forbidden" });
 
   const rows = await db
@@ -1067,7 +1117,8 @@ router.get("/tenants/:tenantId/mao-obra/recursos", async (req, res) => {
 });
 
 router.post("/tenants/:tenantId/mao-obra/recursos", async (req, res) => {
-  const { tenantId: tid } = req.params;
+  const tid = resolveRouteTenant(req, "platform-admin");
+  if (!tid) return res.status(403).json({ error: "Forbidden" });
   if (!canAccessTenant(req, tid)) return res.status(403).json({ error: "Forbidden" });
 
   const parsed = insertMaoObraRecursoSchema.safeParse({ ...req.body, tenantId: tid });
@@ -1078,7 +1129,9 @@ router.post("/tenants/:tenantId/mao-obra/recursos", async (req, res) => {
 });
 
 router.put("/tenants/:tenantId/mao-obra/recursos/:recursoId", async (req, res) => {
-  const { tenantId: tid, recursoId } = req.params;
+  const tid = resolveRouteTenant(req, "platform-admin");
+  if (!tid) return res.status(403).json({ error: "Forbidden" });
+  const { recursoId } = req.params;
   if (!canAccessTenant(req, tid)) return res.status(403).json({ error: "Forbidden" });
 
   const parsed = updateMaoObraRecursoSchema.safeParse(req.body);
@@ -1094,7 +1147,8 @@ router.put("/tenants/:tenantId/mao-obra/recursos/:recursoId", async (req, res) =
 });
 
 router.get("/tenants/:tenantId/mao-obra/equipes", async (req, res) => {
-  const { tenantId: tid } = req.params;
+  const tid = resolveRouteTenant(req, "platform-admin");
+  if (!tid) return res.status(403).json({ error: "Forbidden" });
   if (!canAccessTenant(req, tid)) return res.status(403).json({ error: "Forbidden" });
 
   const equipes = await db.select().from(maoObraEquipesTable)
@@ -1127,7 +1181,8 @@ router.get("/tenants/:tenantId/mao-obra/equipes", async (req, res) => {
 });
 
 router.post("/tenants/:tenantId/mao-obra/equipes", async (req, res) => {
-  const { tenantId: tid } = req.params;
+  const tid = resolveRouteTenant(req, "platform-admin");
+  if (!tid) return res.status(403).json({ error: "Forbidden" });
   if (!canAccessTenant(req, tid)) return res.status(403).json({ error: "Forbidden" });
 
   const { membros: rawMembros, ...rest } = req.body as { membros?: unknown; [key: string]: unknown };
@@ -1162,7 +1217,8 @@ router.post("/tenants/:tenantId/mao-obra/equipes", async (req, res) => {
 });
 
 router.post("/tenants/:tenantId/mao-obra/coberturas", async (req, res) => {
-  const { tenantId: tid } = req.params;
+  const tid = resolveRouteTenant(req, "platform-admin");
+  if (!tid) return res.status(403).json({ error: "Forbidden" });
   if (!canAccessTenant(req, tid)) return res.status(403).json({ error: "Forbidden" });
 
   const raw = { ...req.body, tenantId: tid, criadoPorId: (req as any).user?.sub ?? null };
@@ -1227,7 +1283,8 @@ router.post("/tenants/:tenantId/mao-obra/coberturas", async (req, res) => {
 });
 
 router.get("/tenants/:tenantId/mao-obra/resolver", async (req, res) => {
-  const { tenantId: tid } = req.params;
+  const tid = resolveRouteTenant(req, "platform-admin");
+  if (!tid) return res.status(403).json({ error: "Forbidden" });
   if (!canAccessTenant(req, tid)) return res.status(403).json({ error: "Forbidden" });
 
   const composicaoId = typeof req.query.composicaoId === "string" ? req.query.composicaoId : null;
@@ -1287,7 +1344,8 @@ function custoUnitarioEquipamento(recurso: typeof equipamentosRecursosTable.$inf
 }
 
 router.get("/tenants/:tenantId/equipamentos-orcamento/recursos", async (req, res) => {
-  const { tenantId: tid } = req.params;
+  const tid = resolveRouteTenant(req, "platform-admin");
+  if (!tid) return res.status(403).json({ error: "Forbidden" });
   if (!canAccessTenant(req, tid)) return res.status(403).json({ error: "Forbidden" });
 
   const rows = await db.select().from(equipamentosRecursosTable)
@@ -1301,7 +1359,8 @@ router.get("/tenants/:tenantId/equipamentos-orcamento/recursos", async (req, res
 });
 
 router.post("/tenants/:tenantId/equipamentos-orcamento/recursos", async (req, res) => {
-  const { tenantId: tid } = req.params;
+  const tid = resolveRouteTenant(req, "platform-admin");
+  if (!tid) return res.status(403).json({ error: "Forbidden" });
   if (!canAccessTenant(req, tid)) return res.status(403).json({ error: "Forbidden" });
 
   const parsed = insertEquipamentoRecursoSchema.safeParse({ ...req.body, tenantId: tid });
@@ -1312,7 +1371,9 @@ router.post("/tenants/:tenantId/equipamentos-orcamento/recursos", async (req, re
 });
 
 router.put("/tenants/:tenantId/equipamentos-orcamento/recursos/:equipamentoId", async (req, res) => {
-  const { tenantId: tid, equipamentoId } = req.params;
+  const tid = resolveRouteTenant(req, "platform-admin");
+  if (!tid) return res.status(403).json({ error: "Forbidden" });
+  const { equipamentoId } = req.params;
   if (!canAccessTenant(req, tid)) return res.status(403).json({ error: "Forbidden" });
 
   const parsed = updateEquipamentoRecursoSchema.safeParse(req.body);
@@ -1328,7 +1389,8 @@ router.put("/tenants/:tenantId/equipamentos-orcamento/recursos/:equipamentoId", 
 });
 
 router.post("/tenants/:tenantId/equipamentos-orcamento/coberturas", async (req, res) => {
-  const { tenantId: tid } = req.params;
+  const tid = resolveRouteTenant(req, "platform-admin");
+  if (!tid) return res.status(403).json({ error: "Forbidden" });
   if (!canAccessTenant(req, tid)) return res.status(403).json({ error: "Forbidden" });
 
   const parsed = insertEquipamentoCoberturaSchema.safeParse({
@@ -1404,7 +1466,8 @@ router.post("/tenants/:tenantId/equipamentos-orcamento/coberturas", async (req, 
 });
 
 router.get("/tenants/:tenantId/equipamentos-orcamento/resolver", async (req, res) => {
-  const { tenantId: tid } = req.params;
+  const tid = resolveRouteTenant(req, "platform-admin");
+  if (!tid) return res.status(403).json({ error: "Forbidden" });
   if (!canAccessTenant(req, tid)) return res.status(403).json({ error: "Forbidden" });
 
   const composicaoId = typeof req.query.composicaoId === "string" ? req.query.composicaoId : null;
@@ -1455,7 +1518,8 @@ router.get("/tenants/:tenantId/equipamentos-orcamento/resolver", async (req, res
 // ─── Serviços e subempreitadas ────────────────────────────────────────────────
 
 router.get("/tenants/:tenantId/servicos-fornecedores", async (req, res) => {
-  const { tenantId: tid } = req.params;
+  const tid = resolveRouteTenant(req, "platform-admin");
+  if (!tid) return res.status(403).json({ error: "Forbidden" });
   if (!canAccessTenant(req, tid)) return res.status(403).json({ error: "Forbidden" });
   const rows = await db.select().from(servicosFornecedoresTable)
     .where(eq(servicosFornecedoresTable.tenantId, tid))
@@ -1464,7 +1528,8 @@ router.get("/tenants/:tenantId/servicos-fornecedores", async (req, res) => {
 });
 
 router.post("/tenants/:tenantId/servicos-fornecedores", async (req, res) => {
-  const { tenantId: tid } = req.params;
+  const tid = resolveRouteTenant(req, "platform-admin");
+  if (!tid) return res.status(403).json({ error: "Forbidden" });
   if (!canAccessTenant(req, tid)) return res.status(403).json({ error: "Forbidden" });
   const parsed = insertServicoFornecedorSchema.safeParse({ ...req.body, tenantId: tid });
   if (!parsed.success) return res.status(422).json({ error: parsed.error.message });
@@ -1473,7 +1538,9 @@ router.post("/tenants/:tenantId/servicos-fornecedores", async (req, res) => {
 });
 
 router.put("/tenants/:tenantId/servicos-fornecedores/:fornecedorId", async (req, res) => {
-  const { tenantId: tid, fornecedorId } = req.params;
+  const tid = resolveRouteTenant(req, "platform-admin");
+  if (!tid) return res.status(403).json({ error: "Forbidden" });
+  const { fornecedorId } = req.params;
   if (!canAccessTenant(req, tid)) return res.status(403).json({ error: "Forbidden" });
   const parsed = updateServicoFornecedorSchema.safeParse(req.body);
   if (!parsed.success) return res.status(422).json({ error: parsed.error.message });
@@ -1486,7 +1553,8 @@ router.put("/tenants/:tenantId/servicos-fornecedores/:fornecedorId", async (req,
 });
 
 router.get("/tenants/:tenantId/servicos-contratos", async (req, res) => {
-  const { tenantId: tid } = req.params;
+  const tid = resolveRouteTenant(req, "platform-admin");
+  if (!tid) return res.status(403).json({ error: "Forbidden" });
   if (!canAccessTenant(req, tid)) return res.status(403).json({ error: "Forbidden" });
   const rows = await db.select().from(servicosContratosTable)
     .where(eq(servicosContratosTable.tenantId, tid))
@@ -1495,7 +1563,8 @@ router.get("/tenants/:tenantId/servicos-contratos", async (req, res) => {
 });
 
 router.post("/tenants/:tenantId/servicos-contratos", async (req, res) => {
-  const { tenantId: tid } = req.params;
+  const tid = resolveRouteTenant(req, "platform-admin");
+  if (!tid) return res.status(403).json({ error: "Forbidden" });
   if (!canAccessTenant(req, tid)) return res.status(403).json({ error: "Forbidden" });
 
   const parsed = insertServicoContratoSchema.safeParse({
@@ -1529,7 +1598,9 @@ router.post("/tenants/:tenantId/servicos-contratos", async (req, res) => {
 });
 
 router.put("/tenants/:tenantId/servicos-contratos/:contratoId", async (req, res) => {
-  const { tenantId: tid, contratoId } = req.params;
+  const tid = resolveRouteTenant(req, "platform-admin");
+  if (!tid) return res.status(403).json({ error: "Forbidden" });
+  const { contratoId } = req.params;
   if (!canAccessTenant(req, tid)) return res.status(403).json({ error: "Forbidden" });
   const parsed = updateServicoContratoSchema.safeParse(req.body);
   if (!parsed.success) return res.status(422).json({ error: parsed.error.message });
@@ -1542,7 +1613,8 @@ router.put("/tenants/:tenantId/servicos-contratos/:contratoId", async (req, res)
 });
 
 router.post("/tenants/:tenantId/servicos-coberturas", async (req, res) => {
-  const { tenantId: tid } = req.params;
+  const tid = resolveRouteTenant(req, "platform-admin");
+  if (!tid) return res.status(403).json({ error: "Forbidden" });
   if (!canAccessTenant(req, tid)) return res.status(403).json({ error: "Forbidden" });
   const parsed = insertServicoCoberturaSchema.safeParse({ ...req.body, tenantId: tid });
   if (!parsed.success) return res.status(422).json({ error: parsed.error.message });
@@ -1597,7 +1669,9 @@ router.post("/tenants/:tenantId/servicos-coberturas", async (req, res) => {
 });
 
 router.post("/tenants/:tenantId/servicos-contratos/:contratoId/medicoes", async (req, res) => {
-  const { tenantId: tid, contratoId } = req.params;
+  const tid = resolveRouteTenant(req, "platform-admin");
+  if (!tid) return res.status(403).json({ error: "Forbidden" });
+  const { contratoId } = req.params;
   if (!canAccessTenant(req, tid)) return res.status(403).json({ error: "Forbidden" });
 
   const [contrato] = await db.select().from(servicosContratosTable)
@@ -1625,7 +1699,9 @@ router.post("/tenants/:tenantId/servicos-contratos/:contratoId/medicoes", async 
 });
 
 router.post("/tenants/:tenantId/servicos-contratos/:contratoId/aditivos", async (req, res) => {
-  const { tenantId: tid, contratoId } = req.params;
+  const tid = resolveRouteTenant(req, "platform-admin");
+  if (!tid) return res.status(403).json({ error: "Forbidden" });
+  const { contratoId } = req.params;
   if (!canAccessTenant(req, tid)) return res.status(403).json({ error: "Forbidden" });
 
   const [contrato] = await db.select().from(servicosContratosTable)
@@ -1640,7 +1716,9 @@ router.post("/tenants/:tenantId/servicos-contratos/:contratoId/aditivos", async 
 });
 
 router.get("/tenants/:tenantId/servicos-contratos/:contratoId/resumo", async (req, res) => {
-  const { tenantId: tid, contratoId } = req.params;
+  const tid = resolveRouteTenant(req, "platform-admin");
+  if (!tid) return res.status(403).json({ error: "Forbidden" });
+  const { contratoId } = req.params;
   if (!canAccessTenant(req, tid)) return res.status(403).json({ error: "Forbidden" });
 
   const [contrato] = await db.select().from(servicosContratosTable)
@@ -1687,7 +1765,8 @@ const SISTEMAS_PADRAO = [
 ] as const;
 
 router.post("/tenants/:tenantId/sistemas-construtivos/catalogo-padrao", async (req, res) => {
-  const { tenantId: tid } = req.params;
+  const tid = resolveRouteTenant(req, "platform-admin");
+  if (!tid) return res.status(403).json({ error: "Forbidden" });
   if (!canAccessTenant(req, tid)) return res.status(403).json({ error: "Forbidden" });
 
   const existentes = await db.select().from(sistemasConstrutivosTable)
@@ -1713,7 +1792,8 @@ router.post("/tenants/:tenantId/sistemas-construtivos/catalogo-padrao", async (r
 });
 
 router.get("/tenants/:tenantId/sistemas-construtivos", async (req, res) => {
-  const { tenantId: tid } = req.params;
+  const tid = resolveRouteTenant(req, "platform-admin");
+  if (!tid) return res.status(403).json({ error: "Forbidden" });
   if (!canAccessTenant(req, tid)) return res.status(403).json({ error: "Forbidden" });
   const rows = await db.select().from(sistemasConstrutivosTable)
     .where(eq(sistemasConstrutivosTable.tenantId, tid))
@@ -1722,7 +1802,8 @@ router.get("/tenants/:tenantId/sistemas-construtivos", async (req, res) => {
 });
 
 router.post("/tenants/:tenantId/sistemas-construtivos", async (req, res) => {
-  const { tenantId: tid } = req.params;
+  const tid = resolveRouteTenant(req, "platform-admin");
+  if (!tid) return res.status(403).json({ error: "Forbidden" });
   if (!canAccessTenant(req, tid)) return res.status(403).json({ error: "Forbidden" });
   const parsed = insertSistemaConstrutivoSchema.safeParse({ ...req.body, tenantId: tid });
   if (!parsed.success) return res.status(422).json({ error: parsed.error.message });
@@ -1731,7 +1812,9 @@ router.post("/tenants/:tenantId/sistemas-construtivos", async (req, res) => {
 });
 
 router.put("/tenants/:tenantId/sistemas-construtivos/:sistemaId", async (req, res) => {
-  const { tenantId: tid, sistemaId } = req.params;
+  const tid = resolveRouteTenant(req, "platform-admin");
+  if (!tid) return res.status(403).json({ error: "Forbidden" });
+  const { sistemaId } = req.params;
   if (!canAccessTenant(req, tid)) return res.status(403).json({ error: "Forbidden" });
   const parsed = updateSistemaConstrutivoSchema.safeParse(req.body);
   if (!parsed.success) return res.status(422).json({ error: parsed.error.message });
@@ -1744,7 +1827,9 @@ router.put("/tenants/:tenantId/sistemas-construtivos/:sistemaId", async (req, re
 });
 
 router.post("/tenants/:tenantId/sistemas-construtivos/:sistemaId/variantes", async (req, res) => {
-  const { tenantId: tid, sistemaId } = req.params;
+  const tid = resolveRouteTenant(req, "platform-admin");
+  if (!tid) return res.status(403).json({ error: "Forbidden" });
+  const { sistemaId } = req.params;
   if (!canAccessTenant(req, tid)) return res.status(403).json({ error: "Forbidden" });
 
   const [sistema] = await db.select({ id: sistemasConstrutivosTable.id })
@@ -1759,7 +1844,9 @@ router.post("/tenants/:tenantId/sistemas-construtivos/:sistemaId/variantes", asy
 });
 
 router.post("/tenants/:tenantId/sistemas-construtivos/:sistemaId/regras", async (req, res) => {
-  const { tenantId: tid, sistemaId } = req.params;
+  const tid = resolveRouteTenant(req, "platform-admin");
+  if (!tid) return res.status(403).json({ error: "Forbidden" });
+  const { sistemaId } = req.params;
   if (!canAccessTenant(req, tid)) return res.status(403).json({ error: "Forbidden" });
 
   const [sistema] = await db.select({ id: sistemasConstrutivosTable.id })
@@ -1782,7 +1869,8 @@ router.post("/tenants/:tenantId/sistemas-construtivos/:sistemaId/regras", async 
 });
 
 router.post("/tenants/:tenantId/sistemas-interfaces", async (req, res) => {
-  const { tenantId: tid } = req.params;
+  const tid = resolveRouteTenant(req, "platform-admin");
+  if (!tid) return res.status(403).json({ error: "Forbidden" });
   if (!canAccessTenant(req, tid)) return res.status(403).json({ error: "Forbidden" });
   const parsed = insertSistemaInterfaceSchema.safeParse({ ...req.body, tenantId: tid });
   if (!parsed.success) return res.status(422).json({ error: parsed.error.message });
@@ -1791,7 +1879,9 @@ router.post("/tenants/:tenantId/sistemas-interfaces", async (req, res) => {
 });
 
 router.get("/tenants/:tenantId/sistemas-construtivos/:sistemaId/resolver", async (req, res) => {
-  const { tenantId: tid, sistemaId } = req.params;
+  const tid = resolveRouteTenant(req, "platform-admin");
+  if (!tid) return res.status(403).json({ error: "Forbidden" });
+  const { sistemaId } = req.params;
   if (!canAccessTenant(req, tid)) return res.status(403).json({ error: "Forbidden" });
 
   const [sistema] = await db.select().from(sistemasConstrutivosTable)
@@ -1841,7 +1931,9 @@ router.get("/tenants/:tenantId/sistemas-construtivos/:sistemaId/resolver", async
 // ─── Ambientes, elementos, superfícies, faces e zonas ─────────────────────────
 
 router.post("/tenants/:tenantId/obras/:obraId/pavimentos", async (req, res) => {
-  const { tenantId: tid, obraId } = req.params;
+  const tid = resolveRouteTenant(req, "platform-admin");
+  if (!tid) return res.status(403).json({ error: "Forbidden" });
+  const { obraId } = req.params;
   if (!canAccessTenant(req, tid)) return res.status(403).json({ error: "Forbidden" });
 
   const [obra] = await db.select({ id: obrasTable.id }).from(obrasTable)
@@ -1856,7 +1948,9 @@ router.post("/tenants/:tenantId/obras/:obraId/pavimentos", async (req, res) => {
 });
 
 router.post("/tenants/:tenantId/obras/:obraId/ambientes", async (req, res) => {
-  const { tenantId: tid, obraId } = req.params;
+  const tid = resolveRouteTenant(req, "platform-admin");
+  if (!tid) return res.status(403).json({ error: "Forbidden" });
+  const { obraId } = req.params;
   if (!canAccessTenant(req, tid)) return res.status(403).json({ error: "Forbidden" });
 
   const [obra] = await db.select({ id: obrasTable.id }).from(obrasTable)
@@ -1877,7 +1971,9 @@ router.post("/tenants/:tenantId/obras/:obraId/ambientes", async (req, res) => {
 });
 
 router.post("/tenants/:tenantId/obras/:obraId/elementos", async (req, res) => {
-  const { tenantId: tid, obraId } = req.params;
+  const tid = resolveRouteTenant(req, "platform-admin");
+  if (!tid) return res.status(403).json({ error: "Forbidden" });
+  const { obraId } = req.params;
   if (!canAccessTenant(req, tid)) return res.status(403).json({ error: "Forbidden" });
 
   const [obra] = await db.select({ id: obrasTable.id }).from(obrasTable)
@@ -1902,7 +1998,9 @@ router.post("/tenants/:tenantId/obras/:obraId/elementos", async (req, res) => {
 });
 
 router.post("/tenants/:tenantId/obras/:obraId/superficies", async (req, res) => {
-  const { tenantId: tid, obraId } = req.params;
+  const tid = resolveRouteTenant(req, "platform-admin");
+  if (!tid) return res.status(403).json({ error: "Forbidden" });
+  const { obraId } = req.params;
   if (!canAccessTenant(req, tid)) return res.status(403).json({ error: "Forbidden" });
 
   const parsed = insertObraSuperficieSchema.safeParse({ ...req.body, obraId });
@@ -1923,7 +2021,9 @@ router.post("/tenants/:tenantId/obras/:obraId/superficies", async (req, res) => 
 });
 
 router.post("/tenants/:tenantId/obras/:obraId/superficies/:superficieId/zonas", async (req, res) => {
-  const { tenantId: tid, obraId, superficieId } = req.params;
+  const tid = resolveRouteTenant(req, "platform-admin");
+  if (!tid) return res.status(403).json({ error: "Forbidden" });
+  const { obraId, superficieId } = req.params;
   if (!canAccessTenant(req, tid)) return res.status(403).json({ error: "Forbidden" });
 
   const [superficie] = await db.select().from(obraSuperficiesTable)
@@ -1964,7 +2064,9 @@ router.post("/tenants/:tenantId/obras/:obraId/superficies/:superficieId/zonas", 
 });
 
 router.get("/tenants/:tenantId/obras/:obraId/superficies/:superficieId/resumo-zonas", async (req, res) => {
-  const { tenantId: tid, obraId, superficieId } = req.params;
+  const tid = resolveRouteTenant(req, "platform-admin");
+  if (!tid) return res.status(403).json({ error: "Forbidden" });
+  const { obraId, superficieId } = req.params;
   if (!canAccessTenant(req, tid)) return res.status(403).json({ error: "Forbidden" });
 
   const [superficie] = await db.select().from(obraSuperficiesTable)
@@ -1990,7 +2092,9 @@ router.get("/tenants/:tenantId/obras/:obraId/superficies/:superficieId/resumo-zo
 });
 
 router.post("/tenants/:tenantId/obras/:obraId/acabamentos-padroes", async (req, res) => {
-  const { tenantId: tid, obraId } = req.params;
+  const tid = resolveRouteTenant(req, "platform-admin");
+  if (!tid) return res.status(403).json({ error: "Forbidden" });
+  const { obraId } = req.params;
   if (!canAccessTenant(req, tid)) return res.status(403).json({ error: "Forbidden" });
 
   const parsed = insertObraAcabamentoPadraoSchema.safeParse({ ...req.body, obraId });
@@ -2001,7 +2105,9 @@ router.post("/tenants/:tenantId/obras/:obraId/acabamentos-padroes", async (req, 
 });
 
 router.get("/tenants/:tenantId/obras/:obraId/superficies/:superficieId/resolver-acabamento", async (req, res) => {
-  const { tenantId: tid, obraId, superficieId } = req.params;
+  const tid = resolveRouteTenant(req, "platform-admin");
+  if (!tid) return res.status(403).json({ error: "Forbidden" });
+  const { obraId, superficieId } = req.params;
   if (!canAccessTenant(req, tid)) return res.status(403).json({ error: "Forbidden" });
 
   const [superficie] = await db.select().from(obraSuperficiesTable)
@@ -2046,7 +2152,9 @@ router.get("/tenants/:tenantId/obras/:obraId/superficies/:superficieId/resolver-
 });
 
 router.get("/tenants/:tenantId/obras/:obraId/estrutura-espacial", async (req, res) => {
-  const { tenantId: tid, obraId } = req.params;
+  const tid = resolveRouteTenant(req, "platform-admin");
+  if (!tid) return res.status(403).json({ error: "Forbidden" });
+  const { obraId } = req.params;
   if (!canAccessTenant(req, tid)) return res.status(403).json({ error: "Forbidden" });
 
   const [obra] = await db.select({ id: obrasTable.id }).from(obrasTable)
@@ -2074,7 +2182,9 @@ router.get("/tenants/:tenantId/obras/:obraId/estrutura-espacial", async (req, re
 // ─── Elétrica: pontos/dispositivos separados de circuitos/redes ───────────────
 
 router.post("/tenants/:tenantId/obras/:obraId/eletrica/pontos", async (req, res) => {
-  const { tenantId: tid, obraId } = req.params;
+  const tid = resolveRouteTenant(req, "platform-admin");
+  if (!tid) return res.status(403).json({ error: "Forbidden" });
+  const { obraId } = req.params;
   if (!canAccessTenant(req, tid)) return res.status(403).json({ error: "Forbidden" });
 
   const [obra] = await db.select({ id: obrasTable.id }).from(obrasTable)
@@ -2095,7 +2205,9 @@ router.post("/tenants/:tenantId/obras/:obraId/eletrica/pontos", async (req, res)
 });
 
 router.post("/tenants/:tenantId/obras/:obraId/eletrica/circuitos", async (req, res) => {
-  const { tenantId: tid, obraId } = req.params;
+  const tid = resolveRouteTenant(req, "platform-admin");
+  if (!tid) return res.status(403).json({ error: "Forbidden" });
+  const { obraId } = req.params;
   if (!canAccessTenant(req, tid)) return res.status(403).json({ error: "Forbidden" });
 
   const parsed = insertObraEletricaCircuitoSchema.safeParse({ ...req.body, obraId });
@@ -2106,7 +2218,9 @@ router.post("/tenants/:tenantId/obras/:obraId/eletrica/circuitos", async (req, r
 });
 
 router.post("/tenants/:tenantId/obras/:obraId/eletrica/quadros", async (req, res) => {
-  const { tenantId: tid, obraId } = req.params;
+  const tid = resolveRouteTenant(req, "platform-admin");
+  if (!tid) return res.status(403).json({ error: "Forbidden" });
+  const { obraId } = req.params;
   if (!canAccessTenant(req, tid)) return res.status(403).json({ error: "Forbidden" });
 
   const parsed = insertObraEletricaQuadroSchema.safeParse({ ...req.body, obraId });
@@ -2117,7 +2231,9 @@ router.post("/tenants/:tenantId/obras/:obraId/eletrica/quadros", async (req, res
 });
 
 router.post("/tenants/:tenantId/obras/:obraId/eletrica/redes-especiais", async (req, res) => {
-  const { tenantId: tid, obraId } = req.params;
+  const tid = resolveRouteTenant(req, "platform-admin");
+  if (!tid) return res.status(403).json({ error: "Forbidden" });
+  const { obraId } = req.params;
   if (!canAccessTenant(req, tid)) return res.status(403).json({ error: "Forbidden" });
 
   const parsed = insertObraEletricaRedeEspecialSchema.safeParse({ ...req.body, obraId });
@@ -2128,7 +2244,9 @@ router.post("/tenants/:tenantId/obras/:obraId/eletrica/redes-especiais", async (
 });
 
 router.get("/tenants/:tenantId/obras/:obraId/eletrica/resumo", async (req, res) => {
-  const { tenantId: tid, obraId } = req.params;
+  const tid = resolveRouteTenant(req, "platform-admin");
+  if (!tid) return res.status(403).json({ error: "Forbidden" });
+  const { obraId } = req.params;
   if (!canAccessTenant(req, tid)) return res.status(403).json({ error: "Forbidden" });
 
   const [obra] = await db.select({ id: obrasTable.id }).from(obrasTable)
@@ -2181,7 +2299,9 @@ router.get("/tenants/:tenantId/obras/:obraId/eletrica/resumo", async (req, res) 
 });
 
 router.get("/tenants/:tenantId/obras/:obraId/eletrica/verificar-duplicidade", async (req, res) => {
-  const { tenantId: tid, obraId } = req.params;
+  const tid = resolveRouteTenant(req, "platform-admin");
+  if (!tid) return res.status(403).json({ error: "Forbidden" });
+  const { obraId } = req.params;
   if (!canAccessTenant(req, tid)) return res.status(403).json({ error: "Forbidden" });
 
   const pontos = await db.select().from(obraEletricaPontosTable)
@@ -2214,7 +2334,9 @@ router.get("/tenants/:tenantId/obras/:obraId/eletrica/verificar-duplicidade", as
 // ─── Energia e sistemas especiais ─────────────────────────────────────────────
 
 router.post("/tenants/:tenantId/obras/:obraId/energia/sistemas", async (req, res) => {
-  const { tenantId: tid, obraId } = req.params;
+  const tid = resolveRouteTenant(req, "platform-admin");
+  if (!tid) return res.status(403).json({ error: "Forbidden" });
+  const { obraId } = req.params;
   if (!canAccessTenant(req, tid)) return res.status(403).json({ error: "Forbidden" });
 
   const [obra] = await db.select({ id: obrasTable.id }).from(obrasTable)
@@ -2229,7 +2351,9 @@ router.post("/tenants/:tenantId/obras/:obraId/energia/sistemas", async (req, res
 });
 
 router.post("/tenants/:tenantId/obras/:obraId/energia/sistemas/:sistemaId/componentes", async (req, res) => {
-  const { tenantId: tid, obraId, sistemaId } = req.params;
+  const tid = resolveRouteTenant(req, "platform-admin");
+  if (!tid) return res.status(403).json({ error: "Forbidden" });
+  const { obraId, sistemaId } = req.params;
   if (!canAccessTenant(req, tid)) return res.status(403).json({ error: "Forbidden" });
 
   const [sistema] = await db.select().from(obraEnergiaSistemasTable)
@@ -2250,7 +2374,9 @@ router.post("/tenants/:tenantId/obras/:obraId/energia/sistemas/:sistemaId/compon
 });
 
 router.get("/tenants/:tenantId/obras/:obraId/energia/resumo", async (req, res) => {
-  const { tenantId: tid, obraId } = req.params;
+  const tid = resolveRouteTenant(req, "platform-admin");
+  if (!tid) return res.status(403).json({ error: "Forbidden" });
+  const { obraId } = req.params;
   if (!canAccessTenant(req, tid)) return res.status(403).json({ error: "Forbidden" });
 
   const [obra] = await db.select({ id: obrasTable.id }).from(obrasTable)
@@ -2308,7 +2434,9 @@ router.get("/tenants/:tenantId/obras/:obraId/energia/resumo", async (req, res) =
 });
 
 router.post("/tenants/:tenantId/obras/:obraId/energia/preconfigurar", async (req, res) => {
-  const { tenantId: tid, obraId } = req.params;
+  const tid = resolveRouteTenant(req, "platform-admin");
+  if (!tid) return res.status(403).json({ error: "Forbidden" });
+  const { obraId } = req.params;
   if (!canAccessTenant(req, tid)) return res.status(403).json({ error: "Forbidden" });
 
   const tipo = typeof req.body?.tipo === "string" ? req.body.tipo : null;
@@ -2378,7 +2506,9 @@ router.post("/tenants/:tenantId/obras/:obraId/energia/preconfigurar", async (req
 // ─── Hidráulica: pontos, redes, tecnologias e segmentos ───────────────────────
 
 router.post("/tenants/:tenantId/obras/:obraId/hidraulica/redes", async (req, res) => {
-  const { tenantId: tid, obraId } = req.params;
+  const tid = resolveRouteTenant(req, "platform-admin");
+  if (!tid) return res.status(403).json({ error: "Forbidden" });
+  const { obraId } = req.params;
   if (!canAccessTenant(req, tid)) return res.status(403).json({ error: "Forbidden" });
 
   const [obra] = await db.select({ id: obrasTable.id }).from(obrasTable)
@@ -2393,7 +2523,9 @@ router.post("/tenants/:tenantId/obras/:obraId/hidraulica/redes", async (req, res
 });
 
 router.post("/tenants/:tenantId/obras/:obraId/hidraulica/pontos", async (req, res) => {
-  const { tenantId: tid, obraId } = req.params;
+  const tid = resolveRouteTenant(req, "platform-admin");
+  if (!tid) return res.status(403).json({ error: "Forbidden" });
+  const { obraId } = req.params;
   if (!canAccessTenant(req, tid)) return res.status(403).json({ error: "Forbidden" });
 
   const parsed = insertObraHidraulicaPontoSchema.safeParse({ ...req.body, obraId });
@@ -2410,7 +2542,9 @@ router.post("/tenants/:tenantId/obras/:obraId/hidraulica/pontos", async (req, re
 });
 
 router.post("/tenants/:tenantId/obras/:obraId/hidraulica/redes/:redeId/segmentos", async (req, res) => {
-  const { tenantId: tid, obraId, redeId } = req.params;
+  const tid = resolveRouteTenant(req, "platform-admin");
+  if (!tid) return res.status(403).json({ error: "Forbidden" });
+  const { obraId, redeId } = req.params;
   if (!canAccessTenant(req, tid)) return res.status(403).json({ error: "Forbidden" });
 
   const [rede] = await db.select().from(obraHidraulicaRedesTable)
@@ -2425,7 +2559,9 @@ router.post("/tenants/:tenantId/obras/:obraId/hidraulica/redes/:redeId/segmentos
 });
 
 router.post("/tenants/:tenantId/obras/:obraId/hidraulica/equipamentos", async (req, res) => {
-  const { tenantId: tid, obraId } = req.params;
+  const tid = resolveRouteTenant(req, "platform-admin");
+  if (!tid) return res.status(403).json({ error: "Forbidden" });
+  const { obraId } = req.params;
   if (!canAccessTenant(req, tid)) return res.status(403).json({ error: "Forbidden" });
 
   const parsed = insertObraHidraulicaEquipamentoSchema.safeParse({ ...req.body, obraId });
@@ -2436,7 +2572,9 @@ router.post("/tenants/:tenantId/obras/:obraId/hidraulica/equipamentos", async (r
 });
 
 router.get("/tenants/:tenantId/obras/:obraId/hidraulica/resumo", async (req, res) => {
-  const { tenantId: tid, obraId } = req.params;
+  const tid = resolveRouteTenant(req, "platform-admin");
+  if (!tid) return res.status(403).json({ error: "Forbidden" });
+  const { obraId } = req.params;
   if (!canAccessTenant(req, tid)) return res.status(403).json({ error: "Forbidden" });
 
   const [obra] = await db.select({ id: obrasTable.id }).from(obrasTable)
@@ -2510,7 +2648,9 @@ router.get("/tenants/:tenantId/obras/:obraId/hidraulica/resumo", async (req, res
 });
 
 router.post("/tenants/:tenantId/obras/:obraId/hidraulica/preconfigurar", async (req, res) => {
-  const { tenantId: tid, obraId } = req.params;
+  const tid = resolveRouteTenant(req, "platform-admin");
+  if (!tid) return res.status(403).json({ error: "Forbidden" });
+  const { obraId } = req.params;
   if (!canAccessTenant(req, tid)) return res.status(403).json({ error: "Forbidden" });
 
   const funcao = typeof req.body?.funcao === "string" ? req.body.funcao : null;
@@ -2546,7 +2686,9 @@ router.post("/tenants/:tenantId/obras/:obraId/hidraulica/preconfigurar", async (
 // ─── Área técnica, água quente, pressurização e reservação ───────────────────
 
 router.post("/tenants/:tenantId/obras/:obraId/hidraulica/areas-tecnicas", async (req, res) => {
-  const { tenantId: tid, obraId } = req.params;
+  const tid = resolveRouteTenant(req, "platform-admin");
+  if (!tid) return res.status(403).json({ error: "Forbidden" });
+  const { obraId } = req.params;
   if (!canAccessTenant(req, tid)) return res.status(403).json({ error: "Forbidden" });
 
   const [obra] = await db.select({ id: obrasTable.id }).from(obrasTable)
@@ -2561,7 +2703,9 @@ router.post("/tenants/:tenantId/obras/:obraId/hidraulica/areas-tecnicas", async 
 });
 
 router.post("/tenants/:tenantId/obras/:obraId/hidraulica/manifolds", async (req, res) => {
-  const { tenantId: tid, obraId } = req.params;
+  const tid = resolveRouteTenant(req, "platform-admin");
+  if (!tid) return res.status(403).json({ error: "Forbidden" });
+  const { obraId } = req.params;
   if (!canAccessTenant(req, tid)) return res.status(403).json({ error: "Forbidden" });
 
   const parsed = insertObraHidraulicaManifoldSchema.safeParse({ ...req.body, obraId });
@@ -2579,7 +2723,9 @@ router.post("/tenants/:tenantId/obras/:obraId/hidraulica/manifolds", async (req,
 });
 
 router.post("/tenants/:tenantId/obras/:obraId/hidraulica/aquecimento", async (req, res) => {
-  const { tenantId: tid, obraId } = req.params;
+  const tid = resolveRouteTenant(req, "platform-admin");
+  if (!tid) return res.status(403).json({ error: "Forbidden" });
+  const { obraId } = req.params;
   if (!canAccessTenant(req, tid)) return res.status(403).json({ error: "Forbidden" });
 
   const parsed = insertObraHidraulicaAquecimentoSchema.safeParse({ ...req.body, obraId });
@@ -2590,7 +2736,9 @@ router.post("/tenants/:tenantId/obras/:obraId/hidraulica/aquecimento", async (re
 });
 
 router.post("/tenants/:tenantId/obras/:obraId/hidraulica/pressurizacao", async (req, res) => {
-  const { tenantId: tid, obraId } = req.params;
+  const tid = resolveRouteTenant(req, "platform-admin");
+  if (!tid) return res.status(403).json({ error: "Forbidden" });
+  const { obraId } = req.params;
   if (!canAccessTenant(req, tid)) return res.status(403).json({ error: "Forbidden" });
 
   const parsed = insertObraHidraulicaPressurizacaoSchema.safeParse({ ...req.body, obraId });
@@ -2601,7 +2749,9 @@ router.post("/tenants/:tenantId/obras/:obraId/hidraulica/pressurizacao", async (
 });
 
 router.post("/tenants/:tenantId/obras/:obraId/hidraulica/reservatorios", async (req, res) => {
-  const { tenantId: tid, obraId } = req.params;
+  const tid = resolveRouteTenant(req, "platform-admin");
+  if (!tid) return res.status(403).json({ error: "Forbidden" });
+  const { obraId } = req.params;
   if (!canAccessTenant(req, tid)) return res.status(403).json({ error: "Forbidden" });
 
   const parsed = insertObraHidraulicaReservatorioSchema.safeParse({ ...req.body, obraId });
@@ -2612,7 +2762,9 @@ router.post("/tenants/:tenantId/obras/:obraId/hidraulica/reservatorios", async (
 });
 
 router.get("/tenants/:tenantId/obras/:obraId/hidraulica/area-tecnica-resumo", async (req, res) => {
-  const { tenantId: tid, obraId } = req.params;
+  const tid = resolveRouteTenant(req, "platform-admin");
+  if (!tid) return res.status(403).json({ error: "Forbidden" });
+  const { obraId } = req.params;
   if (!canAccessTenant(req, tid)) return res.status(403).json({ error: "Forbidden" });
 
   const [areas, manifolds, aquecimento, pressurizacao, reservatorios] = await Promise.all([
@@ -2689,7 +2841,9 @@ router.get("/tenants/:tenantId/obras/:obraId/hidraulica/area-tecnica-resumo", as
 });
 
 router.post("/tenants/:tenantId/obras/:obraId/hidraulica/preconfigurar-area-tecnica", async (req, res) => {
-  const { tenantId: tid, obraId } = req.params;
+  const tid = resolveRouteTenant(req, "platform-admin");
+  if (!tid) return res.status(403).json({ error: "Forbidden" });
+  const { obraId } = req.params;
   if (!canAccessTenant(req, tid)) return res.status(403).json({ error: "Forbidden" });
 
   const nome = typeof req.body?.nome === "string" && req.body.nome.trim()
@@ -2716,7 +2870,9 @@ router.post("/tenants/:tenantId/obras/:obraId/hidraulica/preconfigurar-area-tecn
 // ─── Piscinas, casa de máquinas, circuitos e tratamento ───────────────────────
 
 router.post("/tenants/:tenantId/obras/:obraId/piscinas", async (req, res) => {
-  const { tenantId: tid, obraId } = req.params;
+  const tid = resolveRouteTenant(req, "platform-admin");
+  if (!tid) return res.status(403).json({ error: "Forbidden" });
+  const { obraId } = req.params;
   if (!canAccessTenant(req, tid)) return res.status(403).json({ error: "Forbidden" });
 
   const [obra] = await db.select({ id: obrasTable.id }).from(obrasTable)
@@ -2746,7 +2902,9 @@ router.post("/tenants/:tenantId/obras/:obraId/piscinas", async (req, res) => {
 });
 
 router.post("/tenants/:tenantId/obras/:obraId/piscinas/:piscinaId/casa-maquinas", async (req, res) => {
-  const { tenantId: tid, obraId, piscinaId } = req.params;
+  const tid = resolveRouteTenant(req, "platform-admin");
+  if (!tid) return res.status(403).json({ error: "Forbidden" });
+  const { obraId, piscinaId } = req.params;
   if (!canAccessTenant(req, tid)) return res.status(403).json({ error: "Forbidden" });
 
   const [piscina] = await db.select({ id: obraPiscinasTable.id }).from(obraPiscinasTable)
@@ -2760,7 +2918,9 @@ router.post("/tenants/:tenantId/obras/:obraId/piscinas/:piscinaId/casa-maquinas"
 });
 
 router.post("/tenants/:tenantId/obras/:obraId/piscinas/:piscinaId/circuitos", async (req, res) => {
-  const { tenantId: tid, obraId, piscinaId } = req.params;
+  const tid = resolveRouteTenant(req, "platform-admin");
+  if (!tid) return res.status(403).json({ error: "Forbidden" });
+  const { obraId, piscinaId } = req.params;
   if (!canAccessTenant(req, tid)) return res.status(403).json({ error: "Forbidden" });
 
   const [piscina] = await db.select({ id: obraPiscinasTable.id }).from(obraPiscinasTable)
@@ -2781,7 +2941,9 @@ router.post("/tenants/:tenantId/obras/:obraId/piscinas/:piscinaId/circuitos", as
 });
 
 router.post("/tenants/:tenantId/obras/:obraId/piscinas/:piscinaId/equipamentos", async (req, res) => {
-  const { tenantId: tid, obraId, piscinaId } = req.params;
+  const tid = resolveRouteTenant(req, "platform-admin");
+  if (!tid) return res.status(403).json({ error: "Forbidden" });
+  const { obraId, piscinaId } = req.params;
   if (!canAccessTenant(req, tid)) return res.status(403).json({ error: "Forbidden" });
 
   const [piscina] = await db.select({ id: obraPiscinasTable.id }).from(obraPiscinasTable)
@@ -2795,7 +2957,9 @@ router.post("/tenants/:tenantId/obras/:obraId/piscinas/:piscinaId/equipamentos",
 });
 
 router.post("/tenants/:tenantId/obras/:obraId/piscinas/:piscinaId/tratamento", async (req, res) => {
-  const { tenantId: tid, obraId, piscinaId } = req.params;
+  const tid = resolveRouteTenant(req, "platform-admin");
+  if (!tid) return res.status(403).json({ error: "Forbidden" });
+  const { obraId, piscinaId } = req.params;
   if (!canAccessTenant(req, tid)) return res.status(403).json({ error: "Forbidden" });
 
   const parsed = insertObraPiscinaTratamentoSchema.safeParse({ ...req.body, piscinaId });
@@ -2805,7 +2969,9 @@ router.post("/tenants/:tenantId/obras/:obraId/piscinas/:piscinaId/tratamento", a
 });
 
 router.post("/tenants/:tenantId/obras/:obraId/piscinas/:piscinaId/aquecimento", async (req, res) => {
-  const { tenantId: tid, obraId, piscinaId } = req.params;
+  const tid = resolveRouteTenant(req, "platform-admin");
+  if (!tid) return res.status(403).json({ error: "Forbidden" });
+  const { obraId, piscinaId } = req.params;
   if (!canAccessTenant(req, tid)) return res.status(403).json({ error: "Forbidden" });
 
   const parsed = insertObraPiscinaAquecimentoSchema.safeParse({ ...req.body, piscinaId });
@@ -2815,7 +2981,9 @@ router.post("/tenants/:tenantId/obras/:obraId/piscinas/:piscinaId/aquecimento", 
 });
 
 router.post("/tenants/:tenantId/obras/:obraId/piscinas/:piscinaId/overflow", async (req, res) => {
-  const { tenantId: tid, obraId, piscinaId } = req.params;
+  const tid = resolveRouteTenant(req, "platform-admin");
+  if (!tid) return res.status(403).json({ error: "Forbidden" });
+  const { obraId, piscinaId } = req.params;
   if (!canAccessTenant(req, tid)) return res.status(403).json({ error: "Forbidden" });
 
   const parsed = insertObraPiscinaOverflowSchema.safeParse({ ...req.body, piscinaId });
@@ -2825,7 +2993,9 @@ router.post("/tenants/:tenantId/obras/:obraId/piscinas/:piscinaId/overflow", asy
 });
 
 router.get("/tenants/:tenantId/obras/:obraId/piscinas/resumo", async (req, res) => {
-  const { tenantId: tid, obraId } = req.params;
+  const tid = resolveRouteTenant(req, "platform-admin");
+  if (!tid) return res.status(403).json({ error: "Forbidden" });
+  const { obraId } = req.params;
   if (!canAccessTenant(req, tid)) return res.status(403).json({ error: "Forbidden" });
 
   const piscinas = await db.select().from(obraPiscinasTable)
@@ -2894,7 +3064,9 @@ router.get("/tenants/:tenantId/obras/:obraId/piscinas/resumo", async (req, res) 
 });
 
 router.post("/tenants/:tenantId/obras/:obraId/piscinas/:piscinaId/preconfigurar", async (req, res) => {
-  const { tenantId: tid, obraId, piscinaId } = req.params;
+  const tid = resolveRouteTenant(req, "platform-admin");
+  if (!tid) return res.status(403).json({ error: "Forbidden" });
+  const { obraId, piscinaId } = req.params;
   if (!canAccessTenant(req, tid)) return res.status(403).json({ error: "Forbidden" });
 
   const [piscina] = await db.select().from(obraPiscinasTable)
@@ -3065,7 +3237,9 @@ async function calcularFormacaoVenda(tid: string, orcamentoId: string, formacaoI
 }
 
 router.post("/tenants/:tenantId/obras/:obraId/orcamentos/:orcamentoId/formacao-venda", async (req, res) => {
-  const { tenantId: tid, obraId, orcamentoId } = req.params;
+  const tid = resolveRouteTenant(req, "platform-admin");
+  if (!tid) return res.status(403).json({ error: "Forbidden" });
+  const { obraId, orcamentoId } = req.params;
   if (!canAccessTenant(req, tid)) return res.status(403).json({ error: "Forbidden" });
 
   const [orcamento] = await db.select({ id: obraOrcamentosTable.id }).from(obraOrcamentosTable)
@@ -3089,7 +3263,9 @@ router.post("/tenants/:tenantId/obras/:obraId/orcamentos/:orcamentoId/formacao-v
 });
 
 router.put("/tenants/:tenantId/obras/:obraId/orcamentos/:orcamentoId/formacao-venda/:formacaoId", async (req, res) => {
-  const { tenantId: tid, orcamentoId, formacaoId } = req.params;
+  const tid = resolveRouteTenant(req, "platform-admin");
+  if (!tid) return res.status(403).json({ error: "Forbidden" });
+  const { orcamentoId, formacaoId } = req.params;
   if (!canAccessTenant(req, tid)) return res.status(403).json({ error: "Forbidden" });
 
   const parsed = updateOrcamentoFormacaoVendaSchema.safeParse(req.body);
@@ -3109,7 +3285,9 @@ router.put("/tenants/:tenantId/obras/:obraId/orcamentos/:orcamentoId/formacao-ve
 });
 
 router.post("/tenants/:tenantId/obras/:obraId/orcamentos/:orcamentoId/formacao-venda/:formacaoId/componentes", async (req, res) => {
-  const { tenantId: tid, orcamentoId, formacaoId } = req.params;
+  const tid = resolveRouteTenant(req, "platform-admin");
+  if (!tid) return res.status(403).json({ error: "Forbidden" });
+  const { orcamentoId, formacaoId } = req.params;
   if (!canAccessTenant(req, tid)) return res.status(403).json({ error: "Forbidden" });
 
   const [formacao] = await db.select({ id: orcamentoFormacaoVendaTable.id }).from(orcamentoFormacaoVendaTable)
@@ -3138,7 +3316,9 @@ router.post("/tenants/:tenantId/obras/:obraId/orcamentos/:orcamentoId/formacao-v
 });
 
 router.get("/tenants/:tenantId/obras/:obraId/orcamentos/:orcamentoId/formacao-venda/:formacaoId/calcular", async (req, res) => {
-  const { tenantId: tid, orcamentoId, formacaoId } = req.params;
+  const tid = resolveRouteTenant(req, "platform-admin");
+  if (!tid) return res.status(403).json({ error: "Forbidden" });
+  const { orcamentoId, formacaoId } = req.params;
   if (!canAccessTenant(req, tid)) return res.status(403).json({ error: "Forbidden" });
 
   try {
@@ -3161,7 +3341,9 @@ router.get("/tenants/:tenantId/obras/:obraId/orcamentos/:orcamentoId/formacao-ve
 });
 
 router.post("/tenants/:tenantId/obras/:obraId/orcamentos/:orcamentoId/formacao-venda/:formacaoId/snapshot", async (req, res) => {
-  const { tenantId: tid, orcamentoId, formacaoId } = req.params;
+  const tid = resolveRouteTenant(req, "platform-admin");
+  if (!tid) return res.status(403).json({ error: "Forbidden" });
+  const { orcamentoId, formacaoId } = req.params;
   if (!canAccessTenant(req, tid)) return res.status(403).json({ error: "Forbidden" });
 
   try {
@@ -3188,7 +3370,9 @@ router.post("/tenants/:tenantId/obras/:obraId/orcamentos/:orcamentoId/formacao-v
 });
 
 router.get("/tenants/:tenantId/obras/:obraId/orcamentos/:orcamentoId/formacao-venda", async (req, res) => {
-  const { tenantId: tid, orcamentoId } = req.params;
+  const tid = resolveRouteTenant(req, "platform-admin");
+  if (!tid) return res.status(403).json({ error: "Forbidden" });
+  const { orcamentoId } = req.params;
   if (!canAccessTenant(req, tid)) return res.status(403).json({ error: "Forbidden" });
 
   const formacoes = await db.select().from(orcamentoFormacaoVendaTable)
@@ -3221,7 +3405,9 @@ function similaridadeCotacao(a: string, b: string): number {
 }
 
 router.post("/tenants/:tenantId/obras/:obraId/orcamentos/:orcamentoId/cotacoes", async (req, res) => {
-  const { tenantId: tid, obraId, orcamentoId } = req.params;
+  const tid = resolveRouteTenant(req, "platform-admin");
+  if (!tid) return res.status(403).json({ error: "Forbidden" });
+  const { obraId, orcamentoId } = req.params;
   if (!canAccessTenant(req, tid)) return res.status(403).json({ error: "Forbidden" });
 
   const [orcamento] = await db.select().from(obraOrcamentosTable)
@@ -3290,7 +3476,9 @@ router.post("/tenants/:tenantId/obras/:obraId/orcamentos/:orcamentoId/cotacoes",
 });
 
 router.get("/tenants/:tenantId/obras/:obraId/orcamentos/:orcamentoId/cotacoes", async (req, res) => {
-  const { tenantId: tid, orcamentoId } = req.params;
+  const tid = resolveRouteTenant(req, "platform-admin");
+  if (!tid) return res.status(403).json({ error: "Forbidden" });
+  const { orcamentoId } = req.params;
   if (!canAccessTenant(req, tid)) return res.status(403).json({ error: "Forbidden" });
 
   const cotacoes = await db.select().from(obraCotacoesTable)
@@ -3300,7 +3488,9 @@ router.get("/tenants/:tenantId/obras/:obraId/orcamentos/:orcamentoId/cotacoes", 
 });
 
 router.get("/tenants/:tenantId/cotacoes/:cotacaoId/resumo", async (req, res) => {
-  const { tenantId: tid, cotacaoId } = req.params;
+  const tid = resolveRouteTenant(req, "platform-admin");
+  if (!tid) return res.status(403).json({ error: "Forbidden" });
+  const { cotacaoId } = req.params;
   if (!canAccessTenant(req, tid)) return res.status(403).json({ error: "Forbidden" });
 
   const [cotacao] = await db.select().from(obraCotacoesTable)
@@ -3354,7 +3544,9 @@ router.post(
   "/tenants/:tenantId/cotacoes/:cotacaoId/propostas/importar-arquivo",
   uploadCotacao.single("file"),
   async (req, res) => {
-    const { tenantId: tid, cotacaoId } = req.params;
+  const tid = resolveRouteTenant(req, "platform-admin");
+  if (!tid) return res.status(403).json({ error: "Forbidden" });
+  const { cotacaoId } = req.params;
     if (!canAccessTenant(req, tid)) return res.status(403).json({ error: "Forbidden" });
     if (!req.file) return res.status(422).json({ error: "Nenhum arquivo enviado." });
 
@@ -3538,7 +3730,9 @@ router.post(
 );
 
 router.post("/tenants/:tenantId/cotacoes/:cotacaoId/propostas", async (req, res) => {
-  const { tenantId: tid, cotacaoId } = req.params;
+  const tid = resolveRouteTenant(req, "platform-admin");
+  if (!tid) return res.status(403).json({ error: "Forbidden" });
+  const { cotacaoId } = req.params;
   if (!canAccessTenant(req, tid)) return res.status(403).json({ error: "Forbidden" });
 
   const [cotacao] = await db.select().from(obraCotacoesTable)
@@ -3568,7 +3762,9 @@ router.post("/tenants/:tenantId/cotacoes/:cotacaoId/propostas", async (req, res)
 });
 
 router.post("/tenants/:tenantId/cotacoes/:cotacaoId/propostas/:propostaId/itens/importar", async (req, res) => {
-  const { tenantId: tid, cotacaoId, propostaId } = req.params;
+  const tid = resolveRouteTenant(req, "platform-admin");
+  if (!tid) return res.status(403).json({ error: "Forbidden" });
+  const { cotacaoId, propostaId } = req.params;
   if (!canAccessTenant(req, tid)) return res.status(403).json({ error: "Forbidden" });
 
   const [proposta] = await db.select({ id: obraCotacaoPropostasTable.id })
@@ -3684,7 +3880,9 @@ router.post("/tenants/:tenantId/cotacoes/:cotacaoId/propostas/:propostaId/itens/
 });
 
 router.post("/tenants/:tenantId/cotacoes/:cotacaoId/selecionar", async (req, res) => {
-  const { tenantId: tid, cotacaoId } = req.params;
+  const tid = resolveRouteTenant(req, "platform-admin");
+  if (!tid) return res.status(403).json({ error: "Forbidden" });
+  const { cotacaoId } = req.params;
   if (!canAccessTenant(req, tid)) return res.status(403).json({ error: "Forbidden" });
 
   const parsed = insertObraCotacaoSelecaoSchema.safeParse({
@@ -3745,7 +3943,9 @@ function dataLimiteCompra(dataNecessidade: string | null | undefined, prazoForne
 }
 
 router.post("/tenants/:tenantId/obras/:obraId/cotacoes/:cotacaoId/gerar-pedidos", async (req, res) => {
-  const { tenantId: tid, obraId, cotacaoId } = req.params;
+  const tid = resolveRouteTenant(req, "platform-admin");
+  if (!tid) return res.status(403).json({ error: "Forbidden" });
+  const { obraId, cotacaoId } = req.params;
   if (!canAccessTenant(req, tid)) return res.status(403).json({ error: "Forbidden" });
 
   const [cotacao] = await db.select().from(obraCotacoesTable)
@@ -3872,7 +4072,9 @@ router.post("/tenants/:tenantId/obras/:obraId/cotacoes/:cotacaoId/gerar-pedidos"
 });
 
 router.get("/tenants/:tenantId/obras/:obraId/pedidos-compra", async (req, res) => {
-  const { tenantId: tid, obraId } = req.params;
+  const tid = resolveRouteTenant(req, "platform-admin");
+  if (!tid) return res.status(403).json({ error: "Forbidden" });
+  const { obraId } = req.params;
   if (!canAccessTenant(req, tid)) return res.status(403).json({ error: "Forbidden" });
 
   const pedidos = await db.select().from(obraPedidosCompraTable)
@@ -3888,7 +4090,9 @@ router.get("/tenants/:tenantId/obras/:obraId/pedidos-compra", async (req, res) =
 });
 
 router.post("/tenants/:tenantId/obras/:obraId/pedidos-compra/:pedidoId/aprovar", async (req, res) => {
-  const { tenantId: tid, obraId, pedidoId } = req.params;
+  const tid = resolveRouteTenant(req, "platform-admin");
+  if (!tid) return res.status(403).json({ error: "Forbidden" });
+  const { obraId, pedidoId } = req.params;
   if (!canAccessTenant(req, tid)) return res.status(403).json({ error: "Forbidden" });
 
   const [pedido] = await db.select().from(obraPedidosCompraTable)
@@ -3914,7 +4118,9 @@ router.post("/tenants/:tenantId/obras/:obraId/pedidos-compra/:pedidoId/aprovar",
 });
 
 router.post("/tenants/:tenantId/obras/:obraId/pedidos-compra/:pedidoId/enviar", async (req, res) => {
-  const { tenantId: tid, obraId, pedidoId } = req.params;
+  const tid = resolveRouteTenant(req, "platform-admin");
+  if (!tid) return res.status(403).json({ error: "Forbidden" });
+  const { obraId, pedidoId } = req.params;
   if (!canAccessTenant(req, tid)) return res.status(403).json({ error: "Forbidden" });
 
   const [pedido] = await db.select().from(obraPedidosCompraTable)
@@ -3935,7 +4141,9 @@ router.post("/tenants/:tenantId/obras/:obraId/pedidos-compra/:pedidoId/enviar", 
 });
 
 router.post("/tenants/:tenantId/obras/:obraId/pedidos-compra/:pedidoId/recebimentos", async (req, res) => {
-  const { tenantId: tid, obraId, pedidoId } = req.params;
+  const tid = resolveRouteTenant(req, "platform-admin");
+  if (!tid) return res.status(403).json({ error: "Forbidden" });
+  const { obraId, pedidoId } = req.params;
   if (!canAccessTenant(req, tid)) return res.status(403).json({ error: "Forbidden" });
 
   const [pedido] = await db.select().from(obraPedidosCompraTable)
@@ -4060,7 +4268,9 @@ router.post("/tenants/:tenantId/obras/:obraId/pedidos-compra/:pedidoId/recebimen
 });
 
 router.post("/tenants/:tenantId/obras/:obraId/pedidos-compra/:pedidoId/devolucoes", async (req, res) => {
-  const { tenantId: tid, obraId, pedidoId } = req.params;
+  const tid = resolveRouteTenant(req, "platform-admin");
+  if (!tid) return res.status(403).json({ error: "Forbidden" });
+  const { obraId, pedidoId } = req.params;
   if (!canAccessTenant(req, tid)) return res.status(403).json({ error: "Forbidden" });
 
   const parsed = insertObraPedidoDevolucaoSchema.safeParse({
@@ -4129,7 +4339,9 @@ router.post("/tenants/:tenantId/obras/:obraId/pedidos-compra/:pedidoId/devolucoe
 });
 
 router.get("/tenants/:tenantId/obras/:obraId/pedidos-compra/:pedidoId/resumo", async (req, res) => {
-  const { tenantId: tid, obraId, pedidoId } = req.params;
+  const tid = resolveRouteTenant(req, "platform-admin");
+  if (!tid) return res.status(403).json({ error: "Forbidden" });
+  const { obraId, pedidoId } = req.params;
   if (!canAccessTenant(req, tid)) return res.status(403).json({ error: "Forbidden" });
 
   const [pedido] = await db.select().from(obraPedidosCompraTable)
@@ -4166,7 +4378,9 @@ router.get("/tenants/:tenantId/obras/:obraId/pedidos-compra/:pedidoId/resumo", a
 // ─── Execução, medição, consumo e produtividade ───────────────────────────────
 
 router.post("/tenants/:tenantId/obras/:obraId/execucao/atividades", async (req, res) => {
-  const { tenantId: tid, obraId } = req.params;
+  const tid = resolveRouteTenant(req, "platform-admin");
+  if (!tid) return res.status(403).json({ error: "Forbidden" });
+  const { obraId } = req.params;
   if (!canAccessTenant(req, tid)) return res.status(403).json({ error: "Forbidden" });
 
   const [obra] = await db.select({ id: obrasTable.id }).from(obrasTable)
@@ -4199,7 +4413,9 @@ router.post("/tenants/:tenantId/obras/:obraId/execucao/atividades", async (req, 
 });
 
 router.get("/tenants/:tenantId/obras/:obraId/execucao/atividades", async (req, res) => {
-  const { tenantId: tid, obraId } = req.params;
+  const tid = resolveRouteTenant(req, "platform-admin");
+  if (!tid) return res.status(403).json({ error: "Forbidden" });
+  const { obraId } = req.params;
   if (!canAccessTenant(req, tid)) return res.status(403).json({ error: "Forbidden" });
 
   const rows = await db.select().from(obraExecucaoAtividadesTable)
@@ -4214,7 +4430,9 @@ router.get("/tenants/:tenantId/obras/:obraId/execucao/atividades", async (req, r
 });
 
 router.post("/tenants/:tenantId/obras/:obraId/execucao/atividades/:atividadeId/medicoes", async (req, res) => {
-  const { tenantId: tid, obraId, atividadeId } = req.params;
+  const tid = resolveRouteTenant(req, "platform-admin");
+  if (!tid) return res.status(403).json({ error: "Forbidden" });
+  const { obraId, atividadeId } = req.params;
   if (!canAccessTenant(req, tid)) return res.status(403).json({ error: "Forbidden" });
 
   const [atividade] = await db.select().from(obraExecucaoAtividadesTable)
@@ -4263,7 +4481,9 @@ router.post("/tenants/:tenantId/obras/:obraId/execucao/atividades/:atividadeId/m
 });
 
 router.post("/tenants/:tenantId/obras/:obraId/execucao/atividades/:atividadeId/consumos", async (req, res) => {
-  const { tenantId: tid, obraId, atividadeId } = req.params;
+  const tid = resolveRouteTenant(req, "platform-admin");
+  if (!tid) return res.status(403).json({ error: "Forbidden" });
+  const { obraId, atividadeId } = req.params;
   if (!canAccessTenant(req, tid)) return res.status(403).json({ error: "Forbidden" });
 
   const [atividade] = await db.select({ id: obraExecucaoAtividadesTable.id }).from(obraExecucaoAtividadesTable)
@@ -4328,7 +4548,9 @@ router.post("/tenants/:tenantId/obras/:obraId/execucao/atividades/:atividadeId/c
 });
 
 router.post("/tenants/:tenantId/obras/:obraId/execucao/atividades/:atividadeId/mao-obra", async (req, res) => {
-  const { tenantId: tid, obraId, atividadeId } = req.params;
+  const tid = resolveRouteTenant(req, "platform-admin");
+  if (!tid) return res.status(403).json({ error: "Forbidden" });
+  const { obraId, atividadeId } = req.params;
   if (!canAccessTenant(req, tid)) return res.status(403).json({ error: "Forbidden" });
 
   const [atividade] = await db.select({ id: obraExecucaoAtividadesTable.id }).from(obraExecucaoAtividadesTable)
@@ -4353,7 +4575,9 @@ router.post("/tenants/:tenantId/obras/:obraId/execucao/atividades/:atividadeId/m
 });
 
 router.post("/tenants/:tenantId/obras/:obraId/execucao/atividades/:atividadeId/equipamentos", async (req, res) => {
-  const { tenantId: tid, obraId, atividadeId } = req.params;
+  const tid = resolveRouteTenant(req, "platform-admin");
+  if (!tid) return res.status(403).json({ error: "Forbidden" });
+  const { obraId, atividadeId } = req.params;
   if (!canAccessTenant(req, tid)) return res.status(403).json({ error: "Forbidden" });
 
   const [atividade] = await db.select({ id: obraExecucaoAtividadesTable.id }).from(obraExecucaoAtividadesTable)
@@ -4376,7 +4600,9 @@ router.post("/tenants/:tenantId/obras/:obraId/execucao/atividades/:atividadeId/e
 });
 
 router.post("/tenants/:tenantId/obras/:obraId/execucao/atividades/:atividadeId/snapshot", async (req, res) => {
-  const { tenantId: tid, obraId, atividadeId } = req.params;
+  const tid = resolveRouteTenant(req, "platform-admin");
+  if (!tid) return res.status(403).json({ error: "Forbidden" });
+  const { obraId, atividadeId } = req.params;
   if (!canAccessTenant(req, tid)) return res.status(403).json({ error: "Forbidden" });
 
   const [atividade] = await db.select().from(obraExecucaoAtividadesTable)
@@ -4437,7 +4663,9 @@ router.post("/tenants/:tenantId/obras/:obraId/execucao/atividades/:atividadeId/s
 });
 
 router.get("/tenants/:tenantId/obras/:obraId/execucao/resumo", async (req, res) => {
-  const { tenantId: tid, obraId } = req.params;
+  const tid = resolveRouteTenant(req, "platform-admin");
+  if (!tid) return res.status(403).json({ error: "Forbidden" });
+  const { obraId } = req.params;
   if (!canAccessTenant(req, tid)) return res.status(403).json({ error: "Forbidden" });
 
   const atividades = await db.select().from(obraExecucaoAtividadesTable)
@@ -4755,7 +4983,8 @@ async function recalcularOrcamentoComTabelaAtual(tenantId: string, orcamentoId: 
 // ─── Insumos ──────────────────────────────────────────────────────────────────
 
 router.get("/tenants/:tenantId/insumos", async (req, res) => {
-  const { tenantId: tid } = req.params;
+  const tid = resolveRouteTenant(req, "platform-admin");
+  if (!tid) return res.status(403).json({ error: "Forbidden" });
   if (!canAccessTenant(req, tid)) return res.status(403).json({ error: "Forbidden" });
 
   const filters = [eq(insumosTable.tenantId, tid)];
@@ -4970,7 +5199,9 @@ router.post("/tenants/:tenantId/insumos/importar", async (req, res) => {
 });
 
 router.post("/tenants/:tenantId/insumos/:insumoId/calcular-compra", async (req, res) => {
-  const { tenantId: tid, insumoId } = req.params;
+  const tid = resolveRouteTenant(req, "platform-admin");
+  if (!tid) return res.status(403).json({ error: "Forbidden" });
+  const { insumoId } = req.params;
   if (!canAccessTenant(req, tid)) return res.status(403).json({ error: "Forbidden" });
 
   const bodySchema = z.object({
@@ -5007,7 +5238,9 @@ router.post("/tenants/:tenantId/insumos/:insumoId/calcular-compra", async (req, 
 });
 
 router.post("/tenants/:tenantId/insumos/:insumoId/duplicar", async (req, res) => {
-  const { tenantId: tid, insumoId } = req.params;
+  const tid = resolveRouteTenant(req, "platform-admin");
+  if (!tid) return res.status(403).json({ error: "Forbidden" });
+  const { insumoId } = req.params;
   if (!canAccessTenant(req, tid)) return res.status(403).json({ error: "Forbidden" });
 
   const [original] = await db
@@ -5056,7 +5289,8 @@ router.post("/tenants/:tenantId/insumos/:insumoId/duplicar", async (req, res) =>
 });
 
 router.post("/tenants/:tenantId/insumos", async (req, res) => {
-  const { tenantId: tid } = req.params;
+  const tid = resolveRouteTenant(req, "platform-admin");
+  if (!tid) return res.status(403).json({ error: "Forbidden" });
   if (!canAccessTenant(req, tid)) return res.status(403).json({ error: "Forbidden" });
 
   const parsed = insertInsumoSchema.safeParse({ ...req.body, tenantId: tid });
@@ -5067,7 +5301,9 @@ router.post("/tenants/:tenantId/insumos", async (req, res) => {
 });
 
 router.put("/tenants/:tenantId/insumos/:insumoId", async (req, res) => {
-  const { tenantId: tid, insumoId } = req.params;
+  const tid = resolveRouteTenant(req, "platform-admin");
+  if (!tid) return res.status(403).json({ error: "Forbidden" });
+  const { insumoId } = req.params;
   if (!canAccessTenant(req, tid)) return res.status(403).json({ error: "Forbidden" });
 
   const parsed = updateInsumoSchema.safeParse(req.body);
@@ -5093,7 +5329,9 @@ router.put("/tenants/:tenantId/insumos/:insumoId", async (req, res) => {
 });
 
 router.delete("/tenants/:tenantId/insumos/:insumoId", async (req, res) => {
-  const { tenantId: tid, insumoId } = req.params;
+  const tid = resolveRouteTenant(req, "platform-admin");
+  if (!tid) return res.status(403).json({ error: "Forbidden" });
+  const { insumoId } = req.params;
   if (!canAccessTenant(req, tid)) return res.status(403).json({ error: "Forbidden" });
 
   await db.delete(insumosTable).where(and(eq(insumosTable.id, insumoId), eq(insumosTable.tenantId, tid)));
@@ -5331,7 +5569,8 @@ router.get("/tenants/:tenantId/insumos/:insumoId/precos-historico", async (req, 
 // ─── Estoque Central ──────────────────────────────────────────────────────────
 
 router.get("/tenants/:tenantId/estoque-central-obras", async (req, res) => {
-  const { tenantId: tid } = req.params;
+  const tid = resolveRouteTenant(req, "platform-admin");
+  if (!tid) return res.status(403).json({ error: "Forbidden" });
   if (!canAccessTenant(req, tid)) return res.status(403).json({ error: "Forbidden" });
 
   const rows = await db
@@ -5365,7 +5604,8 @@ const movimentacaoSchema = z.object({
 });
 
 router.post("/tenants/:tenantId/estoque-obras/movimentacoes", async (req, res) => {
-  const { tenantId: tid } = req.params;
+  const tid = resolveRouteTenant(req, "platform-admin");
+  if (!tid) return res.status(403).json({ error: "Forbidden" });
   if (!canAccessTenant(req, tid)) return res.status(403).json({ error: "Forbidden" });
 
   const parsed = movimentacaoSchema.safeParse(req.body);
@@ -5444,7 +5684,8 @@ router.post("/tenants/:tenantId/estoque-obras/movimentacoes", async (req, res) =
 // ─── Composições ──────────────────────────────────────────────────────────────
 
 router.get("/tenants/:tenantId/composicoes", async (req, res) => {
-  const { tenantId: tid } = req.params;
+  const tid = resolveRouteTenant(req, "platform-admin");
+  if (!tid) return res.status(403).json({ error: "Forbidden" });
   if (!canAccessTenant(req, tid)) return res.status(403).json({ error: "Forbidden" });
 
   const filters = [eq(composicoesTable.tenantId, tid)];
@@ -5488,7 +5729,8 @@ router.get("/tenants/:tenantId/composicoes", async (req, res) => {
 });
 
 router.post("/tenants/:tenantId/composicoes", async (req, res) => {
-  const { tenantId: tid } = req.params;
+  const tid = resolveRouteTenant(req, "platform-admin");
+  if (!tid) return res.status(403).json({ error: "Forbidden" });
   if (!canAccessTenant(req, tid)) return res.status(403).json({ error: "Forbidden" });
 
   const { itens: rawItens, ...rest } = req.body as { itens?: unknown; [key: string]: unknown };
@@ -5572,7 +5814,9 @@ router.post("/tenants/:tenantId/composicoes/catalogo-padrao/aplicar", async (req
 });
 
 router.post("/tenants/:tenantId/composicoes/:composicaoId/duplicar", async (req, res) => {
-  const { tenantId: tid, composicaoId } = req.params;
+  const tid = resolveRouteTenant(req, "platform-admin");
+  if (!tid) return res.status(403).json({ error: "Forbidden" });
+  const { composicaoId } = req.params;
   if (!canAccessTenant(req, tid)) return res.status(403).json({ error: "Forbidden" });
 
   const [original] = await db
@@ -5646,7 +5890,9 @@ router.post("/tenants/:tenantId/composicoes/:composicaoId/duplicar", async (req,
 });
 
 router.post("/tenants/:tenantId/composicoes/:composicaoId/nova-versao", async (req, res) => {
-  const { tenantId: tid, composicaoId } = req.params;
+  const tid = resolveRouteTenant(req, "platform-admin");
+  if (!tid) return res.status(403).json({ error: "Forbidden" });
+  const { composicaoId } = req.params;
   if (!canAccessTenant(req, tid)) return res.status(403).json({ error: "Forbidden" });
 
   const [original] = await db
@@ -5728,7 +5974,9 @@ router.post("/tenants/:tenantId/composicoes/:composicaoId/nova-versao", async (r
 });
 
 router.get("/tenants/:tenantId/composicoes/:composicaoId", async (req, res) => {
-  const { tenantId: tid, composicaoId } = req.params;
+  const tid = resolveRouteTenant(req, "platform-admin");
+  if (!tid) return res.status(403).json({ error: "Forbidden" });
+  const { composicaoId } = req.params;
   if (!canAccessTenant(req, tid)) return res.status(403).json({ error: "Forbidden" });
 
   const [composicao] = await db
@@ -5766,7 +6014,9 @@ router.get("/tenants/:tenantId/composicoes/:composicaoId", async (req, res) => {
 });
 
 router.put("/tenants/:tenantId/composicoes/:composicaoId", async (req, res) => {
-  const { tenantId: tid, composicaoId } = req.params;
+  const tid = resolveRouteTenant(req, "platform-admin");
+  if (!tid) return res.status(403).json({ error: "Forbidden" });
+  const { composicaoId } = req.params;
   if (!canAccessTenant(req, tid)) return res.status(403).json({ error: "Forbidden" });
 
   const [owned] = await db
@@ -5856,7 +6106,9 @@ router.put("/tenants/:tenantId/composicoes/:composicaoId", async (req, res) => {
 });
 
 router.delete("/tenants/:tenantId/composicoes/:composicaoId", async (req, res) => {
-  const { tenantId: tid, composicaoId } = req.params;
+  const tid = resolveRouteTenant(req, "platform-admin");
+  if (!tid) return res.status(403).json({ error: "Forbidden" });
+  const { composicaoId } = req.params;
   if (!canAccessTenant(req, tid)) return res.status(403).json({ error: "Forbidden" });
 
   await db.delete(composicoesTable).where(and(eq(composicoesTable.id, composicaoId), eq(composicoesTable.tenantId, tid)));
@@ -5891,7 +6143,9 @@ async function getEtapasWithItens(orcamentoId: string) {
 }
 
 router.get("/tenants/:tenantId/obras/:obraId/orcamentos", async (req, res) => {
-  const { tenantId: tid, obraId } = req.params;
+  const tid = resolveRouteTenant(req, "platform-admin");
+  if (!tid) return res.status(403).json({ error: "Forbidden" });
+  const { obraId } = req.params;
   if (!canAccessTenant(req, tid)) return res.status(403).json({ error: "Forbidden" });
 
   const rows = await db
@@ -5903,7 +6157,9 @@ router.get("/tenants/:tenantId/obras/:obraId/orcamentos", async (req, res) => {
 });
 
 router.post("/tenants/:tenantId/obras/:obraId/orcamentos", async (req, res) => {
-  const { tenantId: tid, obraId } = req.params;
+  const tid = resolveRouteTenant(req, "platform-admin");
+  if (!tid) return res.status(403).json({ error: "Forbidden" });
+  const { obraId } = req.params;
   if (!canAccessTenant(req, tid)) return res.status(403).json({ error: "Forbidden" });
 
   // auto-increment versao
@@ -5938,7 +6194,9 @@ router.post("/tenants/:tenantId/obras/:obraId/orcamentos", async (req, res) => {
 });
 
 router.get("/tenants/:tenantId/obras/:obraId/orcamentos/:orcamentoId", async (req, res) => {
-  const { tenantId: tid, obraId, orcamentoId } = req.params;
+  const tid = resolveRouteTenant(req, "platform-admin");
+  if (!tid) return res.status(403).json({ error: "Forbidden" });
+  const { obraId, orcamentoId } = req.params;
   if (!canAccessTenant(req, tid)) return res.status(403).json({ error: "Forbidden" });
 
   const [orcamento] = await db
@@ -5981,7 +6239,9 @@ router.post("/tenants/:tenantId/obras/:obraId/orcamentos/:orcamentoId/recalcular
 
 // GET /tenants/:tenantId/obras/:obraId/orcamentos/:orcamentoId/curva-abc
 router.get("/tenants/:tenantId/obras/:obraId/orcamentos/:orcamentoId/curva-abc", async (req, res) => {
-  const { tenantId: tid, obraId, orcamentoId } = req.params;
+  const tid = resolveRouteTenant(req, "platform-admin");
+  if (!tid) return res.status(403).json({ error: "Forbidden" });
+  const { obraId, orcamentoId } = req.params;
   if (!canAccessTenant(req, tid)) return res.status(403).json({ error: "Forbidden" });
 
   const [orcamento] = await db
@@ -6035,7 +6295,9 @@ router.get("/tenants/:tenantId/obras/:obraId/orcamentos/:orcamentoId/curva-abc",
 });
 
 router.put("/tenants/:tenantId/obras/:obraId/orcamentos/:orcamentoId", async (req, res) => {
-  const { tenantId: tid, obraId, orcamentoId } = req.params;
+  const tid = resolveRouteTenant(req, "platform-admin");
+  if (!tid) return res.status(403).json({ error: "Forbidden" });
+  const { obraId, orcamentoId } = req.params;
   if (!canAccessTenant(req, tid)) return res.status(403).json({ error: "Forbidden" });
 
   const parsed = updateObraOrcamentoSchema.safeParse(req.body);
@@ -6055,7 +6317,9 @@ router.put("/tenants/:tenantId/obras/:obraId/orcamentos/:orcamentoId", async (re
 });
 
 router.delete("/tenants/:tenantId/obras/:obraId/orcamentos/:orcamentoId", async (req, res) => {
-  const { tenantId: tid, obraId, orcamentoId } = req.params;
+  const tid = resolveRouteTenant(req, "platform-admin");
+  if (!tid) return res.status(403).json({ error: "Forbidden" });
+  const { obraId, orcamentoId } = req.params;
   if (!canAccessTenant(req, tid)) return res.status(403).json({ error: "Forbidden" });
 
   await db
@@ -6069,7 +6333,9 @@ router.delete("/tenants/:tenantId/obras/:obraId/orcamentos/:orcamentoId", async 
 });
 
 router.post("/tenants/:tenantId/obras/:obraId/orcamentos/:orcamentoId/duplicate", async (req, res) => {
-  const { tenantId: tid, obraId, orcamentoId } = req.params;
+  const tid = resolveRouteTenant(req, "platform-admin");
+  if (!tid) return res.status(403).json({ error: "Forbidden" });
+  const { obraId, orcamentoId } = req.params;
   if (!canAccessTenant(req, tid)) return res.status(403).json({ error: "Forbidden" });
 
   const [original] = await db
@@ -6142,7 +6408,9 @@ router.post("/tenants/:tenantId/obras/:obraId/orcamentos/:orcamentoId/duplicate"
 // ─── Etapas do orçamento ──────────────────────────────────────────────────────
 
 router.post("/tenants/:tenantId/obras/:obraId/orcamentos/:orcamentoId/etapas", async (req, res) => {
-  const { tenantId: tid, obraId, orcamentoId } = req.params;
+  const tid = resolveRouteTenant(req, "platform-admin");
+  if (!tid) return res.status(403).json({ error: "Forbidden" });
+  const { obraId, orcamentoId } = req.params;
   if (!canAccessTenant(req, tid)) return res.status(403).json({ error: "Forbidden" });
 
   // verify orcamento belongs to this tenant/obra
@@ -6161,7 +6429,9 @@ router.post("/tenants/:tenantId/obras/:obraId/orcamentos/:orcamentoId/etapas", a
 });
 
 router.put("/tenants/:tenantId/obras/:obraId/orcamentos/:orcamentoId/etapas/:etapaId", async (req, res) => {
-  const { tenantId: tid, obraId, orcamentoId, etapaId } = req.params;
+  const tid = resolveRouteTenant(req, "platform-admin");
+  if (!tid) return res.status(403).json({ error: "Forbidden" });
+  const { obraId, orcamentoId, etapaId } = req.params;
   if (!canAccessTenant(req, tid)) return res.status(403).json({ error: "Forbidden" });
 
   const [orc] = await db
@@ -6184,7 +6454,9 @@ router.put("/tenants/:tenantId/obras/:obraId/orcamentos/:orcamentoId/etapas/:eta
 });
 
 router.delete("/tenants/:tenantId/obras/:obraId/orcamentos/:orcamentoId/etapas/:etapaId", async (req, res) => {
-  const { tenantId: tid, obraId, orcamentoId, etapaId } = req.params;
+  const tid = resolveRouteTenant(req, "platform-admin");
+  if (!tid) return res.status(403).json({ error: "Forbidden" });
+  const { obraId, orcamentoId, etapaId } = req.params;
   if (!canAccessTenant(req, tid)) return res.status(403).json({ error: "Forbidden" });
 
   const [orc] = await db
@@ -6203,7 +6475,9 @@ router.delete("/tenants/:tenantId/obras/:obraId/orcamentos/:orcamentoId/etapas/:
 // ─── Itens do orçamento ───────────────────────────────────────────────────────
 
 router.post("/tenants/:tenantId/obras/:obraId/orcamentos/:orcamentoId/etapas/:etapaId/itens", async (req, res) => {
-  const { tenantId: tid, obraId, orcamentoId, etapaId } = req.params;
+  const tid = resolveRouteTenant(req, "platform-admin");
+  if (!tid) return res.status(403).json({ error: "Forbidden" });
+  const { obraId, orcamentoId, etapaId } = req.params;
   if (!canAccessTenant(req, tid)) return res.status(403).json({ error: "Forbidden" });
 
   const [orc] = await db
@@ -6278,7 +6552,9 @@ router.post("/tenants/:tenantId/obras/:obraId/orcamentos/:orcamentoId/etapas/:et
 });
 
 router.put("/tenants/:tenantId/obras/:obraId/orcamentos/:orcamentoId/etapas/:etapaId/itens/:itemId", async (req, res) => {
-  const { tenantId: tid, obraId, orcamentoId, etapaId, itemId } = req.params;
+  const tid = resolveRouteTenant(req, "platform-admin");
+  if (!tid) return res.status(403).json({ error: "Forbidden" });
+  const { obraId, orcamentoId, etapaId, itemId } = req.params;
   if (!canAccessTenant(req, tid)) return res.status(403).json({ error: "Forbidden" });
 
   const [orc] = await db
@@ -6354,7 +6630,9 @@ router.put("/tenants/:tenantId/obras/:obraId/orcamentos/:orcamentoId/etapas/:eta
 });
 
 router.get("/tenants/:tenantId/obras/:obraId/orcamentos/:orcamentoId/etapas/:etapaId/itens/:itemId/quantitativos-historico", async (req, res) => {
-  const { tenantId: tid, obraId, orcamentoId, etapaId, itemId } = req.params;
+  const tid = resolveRouteTenant(req, "platform-admin");
+  if (!tid) return res.status(403).json({ error: "Forbidden" });
+  const { obraId, orcamentoId, etapaId, itemId } = req.params;
   if (!canAccessTenant(req, tid)) return res.status(403).json({ error: "Forbidden" });
 
   const [owned] = await db
@@ -6381,7 +6659,9 @@ router.get("/tenants/:tenantId/obras/:obraId/orcamentos/:orcamentoId/etapas/:eta
 });
 
 router.delete("/tenants/:tenantId/obras/:obraId/orcamentos/:orcamentoId/etapas/:etapaId/itens/:itemId", async (req, res) => {
-  const { tenantId: tid, obraId, orcamentoId, etapaId, itemId } = req.params;
+  const tid = resolveRouteTenant(req, "platform-admin");
+  if (!tid) return res.status(403).json({ error: "Forbidden" });
+  const { obraId, orcamentoId, etapaId, itemId } = req.params;
   if (!canAccessTenant(req, tid)) return res.status(403).json({ error: "Forbidden" });
 
   const [orc] = await db

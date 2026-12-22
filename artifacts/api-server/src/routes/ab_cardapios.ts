@@ -1,3 +1,4 @@
+import { resolveRouteTenant } from "../lib/resolve-route-tenant.js";
 import { Router, type IRouter } from "express";
 import { and, asc, eq, inArray } from "drizzle-orm";
 import { z } from "zod/v4";
@@ -116,7 +117,8 @@ function respostaDetalhe(cardapio: any, itens: any[]) {
 
 // ── GET /tenants/:tenantId/ab/cardapios?data=&servico= ───────────────────────
 router.get("/tenants/:tenantId/ab/cardapios", async (req, res) => {
-  const tenantId = String(req.params.tenantId);
+  const tenantId = resolveRouteTenant(req);
+  if (!tenantId) return res.status(403).json({ error: "Forbidden" });
   if (!abAllowed(req, tenantId)) return res.status(403).json({ error: "Forbidden" });
 
   const filtros = z
@@ -168,7 +170,8 @@ router.get("/tenants/:tenantId/ab/cardapios", async (req, res) => {
 
 // ── GET /tenants/:tenantId/ab/cardapios/:id ─────────────────────────────────
 router.get("/tenants/:tenantId/ab/cardapios/:id", async (req, res) => {
-  const tenantId = String(req.params.tenantId);
+  const tenantId = resolveRouteTenant(req);
+  if (!tenantId) return res.status(403).json({ error: "Forbidden" });
   const cardapioId = String(req.params.id);
   if (!abAllowed(req, tenantId)) return res.status(403).json({ error: "Forbidden" });
   if (!z.string().uuid().safeParse(cardapioId).success) {
@@ -203,7 +206,8 @@ router.get("/tenants/:tenantId/ab/cardapios/:id", async (req, res) => {
 
 // ── POST /tenants/:tenantId/ab/cardapios ────────────────────────────────────
 router.post("/tenants/:tenantId/ab/cardapios", async (req, res) => {
-  const tenantId = String(req.params.tenantId);
+  const tenantId = resolveRouteTenant(req);
+  if (!tenantId) return res.status(403).json({ error: "Forbidden" });
   if (!abAllowed(req, tenantId, true)) return res.status(403).json({ error: "Forbidden" });
 
   const parsed = corpoCriacao.safeParse(req.body);
@@ -260,7 +264,8 @@ router.post("/tenants/:tenantId/ab/cardapios", async (req, res) => {
 
 // ── PATCH /tenants/:tenantId/ab/cardapios/:id ───────────────────────────────
 router.patch("/tenants/:tenantId/ab/cardapios/:id", async (req, res) => {
-  const tenantId = String(req.params.tenantId);
+  const tenantId = resolveRouteTenant(req);
+  if (!tenantId) return res.status(403).json({ error: "Forbidden" });
   const cardapioId = String(req.params.id);
   if (!abAllowed(req, tenantId, true)) return res.status(403).json({ error: "Forbidden" });
   if (!z.string().uuid().safeParse(cardapioId).success) {
@@ -364,7 +369,8 @@ router.patch("/tenants/:tenantId/ab/cardapios/:id", async (req, res) => {
 
 // ── DELETE /tenants/:tenantId/ab/cardapios/:id ──────────────────────────────
 router.delete("/tenants/:tenantId/ab/cardapios/:id", async (req, res) => {
-  const tenantId = String(req.params.tenantId);
+  const tenantId = resolveRouteTenant(req);
+  if (!tenantId) return res.status(403).json({ error: "Forbidden" });
   const cardapioId = String(req.params.id);
   if (!abAllowed(req, tenantId, true)) return res.status(403).json({ error: "Forbidden" });
   if (!z.string().uuid().safeParse(cardapioId).success) {

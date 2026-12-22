@@ -1,3 +1,4 @@
+import { resolveRouteTenant } from "../lib/resolve-route-tenant.js";
 import { alinharPrevisoes, usaOcupacaoDoDia } from "../lib/ab/ocupacao-aj.js";
 import { Router, type IRouter } from "express";
 import { and, eq, gte, inArray, lte, sql } from "drizzle-orm";
@@ -84,7 +85,8 @@ function mesValido(mes: string): { inicio: string; fim: string } {
 
 // ─── 1) Previsão mensal de hóspedes ─────────────────────────────────────────
 router.post("/tenants/:tenantId/ab/planejamento/previsao-mensal", async (req, res) => {
-  const tenantId = String(req.params.tenantId);
+  const tenantId = resolveRouteTenant(req);
+  if (!tenantId) return res.status(403).json({ error: "Forbidden" });
   if (!abAllowed(req, tenantId, true)) return res.status(403).json({ error: "Forbidden" });
   const parsed = z.object({
     mes: z.string().regex(/^\d{4}-\d{2}$/),
@@ -170,7 +172,8 @@ router.post("/tenants/:tenantId/ab/planejamento/previsao-mensal", async (req, re
 
 // ─── 2) Briefings do período a partir da previsão ───────────────────────────
 router.post("/tenants/:tenantId/ab/planejamento/briefings-periodo", async (req, res) => {
-  const tenantId = String(req.params.tenantId);
+  const tenantId = resolveRouteTenant(req);
+  if (!tenantId) return res.status(403).json({ error: "Forbidden" });
   if (!abAllowed(req, tenantId, true)) return res.status(403).json({ error: "Forbidden" });
   const parsed = z.object({
     dataInicio: dataISO,
@@ -310,7 +313,8 @@ router.post("/tenants/:tenantId/ab/planejamento/briefings-periodo", async (req, 
 
 // ─── 3) Plano de compras do mês ─────────────────────────────────────────────
 router.get("/tenants/:tenantId/ab/planejamento/compras-mensal", async (req, res) => {
-  const tenantId = String(req.params.tenantId);
+  const tenantId = resolveRouteTenant(req);
+  if (!tenantId) return res.status(403).json({ error: "Forbidden" });
   if (!abAllowed(req, tenantId)) return res.status(403).json({ error: "Forbidden" });
   const filtro = z.object({
     mes: z.string().regex(/^\d{4}-\d{2}$/),

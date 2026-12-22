@@ -1,15 +1,16 @@
 import { and, eq, inArray } from "drizzle-orm";
-import { tenantsTable, abOcupacaoDiariaTable, abParametrosTable } from "@workspace/db";
+import { abOcupacaoDiariaTable, abParametrosTable } from "@workspace/db";
 import type { withTenantTx } from "./escopo.js";
 import { calcularDemandaServico, composicaoPrevista, type ServicoAlimentacao } from "./demanda.js";
 import { entradaDemandaDoServico } from "./quantitativo-cardapio.js";
 import { consolidarConfiguracao, numeroParametro, percentualParaFracao } from "./parametros.js";
 
 type Tx = Parameters<Parameters<typeof withTenantTx>[1]>[0];
-export async function usaOcupacaoDoDia(tx: Tx, tenantId: string) {
-  const [t] = await tx.select({ codigo: tenantsTable.tenantCode, slug: tenantsTable.slug, sub: tenantsTable.subdomainSlug })
-    .from(tenantsTable).where(eq(tenantsTable.id, tenantId)).limit(1);
-  return [t?.codigo,t?.slug,t?.sub].some(x => x?.toLowerCase().replace(/[^a-z0-9]/g,"") === "ajhotel");
+// Cadastro confirmado em docs/evidencias/hotelaria-auditoria-20261203/validacao-banco-real.txt.
+// O nome e o código comercial podem mudar ou ser reutilizados por outra empresa.
+const AJ_THERMAS_IRAI = "25632d04-dfba-4d51-a43a-554426b12096";
+export function usaOcupacaoDoDia(_tx: Tx, tenantId: string): boolean {
+  return tenantId === AJ_THERMAS_IRAI;
 }
 
 export function doHotel(servico: string) {

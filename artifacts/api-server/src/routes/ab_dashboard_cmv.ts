@@ -1,3 +1,4 @@
+import { resolveRouteTenant } from "../lib/resolve-route-tenant.js";
 import { Router, type IRouter } from "express";
 import { and, eq, gte, lt } from "drizzle-orm";
 import { z } from "zod/v4";
@@ -71,7 +72,8 @@ const consulta = z
   .strict();
 
 router.get("/tenants/:tenantId/ab/dashboard/cmv", async (req, res) => {
-  const t = String(req.params.tenantId);
+  const t = resolveRouteTenant(req);
+  if (!t) return res.status(403).json({ error: "Forbidden" });
   if (!abAllowed(req, t)) return res.status(403).json({ error: "Forbidden" });
 
   const parsed = consulta.safeParse(req.query);

@@ -1,3 +1,4 @@
+import { resolveRouteTenant } from "../lib/resolve-route-tenant.js";
 import { Router, type IRouter } from "express";
 import { and, eq, sql } from "drizzle-orm";
 import { z } from "zod/v4";
@@ -823,7 +824,8 @@ function base64Valido(value: string): Buffer | null {
 }
 
 router.post("/tenants/:tenantId/restaurante/importacoes/preview", async (req, res) => {
-  const tenantId = String(req.params.tenantId);
+  const tenantId = resolveRouteTenant(req);
+  if (!tenantId) return res.status(403).json({ error: "Forbidden" });
   if (!abAllowed(req, tenantId, true)) return res.status(403).json({ error: "Forbidden" });
   const input = z.object({
     tipo: z.enum(TIPOS),
@@ -1026,7 +1028,8 @@ async function obterOuCriarInsumo(
 }
 
 router.post("/tenants/:tenantId/restaurante/importacoes/confirmar", async (req, res) => {
-  const tenantId = String(req.params.tenantId);
+  const tenantId = resolveRouteTenant(req);
+  if (!tenantId) return res.status(403).json({ error: "Forbidden" });
   if (!abAllowed(req, tenantId, true)) return res.status(403).json({ error: "Forbidden" });
   const input = confirmarSchema.safeParse(req.body);
   if (!input.success) return res.status(422).json({ error: "Itens inválidos", fields: camposInvalidos(input.error) });

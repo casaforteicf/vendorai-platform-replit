@@ -1,3 +1,4 @@
+import { resolveRouteTenant } from "../lib/resolve-route-tenant.js";
 import { Router, type IRouter } from "express";
 import { z } from "zod/v4";
 import { validStay } from "../lib/hotel-stay-rules.js";
@@ -72,7 +73,8 @@ async function addRoomCharges(
 }
 
 router.get("/tenants/:tenantId/hotelaria/hospedagem/quartos", async (req, res) => {
-  const tenantId = String(req.params.tenantId);
+  const tenantId = resolveRouteTenant(req);
+  if (!tenantId) return res.status(403).json({ error: "Forbidden" });
   if (!hotelAllowed(req, tenantId)) return res.status(403).json({ error: "Forbidden" });
   try {
     return res.json(await hotelTransaction(tenantId, async (client) => (
@@ -87,7 +89,8 @@ router.get("/tenants/:tenantId/hotelaria/hospedagem/quartos", async (req, res) =
 });
 
 router.post("/tenants/:tenantId/hotelaria/hospedagem/quartos", async (req, res) => {
-  const tenantId = String(req.params.tenantId);
+  const tenantId = resolveRouteTenant(req);
+  if (!tenantId) return res.status(403).json({ error: "Forbidden" });
   if (!hotelAllowed(req, tenantId, true)) return res.status(403).json({ error: "Forbidden" });
   const input = roomInput.safeParse(req.body);
   if (!input.success) return res.status(422).json({ error: "Invalid room" });
@@ -105,7 +108,8 @@ router.post("/tenants/:tenantId/hotelaria/hospedagem/quartos", async (req, res) 
 });
 
 router.patch("/tenants/:tenantId/hotelaria/hospedagem/quartos/:id", async (req, res) => {
-  const tenantId = String(req.params.tenantId);
+  const tenantId = resolveRouteTenant(req);
+  if (!tenantId) return res.status(403).json({ error: "Forbidden" });
   const roomId = String(req.params.id);
   if (!hotelAllowed(req, tenantId, true)) return res.status(403).json({ error: "Forbidden" });
   if (!id.safeParse(roomId).success) return res.status(422).json({ error: "Invalid room" });
@@ -138,7 +142,8 @@ router.patch("/tenants/:tenantId/hotelaria/hospedagem/quartos/:id", async (req, 
 });
 
 router.post("/tenants/:tenantId/hotelaria/hospedagem/quartos/:id/operacao", async (req, res) => {
-  const tenantId = String(req.params.tenantId);
+  const tenantId = resolveRouteTenant(req);
+  if (!tenantId) return res.status(403).json({ error: "Forbidden" });
   const roomId = String(req.params.id);
   if (!hotelAllowed(req, tenantId, true)) return res.status(403).json({ error: "Forbidden" });
   const input = z.object({
@@ -199,7 +204,8 @@ router.post("/tenants/:tenantId/hotelaria/hospedagem/quartos/:id/operacao", asyn
 });
 
 router.get("/tenants/:tenantId/hotelaria/hospedagem/quartos/:id/historico", async (req, res) => {
-  const tenantId = String(req.params.tenantId);
+  const tenantId = resolveRouteTenant(req);
+  if (!tenantId) return res.status(403).json({ error: "Forbidden" });
   const roomId = String(req.params.id);
   if (!hotelAllowed(req, tenantId)) return res.status(403).json({ error: "Forbidden" });
   if (!id.safeParse(roomId).success) return res.status(422).json({ error: "Invalid room" });
@@ -216,7 +222,8 @@ router.get("/tenants/:tenantId/hotelaria/hospedagem/quartos/:id/historico", asyn
 });
 
 router.get("/tenants/:tenantId/hotelaria/hospedagem/hospedes", async (req, res) => {
-  const tenantId = String(req.params.tenantId);
+  const tenantId = resolveRouteTenant(req);
+  if (!tenantId) return res.status(403).json({ error: "Forbidden" });
   if (!hotelAllowed(req, tenantId)) return res.status(403).json({ error: "Forbidden" });
   try {
     return res.json(await hotelTransaction(tenantId, async (client) => (
@@ -231,7 +238,8 @@ router.get("/tenants/:tenantId/hotelaria/hospedagem/hospedes", async (req, res) 
 });
 
 router.post("/tenants/:tenantId/hotelaria/hospedagem/hospedes", async (req, res) => {
-  const tenantId = String(req.params.tenantId);
+  const tenantId = resolveRouteTenant(req);
+  if (!tenantId) return res.status(403).json({ error: "Forbidden" });
   if (!hotelAllowed(req, tenantId, true)) return res.status(403).json({ error: "Forbidden" });
   const input = guestInput.safeParse(req.body);
   if (!input.success) return res.status(422).json({ error: "Invalid guest" });
@@ -249,7 +257,8 @@ router.post("/tenants/:tenantId/hotelaria/hospedagem/hospedes", async (req, res)
 });
 
 router.get("/tenants/:tenantId/hotelaria/hospedagem/reservas", async (req, res) => {
-  const tenantId = String(req.params.tenantId);
+  const tenantId = resolveRouteTenant(req);
+  if (!tenantId) return res.status(403).json({ error: "Forbidden" });
   if (!hotelAllowed(req, tenantId)) return res.status(403).json({ error: "Forbidden" });
   try {
     return res.json(await hotelTransaction(tenantId, async (client) => (
@@ -273,7 +282,8 @@ router.get("/tenants/:tenantId/hotelaria/hospedagem/reservas", async (req, res) 
 });
 
 router.get("/tenants/:tenantId/hotelaria/hospedagem/disponibilidade", async (req, res) => {
-  const tenantId = String(req.params.tenantId);
+  const tenantId = resolveRouteTenant(req);
+  if (!tenantId) return res.status(403).json({ error: "Forbidden" });
   if (!hotelAllowed(req, tenantId)) return res.status(403).json({ error: "Forbidden" });
   const input = z.object({
     arrivalDate: z.iso.date(),
@@ -314,7 +324,8 @@ router.get("/tenants/:tenantId/hotelaria/hospedagem/disponibilidade", async (req
 });
 
 router.post("/tenants/:tenantId/hotelaria/hospedagem/reservas", async (req, res) => {
-  const tenantId = String(req.params.tenantId);
+  const tenantId = resolveRouteTenant(req);
+  if (!tenantId) return res.status(403).json({ error: "Forbidden" });
   if (!hotelAllowed(req, tenantId, true)) return res.status(403).json({ error: "Forbidden" });
   const input = bookingInput.safeParse(req.body);
   if (!input.success || !validStay(input.data.arrivalDate, input.data.departureDate)) {
@@ -462,7 +473,8 @@ router.post("/tenants/:tenantId/hotelaria/hospedagem/reservas", async (req, res)
 });
 
 router.post("/tenants/:tenantId/hotelaria/hospedagem/reservas/:id/:action", async (req, res) => {
-  const tenantId = String(req.params.tenantId);
+  const tenantId = resolveRouteTenant(req);
+  if (!tenantId) return res.status(403).json({ error: "Forbidden" });
   const reservationId = String(req.params.id);
   const action = String(req.params.action);
   if (!hotelAllowed(req, tenantId, true)) return res.status(403).json({ error: "Forbidden" });
@@ -549,7 +561,8 @@ router.post("/tenants/:tenantId/hotelaria/hospedagem/reservas/:id/:action", asyn
 });
 
 router.get("/tenants/:tenantId/hotelaria/hospedagem/previsao-refeicoes", async (req, res) => {
-  const tenantId = String(req.params.tenantId);
+  const tenantId = resolveRouteTenant(req);
+  if (!tenantId) return res.status(403).json({ error: "Forbidden" });
   if (!hotelAllowed(req, tenantId)) return res.status(403).json({ error: "Forbidden" });
   const query = z.object({ start: z.iso.date(), end: z.iso.date() }).safeParse(req.query);
   if (!query.success || query.data.end < query.data.start) {

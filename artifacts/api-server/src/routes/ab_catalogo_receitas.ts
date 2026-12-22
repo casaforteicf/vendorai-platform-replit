@@ -1,3 +1,4 @@
+import { resolveRouteTenant } from "../lib/resolve-route-tenant.js";
 import { Router, type IRouter } from "express";
 import { and, asc, eq, inArray } from "drizzle-orm";
 import { z } from "zod/v4";
@@ -70,7 +71,8 @@ export const RECEITAS_ORIGINAIS: ReadonlyArray<{ codigo: string; nome: string; c
 ];
 
 router.get("/tenants/:tenantId/ab/catalogo/receitas", async (req, res) => {
-  const tenantId = String(req.params.tenantId);
+  const tenantId = resolveRouteTenant(req);
+  if (!tenantId) return res.status(403).json({ error: "Forbidden" });
   if (!abAllowed(req, tenantId)) return res.status(403).json({ error: "Forbidden" });
   try {
     const dados = await withTenantTx(tenantId, async (tx) => {
@@ -147,7 +149,8 @@ router.get("/tenants/:tenantId/ab/catalogo/receitas", async (req, res) => {
 });
 
 router.post("/tenants/:tenantId/ab/catalogo/receitas/importar", async (req, res) => {
-  const tenantId = String(req.params.tenantId);
+  const tenantId = resolveRouteTenant(req);
+  if (!tenantId) return res.status(403).json({ error: "Forbidden" });
   if (!abAllowed(req, tenantId, true)) return res.status(403).json({ error: "Forbidden" });
   const entrada = z.object({ sobrescreverNomes: z.boolean().default(false) }).strict().safeParse(req.body ?? {});
   if (!entrada.success) return res.status(422).json({ error: "Corpo inválido" });
@@ -208,7 +211,8 @@ router.post("/tenants/:tenantId/ab/catalogo/receitas/importar", async (req, res)
 // ─── Escala e validação de ficha ────────────────────────────────────────────
 
 router.post("/tenants/:tenantId/ab/fichas-tecnicas/:id/escala", async (req, res) => {
-  const tenantId = String(req.params.tenantId);
+  const tenantId = resolveRouteTenant(req);
+  if (!tenantId) return res.status(403).json({ error: "Forbidden" });
   const id = String(req.params.id);
   if (!abAllowed(req, tenantId)) return res.status(403).json({ error: "Forbidden" });
   const entrada = z.object({
@@ -292,7 +296,8 @@ router.post("/tenants/:tenantId/ab/fichas-tecnicas/:id/escala", async (req, res)
 });
 
 router.post("/tenants/:tenantId/ab/fichas-tecnicas/:id/validar", async (req, res) => {
-  const tenantId = String(req.params.tenantId);
+  const tenantId = resolveRouteTenant(req);
+  if (!tenantId) return res.status(403).json({ error: "Forbidden" });
   const id = String(req.params.id);
   if (!abAllowed(req, tenantId, true)) return res.status(403).json({ error: "Forbidden" });
   try {

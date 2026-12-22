@@ -1,3 +1,4 @@
+import { resolveRouteTenant } from "../lib/resolve-route-tenant.js";
 import { Router, type IRouter } from "express";
 import { and, asc, eq, inArray } from "drizzle-orm";
 import { z } from "zod/v4";
@@ -110,7 +111,8 @@ async function detalheModelo(tx: any, tenantId: string, modeloId: string) {
 
 // GET /tenants/:tenantId/ab/cardapio-modelos
 router.get("/tenants/:tenantId/ab/cardapio-modelos", async (req, res) => {
-  const tenantId = String(req.params.tenantId);
+  const tenantId = resolveRouteTenant(req);
+  if (!tenantId) return res.status(403).json({ error: "Forbidden" });
   if (!abAllowed(req, tenantId)) return res.status(403).json({ error: "Forbidden" });
   try {
     const modelos = await withTenantTx(tenantId, async (tx) => {
@@ -138,7 +140,8 @@ router.get("/tenants/:tenantId/ab/cardapio-modelos", async (req, res) => {
 
 // GET /tenants/:tenantId/ab/cardapio-modelos/:id
 router.get("/tenants/:tenantId/ab/cardapio-modelos/:id", async (req, res) => {
-  const tenantId = String(req.params.tenantId);
+  const tenantId = resolveRouteTenant(req);
+  if (!tenantId) return res.status(403).json({ error: "Forbidden" });
   if (!abAllowed(req, tenantId)) return res.status(403).json({ error: "Forbidden" });
   if (!z.string().uuid().safeParse(req.params.id).success) return res.status(422).json({ error: "Modelo inválido" });
   try {
@@ -152,7 +155,8 @@ router.get("/tenants/:tenantId/ab/cardapio-modelos/:id", async (req, res) => {
 
 // POST /tenants/:tenantId/ab/cardapio-modelos
 router.post("/tenants/:tenantId/ab/cardapio-modelos", async (req, res) => {
-  const tenantId = String(req.params.tenantId);
+  const tenantId = resolveRouteTenant(req);
+  if (!tenantId) return res.status(403).json({ error: "Forbidden" });
   if (!abAllowed(req, tenantId, true)) return res.status(403).json({ error: "Forbidden" });
   const parsed = corpoModelo.safeParse(req.body);
   if (!parsed.success) return res.status(422).json({ error: "Modelo inválido", fields: camposInvalidos(parsed.error) });
@@ -190,7 +194,8 @@ router.post("/tenants/:tenantId/ab/cardapio-modelos", async (req, res) => {
 
 // PATCH /tenants/:tenantId/ab/cardapio-modelos/:id
 router.patch("/tenants/:tenantId/ab/cardapio-modelos/:id", async (req, res) => {
-  const tenantId = String(req.params.tenantId);
+  const tenantId = resolveRouteTenant(req);
+  if (!tenantId) return res.status(403).json({ error: "Forbidden" });
   if (!abAllowed(req, tenantId, true)) return res.status(403).json({ error: "Forbidden" });
   if (!z.string().uuid().safeParse(req.params.id).success) return res.status(422).json({ error: "Modelo inválido" });
   const parsed = corpoModeloEdicao.safeParse(req.body);
@@ -239,7 +244,8 @@ router.patch("/tenants/:tenantId/ab/cardapio-modelos/:id", async (req, res) => {
 
 // DELETE /tenants/:tenantId/ab/cardapio-modelos/:id
 router.delete("/tenants/:tenantId/ab/cardapio-modelos/:id", async (req, res) => {
-  const tenantId = String(req.params.tenantId);
+  const tenantId = resolveRouteTenant(req);
+  if (!tenantId) return res.status(403).json({ error: "Forbidden" });
   if (!abAllowed(req, tenantId, true)) return res.status(403).json({ error: "Forbidden" });
   if (!z.string().uuid().safeParse(req.params.id).success) return res.status(422).json({ error: "Modelo inválido" });
   try {
@@ -258,7 +264,8 @@ router.delete("/tenants/:tenantId/ab/cardapio-modelos/:id", async (req, res) => 
 
 // ── Grade semanal ───────────────────────────────────────────────────────────
 router.get("/tenants/:tenantId/ab/cardapio-grade", async (req, res) => {
-  const tenantId = String(req.params.tenantId);
+  const tenantId = resolveRouteTenant(req);
+  if (!tenantId) return res.status(403).json({ error: "Forbidden" });
   if (!abAllowed(req, tenantId)) return res.status(403).json({ error: "Forbidden" });
   try {
     const regras = await withTenantTx(tenantId, (tx) => tx
@@ -274,7 +281,8 @@ router.get("/tenants/:tenantId/ab/cardapio-grade", async (req, res) => {
 });
 
 router.post("/tenants/:tenantId/ab/cardapio-grade", async (req, res) => {
-  const tenantId = String(req.params.tenantId);
+  const tenantId = resolveRouteTenant(req);
+  if (!tenantId) return res.status(403).json({ error: "Forbidden" });
   if (!abAllowed(req, tenantId, true)) return res.status(403).json({ error: "Forbidden" });
   const entrada = z.object({
     diaSemana: z.number().int().min(0).max(6),
@@ -311,7 +319,8 @@ router.post("/tenants/:tenantId/ab/cardapio-grade", async (req, res) => {
 });
 
 router.delete("/tenants/:tenantId/ab/cardapio-grade/:id", async (req, res) => {
-  const tenantId = String(req.params.tenantId);
+  const tenantId = resolveRouteTenant(req);
+  if (!tenantId) return res.status(403).json({ error: "Forbidden" });
   if (!abAllowed(req, tenantId, true)) return res.status(403).json({ error: "Forbidden" });
   if (!z.string().uuid().safeParse(req.params.id).success) return res.status(422).json({ error: "Regra inválida" });
   try {
@@ -329,7 +338,8 @@ router.delete("/tenants/:tenantId/ab/cardapio-grade/:id", async (req, res) => {
 
 // ── Gerar escala dos próximos 30 dias ───────────────────────────────────────
 router.post("/tenants/:tenantId/ab/cardapio-grade/gerar", async (req, res) => {
-  const tenantId = String(req.params.tenantId);
+  const tenantId = resolveRouteTenant(req);
+  if (!tenantId) return res.status(403).json({ error: "Forbidden" });
   if (!abAllowed(req, tenantId, true)) return res.status(403).json({ error: "Forbidden" });
   const entrada = z.object({
     dataInicio: dataISO.optional(),

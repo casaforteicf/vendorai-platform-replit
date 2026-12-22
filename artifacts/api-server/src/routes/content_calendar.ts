@@ -1,3 +1,4 @@
+import { resolveRouteTenant } from "../lib/resolve-route-tenant.js";
 import { Router, type IRouter } from "express";
 import { and, asc, desc, eq, gte, inArray, isNotNull, isNull, lte, sql } from "drizzle-orm";
 import { z } from "zod/v4";
@@ -146,7 +147,8 @@ const gerarBodySchema = z.object({
 });
 
 router.post("/tenants/:tenantId/content-calendar/gerar", async (req, res) => {
-  const tenantId = String(req.params.tenantId);
+  const tenantId = resolveRouteTenant(req, "platform-admin");
+  if (!tenantId) return res.status(403).json({ error: "Forbidden" });
   if (!canAccess(req, tenantId)) {
     res.status(403).json({ error: "Access denied to this tenant" });
     return;
@@ -497,7 +499,8 @@ async function loadPieceContext(tenantId: string, pieceId?: string) {
 
 
 router.get("/tenants/:tenantId/marketing/attribution-pieces", async (req, res) => {
-  const tenantId = String(req.params.tenantId);
+  const tenantId = resolveRouteTenant(req, "platform-admin");
+  if (!tenantId) return res.status(403).json({ error: "Forbidden" });
   if (!canAccess(req, tenantId)) {
     res.status(403).json({ error: "Access denied to this tenant" });
     return;
@@ -551,7 +554,8 @@ router.get("/tenants/:tenantId/marketing/attribution-pieces", async (req, res) =
 });
 
 router.get("/tenants/:tenantId/marketing/pieces", async (req, res) => {
-  const tenantId = String(req.params.tenantId);
+  const tenantId = resolveRouteTenant(req, "platform-admin");
+  if (!tenantId) return res.status(403).json({ error: "Forbidden" });
   if (!canAccess(req, tenantId)) {
     res.status(403).json({ error: "Access denied to this tenant" });
     return;
@@ -561,7 +565,8 @@ router.get("/tenants/:tenantId/marketing/pieces", async (req, res) => {
 });
 
 router.get("/tenants/:tenantId/marketing/pieces/:id", async (req, res) => {
-  const tenantId = String(req.params.tenantId);
+  const tenantId = resolveRouteTenant(req, "platform-admin");
+  if (!tenantId) return res.status(403).json({ error: "Forbidden" });
   if (!canAccess(req, tenantId)) {
     res.status(403).json({ error: "Access denied to this tenant" });
     return;
@@ -577,7 +582,8 @@ router.get("/tenants/:tenantId/marketing/pieces/:id", async (req, res) => {
 const pieceTransitionSchema = z.object({ action: z.enum(["approve", "reject", "release"]) });
 
 router.post("/tenants/:tenantId/marketing/pieces/:id/transition", async (req, res) => {
-  const tenantId = String(req.params.tenantId);
+  const tenantId = resolveRouteTenant(req, "platform-admin");
+  if (!tenantId) return res.status(403).json({ error: "Forbidden" });
   if (!canAccess(req, tenantId)) {
     res.status(403).json({ error: "Access denied to this tenant" });
     return;
@@ -674,7 +680,8 @@ Exemplo: headline "Seu descanso em Tiradentes começa aqui"; supportingText "Hos
  * detalhe. Somente leitura.
  */
 router.get("/tenants/:tenantId/content-calendar/:id/pipeline", async (req, res) => {
-  const tenantId = String(req.params.tenantId);
+  const tenantId = resolveRouteTenant(req, "platform-admin");
+  if (!tenantId) return res.status(403).json({ error: "Forbidden" });
   if (!canAccess(req, tenantId)) {
     res.status(403).json({ error: "Access denied to this tenant" });
     return;
@@ -735,7 +742,8 @@ router.get("/tenants/:tenantId/content-calendar/:id/pipeline", async (req, res) 
 });
 
 router.post("/tenants/:tenantId/content-calendar/:id/ai-copy", async (req, res) => {
-  const tenantId = String(req.params.tenantId);
+  const tenantId = resolveRouteTenant(req, "platform-admin");
+  if (!tenantId) return res.status(403).json({ error: "Forbidden" });
   if (!canAccess(req, tenantId)) {
     res.status(403).json({ error: "Access denied to this tenant" });
     return;
@@ -882,7 +890,8 @@ router.post("/tenants/:tenantId/content-calendar/:id/ai-copy", async (req, res) 
  * pronta para aplicar. Recebe o texto ATUAL da tela (mesmo antes de salvar).
  */
 router.post("/tenants/:tenantId/content-calendar/:id/ai-review", async (req, res) => {
-  const tenantId = String(req.params.tenantId);
+  const tenantId = resolveRouteTenant(req, "platform-admin");
+  if (!tenantId) return res.status(403).json({ error: "Forbidden" });
   if (!canAccess(req, tenantId)) {
     res.status(403).json({ error: "Access denied to this tenant" });
     return;
@@ -1008,7 +1017,8 @@ router.post("/tenants/:tenantId/content-calendar/:id/ai-review", async (req, res
 });
 
 router.get("/tenants/:tenantId/content-calendar", async (req, res) => {
-  const tenantId = String(req.params.tenantId);
+  const tenantId = resolveRouteTenant(req, "platform-admin");
+  if (!tenantId) return res.status(403).json({ error: "Forbidden" });
   if (!canAccess(req, tenantId)) {
     res.status(403).json({ error: "Access denied to this tenant" });
     return;
@@ -1070,7 +1080,8 @@ router.get("/tenants/:tenantId/content-calendar", async (req, res) => {
  * regeneração é uma decisão editorial do usuário e não deve ser bloqueada.
  */
 router.post("/tenants/:tenantId/content-calendar/:id/iniciar-producao", async (req, res) => {
-  const tenantId = String(req.params.tenantId);
+  const tenantId = resolveRouteTenant(req, "platform-admin");
+  if (!tenantId) return res.status(403).json({ error: "Forbidden" });
   const itemId = String(req.params.id);
   if (!canAccess(req, tenantId)) {
     res.status(403).json({ error: "Access denied to this tenant" });
@@ -1165,7 +1176,8 @@ const materialSuggestionSchema = z.object({
 });
 
 router.post("/tenants/:tenantId/content-calendar/:id/material-suggestion", async (req, res) => {
-  const tenantId = String(req.params.tenantId);
+  const tenantId = resolveRouteTenant(req, "platform-admin");
+  if (!tenantId) return res.status(403).json({ error: "Forbidden" });
   if (!canAccess(req, tenantId)) {
     res.status(403).json({ error: "Acesso negado a esta empresa." });
     return;
@@ -1325,7 +1337,8 @@ async function readObjectBuffer(url: string): Promise<Buffer> {
  */
 /** Lista as versões guardadas da peça (última aplicação primeiro). */
 router.get("/tenants/:tenantId/content-calendar/:id/versions", async (req, res) => {
-  const tenantId = String(req.params.tenantId);
+  const tenantId = resolveRouteTenant(req, "platform-admin");
+  if (!tenantId) return res.status(403).json({ error: "Forbidden" });
   if (!canAccess(req, tenantId)) {
     res.status(403).json({ error: "Access denied to this tenant" });
     return;
@@ -1350,7 +1363,8 @@ router.get("/tenants/:tenantId/content-calendar/:id/versions", async (req, res) 
 
 /** Volta para uma versão anterior do vídeo (padrão: a imediatamente anterior). */
 router.post("/tenants/:tenantId/content-calendar/:id/versions/:index/restore", async (req, res) => {
-  const tenantId = String(req.params.tenantId);
+  const tenantId = resolveRouteTenant(req, "platform-admin");
+  if (!tenantId) return res.status(403).json({ error: "Forbidden" });
   if (!canAccess(req, tenantId)) {
     res.status(403).json({ error: "Access denied to this tenant" });
     return;
@@ -1416,7 +1430,8 @@ router.post("/tenants/:tenantId/content-calendar/:id/versions/:index/restore", a
 });
 
 router.post("/tenants/:tenantId/content-calendar/:id/apply-video-brand", async (req, res) => {
-  const tenantId = String(req.params.tenantId);
+  const tenantId = resolveRouteTenant(req, "platform-admin");
+  if (!tenantId) return res.status(403).json({ error: "Forbidden" });
   if (!canAccess(req, tenantId)) {
     res.status(403).json({ error: "Access denied to this tenant" });
     return;
@@ -1608,7 +1623,8 @@ router.post("/tenants/:tenantId/content-calendar/:id/apply-video-brand", async (
 });
 
 router.post("/tenants/:tenantId/content-calendar/:id/photo-video", async (req, res) => {
-  const tenantId = String(req.params.tenantId);
+  const tenantId = resolveRouteTenant(req, "platform-admin");
+  if (!tenantId) return res.status(403).json({ error: "Forbidden" });
   if (!canAccess(req, tenantId)) {
     res.status(403).json({ error: "Access denied to this tenant" });
     return;
