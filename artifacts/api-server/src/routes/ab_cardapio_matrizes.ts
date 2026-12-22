@@ -1,3 +1,4 @@
+import { consumoPorPorcao } from "../lib/ab/custo-item.js";
 import { resolveRouteTenant } from "../lib/resolve-route-tenant.js";
 import { alinharPrevisoes, usaOcupacaoDoDia } from "../lib/ab/ocupacao-aj.js";
 import { createHash } from "node:crypto";
@@ -711,6 +712,123 @@ router.patch("/tenants/:tenantId/ab/cardapios/matrizes/:id", async (req, res) =>
   }
 });
 
+const precoItem = z.number().min(0.0001).max(1e8).multipleOf(0.0001);
+const produtoItem = z.object({
+  id: z.string().min(1).max(120).nullable(),
+  nome: z.string().trim().min(1).max(120),
+  unidade: z.string().min(1).max(30),
+  preco: precoItem,
+  anterior: z.number().nullable(),
+  atualizar: z.boolean(),
+}).strict();
+const custoItem = z.object({
+  versao: z.string().datetime(),
+  porPessoa: z.number().min(0.0001).max(1000).multipleOf(0.0001),
+  origem: z.discriminatedUnion("tipo", [
+    z.object({ tipo: z.literal("comprado"), produto: produtoItem,
+      medida: z.enum(["unidade", "kg", "g", "litro"]) }).strict(),
+    z.object({ tipo: z.literal("ficha"), id: z.string().uuid(), precos: z.array(produtoItem).max(200) }).strict(),
+    z.object({ tipo: z.literal("nova"), nome: z.string().trim().min(2).max(120),
+      rendimento: z.number().int().min(2).max(100000),
+      peso: z.number().min(0.001).max(100000).multipleOf(0.001),
+      preparo: z.string().trim().min(1).max(10000), validar: z.literal(true),
+      ingredientes: z.array(z.object({ produto: produtoItem, quantidade: z.number().positive().max(1e7) }).strict()).min(1).max(200),
+    }).strict(),
+  ]),
+}).strict();
+
+class ConflitoItem extends Error {}
+
+router.put("/tenants/:tenantId/ab/cardapios/matrizes/:id/itens/:itemId/custo", async (req, res) => {
+  const tenantId = tenantEscritaAb(req);
+  if (!tenantId) return res.status(403).json({ error: "Forbidden" });
+  const entrada = custoItem.safeParse(req.body);
+  if (!entrada.success) return res.status(422).json({ error: "Confira os campos, quantidades e preços (até 4 casas decimais)." });
+  const { origem, porPessoa, versao } = entrada.data;
+  if (origem.tipo !== "comprado" && Number(porPessoa.toFixed(3)) !== porPessoa)
+    return res.status(422).json({ error: "Use até 3 casas decimais em porções por pessoa." });
+  const matrizId = String(req.params.id);
+  const itemId = String(req.params.itemId);
+  try {
+    await withTenantTx(tenantId, async tx => {
+      const m = abCardapioMatrizesTable;
+      const i = abCardapioMatrizItensTable;
+      const f = abFichasTecnicasTable;
+      const s = insumosTable;
+      const [modelo] = await tx.select().from(m).where(and(eq(m.tenantId, tenantId), eq(m.id, matrizId))).for("share");
+      if (modelo?.status !== "confirmada" || !modelo.finalidadeConfirmada) throw new ConflitoItem("Modelo indisponível.");
+      const alvo = and(eq(i.tenantId, tenantId), eq(i.matrizId, matrizId), eq(i.id, itemId));
+      const [item] = await tx.select().from(i).where(alvo).for("update");
+      if (!item?.ativo || item.updatedAt.getTime() !== Date.parse(versao)) throw new ConflitoItem("Item alterado. Feche e abra novamente.");
+      await tx.execute(sql`SELECT pg_advisory_xact_lock(hashtext(${"ab-item:" + tenantId}))`);
+      const catalogo = and(eq(s.tenantId, tenantId), eq(s.catalogo, "restaurante"));
+      async function produto(p: z.infer<typeof produtoItem>) {
+        const valores = { precoUnitario: String(p.preco), origemPreco: "manual", precoAtualizadoEm: new Date(), precoValidade: null };
+        if (p.id) {
+          const filtro = and(catalogo, eq(s.id, p.id));
+          const [atual] = await tx.select().from(s).where(filtro).for("update");
+          if (!atual || atual.unidade !== p.unidade || atual.nome !== p.nome ||
+              (atual.precoUnitario == null ? null : Number(atual.precoUnitario)) !== p.anterior)
+            throw new ConflitoItem("Catálogo alterado. Reabra o item.");
+          if (p.anterior !== p.preco) {
+            if (!p.atualizar) throw new ConflitoItem("Confirme a alteração de preço no catálogo.");
+            await tx.update(s).set(valores).where(filtro);
+          }
+          return atual;
+        }
+        if (!["kg","g","l","ml","un"].includes(p.unidade)) throw new ConflitoItem("Unidade inválida.");
+        const [duplicado] = await tx.select({ id: s.id }).from(s).where(and(catalogo, sql`lower(trim(${s.nome})) = lower(${p.nome})`));
+        if (duplicado) throw new ConflitoItem(p.nome + " já existe. Selecione no catálogo.");
+        const [novo] = await tx.insert(s).values({ tenantId, catalogo: "restaurante", nome: p.nome, unidade: p.unidade, ...valores }).returning();
+        if (!novo) throw new ConflitoItem("Falha ao cadastrar insumo.");
+        return novo;
+      }
+      let fichaId: string | null = null;
+      let insumoId: string | null = null;
+      if (origem.tipo === "comprado") {
+        if (quantidadeNaUnidadeDoInsumo(porPessoa, origem.medida, origem.produto.unidade) === null)
+          throw new ConflitoItem("Unidades de compra e consumo incompatíveis.");
+        insumoId = (await produto(origem.produto)).id;
+      } else if (origem.tipo === "ficha") {
+        const [ficha] = await tx.select().from(f).where(and(eq(f.tenantId, tenantId), eq(f.id, origem.id))).for("share");
+        if (!ficha?.ativo || ficha.status !== "validada") throw new ConflitoItem("Selecione uma ficha ativa e validada.");
+        fichaId = ficha.id;
+        if (origem.precos.length) {
+          const ingredientes = await tx.select().from(abFichaInsumosTable)
+            .where(and(eq(abFichaInsumosTable.tenantId, tenantId), eq(abFichaInsumosTable.fichaId, ficha.id)));
+          const ids = new Set(ingredientes.map(v => v.insumoId));
+          for (const p of origem.precos) {
+            if (!p.id || !ids.delete(p.id)) throw new ConflitoItem("Insumo fora da ficha.");
+            await produto(p);
+          }
+        }
+      } else {
+        const [repetida] = await tx.select({ id: f.id }).from(f).where(and(eq(f.tenantId, tenantId), sql`lower(trim(${f.nome})) = lower(${origem.nome})`));
+        if (repetida) throw new ConflitoItem("Receita já cadastrada. Selecione a ficha ou use outro nome.");
+        fichaId = crypto.randomUUID();
+        await tx.insert(f).values({ id: fichaId, tenantId, nome: origem.nome, rendimentoPorcoes: String(origem.rendimento),
+          pesoPorcaoG: String(origem.peso), modoPreparo: origem.preparo, ativo: true, status: "validada",
+          revisaoEm: new Date().toISOString().slice(0, 10) });
+        const usados = new Set<string>();
+        for (const [ordem, linha] of origem.ingredientes.entries()) {
+          const insumo = await produto(linha.produto);
+          const consumo = consumoPorPorcao(insumo.unidade, linha.quantidade, origem.rendimento);
+          if (!consumo || usados.has(insumo.id)) throw new ConflitoItem("Confira a quantidade, unidade ou repetição de " + insumo.nome);
+          usados.add(insumo.id);
+          await tx.insert(abFichaInsumosTable).values({ tenantId, fichaId, ordem, insumoId: insumo.id, insumoNome: insumo.nome, fatorCorrecao: "1", ...consumo });
+        }
+      }
+      await tx.update(i).set({ comprado: origem.tipo === "comprado", fichaId, insumoId,
+        quantidadePorPax: String(porPessoa), porcentagem: null,
+        medida: origem.tipo === "comprado" ? origem.medida : "porcao", updatedAt: new Date() }).where(alvo);
+    });
+    return res.json({ ok: true });
+  } catch (erro) {
+    if (erro instanceof ConflitoItem) return res.status(409).json({ error: erro.message });
+    return res.status(500).json({ error: "Falha ao salvar o item e seu custo." });
+  }
+});
+
 // PATCH /tenants/:tenantId/ab/cardapios/matrizes/:id/itens/:itemId
 router.patch("/tenants/:tenantId/ab/cardapios/matrizes/:id/itens/:itemId", async (req, res) => {
   const tenantId = resolveRouteTenant(req);
@@ -1157,6 +1275,8 @@ router.post("/tenants/:tenantId/ab/cardapios/matrizes/:id/gerar-periodo", async 
             cardapioId: cardapio!.id,
             fichaId: ficha.id,
             fichaNome: ficha.nome,
+            porcoesPorPax: item.medida === "porcao" && Number(item.quantidadePorPax) >= 0.001
+              ? Number(item.quantidadePorPax).toFixed(3) : "1",
             categoria: proteina ? "proteina" : "outro",
             posicao: item.posicao,
             ordem: indice,

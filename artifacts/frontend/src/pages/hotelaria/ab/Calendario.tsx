@@ -220,7 +220,6 @@ export default function Calendario() {
             {servicosAtivos.map((servico) => {
               const celula = diaAtivo?.servicos[servico.chave];
               const possuiCardapio = Boolean(celula?.menu);
-              const imprimirServico = `/hotelaria/restaurante/briffing/imprimir?data=${encodeURIComponent(selectedDay)}&sel=${encodeURIComponent(`${selectedDay}:${servico.chave}`)}`;
               return (
                 <article key={servico.chave} className="rounded-xl border bg-card p-4 shadow-sm transition hover:border-primary/40">
                   <button
@@ -268,9 +267,6 @@ export default function Calendario() {
                     >
                       Abrir serviço e briefing
                     </button>
-                    <a href={imprimirServico} target="_blank" rel="noreferrer" className="text-sm text-muted-foreground hover:text-primary hover:underline">
-                      Imprimir briefing
-                    </a>
                   </div>
                 </article>
               );
