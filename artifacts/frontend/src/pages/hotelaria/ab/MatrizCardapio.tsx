@@ -1,3 +1,4 @@
+import { ReceitaAberta } from "./ReceitaAberta";
 import { confirmar } from "@/components/ab/Confirmar";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useSearch } from "wouter";
@@ -137,6 +138,7 @@ const SERVICOS = [
   ["lanche_tarde", "Lanche da tarde"],
   ["jantar", "Jantar"],
   ["refeitorio", "Refeitório dos colaboradores"],
+  ["refeitorio_noite", "Refeitório à noite"],
   ["evento", "Evento"],
 ] as const;
 
@@ -313,6 +315,9 @@ export default function MatrizCardapioPage() {
   const [novoDia, setNovoDia] = useState(1);
   const [novoPosicao, setNovoPosicao] = useState("");
   const [novoTipo, setNovoTipo] = useState("");
+  const [tituloNovo,setTituloNovo]=useState("");
+  const [turnoNovo,setTurnoNovo]=useState("almoco");
+  const [receitaNova,setReceitaNova]=useState("");
   const [novoItem, setNovoItem] = useState("");
   const [erro, setErro] = useState<string | null>(null);
   const [aviso, setAviso] = useState<string | null>(null);
@@ -413,6 +418,7 @@ export default function MatrizCardapioPage() {
     try {
       const resposta = await abFetch<MatrizDetalhe>(auth, `/cardapios/matrizes/${encodeURIComponent(id)}`);
       setDetalhe(resposta);
+      setReceitaNova(""); setNovoItem("");
       setSecao("buffet");
       setQuantitativo(null);
       setSugestoes(null);
@@ -546,9 +552,19 @@ export default function MatrizCardapioPage() {
     }
   }
 
+  async function iniciarSemana(){
+    setProcessando(true); setErro(null);
+    try{
+      const {id}=await abFetch<{id:string}>(auth,"/cardapios/matrizes/manual",{method:"POST",body:JSON.stringify({nome:tituloNovo,servico:turnoNovo})});
+      await carregarLista();
+      await abrir(id);
+      setTituloNovo("");
+    }catch(e){setErro(mensagemApi(e));}finally{setProcessando(false);}
+  }
+
   async function adicionarItem() {
     if (!detalhe || !novoItem.trim() || !novoTipo.trim()) return;
-    setErro(null);
+    setErro(null); setProcessando(true);
     try {
       const resposta = await abFetch<{ item: ItemMatriz }>(auth, `/cardapios/matrizes/${detalhe.id}/itens`, {
         method: "POST",
@@ -557,15 +573,16 @@ export default function MatrizCardapioPage() {
           diaSemana: novaSecao === "churrasco" || novaSecao === "saladas" ? null : diaAtivo,
           posicao: novaSecao === "churrasco" ? null : novoPosicao.trim() || null,
           tipo: novoTipo.trim(),
-          item: novoItem.trim(),
+          item: novoItem.trim(), fichaId: receitaNova || null,
         }),
       });
       setDetalhe({ ...detalhe, itens: [...detalhe.itens, resposta.item] });
-      setNovoItem("");
+      setNovoItem(""); setReceitaNova("");
+      if(detalhe.finalidadeConfirmada)void carregarQuantitativo(detalhe.id,dataCalc);
       setAviso(`"${resposta.item.item}" adicionado à matriz.`);
     } catch (falha) {
       setErro(mensagemApi(falha));
-    }
+    } finally {setProcessando(false);}
   }
 
   function selecionarDia(dia: number) {
@@ -753,12 +770,28 @@ export default function MatrizCardapioPage() {
 
   return (
     <AbPage
-      titulo="Matriz semanal de cardápio"
-      descricao="Importe a planilha do hotel preservando o texto original. A matriz nasce como rascunho e não presume se é almoço, jantar ou semana alternada."
+      titulo="Cardápio semanal"
+      descricao="Escolha o serviço e o dia da semana. Adicione receitas, confira as porções e confirme o modelo para gerar os cardápios."
       erro={erro}
       aviso={aviso}
       carregando={carregando}
     >
+      <nav className="flex flex-wrap gap-3 text-sm font-medium text-primary">
+        <a href="/hotelaria/restaurante/receitas">Escrever receita</a>
+        <a href="/hotelaria/restaurante/receitas/importar">Importar PDF</a>
+        <a href="/hotelaria/restaurante/calendario">Serviços e impressão</a>
+        <a href="/hotelaria/restaurante/compras">Compras do período</a>
+      </nav>
+      <Card titulo="Começar um cardápio" descricao="Crie um modelo semanal por serviço. Um nome já usado nesse serviço reabre o modelo.">
+        <div className="flex flex-wrap gap-2">
+          <input className={inputClass} aria-label="Nome do cardápio" placeholder="Ex. Semana de verão" value={tituloNovo} onChange={e=>setTituloNovo(e.target.value)}/>
+          <select className={inputClass} aria-label="Serviço do cardápio" value={turnoNovo} onChange={e=>setTurnoNovo(e.target.value)}>
+            {SERVICOS.map(([v,l])=><option key={v} value={v}>{l}</option>)}
+          </select>
+          <button type="button" className={botaoPrimarioClass} disabled={processando||tituloNovo.trim().length<2} onClick={()=>void iniciarSemana()}>Abrir semana</button>
+        </div>
+      </Card>
+      <details open={!!previa}><summary className="cursor-pointer">Importar cardápio existente</summary>
       <Card
         titulo="1. Receber o documento"
         descricao="Aceita a tabela colada ou arquivo .md/.txt/.csv. Formatos de imagem dependem do serviço de IA oficial e de revisão humana."
@@ -838,7 +871,8 @@ export default function MatrizCardapioPage() {
         </Card>
       ) : null}
 
-      <Card titulo="Matrizes cadastradas" descricao="Rascunho não gera cardápio nem compra. Confirme a finalidade para liberar a geração.">
+      </details>
+      <Card titulo="Cardápios cadastrados" descricao="Rascunho não gera cardápio nem compra. Confirme a finalidade para liberar a geração.">
         <div className="overflow-x-auto">
           <table className="w-full min-w-[980px] text-sm">
             <thead className="text-left text-muted-foreground">
@@ -871,7 +905,7 @@ export default function MatrizCardapioPage() {
 
       {detalhe ? (
         <Card
-          titulo={`3. ${detalhe.nome}`}
+          titulo={detalhe.nome}
           descricao="Modelo fixo aberto por dia. Escolha o dia: abre o cardápio completo daquele dia — buffet, churrasco, saladas e refeitório — com o quilo calculado pela ocupação."
           acoes={
             detalhe.finalidadeConfirmada ? (
@@ -908,6 +942,19 @@ export default function MatrizCardapioPage() {
             ))}
           </div>
 
+          <section className="mb-4 rounded-lg border p-4">
+            <h3 className="font-semibold">{DIAS.find(d=>d.dia===diaAtivo)?.nome} · {SERVICOS.find(([v])=>v===servico)?.[1]}</h3>
+            <ul className="my-3 divide-y">{detalhe.itens.filter(i=>i.ativo!==false && (i.diaSemana===null||i.diaSemana===diaAtivo)).map((i,n)=>
+              <li className="py-2" key={i.id??n}>{i.fichaId?<ReceitaAberta key={auth.tenantId+i.fichaId} auth={auth} id={i.fichaId} nome={i.item}/>:i.item+(i.comprado?" · comprado":" · sem receita")}</li>)}</ul>
+            <label className="text-sm">Incluir receita neste dia
+              <select className={inputClass} value={receitaNova} onChange={e=>{
+                const f=fichas.find(i=>i.id===e.target.value);
+                setReceitaNova(f?.id??"");setNovoItem(f?.nome??"");setNovoTipo("Prato");
+                setNovaSecao(servico.startsWith("refeitorio")?"refeitorio":"buffet");setNovoPosicao("");
+              }}><option value="">Selecione a receita</option>{fichasOrdenadas.map(f=><option key={f.id} value={f.id}>{f.nome}</option>)}</select>
+            </label>
+            <button type="button" className={botaoClass} disabled={!receitaNova||processando} onClick={()=>void adicionarItem()}>Adicionar receita</button>
+          </section>
           {!detalhe.finalidadeConfirmada ? (
             <p className="text-sm text-muted-foreground">
               Confirme a finalidade acima para o sistema calcular o quantitativo e mostrar o dia completo.
@@ -969,7 +1016,7 @@ export default function MatrizCardapioPage() {
                       return (
                         <tr key={linha.matrizItemId} className="border-t align-top">
                           <td className="p-2">
-                            <input className={inputClass} defaultValue={linha.item} onBlur={(evento) => void editarItem(item, evento.target.value)} />
+                            <input aria-label="Editar nome no cardápio" className={inputClass} defaultValue={linha.item} onBlur={(evento) => void editarItem(item, evento.target.value)} />
                             {item.comprado ? (
                               <span className="mt-1 inline-block rounded-full border px-2 py-0.5 text-xs text-muted-foreground">Comprado de fornecedor</span>
                             ) : null}
@@ -1139,7 +1186,7 @@ export default function MatrizCardapioPage() {
               <input className={inputClass} value={novoTipo} onChange={(evento) => setNovoTipo(evento.target.value)} placeholder="PROTEÍNA" />
             </label>
             <label className="text-xs font-medium">Prato
-              <input className={inputClass} value={novoItem} onChange={(evento) => setNovoItem(evento.target.value)} placeholder="Novo prato" />
+              <input className={inputClass} value={novoItem} onChange={(evento) => {setReceitaNova("");setNovoItem(evento.target.value);}} placeholder="Novo prato" />
             </label>
             <button type="button" className={botaoClass} disabled={processando || !novoItem.trim() || !novoTipo.trim()} onClick={() => void adicionarItem()}>Adicionar ao dia</button>
             <p className="text-xs text-muted-foreground sm:col-span-5">
@@ -1240,3 +1287,4 @@ export default function MatrizCardapioPage() {
     </AbPage>
   );
 }
+

@@ -1,3 +1,4 @@
+import { alinharPrevisoes, usaOcupacaoDoDia } from "../lib/ab/ocupacao-aj.js";
 import { Router, type IRouter } from "express";
 import { and, eq, gte, inArray, lte, sql } from "drizzle-orm";
 import { z } from "zod/v4";
@@ -28,7 +29,7 @@ import {
 } from "../lib/ab/parametros.js";
 import { distribuirMensal, semanaDe } from "../lib/ab/planejamento-mensal.js";
 import { quantidadeComprada, quantidadeNaUnidadeDoInsumo } from "../lib/ab/comprado-custo.js";
-import { diaSemanaISO } from "../lib/ab/quantitativo-cardapio.js";
+import { diaSemanaISO, entradaDemandaDoServico } from "../lib/ab/quantitativo-cardapio.js";
 import { classificarInsumo } from "../lib/ab/categorias-insumo.js";
 
 const router: IRouter = Router();
@@ -186,6 +187,7 @@ router.post("/tenants/:tenantId/ab/planejamento/briefings-periodo", async (req, 
   const servicos = parsed.data.servicos ?? [...SERVICOS_ALIMENTACAO];
   try {
     const resultado = await withTenantTx(tenantId, async (tx) => {
+      const aj=await usaOcupacaoDoDia(tx,tenantId);
       const config = await carregarConfig(tx, tenantId);
       const ocupacoes = await tx.select().from(abOcupacaoDiariaTable).where(and(
         eq(abOcupacaoDiariaTable.tenantId, tenantId),
@@ -211,7 +213,7 @@ router.post("/tenants/:tenantId/ab/planejamento/briefings-periodo", async (req, 
         const ocupacao = ocupacaoPorData.get(data);
         const adultos = ocupacao?.adultos ?? ocupacao?.previsaoAdultos ?? null;
         const criancas = ocupacao?.criancas ?? ocupacao?.previsaoCriancas ?? null;
-        if (adultos === null && criancas === null) {
+        if (adultos === null && criancas === null && !aj) {
           semDados += 1;
           continue;
         }
@@ -221,7 +223,9 @@ router.post("/tenants/:tenantId/ab/planejamento/briefings-periodo", async (req, 
             preservadas += 1;
             continue;
           }
-          const demanda = calcularDemandaServico({
+          const baseDia=aj?entradaDemandaDoServico(ocupacao,servico):null;
+          if(aj && !baseDia){semDados++;continue;}
+          const demanda = calcularDemandaServico(baseDia??{
             adultos: adultos ?? 0,
             criancas: criancas ?? 0,
             criancas06: ocupacao?.criancas06 ?? null,
@@ -231,7 +235,7 @@ router.post("/tenants/:tenantId/ab/planejamento/briefings-periodo", async (req, 
             funcionarios: servico === "refeitorio"
               ? ocupacao?.funcionarios ?? (numeroParametro(config, "demanda.funcionarios_refeicao") ?? 0)
               : (numeroParametro(config, "demanda.aplicar_funcionarios") === true ? ocupacao?.funcionarios ?? 0 : 0),
-          }, parametrosDemanda(config, servico));
+          }, {...parametrosDemanda(config, servico),...(aj?{adesao:1,margemSeguranca:0}:{})});
 
           if (demanda.pessoasPrevistas === null) {
             parametroPendente.add(servico);
@@ -328,12 +332,13 @@ router.get("/tenants/:tenantId/ab/planejamento/compras-mensal", async (req, res)
         lte(abCardapiosTable.data, fim),
         dias ? inArray(abCardapiosTable.data, dias) : undefined,
       ));
-      const previsoes = await tx.select().from(abBriffingPrevisoesTable).where(and(
+      const salvas = await tx.select().from(abBriffingPrevisoesTable).where(and(
         eq(abBriffingPrevisoesTable.tenantId, tenantId),
         gte(abBriffingPrevisoesTable.data, inicio),
         lte(abBriffingPrevisoesTable.data, fim),
         dias ? inArray(abBriffingPrevisoesTable.data, dias) : undefined,
       ));
+      const previsoes = await alinharPrevisoes(tx,tenantId,salvas);
       const menuIds = menus.map((menu) => menu.id);
       const itens = menuIds.length
         ? await tx.select().from(abCardapioItensTable).where(and(
@@ -566,3 +571,4 @@ router.get("/tenants/:tenantId/ab/planejamento/compras-mensal", async (req, res)
 });
 
 export default router;
+

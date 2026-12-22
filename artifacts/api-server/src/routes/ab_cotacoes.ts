@@ -1,5 +1,8 @@
+import { conferirCobertura, CompraRepetida } from "../lib/ab/ordem-unica.js";
+import { Resend } from "resend";
+import { createHash } from "node:crypto";
 import { Router, type IRouter } from "express";
-import { and, asc, desc, eq, inArray } from "drizzle-orm";
+import { and, sql, ne, asc, desc, eq, inArray } from "drizzle-orm";
 import { z } from "zod/v4";
 import {
   abCotacaoFornecedorItensTable,
@@ -11,7 +14,7 @@ import {
   fornecedoresTable,
   insumosTable,
 } from "@workspace/db";
-import { abAllowed, camposInvalidos, withTenantTx } from "../lib/ab/escopo.js";
+import { abAllowed, tenantEscritaAb, camposInvalidos, withTenantTx } from "../lib/ab/escopo.js";
 
 const router: IRouter = Router();
 const dataISO = z.iso.date();
@@ -85,7 +88,18 @@ router.post("/tenants/:tenantId/ab/cotacoes", async (req, res) => {
   if (!entrada.success) return res.status(422).json({ error: "Cotação inválida", fields: camposInvalidos(entrada.error) });
   try {
     const cotacao = await withTenantTx(tenantId, async (tx) => {
+      const pedido=entrada.data;
+      if(pedido.dataFim<pedido.dataInicio)return {erro:"Confira o período"};
+      const assinatura=createHash("sha256").update(JSON.stringify([
+        pedido.dataInicio,pedido.dataFim,pedido.itens.map(i=>i.insumoId+"="+i.quantidade).sort(),[...pedido.fornecedorIds].sort()
+      ])).digest("hex");
+      const marca="AB-"+assinatura;
+      await tx.execute(sql`SELECT pg_advisory_xact_lock(hashtextextended(${tenantId+marca},0))`);
+      const [anterior]=await tx.select().from(abCotacoesTable).where(and(eq(abCotacoesTable.tenantId,tenantId),
+        ne(abCotacoesTable.status,"cancelada"),sql`left(${abCotacoesTable.observacao},67)=${marca}`)).limit(1);
+      if(anterior)return detalhe(tx,tenantId,anterior.id);
       const insumoIds = [...new Set(entrada.data.itens.map((item) => item.insumoId))];
+      if(insumoIds.length!==pedido.itens.length)return {erro:"Insumo repetido na cotação"};
       const insumos = await tx.select().from(insumosTable).where(and(
         eq(insumosTable.tenantId, tenantId), inArray(insumosTable.id, insumoIds),
       ));
@@ -101,7 +115,7 @@ router.post("/tenants/:tenantId/ab/cotacoes", async (req, res) => {
         dataInicio: entrada.data.dataInicio,
         dataFim: entrada.data.dataFim,
         status: "aberta",
-        observacao: entrada.data.observacao ?? null,
+        observacao: marca+" "+(entrada.data.observacao??""),
         createdBy: req.user?.sub ?? null,
       }).returning();
       await tx.insert(abCotacaoItensTable).values(entrada.data.itens.map((item, ordem) => ({
@@ -145,7 +159,7 @@ router.post("/tenants/:tenantId/ab/cotacoes/:id/resposta", async (req, res) => {
     const resultado = await withTenantTx(tenantId, async (tx) => {
       const [cotacao] = await tx.select().from(abCotacoesTable).where(and(
         eq(abCotacoesTable.tenantId, tenantId), eq(abCotacoesTable.id, String(req.params.id)),
-      ));
+      )).for("update");
       if (!cotacao) return { tipo: "nao_encontrada" as const };
       if (cotacao.status === "adjudicada" || cotacao.status === "cancelada") return { tipo: "fechada" as const };
       const atualizados = await tx.update(abCotacaoFornecedoresTable).set({
@@ -184,9 +198,9 @@ router.post("/tenants/:tenantId/ab/cotacoes/:id/selecionar", async (req, res) =>
     const resultado = await withTenantTx(tenantId, async (tx) => {
       const [cotacao] = await tx.select().from(abCotacoesTable).where(and(
         eq(abCotacoesTable.tenantId, tenantId), eq(abCotacoesTable.id, String(req.params.id)),
-      ));
+      )).for("update");
       if (!cotacao) return { tipo: "nao_encontrada" as const };
-      if (cotacao.status === "adjudicada") return { tipo: "fechada" as const };
+      if (cotacao.status === "adjudicada" || cotacao.status === "cancelada") return { tipo: "fechada" as const };
       const [escolhido] = await tx.select().from(abCotacaoFornecedoresTable).where(and(
         eq(abCotacaoFornecedoresTable.tenantId, tenantId),
         eq(abCotacaoFornecedoresTable.cotacaoId, cotacao.id),
@@ -200,6 +214,7 @@ router.post("/tenants/:tenantId/ab/cotacoes/:id/selecionar", async (req, res) =>
       const itens = await tx.select().from(abCotacaoItensTable).where(and(
         eq(abCotacaoItensTable.tenantId, tenantId), eq(abCotacaoItensTable.cotacaoId, cotacao.id),
       )).orderBy(asc(abCotacaoItensTable.ordem));
+      await conferirCobertura(tx,tenantId,cotacao.dataInicio,cotacao.dataFim,itens.map(i=>i.insumoId));
       await tx.update(abCotacaoFornecedoresTable).set({ status: "descartado" }).where(and(
         eq(abCotacaoFornecedoresTable.tenantId, tenantId),
         eq(abCotacaoFornecedoresTable.cotacaoId, cotacao.id),
@@ -236,6 +251,7 @@ router.post("/tenants/:tenantId/ab/cotacoes/:id/selecionar", async (req, res) =>
     if (resultado.tipo === "sem_resposta") return res.status(409).json({ error: "Fornecedor ainda não respondeu" });
     return res.status(201).json(resultado);
   } catch (erro) {
+    if(erro instanceof CompraRepetida)return res.status(409).json({error:erro.message});
     console.error("[ab-cotacoes] selecionar", erro);
     return res.status(500).json({ error: "Não foi possível gerar a ordem" });
   }
@@ -258,7 +274,7 @@ router.post("/tenants/:tenantId/ab/cotacoes/:id/resposta-itens", async (req, res
     const resultado = await withTenantTx(tenantId, async (tx) => {
       const [cotacao] = await tx.select().from(abCotacoesTable).where(and(
         eq(abCotacoesTable.tenantId, tenantId), eq(abCotacoesTable.id, String(req.params.id)),
-      ));
+      )).for("update");
       if (!cotacao) return { tipo: "nao_encontrada" as const };
       if (cotacao.status === "adjudicada" || cotacao.status === "cancelada") return { tipo: "fechada" as const };
       const [fornecedor] = await tx.select().from(abCotacaoFornecedoresTable).where(and(
@@ -393,7 +409,7 @@ router.post("/tenants/:tenantId/ab/cotacoes/:id/adjudicar-itens", async (req, re
     const resultado = await withTenantTx(tenantId, async (tx) => {
       const [cotacao] = await tx.select().from(abCotacoesTable).where(and(
         eq(abCotacoesTable.tenantId, tenantId), eq(abCotacoesTable.id, String(req.params.id)),
-      ));
+      )).for("update");
       if (!cotacao) return { tipo: "nao_encontrada" as const };
       if (cotacao.status === "adjudicada" || cotacao.status === "cancelada") return { tipo: "fechada" as const };
       const itens = await tx.select().from(abCotacaoItensTable).where(and(
@@ -412,10 +428,12 @@ router.post("/tenants/:tenantId/ab/cotacoes/:id/adjudicar-itens", async (req, re
         if (!porFornecedor.has(escolha.fornecedorId)) return { tipo: "fornecedor" as const };
         if (!precos.some((preco) => preco.itemId === escolha.itemId && preco.fornecedorId === escolha.fornecedorId)) return { tipo: "sem_preco" as const };
       }
+      if(new Set(entrada.data.itens.map(i=>i.itemId)).size!==entrada.data.itens.length)return {tipo:"item" as const};
       const grupos = new Map<string, string[]>();
       for (const escolha of entrada.data.itens) {
         grupos.set(escolha.fornecedorId, [...(grupos.get(escolha.fornecedorId) ?? []), escolha.itemId]);
       }
+      await conferirCobertura(tx,tenantId,cotacao.dataInicio,cotacao.dataFim,entrada.data.itens.map(i=>porId.get(i.itemId)!.insumoId));
       const ordens: string[] = [];
       for (const [fornecedorId, itemIds] of grupos) {
         const fornecedor = porFornecedor.get(fornecedorId)!;
@@ -468,9 +486,59 @@ router.post("/tenants/:tenantId/ab/cotacoes/:id/adjudicar-itens", async (req, re
     if (resultado.tipo === "sem_preco") return res.status(422).json({ error: "Fornecedor sem preço para o item" });
     return res.json({ ok: true, ordens: resultado.ordens });
   } catch (erro) {
+    if(erro instanceof CompraRepetida)return res.status(409).json({error:erro.message});
     console.error("[ab-cotacoes] adjudicar-itens", erro);
     return res.status(500).json({ error: "Não foi possível adjudicar a cotação" });
   }
 });
+
+
+
+
+/** O operador escolhe os convidados. O servidor resolve os endereços no próprio tenant. */
+router.post("/tenants/:tenantId/ab/cotacoes/:id/convidar",async(req,res)=>{
+  const tenantId = tenantEscritaAb(req);
+  if (!tenantId) return res.status(403).json({ error: "Forbidden" });
+  const id = String(req.params.id);
+  const key=process.env.RESEND_API_KEY, from=process.env.RESEND_FROM_EMAIL;
+  if(!key || !from) return res.status(503).json({error:"Configure o envio de e-mail antes de solicitar preços."});
+  try{
+    const cotacao=await withTenantTx(tenantId,tx=>detalhe(tx,tenantId,id));
+    if(!cotacao || !["aberta","respondida"].includes(cotacao.status))return res.status(409).json({error:"Cotação indisponível ou encerrada."});
+    const itens=cotacao.itens.map((i:{insumoNome:string;quantidade:string;unidade:string})=>
+      [i.insumoNome,i.quantidade,i.unidade].join(" · ")).join("\n");
+    const texto=["Solicitação de preços para "+cotacao.dataInicio+" a "+cotacao.dataFim,
+      "Informe o preço unitário e o prazo de entrega. Esta consulta não autoriza o fornecimento.",itens,
+      "Referência "+id].join("\n\n");
+    const envio=new Resend(key);
+    let aceitos=0;
+    const falhas:string[]=[];
+    for(const f of cotacao.fornecedores){
+      if(f.status!=="convidado" || f.observacao?.startsWith("Resend "))continue;
+      try{
+        const resultado=await withTenantTx(tenantId,async tx=>{
+          const [atual]=await tx.select().from(abCotacoesTable).where(and(eq(abCotacoesTable.tenantId,tenantId),eq(abCotacoesTable.id,id))).for("update");
+          if(!atual || !["aberta","respondida"].includes(atual.status))return false;
+          const [linha]=await tx.select().from(abCotacaoFornecedoresTable).where(and(
+            eq(abCotacaoFornecedoresTable.tenantId,tenantId),eq(abCotacaoFornecedoresTable.cotacaoId,id),
+            eq(abCotacaoFornecedoresTable.id,f.id))).for("update");
+          if(!linha || linha.status!=="convidado" || linha.observacao?.startsWith("Resend "))return false;
+          const [cadastro]=await tx.select().from(fornecedoresTable).where(and(eq(fornecedoresTable.tenantId,tenantId),
+            eq(fornecedoresTable.id,linha.fornecedorId),eq(fornecedoresTable.ativo,true)));
+          const to=z.email().parse(cadastro?.email);
+          const r=await envio.emails.send({from,to,subject:"Cotação de alimentos · "+id.slice(0,8),text:texto},
+            {idempotencyKey:"cotacao-"+linha.id});
+          if(r.error || !r.data?.id)throw Error("Envio recusado");
+          await tx.update(abCotacaoFornecedoresTable).set({observacao:"Resend "+r.data.id+" "+(linha.observacao??"")})
+            .where(and(eq(abCotacaoFornecedoresTable.tenantId,tenantId),eq(abCotacaoFornecedoresTable.id,linha.id)));
+          return true;
+        });
+        if(resultado)aceitos++;
+      }catch{falhas.push(f.nome??"Fornecedor sem nome");}
+    }
+    return res.json({aceitos,falhas});
+  }catch{return res.status(500).json({error:"Verifique os convites antes de repetir o envio."});}
+});
+
 
 export default router;

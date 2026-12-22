@@ -1,3 +1,4 @@
+import { usaOcupacaoDoDia, doHotel } from "../lib/ab/ocupacao-aj.js";
 /**
  * Briefing automático a partir da ocupação.
  *
@@ -48,6 +49,7 @@ export async function gerarBriefingsPadrao(
   if (unicas.length === 0) return { datas: [], criados: 0, preservados: 0, semDados: [], porServico: {} };
 
   return withTenantTx(tenantId, async (tx) => {
+    const aj = await usaOcupacaoDoDia(tx, tenantId);
     const parametros = await tx
       .select({ chave: abParametrosTable.chave, servico: abParametrosTable.servico, valor: abParametrosTable.valor })
       .from(abParametrosTable)
@@ -74,10 +76,10 @@ export async function gerarBriefingsPadrao(
       let temAlgumDado = false;
 
       for (const servico of SERVICOS) {
-        if (!originais.has(data) && !servicoUsaDiaAnterior(servico)) continue;
+        if (!originais.has(data) && (aj || !servicoUsaDiaAnterior(servico))) continue;
         // A diária vale a partir das 15h: café, lanche da manhã e almoço são
         // dimensionados por quem dormiu na véspera; o resto usa o próprio dia.
-        const ocupacao = porData.get(dataBaseOcupacao(data, servico));
+        const ocupacao = porData.get(aj ? data : dataBaseOcupacao(data, servico));
         const base = entradaDemandaDoServico(ocupacao, servico);
         if (!base) continue;
         temAlgumDado = true;
@@ -87,14 +89,14 @@ export async function gerarBriefingsPadrao(
           continue;
         }
         const adesaoConfigurada = percentualParaFracao(numeroParametro(config, "demanda.adesao", servico));
-        const adesao = adesaoConfigurada ?? 1;
+        const adesao = aj && doHotel(servico) ? 1 : adesaoConfigurada ?? 1;
         const demanda = calcularDemandaServico(base, {
           servico,
           adesao,
           equivalenciaInfantil: percentualParaFracao(numeroParametro(config, "demanda.equivalencia_infantil", servico)),
           equivalenciaInfantil06: percentualParaFracao(numeroParametro(config, "demanda.equivalencia_infantil_0_6", servico)),
           equivalenciaInfantil712: percentualParaFracao(numeroParametro(config, "demanda.equivalencia_infantil_7_12", servico)),
-          margemSeguranca: percentualParaFracao(numeroParametro(config, "demanda.margem_seguranca", servico)),
+          margemSeguranca: aj && doHotel(servico) ? 0 : percentualParaFracao(numeroParametro(config, "demanda.margem_seguranca", servico)),
         });
         if (demanda.pessoasPrevistas === null) continue;
         // Arredonda pessoas para cima: a margem pode gerar 50,4 pessoas e o
@@ -112,7 +114,7 @@ export async function gerarBriefingsPadrao(
           criancas06Previstas,
           criancas712Previstas,
           createdBy: "sistema:briefing-automatico",
-          observacoes: adesaoConfigurada === null
+          observacoes: aj && doHotel(servico) ? "Ocupação do próprio dia" : adesaoConfigurada === null
             ? "Gerado da ocupação; adesão padrão 100% (não configurada). Ajuste em Parâmetros."
             : "Gerado da ocupação com adesão configurada.",
         }).onConflictDoUpdate({

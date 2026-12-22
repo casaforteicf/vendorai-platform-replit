@@ -1,9 +1,12 @@
+import { lerPrecos } from "./cotacao-csv";
+import { abFetch, hojeISO } from "@/lib/ab/http";
 import { confirmar } from "@/components/ab/Confirmar";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { Link } from "wouter";
 import RestaurantModulesNav from "@/pages/hotelaria/RestaurantModulesNav";
 import { useAuth } from "@/contexts/AuthContext";
 import {
+  criarCotacao, listarFornecedores, listarNecessidadesPlanejamento, type Fornecedor, type NecessidadePlanejamento,
   adjudicarItens,
   listarCotacoes,
   obterComparativo,
@@ -228,6 +231,7 @@ export default function AbCotacoes() {
           </Link>
         </div>
       </header>
+      <NovaCotacao key={tenantId} auth={auth} abrir={async c=>{await carregar();await abrir(c);}}/>
 
       {erro && (
         <div role="alert" className="rounded-md border border-red-500/30 bg-red-500/10 p-3 text-sm text-red-800 dark:text-red-300">
@@ -286,6 +290,15 @@ export default function AbCotacoes() {
 
               <div>
                 <h3 className="font-medium">Fornecedores convidados</h3>
+                {["aberta","respondida"].includes(selecionada.status) && <button type="button" disabled={ocupado} className="rounded border px-3 py-2" onClick={async()=>{
+                  if(!await confirmar("Enviar por e-mail a lista de itens e quantidades a todos os convidados pendentes desta cotação?"))return;
+                  setOcupado(true);
+                  try{
+                    const r=await abFetch<{aceitos:number;falhas:string[]}>(auth,`/cotacoes/${selecionada.id}/convidar`,{method:"POST",body:"{}"});
+                    await recarregarSelecionada();
+                    setAviso("E-mails aceitos para envio: "+r.aceitos+(r.falhas.length?". Falhas: "+r.falhas.join(", "):""));
+                  } catch(e){setErro(mensagemDoErro(e));} finally{setOcupado(false);}
+                }}>Enviar cotação aos convidados pendentes</button>}
                 <div className="mt-2 space-y-2">
                   {fornecedores.length === 0 && (
                     <p className="text-sm text-muted-foreground">Nenhum fornecedor convidado.</p>
@@ -327,6 +340,18 @@ export default function AbCotacoes() {
 
                         {emEdicao && resposta && (
                           <div className="mt-3 space-y-3 border-t pt-3">
+                            <label className="block">Importar preços em CSV · item;preco · ex. Arroz;4,50
+                              <input type="file" accept=".csv,text/csv" className="block" disabled={ocupado} onChange={async e=>{
+                                const file=e.target.files?.[0];e.target.value="";
+                                if(!file||!comparativo)return;
+                                try{
+                                  if(file.size>500000)throw Error("Arquivo maior que 500 KB.");
+                                  const precos=lerPrecos(await file.text(),comparativo.itens);
+                                  setResposta(r=>r?.fornecedorId===fornecedor.fornecedorId?{...r,precos:{...r.precos,...precos}}:r);
+                                  setAviso("Confira os preços importados antes de salvar.");
+                                }catch(e){setErro(mensagemDoErro(e));}
+                              }}/>
+                            </label>
                             <table className="w-full text-sm">
                               <thead className="text-left text-xs text-muted-foreground">
                                 <tr>
@@ -507,4 +532,45 @@ export default function AbCotacoes() {
       </div>
     </main>
   );
+}
+
+function NovaCotacao({auth,abrir}:{auth:AbAuth;abrir:(c:Cotacao)=>Promise<void>}){
+  const [inicio,setInicio]=useState(hojeISO());
+  const [fim,setFim]=useState(inicio);
+  const [lista,setLista]=useState<Fornecedor[]>([]);
+  const [itens,setItens]=useState<NecessidadePlanejamento[]>([]);
+  const [ids,setIds]=useState<string[]>([]);
+  const [msg,setMsg]=useState("");
+  const [busy,setBusy]=useState(false);
+  async function calcular(){
+    setBusy(true); setItens([]); setIds([]); setMsg("");
+    try{
+      const [res,cad]=await Promise.all([listarNecessidadesPlanejamento(auth,{dataInicio:inicio,dataFim:fim}),listarFornecedores(auth)]);
+      const comprar=res.necessidades.filter(i=>i.comprar>0);
+      if(comprar.some(i=>!/^([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})$/i.test(i.insumoId))){
+        setMsg("Vincule ao catálogo antes de cotar: "+comprar.filter(i=>i.insumoId.length!==36).map(i=>i.insumoNome).join(", "));return;
+      }
+      setLista(cad.filter(f=>f.ativo));
+      setItens(comprar);
+      setMsg(((res as typeof res & {avisos?:string[]}).avisos??[]).join(" ")+" "+(comprar.length?"Confira quantidades, unidades e convidados antes de criar.":"Sem demanda de compra. Confira os cardápios, previsões e saldos."));
+    }catch(e){setMsg(mensagemDoErro(e));}finally{setBusy(false);}
+  }
+  async function criar(){
+    setBusy(true);
+    try{
+      const c=await criarCotacao(auth,{dataInicio:inicio,dataFim:fim,fornecedorIds:ids,itens:itens.map(i=>({insumoId:i.insumoId,quantidade:i.comprar}))});
+      setItens([]);setMsg("Cotação aberta abaixo. Confira os fornecedores antes de enviar.");
+      await abrir(c);
+    }catch(e){setMsg(mensagemDoErro(e));}finally{setBusy(false);}
+  }
+  return <fieldset disabled={busy} className="rounded-xl border p-4 text-sm">
+    <legend>Demanda do cardápio menos estoque disponível</legend>
+    <div className="flex flex-wrap gap-3"><label>De <input type="date" value={inicio} onChange={e=>{setInicio(e.target.value);setItens([]);}}/></label>
+    <label>Até <input type="date" value={fim} onChange={e=>{setFim(e.target.value);setItens([]);}}/></label>
+    <button type="button" className="rounded border px-3" disabled={!inicio||fim<inicio} onClick={()=>void calcular()}>Calcular demanda</button></div>
+    {msg && <p role="status">{msg}</p>}
+    {!!itens.length && <><div className="my-3 max-h-52 overflow-auto">{itens.map(i=><p key={i.insumoId}>{i.insumoNome} · {i.comprar} {i.unidade}</p>)}</div>
+      {lista.map(f=><label className="mr-3 inline-flex gap-1" key={f.id}><input type="checkbox" checked={ids.includes(f.id)} onChange={e=>setIds(e.target.checked?[...ids,f.id]:ids.filter(id=>id!==f.id))}/>{f.nome}</label>)}
+      <button type="button" className="block rounded bg-primary px-3 py-2 text-primary-foreground" disabled={!ids.length} onClick={()=>void criar()}>Preparar cotação</button></>}
+  </fieldset>;
 }

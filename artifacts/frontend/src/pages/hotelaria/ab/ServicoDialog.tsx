@@ -1,3 +1,4 @@
+import { ReceitaAberta } from "./ReceitaAberta";
 import { Fragment, useEffect, useRef, useState } from "react";
 import { ArrowLeft, ChevronRight } from "lucide-react";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
@@ -278,6 +279,7 @@ export default function ServicoDialog(props: Props) {
     });
   }
 
+  const usaOcupacao = previsao && "origemOcupacao" in previsao && previsao.origemOcupacao===true;
   const adultosNum = Number(adultos);
   const criancas06Num = Number(criancas06);
   const criancas712Num = Number(criancas712);
@@ -289,11 +291,11 @@ export default function ServicoDialog(props: Props) {
   const pessoasSalvas = previsao?.ocupacao ?? previsto ?? null;
   const equivalentesSalvos = previsao?.adultosEquivalentes ?? equivalentesPrevistos ?? null;
   const baseSalva = equivalentesSalvos == null ? null : Number(equivalentesSalvos);
-  const baseBriefing = pessoasValidas ? base : baseSalva !== null && Number.isFinite(baseSalva) && baseSalva >= 0 ? baseSalva : null;
+  const baseBriefing = usaOcupacao ? baseSalva ?? pessoasSalvas : pessoasValidas ? base : baseSalva !== null && Number.isFinite(baseSalva) && baseSalva >= 0 ? baseSalva : null;
   const precisaClassificarFaixas = pessoasSalvas !== null && (
     previsao?.adultosPrevistos == null || previsao.criancas06Previstas == null || previsao.criancas712Previstas == null
   );
-  const previsaoAlterada = pessoasValidas && (total !== (previsao?.ocupacao ?? -1)
+  const previsaoAlterada = !usaOcupacao && pessoasValidas && (total !== (previsao?.ocupacao ?? -1)
     || adultos !== String(previsao?.adultosPrevistos ?? previsao?.ocupacao ?? "")
     || criancas06 !== String(previsao?.criancas06Previstas ?? 0)
     || criancas712 !== String(previsao?.criancas712Previstas ?? 0));
@@ -458,7 +460,9 @@ export default function ServicoDialog(props: Props) {
           <div className={servico==="cafe_manha" ? "grid w-full min-w-0 grid-cols-1 gap-4" : `grid w-full gap-4 ${telaCheia ? "lg:grid-cols-[minmax(0,1.6fr)_minmax(340px,1fr)]" : "lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]"}`}>
             <div className="space-y-4">
               <section className="rounded-xl border p-4">
-                <h2 className="font-semibold">Previsão do serviço</h2>
+                {usaOcupacao ? <div><strong>{pessoasSalvas} pessoas · ocupação do dia</strong>
+                  <p>{equivalentesSalvos??"—"} adultos equivalentes</p>
+                  <a className="underline" href="/hotelaria/restaurante/ocupacao">Revisar ocupação</a></div> : <><h2 className="font-semibold">Previsão do serviço</h2>
                 <div className="mt-3 grid gap-3 sm:grid-cols-2">
                   <Campo label="Adultos (13 anos ou mais)"><input type="number" min="0" max="100000" step="1" className={inputClass} value={adultos} disabled={salvando} onChange={(e) => setAdultos(e.target.value)} /></Campo>
                   <Campo label="Crianças de 0 a 6 anos"><input type="number" min="0" max="100000" step="1" className={inputClass} value={criancas06} disabled={salvando} onChange={(e) => setCriancas06(e.target.value)} /></Campo>
@@ -467,6 +471,7 @@ export default function ServicoDialog(props: Props) {
                 </div>
                 {precisaClassificarFaixas ? <p className="mt-3 rounded-md border border-amber-500/30 bg-amber-500/10 p-3 text-sm">A previsão disponível tem {pessoasSalvas} pessoas. Preencha as faixas etárias para atualizar a composição e recalcular a base.</p> : null}
                 <button type="button" className={`mt-3 ${botaoPrimarioClass}`} disabled={!pessoasValidas || salvando || !previsaoAlterada} onClick={() => void salvarPessoas()}>Salvar previsão do serviço</button>
+              </>}
               </section>
               <section className="space-y-3 rounded-xl border p-4">
                 <h2 className="font-semibold">Cardápio</h2>
@@ -557,10 +562,10 @@ export default function ServicoDialog(props: Props) {
                     const custoItem = itemSalvo ? custo?.itens.find((item) => item.origem === "ficha" && item.itemId === itemSalvo.id) : undefined;
                     return (
                       <li key={linha.fichaId} className="grid grid-cols-[minmax(0,1fr)_5rem_auto] items-center gap-2 py-2">
-                        <span className="min-w-0 text-sm">{fichaNome}<span className="block text-xs text-muted-foreground">
+                        <div className="min-w-0 text-sm"><ReceitaAberta key={auth.tenantId+linha.fichaId} auth={auth} id={linha.fichaId} nome={fichaNome}/><span className="block text-xs text-muted-foreground">
                           {previsaoAlterada || outroMenuAlterado ? "Custo atualizado após salvar" : custoItem?.apuracao && custoItem.apuracao !== "pendente"
                             ? `${formatarMoeda(custoItem.custoTotal)}${custoItem.apuracao === "parcial" ? " · parcial" : ""}` : "Custo não apurado"}
-                        </span></span>
+                        </span></div>
                         <input aria-label={`Porções por pessoa de ${fichaNome}`} title="Porções por pessoa" type="number" min="0.001" max="20" step="0.001" className={inputClass} value={linha.porcoesPorPax} disabled={salvando} onChange={(e) => {
                           setAlterouMenu(true);
                           setLinhas((atuais) => atuais.map((item) => item.fichaId === linha.fichaId ? { ...item, porcoesPorPax: e.target.value } : item));
@@ -745,3 +750,4 @@ function PainelCafe({itens,baseDia}:{itens:RefCafe[];baseDia:number|null}) {
     })}</tbody></table>{!lista.length && <p className="p-3">Nenhum item encontrado.</p>}</div>
   </section>;
 }
+
