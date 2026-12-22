@@ -21,7 +21,7 @@ RUN pnpm --filter @workspace/api-server exec vitest run \
 RUN pnpm --filter @workspace/api-server run audit:tenant:baseline
 RUN pnpm --filter @workspace/api-server run build
 
-RUN pnpm --filter @workspace/api-server exec vitest run src/lib/ab/ocupacao-aj.test.ts src/lib/ab/ocupacao-servico.test.ts
+RUN pnpm --filter @workspace/api-server exec vitest run src/lib/ab/escopo-escrita.test.ts src/lib/ab/ocupacao-aj.test.ts src/lib/ab/ocupacao-servico.test.ts
 RUN pnpm --filter @workspace/frontend exec vitest run --config vitest.config.ts src/pages/hotelaria/ab/cotacao-csv.test.ts src/pages/hotelaria/ab/Sobras.test.tsx src/pages/hotelaria/ab/OrdensCompra.test.tsx src/pages/hotelaria/ab/AbCotacoes.test.tsx
 RUN pnpm --filter @workspace/frontend run build
 CMD ["node", "-e", "console.log('VendorAI PR validation passed')"]

@@ -17,7 +17,7 @@ import {
   abParametrosTable,
   abSobrasTable,
 } from "@workspace/db";
-import { abAllowed, camposInvalidos, withTenantTx } from "../lib/ab/escopo.js";
+import { abAllowed, tenantEscritaAb, camposInvalidos, withTenantTx } from "../lib/ab/escopo.js";
 import { parseMatrizCardapio } from "../lib/ab/matriz-cardapio.js";
 import { calcularDemandaServico, composicaoPrevista } from "../lib/ab/demanda.js";
 import { consolidarConfiguracao, numeroParametro, percentualParaFracao } from "../lib/ab/parametros.js";
@@ -535,8 +535,8 @@ router.get("/tenants/:tenantId/ab/comprados", async (req, res) => {
 
 // POST /tenants/:tenantId/ab/cardapios/matrizes/previa
 router.post("/tenants/:tenantId/ab/cardapios/matrizes/manual",async(req,res)=>{
-  const tenantId=String(req.params.tenantId);
-  if(!abAllowed(req,tenantId,true))return res.status(403).json({error:"Forbidden"});
+  const tenantId = tenantEscritaAb(req);
+  if (!tenantId) return res.status(403).json({ error: "Forbidden" });
   const entrada=z.object({nome:z.string().trim().min(2).max(100),servico:z.enum(SERVICOS)}).strict().safeParse(req.body);
   if(!entrada.success || entrada.data.servico==="outro")return res.status(422).json({error:"Escolha um serviço e informe o nome."});
   const {nome,servico}=entrada.data;

@@ -64,3 +64,11 @@ export function isForeignKeyViolation(error: unknown): boolean {
 export function camposInvalidos(error: { issues: Array<{ path: Array<string | number | symbol> }> }): string[] {
   return error.issues.map((issue) => issue.path.join(".") || "(corpo)");
 }
+
+/** Escrita em A&B usa exclusivamente a identidade autenticada para o banco. */
+export function tenantEscritaAb(req: Request): string | null {
+  const tenantId = req.user?.tenantId;
+  if (!tenantId || !abAllowed(req, tenantId, true)) return null;
+  // tenant-audit: reviewed A URL apenas veta divergências. Só o tenant do token chega à transação.
+  return req.params.tenantId === tenantId ? tenantId : null;
+}

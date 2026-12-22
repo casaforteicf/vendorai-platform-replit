@@ -3,7 +3,7 @@ import { and, sql, desc, eq, gte, lte } from "drizzle-orm";
 import { z } from "zod/v4";
 import { AB_MOTIVOS_SOBRA, abSobrasTable, insertAbSobraSchema } from "@workspace/db";
 import {
-  abAllowed,
+  abAllowed, tenantEscritaAb,
   camposInvalidos,
   isForeignKeyViolation,
   withTenantTx,
@@ -20,8 +20,8 @@ const router: IRouter = Router();
  */
 const gruposRetorno = ["Proteínas", "Acompanhamentos", "Saladas", "Pratos dos hóspedes"];
 router.post("/tenants/:tenantId/ab/sobras/fechamento", async (req,res)=>{
-  const tenantId=String(req.params.tenantId);
-  if(!abAllowed(req,tenantId,true)) return res.status(403).json({error:"Forbidden"});
+  const tenantId = tenantEscritaAb(req);
+  if (!tenantId) return res.status(403).json({ error: "Forbidden" });
   const entrada=z.object({
     data:z.iso.date(),
     servico:z.enum(["cafe_manha","lanche_manha","almoco","lanche_tarde","jantar","refeitorio","refeitorio_noite","evento","outro"]),

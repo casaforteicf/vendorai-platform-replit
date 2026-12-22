@@ -14,7 +14,7 @@ import {
   fornecedoresTable,
   insumosTable,
 } from "@workspace/db";
-import { abAllowed, camposInvalidos, withTenantTx } from "../lib/ab/escopo.js";
+import { abAllowed, tenantEscritaAb, camposInvalidos, withTenantTx } from "../lib/ab/escopo.js";
 
 const router: IRouter = Router();
 const dataISO = z.iso.date();
@@ -497,8 +497,9 @@ router.post("/tenants/:tenantId/ab/cotacoes/:id/adjudicar-itens", async (req, re
 
 /** O operador escolhe os convidados. O servidor resolve os endereços no próprio tenant. */
 router.post("/tenants/:tenantId/ab/cotacoes/:id/convidar",async(req,res)=>{
-  const tenantId=String(req.params.tenantId), id=String(req.params.id);
-  if(!abAllowed(req,tenantId,true)) return res.status(403).json({error:"Forbidden"});
+  const tenantId = tenantEscritaAb(req);
+  if (!tenantId) return res.status(403).json({ error: "Forbidden" });
+  const id = String(req.params.id);
   const key=process.env.RESEND_API_KEY, from=process.env.RESEND_FROM_EMAIL;
   if(!key || !from) return res.status(503).json({error:"Configure o envio de e-mail antes de solicitar preços."});
   try{
