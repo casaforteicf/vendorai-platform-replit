@@ -1,3 +1,26 @@
+import { chaveCafe, type RefCafe } from "./referencia-cafe";
+import EditorItemCardapio, { type AlvoItem } from "./EditorItemCardapio";
+type Etapa = { numero: number; tipo: "Preparo" | "Cocção" | "Montagem/Serviço"; texto: string };
+
+function etapasDoModo(modo: string | null): Etapa[] {
+  if (!modo) return [];
+  const texto = modo.replace(/\r/g, "").trim();
+  const numeradas = texto.split(/\n(?=\s*\d+[.)]\s)/).map((item) => item.replace(/^\s*\d+[.)]\s*/, "").trim()).filter(Boolean);
+  const partes = numeradas.length > 1 ? numeradas : texto.split(/\n+/).map((item) => item.trim()).filter((item) => item.length > 0);
+  return partes.map((item, indice) => {
+    const minusculo = item.toLowerCase();
+    const tipo = /(temper|marin|cort|descasc|picar|reserv|descongel|porcion|higieniz)/.test(minusculo)
+      ? "Preparo"
+      : /(assa|assar|grelh|cozinh|refog|frit|dourad|coz|salte|empan|pururuc)/.test(minusculo)
+        ? "Cocção"
+        : /(sirva|monte|montar|decore|finaliz|embal|distribu)/.test(minusculo)
+          ? "Montagem/Serviço"
+          : "Preparo";
+    return { numero: indice + 1, tipo, texto: item };
+  });
+}
+
+
 import ServicoDialog from "./ServicoDialog";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { Link, useSearch } from "wouter";
@@ -90,6 +113,7 @@ function agregarInsumos(secoes: Secao[]): ResumoInsumo[] {
 }
 
 type CompradoImpresso = {
+  matrizId: string; matrizItemId: string;
   item: string;
   servico: string;
   quantidade: number;
@@ -107,7 +131,7 @@ type CustoPratoImpresso = {
 
 type LinhaMatriz = { matrizItemId: string; fichaId?: string | null; custo?: number | null; motivoCusto?: string | null; origem?: string; item: string; secao: string; quantidade: number; medida: string };
 type MatrizSemanal = { id: string; nome: string; servico: string; status: string; finalidadeConfirmada: boolean };
-type PlanoSemanal = { nome: string; itens: LinhaMatriz[] | null };
+type PlanoSemanal = { id: string; nome: string; itens: LinhaMatriz[] | null };
 
 function chavePreparacao(nome: string) {
   return nome.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().trim().replace(/^\d+\s*[-.)]\s*/, "");
@@ -199,13 +223,16 @@ function ImpressaoPorData({
   const auth = useMemo<AbAuth>(() => ({ token: token ?? "", tenantId }), [token, tenantId]);
   const { servicos: refeicoes } = useServicosRefeicao(auth);
   const [fichas, setFichas] = useState<FichaTecnica[]>([]);
+  const [alvo, editar] = useState<AlvoItem | null>(null);
+  const [revisao, atualizar] = useState(0);
+  const [incluirPreparo, setIncluirPreparo] = useState(false);
   const [prontos, setProntos] = useState<Record<string, boolean>>({});
   const [erro, setErro] = useState<string | null>(null);
   const [carregado, setCarregado] = useState(false);
   useEffect(() => {
     if (!auth.token || !auth.tenantId) return;
     let ativo = true;
-    setCarregado(false);
+    if (!revisao) setCarregado(false);
     setErro(null);
     setProntos({});
     void listarFichas(auth).then((resultado) => {
@@ -215,7 +242,7 @@ function ImpressaoPorData({
       }
     }).catch((falha) => { if (ativo) setErro(mensagemDoErro(falha)); });
     return () => { ativo = false; };
-  }, [auth]);
+  }, [auth, revisao]);
   const marcarDia = useCallback((data: string) => setProntos((atual) => ({ ...atual, [data]: true })), []);
   const pronto = dias.every((data) => prontos[data]);
   return (
@@ -227,6 +254,10 @@ function ImpressaoPorData({
         </Link>
         <div className="flex flex-wrap gap-2">
           {dias.map((data) => <a key={data} href={`#dia-${data}`} className="rounded border px-2 py-1 text-sm">{formatarDataBR(data)}</a>)}
+          {alvo && <EditorItemCardapio auth={auth} alvo={alvo} fechar={() => editar(null)} salvo={() => {
+            editar(null); setProntos({}); atualizar(n => n + 1);
+          }} />}
+          <label className="flex items-center gap-1 text-sm"><input type="checkbox" checked={incluirPreparo} onChange={e => setIncluirPreparo(e.target.checked)}/> Incluir modo de preparo</label>
           <button type="button" disabled={!pronto} onClick={() => window.print()} className="inline-flex items-center gap-2 rounded-md bg-primary px-3 py-2 text-sm font-semibold text-primary-foreground disabled:opacity-50">
             <Printer className="h-4 w-4" /> Imprimir briefing e cardápio
           </button>
@@ -238,6 +269,7 @@ function ImpressaoPorData({
         <div key={data} id={`dia-${data}`} className={indice > 0 ? "print-break mt-5 print:mt-0" : undefined}>
           <DiaImpresso
             data={data}
+            editar={editar} recarregar={() => atualizar(n => n + 1)} incluirPreparo={incluirPreparo}
             fichas={fichas}
             auth={auth}
             refeicoes={refeicoes}
@@ -252,6 +284,7 @@ function ImpressaoPorData({
 
 function DiaImpresso({
   data,
+  editar, incluirPreparo, recarregar,
   fichas,
   auth,
   refeicoes,
@@ -259,6 +292,7 @@ function DiaImpresso({
   selecionadosIniciais,
 }: {
   data: string;
+  recarregar: () => void; editar: (alvo: AlvoItem) => void; incluirPreparo: boolean;
   fichas: FichaTecnica[];
   auth: AbAuth;
   refeicoes: ReturnType<typeof useServicosRefeicao>["servicos"];
@@ -267,10 +301,11 @@ function DiaImpresso({
   selecionadosIniciais?: string[];
 }) {
   const [editarServico, setEditarServico] = useState<CardapioServico | null>(null);
-  const [versaoDia, setVersaoDia] = useState(0);
+
   const [selecionados, setSelecionados] = useState<string[] | null>(selecionadosIniciais ?? null);
 
   const [previsoes, setPrevisoes] = useState<BriffingPrevisao[]>([]);
+  const [refs, setRefs] = useState<RefCafe[]>([]);
   const [matrizes, setMatrizes] = useState<Record<string, PlanoSemanal>>({});
   const [erroMatrizes, setErroMatrizes] = useState(false);
   const [cardapios, setCardapios] = useState<Cardapio[]>([]);
@@ -295,7 +330,7 @@ function DiaImpresso({
       abFetch<{ itens: CustoPratoImpresso[] }>(auth, `/financeiro/projetado?dataInicio=${data}`)
         .then((resposta) => resposta.itens ?? [])
         .catch(() => [] as CustoPratoImpresso[]),
-      abFetch<{ matrizes: MatrizSemanal[] }>(auth, "/cardapios/matrizes").then((resposta) => resposta.matrizes).catch(() => null),
+      abFetch<{ matrizes: MatrizSemanal[]; referenciaCafe?: RefCafe[] }>(auth, "/cardapios/matrizes?referencia=cafe_manha").then((resposta) => { if (!cancelado) setRefs(resposta.referenciaCafe ?? []); return resposta.matrizes; }).catch(() => null),
     ])
       .then(async ([previsaoList, menuList, compradoList, custoList, modelos]) => {
         if (cancelado) return;
@@ -310,7 +345,7 @@ function DiaImpresso({
           const itens = await abFetch<{ itens: LinhaMatriz[] }>(
             auth, `/cardapios/matrizes/${encodeURIComponent(modelo.id)}/quantitativo?data=${data}`,
           ).then((resposta) => resposta.itens).catch(() => null);
-          return [modelo.servico, { nome: modelo.nome, itens }] as const;
+          return [modelo.servico, { id: modelo.id, nome: modelo.nome, itens }] as const;
         }));
         if (cancelado) return;
         setMatrizes(Object.fromEntries(planos));
@@ -330,7 +365,7 @@ function DiaImpresso({
         if (!cancelado) setCarregando(false);
       });
     return () => { cancelado = true; };
-  }, [auth, data, aoCarregar, versaoDia]);
+  }, [auth, data, aoCarregar, fichas]);
 
   const secoes = useMemo<Secao[]>(() => {
     const porFicha = new Map(fichas.map((ficha) => [ficha.id, ficha]));
@@ -347,8 +382,16 @@ function DiaImpresso({
         ...menus.flatMap((menu) => menu.itens.map((item) => chavePreparacao(item.fichaNome))),
         ...compradosDoServico.map((item) => chavePreparacao(item.item)),
       ]);
-      const itensMatriz = (matriz?.itens ?? []).filter((item) => !jaImpressos.has(chavePreparacao(item.item)) && (!menus.length || item.fichaId === null));
+      const vinculadas = new Set(menus.flatMap(menu => menu.itens.map(item => item.fichaId)));
+      const itensMatriz = (matriz?.itens ?? []).filter(item => !jaImpressos.has(chavePreparacao(item.item)) && (!item.fichaId || !vinculadas.has(item.fichaId)));
       const pratos: Prato[] = [];
+      const baseModelo = Number(previsao?.adultosEquivalentes ?? previsao?.ocupacao);
+      for (const item of itensMatriz) {
+        const ficha = item.fichaId && porFicha.get(item.fichaId);
+        if (ficha && item.origem !== "comprado" && item.quantidade > 0 && baseModelo > 0 && ["porcao","unidade","fatia"].includes(item.medida)) {
+          pratos.push(fichaParaPrato(ficha, item.quantidade / baseModelo));
+        }
+      }
       for (const menu of menus) {
         for (const item of menu.itens) {
           const ficha = porFicha.get(item.fichaId);
@@ -389,11 +432,16 @@ function DiaImpresso({
     });
   }
 
+  function abrirItem(item: { item: string; matrizItemId: string }, matrizId?: string, servico?: string) {
+    if (!matrizId || !item.matrizItemId) return item.item;
+    return <button type="button" className="text-left font-medium text-primary underline underline-offset-2 print:no-underline print:text-black"
+      onClick={() => editar({ matrizId, matrizItemId:item.matrizItemId, item:item.item, referencia:servico==="cafe_manha" ? refs.find(r=>chaveCafe(r.nome)===chaveCafe(item.item)) : undefined })}>{item.item}<span className="no-print print:hidden"> ✎</span></button>;
+  }
   return (
     <article className="rounded-xl border bg-card p-4 text-foreground sm:p-6 print:border-0 print:p-0">
       {editarServico ? <ServicoDialog key={editarServico} auth={auth} data={data} servico={editarServico}
         rotulo={refeicoes.find((item) => item.chave === editarServico)?.rotulo ?? SERVICOS.find((item) => item.chave === editarServico)?.label ?? editarServico}
-        fechar={() => setEditarServico(null)} aoSalvar={() => setVersaoDia((atual) => atual + 1)} /> : null}
+        fechar={() => setEditarServico(null)} aoSalvar={recarregar} /> : null}
       <div className="no-print mb-3 flex flex-wrap items-center justify-between gap-2">
         <label className="text-sm">Abrir e editar serviço
           <select value={editarServico ?? ""} onChange={(e) => setEditarServico(e.target.value ? e.target.value as CardapioServico : null)}
@@ -402,7 +450,6 @@ function DiaImpresso({
             {SERVICOS.map((item) => <option key={item.chave} value={item.chave}>{refeicoes.find((refeicao) => refeicao.chave === item.chave)?.rotulo ?? item.label}</option>)}
           </select>
         </label>
-        <Link href={`/hotelaria/restaurante/briffing/cozimento?data=${data}`} className="rounded-md border px-3 py-2 text-sm hover:bg-muted/40">Briefing de cozimento</Link>
       </div>
       <header className="border-b pb-3">
         <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">Briefing e cardápio</p>
@@ -522,7 +569,7 @@ function DiaImpresso({
                 <tbody>{secao.itensMatriz.map((item) => (
                   <tr key={item.matrizItemId} className="border-b">
                     <td className="py-1">{item.secao.replaceAll("_", " ")}</td>
-                    <td className="py-1">{item.item}</td>
+                    <td className="py-1">{abrirItem(item,secao.matriz?.id,secao.servico)}</td>
                     <td className="py-1 text-right">{item.quantidade > 0 && Number.isFinite(item.quantidade)
                       ? `${item.quantidade.toLocaleString("pt-BR", { maximumFractionDigits: 3 })} ${item.medida}` : "A conferir"}</td>
                     <td className="py-1 text-right">{item.custo != null ? formatarMoeda(item.custo) : "Não apurado"}</td>
@@ -574,6 +621,16 @@ function DiaImpresso({
               </table>
             </div>
           ))}
+          {incluirPreparo && secao.pratos.length > 0 && <section className="mt-4">
+            <h3 className="font-semibold">Modo de preparo</h3>
+            {secao.pratos.map((prato, indice) => {
+              const etapas = etapasDoModo(fichas.find(f => f.id === prato.id)?.modoPreparo ?? null);
+              return <div className="mt-2 text-sm" key={indice}><strong>{prato.nome}</strong>
+                {!etapas.length && <p>Preparo pendente na ficha.</p>}
+                {etapas.map(e => <p key={e.numero}>{e.numero}. {e.tipo} · {e.texto}</p>)}
+              </div>;
+            })}
+          </section>}
 
           {secao.previsao && secao.resultado && (
             <div className="mt-4">
@@ -619,7 +676,7 @@ function DiaImpresso({
                 <tbody>
                   {secao.comprados.map((item) => (
                     <tr key={`${item.item}:${item.quantidade}`} className="border-b border-border">
-                      <td className="py-1">{item.item}</td>
+                      <td className="py-1">{abrirItem(item,item.matrizId,secao.servico)}</td>
                       <td className="py-1 text-xs text-muted-foreground">{item.insumoNome ?? "Sem insumo"}</td>
                       <td className="py-1 text-right font-medium">{item.quantidade.toLocaleString("pt-BR")} {item.medida}</td>
                       <td className="py-1 text-right">{item.custo === null ? "Não apurado" : formatarMoeda(item.custo)}</td>

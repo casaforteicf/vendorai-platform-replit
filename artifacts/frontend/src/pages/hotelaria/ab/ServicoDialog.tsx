@@ -1,10 +1,12 @@
+import { chaveCafe, totalCafe, numeroCafe, type RefCafe } from "./referencia-cafe";
+import EditorItemCardapio, { type AlvoItem } from "./EditorItemCardapio";
 import { ReceitaAberta } from "./ReceitaAberta";
 import { Fragment, useEffect, useRef, useState } from "react";
 import { ArrowLeft, ChevronRight } from "lucide-react";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
 import { botaoClass, botaoPrimarioClass, Campo, inputClass } from "@/components/ab/AbPage";
 import {
-  atualizarCardapio, criarCardapio, listarCardapios, listarFichas, listarInsumos, type InsumoCatalogo,
+  atualizarCardapio, criarCardapio, listarCardapios, listarFichas,
   listarPrevisoesBriffing, mensagemDoErro, salvarPrevisaoBriffing,
   type AbAuth, type BriffingPrevisao, type Cardapio, type CardapioItemInput,
   type CardapioServico, type FichaTecnica,
@@ -53,15 +55,6 @@ type PratoDaMatriz = { id: string; item: string; tipo?: string; secao?: string; 
 
 type Linha = Omit<CardapioItemInput, "porcoesPorPax" | "percentualRateio"> & { porcoesPorPax: string; percentualRateio: string };
 
-type RefCafe = {grupo:string; nome:string; fator:number|null; unidade:string};
-function chaveCafe(nome:string) {
-  return nome.normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase().replace(/^\s*\d+[.-]\s*|^\s*·\s*/,"").replace("preencher duas formas da estufa com pao de queijo","pao de queijo (duas formas)").replace(/\s+/g," ").trim();
-}
-function totalCafe(fator:number, unidade:string, base:number) {
-  const escala = unidade==="kg" || unidade==="litro" ? 1000 : 1;
-  return Math.round(fator*base*escala+1e-8)/escala;
-}
-function numeroCafe(n:number) { return n.toLocaleString("pt-BR",{maximumFractionDigits:4}); }
 export default function ServicoDialog(props: Props) {
   const [refsCafe,setRefsCafe]=useState<RefCafe[]>([]);
   const { auth, data, servico, rotulo, previsto, equivalentesPrevistos, fechar, aoSalvar, telaCheia = false } = props;
@@ -70,10 +63,7 @@ export default function ServicoDialog(props: Props) {
   const [matrizId, setMatrizId] = useState("");
   const [pratosMatriz, setPratosMatriz] = useState<PratoDaMatriz[] | null>(null);
   const [gruposAbertos, setGruposAbertos] = useState<Record<string, boolean>>({});
-  const [edicaoMatriz, setEdicaoMatriz] = useState<{ id: string; comprado: boolean; fichaId: string; insumoId: string; regra: "pax" | "rateio"; valor: string; medida: string } | null>(null);
-  const [insumosMatriz, setInsumosMatriz] = useState<InsumoCatalogo[]>([]);
-  const [insumoPrecoId, setInsumoPrecoId] = useState("");
-  const [precoNovo, setPrecoNovo] = useState("");
+  const [edicaoMatriz, setEdicaoMatriz] = useState<AlvoItem | null>(null);
   const [sugestao, setSugestao] = useState<SugestaoQuantitativa | null>(null);
   const [erroMatriz, setErroMatriz] = useState<string | null>(null);
   const [menus, setMenus] = useState<Cardapio[]>([]);
@@ -218,50 +208,6 @@ export default function ServicoDialog(props: Props) {
     return () => { ativo = false; };
   }, [auth, data, matrizId, versaoCusto]);
 
-  useEffect(() => { if (edicaoMatriz) document.getElementById("edicao-item-matriz")?.scrollIntoView({ block: "nearest" }); }, [edicaoMatriz?.id]);
-
-  async function editarItemMatriz(id: string) {
-    const item = pratosMatriz?.find((prato) => prato.id === id);
-    if (!item) return;
-    setEdicaoMatriz({ id, comprado: item.comprado === true, fichaId: item.fichaId ?? "", insumoId: item.insumoId ?? "", regra: !item.comprado && item.porcentagem != null ? "rateio" : "pax", valor: String(item.comprado || item.porcentagem == null ? item.quantidadePorPax ?? "" : item.porcentagem), medida: item.medida ?? "unidade" });
-    setInsumoPrecoId(""); setPrecoNovo("");
-    try { setInsumosMatriz(await listarInsumos(auth)); } catch (falha) { setErro(mensagemDoErro(falha)); }
-  }
-
-  async function salvarItemMatriz() {
-    const item = edicaoMatriz;
-    if (!item || !matrizId) return;
-    const valor = Number(item.valor);
-    if (item.valor.trim() === "" || !Number.isFinite(valor) || valor < 0 || valor > (item.regra === "rateio" ? 100 : 1000)) { setErro("Informe uma quantidade ou percentual válido."); return; }
-    await salvar(async () => {
-      await abFetch(auth, `/cardapios/matrizes/${encodeURIComponent(matrizId)}/itens/${encodeURIComponent(item.id)}`, {
-        method: "PATCH", body: JSON.stringify({
-          comprado: item.comprado, fichaId: item.comprado ? null : item.fichaId || null,
-          insumoId: item.comprado ? item.insumoId || null : null,
-          quantidadePorPax: item.regra === "pax" ? valor : null,
-          porcentagem: item.regra === "rateio" ? valor : null,
-          medida: item.regra === "rateio" ? "g" : item.medida,
-        }),
-      });
-      setEdicaoMatriz(null);
-      return "Modelo semanal atualizado.";
-    });
-  }
-
-  async function salvarPrecoCatalogo() {
-    const item = insumosMatriz.find((i) => i.id === insumoPrecoId);
-    if (!item || precoNovo.trim() === "" || !Number.isFinite(Number(precoNovo)) || Number(precoNovo) < 0) { setErro("Informe o preço por unidade do catálogo."); return; }
-    await salvar(async () => {
-      const resposta = await fetch(`/api/tenants/${encodeURIComponent(auth.tenantId)}/restaurante/ingredientes/${encodeURIComponent(item.id)}`, {
-        method: "PUT", headers: { Authorization: `Bearer ${auth.token}`, "Content-Type": "application/json" },
-        body: JSON.stringify({ precoUnitario: Number(precoNovo) }),
-      });
-      if (!resposta.ok) throw new Error("Não foi possível atualizar o preço do insumo.");
-      setInsumosMatriz(await listarInsumos(auth));
-      return "Preço do catálogo atualizado. Custos recalculados.";
-    });
-  }
-
   async function usarCardapioSemanal() {
     if (salvando || menus.length || !matrizId || !pratosMatriz?.some((item) => item.fichaId)) return;
     await salvar(async () => {
@@ -299,7 +245,6 @@ export default function ServicoDialog(props: Props) {
     || adultos !== String(previsao?.adultosPrevistos ?? previsao?.ocupacao ?? "")
     || criancas06 !== String(previsao?.criancas06Previstas ?? 0)
     || criancas712 !== String(previsao?.criancas712Previstas ?? 0));
-  const baseEdicao = sugestao?.itens.find(item => item.matrizItemId === edicaoMatriz?.id)?.base ?? 0;
   const rotulosGrupo: Record<string, string> = { proteina: "Proteínas", frios_embutidos: "Frios e embutidos", sobremesas: "Doces e sobremesas", cereais: "Cereais e grãos", leguminosas: "Feijões e leguminosas", massas: "Massas e massas recheadas", raizes_tuberculos: "Raízes e tubérculos", hortalicas: "Legumes e hortaliças", folhas: "Folhas e verduras", frutas: "Frutas", laticinios_ovos: "Laticínios e ovos", acompanhamento: "Acompanhamentos", salada: "Saladas", refeitorio_proteina: "Proteínas", refeitorio_acompanhamento: "Acompanhamentos", refeitorio_salada: "Saladas" };
   const modelosPorId = new Map((pratosMatriz ?? []).map(item => [item.id, item]));
   const porTipo = new Map<string, { chave: string; rotulo: string; itens: SugestaoQuantitativa["itens"] }>();
@@ -315,31 +260,6 @@ export default function ServicoDialog(props: Props) {
   }
   const gruposMatriz = Array.from(porTipo.values());
   const parametroCafe = (id:string) => refsCafe.find(r=>chaveCafe(r.nome)===chaveCafe(modelosPorId.get(id)?.item ?? ""));
-  const referenciaEdicao = edicaoMatriz && parametroCafe(edicaoMatriz.id);
-  const editorMatriz = (edicaoMatriz ? <section id="edicao-item-matriz" className="space-y-3 rounded-lg border bg-card p-3">
-                        <h3 className="font-semibold">Editar modelo semanal · {pratosMatriz?.find((item) => item.id === edicaoMatriz.id)?.item}</h3>
-                        <p className="text-xs text-muted-foreground">A quantidade sugerida é recalculada para cada data. A alteração vale para o modelo semanal.</p>
-                        {referenciaEdicao?.fator != null && <button type="button" className={botaoClass} disabled={salvando} onClick={()=>setEdicaoMatriz({...edicaoMatriz,regra:"pax",valor:String(referenciaEdicao.fator),medida:referenciaEdicao.unidade==="ovos"?"unidade":referenciaEdicao.unidade})}>Usar referência do café · {numeroCafe(referenciaEdicao.fator)} {referenciaEdicao.unidade} por equivalente</button>}
-                        <div className="grid gap-2 sm:grid-cols-2">                        <Campo label="Origem"><select className={inputClass} value={edicaoMatriz.comprado ? "comprado" : "producao"} disabled={salvando} onChange={(e) => { setInsumoPrecoId(""); setEdicaoMatriz({ ...edicaoMatriz, comprado: e.target.value === "comprado", regra: e.target.value === "comprado" ? "pax" : edicaoMatriz.regra, valor: e.target.value === "comprado" && edicaoMatriz.regra === "rateio" ? "" : edicaoMatriz.valor }); }}><option value="producao">Produção própria</option><option value="comprado">Comprado / servido diretamente</option></select></Campo>
-                        {edicaoMatriz.comprado ? <Campo label="Produto do catálogo"><select className={inputClass} value={edicaoMatriz.insumoId} onChange={(e) => { setInsumoPrecoId(""); setEdicaoMatriz({ ...edicaoMatriz, insumoId: e.target.value }); }}><option value="">Selecionar produto</option>{insumosMatriz.map(i => <option key={i.id} value={i.id}>{i.nome} ({i.unidade})</option>)}</select></Campo>
-                          : <Campo label="Ficha técnica"><select className={inputClass} value={edicaoMatriz.fichaId} onChange={(e) => { setInsumoPrecoId(""); setEdicaoMatriz({ ...edicaoMatriz, fichaId: e.target.value }); }}><option value="">Selecionar ficha</option>{fichas.filter(f => f.ativo).map(f => <option key={f.id} value={f.id}>{f.nome}</option>)}</select></Campo>}</div>
-                        <div className="grid gap-2 sm:grid-cols-3">
-                          <Campo label="Regra"><select className={inputClass} value={edicaoMatriz.regra} disabled={edicaoMatriz.comprado} onChange={(e) => setEdicaoMatriz({ ...edicaoMatriz, regra: e.target.value as "pax" | "rateio", valor: "" })}><option value="pax">Por pessoa</option><option value="rateio">Percentual do grupo</option></select></Campo>
-                          <Campo label={edicaoMatriz.regra === "rateio" ? "Percentual (%)" : "Quantidade por pessoa"}><input className={inputClass} type="number" min="0" step="any" value={edicaoMatriz.valor} onChange={(e) => setEdicaoMatriz({ ...edicaoMatriz, valor: e.target.value })} /></Campo>
-                          <Campo label="Unidade"><select className={inputClass} value={edicaoMatriz.regra === "rateio" ? "g" : edicaoMatriz.medida} disabled={edicaoMatriz.regra === "rateio"} onChange={(e) => setEdicaoMatriz({ ...edicaoMatriz, medida: e.target.value })}>{["g","kg","unidade","fatia","porcao","litro","inteira"].map(u => <option key={u} value={u}>{u}</option>)}</select></Campo>
-                        </div>
-                        {edicaoMatriz.regra === "pax" && baseEdicao > 0 ? <Campo label={`Quantidade total sugerida para a base de ${baseEdicao.toLocaleString("pt-BR")} pessoas`}><input className={inputClass} type="number" min="0" step="any" value={edicaoMatriz.valor === "" ? "" : Number((Number(edicaoMatriz.valor) * baseEdicao).toFixed(3))} onChange={(e) => setEdicaoMatriz({ ...edicaoMatriz, valor: e.target.value === "" ? "" : String(Number(e.target.value) / baseEdicao) })} /></Campo> : null}
-                        <div className="flex gap-2"><button type="button" className={botaoPrimarioClass} disabled={salvando} onClick={() => void salvarItemMatriz()}>Salvar item semanal</button><button type="button" className={botaoClass} disabled={salvando} onClick={() => setEdicaoMatriz(null)}>Cancelar</button></div>
-                        <details className="space-y-2 border-t pt-3">
-                          <summary className="cursor-pointer font-medium">Atualizar custo de aquisição no catálogo</summary>
-                          <p className="text-xs text-muted-foreground">O preço é por unidade do catálogo e afeta outras preparações que usam o mesmo insumo.</p>
-                          <select className={inputClass} value={insumoPrecoId} onChange={(e) => { const id = e.target.value; setInsumoPrecoId(id); setPrecoNovo(String(insumosMatriz.find(i => i.id === id)?.precoUnitario ?? "")); }}>
-                            <option value="">Escolher insumo para atualizar o preço</option>
-                            {insumosMatriz.filter(i => edicaoMatriz.comprado ? i.id === edicaoMatriz.insumoId : fichas.find(f => f.id === edicaoMatriz.fichaId)?.insumos.some(insumo => insumo.insumoId === i.id)).map(i => <option key={i.id} value={i.id}>{i.nome} · {i.unidade}</option>)}
-                          </select>
-                          {insumoPrecoId ? <div className="flex items-end gap-2"><Campo label="Preço por unidade (R$)"><input type="number" min="0" step="any" className={inputClass} value={precoNovo} onChange={(e) => setPrecoNovo(e.target.value)} /></Campo><button type="button" className={botaoClass} disabled={salvando} onClick={() => void salvarPrecoCatalogo()}>Atualizar preço</button></div> : null}
-                        </details>
-                      </section> : null);
 
   const porFicha = new Map(fichas.map((ficha) => [ficha.id, ficha]));
   let briefing: ResultadoBriffing | null = null;
@@ -431,6 +351,14 @@ export default function ServicoDialog(props: Props) {
   return (
     <Dialog open onOpenChange={(aberto) => { if (!aberto && !salvando) fechar(); }}>
       <DialogContent className={telaCheia ? "inset-0 !left-0 !top-0 !bottom-0 !right-0 !h-dvh !max-h-dvh !w-screen !max-w-none !translate-x-0 !translate-y-0 !rounded-none !flex !flex-col overflow-y-auto p-4 sm:p-6 print:hidden" : "sm:max-w-5xl print:hidden"}>
+        {edicaoMatriz && <EditorItemCardapio auth={auth} alvo={edicaoMatriz} fechar={() => setEdicaoMatriz(null)}
+          salvo={() => {
+            setEdicaoMatriz(null);
+            setVersaoCusto(v => v + 1);
+            setAviso("Item salvo no modelo semanal.");
+            void listarFichas(auth).then(setFichas).catch(e => setErro(mensagemDoErro(e)));
+            aoSalvar();
+          }}/>}
         <div className="pr-10">
           {telaCheia ? (
             <div className="mb-3 flex flex-wrap items-center gap-2">
@@ -446,7 +374,7 @@ export default function ServicoDialog(props: Props) {
                 rel="noreferrer"
                 className="ml-auto inline-flex items-center gap-2 rounded-md bg-primary px-3 py-1.5 text-sm font-semibold text-primary-foreground hover:opacity-90"
               >
-                Imprimir cardápio e briefing
+                Imprimir briefing e cardápio
               </a>
             </div>
           ) : null}
@@ -457,7 +385,7 @@ export default function ServicoDialog(props: Props) {
         {erro ? <p role="alert" className="text-sm text-red-700 dark:text-red-300">{erro}</p> : null}
         {aviso ? <p role="status" className="text-sm text-emerald-700 dark:text-emerald-300">{aviso}</p> : null}
         {carregouDados ? (
-          <div className={servico==="cafe_manha" ? "grid w-full min-w-0 grid-cols-1 gap-4" : `grid w-full gap-4 ${telaCheia ? "lg:grid-cols-[minmax(0,1.6fr)_minmax(340px,1fr)]" : "lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]"}`}>
+          <div className="grid w-full min-w-0 grid-cols-1 gap-4">
             <div className="space-y-4">
               <section className="rounded-xl border p-4">
                 {usaOcupacao ? <div><strong>{pessoasSalvas} pessoas · ocupação do dia</strong>
@@ -475,12 +403,9 @@ export default function ServicoDialog(props: Props) {
               </section>
               <section className="space-y-3 rounded-xl border p-4">
                 <h2 className="font-semibold">Cardápio</h2>
-                {refsCafe.length>0 && <PainelCafe key={data} itens={refsCafe} baseDia={baseBriefing} />}
                 {erroMatriz ? <p role="alert" className="text-sm text-red-700 dark:text-red-300">{erroMatriz}</p> : null}
-                {!menus.length ? <p className="text-sm text-muted-foreground">Nenhum cardápio salvo para este serviço na data.</p> : null}
                 {matrizes.length ? (
-                  <details open={!menus.length || linhas.length <= 1} className="rounded-lg border p-3">
-                    <summary className="cursor-pointer text-sm font-semibold">Cardápio semanal do serviço</summary>
+                  <div className="rounded-lg border p-3">
                     <div className="mt-2 space-y-2">
                       <Campo label="Modelo confirmado">
                         <select className={inputClass} value={matrizId} disabled={salvando} onChange={(e) => { setPratosMatriz(null); setEdicaoMatriz(null); setMatrizId(e.target.value); }}>
@@ -489,18 +414,14 @@ export default function ServicoDialog(props: Props) {
                       </Campo>
                       {sugestao ? (
                         <div className="overflow-x-auto">
-                          <p className="mb-2 text-sm text-muted-foreground">Abra um tipo para consultar os itens e editar origem, quantidade, unidade e custo. As quantidades usam a previsão disponível.</p>
+                          <p className="mb-2 text-sm text-muted-foreground">Abra o grupo e toque no nome do item para definir a compra ou a receita.</p>
                           {gruposMatriz.map(({ chave, rotulo, itens }) => {
-                            const aberto = gruposAbertos[chave] === true || itens.some(item => item.matrizItemId === edicaoMatriz?.id);
+                            const aberto = gruposAbertos[chave] === true;
                             const pendentes = itens.filter(item => item.pendencias.length > 0 || item.custo == null || !!item.motivoCusto).length;
                             const apurados = itens.filter(item => item.custo != null);
                             const subtotal = apurados.reduce((total, item) => total + (item.custo ?? 0), 0);
                             return <section key={chave} className="mb-2 rounded-lg border">
                               <button type="button" className="flex w-full flex-wrap items-center gap-2 bg-muted/40 px-3 py-3 text-left" aria-expanded={aberto} onClick={() => {
-                                if (aberto && itens.some(item => item.matrizItemId === edicaoMatriz?.id)) {
-                                  if (salvando) return;
-                                  setEdicaoMatriz(null);
-                                }
                                 setGruposAbertos(atual => ({ ...atual, [chave]: !aberto }));
                               }}>
                                 <ChevronRight aria-hidden="true" className={`h-4 w-4 shrink-0 transition-transform ${aberto ? "rotate-90" : ""}`} />
@@ -512,23 +433,20 @@ export default function ServicoDialog(props: Props) {
                               {aberto ? <div className="overflow-x-auto px-2">
                                 <table className="w-full text-sm">
                                   <thead><tr className="border-b text-left text-xs">
-                                    <th className="py-2 pr-3">Preparação</th><th className="px-2">Origem</th><th className="px-2 text-right">Quantidade</th><th className="px-2 text-right">Custo estimado</th><th className="pl-2">Ação</th>
+                                    <th className="py-2 pr-3">Preparação</th><th className="px-2">Origem</th><th className="px-2 text-right">Quantidade</th><th className="px-2 text-right">Custo estimado</th>
                                   </tr></thead>
                                   <tbody>{itens.map(item => <Fragment key={item.matrizItemId}>
                                     <tr className="border-b">
-                                      <td className="py-2 pr-3">{item.item}{item.motivoCusto ? <p className="text-xs text-muted-foreground">{item.motivoCusto}</p> : null}</td>
+                                      <td className="py-2 pr-3"><button type="button" className="text-left text-primary underline" disabled={salvando}
+                                        onClick={() => setEdicaoMatriz({matrizId, matrizItemId:item.matrizItemId, item:item.item, referencia:parametroCafe(item.matrizItemId)})}>{item.item}</button>
+                                        {item.motivoCusto && <p className="text-xs text-muted-foreground">{item.motivoCusto}</p>}</td>
                                       <td className="px-2">{item.origem === "comprado" ? "Comprado / direto" : "Produção própria"}</td>
                                     <td className="px-2 text-right">{item.pendencias.length ? (() => {
                                       const ref=parametroCafe(item.matrizItemId);
                                       return ref?.fator!=null && baseBriefing!=null ? <span className="text-sm font-medium">{numeroCafe(totalCafe(ref.fator,ref.unidade,baseBriefing))} {ref.unidade}<small className="block">Referência · não salva</small></span> : "A conferir";
                                     })() : `${item.quantidade.toLocaleString("pt-BR", { maximumFractionDigits: 3 })} ${item.medida}`}</td>
                                       <td className="px-2 text-right">{item.custo != null ? formatarMoeda(item.custo) : "Não apurado"}</td>
-                                      <td className="pl-2"><button type="button" className={botaoClass} disabled={salvando || !pratosMatriz?.some(prato => prato.id === item.matrizItemId)} aria-expanded={edicaoMatriz?.id === item.matrizItemId} onClick={() => {
-                                        if (edicaoMatriz?.id === item.matrizItemId) setEdicaoMatriz(null);
-                                        else { setGruposAbertos(atual => ({ ...atual, [chave]: true })); void editarItemMatriz(item.matrizItemId); }
-                                      }}>{edicaoMatriz?.id === item.matrizItemId ? "Fechar edição" : "Editar"}</button></td>
                                     </tr>
-                                    {edicaoMatriz?.id === item.matrizItemId ? <tr><td colSpan={5} className="py-2">{editorMatriz}</td></tr> : null}
                                   </Fragment>)}</tbody>
                                 </table>
                               </div> : null}
@@ -546,8 +464,11 @@ export default function ServicoDialog(props: Props) {
                       {pratosMatriz?.some((prato) => prato.comprado) ? <p className="text-sm text-muted-foreground">Itens marcados como comprados de fornecedor não exigem ficha e ficam fora do briefing de produção.</p> : null}
                       <a href={`/hotelaria/restaurante/cardapios-matriz?${new URLSearchParams({ matriz: matrizId, data })}`} className="inline-block text-sm font-medium text-primary underline">Editar modelo semanal</a>
                     </div>
-                  </details>
+                  </div>
                 ) : null}
+                {refsCafe.length>0 && <details><summary className="cursor-pointer text-sm">Simular outro público para o café</summary><PainelCafe key={data} itens={refsCafe} baseDia={baseBriefing} /></details>}
+                <details open={!matrizes.length || outroMenuAlterado} className="space-y-3 rounded-lg border p-3">
+                  <summary className="cursor-pointer font-medium">Ajustes só desta data · {linhas.length} prato(s)</summary>
                 <Campo label="Cardápio do serviço">
                   <select className={inputClass} value={menuId} disabled={salvando} onChange={(e) => abrirMenu(menus.find((menu) => menu.id === e.target.value))}>
                     <option value="">Novo cardápio</option>
@@ -607,11 +528,13 @@ export default function ServicoDialog(props: Props) {
                   }}>Adicionar</button>
                 </div>
                 <button type="button" className={botaoPrimarioClass} disabled={!nome.trim() || !linhas.length || !outroMenuAlterado || salvando} onClick={() => void salvarMenu()}>Salvar cardápio só nesta data</button>
+                </details>
               </section>
             </div>
-            <div className="space-y-4">
+            <details className="space-y-4 rounded-md border p-3">
+              <summary className="cursor-pointer font-medium">Conferir fichas da data e custos lançados</summary>
               <section className="rounded-xl border p-4">
-                <h2 className="font-semibold">Briefing de produção</h2>
+                <h2 className="font-semibold">Insumos das fichas da data</h2>
                 {baseBriefing !== null ? <p className="mt-1 text-sm text-muted-foreground">
                   Base de produção: {baseBriefing.toLocaleString("pt-BR")} adultos equivalentes{pessoasValidas ? "" : " · previsão disponível"}.
                 </p> : <p className="mt-1 text-sm">A base de produção está pendente. Confira a previsão do serviço.</p>}
@@ -690,7 +613,7 @@ export default function ServicoDialog(props: Props) {
                 </section>
               ) : null}
 
-            </div>
+            </details>
           </div>
         ) : null}
       </DialogContent>
