@@ -1,3 +1,4 @@
+import { resolveRouteTenant } from "../lib/resolve-route-tenant.js";
 import { Router, type IRouter } from "express";
 import { and, eq } from "drizzle-orm";
 import { z } from "zod/v4";
@@ -69,7 +70,8 @@ function normalizar(salvo: unknown) {
 }
 
 router.get("/tenants/:tenantId/ab/servicos-refeicao", async (req, res) => {
-  const tenantId = String(req.params.tenantId);
+  const tenantId = resolveRouteTenant(req);
+  if (!tenantId) return res.status(403).json({ error: "Forbidden" });
   if (!abAllowed(req, tenantId)) return res.status(403).json({ error: "Forbidden" });
   try {
     const servicos = await withTenantTx(tenantId, async (tx) => {
@@ -89,7 +91,8 @@ router.get("/tenants/:tenantId/ab/servicos-refeicao", async (req, res) => {
 });
 
 router.put("/tenants/:tenantId/ab/servicos-refeicao", async (req, res) => {
-  const tenantId = String(req.params.tenantId);
+  const tenantId = resolveRouteTenant(req);
+  if (!tenantId) return res.status(403).json({ error: "Forbidden" });
   if (!abAllowed(req, tenantId, true)) return res.status(403).json({ error: "Forbidden" });
   const entrada = corpo.safeParse(req.body);
   if (!entrada.success) return res.status(422).json({ error: "Serviços inválidos", fields: camposInvalidos(entrada.error) });

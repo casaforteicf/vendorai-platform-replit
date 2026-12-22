@@ -1,3 +1,4 @@
+import { resolveRouteTenant } from "../lib/resolve-route-tenant.js";
 import { Router, type IRouter } from "express";
 import { and, eq, gte, lte } from "drizzle-orm";
 import { z } from "zod/v4";
@@ -51,7 +52,8 @@ const ROTULOS: Record<string, string> = {
 };
 
 router.get("/tenants/:tenantId/ab/qualidade/revisao-demanda", async (req, res) => {
-  const tenantId = String(req.params.tenantId);
+  const tenantId = resolveRouteTenant(req);
+  if (!tenantId) return res.status(403).json({ error: "Forbidden" });
   if (!abAllowed(req, tenantId)) return res.status(403).json({ error: "Forbidden" });
   const filtro = z.object({
     dias: z.coerce.number().int().min(7).max(90).optional(),

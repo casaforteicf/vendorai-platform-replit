@@ -1,3 +1,4 @@
+import { resolveRouteTenant } from "../lib/resolve-route-tenant.js";
 import { Router, type IRouter } from "express";
 import { and, sql, desc, eq, gte, lte } from "drizzle-orm";
 import { z } from "zod/v4";
@@ -66,7 +67,8 @@ function arredondar(n: number): number {
 
 // ── POST /tenants/:tenantId/ab/sobras ────────────────────────────────────────
 router.post("/tenants/:tenantId/ab/sobras", async (req, res) => {
-  const t = String(req.params.tenantId);
+  const t = resolveRouteTenant(req);
+  if (!t) return res.status(403).json({ error: "Forbidden" });
   if (!abAllowed(req, t, true)) return res.status(403).json({ error: "Forbidden" });
 
   const parsed = corpoSobra.safeParse(req.body);
@@ -112,7 +114,8 @@ router.post("/tenants/:tenantId/ab/sobras", async (req, res) => {
 
 // ── GET /tenants/:tenantId/ab/sobras ────────────────────────────────────────
 router.get("/tenants/:tenantId/ab/sobras", async (req, res) => {
-  const t = String(req.params.tenantId);
+  const t = resolveRouteTenant(req);
+  if (!t) return res.status(403).json({ error: "Forbidden" });
   if (!abAllowed(req, t)) return res.status(403).json({ error: "Forbidden" });
 
   const parsed = filtros.safeParse(req.query);

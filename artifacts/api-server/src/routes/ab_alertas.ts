@@ -1,3 +1,4 @@
+import { resolveRouteTenant } from "../lib/resolve-route-tenant.js";
 import { Router, type IRouter } from "express";
 import { and, desc, eq, gte, inArray, lte, sql } from "drizzle-orm";
 import { z } from "zod/v4";
@@ -203,7 +204,8 @@ async function montarEntrada(
 }
 
 router.post("/tenants/:tenantId/ab/alertas/recalcular", async (req, res) => {
-  const tenantId = String(req.params.tenantId);
+  const tenantId = resolveRouteTenant(req);
+  if (!tenantId) return res.status(403).json({ error: "Forbidden" });
   if (!abAllowed(req, tenantId, true)) return res.status(403).json({ error: "Forbidden" });
   const hoje = hojeISO();
   try {
@@ -257,7 +259,8 @@ router.post("/tenants/:tenantId/ab/alertas/recalcular", async (req, res) => {
 });
 
 router.get("/tenants/:tenantId/ab/alertas", async (req, res) => {
-  const tenantId = String(req.params.tenantId);
+  const tenantId = resolveRouteTenant(req);
+  if (!tenantId) return res.status(403).json({ error: "Forbidden" });
   if (!abAllowed(req, tenantId)) return res.status(403).json({ error: "Forbidden" });
   const filtro = z.object({
     situacao: z.enum(["aberto", "reconhecido", "resolvido", "ignorado"]).optional(),
@@ -288,7 +291,8 @@ router.get("/tenants/:tenantId/ab/alertas", async (req, res) => {
 });
 
 router.patch("/tenants/:tenantId/ab/alertas/:id", async (req, res) => {
-  const tenantId = String(req.params.tenantId);
+  const tenantId = resolveRouteTenant(req);
+  if (!tenantId) return res.status(403).json({ error: "Forbidden" });
   const id = String(req.params.id);
   if (!abAllowed(req, tenantId, true)) return res.status(403).json({ error: "Forbidden" });
   const entrada = z.object({

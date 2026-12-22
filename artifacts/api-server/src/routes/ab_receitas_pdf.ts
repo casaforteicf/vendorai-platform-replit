@@ -1,3 +1,4 @@
+import { resolveRouteTenant } from "../lib/resolve-route-tenant.js";
 import { createHash } from "node:crypto";
 import { Router, type IRouter } from "express";
 import { and, eq, or } from "drizzle-orm";
@@ -76,7 +77,8 @@ function statusHttp(erro: unknown): number {
 
 // POST /tenants/:tenantId/ab/receitas/importar-pdf/previa
 router.post("/tenants/:tenantId/ab/receitas/importar-pdf/previa", async (req, res) => {
-  const tenantId = String(req.params.tenantId);
+  const tenantId = resolveRouteTenant(req);
+  if (!tenantId) return res.status(403).json({ error: "Forbidden" });
   if (!abAllowed(req, tenantId, true)) return res.status(403).json({ error: "Forbidden" });
   const parsed = corpoPrevia.safeParse(req.body);
   if (!parsed.success) return res.status(422).json({ error: "Arquivo inválido", fields: camposInvalidos(parsed.error) });
@@ -107,7 +109,8 @@ router.post("/tenants/:tenantId/ab/receitas/importar-pdf/previa", async (req, re
 
 // POST /tenants/:tenantId/ab/receitas/importar-pdf
 router.post("/tenants/:tenantId/ab/receitas/importar-pdf", async (req, res) => {
-  const tenantId = String(req.params.tenantId);
+  const tenantId = resolveRouteTenant(req);
+  if (!tenantId) return res.status(403).json({ error: "Forbidden" });
   if (!abAllowed(req, tenantId, true)) return res.status(403).json({ error: "Forbidden" });
   const parsed = corpoGravacao.safeParse(req.body);
   if (!parsed.success) return res.status(422).json({ error: "Receita inválida", fields: camposInvalidos(parsed.error) });

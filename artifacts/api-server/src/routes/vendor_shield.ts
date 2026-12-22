@@ -1,3 +1,4 @@
+import { resolveRouteTenant } from "../lib/resolve-route-tenant.js";
 import { Router, type IRouter } from "express";
 import { vendorPool } from "../lib/vendorDb";
 import { assessVendorShieldRisk, recordShieldVelocityEvent, shieldHash } from "../services/vendorShield";
@@ -15,7 +16,8 @@ function actorId(req: Express.Request) {
 }
 
 router.get("/tenants/:tenantId/vendor-shield/config", async (req, res) => {
-  const tenantId = String(req.params.tenantId);
+  const tenantId = resolveRouteTenant(req, "platform-admin");
+  if (!tenantId) return res.status(403).json({ error: "Forbidden" });
   if (!canAccess(req, tenantId)) return res.status(403).json({ error: "Forbidden" });
   const result = await vendorPool.query(
     `SELECT tenant_id AS "tenantId",enabled,review_threshold AS "reviewThreshold",
@@ -45,7 +47,8 @@ router.get("/tenants/:tenantId/vendor-shield/config", async (req, res) => {
 });
 
 router.put("/tenants/:tenantId/vendor-shield/config", async (req, res) => {
-  const tenantId = String(req.params.tenantId);
+  const tenantId = resolveRouteTenant(req, "platform-admin");
+  if (!tenantId) return res.status(403).json({ error: "Forbidden" });
   if (!canAccess(req, tenantId)) return res.status(403).json({ error: "Forbidden" });
   const user = (req as any).user;
   if (user?.platformRole !== "super_admin" && user?.role !== "tenant_admin") {
@@ -105,7 +108,8 @@ router.put("/tenants/:tenantId/vendor-shield/config", async (req, res) => {
 });
 
 router.post("/tenants/:tenantId/vendor-shield/assess", async (req, res) => {
-  const tenantId = String(req.params.tenantId);
+  const tenantId = resolveRouteTenant(req, "platform-admin");
+  if (!tenantId) return res.status(403).json({ error: "Forbidden" });
   if (!canAccess(req, tenantId)) return res.status(403).json({ error: "Forbidden" });
   const orderId = typeof req.body?.orderId === "string" ? req.body.orderId : null;
   const amountCentavos = Number(req.body?.amountCentavos);
@@ -143,7 +147,8 @@ router.post("/tenants/:tenantId/vendor-shield/assess", async (req, res) => {
 });
 
 router.post("/tenants/:tenantId/vendor-shield/velocity-events", async (req, res) => {
-  const tenantId = String(req.params.tenantId);
+  const tenantId = resolveRouteTenant(req, "platform-admin");
+  if (!tenantId) return res.status(403).json({ error: "Forbidden" });
   if (!canAccess(req, tenantId)) return res.status(403).json({ error: "Forbidden" });
   const eventType = String(req.body?.eventType || "");
   const allowed = new Set(["checkout","payment_attempt","payment_authorized","payment_failed","refund","chargeback","account_created"]);
@@ -163,7 +168,8 @@ router.post("/tenants/:tenantId/vendor-shield/velocity-events", async (req, res)
 });
 
 router.post("/tenants/:tenantId/praca-orders/:orderId/shield-evidence", async (req, res) => {
-  const tenantId = String(req.params.tenantId);
+  const tenantId = resolveRouteTenant(req, "platform-admin");
+  if (!tenantId) return res.status(403).json({ error: "Forbidden" });
   const orderId = String(req.params.orderId);
   if (!canAccess(req, tenantId)) return res.status(403).json({ error: "Forbidden" });
   const evidenceType = String(req.body?.evidenceType || "");
@@ -198,7 +204,8 @@ router.post("/tenants/:tenantId/praca-orders/:orderId/shield-evidence", async (r
 });
 
 router.get("/tenants/:tenantId/praca-orders/:orderId/shield-evidence", async (req, res) => {
-  const tenantId = String(req.params.tenantId);
+  const tenantId = resolveRouteTenant(req, "platform-admin");
+  if (!tenantId) return res.status(403).json({ error: "Forbidden" });
   const orderId = String(req.params.orderId);
   if (!canAccess(req, tenantId)) return res.status(403).json({ error: "Forbidden" });
   const [evidence, assessments] = await Promise.all([
@@ -219,7 +226,8 @@ router.get("/tenants/:tenantId/praca-orders/:orderId/shield-evidence", async (re
 });
 
 router.post("/tenants/:tenantId/praca-orders/:orderId/shield-disputes", async (req, res) => {
-  const tenantId = String(req.params.tenantId);
+  const tenantId = resolveRouteTenant(req, "platform-admin");
+  if (!tenantId) return res.status(403).json({ error: "Forbidden" });
   const orderId = String(req.params.orderId);
   if (!canAccess(req, tenantId)) return res.status(403).json({ error: "Forbidden" });
   const payment = await vendorPool.query(
@@ -248,7 +256,8 @@ router.post("/tenants/:tenantId/praca-orders/:orderId/shield-disputes", async (r
 });
 
 router.post("/tenants/:tenantId/vendor-shield/disputes/:disputeId/build-evidence", async (req, res) => {
-  const tenantId = String(req.params.tenantId);
+  const tenantId = resolveRouteTenant(req, "platform-admin");
+  if (!tenantId) return res.status(403).json({ error: "Forbidden" });
   const disputeId = String(req.params.disputeId);
   if (!canAccess(req, tenantId)) return res.status(403).json({ error: "Forbidden" });
   const dispute = await vendorPool.query(
@@ -302,7 +311,8 @@ router.post("/tenants/:tenantId/vendor-shield/disputes/:disputeId/build-evidence
 });
 
 router.get("/tenants/:tenantId/vendor-shield/dashboard", async (req, res) => {
-  const tenantId = String(req.params.tenantId);
+  const tenantId = resolveRouteTenant(req, "platform-admin");
+  if (!tenantId) return res.status(403).json({ error: "Forbidden" });
   if (!canAccess(req, tenantId)) return res.status(403).json({ error: "Forbidden" });
   const [risk,disputes,evidence] = await Promise.all([
     vendorPool.query(

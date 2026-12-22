@@ -1,3 +1,4 @@
+import { resolveRouteTenant } from "../lib/resolve-route-tenant.js";
 import { Router, type IRouter } from "express";
 import { and, desc, eq, lte, sql } from "drizzle-orm";
 import { z } from "zod/v4";
@@ -69,7 +70,8 @@ router.get("/tenants/:tenantId/erp/configuracao", async (req, res) => {
 });
 
 router.get("/tenants/:tenantId/erp/titulos", async (req, res) => {
-  const tenantId = String(req.params.tenantId);
+  const tenantId = resolveRouteTenant(req, "platform-admin");
+  if (!tenantId) return res.status(403).json({ error: "Forbidden" });
   if (!canAccess(req, tenantId)) return void res.status(403).json({ error: "Access denied to this tenant" });
   await db.update(erpTitulosTable).set({ status: "vencido", updatedAt: new Date() }).where(and(eq(erpTitulosTable.tenantId, tenantId), eq(erpTitulosTable.status, "pendente"), lte(erpTitulosTable.vencimento, new Date())));
   const rows = await db.select().from(erpTitulosTable).where(eq(erpTitulosTable.tenantId, tenantId)).orderBy(erpTitulosTable.vencimento);
@@ -77,7 +79,8 @@ router.get("/tenants/:tenantId/erp/titulos", async (req, res) => {
 });
 
 router.post("/tenants/:tenantId/erp/titulos", async (req, res) => {
-  const tenantId = String(req.params.tenantId);
+  const tenantId = resolveRouteTenant(req, "platform-admin");
+  if (!tenantId) return res.status(403).json({ error: "Forbidden" });
   if (!canAccess(req, tenantId)) return void res.status(403).json({ error: "Access denied to this tenant" });
   const parsed = insertErpTituloSchema.safeParse({ ...req.body, tenantId });
   if (!parsed.success) return void res.status(422).json({ error: parsed.error.message, issues: parsed.error.issues });
@@ -87,7 +90,8 @@ router.post("/tenants/:tenantId/erp/titulos", async (req, res) => {
 });
 
 router.patch("/tenants/:tenantId/erp/titulos/:id", async (req, res) => {
-  const tenantId = String(req.params.tenantId);
+  const tenantId = resolveRouteTenant(req, "platform-admin");
+  if (!tenantId) return res.status(403).json({ error: "Forbidden" });
   if (!canAccess(req, tenantId)) return void res.status(403).json({ error: "Access denied to this tenant" });
   const [existing] = await db.select().from(erpTitulosTable).where(and(eq(erpTitulosTable.id, String(req.params.id)), eq(erpTitulosTable.tenantId, tenantId))).limit(1);
   if (!existing) return void res.status(404).json({ error: "Título não encontrado" });
@@ -101,7 +105,8 @@ router.patch("/tenants/:tenantId/erp/titulos/:id", async (req, res) => {
 });
 
 router.delete("/tenants/:tenantId/erp/titulos/:id", async (req, res) => {
-  const tenantId = String(req.params.tenantId);
+  const tenantId = resolveRouteTenant(req, "platform-admin");
+  if (!tenantId) return res.status(403).json({ error: "Forbidden" });
   if (!canAccess(req, tenantId)) return void res.status(403).json({ error: "Access denied to this tenant" });
   const id = String(req.params.id);
   const [existing] = await db.select().from(erpTitulosTable).where(and(eq(erpTitulosTable.id, id), eq(erpTitulosTable.tenantId, tenantId))).limit(1);
@@ -118,7 +123,8 @@ router.delete("/tenants/:tenantId/erp/titulos/:id", async (req, res) => {
 });
 
 router.post("/tenants/:tenantId/erp/extrair-lancamento", uploadLancamento.single("file"), async (req, res) => {
-  const tenantId = String(req.params.tenantId);
+  const tenantId = resolveRouteTenant(req, "platform-admin");
+  if (!tenantId) return res.status(403).json({ error: "Forbidden" });
   if (!canAccess(req, tenantId)) return void res.status(403).json({ error: "Access denied" });
   if (!req.file) return void res.status(400).json({ error: "Nenhum arquivo enviado" });
   try {
@@ -147,7 +153,8 @@ router.post("/tenants/:tenantId/erp/titulos/:id/cobranca", async (req,res)=>{
 
 const paymentBody = insertErpPagamentoSchema.omit({ tenantId: true, tituloId: true });
 router.post("/tenants/:tenantId/erp/titulos/:id/baixar", async (req, res) => {
-  const tenantId = String(req.params.tenantId);
+  const tenantId = resolveRouteTenant(req, "platform-admin");
+  if (!tenantId) return res.status(403).json({ error: "Forbidden" });
   if (!canAccess(req, tenantId)) return void res.status(403).json({ error: "Access denied to this tenant" });
   const parsed = paymentBody.safeParse(req.body);
   if (!parsed.success) return void res.status(422).json({ error: parsed.error.message });
@@ -205,14 +212,16 @@ router.post("/tenants/:tenantId/erp/cotacoes/:id/propostas",async(req,res)=>{con
 router.get("/tenants/:tenantId/erp/auditoria",async(req,res)=>{const tenantId=String(req.params.tenantId);if(!canAccess(req,tenantId))return void res.status(403).json({error:"Access denied"});res.json(await db.select().from(erpAuditoriaTable).where(eq(erpAuditoriaTable.tenantId,tenantId)).orderBy(desc(erpAuditoriaTable.createdAt)).limit(200));});
 
 router.get("/tenants/:tenantId/erp/titulos/:id/pagamentos", async (req, res) => {
-  const tenantId = String(req.params.tenantId);
+  const tenantId = resolveRouteTenant(req, "platform-admin");
+  if (!tenantId) return res.status(403).json({ error: "Forbidden" });
   if (!canAccess(req, tenantId)) return void res.status(403).json({ error: "Access denied to this tenant" });
   const rows = await db.select().from(erpPagamentosTable).where(and(eq(erpPagamentosTable.tenantId, tenantId), eq(erpPagamentosTable.tituloId, String(req.params.id)))).orderBy(desc(erpPagamentosTable.pagoEm));
   res.json(rows);
 });
 
 router.post("/tenants/:tenantId/erp/sincronizar", async (req, res) => {
-  const tenantId = String(req.params.tenantId);
+  const tenantId = resolveRouteTenant(req, "platform-admin");
+  if (!tenantId) return res.status(403).json({ error: "Forbidden" });
   if (!canAccess(req, tenantId)) return void res.status(403).json({ error: "Access denied to this tenant" });
   const sales = await db.select({ id: propostasTable.id, titulo: propostasTable.titulo, valor: propostasTable.valorTotal, acceptedAt: propostasTable.acceptedAt, lead: leadsTable.nome }).from(propostasTable).leftJoin(leadsTable, eq(leadsTable.id, propostasTable.leadId)).where(and(eq(propostasTable.tenantId, tenantId), eq(propostasTable.status, "aceita")));
   const purchases = await db.select({ id: varejoPedidoCompraTable.id, valor: varejoPedidoCompraTable.valorTotal, due: varejoPedidoCompraTable.dataPrevista, supplier: varejoFornecedorTable.nome }).from(varejoPedidoCompraTable).leftJoin(varejoFornecedorTable, eq(varejoFornecedorTable.id, varejoPedidoCompraTable.fornecedorId)).where(and(eq(varejoPedidoCompraTable.tenantId, tenantId), eq(varejoPedidoCompraTable.status, "confirmado")));
@@ -232,7 +241,8 @@ router.post("/tenants/:tenantId/erp/sincronizar", async (req, res) => {
 });
 
 router.get("/tenants/:tenantId/erp/resumo", async (req, res) => {
-  const tenantId = String(req.params.tenantId);
+  const tenantId = resolveRouteTenant(req, "platform-admin");
+  if (!tenantId) return res.status(403).json({ error: "Forbidden" });
   if (!canAccess(req, tenantId)) return void res.status(403).json({ error: "Access denied to this tenant" });
   const titles = await db.select().from(erpTitulosTable).where(and(eq(erpTitulosTable.tenantId, tenantId), sql`${erpTitulosTable.status} <> 'cancelado'`));
   const value = (t: typeof titles[number]) => Number(t.valorOriginal) + Number(t.juros) + Number(t.multa) - Number(t.desconto);
@@ -246,13 +256,15 @@ router.get("/tenants/:tenantId/erp/resumo", async (req, res) => {
 });
 
 router.get("/tenants/:tenantId/erp/documentos-fiscais", async (req, res) => {
-  const tenantId = String(req.params.tenantId);
+  const tenantId = resolveRouteTenant(req, "platform-admin");
+  if (!tenantId) return res.status(403).json({ error: "Forbidden" });
   if (!canAccess(req, tenantId)) return void res.status(403).json({ error: "Access denied to this tenant" });
   res.json(await db.select().from(erpDocumentosFiscaisTable).where(eq(erpDocumentosFiscaisTable.tenantId, tenantId)).orderBy(desc(erpDocumentosFiscaisTable.createdAt)));
 });
 
 router.post("/tenants/:tenantId/erp/documentos-fiscais", async (req, res) => {
-  const tenantId = String(req.params.tenantId);
+  const tenantId = resolveRouteTenant(req, "platform-admin");
+  if (!tenantId) return res.status(403).json({ error: "Forbidden" });
   if (!canAccess(req, tenantId)) return void res.status(403).json({ error: "Access denied to this tenant" });
   const parsed = insertErpDocumentoFiscalSchema.safeParse({ ...req.body, tenantId });
   if (!parsed.success) return void res.status(422).json({ error: parsed.error.message });

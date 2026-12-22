@@ -1,3 +1,4 @@
+import { resolveRouteTenant } from "../lib/resolve-route-tenant.js";
 import { Router, type IRouter } from "express";
 import { z } from "zod/v4";
 import { abAllowed, camposInvalidos, withTenantTx } from "../lib/ab/escopo.js";
@@ -22,7 +23,8 @@ const SERVICOS = ["cafe_manha", "lanche_manha", "almoco", "lanche_tarde", "janta
  * × seleção explícita de ocorrências (AB-51).
  */
 router.post("/tenants/:tenantId/ab/planejamento/necessidades-selecao", async (req, res) => {
-  const tenantId = String(req.params.tenantId);
+  const tenantId = resolveRouteTenant(req);
+  if (!tenantId) return res.status(403).json({ error: "Forbidden" });
   if (!abAllowed(req, tenantId, true)) return res.status(403).json({ error: "Forbidden" });
 
   const entrada = z

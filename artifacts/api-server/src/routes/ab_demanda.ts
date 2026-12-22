@@ -1,3 +1,4 @@
+import { resolveRouteTenant } from "../lib/resolve-route-tenant.js";
 import { alinharPrevisoes, usaOcupacaoDoDia, doHotel } from "../lib/ab/ocupacao-aj.js";
 import { Router, type IRouter } from "express";
 import { and, eq, gte, lte } from "drizzle-orm";
@@ -76,7 +77,8 @@ function diasEntre(inicio: string, fim: string): string[] {
 }
 
 router.get("/tenants/:tenantId/ab/demanda", async (req, res) => {
-  const tenantId = String(req.params.tenantId);
+  const tenantId = resolveRouteTenant(req);
+  if (!tenantId) return res.status(403).json({ error: "Forbidden" });
   if (!abAllowed(req, tenantId)) return res.status(403).json({ error: "Forbidden" });
   const filtro = z.object({ dataInicio: dataISO, dataFim: dataISO.optional() }).safeParse(req.query);
   if (!filtro.success) return res.status(422).json({ error: "Período inválido", fields: camposInvalidos(filtro.error) });
@@ -228,7 +230,8 @@ const corpoConfirmar = z.object({
 }).strict();
 
 router.post("/tenants/:tenantId/ab/demanda/confirmar", async (req, res) => {
-  const tenantId = String(req.params.tenantId);
+  const tenantId = resolveRouteTenant(req);
+  if (!tenantId) return res.status(403).json({ error: "Forbidden" });
   if (!abAllowed(req, tenantId, true)) return res.status(403).json({ error: "Forbidden" });
   const entrada = corpoConfirmar.safeParse(req.body);
   if (!entrada.success) return res.status(422).json({ error: "Confirmação inválida", fields: camposInvalidos(entrada.error) });

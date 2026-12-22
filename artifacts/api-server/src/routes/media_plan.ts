@@ -1,3 +1,4 @@
+import { resolveRouteTenant } from "../lib/resolve-route-tenant.js";
 import { HOTEL_PHOTOS_REQUIRED, selectHotelLibraryPhotos, tenantUsesHotelPhotos } from "../services/marketing-hotel-media.js";
 import { Router, type IRouter } from "express";
 import { and, desc, eq, inArray, isNotNull, or, sql } from "drizzle-orm";
@@ -239,7 +240,8 @@ function hasRequiredMultichannelCoverage(conteudo: MediaPlanConteudo): boolean {
 }
 
 router.post("/tenants/:tenantId/media-plan/gerar", async (req, res) => {
-  const tenantId = String(req.params.tenantId);
+  const tenantId = resolveRouteTenant(req, "platform-admin");
+  if (!tenantId) return res.status(403).json({ error: "Forbidden" });
   if (!canAccess(req, tenantId)) {
     res.status(403).json({ error: "Access denied to this tenant" });
     return;
@@ -303,7 +305,8 @@ router.post("/tenants/:tenantId/media-plan/gerar", async (req, res) => {
  * e grava a atribuição de origem para o painel.
  */
 router.post("/tenants/:tenantId/marketing/leads/import-google", async (req, res) => {
-  const tenantId = String(req.params.tenantId);
+  const tenantId = resolveRouteTenant(req, "platform-admin");
+  if (!tenantId) return res.status(403).json({ error: "Forbidden" });
   if (!canAccess(req, tenantId)) {
     res.status(403).json({ error: "Access denied to this tenant" });
     return;
@@ -397,7 +400,8 @@ router.post("/tenants/:tenantId/marketing/leads/import-google", async (req, res)
 });
 
 router.get("/tenants/:tenantId/marketing/attribution", async (req, res) => {
-  const tenantId = String(req.params.tenantId);
+  const tenantId = resolveRouteTenant(req, "platform-admin");
+  if (!tenantId) return res.status(403).json({ error: "Forbidden" });
   if (!canAccess(req, tenantId)) return res.status(403).json({ error: "Forbidden" });
 
   const [plan] = await db
@@ -480,7 +484,8 @@ router.get("/tenants/:tenantId/marketing/attribution", async (req, res) => {
 });
 
 router.get("/tenants/:tenantId/media-plan", async (req, res) => {
-  const tenantId = String(req.params.tenantId);
+  const tenantId = resolveRouteTenant(req, "platform-admin");
+  if (!tenantId) return res.status(403).json({ error: "Forbidden" });
   if (!canAccess(req, tenantId)) {
     res.status(403).json({ error: "Access denied to this tenant" });
     return;
@@ -520,7 +525,8 @@ const completeBodySchema = z.object({
 });
 
 router.post("/tenants/:tenantId/media-plan/:planId/completar", async (req, res) => {
-  const tenantId = String(req.params.tenantId);
+  const tenantId = resolveRouteTenant(req, "platform-admin");
+  if (!tenantId) return res.status(403).json({ error: "Forbidden" });
   if (!canAccess(req, tenantId)) {
     res.status(403).json({ error: "Access denied to this tenant" });
     return;
@@ -580,7 +586,8 @@ const patchBodySchema = z.object({
 });
 
 router.patch("/tenants/:tenantId/media-plan/:planId", async (req, res) => {
-  const tenantId = String(req.params.tenantId);
+  const tenantId = resolveRouteTenant(req, "platform-admin");
+  if (!tenantId) return res.status(403).json({ error: "Forbidden" });
   if (!canAccess(req, tenantId)) {
     res.status(403).json({ error: "Access denied to this tenant" });
     return;
@@ -667,7 +674,8 @@ const campaignCoverBodySchema = z.object({
  * upload manual. A imagem é registrada na Biblioteca de Mídias do tenant.
  */
 router.post("/tenants/:tenantId/media-plan/:planId/campaigns/:campaignId/cover", async (req, res) => {
-  const tenantId = String(req.params.tenantId);
+  const tenantId = resolveRouteTenant(req, "platform-admin");
+  if (!tenantId) return res.status(403).json({ error: "Forbidden" });
   const planId = String(req.params.planId);
   const campaignId = String(req.params.campaignId);
   if (!canAccess(req, tenantId)) {
@@ -741,7 +749,8 @@ router.post("/tenants/:tenantId/media-plan/:planId/campaigns/:campaignId/cover",
  * "em_revisao" se estava aprovado — excluir campanha é edição de planejamento.
  */
 router.delete("/tenants/:tenantId/media-plan/:planId/campaigns/:campaignId", async (req, res) => {
-  const tenantId = String(req.params.tenantId);
+  const tenantId = resolveRouteTenant(req, "platform-admin");
+  if (!tenantId) return res.status(403).json({ error: "Forbidden" });
   const planId = String(req.params.planId);
   const campaignId = String(req.params.campaignId);
   if (!canAccess(req, tenantId)) {
@@ -834,7 +843,8 @@ router.delete("/tenants/:tenantId/media-plan/:planId/campaigns/:campaignId", asy
 });
 
 router.get("/tenants/:tenantId/media-plan/historico", async (req, res) => {
-  const tenantId = String(req.params.tenantId);
+  const tenantId = resolveRouteTenant(req, "platform-admin");
+  if (!tenantId) return res.status(403).json({ error: "Forbidden" });
   if (!canAccess(req, tenantId)) {
     res.status(403).json({ error: "Access denied to this tenant" });
     return;

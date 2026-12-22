@@ -1,3 +1,4 @@
+import { resolveRouteTenant } from "../lib/resolve-route-tenant.js";
 import { Router, type IRouter } from "express";
 import { z } from "zod";
 import { and, asc, desc, eq, gte, inArray, lte, sql } from "drizzle-orm";
@@ -52,7 +53,8 @@ function diasAtras(iso: string, dias: number): string {
 }
 
 router.get("/tenants/:tenantId/ab/dashboard", async (req, res) => {
-  const tenantId = String(req.params.tenantId);
+  const tenantId = resolveRouteTenant(req);
+  if (!tenantId) return res.status(403).json({ error: "Forbidden" });
   if (!abAllowed(req, tenantId)) return res.status(403).json({ error: "Forbidden" });
   const hoje = hojeISO();
   const inicioMes = `${hoje.slice(0, 7)}-01`;
@@ -505,7 +507,8 @@ router.get("/tenants/:tenantId/ab/dashboard", async (req, res) => {
 });
 
 router.get("/tenants/:tenantId/ab/recomendacoes", async (req, res) => {
-  const tenantId = String(req.params.tenantId);
+  const tenantId = resolveRouteTenant(req);
+  if (!tenantId) return res.status(403).json({ error: "Forbidden" });
   if (!abAllowed(req, tenantId)) return res.status(403).json({ error: "Forbidden" });
   try {
     const recomendacoes = await getRestaurantRecommendations(tenantId);
@@ -525,7 +528,8 @@ const resolverCardapioSchema = z.object({
 });
 
 router.get("/tenants/:tenantId/ab/recomendacoes/cardapio", async (req, res) => {
-  const tenantId = String(req.params.tenantId);
+  const tenantId = resolveRouteTenant(req);
+  if (!tenantId) return res.status(403).json({ error: "Forbidden" });
   if (!abAllowed(req, tenantId)) return res.status(403).json({ error: "Forbidden" });
   const data = String(req.query.data ?? "");
   const servico = String(req.query.servico ?? "");
@@ -576,7 +580,8 @@ router.get("/tenants/:tenantId/ab/recomendacoes/cardapio", async (req, res) => {
 });
 
 router.post("/tenants/:tenantId/ab/recomendacoes/cardapio/resolver", async (req, res) => {
-  const tenantId = String(req.params.tenantId);
+  const tenantId = resolveRouteTenant(req);
+  if (!tenantId) return res.status(403).json({ error: "Forbidden" });
   if (!abAllowed(req, tenantId, true)) return res.status(403).json({ error: "Forbidden" });
   const parsed = resolverCardapioSchema.safeParse(req.body);
   if (!parsed.success) return res.status(422).json({ error: "Dados inválidos", fields: parsed.error.issues.map((issue) => issue.path.join(".")) });
@@ -624,7 +629,8 @@ router.post("/tenants/:tenantId/ab/recomendacoes/cardapio/resolver", async (req,
 const CALENDARIO_SERVICOS = ["cafe_manha", "lanche_manha", "almoco", "lanche_tarde", "jantar", "refeitorio", "refeitorio_noite", "evento"] as const;
 
 router.get("/tenants/:tenantId/ab/calendario", async (req, res) => {
-  const tenantId = String(req.params.tenantId);
+  const tenantId = resolveRouteTenant(req);
+  if (!tenantId) return res.status(403).json({ error: "Forbidden" });
   if (!abAllowed(req, tenantId)) return res.status(403).json({ error: "Forbidden" });
   const inicio = String(req.query.inicio ?? new Date().toISOString().slice(0, 10));
   const dias = Math.min(Math.max(Number(req.query.dias ?? 7) || 7, 1), 31);

@@ -1,3 +1,4 @@
+import { resolveRouteTenant } from "../lib/resolve-route-tenant.js";
 import { Router, type IRouter } from "express";
 import { pool } from "@workspace/db";
 import { z } from "zod/v4";
@@ -64,7 +65,8 @@ function mapear(row: any) {
 }
 
 router.get("/tenants/:tenantId/ab/equipe", async (req, res) => {
-  const t = String(req.params.tenantId);
+  const t = resolveRouteTenant(req);
+  if (!t) return res.status(403).json({ error: "Forbidden" });
   if (!allowed(req, t)) return res.status(403).json({ error: "Forbidden" });
   try {
     const rows = await transact(t, async (c) => (await c.query(
@@ -80,7 +82,8 @@ router.get("/tenants/:tenantId/ab/equipe", async (req, res) => {
 });
 
 router.post("/tenants/:tenantId/ab/equipe", async (req, res) => {
-  const t = String(req.params.tenantId);
+  const t = resolveRouteTenant(req);
+  if (!t) return res.status(403).json({ error: "Forbidden" });
   if (!allowed(req, t, true)) return res.status(403).json({ error: "Forbidden" });
   const parsed = entrada.safeParse(req.body);
   if (!parsed.success) return res.status(422).json({ error: "Pessoa inválida", fields: parsed.error.issues.map((i) => i.path.join(".")) });
@@ -100,7 +103,8 @@ router.post("/tenants/:tenantId/ab/equipe", async (req, res) => {
 });
 
 router.patch("/tenants/:tenantId/ab/equipe/:id", async (req, res) => {
-  const t = String(req.params.tenantId);
+  const t = resolveRouteTenant(req);
+  if (!t) return res.status(403).json({ error: "Forbidden" });
   if (!allowed(req, t, true)) return res.status(403).json({ error: "Forbidden" });
   if (!z.string().uuid().safeParse(req.params.id).success) return res.status(422).json({ error: "Id inválido" });
   const parsed = entrada.partial().safeParse(req.body);
@@ -132,7 +136,8 @@ router.patch("/tenants/:tenantId/ab/equipe/:id", async (req, res) => {
 });
 
 router.delete("/tenants/:tenantId/ab/equipe/:id", async (req, res) => {
-  const t = String(req.params.tenantId);
+  const t = resolveRouteTenant(req);
+  if (!t) return res.status(403).json({ error: "Forbidden" });
   if (!allowed(req, t, true)) return res.status(403).json({ error: "Forbidden" });
   if (!z.string().uuid().safeParse(req.params.id).success) return res.status(422).json({ error: "Id inválido" });
   try {

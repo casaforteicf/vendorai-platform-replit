@@ -1,3 +1,4 @@
+import { resolveRouteTenant } from "../lib/resolve-route-tenant.js";
 import { Router, type IRouter } from "express";
 import { and, eq } from "drizzle-orm";
 import { z } from "zod/v4";
@@ -56,7 +57,8 @@ function statusHttp(erro: unknown): number {
 
 // POST /tenants/:tenantId/ab/ocupacao/importar-imagem/previa
 router.post("/tenants/:tenantId/ab/ocupacao/importar-imagem/previa", async (req, res) => {
-  const tenantId = String(req.params.tenantId);
+  const tenantId = resolveRouteTenant(req);
+  if (!tenantId) return res.status(403).json({ error: "Forbidden" });
   if (!abAllowed(req, tenantId, true)) return res.status(403).json({ error: "Forbidden" });
   const parsed = corpoPrevia.safeParse(req.body);
   if (!parsed.success) return res.status(422).json({ error: "Imagem inválida", fields: camposInvalidos(parsed.error) });
@@ -89,7 +91,8 @@ router.post("/tenants/:tenantId/ab/ocupacao/importar-imagem/previa", async (req,
 
 // POST /tenants/:tenantId/ab/ocupacao/importar-imagem
 router.post("/tenants/:tenantId/ab/ocupacao/importar-imagem", async (req, res) => {
-  const tenantId = String(req.params.tenantId);
+  const tenantId = resolveRouteTenant(req);
+  if (!tenantId) return res.status(403).json({ error: "Forbidden" });
   if (!abAllowed(req, tenantId, true)) return res.status(403).json({ error: "Forbidden" });
   const parsed = corpoGravacao.safeParse(req.body);
   if (!parsed.success) return res.status(422).json({ error: "Ocupação inválida", fields: camposInvalidos(parsed.error) });

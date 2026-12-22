@@ -1,3 +1,4 @@
+import { resolveRouteTenant } from "../lib/resolve-route-tenant.js";
 import { Router, type IRouter } from "express";
 import { and, asc, eq, ilike } from "drizzle-orm";
 import { z } from "zod/v4";
@@ -57,13 +58,15 @@ function selectIngrediente() {
 // GET /tenants/:tenantId/restaurante/ingredientes/categorias
 // Taxonomia usada pelos seletores da tela. É estática: não depende de dados.
 router.get("/tenants/:tenantId/restaurante/ingredientes/categorias", async (req, res) => {
-  const tenantId = String(req.params.tenantId);
+  const tenantId = resolveRouteTenant(req);
+  if (!tenantId) return res.status(403).json({ error: "Forbidden" });
   if (!abAllowed(req, tenantId)) return res.status(403).json({ error: "Forbidden" });
   return res.json({ categorias: listarCategorias() });
 });
 
 router.get("/tenants/:tenantId/restaurante/ingredientes", async (req, res) => {
-  const tenantId = String(req.params.tenantId);
+  const tenantId = resolveRouteTenant(req);
+  if (!tenantId) return res.status(403).json({ error: "Forbidden" });
   if (!abAllowed(req, tenantId)) return res.status(403).json({ error: "Forbidden" });
   const filtro = z.object({
     q: z.string().trim().max(120).optional(),
@@ -91,7 +94,8 @@ router.get("/tenants/:tenantId/restaurante/ingredientes", async (req, res) => {
 });
 
 router.post("/tenants/:tenantId/restaurante/ingredientes", async (req, res) => {
-  const tenantId = String(req.params.tenantId);
+  const tenantId = resolveRouteTenant(req);
+  if (!tenantId) return res.status(403).json({ error: "Forbidden" });
   if (!abAllowed(req, tenantId, true)) return res.status(403).json({ error: "Forbidden" });
   const input = corpoIngrediente.safeParse(req.body);
   if (!input.success) {
@@ -137,7 +141,8 @@ router.post("/tenants/:tenantId/restaurante/ingredientes", async (req, res) => {
 });
 
 router.put("/tenants/:tenantId/restaurante/ingredientes/:id", async (req, res) => {
-  const tenantId = String(req.params.tenantId);
+  const tenantId = resolveRouteTenant(req);
+  if (!tenantId) return res.status(403).json({ error: "Forbidden" });
   const id = String(req.params.id);
   if (!abAllowed(req, tenantId, true)) return res.status(403).json({ error: "Forbidden" });
   if (!z.string().trim().min(1).max(100).safeParse(id).success) return res.status(422).json({ error: "Ingrediente inválido" });
@@ -185,7 +190,8 @@ router.put("/tenants/:tenantId/restaurante/ingredientes/:id", async (req, res) =
 });
 
 router.delete("/tenants/:tenantId/restaurante/ingredientes/:id", async (req, res) => {
-  const tenantId = String(req.params.tenantId);
+  const tenantId = resolveRouteTenant(req);
+  if (!tenantId) return res.status(403).json({ error: "Forbidden" });
   const id = String(req.params.id);
   if (!abAllowed(req, tenantId, true)) return res.status(403).json({ error: "Forbidden" });
   if (!z.string().trim().min(1).max(100).safeParse(id).success) return res.status(422).json({ error: "Ingrediente inválido" });

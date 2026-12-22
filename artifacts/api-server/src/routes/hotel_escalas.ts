@@ -1,3 +1,4 @@
+import { resolveRouteTenant } from "../lib/resolve-route-tenant.js";
 import pdfParse from "pdf-parse";
 import { lerDocumento } from "../lib/escala-pdf.js";
 import { Router, type IRouter } from "express";
@@ -45,7 +46,8 @@ function serializar(state: unknown): string {
 }
 
 router.get("/tenants/:tenantId/hotelaria/escalas", async (req, res) => {
-  const tenantId = String(req.params.tenantId);
+  const tenantId = resolveRouteTenant(req);
+  if (!tenantId) return res.status(403).json({ error: "Forbidden" });
   if (!allowed(req, tenantId)) return res.status(403).json({ error: "Forbidden" });
   try {
     const config = await withTenantTx(tenantId, async (tx) => {
@@ -60,7 +62,8 @@ router.get("/tenants/:tenantId/hotelaria/escalas", async (req, res) => {
 });
 
 router.put("/tenants/:tenantId/hotelaria/escalas", async (req, res) => {
-  const tenantId = String(req.params.tenantId);
+  const tenantId = resolveRouteTenant(req);
+  if (!tenantId) return res.status(403).json({ error: "Forbidden" });
   if (!allowed(req, tenantId, true)) return res.status(403).json({ error: "Forbidden" });
   const parsed = bodySchema.safeParse(req.body);
   if (!parsed.success) return res.status(422).json({ error: "Escala inválida", fields: camposInvalidos(parsed.error) });
@@ -125,7 +128,8 @@ const aprovacaoBodySchema = z.object({
 }).strict();
 
 router.post("/tenants/:tenantId/hotelaria/escalas/aprovacao", async (req, res) => {
-  const tenantId = String(req.params.tenantId);
+  const tenantId = resolveRouteTenant(req);
+  if (!tenantId) return res.status(403).json({ error: "Forbidden" });
   if (!allowed(req, tenantId, true)) return res.status(403).json({ error: "Forbidden" });
   const parsed = aprovacaoBodySchema.safeParse(req.body);
   if (!parsed.success) return res.status(422).json({ error: "Ação inválida", fields: camposInvalidos(parsed.error) });
@@ -180,7 +184,8 @@ router.post("/tenants/:tenantId/hotelaria/escalas/aprovacao", async (req, res) =
 });
 
 router.get("/tenants/:tenantId/hotelaria/escalas/historico", async (req, res) => {
-  const tenantId = String(req.params.tenantId);
+  const tenantId = resolveRouteTenant(req);
+  if (!tenantId) return res.status(403).json({ error: "Forbidden" });
   if (!allowed(req, tenantId)) return res.status(403).json({ error: "Forbidden" });
   const limite = Number(req.query.limite ?? 20);
   if (!Number.isInteger(limite) || limite < 1 || limite > 100) return res.status(422).json({ error: "Limite inválido" });
@@ -206,7 +211,8 @@ router.get("/tenants/:tenantId/hotelaria/escalas/historico", async (req, res) =>
 });
 
 router.get("/tenants/:tenantId/hotelaria/escalas/historico/:id", async (req, res) => {
-  const tenantId = String(req.params.tenantId);
+  const tenantId = resolveRouteTenant(req);
+  if (!tenantId) return res.status(403).json({ error: "Forbidden" });
   if (!allowed(req, tenantId)) return res.status(403).json({ error: "Forbidden" });
   if (!z.string().uuid().safeParse(req.params.id).success) return res.status(422).json({ error: "Versão inválida" });
   try {
@@ -222,7 +228,8 @@ router.get("/tenants/:tenantId/hotelaria/escalas/historico/:id", async (req, res
 });
 
 router.post("/tenants/:tenantId/hotelaria/escalas/historico/:id/restaurar", async (req, res) => {
-  const tenantId = String(req.params.tenantId);
+  const tenantId = resolveRouteTenant(req);
+  if (!tenantId) return res.status(403).json({ error: "Forbidden" });
   if (!allowed(req, tenantId, true)) return res.status(403).json({ error: "Forbidden" });
   if (!z.string().uuid().safeParse(req.params.id).success) return res.status(422).json({ error: "Versão inválida" });
   try {

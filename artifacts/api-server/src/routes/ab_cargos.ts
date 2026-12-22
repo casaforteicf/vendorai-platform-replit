@@ -1,3 +1,4 @@
+import { resolveRouteTenant } from "../lib/resolve-route-tenant.js";
 import { Router, type IRouter } from "express";
 import { pool } from "@workspace/db";
 import { z } from "zod/v4";
@@ -102,7 +103,8 @@ function invalidFields(error: z.ZodError) {
 
 // ── GET /tenants/:tenantId/ab/cargos ─────────────────────────────────────────
 router.get("/tenants/:tenantId/ab/cargos", async (req, res) => {
-  const t = String(req.params.tenantId);
+  const t = resolveRouteTenant(req);
+  if (!t) return res.status(403).json({ error: "Forbidden" });
   if (!allowed(req, t)) return res.status(403).json({ error: "Forbidden" });
 
   const parsed = listQuery.safeParse(req.query);
@@ -144,7 +146,8 @@ router.get("/tenants/:tenantId/ab/cargos", async (req, res) => {
 
 // ── POST /tenants/:tenantId/ab/cargos ────────────────────────────────────────
 router.post("/tenants/:tenantId/ab/cargos", async (req, res) => {
-  const t = String(req.params.tenantId);
+  const t = resolveRouteTenant(req);
+  if (!t) return res.status(403).json({ error: "Forbidden" });
   if (!allowed(req, t, true)) return res.status(403).json({ error: "Forbidden" });
 
   const parsed = cargoInput.safeParse(req.body);
@@ -188,7 +191,8 @@ router.post("/tenants/:tenantId/ab/cargos", async (req, res) => {
 
 // ── PATCH /tenants/:tenantId/ab/cargos/:id ───────────────────────────────────
 router.patch("/tenants/:tenantId/ab/cargos/:id", async (req, res) => {
-  const t = String(req.params.tenantId);
+  const t = resolveRouteTenant(req);
+  if (!t) return res.status(403).json({ error: "Forbidden" });
   if (!allowed(req, t, true)) return res.status(403).json({ error: "Forbidden" });
 
   const parsedId = cargoId.safeParse(req.params.id);

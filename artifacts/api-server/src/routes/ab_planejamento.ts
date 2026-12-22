@@ -1,3 +1,4 @@
+import { resolveRouteTenant } from "../lib/resolve-route-tenant.js";
 import { Router, type IRouter } from "express";
 import { z } from "zod/v4";
 import { abBriffingPrevisoesTable } from "@workspace/db";
@@ -14,7 +15,8 @@ const SERVICOS = ["cafe_manha", "lanche_manha", "almoco", "lanche_tarde", "janta
  * hóspedes por período + cardápios do dia + fichas técnicas + estoque de insumos.
  */
 router.post("/tenants/:tenantId/ab/planejamento/previsoes-periodo", async (req, res) => {
-  const tenantId = String(req.params.tenantId);
+  const tenantId = resolveRouteTenant(req);
+  if (!tenantId) return res.status(403).json({ error: "Forbidden" });
   if (!abAllowed(req, tenantId, true)) return res.status(403).json({ error: "Forbidden" });
   const entrada = z.object({
     dataInicio: dataISO,
@@ -73,7 +75,8 @@ type Necessidade = {
 // ocorrência (`necessidades-selecao`) e pela geração de ordem. Antes havia dois
 // motores e o número divergia entre eles (AB-51).
 router.get("/tenants/:tenantId/ab/planejamento/necessidades", async (req, res) => {
-  const tenantId = String(req.params.tenantId);
+  const tenantId = resolveRouteTenant(req);
+  if (!tenantId) return res.status(403).json({ error: "Forbidden" });
   if (!abAllowed(req, tenantId)) return res.status(403).json({ error: "Forbidden" });
   const filtro = z.object({
     dataInicio: dataISO,

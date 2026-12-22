@@ -1,3 +1,4 @@
+import { resolveRouteTenant } from "../lib/resolve-route-tenant.js";
 import { alinharPrevisoes } from "../lib/ab/ocupacao-aj.js";
 import { Router, type IRouter } from "express";
 import { and, asc, eq, gte, inArray, lte, sql } from "drizzle-orm";
@@ -315,7 +316,8 @@ async function receitaAtribuidaDoPeriodo(
 // ─── CMV realizado ─────────────────────────────────────────────────────────
 
 router.get("/tenants/:tenantId/ab/financeiro/cmv", async (req, res) => {
-  const tenantId = String(req.params.tenantId);
+  const tenantId = resolveRouteTenant(req);
+  if (!tenantId) return res.status(403).json({ error: "Forbidden" });
   if (!abAllowed(req, tenantId)) return res.status(403).json({ error: "Forbidden" });
   const filtro = z.object({
     dataInicio: dataISO.optional(),
@@ -429,7 +431,8 @@ router.get("/tenants/:tenantId/ab/financeiro/cmv", async (req, res) => {
 // ─── CMV projetado ─────────────────────────────────────────────────────────
 
 router.get("/tenants/:tenantId/ab/financeiro/projetado", async (req, res) => {
-  const tenantId = String(req.params.tenantId);
+  const tenantId = resolveRouteTenant(req);
+  if (!tenantId) return res.status(403).json({ error: "Forbidden" });
   if (!abAllowed(req, tenantId)) return res.status(403).json({ error: "Forbidden" });
   const filtro = z.object({ dataInicio: dataISO, dataFim: dataISO.optional(), servico: z.string().regex(/^[a-z_]{1,40}$/).optional() }).safeParse(req.query);
   if (!filtro.success) return res.status(422).json({ error: "Filtro inválido", fields: camposInvalidos(filtro.error) });
@@ -666,7 +669,8 @@ router.get("/tenants/:tenantId/ab/financeiro/projetado", async (req, res) => {
 // ─── Despesas operacionais ─────────────────────────────────────────────────
 
 router.get("/tenants/:tenantId/ab/financeiro/despesas", async (req, res) => {
-  const tenantId = String(req.params.tenantId);
+  const tenantId = resolveRouteTenant(req);
+  if (!tenantId) return res.status(403).json({ error: "Forbidden" });
   if (!abAllowed(req, tenantId)) return res.status(403).json({ error: "Forbidden" });
   const filtro = z.object({ dataInicio: dataISO.optional(), dataFim: dataISO.optional() }).safeParse(req.query);
   if (!filtro.success) return res.status(422).json({ error: "Filtro inválido" });
@@ -698,7 +702,8 @@ const corpoDespesa = z.object({
 }).strict();
 
 router.post("/tenants/:tenantId/ab/financeiro/despesas", async (req, res) => {
-  const tenantId = String(req.params.tenantId);
+  const tenantId = resolveRouteTenant(req);
+  if (!tenantId) return res.status(403).json({ error: "Forbidden" });
   if (!abAllowed(req, tenantId, true)) return res.status(403).json({ error: "Forbidden" });
   const entrada = corpoDespesa.safeParse(req.body);
   if (!entrada.success) return res.status(422).json({ error: "Despesa inválida", fields: camposInvalidos(entrada.error) });

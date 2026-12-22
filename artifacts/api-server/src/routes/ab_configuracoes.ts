@@ -1,3 +1,4 @@
+import { resolveRouteTenant } from "../lib/resolve-route-tenant.js";
 import { Router, type IRouter } from "express";
 import { and, asc, desc, eq } from "drizzle-orm";
 import { z } from "zod/v4";
@@ -30,7 +31,8 @@ const SERVICOS = ["cafe_manha", "lanche_manha", "almoco", "lanche_tarde", "janta
  */
 
 router.get("/tenants/:tenantId/ab/configuracoes", async (req, res) => {
-  const tenantId = String(req.params.tenantId);
+  const tenantId = resolveRouteTenant(req);
+  if (!tenantId) return res.status(403).json({ error: "Forbidden" });
   if (!abAllowed(req, tenantId)) return res.status(403).json({ error: "Forbidden" });
   try {
     const dados = await withTenantTx(tenantId, async (tx) => {
@@ -89,7 +91,8 @@ const corpoParametro = z.object({
 }).strict();
 
 router.put("/tenants/:tenantId/ab/configuracoes/parametros", async (req, res) => {
-  const tenantId = String(req.params.tenantId);
+  const tenantId = resolveRouteTenant(req);
+  if (!tenantId) return res.status(403).json({ error: "Forbidden" });
   if (!abAllowed(req, tenantId, true)) return res.status(403).json({ error: "Forbidden" });
   const entrada = corpoParametro.safeParse(req.body);
   if (!entrada.success) return res.status(422).json({ error: "Parâmetro inválido", fields: camposInvalidos(entrada.error) });
@@ -184,7 +187,8 @@ router.put("/tenants/:tenantId/ab/configuracoes/parametros", async (req, res) =>
 });
 
 router.get("/tenants/:tenantId/ab/configuracoes/parametros/:chave/historico", async (req, res) => {
-  const tenantId = String(req.params.tenantId);
+  const tenantId = resolveRouteTenant(req);
+  if (!tenantId) return res.status(403).json({ error: "Forbidden" });
   const chave = String(req.params.chave);
   if (!abAllowed(req, tenantId)) return res.status(403).json({ error: "Forbidden" });
   try {
@@ -210,7 +214,8 @@ const corpoCentro = z.object({
 }).strict();
 
 router.post("/tenants/:tenantId/ab/centros-custo", async (req, res) => {
-  const tenantId = String(req.params.tenantId);
+  const tenantId = resolveRouteTenant(req);
+  if (!tenantId) return res.status(403).json({ error: "Forbidden" });
   if (!abAllowed(req, tenantId, true)) return res.status(403).json({ error: "Forbidden" });
   const entrada = corpoCentro.safeParse(req.body);
   if (!entrada.success) return res.status(422).json({ error: "Centro de custo inválido", fields: camposInvalidos(entrada.error) });
@@ -229,7 +234,8 @@ router.post("/tenants/:tenantId/ab/centros-custo", async (req, res) => {
 });
 
 router.patch("/tenants/:tenantId/ab/centros-custo/:id", async (req, res) => {
-  const tenantId = String(req.params.tenantId);
+  const tenantId = resolveRouteTenant(req);
+  if (!tenantId) return res.status(403).json({ error: "Forbidden" });
   const id = String(req.params.id);
   if (!abAllowed(req, tenantId, true)) return res.status(403).json({ error: "Forbidden" });
   const entrada = corpoCentro.partial().safeParse(req.body);
@@ -261,7 +267,8 @@ const corpoReceita = z.object({
 });
 
 router.post("/tenants/:tenantId/ab/receita-atribuicao", async (req, res) => {
-  const tenantId = String(req.params.tenantId);
+  const tenantId = resolveRouteTenant(req);
+  if (!tenantId) return res.status(403).json({ error: "Forbidden" });
   if (!abAllowed(req, tenantId, true)) return res.status(403).json({ error: "Forbidden" });
   const entrada = corpoReceita.safeParse(req.body);
   if (!entrada.success) return res.status(422).json({ error: "Receita atribuída inválida", fields: camposInvalidos(entrada.error) });
@@ -283,7 +290,8 @@ router.post("/tenants/:tenantId/ab/receita-atribuicao", async (req, res) => {
 });
 
 router.patch("/tenants/:tenantId/ab/receita-atribuicao/:id", async (req, res) => {
-  const tenantId = String(req.params.tenantId);
+  const tenantId = resolveRouteTenant(req);
+  if (!tenantId) return res.status(403).json({ error: "Forbidden" });
   const id = String(req.params.id);
   if (!abAllowed(req, tenantId, true)) return res.status(403).json({ error: "Forbidden" });
   const entrada = z.object({

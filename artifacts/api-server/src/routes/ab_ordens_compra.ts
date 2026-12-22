@@ -1,3 +1,4 @@
+import { resolveRouteTenant } from "../lib/resolve-route-tenant.js";
 import { conferirCobertura, CompraRepetida } from "../lib/ab/ordem-unica.js";
 import { createHash } from "node:crypto";
 import { Router, type IRouter } from "express";
@@ -63,7 +64,8 @@ async function carregarOrdem(tx: any, tenantId: string, ordemId: string) {
 
 // ── GET /tenants/:tenantId/ab/ordens-compra?status= ─────────────────────────
 router.get("/tenants/:tenantId/ab/ordens-compra", async (req, res) => {
-  const tenantId = String(req.params.tenantId);
+  const tenantId = resolveRouteTenant(req);
+  if (!tenantId) return res.status(403).json({ error: "Forbidden" });
   if (!abAllowed(req, tenantId)) return res.status(403).json({ error: "Forbidden" });
   const filtro = z
     .object({ status: z.enum(AB_STATUS_ORDEM_COMPRA).optional() })
@@ -111,7 +113,8 @@ router.get("/tenants/:tenantId/ab/ordens-compra", async (req, res) => {
 
 // ── GET /tenants/:tenantId/ab/ordens-compra/:id ─────────────────────────────
 router.get("/tenants/:tenantId/ab/ordens-compra/:id", async (req, res) => {
-  const tenantId = String(req.params.tenantId);
+  const tenantId = resolveRouteTenant(req);
+  if (!tenantId) return res.status(403).json({ error: "Forbidden" });
   const ordemId = String(req.params.id);
   if (!abAllowed(req, tenantId)) return res.status(403).json({ error: "Forbidden" });
   if (!z.string().uuid().safeParse(ordemId).success) {
@@ -128,7 +131,8 @@ router.get("/tenants/:tenantId/ab/ordens-compra/:id", async (req, res) => {
 
 // ── POST /tenants/:tenantId/ab/ordens-compra/gerar ──────────────────────────
 router.post("/tenants/:tenantId/ab/ordens-compra/gerar", async (req, res) => {
-  const tenantId = String(req.params.tenantId);
+  const tenantId = resolveRouteTenant(req);
+  if (!tenantId) return res.status(403).json({ error: "Forbidden" });
   if (!abAllowed(req, tenantId, true)) return res.status(403).json({ error: "Forbidden" });
   const input = z
     .object({
@@ -177,7 +181,8 @@ router.post("/tenants/:tenantId/ab/ordens-compra/gerar", async (req, res) => {
 // criava compra a partir dele (achado 5.1 do AB-40). Não aprova nem envia nada
 // — a ordem nasce em `sugerida` para o gerente revisar.
 router.post("/tenants/:tenantId/ab/ordens-compra/a-partir-necessidade", async (req, res) => {
-  const tenantId = String(req.params.tenantId);
+  const tenantId = resolveRouteTenant(req);
+  if (!tenantId) return res.status(403).json({ error: "Forbidden" });
   if (!abAllowed(req, tenantId, true)) return res.status(403).json({ error: "Forbidden" });
 
   const input = z
@@ -321,7 +326,8 @@ function resumoCalculo(calculo: Awaited<ReturnType<typeof calcularNecessidadeDoP
 
 // ── POST /tenants/:tenantId/ab/ordens-compra — compra manual ─────────────────
 router.post("/tenants/:tenantId/ab/ordens-compra", async (req, res) => {
-  const tenantId = String(req.params.tenantId);
+  const tenantId = resolveRouteTenant(req);
+  if (!tenantId) return res.status(403).json({ error: "Forbidden" });
   if (!abAllowed(req, tenantId, true)) return res.status(403).json({ error: "Forbidden" });
   const input = z.object({
     fornecedor: z.string().trim().max(120).nullable().optional(),
@@ -399,7 +405,8 @@ router.post("/tenants/:tenantId/ab/ordens-compra", async (req, res) => {
 
 // ── PATCH /tenants/:tenantId/ab/ordens-compra/:id ───────────────────────────
 router.patch("/tenants/:tenantId/ab/ordens-compra/:id", async (req, res) => {
-  const tenantId = String(req.params.tenantId);
+  const tenantId = resolveRouteTenant(req);
+  if (!tenantId) return res.status(403).json({ error: "Forbidden" });
   const ordemId = String(req.params.id);
   if (!abAllowed(req, tenantId, true)) return res.status(403).json({ error: "Forbidden" });
   if (!z.string().uuid().safeParse(ordemId).success) {
@@ -514,7 +521,8 @@ router.patch("/tenants/:tenantId/ab/ordens-compra/:id", async (req, res) => {
 
 // ── PATCH /tenants/:tenantId/ab/ordens-compra/:id/itens/:itemId ─────────────
 router.patch("/tenants/:tenantId/ab/ordens-compra/:id/itens/:itemId", async (req, res) => {
-  const tenantId = String(req.params.tenantId);
+  const tenantId = resolveRouteTenant(req);
+  if (!tenantId) return res.status(403).json({ error: "Forbidden" });
   const ordemId = String(req.params.id);
   const itemId = String(req.params.itemId);
   if (!abAllowed(req, tenantId, true)) return res.status(403).json({ error: "Forbidden" });
@@ -586,7 +594,8 @@ router.patch("/tenants/:tenantId/ab/ordens-compra/:id/itens/:itemId", async (req
 
 // ── DELETE /tenants/:tenantId/ab/ordens-compra/:id/itens/:itemId ────────────
 router.delete("/tenants/:tenantId/ab/ordens-compra/:id/itens/:itemId", async (req, res) => {
-  const tenantId = String(req.params.tenantId);
+  const tenantId = resolveRouteTenant(req);
+  if (!tenantId) return res.status(403).json({ error: "Forbidden" });
   const ordemId = String(req.params.id);
   const itemId = String(req.params.itemId);
   if (!abAllowed(req, tenantId, true)) return res.status(403).json({ error: "Forbidden" });

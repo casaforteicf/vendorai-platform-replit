@@ -1,3 +1,4 @@
+import { resolveRouteTenant } from "../lib/resolve-route-tenant.js";
 import { Router, type IRouter } from "express";
 import { and, desc, eq, gte, inArray, lte, sql } from "drizzle-orm";
 import { z } from "zod/v4";
@@ -154,7 +155,8 @@ async function precoInsumo(
 // ─── Posições e saldos ─────────────────────────────────────────────────────
 
 router.get("/tenants/:tenantId/ab/estoque/posicoes", async (req, res) => {
-  const tenantId = String(req.params.tenantId);
+  const tenantId = resolveRouteTenant(req);
+  if (!tenantId) return res.status(403).json({ error: "Forbidden" });
   if (!abAllowed(req, tenantId)) return res.status(403).json({ error: "Forbidden" });
   try {
     const dados = await withTenantTx(tenantId, async (tx) => {
@@ -206,7 +208,8 @@ router.get("/tenants/:tenantId/ab/estoque/posicoes", async (req, res) => {
 // sugere compra — era o motivo de "Gerar ordem" voltar vazia (achado 5.2 do
 // AB-40). O saldo NÃO é escrito aqui: quem manda no saldo é a consolidação.
 router.patch("/tenants/:tenantId/ab/estoque/saldos/:insumoId", async (req, res) => {
-  const tenantId = String(req.params.tenantId);
+  const tenantId = resolveRouteTenant(req);
+  if (!tenantId) return res.status(403).json({ error: "Forbidden" });
   if (!abAllowed(req, tenantId, true)) return res.status(403).json({ error: "Forbidden" });
 
   const insumoId = z.uuid().safeParse(req.params.insumoId);
@@ -302,7 +305,8 @@ router.patch("/tenants/:tenantId/ab/estoque/saldos/:insumoId", async (req, res) 
 });
 
 router.get("/tenants/:tenantId/ab/estoque/saldos", async (req, res) => {
-  const tenantId = String(req.params.tenantId);
+  const tenantId = resolveRouteTenant(req);
+  if (!tenantId) return res.status(403).json({ error: "Forbidden" });
   if (!abAllowed(req, tenantId)) return res.status(403).json({ error: "Forbidden" });
   const filtro = z.object({ locationId: z.string().uuid().optional() }).safeParse(req.query);
   if (!filtro.success) return res.status(422).json({ error: "Filtro inválido" });
@@ -367,7 +371,8 @@ router.get("/tenants/:tenantId/ab/estoque/saldos", async (req, res) => {
 // ─── Movimentos ────────────────────────────────────────────────────────────
 
 router.get("/tenants/:tenantId/ab/estoque/movimentos", async (req, res) => {
-  const tenantId = String(req.params.tenantId);
+  const tenantId = resolveRouteTenant(req);
+  if (!tenantId) return res.status(403).json({ error: "Forbidden" });
   if (!abAllowed(req, tenantId)) return res.status(403).json({ error: "Forbidden" });
   const filtro = z.object({
     insumoId: z.string().uuid().optional(),
@@ -411,7 +416,8 @@ const corpoMovimento = z.object({
 }).strict();
 
 router.post("/tenants/:tenantId/ab/estoque/movimentos", async (req, res) => {
-  const tenantId = String(req.params.tenantId);
+  const tenantId = resolveRouteTenant(req);
+  if (!tenantId) return res.status(403).json({ error: "Forbidden" });
   if (!abAllowed(req, tenantId, true)) return res.status(403).json({ error: "Forbidden" });
   const entrada = corpoMovimento.safeParse(req.body);
   if (!entrada.success) return res.status(422).json({ error: "Movimento inválido", fields: camposInvalidos(entrada.error) });
@@ -478,7 +484,8 @@ const corpoTransferencia = z.object({
 }).strict().refine((item) => item.origemId !== item.destinoId, { path: ["destinoId"], message: "Origem e destino precisam ser diferentes" });
 
 router.post("/tenants/:tenantId/ab/estoque/transferencias", async (req, res) => {
-  const tenantId = String(req.params.tenantId);
+  const tenantId = resolveRouteTenant(req);
+  if (!tenantId) return res.status(403).json({ error: "Forbidden" });
   if (!abAllowed(req, tenantId, true)) return res.status(403).json({ error: "Forbidden" });
   const entrada = corpoTransferencia.safeParse(req.body);
   if (!entrada.success) return res.status(422).json({ error: "Transferência inválida", fields: camposInvalidos(entrada.error) });
@@ -580,7 +587,8 @@ router.post("/tenants/:tenantId/ab/estoque/transferencias", async (req, res) => 
 // ─── Reservas ──────────────────────────────────────────────────────────────
 
 router.get("/tenants/:tenantId/ab/estoque/reservas", async (req, res) => {
-  const tenantId = String(req.params.tenantId);
+  const tenantId = resolveRouteTenant(req);
+  if (!tenantId) return res.status(403).json({ error: "Forbidden" });
   if (!abAllowed(req, tenantId)) return res.status(403).json({ error: "Forbidden" });
   try {
     const reservas = await withTenantTx(tenantId, async (tx) => tx
@@ -605,7 +613,8 @@ const corpoReserva = z.object({
 }).strict();
 
 router.post("/tenants/:tenantId/ab/estoque/reservas", async (req, res) => {
-  const tenantId = String(req.params.tenantId);
+  const tenantId = resolveRouteTenant(req);
+  if (!tenantId) return res.status(403).json({ error: "Forbidden" });
   if (!abAllowed(req, tenantId, true)) return res.status(403).json({ error: "Forbidden" });
   const entrada = corpoReserva.safeParse(req.body);
   if (!entrada.success) return res.status(422).json({ error: "Reserva inválida", fields: camposInvalidos(entrada.error) });
@@ -651,7 +660,8 @@ router.post("/tenants/:tenantId/ab/estoque/reservas", async (req, res) => {
 });
 
 router.delete("/tenants/:tenantId/ab/estoque/reservas/:id", async (req, res) => {
-  const tenantId = String(req.params.tenantId);
+  const tenantId = resolveRouteTenant(req);
+  if (!tenantId) return res.status(403).json({ error: "Forbidden" });
   const id = String(req.params.id);
   if (!abAllowed(req, tenantId, true)) return res.status(403).json({ error: "Forbidden" });
   try {
@@ -674,7 +684,8 @@ router.delete("/tenants/:tenantId/ab/estoque/reservas/:id", async (req, res) => 
 // ─── Inventário cego ───────────────────────────────────────────────────────
 
 router.get("/tenants/:tenantId/ab/estoque/inventarios", async (req, res) => {
-  const tenantId = String(req.params.tenantId);
+  const tenantId = resolveRouteTenant(req);
+  if (!tenantId) return res.status(403).json({ error: "Forbidden" });
   if (!abAllowed(req, tenantId)) return res.status(403).json({ error: "Forbidden" });
   try {
     const inventarios = await withTenantTx(tenantId, async (tx) => tx
@@ -691,7 +702,8 @@ router.get("/tenants/:tenantId/ab/estoque/inventarios", async (req, res) => {
 });
 
 router.post("/tenants/:tenantId/ab/estoque/inventarios", async (req, res) => {
-  const tenantId = String(req.params.tenantId);
+  const tenantId = resolveRouteTenant(req);
+  if (!tenantId) return res.status(403).json({ error: "Forbidden" });
   if (!abAllowed(req, tenantId, true)) return res.status(403).json({ error: "Forbidden" });
   const entrada = z.object({
     locationId: z.string().uuid(),
@@ -743,7 +755,8 @@ router.post("/tenants/:tenantId/ab/estoque/inventarios", async (req, res) => {
 });
 
 router.get("/tenants/:tenantId/ab/estoque/inventarios/:id", async (req, res) => {
-  const tenantId = String(req.params.tenantId);
+  const tenantId = resolveRouteTenant(req);
+  if (!tenantId) return res.status(403).json({ error: "Forbidden" });
   const id = String(req.params.id);
   if (!abAllowed(req, tenantId)) return res.status(403).json({ error: "Forbidden" });
   try {
@@ -780,7 +793,8 @@ router.get("/tenants/:tenantId/ab/estoque/inventarios/:id", async (req, res) => 
 });
 
 router.post("/tenants/:tenantId/ab/estoque/inventarios/:id/contagem", async (req, res) => {
-  const tenantId = String(req.params.tenantId);
+  const tenantId = resolveRouteTenant(req);
+  if (!tenantId) return res.status(403).json({ error: "Forbidden" });
   const id = String(req.params.id);
   if (!abAllowed(req, tenantId, true)) return res.status(403).json({ error: "Forbidden" });
   const entrada = z.object({
@@ -841,7 +855,8 @@ router.post("/tenants/:tenantId/ab/estoque/inventarios/:id/contagem", async (req
 });
 
 router.post("/tenants/:tenantId/ab/estoque/inventarios/:id/aprovar", async (req, res) => {
-  const tenantId = String(req.params.tenantId);
+  const tenantId = resolveRouteTenant(req);
+  if (!tenantId) return res.status(403).json({ error: "Forbidden" });
   const id = String(req.params.id);
   if (!abAllowed(req, tenantId, true)) return res.status(403).json({ error: "Forbidden" });
 
@@ -916,7 +931,8 @@ router.post("/tenants/:tenantId/ab/estoque/inventarios/:id/aprovar", async (req,
 // ─── Avaliação de estoque ─────────────────────────────────────────────────
 
 router.get("/tenants/:tenantId/ab/estoque/avaliacoes", async (req, res) => {
-  const tenantId = String(req.params.tenantId);
+  const tenantId = resolveRouteTenant(req);
+  if (!tenantId) return res.status(403).json({ error: "Forbidden" });
   if (!abAllowed(req, tenantId)) return res.status(403).json({ error: "Forbidden" });
   try {
     const avaliacoes = await withTenantTx(tenantId, async (tx) => tx
@@ -933,7 +949,8 @@ router.get("/tenants/:tenantId/ab/estoque/avaliacoes", async (req, res) => {
 });
 
 router.post("/tenants/:tenantId/ab/estoque/avaliacoes", async (req, res) => {
-  const tenantId = String(req.params.tenantId);
+  const tenantId = resolveRouteTenant(req);
+  if (!tenantId) return res.status(403).json({ error: "Forbidden" });
   if (!abAllowed(req, tenantId, true)) return res.status(403).json({ error: "Forbidden" });
   const entrada = z.object({
     data: dataISO.optional(),

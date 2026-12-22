@@ -1,3 +1,4 @@
+import { resolveRouteTenant } from "../lib/resolve-route-tenant.js";
 import { Router, type IRouter } from "express";
 import { and, desc, eq, inArray, sql } from "drizzle-orm";
 import {
@@ -38,7 +39,8 @@ function hojeISO(): string {
 
 // ── GET /tenants/:tenantId/ab/recebimentos/pendentes ─────────────────────────
 router.get("/tenants/:tenantId/ab/recebimentos/pendentes", async (req, res) => {
-  const t = String(req.params.tenantId);
+  const t = resolveRouteTenant(req);
+  if (!t) return res.status(403).json({ error: "Forbidden" });
   if (!abAllowed(req, t)) return res.status(403).json({ error: "Forbidden" });
   try {
     const pedidos = await withTenantTx(t, async (tx) => {
@@ -85,7 +87,8 @@ router.get("/tenants/:tenantId/ab/recebimentos/pendentes", async (req, res) => {
 
 // ── POST /tenants/:tenantId/ab/recebimentos ──────────────────────────────────
 router.post("/tenants/:tenantId/ab/recebimentos", async (req, res) => {
-  const t = String(req.params.tenantId);
+  const t = resolveRouteTenant(req);
+  if (!t) return res.status(403).json({ error: "Forbidden" });
   if (!abAllowed(req, t, true)) return res.status(403).json({ error: "Forbidden" });
 
   const parsed = insertAbRecebimentoSchema.safeParse(req.body);
@@ -322,7 +325,8 @@ router.post("/tenants/:tenantId/ab/recebimentos", async (req, res) => {
 
 // ── GET /tenants/:tenantId/ab/recebimentos ───────────────────────────────────
 router.get("/tenants/:tenantId/ab/recebimentos", async (req, res) => {
-  const t = String(req.params.tenantId);
+  const t = resolveRouteTenant(req);
+  if (!t) return res.status(403).json({ error: "Forbidden" });
   if (!abAllowed(req, t)) return res.status(403).json({ error: "Forbidden" });
 
   const limite = Number(req.query.limite ?? 50);

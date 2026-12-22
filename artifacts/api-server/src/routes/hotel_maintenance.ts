@@ -1,3 +1,4 @@
+import { resolveRouteTenant } from "../lib/resolve-route-tenant.js";
 import { Router, type IRouter } from "express";
 import { z } from "zod/v4";
 import { hotelTransaction } from "../lib/hotel-http.js";
@@ -116,7 +117,8 @@ function dueDate(value: string | null | undefined): Date | null {
 }
 
 router.get("/tenants/:tenantId/hotelaria/manutencao/resumo", async (req, res) => {
-  const tenantId = String(req.params.tenantId);
+  const tenantId = resolveRouteTenant(req);
+  if (!tenantId) return res.status(403).json({ error: "Forbidden" });
   if (!maintenanceAllowed(req, tenantId)) return res.status(403).json({ error: "Forbidden" });
   try {
     const summary = await hotelTransaction(tenantId, async (client) => {
@@ -203,7 +205,8 @@ router.get("/tenants/:tenantId/hotelaria/manutencao/resumo", async (req, res) =>
 
 // ---------------------------------------------------------------- Equipamentos
 router.get("/tenants/:tenantId/hotelaria/manutencao/equipamentos", async (req, res) => {
-  const tenantId = String(req.params.tenantId);
+  const tenantId = resolveRouteTenant(req);
+  if (!tenantId) return res.status(403).json({ error: "Forbidden" });
   if (!maintenanceAllowed(req, tenantId)) return res.status(403).json({ error: "Forbidden" });
   try {
     const rows = await hotelTransaction(tenantId, async (client) => (
@@ -229,7 +232,8 @@ router.get("/tenants/:tenantId/hotelaria/manutencao/equipamentos", async (req, r
 });
 
 router.post("/tenants/:tenantId/hotelaria/manutencao/equipamentos", async (req, res) => {
-  const tenantId = String(req.params.tenantId);
+  const tenantId = resolveRouteTenant(req);
+  if (!tenantId) return res.status(403).json({ error: "Forbidden" });
   if (!maintenanceAllowed(req, tenantId)) return res.status(403).json({ error: "Forbidden" });
   const input = assetInput.safeParse(req.body);
   if (!input.success) return res.status(422).json({ error: "Dados do equipamento inválidos." });
@@ -253,7 +257,8 @@ router.post("/tenants/:tenantId/hotelaria/manutencao/equipamentos", async (req, 
 });
 
 router.patch("/tenants/:tenantId/hotelaria/manutencao/equipamentos/:id", async (req, res) => {
-  const tenantId = String(req.params.tenantId);
+  const tenantId = resolveRouteTenant(req);
+  if (!tenantId) return res.status(403).json({ error: "Forbidden" });
   if (!maintenanceAllowed(req, tenantId)) return res.status(403).json({ error: "Forbidden" });
   if (!uuid.safeParse(req.params.id).success) return res.status(422).json({ error: "Equipamento inválido." });
   const input = assetPatch.safeParse(req.body);
@@ -284,7 +289,8 @@ router.patch("/tenants/:tenantId/hotelaria/manutencao/equipamentos/:id", async (
 });
 
 router.delete("/tenants/:tenantId/hotelaria/manutencao/equipamentos/:id", async (req, res) => {
-  const tenantId = String(req.params.tenantId);
+  const tenantId = resolveRouteTenant(req);
+  if (!tenantId) return res.status(403).json({ error: "Forbidden" });
   if (!maintenanceAllowed(req, tenantId)) return res.status(403).json({ error: "Forbidden" });
   try {
     await hotelTransaction(tenantId, async (client) => {
@@ -298,7 +304,8 @@ router.delete("/tenants/:tenantId/hotelaria/manutencao/equipamentos/:id", async 
 
 // ----------------------------------------------------------------- Preventiva
 router.get("/tenants/:tenantId/hotelaria/manutencao/planos", async (req, res) => {
-  const tenantId = String(req.params.tenantId);
+  const tenantId = resolveRouteTenant(req);
+  if (!tenantId) return res.status(403).json({ error: "Forbidden" });
   if (!maintenanceAllowed(req, tenantId)) return res.status(403).json({ error: "Forbidden" });
   try {
     const rows = await hotelTransaction(tenantId, async (client) => (
@@ -320,7 +327,8 @@ router.get("/tenants/:tenantId/hotelaria/manutencao/planos", async (req, res) =>
 });
 
 router.post("/tenants/:tenantId/hotelaria/manutencao/planos", async (req, res) => {
-  const tenantId = String(req.params.tenantId);
+  const tenantId = resolveRouteTenant(req);
+  if (!tenantId) return res.status(403).json({ error: "Forbidden" });
   if (!maintenanceAllowed(req, tenantId)) return res.status(403).json({ error: "Forbidden" });
   const input = planInput.safeParse(req.body);
   if (!input.success) return res.status(422).json({ error: "Dados do plano inválidos." });
@@ -342,7 +350,8 @@ router.post("/tenants/:tenantId/hotelaria/manutencao/planos", async (req, res) =
 });
 
 router.patch("/tenants/:tenantId/hotelaria/manutencao/planos/:id", async (req, res) => {
-  const tenantId = String(req.params.tenantId);
+  const tenantId = resolveRouteTenant(req);
+  if (!tenantId) return res.status(403).json({ error: "Forbidden" });
   if (!maintenanceAllowed(req, tenantId)) return res.status(403).json({ error: "Forbidden" });
   const input = planPatch.safeParse(req.body);
   if (!input.success || !Object.keys(input.data).length) return res.status(422).json({ error: "Dados inválidos." });
@@ -372,7 +381,8 @@ router.patch("/tenants/:tenantId/hotelaria/manutencao/planos/:id", async (req, r
 });
 
 router.post("/tenants/:tenantId/hotelaria/manutencao/planos/:id/executar", async (req, res) => {
-  const tenantId = String(req.params.tenantId);
+  const tenantId = resolveRouteTenant(req);
+  if (!tenantId) return res.status(403).json({ error: "Forbidden" });
   if (!maintenanceAllowed(req, tenantId)) return res.status(403).json({ error: "Forbidden" });
   const body = z.object({
     performedOn: dateOnly.optional(),
@@ -417,7 +427,8 @@ router.post("/tenants/:tenantId/hotelaria/manutencao/planos/:id/executar", async
 
 // -------------------------------------------------------- Chamados / OS
 router.get("/tenants/:tenantId/hotelaria/manutencao/chamados", async (req, res) => {
-  const tenantId = String(req.params.tenantId);
+  const tenantId = resolveRouteTenant(req);
+  if (!tenantId) return res.status(403).json({ error: "Forbidden" });
   if (!maintenanceAllowed(req, tenantId)) return res.status(403).json({ error: "Forbidden" });
   const status = typeof req.query.status === "string" ? req.query.status : null;
   try {
@@ -441,7 +452,8 @@ router.get("/tenants/:tenantId/hotelaria/manutencao/chamados", async (req, res) 
 });
 
 router.post("/tenants/:tenantId/hotelaria/manutencao/chamados", async (req, res) => {
-  const tenantId = String(req.params.tenantId);
+  const tenantId = resolveRouteTenant(req);
+  if (!tenantId) return res.status(403).json({ error: "Forbidden" });
   if (!maintenanceAllowed(req, tenantId)) return res.status(403).json({ error: "Forbidden" });
   const input = workOrderInput.safeParse(req.body);
   if (!input.success) return res.status(422).json({ error: "Dados do chamado inválidos." });
@@ -468,7 +480,8 @@ router.post("/tenants/:tenantId/hotelaria/manutencao/chamados", async (req, res)
 });
 
 router.patch("/tenants/:tenantId/hotelaria/manutencao/chamados/:id", async (req, res) => {
-  const tenantId = String(req.params.tenantId);
+  const tenantId = resolveRouteTenant(req);
+  if (!tenantId) return res.status(403).json({ error: "Forbidden" });
   if (!maintenanceAllowed(req, tenantId)) return res.status(403).json({ error: "Forbidden" });
   const input = workOrderPatch.safeParse(req.body);
   if (!input.success || !Object.keys(input.data).length) return res.status(422).json({ error: "Dados inválidos." });
@@ -512,7 +525,8 @@ router.patch("/tenants/:tenantId/hotelaria/manutencao/chamados/:id", async (req,
 
 // ------------------------------------------------------------------ Checklist
 router.get("/tenants/:tenantId/hotelaria/manutencao/checklists", async (req, res) => {
-  const tenantId = String(req.params.tenantId);
+  const tenantId = resolveRouteTenant(req);
+  if (!tenantId) return res.status(403).json({ error: "Forbidden" });
   if (!maintenanceAllowed(req, tenantId)) return res.status(403).json({ error: "Forbidden" });
   try {
     const rows = await hotelTransaction(tenantId, async (client) => (
@@ -532,7 +546,8 @@ router.get("/tenants/:tenantId/hotelaria/manutencao/checklists", async (req, res
 });
 
 router.post("/tenants/:tenantId/hotelaria/manutencao/checklists", async (req, res) => {
-  const tenantId = String(req.params.tenantId);
+  const tenantId = resolveRouteTenant(req);
+  if (!tenantId) return res.status(403).json({ error: "Forbidden" });
   if (!maintenanceAllowed(req, tenantId)) return res.status(403).json({ error: "Forbidden" });
   const input = checklistTemplateInput.safeParse(req.body);
   if (!input.success) return res.status(422).json({ error: "Dados do checklist inválidos." });
@@ -556,7 +571,8 @@ router.post("/tenants/:tenantId/hotelaria/manutencao/checklists", async (req, re
 });
 
 router.patch("/tenants/:tenantId/hotelaria/manutencao/checklists/:id", async (req, res) => {
-  const tenantId = String(req.params.tenantId);
+  const tenantId = resolveRouteTenant(req);
+  if (!tenantId) return res.status(403).json({ error: "Forbidden" });
   if (!maintenanceAllowed(req, tenantId)) return res.status(403).json({ error: "Forbidden" });
   const input = checklistTemplatePatch.safeParse(req.body);
   if (!input.success || !Object.keys(input.data).length) return res.status(422).json({ error: "Dados inválidos." });
@@ -589,7 +605,8 @@ router.patch("/tenants/:tenantId/hotelaria/manutencao/checklists/:id", async (re
 });
 
 router.get("/tenants/:tenantId/hotelaria/manutencao/checklists/execucoes", async (req, res) => {
-  const tenantId = String(req.params.tenantId);
+  const tenantId = resolveRouteTenant(req);
+  if (!tenantId) return res.status(403).json({ error: "Forbidden" });
   if (!maintenanceAllowed(req, tenantId)) return res.status(403).json({ error: "Forbidden" });
   const runDate = typeof req.query.date === "string" && /^\d{4}-\d{2}-\d{2}$/.test(req.query.date)
     ? req.query.date : new Date().toISOString().slice(0, 10);
@@ -610,7 +627,8 @@ router.get("/tenants/:tenantId/hotelaria/manutencao/checklists/execucoes", async
 });
 
 router.post("/tenants/:tenantId/hotelaria/manutencao/checklists/:id/gerar", async (req, res) => {
-  const tenantId = String(req.params.tenantId);
+  const tenantId = resolveRouteTenant(req);
+  if (!tenantId) return res.status(403).json({ error: "Forbidden" });
   if (!maintenanceAllowed(req, tenantId)) return res.status(403).json({ error: "Forbidden" });
   const body = z.object({ date: dateOnly.optional() }).strict().safeParse(req.body ?? {});
   if (!body.success) return res.status(422).json({ error: "Data inválida." });
@@ -642,7 +660,8 @@ router.post("/tenants/:tenantId/hotelaria/manutencao/checklists/:id/gerar", asyn
 });
 
 router.patch("/tenants/:tenantId/hotelaria/manutencao/checklists/execucoes/:runId/itens/:itemId", async (req, res) => {
-  const tenantId = String(req.params.tenantId);
+  const tenantId = resolveRouteTenant(req);
+  if (!tenantId) return res.status(403).json({ error: "Forbidden" });
   if (!maintenanceAllowed(req, tenantId)) return res.status(403).json({ error: "Forbidden" });
   const body = z.object({
     status: z.enum(["pending", "ok", "problem"]),
@@ -700,7 +719,8 @@ router.patch("/tenants/:tenantId/hotelaria/manutencao/checklists/execucoes/:runI
 
 // ------------------------------------------------------------------ Medidores
 router.get("/tenants/:tenantId/hotelaria/manutencao/medidores", async (req, res) => {
-  const tenantId = String(req.params.tenantId);
+  const tenantId = resolveRouteTenant(req);
+  if (!tenantId) return res.status(403).json({ error: "Forbidden" });
   if (!maintenanceAllowed(req, tenantId)) return res.status(403).json({ error: "Forbidden" });
   try {
     const rows = await hotelTransaction(tenantId, async (client) => (
@@ -728,7 +748,8 @@ router.get("/tenants/:tenantId/hotelaria/manutencao/medidores", async (req, res)
 });
 
 router.post("/tenants/:tenantId/hotelaria/manutencao/medidores", async (req, res) => {
-  const tenantId = String(req.params.tenantId);
+  const tenantId = resolveRouteTenant(req);
+  if (!tenantId) return res.status(403).json({ error: "Forbidden" });
   if (!maintenanceAllowed(req, tenantId)) return res.status(403).json({ error: "Forbidden" });
   const input = meterInput.safeParse(req.body);
   if (!input.success) return res.status(422).json({ error: "Dados do medidor inválidos." });
@@ -748,7 +769,8 @@ router.post("/tenants/:tenantId/hotelaria/manutencao/medidores", async (req, res
 });
 
 router.patch("/tenants/:tenantId/hotelaria/manutencao/medidores/:id", async (req, res) => {
-  const tenantId = String(req.params.tenantId);
+  const tenantId = resolveRouteTenant(req);
+  if (!tenantId) return res.status(403).json({ error: "Forbidden" });
   if (!maintenanceAllowed(req, tenantId)) return res.status(403).json({ error: "Forbidden" });
   const input = meterPatch.safeParse(req.body);
   if (!input.success || !Object.keys(input.data).length) return res.status(422).json({ error: "Dados inválidos." });
@@ -774,7 +796,8 @@ router.patch("/tenants/:tenantId/hotelaria/manutencao/medidores/:id", async (req
 });
 
 router.get("/tenants/:tenantId/hotelaria/manutencao/medidores/:id/leituras", async (req, res) => {
-  const tenantId = String(req.params.tenantId);
+  const tenantId = resolveRouteTenant(req);
+  if (!tenantId) return res.status(403).json({ error: "Forbidden" });
   if (!maintenanceAllowed(req, tenantId)) return res.status(403).json({ error: "Forbidden" });
   try {
     const rows = await hotelTransaction(tenantId, async (client) => (
@@ -792,7 +815,8 @@ router.get("/tenants/:tenantId/hotelaria/manutencao/medidores/:id/leituras", asy
 });
 
 router.post("/tenants/:tenantId/hotelaria/manutencao/medidores/:id/leituras", async (req, res) => {
-  const tenantId = String(req.params.tenantId);
+  const tenantId = resolveRouteTenant(req);
+  if (!tenantId) return res.status(403).json({ error: "Forbidden" });
   if (!maintenanceAllowed(req, tenantId)) return res.status(403).json({ error: "Forbidden" });
   const input = readingInput.safeParse(req.body);
   if (!input.success) return res.status(422).json({ error: "Leitura inválida." });
@@ -817,7 +841,8 @@ router.post("/tenants/:tenantId/hotelaria/manutencao/medidores/:id/leituras", as
 
 // ---------------------------------------------------------------- Documentação
 router.get("/tenants/:tenantId/hotelaria/manutencao/documentos", async (req, res) => {
-  const tenantId = String(req.params.tenantId);
+  const tenantId = resolveRouteTenant(req);
+  if (!tenantId) return res.status(403).json({ error: "Forbidden" });
   if (!maintenanceAllowed(req, tenantId)) return res.status(403).json({ error: "Forbidden" });
   try {
     const rows = await hotelTransaction(tenantId, async (client) => (
@@ -835,7 +860,8 @@ router.get("/tenants/:tenantId/hotelaria/manutencao/documentos", async (req, res
 });
 
 router.post("/tenants/:tenantId/hotelaria/manutencao/documentos", async (req, res) => {
-  const tenantId = String(req.params.tenantId);
+  const tenantId = resolveRouteTenant(req);
+  if (!tenantId) return res.status(403).json({ error: "Forbidden" });
   if (!maintenanceAllowed(req, tenantId)) return res.status(403).json({ error: "Forbidden" });
   const input = documentInput.safeParse(req.body);
   if (!input.success) return res.status(422).json({ error: "Dados do documento inválidos." });
@@ -857,7 +883,8 @@ router.post("/tenants/:tenantId/hotelaria/manutencao/documentos", async (req, re
 });
 
 router.patch("/tenants/:tenantId/hotelaria/manutencao/documentos/:id", async (req, res) => {
-  const tenantId = String(req.params.tenantId);
+  const tenantId = resolveRouteTenant(req);
+  if (!tenantId) return res.status(403).json({ error: "Forbidden" });
   if (!maintenanceAllowed(req, tenantId)) return res.status(403).json({ error: "Forbidden" });
   const input = documentPatch.safeParse(req.body);
   if (!input.success || !Object.keys(input.data).length) return res.status(422).json({ error: "Dados inválidos." });
@@ -885,7 +912,8 @@ router.patch("/tenants/:tenantId/hotelaria/manutencao/documentos/:id", async (re
 });
 
 router.delete("/tenants/:tenantId/hotelaria/manutencao/documentos/:id", async (req, res) => {
-  const tenantId = String(req.params.tenantId);
+  const tenantId = resolveRouteTenant(req);
+  if (!tenantId) return res.status(403).json({ error: "Forbidden" });
   if (!maintenanceAllowed(req, tenantId)) return res.status(403).json({ error: "Forbidden" });
   try {
     await hotelTransaction(tenantId, async (client) => {

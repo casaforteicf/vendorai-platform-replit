@@ -1,3 +1,4 @@
+import { resolveRouteTenant } from "../lib/resolve-route-tenant.js";
 import { Router, type IRouter } from "express";
 import { and, asc, desc, eq, inArray } from "drizzle-orm";
 import { z } from "zod/v4";
@@ -78,7 +79,8 @@ function recusarDuplicados(res: any, insumos: Array<{ insumoId?: string | null; 
 
 // ── POST /tenants/:tenantId/ab/fichas-tecnicas ───────────────────────────────
 router.post("/tenants/:tenantId/ab/fichas-tecnicas", async (req, res) => {
-  const t = String(req.params.tenantId);
+  const t = resolveRouteTenant(req);
+  if (!t) return res.status(403).json({ error: "Forbidden" });
   if (!abAllowed(req, t, true)) return res.status(403).json({ error: "Forbidden" });
 
   const parsed = corpoCriacao.safeParse(req.body);
@@ -125,7 +127,8 @@ router.post("/tenants/:tenantId/ab/fichas-tecnicas", async (req, res) => {
 
 // ── GET /tenants/:tenantId/ab/fichas-tecnicas ────────────────────────────────
 router.get("/tenants/:tenantId/ab/fichas-tecnicas", async (req, res) => {
-  const t = String(req.params.tenantId);
+  const t = resolveRouteTenant(req);
+  if (!t) return res.status(403).json({ error: "Forbidden" });
   if (!abAllowed(req, t)) return res.status(403).json({ error: "Forbidden" });
 
   const filtroAtivo = typeof req.query.ativo === "string" ? req.query.ativo : undefined;
@@ -181,7 +184,8 @@ router.get("/tenants/:tenantId/ab/fichas-tecnicas", async (req, res) => {
 
 // ── GET /tenants/:tenantId/ab/fichas-tecnicas/:id ────────────────────────────
 router.get("/tenants/:tenantId/ab/fichas-tecnicas/:id", async (req, res) => {
-  const t = String(req.params.tenantId);
+  const t = resolveRouteTenant(req);
+  if (!t) return res.status(403).json({ error: "Forbidden" });
   if (!abAllowed(req, t)) return res.status(403).json({ error: "Forbidden" });
 
   const id = z.uuid().safeParse(req.params.id);
@@ -214,7 +218,8 @@ router.get("/tenants/:tenantId/ab/fichas-tecnicas/:id", async (req, res) => {
 
 // ── PATCH /tenants/:tenantId/ab/fichas-tecnicas/:id ──────────────────────────
 router.patch("/tenants/:tenantId/ab/fichas-tecnicas/:id", async (req, res) => {
-  const t = String(req.params.tenantId);
+  const t = resolveRouteTenant(req);
+  if (!t) return res.status(403).json({ error: "Forbidden" });
   if (!abAllowed(req, t, true)) return res.status(403).json({ error: "Forbidden" });
 
   const id = z.uuid().safeParse(req.params.id);
@@ -274,7 +279,8 @@ router.patch("/tenants/:tenantId/ab/fichas-tecnicas/:id", async (req, res) => {
 
 // ── DELETE /tenants/:tenantId/ab/fichas-tecnicas/:id ─────────────────────────
 router.delete("/tenants/:tenantId/ab/fichas-tecnicas/:id", async (req, res) => {
-  const t = String(req.params.tenantId);
+  const t = resolveRouteTenant(req);
+  if (!t) return res.status(403).json({ error: "Forbidden" });
   if (!abAllowed(req, t, true)) return res.status(403).json({ error: "Forbidden" });
 
   const id = z.uuid().safeParse(req.params.id);
