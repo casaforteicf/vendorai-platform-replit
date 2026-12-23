@@ -22,3 +22,34 @@ it("não substitui uma ficha ausente por outra de mesmo nome", () => {
   expect(screen.getByText(/Ficha indisponível/)).toBeTruthy();
   expect(screen.queryByText("Grelhar")).toBeNull();
 });
+
+import { linhaPreco } from "./PrecosReceita";
+import { waitFor } from "@testing-library/react";
+
+const carne = {id:"c",nome:"Carne",unidade:"kg",codigo:null,precoUnitario:null};
+it("converte g para kg e impede alterações com precisão não suportada",()=>{
+  const i = ficha.insumos[0]!;
+  expect(linhaPreco(i,[carne],"39,90").custo! * 151.2).toBeCloseTo(904.932);
+  expect(linhaPreco(i,[{...carne,unidade:"g"}],"39,90").payload.preco).toBeCloseTo(0.0399);
+  expect(linhaPreco(i,[{...carne,unidade:"g"}],"39,99").erro).toBe(true);
+  expect(linhaPreco(i,[{...carne,unidade:"ml"}],"42").bloqueado).toBe(true);
+});
+it("confirma antes de gravar o preço do insumo da ficha",async()=>{
+  const salvar=vi.fn();
+  const mock=vi.fn().mockResolvedValueOnce(new Response(JSON.stringify({insumos:[carne]})))
+    .mockResolvedValueOnce(new Response(JSON.stringify({ok:true})));
+  vi.stubGlobal("fetch",mock);
+  try {
+    render(<ReceitaDoPreparo auth={{tenantId:"hotel",token:"teste"}} preparo={preparo} fichas={[ficha]} fechar={vi.fn()} salvo={salvar}/>);
+    fireEvent.click(screen.getByText("Adicionar ou editar custos"));
+    fireEvent.change(await screen.findByLabelText("Preço de Carne por kg"),{target:{value:"39,90"}});
+    expect(screen.getByText(/904,93/)).toBeTruthy();
+    const botao = screen.getByText("Salvar custos") as HTMLButtonElement;
+    expect(botao.disabled).toBe(true);
+    fireEvent.click(screen.getByRole("checkbox"));
+    fireEvent.click(botao);
+    await waitFor(()=>expect(salvar).toHaveBeenCalledTimes(1));
+    expect(mock.mock.calls[1]![0]).toBe("/api/tenants/hotel/ab/fichas-tecnicas/b/precos");
+    expect(JSON.parse(mock.mock.calls[1]![1].body).itens).toEqual([{linha:"i",produto:"c",unidade:"kg",preco:39.9,anterior:null}]);
+  } finally {vi.unstubAllGlobals();}
+});

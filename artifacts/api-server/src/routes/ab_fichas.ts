@@ -1,15 +1,18 @@
+import { quantidadeNaUnidadeDoInsumo } from "../lib/ab/comprado-custo.js";
 import { resolveRouteTenant } from "../lib/resolve-route-tenant.js";
 import { Router, type IRouter } from "express";
-import { and, asc, desc, eq, inArray } from "drizzle-orm";
+import { and, asc, desc, eq, inArray, sql } from "drizzle-orm";
 import { z } from "zod/v4";
 import {
   abFichaInsumosTable,
+  insumosTable,
   abFichasTecnicasTable,
   insertAbFichaInsumoSchema,
   insertAbFichaTecnicaSchema,
 } from "@workspace/db";
 import {
   abAllowed,
+  tenantEscritaAb,
   camposInvalidos,
   isForeignKeyViolation,
   isUniqueViolation,
@@ -303,4 +306,66 @@ router.delete("/tenants/:tenantId/ab/fichas-tecnicas/:id", async (req, res) => {
   }
 });
 
+class ConflitoPreco extends Error {}
+const alteracoesPreco = z.object({
+  confirmarCatalogo: z.literal(true),
+  itens: z.array(z.object({
+    linha: z.string().min(1), produto: z.string().min(1).nullable(),
+    unidade: z.string().min(1), anterior: z.number().nullable(),
+    preco: z.number().min(0.0001).max(1e8).multipleOf(0.0001),
+  }).strict()).min(1).max(200),
+}).strict();
+
+router.put("/tenants/:tenantId/ab/fichas-tecnicas/:id/precos", async (req, res) => {
+  const t = tenantEscritaAb(req);
+  if (!t) return res.status(403).json({ error: "Sem permissão para editar custos." });
+  const id = String(req.params.id);
+  const dados = alteracoesPreco.safeParse(req.body);
+  if (!dados.success) return res.status(422).json({error:"Confira os preços e confirme a atualização do catálogo."});
+  try {
+    await withTenantTx(t, async tx => {
+      const f = abFichasTecnicasTable, i = abFichaInsumosTable, s = insumosTable;
+      const [ficha] = await tx.select().from(f).where(and(eq(f.tenantId,t),eq(f.id,id))).for("update");
+      if (!ficha?.ativo) throw new ConflitoPreco("Ficha indisponível.");
+      await tx.execute(sql`SELECT pg_advisory_xact_lock(hashtext(${"ab-item:" + t}))`);
+      const escopo = and(eq(i.tenantId,t),eq(i.fichaId,id));
+      const linhas = await tx.select().from(i).where(escopo).for("update");
+      const catalogo = and(eq(s.tenantId,t),eq(s.catalogo,"restaurante"));
+      const vistos = new Set<string>();
+      for (const p of dados.data.itens) {
+        const linha = linhas.find(l => l.id === p.linha);
+        if (!linha || vistos.has(p.linha) || (linha.insumoId && linha.insumoId !== p.produto))
+          throw new ConflitoPreco("A ficha mudou. Reabra o preparo.");
+        vistos.add(p.linha);
+        const nome = linha.insumoNome.trim();
+        const mesmoNome = sql`lower(trim(${s.nome})) = lower(${nome})`;
+        const encontrados = await tx.select().from(s).where(and(catalogo, linha.insumoId ? eq(s.id,linha.insumoId) : mesmoNome)).for("update");
+        const atual = encontrados[0];
+        const unidade = atual?.unidade ?? (linha.unidadeBase === "g" ? "kg" : linha.unidadeBase === "ml" ? "l" : "un");
+        if (!nome || encontrados.length > 1 || (atual?.id ?? null) !== p.produto || (linha.insumoId && !atual) ||
+            unidade !== p.unidade || quantidadeNaUnidadeDoInsumo(1,linha.unidadeBase,unidade) == null ||
+            (atual?.precoUnitario == null ? null : Number(atual.precoUnitario)) !== p.anterior)
+          throw new ConflitoPreco("Confira o vínculo, a unidade e o preço de " + nome + ". Reabra o preparo.");
+        const valores = {precoUnitario:String(p.preco), origemPreco:"manual", precoAtualizadoEm:new Date(), precoValidade:null};
+        let produto = atual?.id;
+        if (atual) {
+          if (p.preco !== p.anterior) await tx.update(s).set(valores).where(and(catalogo,eq(s.id,atual.id)));
+        } else {
+          const [novo] = await tx.insert(s).values({tenantId:t,catalogo:"restaurante",nome,unidade,...valores}).returning();
+          if (!novo) throw new ConflitoPreco("Não foi possível cadastrar " + nome);
+          produto = novo.id;
+        }
+        if (!linha.insumoId) {
+          if (linhas.some(l => l.insumoId === produto)) throw new ConflitoPreco("Insumo repetido na receita.");
+          await tx.update(i).set({insumoId:produto,updatedAt:new Date()}).where(and(escopo,eq(i.id,linha.id)));
+          linha.insumoId = produto;
+        }
+      }
+    });
+    return res.json({ok:true});
+  } catch (e) {
+    if (e instanceof ConflitoPreco) return res.status(409).json({error:e.message});
+    return res.status(500).json({error:"Não foi possível salvar os custos."});
+  }
+});
 export default router;

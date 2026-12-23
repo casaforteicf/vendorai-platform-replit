@@ -446,7 +446,7 @@ function DiaImpresso({
   }
   return (
     <article className="rounded-xl border bg-card p-4 text-foreground sm:p-6 print:border-0 print:p-0">
-      {preparo && <ReceitaDoPreparo preparo={preparo} fichas={fichas} fechar={() => verPreparo(null)} />}
+      {preparo && <ReceitaDoPreparo auth={auth} salvo={() => { verPreparo(null); recarregar(); }} preparo={preparo} fichas={fichas} fechar={() => verPreparo(null)} />}
       {editarServico ? <ServicoDialog key={editarServico} auth={auth} data={data} servico={editarServico}
         rotulo={refeicoes.find((item) => item.chave === editarServico)?.rotulo ?? SERVICOS.find((item) => item.chave === editarServico)?.label ?? editarServico}
         fechar={() => setEditarServico(null)} aoSalvar={recarregar} /> : null}

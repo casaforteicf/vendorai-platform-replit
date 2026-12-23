@@ -32,7 +32,7 @@ import {
   indicadoresDesperdicio,
   type CustoOperacional,
 } from "../lib/ab/cmv.js";
-import { custoDoComprado, quantidadeComprada } from "../lib/ab/comprado-custo.js";
+import { custoDoComprado, quantidadeComprada, quantidadeNaUnidadeDoInsumo } from "../lib/ab/comprado-custo.js";
 import { diaSemanaISO } from "../lib/ab/quantitativo-cardapio.js";
 
 const router: IRouter = Router();
@@ -606,7 +606,9 @@ router.get("/tenants/:tenantId/ab/financeiro/projetado", async (req, res) => {
           const preco = insumo.insumoId ? dados.precos.porInsumo.get(insumo.insumoId) : undefined;
           if (preco === undefined) { semPreco = true; continue; }
           const quantidadeBruta = Number(insumo.quantidadePorPorcao) * Number(insumo.fatorCorrecao || 1);
-          custoPorPorcao += quantidadeBruta * preco;
+          const fator = quantidadeNaUnidadeDoInsumo(1, insumo.unidadeBase, dados.precos.unidadePorInsumo.get(insumo.insumoId!));
+          if (fator == null) { semPreco = true; continue; }
+          custoPorPorcao += quantidadeBruta * fator * preco;
           insumosComPreco += 1;
         }
         if (semPreco || insumos.length === 0) {
