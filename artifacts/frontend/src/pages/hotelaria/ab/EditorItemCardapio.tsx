@@ -1,10 +1,11 @@
+import { diasModelo } from "./AdicionarItem";
 import { useEffect, useState } from "react";
 import { Dialog, DialogContent, DialogTitle, DialogDescription } from "@/components/ui/dialog";
 import { listarInsumos, listarFichas, mensagemDoErro, type AbAuth, type InsumoCatalogo, type FichaTecnica } from "@/lib/ab/client";
 import { abFetch, formatarMoeda } from "@/lib/ab/http";
 
 export type AlvoItem = { matrizId: string; matrizItemId: string; item: string; referencia?: { fator: number | null; unidade: string } };
-type Linha = { id: string; updatedAt: string; comprado: boolean; insumoId: string | null; fichaId: string | null;
+type Linha = { diaSemana: number | null; id: string; updatedAt: string; comprado: boolean; insumoId: string | null; fichaId: string | null;
   quantidadePorPax: string | null; medida: string | null; porcentagem: string | null };
 type Ficha = FichaTecnica & { status?: string };
 const vazio = (nome = "") => ({ id: "", nome, unidade: "un", preco: "", quantidade: "", atualizar: false });
@@ -27,9 +28,10 @@ function medidaDe(u: string) {
 }
 
 export default function EditorItemCardapio({ auth, alvo, fechar, salvo }: {
-  auth: AbAuth; alvo: AlvoItem; fechar: () => void; salvo: () => void;
+  auth: AbAuth; alvo: AlvoItem; fechar: () => void; salvo: (excluido?: boolean) => void;
 }) {
   const rota = "/cardapios/matrizes/" + encodeURIComponent(alvo.matrizId);
+  const [confirmar, setConfirmar] = useState(false);
   const [linha, setLinha] = useState<Linha>();
   const [catalogo, setCatalogo] = useState<InsumoCatalogo[]>([]);
   const [fichas, setFichas] = useState<Ficha[]>([]);
@@ -126,12 +128,27 @@ export default function EditorItemCardapio({ auth, alvo, fechar, salvo }: {
       salvo();
     } catch (e) { setErro(mensagemDoErro(e)); setOcupado(false); }
   }
+  async function excluir() {
+    if (!linha || ocupado) return;
+    setOcupado(true); setErro("");
+    try {
+      await abFetch(auth, rota + "/itens/" + encodeURIComponent(linha.id), { method:"DELETE" });
+      salvo(true);
+    } catch(e) { setErro(mensagemDoErro(e)); setOcupado(false); }
+  }
   return <Dialog open onOpenChange={aberto => { if (!aberto && !ocupado) fechar(); }}>
     <DialogContent className="no-print max-h-[92dvh] overflow-y-auto sm:max-w-xl print:hidden">
       <DialogTitle>{alvo.item}</DialogTitle>
       <DialogDescription>Altera este item no modelo semanal e nas datas que usam o modelo. A quantidade por pessoa substitui o rateio anterior. Cardápios já gravados para uma data mantêm suas próprias fichas.</DialogDescription>
       {!linha && !erro && <p>Carregando…</p>}
-      {linha && <form className="space-y-3 text-sm" onSubmit={e => { e.preventDefault(); void salvar(); }}>
+      {linha && (confirmar ? <div className="space-y-3 rounded-lg border p-3 text-sm">
+        <p>Excluir <strong>{alvo.item}</strong> do modelo semanal ({diasModelo[linha.diaSemana ?? 0]})? A receita, os insumos e os cardápios já gravados para uma data serão preservados.</p>
+        <div className="flex justify-end gap-3">
+          <button type="button" disabled={ocupado} onClick={()=>{setConfirmar(false); setErro("");}}>Manter item</button>
+          <button type="button" disabled={ocupado} className="rounded-md bg-destructive px-3 py-2 text-destructive-foreground" onClick={excluir}>Confirmar exclusão</button>
+        </div>
+      </div> : <button type="button" className="justify-self-start text-sm font-semibold text-destructive" disabled={ocupado} onClick={()=>{setErro(""); setConfirmar(true);}}>Excluir item</button>)}
+      {linha && <form hidden={confirmar} className="space-y-3 text-sm" onSubmit={e => { e.preventDefault(); void salvar(); }}>
         <fieldset disabled={ocupado} className="min-w-0 space-y-3">
           <div className="flex gap-2">{[true,false].map(c => <button type="button" key={String(c)} aria-pressed={compra===c}
             className={"flex-1 rounded-md border p-2 " + (compra===c ? "bg-primary text-primary-foreground" : "")}
@@ -165,7 +182,7 @@ export default function EditorItemCardapio({ auth, alvo, fechar, salvo }: {
               {ingredientes.map((p,k) => <div className="space-y-2 rounded-md border p-3" key={k}>
                 {campos(p, v => setIngredientes(ingredientes.map((a,j) => k===j ? v : a)),true)}
                 <div className="flex justify-between"><span>{valor(totais[k] ?? NaN)}</span>
-                  {ingredientes.length>1 && <button type="button" onClick={() => setIngredientes(ingredientes.filter((_,j) => j!==k))}>Remover</button>}</div>
+                  <button type="button" className="text-destructive" onClick={() => setIngredientes(ingredientes.filter((_,j) => j!==k))}>Excluir insumo</button></div>
               </div>)}
               <button type="button" className="font-semibold text-primary" onClick={() => setIngredientes([...ingredientes,vazio()])}>+ Adicionar insumo</button>
               <label className="block">Modo de preparo<textarea className={campo} required value={preparo} onChange={e => setPreparo(e.target.value)}/></label>
@@ -184,7 +201,7 @@ export default function EditorItemCardapio({ auth, alvo, fechar, salvo }: {
           <div className="rounded-md bg-muted p-3">Custo por {compra ? medida : "porção"} · {valor(unitario)}<br/>Por pessoa da base · {valor(unitario*num(porPessoa))}</div>
           <div className="flex justify-end gap-3">
             <button type="button" onClick={fechar}>Cancelar</button>
-            <button className="rounded-md bg-primary px-4 py-2 text-primary-foreground disabled:opacity-50" disabled={!compra && !!id && ficha?.status!=="validada"}>Salvar item</button>
+            <button className="rounded-md bg-primary px-4 py-2 text-primary-foreground disabled:opacity-50" disabled={!compra && (id ? ficha?.status!=="validada" : !ingredientes.length)}>Salvar item</button>
           </div>
         </fieldset>
       </form>}

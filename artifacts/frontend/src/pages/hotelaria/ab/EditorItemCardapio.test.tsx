@@ -6,8 +6,8 @@ const { gravar } = vi.hoisted(() => ({ gravar: vi.fn() }));
 vi.mock("@/lib/ab/http", () => ({
   formatarMoeda: (v:number) => "R$ " + v.toFixed(2),
   abFetch: async (_:unknown, path:string, init?:RequestInit) => {
-    if (init) return gravar(path, init.method, JSON.parse(String(init.body)));
-    return { itens:[{id:"i", atualizado:null, updatedAt:"2026-12-22T00:00:00.000Z", comprado:true, insumoId:"p", quantidadePorPax:"2", medida:"unidade"}] };
+    if (init) return gravar(path, init.method, init.body ? JSON.parse(String(init.body)) : null);
+    return { itens:[{id:"i", item:"Chipa", diaSemana:3, atualizado:null, updatedAt:"2026-12-22T00:00:00.000Z", comprado:true, insumoId:"p", quantidadePorPax:"2", medida:"unidade"}] };
   },
 }));
 vi.mock("@/lib/ab/client", () => ({
@@ -39,5 +39,34 @@ describe("Item do cardápio", () => {
     fireEvent.click(screen.getByText("Salvar item"));
     await waitFor(() => expect(gravar).toHaveBeenCalledWith("/cardapios/matrizes/m/itens/i/custo","PUT",
       expect.objectContaining({porPessoa:0.5, origem:{tipo:"ficha",id:"f",precos:[]}})));
+  });
+});
+
+import { AdicionarItem } from "./AdicionarItem";
+describe("Inclusão e exclusão pelo serviço", () => {
+  it("só remove o vínculo no modelo após confirmar", async () => {
+    abrir();
+    fireEvent.click(await screen.findByText("Excluir item"));
+    fireEvent.click(screen.getByText("Manter item"));
+    expect(gravar).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByText("Excluir item"));
+    fireEvent.click(screen.getByText("Confirmar exclusão"));
+    await waitFor(()=>expect(gravar).toHaveBeenCalledWith("/cardapios/matrizes/m/itens/i","DELETE",null));
+  });
+  it("detecta repetição e abre o novo prato na quarta-feira do modelo", async () => {
+    const editar=vi.fn();
+    gravar.mockResolvedValueOnce({item:{id:"novo",item:"Bolo"}});
+    render(<AdicionarItem auth={{token:"teste",tenantId:"hotel"}} data="2026-12-23" servico="cafe_manha" matrizId="m" modelo="Café" abrir={editar}/>);
+    fireEvent.click(screen.getByText("+ Adicionar item"));
+    const campo=await screen.findByLabelText("Nome do item");
+    await waitFor(()=>expect((campo as HTMLInputElement).disabled).toBe(false));
+    fireEvent.change(campo,{target:{value:" CHIPA "}});
+    fireEvent.click(screen.getByText("Adicionar e abrir"));
+    expect(await screen.findByRole("alert")).toBeTruthy();
+    expect(gravar).not.toHaveBeenCalled();
+    fireEvent.change(campo,{target:{value:"Bolo"}});
+    fireEvent.click(screen.getByText("Adicionar e abrir"));
+    await waitFor(()=>expect(editar).toHaveBeenCalledWith({matrizId:"m",matrizItemId:"novo",item:"Bolo"}));
+    expect(gravar).toHaveBeenCalledWith("/cardapios/matrizes/m/itens","POST",{secao:"buffet",tipo:"Outros",diaSemana:3,item:"Bolo"});
   });
 });
