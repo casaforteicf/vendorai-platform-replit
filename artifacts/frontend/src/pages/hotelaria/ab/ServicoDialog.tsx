@@ -1,3 +1,4 @@
+import { AdicionarItem } from "./AdicionarItem";
 import { chaveCafe, totalCafe, numeroCafe, type RefCafe } from "./referencia-cafe";
 import EditorItemCardapio, { type AlvoItem } from "./EditorItemCardapio";
 import { ReceitaAberta } from "./ReceitaAberta";
@@ -352,10 +353,10 @@ export default function ServicoDialog(props: Props) {
     <Dialog open onOpenChange={(aberto) => { if (!aberto && !salvando) fechar(); }}>
       <DialogContent className={telaCheia ? "inset-0 !left-0 !top-0 !bottom-0 !right-0 !h-dvh !max-h-dvh !w-screen !max-w-none !translate-x-0 !translate-y-0 !rounded-none !flex !flex-col overflow-y-auto p-4 sm:p-6 print:hidden" : "sm:max-w-5xl print:hidden"}>
         {edicaoMatriz && <EditorItemCardapio auth={auth} alvo={edicaoMatriz} fechar={() => setEdicaoMatriz(null)}
-          salvo={() => {
+          salvo={excluido => {
             setEdicaoMatriz(null);
             setVersaoCusto(v => v + 1);
-            setAviso("Item salvo no modelo semanal.");
+            setAviso(excluido ? "Item excluído do modelo semanal." : "Item salvo no modelo semanal.");
             void listarFichas(auth).then(setFichas).catch(e => setErro(mensagemDoErro(e)));
             aoSalvar();
           }}/>}
@@ -412,6 +413,9 @@ export default function ServicoDialog(props: Props) {
                           {matrizes.map((matriz) => <option key={matriz.id} value={matriz.id}>{matriz.nome}</option>)}
                         </select>
                       </Campo>
+                      {matrizId && <AdicionarItem auth={auth} data={data} servico={servico} matrizId={matrizId} disabled={salvando}
+                        modelo={matrizes.find(m=>m.id===matrizId)?.nome ?? rotulo}
+                        abrir={item=>{setEdicaoMatriz(item); setVersaoCusto(v=>v+1); aoSalvar();}}/>}
                       {sugestao ? (
                         <div className="overflow-x-auto">
                           <p className="mb-2 text-sm text-muted-foreground">Abra o grupo e toque no nome do item para definir a compra ou a receita.</p>

@@ -1,3 +1,4 @@
+import { AdicionarItem } from "./AdicionarItem";
 import { chaveCafe, type RefCafe } from "./referencia-cafe";
 import EditorItemCardapio, { type AlvoItem } from "./EditorItemCardapio";
 type Etapa = { numero: number; tipo: "Preparo" | "Cocção" | "Montagem/Serviço"; texto: string };
@@ -553,6 +554,8 @@ function DiaImpresso({
             </p> : null}
           </div>
 
+          {secao.matriz && <AdicionarItem auth={auth} data={data} servico={secao.servico} modelo={secao.matriz.nome} matrizId={secao.matriz.id}
+            abrir={item => { editar(item); recarregar(); }}/>}
           {secao.erro && <p className="mt-3 rounded border border-red-500/30 bg-red-500/10 p-2 text-sm text-red-800 dark:text-red-300">{secao.erro}</p>}
 
           {secao.menus.length === 0 && secao.comprados.length === 0 && !secao.itensMatriz.length && <p className="mt-3 text-sm text-muted-foreground">Nenhum cardápio cadastrado para este serviço.</p>}
