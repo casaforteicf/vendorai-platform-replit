@@ -1,0 +1,16 @@
+FROM node:24-bookworm-slim
+
+WORKDIR /app
+
+RUN corepack enable \
+  && corepack prepare pnpm@10.26.1 --activate
+
+COPY . .
+
+ENV DATABASE_URL=postgresql://postgres:postgres@127.0.0.1:5432/vendorai_ci
+ENV NODE_OPTIONS=--max-old-space-size=6144
+
+RUN pnpm install --frozen-lockfile
+RUN pnpm --filter @workspace/frontend exec vitest run --config vitest.config.ts src/pages/hotelaria/ab/ReceitaDoPreparo.test.tsx src/pages/hotelaria/ab/EditorItemCardapio.test.tsx
+RUN pnpm --filter @workspace/frontend run build
+CMD ["node", "-e", "console.log('Validacao de tela concluida')"]

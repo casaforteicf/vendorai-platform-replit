@@ -1,3 +1,4 @@
+import { ReceitaDoPreparo, type PreparoSelecionado } from "./ReceitaDoPreparo";
 import { AdicionarItem } from "./AdicionarItem";
 import { chaveCafe, type RefCafe } from "./referencia-cafe";
 import EditorItemCardapio, { type AlvoItem } from "./EditorItemCardapio";
@@ -301,6 +302,7 @@ function DiaImpresso({
   /** Serviços escolhidos na revisão de seleção; ausente = todos. */
   selecionadosIniciais?: string[];
 }) {
+  const [preparo, verPreparo] = useState<PreparoSelecionado | null>(null);
   const [editarServico, setEditarServico] = useState<CardapioServico | null>(null);
 
   const [selecionados, setSelecionados] = useState<string[] | null>(selecionadosIniciais ?? null);
@@ -433,6 +435,10 @@ function DiaImpresso({
     });
   }
 
+  function linkReceita(dados: PreparoSelecionado) {
+    return <button type="button" className="text-left font-medium text-primary underline underline-offset-2 print:text-black print:no-underline"
+      aria-label={"Ver receita de " + dados.nome} onClick={() => verPreparo(dados)}>{dados.nome}</button>;
+  }
   function abrirItem(item: { item: string; matrizItemId: string }, matrizId?: string, servico?: string) {
     if (!matrizId || !item.matrizItemId) return item.item;
     return <button type="button" className="text-left font-medium text-primary underline underline-offset-2 print:no-underline print:text-black"
@@ -440,6 +446,7 @@ function DiaImpresso({
   }
   return (
     <article className="rounded-xl border bg-card p-4 text-foreground sm:p-6 print:border-0 print:p-0">
+      {preparo && <ReceitaDoPreparo preparo={preparo} fichas={fichas} fechar={() => verPreparo(null)} />}
       {editarServico ? <ServicoDialog key={editarServico} auth={auth} data={data} servico={editarServico}
         rotulo={refeicoes.find((item) => item.chave === editarServico)?.rotulo ?? SERVICOS.find((item) => item.chave === editarServico)?.label ?? editarServico}
         fechar={() => setEditarServico(null)} aoSalvar={recarregar} /> : null}
@@ -572,7 +579,13 @@ function DiaImpresso({
                 <tbody>{secao.itensMatriz.map((item) => (
                   <tr key={item.matrizItemId} className="border-b">
                     <td className="py-1">{item.secao.replaceAll("_", " ")}</td>
-                    <td className="py-1">{abrirItem(item,secao.matriz?.id,secao.servico)}</td>
+                    <td className="py-1">{item.fichaId && item.origem !== "comprado" ? <>
+                      {linkReceita({id:item.fichaId, nome:item.item, servico:secao.label, custo:item.custo ?? null,
+                        porcoes:["porcao","unidade","fatia"].includes(item.medida) ? item.quantidade : null})}
+                      <button type="button" className="no-print ml-2 text-xs text-primary underline print:hidden"
+                        aria-label={"Editar " + item.item} onClick={() => editar({matrizId:secao.matriz!.id, matrizItemId:item.matrizItemId, item:item.item,
+                          referencia:secao.servico==="cafe_manha" ? refs.find(r=>chaveCafe(r.nome)===chaveCafe(item.item)) : undefined})}>Editar</button>
+                    </> : abrirItem(item,secao.matriz?.id,secao.servico)}</td>
                     <td className="py-1 text-right">{item.quantidade > 0 && Number.isFinite(item.quantidade)
                       ? `${item.quantidade.toLocaleString("pt-BR", { maximumFractionDigits: 3 })} ${item.medida}` : "A conferir"}</td>
                     <td className="py-1 text-right">{item.custo != null ? formatarMoeda(item.custo) : "Não apurado"}</td>
@@ -611,7 +624,10 @@ function DiaImpresso({
                     return (
                       <tr key={item.id} className="border-b border-border">
                         <td className="py-1">{nomes[categoria] ?? "Outro"}</td>
-                        <td className="py-1">{item.fichaNome}</td>
+                        <td className="py-1">{linkReceita({
+                          id:item.fichaId, nome:item.fichaNome, servico:secao.label, porcoes:producao,
+                          custo:custo && custo.apuracao !== "pendente" ? custo.custoTotal : null, parcial:custo?.apuracao === "parcial",
+                        })}</td>
                         <td className="py-1 text-right">{Number(item.porcoesPorPax).toLocaleString("pt-BR")}</td>
                         <td className="py-1 text-right">{participaDoRateio && item.percentualRateio != null ? `${Number(item.percentualRateio).toLocaleString("pt-BR")}%` : "—"}</td>
                         <td className="py-1 text-right font-medium">{producao.toLocaleString("pt-BR", { maximumFractionDigits: 2 })} porções</td>
