@@ -43,7 +43,9 @@ it("confirma antes de gravar o preço do insumo da ficha",async()=>{
     render(<ReceitaDoPreparo auth={{tenantId:"hotel",token:"teste"}} preparo={preparo} fichas={[ficha]} fechar={vi.fn()} salvo={salvar}/>);
     fireEvent.click(screen.getByText("Adicionar ou editar custos"));
     fireEvent.change(await screen.findByLabelText("Preço de Carne por kg"),{target:{value:"39,90"}});
-    expect(screen.getByText(/904,93/)).toBeTruthy();
+    // Com um único insumo, a linha e o total exibem o mesmo preço.
+    expect(screen.getByText(/^R\$\s*904,93 no serviço$/)).toBeTruthy();
+    expect(screen.getByText(/^Serviço · R\$\s*904,93$/)).toBeTruthy();
     const botao = screen.getByText("Salvar custos") as HTMLButtonElement;
     expect(botao.disabled).toBe(true);
     fireEvent.click(screen.getByRole("checkbox"));
