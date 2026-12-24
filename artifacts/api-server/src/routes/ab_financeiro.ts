@@ -126,7 +126,7 @@ async function avaliacaoAte(
   const [linha] = await tx
     .select({ valor: abEstoqueAvaliacoesTable.valorTotal, data: abEstoqueAvaliacoesTable.data })
     .from(abEstoqueAvaliacoesTable)
-    .where(and(eq(abEstoqueAvaliacoesTable.tenantId, tenantId), lte(abEstoqueAvaliacoesTable.data, data)))
+    .where(and(eq(abEstoqueAvaliacoesTable.tenantId, tenantId), sql`${abEstoqueAvaliacoesTable.locationId} IS NULL`, lte(abEstoqueAvaliacoesTable.data, data)))
     .orderBy(sql`${abEstoqueAvaliacoesTable.data} DESC`)
     .limit(1);
   return linha ? { valor: Number(linha.valor), data: linha.data } : null;
@@ -146,14 +146,14 @@ async function comprasDoPeriodo(
       quantidade: abRecebimentosTable.quantidade,
       unidade: abRecebimentosTable.unidade,
       status: abRecebimentosTable.status,
-      data: sql<string>`to_char(${abRecebimentosTable.createdAt}, 'YYYY-MM-DD')`,
+      data: sql<string>`to_char(${abRecebimentosTable.createdAt} AT TIME ZONE 'America/Sao_Paulo', 'YYYY-MM-DD')`,
     })
     .from(abRecebimentosTable)
     .where(and(
       eq(abRecebimentosTable.tenantId, tenantId),
       eq(abRecebimentosTable.status, "aprovado"),
-      gte(abRecebimentosTable.createdAt, new Date(`${inicio}T00:00:00Z`)),
-      lte(abRecebimentosTable.createdAt, new Date(`${fim}T23:59:59Z`)),
+      sql`${abRecebimentosTable.createdAt} >= ${inicio}::date::timestamp AT TIME ZONE 'America/Sao_Paulo'`,
+      sql`${abRecebimentosTable.createdAt} < (${fim}::date + 1)::timestamp AT TIME ZONE 'America/Sao_Paulo'`,
     ));
 
   let valor = 0;

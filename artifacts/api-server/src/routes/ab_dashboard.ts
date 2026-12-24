@@ -11,7 +11,7 @@ import {
   abDespesasRestauranteTable,
   abEquipamentosTable,
   abEstoqueAvaliacoesTable,
-  abEstoqueSaldosTable,
+  abEstoqueInsumosTable,
   abExtrasConvocacoesTable,
   abFichasTecnicasTable,
   abOcupacaoDiariaTable,
@@ -44,11 +44,6 @@ const router: IRouter = Router();
  * dos gráficos saem das mesmas tabelas dos módulos — nada é mock.
  */
 
-function hojeISO(): string {
-  const agora = new Date();
-  return new Date(agora.getTime() - agora.getTimezoneOffset() * 60_000).toISOString().slice(0, 10);
-}
-
 function diasAtras(iso: string, dias: number): string {
   const base = new Date(`${iso}T12:00:00Z`);
   base.setUTCDate(base.getUTCDate() - dias);
@@ -59,7 +54,7 @@ router.get("/tenants/:tenantId/ab/dashboard", async (req, res) => {
   const tenantId = resolveRouteTenant(req);
   if (!tenantId) return res.status(403).json({ error: "Forbidden" });
   if (!abAllowed(req, tenantId)) return res.status(403).json({ error: "Forbidden" });
-  const hoje = hojeISO();
+  const hoje = new Intl.DateTimeFormat("sv-SE",{timeZone:"America/Sao_Paulo"}).format(new Date());
   const inicioMes = `${hoje.slice(0, 7)}-01`;
 
   try {
@@ -96,7 +91,7 @@ router.get("/tenants/:tenantId/ab/dashboard", async (req, res) => {
           lte(abBriffingPrevisoesTable.data, hoje),
         ));
 
-      const saldos = await tx.select().from(abEstoqueSaldosTable).where(eq(abEstoqueSaldosTable.tenantId, tenantId));
+      const saldos = await tx.select().from(abEstoqueInsumosTable).where(eq(abEstoqueInsumosTable.tenantId, tenantId));
       const insumos = await tx.select({
         id: insumosTable.id,
         preco: insumosTable.precoUnitario,
@@ -127,6 +122,7 @@ router.get("/tenants/:tenantId/ab/dashboard", async (req, res) => {
       const avaliacoesMes = await tx.select().from(abEstoqueAvaliacoesTable)
         .where(and(
           eq(abEstoqueAvaliacoesTable.tenantId, tenantId),
+          sql`${abEstoqueAvaliacoesTable.locationId} IS NULL`,
           gte(abEstoqueAvaliacoesTable.data, inicioMes),
           lte(abEstoqueAvaliacoesTable.data, hoje),
         ))
@@ -142,7 +138,8 @@ router.get("/tenants/:tenantId/ab/dashboard", async (req, res) => {
         .where(and(
           eq(abRecebimentosTable.tenantId, tenantId),
           eq(abRecebimentosTable.status, "aprovado"),
-          gte(abRecebimentosTable.createdAt, new Date(`${inicioMes}T00:00:00Z`)),
+          sql`${abRecebimentosTable.createdAt} >= ${inicioMes}::date::timestamp AT TIME ZONE 'America/Sao_Paulo'`,
+          sql`${abRecebimentosTable.createdAt} < (${hoje}::date + 1)::timestamp AT TIME ZONE 'America/Sao_Paulo'`,
         ));
       const ocupacoesMes = await tx.select().from(abOcupacaoDiariaTable)
         .where(and(
@@ -239,9 +236,9 @@ router.get("/tenants/:tenantId/ab/dashboard", async (req, res) => {
     let valorEstoque = 0;
     let insumosSemPreco = 0;
     for (const saldo of dados.saldos) {
-      const preco = valorNaUnidade(saldo.insumoId, 1, saldo.unidade);
+      const preco = precoPorInsumo.get(saldo.insumoId);
       if (preco === null || preco === undefined) { insumosSemPreco += 1; continue; }
-      valorEstoque += Number(saldo.saldoAtual) * preco;
+      valorEstoque += Number(saldo.quantidade) * preco;
     }
 
     const compras = {
@@ -462,7 +459,7 @@ router.get("/tenants/:tenantId/ab/dashboard", async (req, res) => {
       demandaPorServico,
       estoque: {
         valor: Math.round(valorEstoque * 100) / 100,
-        insumosComSaldo: dados.saldos.length,
+        insumosComSaldo: new Set(dados.saldos.map(s => s.insumoId)).size,
         insumosSemPreco,
         fonte: "ab_estoque_saldos × preço do insumo",
       },

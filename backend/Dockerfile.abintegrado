@@ -9,11 +9,12 @@ COPY . .
 
 ENV DATABASE_URL=postgresql://postgres:postgres@127.0.0.1:5432/vendorai_ci
 ENV NODE_OPTIONS=--max-old-space-size=6144
+ENV VITE_AB_PDV=1
 
 RUN pnpm install --frozen-lockfile
 RUN pnpm --filter @workspace/vendor-brain typecheck
 RUN pnpm --filter @workspace/api-server exec tsc -p tsconfig.launch-ci.json --noEmit
-RUN pnpm --filter @workspace/api-server exec vitest run src/lib/ab/escopo-escrita.test.ts src/lib/ab/auditoria-ab.test.ts src/lib/ab/ocupacao-aj.test.ts src/lib/ab/custo-item.test.ts
+RUN pnpm --filter @workspace/api-server exec vitest run src/lib/ab/escopo-escrita.test.ts src/lib/ab/auditoria-ab.test.ts src/lib/ab/pdv.test.ts src/lib/ab/ocupacao-aj.test.ts src/lib/ab/custo-item.test.ts
 RUN pnpm --filter @workspace/api-server run build
 RUN pnpm --filter @workspace/frontend exec vitest run --config vitest.config.ts src/pages/hotelaria/ab/ReceitaDoPreparo.test.tsx src/pages/hotelaria/ab/EditorItemCardapio.test.tsx src/pages/hotelaria/ab/OrdensCompra.test.tsx
 RUN pnpm --filter @workspace/frontend run build

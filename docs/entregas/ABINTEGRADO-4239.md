@@ -1,3 +1,16 @@
+# ABINTEGRADO-4239 • A&B • v2 • 23/12/2026
+
+A mesma PR #4239 amplia a v1 abaixo. Inclui PDV, caixa, preços de venda, perfis, estoque por local, emissão de comandas pelo navegador e lançamento em conta aberta do quarto. O painel e o financeiro usam corte de São Paulo e distinguem posição global de local. Corrigido registro repetido de rotas de refeições.
+
+## Limites
+Um caixa ativo por hotel. Cada pedido é enviado de uma vez. O navegador não comprova entrega física de impressão. PIX e cartão registram confirmação externa manual. Referência fiscal não emite nota. Não há captura TEF, integração fiscal nem conciliação automática de vendas com DRE nesta etapa. As atribuições de perfis são administrativas no banco.
+
+## Evidência e liberação
+Simulação local em SQLite com SQL adaptado e dados sintéticos, sem garantias de concorrência PostgreSQL. Venda de R$ 104 em quarto, repetição, reversão a zero, baixa e retorno de insumos, cancelamento sem retorno, bloqueio por saldo, preço alterado, mesa ocupada, conta ou turno fechado e reimpressão controlada. Testes de cálculo e papéis no Dockerfile de verificação.
+Antes de publicar, validar build e testes na Contabo. Revisar lib/db/migrations/20261223_ab_pdv.sql e obter autorização expressa de Marcos para aplicar as cinco tabelas no Supabase. Validar em banco isolado RLS, estornos, concorrência, saldos e fluxo real de tela. Para habilitar, definir AB_PDV_TENANTS com os IDs aprovados separados por vírgula na API e VITE_AB_PDV=1 no build da interface. O Dockerfile de validação ativa apenas a interface. Para reverter, fechar e conciliar comandas, desabilitar flags e restaurar a versão anterior preservando histórico. Sem aplicação de migração ou publicação neste registro.
+
+## Histórico da primeira revisão
+
 # ABINTEGRADO-4239 • A&B • v1
 23/12/2026 • Codex • feat/ab-precos-preparo-20261223 • PR #4239 • base 2d733b476, incorpora 6f32e03ce8. SHA e arquivos no histórico da PR.
 

@@ -969,6 +969,8 @@ router.post("/tenants/:tenantId/ab/estoque/avaliacoes", async (req, res) => {
       const precos = await tx.select({ id: insumosTable.id, preco: insumosTable.precoUnitario }).from(insumosTable)
         .where(eq(insumosTable.tenantId, tenantId));
       const precoPorId = new Map(precos.map((item) => [item.id, item.preco === null ? null : Number(item.preco)]));
+      const faltam = saldos.filter(s => Number(s.quantidade) > 0 && precoPorId.get(s.insumoId) == null);
+      if (faltam.length || !saldos.length) return null;
       const valor = saldos.reduce((soma, saldo) => soma + Number(saldo.quantidade) * (precoPorId.get(saldo.insumoId) ?? 0), 0);
 
       await tx.execute(sql`
@@ -988,6 +990,7 @@ router.post("/tenants/:tenantId/ab/estoque/avaliacoes", async (req, res) => {
         .limit(1);
       return linha;
     });
+    if (!avaliacao) return res.status(409).json({error:"Confira os saldos e preencha os preços dos insumos em estoque antes da avaliação."});
     return res.status(201).json(avaliacao);
   } catch (error) {
     console.error("[ab-estoque] criar avaliacao", error);
