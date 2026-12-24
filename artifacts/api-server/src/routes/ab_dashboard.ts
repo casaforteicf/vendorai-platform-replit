@@ -1,3 +1,5 @@
+import { quantidadeNaUnidadeDoInsumo } from "../lib/ab/comprado-custo.js";
+import { alinharPrevisoes, usaOcupacaoDoDia, doHotel } from "../lib/ab/ocupacao-aj.js";
 import { resolveRouteTenant } from "../lib/resolve-route-tenant.js";
 import { Router, type IRouter } from "express";
 import { z } from "zod";
@@ -14,6 +16,7 @@ import {
   abFichasTecnicasTable,
   abOcupacaoDiariaTable,
   abOrdensCompraTable,
+  abOrdemCompraItensTable,
   abParametrosTable,
   abProducaoOrdensTable,
   abProdutividadeFuncaoTable,
@@ -74,9 +77,12 @@ router.get("/tenants/:tenantId/ab/dashboard", async (req, res) => {
       const [ocupacaoOntem] = await tx.select().from(abOcupacaoDiariaTable)
         .where(and(eq(abOcupacaoDiariaTable.tenantId, tenantId), eq(abOcupacaoDiariaTable.data, diaAnterior(hoje)))).limit(1);
 
-      const previsoesHoje = await tx.select().from(abBriffingPrevisoesTable)
+      const aj = await usaOcupacaoDoDia(tx, tenantId);
+      const originaisHoje = await tx.select().from(abBriffingPrevisoesTable)
         .where(and(eq(abBriffingPrevisoesTable.tenantId, tenantId), eq(abBriffingPrevisoesTable.data, hoje)));
 
+      const previsoesHoje = await alinharPrevisoes(tx, tenantId, originaisHoje, aj);
+      const ajusteHoje = previsoesHoje.reduce((n, x, i) => n + Number(x.ocupacao) - Number(originaisHoje[i]!.ocupacao), 0);
       const ocupacoes14 = await tx.select().from(abOcupacaoDiariaTable)
         .where(and(
           eq(abOcupacaoDiariaTable.tenantId, tenantId),
@@ -94,6 +100,7 @@ router.get("/tenants/:tenantId/ab/dashboard", async (req, res) => {
       const insumos = await tx.select({
         id: insumosTable.id,
         preco: insumosTable.precoUnitario,
+        unidade: insumosTable.unidade,
         categoria: insumosTable.categoria,
       }).from(insumosTable)
         .where(eq(insumosTable.tenantId, tenantId));
@@ -102,6 +109,10 @@ router.get("/tenants/:tenantId/ab/dashboard", async (req, res) => {
           eq(abOrdensCompraTable.tenantId, tenantId),
           inArray(abOrdensCompraTable.status, ["sugerida", "aprovada", "pendente_entrega", "parcialmente_recebida"]),
         ));
+      const sugeridas = ordens.filter(o => o.status === "sugerida").map(o => o.id);
+      const itensSugeridos = sugeridas.length ? await tx.select().from(abOrdemCompraItensTable).where(and(
+        eq(abOrdemCompraItensTable.tenantId, tenantId), inArray(abOrdemCompraItensTable.ordemId, sugeridas),
+      )) : [];
       const producaoHoje = await tx.select().from(abProducaoOrdensTable)
         .where(and(eq(abProducaoOrdensTable.tenantId, tenantId), eq(abProducaoOrdensTable.data, hoje)));
       const menusHoje = await tx.select().from(abCardapiosTable)
@@ -161,16 +172,22 @@ router.get("/tenants/:tenantId/ab/dashboard", async (req, res) => {
       const equipamentos = await tx.select().from(abEquipamentosTable)
         .where(and(eq(abEquipamentosTable.tenantId, tenantId), eq(abEquipamentosTable.ativo, true)));
       return {
-        config, ocupacaoHoje, ocupacaoOntem, previsoesHoje, ocupacoes14, previsoes14, saldos, insumos,
-        ordens, producaoHoje, menusHoje, itensMenuHoje, fichas, sobras14, avaliacoesMes, recebimentosMes,
+        aj, config, ocupacaoHoje, ocupacaoOntem, previsoesHoje, ocupacoes14, previsoes14: [...previsoes14.filter(x => x.data !== hoje), ...previsoesHoje], saldos, insumos,
+        ordens, itensSugeridos, producaoHoje, menusHoje, itensMenuHoje, fichas, sobras14, avaliacoesMes, recebimentosMes,
         ocupacoesMes, receitaTabela, despesasMes, extrasMes, equipamentos,
-        refeicoesMes: Number(previsoesMes[0]?.total ?? 0),
+        refeicoesMes: Number(previsoesMes[0]?.total ?? 0) + ajusteHoje,
       };
     });
 
     const precoPorInsumo = new Map(dados.insumos.map((item) => [item.id, item.preco === null ? null : Number(item.preco)]));
 
     // ── Ocupação e demanda de hoje ───────────────────────────────────────
+    const unidades = new Map(dados.insumos.map(i => [i.id, i.unidade]));
+    function valorNaUnidade(id: string | null, qtd: number, medida: string | null) {
+      const preco = id ? precoPorInsumo.get(id) : null;
+      const convertido = id ? quantidadeNaUnidadeDoInsumo(qtd, medida, unidades.get(id)) : null;
+      return preco == null || convertido == null ? null : preco * convertido;
+    }
     const ocupacao = dados.ocupacaoHoje
       ? {
           adultos: dados.ocupacaoHoje.adultos ?? dados.ocupacaoHoje.previsaoAdultos,
@@ -186,7 +203,8 @@ router.get("/tenants/:tenantId/ab/dashboard", async (req, res) => {
 
     const demandaPorServico = SERVICOS_ALIMENTACAO.map((servico) => {
       const previsao = dados.previsoesHoje.find((item) => item.servico === servico);
-      const ocupacaoServico = servicoUsaDiaAnterior(servico) ? dados.ocupacaoOntem : dados.ocupacaoHoje;
+      const mesmoDia = dados.aj && doHotel(servico);
+      const ocupacaoServico = !mesmoDia && servicoUsaDiaAnterior(servico) ? dados.ocupacaoOntem : dados.ocupacaoHoje;
       const base = entradaDemandaDoServico(ocupacaoServico, servico);
       if (!base) {
         return {
@@ -200,11 +218,11 @@ router.get("/tenants/:tenantId/ab/dashboard", async (req, res) => {
       }
       const demanda = calcularDemandaServico(base, {
         servico,
-        adesao: percentualParaFracao(numeroParametro(dados.config, "demanda.adesao", servico)) ?? 1,
+        adesao: mesmoDia ? 1 : percentualParaFracao(numeroParametro(dados.config, "demanda.adesao", servico)) ?? 1,
         equivalenciaInfantil: percentualParaFracao(numeroParametro(dados.config, "demanda.equivalencia_infantil", servico)),
         equivalenciaInfantil06: percentualParaFracao(numeroParametro(dados.config, "demanda.equivalencia_infantil_0_6", servico)),
         equivalenciaInfantil712: percentualParaFracao(numeroParametro(dados.config, "demanda.equivalencia_infantil_7_12", servico)),
-        margemSeguranca: percentualParaFracao(numeroParametro(dados.config, "demanda.margem_seguranca", servico)),
+        margemSeguranca: mesmoDia ? 0 : percentualParaFracao(numeroParametro(dados.config, "demanda.margem_seguranca", servico)),
       });
       const sugestaoEq = demanda.pessoasPrevistas === null ? null : composicaoPrevista(base, demanda, Math.ceil(demanda.pessoasPrevistas)).equivalentes;
       return {
@@ -221,7 +239,7 @@ router.get("/tenants/:tenantId/ab/dashboard", async (req, res) => {
     let valorEstoque = 0;
     let insumosSemPreco = 0;
     for (const saldo of dados.saldos) {
-      const preco = precoPorInsumo.get(saldo.insumoId);
+      const preco = valorNaUnidade(saldo.insumoId, 1, saldo.unidade);
       if (preco === null || preco === undefined) { insumosSemPreco += 1; continue; }
       valorEstoque += Number(saldo.saldoAtual) * preco;
     }
@@ -232,7 +250,7 @@ router.get("/tenants/:tenantId/ab/dashboard", async (req, res) => {
       aguardandoEntrega: dados.ordens.filter((item) => ["pendente_entrega", "parcialmente_recebida"].includes(item.status)).length,
       recebimentosMes: dados.recebimentosMes.length,
       valorEstimadoMes: Math.round(dados.recebimentosMes.reduce((soma, item) => {
-        const preco = item.insumoId ? precoPorInsumo.get(item.insumoId) : null;
+        const preco = valorNaUnidade(item.insumoId, 1, item.unidade);
         return preco === null || preco === undefined ? soma : soma + Number(item.quantidade) * preco;
       }, 0) * 100) / 100,
     };
@@ -242,10 +260,11 @@ router.get("/tenants/:tenantId/ab/dashboard", async (req, res) => {
     const inicial = avaliacoes[0] ?? null;
     const final = avaliacoes[avaliacoes.length - 1] ?? null;
     const comprasMes = dados.recebimentosMes.reduce((soma, item) => {
-      const preco = item.insumoId ? precoPorInsumo.get(item.insumoId) : null;
+      const preco = valorNaUnidade(item.insumoId, 1, item.unidade);
       return preco === null || preco === undefined ? soma : soma + Number(item.quantidade) * preco;
     }, 0);
-    const cmvMes = inicial && final ? Number(inicial.valorTotal) + comprasMes - Number(final.valorTotal) : null;
+    const completo = dados.recebimentosMes.every(i => valorNaUnidade(i.insumoId, 1, i.unidade) !== null);
+    const cmvMes = completo && inicial?.data === inicioMes && final?.data === hoje ? Number(inicial.valorTotal) + comprasMes - Number(final.valorTotal) : null;
     const meta = numeroParametro(dados.config, "cmv.meta_percentual");
     const custoPorRefeicao = cmvMes !== null && dados.refeicoesMes > 0
       ? Math.round((cmvMes / dados.refeicoesMes) * 100) / 100
@@ -278,7 +297,7 @@ router.get("/tenants/:tenantId/ab/dashboard", async (req, res) => {
     }
 
     const despesasMesTotal = Math.round(
-      dados.despesasMes.reduce((soma, item) => soma + Number(item.valor), 0) * 100,
+      dados.despesasMes.filter(x => !["alimentos", "bebidas"].includes(x.categoria)).reduce((soma, item) => soma + Number(item.valor), 0) * 100,
     ) / 100;
     const extrasMesTotal = Math.round(
       dados.extrasMes.reduce((soma, item) => soma + Number(item.valor), 0) * 100,
@@ -296,10 +315,9 @@ router.get("/tenants/:tenantId/ab/dashboard", async (req, res) => {
       : null;
 
     const comprasPrevistasValor = Math.round(
-      dados.ordens
-        .filter((item) => item.status === "sugerida")
+      dados.itensSugeridos
         .reduce((soma, item) => {
-          const preco = item.insumoId ? precoPorInsumo.get(item.insumoId) : null;
+          const preco = Number(item.custoEstimado) > 0 ? Number(item.custoEstimado) : valorNaUnidade(item.insumoId, 1, item.unidade);
           return preco === null || preco === undefined ? soma : soma + Number(item.quantidade) * preco;
         }, 0) * 100,
     ) / 100;
@@ -309,7 +327,7 @@ router.get("/tenants/:tenantId/ab/dashboard", async (req, res) => {
     );
     const comprasPorCategoria = new Map<string, number>();
     for (const recebimento of dados.recebimentosMes) {
-      const preco = recebimento.insumoId ? precoPorInsumo.get(recebimento.insumoId) : null;
+      const preco = valorNaUnidade(recebimento.insumoId, 1, recebimento.unidade);
       if (preco === null || preco === undefined) continue;
       const categoria = categoriaPorInsumo.get(recebimento.insumoId!) ?? "Sem categoria";
       comprasPorCategoria.set(categoria, (comprasPorCategoria.get(categoria) ?? 0) + Number(recebimento.quantidade) * preco);
@@ -320,7 +338,7 @@ router.get("/tenants/:tenantId/ab/dashboard", async (req, res) => {
         const unitario = item.custoUnitario !== null && item.custoUnitario !== undefined
           ? Number(item.custoUnitario)
           : item.insumoId
-            ? precoPorInsumo.get(item.insumoId) ?? null
+            ? valorNaUnidade(item.insumoId, 1, "kg")
             : null;
         return unitario === null ? soma : soma + Number(item.pesoKg) * unitario;
       }, 0) * 100,
@@ -650,16 +668,17 @@ router.get("/tenants/:tenantId/ab/calendario", async (req, res) => {
         gte(abCardapiosTable.data, inicio),
         lte(abCardapiosTable.data, fim),
       ));
-      const previsoes = await tx.select({
+      const salvas = await tx.select({
         data: abBriffingPrevisoesTable.data,
         servico: abBriffingPrevisoesTable.servico,
-        pessoas: abBriffingPrevisoesTable.ocupacao,
-        equivalentes: abBriffingPrevisoesTable.adultosEquivalentes,
+        ocupacao: abBriffingPrevisoesTable.ocupacao,
+        adultosEquivalentes: abBriffingPrevisoesTable.adultosEquivalentes,
       }).from(abBriffingPrevisoesTable).where(and(
         eq(abBriffingPrevisoesTable.tenantId, tenantId),
         gte(abBriffingPrevisoesTable.data, inicio),
         lte(abBriffingPrevisoesTable.data, fim),
       ));
+      const previsoes = await alinharPrevisoes(tx, tenantId, salvas);
       // Sem ocupação não existe previsão nem compra. O calendário precisa
       // saber disso para dizer o motivo da célula vazia, em vez de "sem dado".
       const ocupacoes = await tx.select({
@@ -682,8 +701,8 @@ router.get("/tenants/:tenantId/ab/calendario", async (req, res) => {
           const previsao = previsoes.find((item) => item.data === data && item.servico === servico);
           servicos[servico] = {
             menu: menu?.nome ?? null,
-            pessoas: previsao?.pessoas ?? null,
-            equivalentes: previsao?.equivalentes ?? null,
+            pessoas: previsao?.ocupacao ?? null,
+            equivalentes: previsao?.adultosEquivalentes ?? null,
           };
         }
         const ocupacao = ocupacoes.find((item) => item.data === data);

@@ -148,9 +148,9 @@ export default function Financeiro({ aba }: { aba: "cmv" | "custos" | "lucrativi
             <table className="w-full text-sm">
               <tbody>
                 {[
-                  ["Estoque inicial", cmv.composicao.estoqueInicial.valor, cmv.composicao.estoqueInicial.estimado ? "estimado" : cmv.composicao.estoqueInicial.data ?? ""],
+                  ["Estoque inicial", cmv.composicao.estoqueInicial.valor, cmv.composicao.estoqueInicial.estimado ? "estimado • " + (cmv.composicao.estoqueInicial.data ?? "saldo atual") : cmv.composicao.estoqueInicial.data ?? ""],
                   ["Compras líquidas", cmv.composicao.compras.valor, `${cmv.composicao.compras.recebimentos} recebimento(s)`],
-                  ["Estoque final", -cmv.composicao.estoqueFinal.valor, cmv.composicao.estoqueFinal.estimado ? "estimado" : cmv.composicao.estoqueFinal.data ?? ""],
+                  ["Estoque final", -cmv.composicao.estoqueFinal.valor, cmv.composicao.estoqueFinal.estimado ? "estimado • " + (cmv.composicao.estoqueFinal.data ?? "saldo atual") : cmv.composicao.estoqueFinal.data ?? ""],
                   ["Ajustes de inventário", cmv.composicao.ajustes.valor, `${cmv.composicao.ajustes.itens} item(ns)`],
                 ].map(([rotulo, valor, detalhe]) => (
                   <tr key={String(rotulo)} className="border-t">
@@ -175,18 +175,20 @@ export default function Financeiro({ aba }: { aba: "cmv" | "custos" | "lucrativi
 
       {cmv && aba !== "custos" && (
         <Card titulo="Receita atribuída e margem" descricao={cmv.receita.metodo}>
+          {(cmv.composicao.estoqueInicial.estimado || cmv.composicao.estoqueFinal.estimado) &&
+            <p role="status" className="text-sm font-semibold text-amber-700">Resultado provisório. Confira o estoque nas duas datas de corte antes do fechamento.</p>}
           <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4 text-sm">
             <div><p className="text-muted-foreground">Receita atribuível</p><p className="text-lg font-semibold">{formatarMoeda(cmv.receita.valor)}</p></div>
-            <div><p className="text-muted-foreground">Margem de contribuição</p><p className="text-lg font-semibold">{formatarMoeda(cmv.resultado.margemContribuicao)}</p><p className="text-xs text-muted-foreground">{cmv.resultado.margemContribuicaoPercentual === null ? "Não apurada" : `${cmv.resultado.margemContribuicaoPercentual}%`}</p></div>
+            <div><p className="text-muted-foreground">Margem de contribuição</p><p className="text-lg font-semibold">{cmv.resultado.margemOperacionalPercentual == null ? "Não apurado" : formatarMoeda(cmv.resultado.margemContribuicao)}</p><p className="text-xs text-muted-foreground">{cmv.resultado.margemContribuicaoPercentual === null ? "Não apurada" : `${cmv.resultado.margemContribuicaoPercentual}%`}</p></div>
             <div><p className="text-muted-foreground">Despesas operacionais</p><p className="text-lg font-semibold">{formatarMoeda(cmv.resultado.despesasOperacionais)}</p><p className="text-xs text-muted-foreground">Mão de obra: {formatarMoeda(cmv.resultado.custoMaoDeObra)}</p></div>
-            <div><p className="text-muted-foreground">Resultado operacional</p><p className="text-lg font-semibold">{formatarMoeda(cmv.resultado.resultadoOperacional)}</p><p className="text-xs text-muted-foreground">{cmv.resultado.margemOperacionalPercentual === null ? "Não apurada" : `${cmv.resultado.margemOperacionalPercentual}%`}</p></div>
+            <div><p className="text-muted-foreground">Resultado operacional</p><p className="text-lg font-semibold">{cmv.resultado.margemOperacionalPercentual == null ? "Não apurado" : formatarMoeda(cmv.resultado.resultadoOperacional)}</p><p className="text-xs text-muted-foreground">{cmv.resultado.margemOperacionalPercentual === null ? "Não apurada" : `${cmv.resultado.margemOperacionalPercentual}%`}</p></div>
           </div>
         </Card>
       )}
 
       {aba === "custos" && (
         <>
-          <Card titulo="Nova despesa" descricao="Só alimentos e bebidas entram no CMV; as demais categorias entram no resultado operacional.">
+          <Card titulo="Nova despesa" descricao="O resultado usa o CMV de estoque. Lançamentos de alimentos e bebidas servem para conferência, sem nova dedução.">
             <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
               <Campo label="Data"><input type="date" className={inputClass} value={nova.data} onChange={(event) => setNova({ ...nova, data: event.target.value })} /></Campo>
               <Campo label="Categoria">

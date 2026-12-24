@@ -144,6 +144,7 @@ async function comprasDoPeriodo(
       id: abRecebimentosTable.id,
       insumoId: abRecebimentosTable.insumoId,
       quantidade: abRecebimentosTable.quantidade,
+      unidade: abRecebimentosTable.unidade,
       status: abRecebimentosTable.status,
       data: sql<string>`to_char(${abRecebimentosTable.createdAt}, 'YYYY-MM-DD')`,
     })
@@ -161,7 +162,9 @@ async function comprasDoPeriodo(
   for (const item of recebimentos) {
     const preco = item.insumoId ? precos.porInsumo.get(item.insumoId) : undefined;
     if (preco === undefined) { semCusto += 1; continue; }
-    const custo = Number(item.quantidade) * preco;
+    const quantidade = quantidadeNaUnidadeDoInsumo(Number(item.quantidade), item.unidade, precos.unidadePorInsumo.get(item.insumoId!));
+    if (quantidade === null) { semCusto += 1; continue; }
+    const custo = quantidade * preco;
     valor += custo;
     porDia.set(item.data, arredondar((porDia.get(item.data) ?? 0) + custo));
   }
@@ -353,8 +356,8 @@ router.get("/tenants/:tenantId/ab/financeiro/cmv", async (req, res) => {
       return { inicialSnapshot, finalSnapshot, atual, compras, ajustes, desperdicio, receita, despesas };
     });
 
-    const estimadoInicial = dados.inicialSnapshot === null;
-    const estimadoFinal = dados.finalSnapshot === null;
+    const estimadoInicial = dados.inicialSnapshot?.data !== inicio;
+    const estimadoFinal = dados.finalSnapshot?.data !== fim;
     const estoqueInicial = dados.inicialSnapshot?.valor ?? dados.atual.valor;
     const estoqueFinal = dados.finalSnapshot?.valor ?? dados.atual.valor;
 
@@ -371,16 +374,19 @@ router.get("/tenants/:tenantId/ab/financeiro/cmv", async (req, res) => {
       descricao: item.descricao ?? item.categoria,
       valor: Number(item.valor),
     }));
-    const resultado = calcularResultado({ receita: dados.receita.receita, custos });
+    const resultado = calcularResultado({ receita: dados.receita.receita, custos, cmvEstoque: cmv.cmv });
 
-    const [refeicoes] = await withTenantTx(tenantId, async (tx) => tx
-      .select({ total: sql<number>`coalesce(sum(${abBriffingPrevisoesTable.ocupacao}), 0)::int` })
-      .from(abBriffingPrevisoesTable)
-      .where(and(
+    const refeicoes = await withTenantTx(tenantId, async (tx) => {
+      const salvas = await tx.select({
+        data: abBriffingPrevisoesTable.data, servico: abBriffingPrevisoesTable.servico,
+        ocupacao: abBriffingPrevisoesTable.ocupacao,
+      }).from(abBriffingPrevisoesTable).where(and(
         eq(abBriffingPrevisoesTable.tenantId, tenantId),
-        gte(abBriffingPrevisoesTable.data, inicio),
-        lte(abBriffingPrevisoesTable.data, fim),
-      )));
+        gte(abBriffingPrevisoesTable.data, inicio), lte(abBriffingPrevisoesTable.data, fim),
+      ));
+      const alinhadas = await alinharPrevisoes(tx, tenantId, salvas);
+      return { total: alinhadas.reduce((total, linha) => total + Number(linha.ocupacao ?? 0), 0) };
+    });
 
     const desperdicio = indicadoresDesperdicio({
       registros: [{ kg: dados.desperdicio.kg, custo: dados.desperdicio.custo }],
@@ -394,9 +400,13 @@ router.get("/tenants/:tenantId/ab/financeiro/cmv", async (req, res) => {
       ...dados.receita.pendencias,
       ...resultado.pendencias,
     ];
-    if (estimadoFinal) pendencias.push("Estoque final estimado pelo saldo atual (sem snapshot datado).");
-    if (estimadoInicial) pendencias.push("Estoque inicial estimado pelo saldo atual (sem snapshot na data inicial).");
-    if (dados.compras.semCusto > 0) pendencias.push(`${dados.compras.semCusto} recebimento(s) sem preço de insumo — fora do valor de compras.`);
+    if (estimadoFinal) pendencias.push(dados.finalSnapshot
+      ? "Estoque final estimado pela avaliação de " + dados.finalSnapshot.data + ". Falta avaliação em " + fim + "."
+      : "Estoque final estimado pelo saldo atual (sem avaliação datada).");
+    if (estimadoInicial) pendencias.push(dados.inicialSnapshot
+      ? "Estoque inicial estimado pela avaliação de " + dados.inicialSnapshot.data + ". Falta avaliação em " + inicio + "."
+      : "Estoque inicial estimado pelo saldo atual (sem avaliação datada).");
+    if (dados.compras.semCusto > 0) pendencias.push(`${dados.compras.semCusto} recebimento(s) sem preço ou unidade compatível — fora do valor de compras.`);
     if (dados.atual.semPreco > 0) pendencias.push(`${dados.atual.semPreco} insumo(s) sem preço — fora da avaliação de estoque.`);
     if (dados.desperdicio.semCusto > 0) pendencias.push(`${dados.desperdicio.semCusto} sobra(s) sem custo — fora do custo de desperdício.`);
 

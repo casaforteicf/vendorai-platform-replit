@@ -78,6 +78,7 @@ export function PrecosReceita({auth,ficha,porcoes,salvo,ocupado,setOcupado,cance
           </label>}
       </div>)}
       <div aria-live="polite" className="rounded bg-muted p-3">
+        {parcial && <p className="mb-1 text-sm font-medium">Custo parcial. Confira {linhas.filter(l => l.custo == null).map(l => l.i.insumoNome).join(", ")}.</p>}
         Por porção · {mostrar(1)}<br/>Receita · {mostrar(Number(ficha.rendimentoPorcoes) || null)}<br/>
         <strong>Serviço · {mostrar(porcoes)}</strong>
       </div>

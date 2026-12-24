@@ -176,6 +176,7 @@ export type ResultadoOperacional = {
 export function calcularResultado(entrada: {
   receita: number | null;
   custos: CustoOperacional[];
+  cmvEstoque?: number;
 }): ResultadoOperacional {
   const receita = entrada.receita ?? 0;
   if (!Number.isFinite(receita) || receita < 0) throw new Error("receita inválida");
@@ -211,7 +212,11 @@ export function calcularResultado(entrada: {
     }
   }
 
-  const cmvTotal = arredondar(cmvAlimentos + cmvBebidas);
+  const manual = arredondar(cmvAlimentos + cmvBebidas);
+  const cmvTotal = arredondar(entrada.cmvEstoque ?? manual);
+  if (entrada.cmvEstoque != null && manual !== 0 && manual !== cmvTotal) {
+    pendencias.push("CMV manual diverge do estoque. O resultado usa somente o CMV de estoque. Confira os lançamentos.");
+  }
   const margemContribuicao = arredondar(receita - cmvTotal);
   const resultado = arredondar(margemContribuicao - despesas);
   if (receita === 0) pendencias.push("Sem receita atribuível: percentuais do restaurante não apurados.");
