@@ -82,7 +82,8 @@ it("recupera vínculos, respeita litros e exige escolha se há dois cadastros",(
   const i={...ficha.insumos[0]!,unidadeBase:"ml" as const,insumoNome:"Molho madeira"};
   const molho={...carne,nome:i.insumoNome,id:"a",unidade:"l"};
   const outros=[molho,{...molho,id:"b"}];
-  expect(prepararPreco(i,[],"20").custo).toBe(3);
+  expect(prepararPreco(i,[],"20").erro).toBe(true);
+  expect(prepararPreco(i,[],"20",undefined,"0,8").custo).toBeCloseTo(2.4);
   expect(prepararPreco(i,[molho],"20").payload.produto).toBe("a");
   expect(prepararPreco(i,outros).pendente).toBe(true);
   expect(prepararPreco(i,outros,"20","b").payload.produto).toBe("b");
