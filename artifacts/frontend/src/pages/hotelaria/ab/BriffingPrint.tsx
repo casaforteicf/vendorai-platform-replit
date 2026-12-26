@@ -451,10 +451,16 @@ function DiaImpresso({
     return <button type="button" className="text-left font-medium text-primary underline underline-offset-2 print:text-black print:no-underline"
       aria-label={"Ver receita de " + dados.nome} onClick={() => verPreparo(dados)}>{dados.nome}</button>;
   }
+  function editarNoServico(alvo: AlvoItem, servico?: string) {
+    const secao = secoes.find(s => s.servico === servico);
+    const base = secao?.previsao?.adultosEquivalentes ?? secao?.previsao?.ocupacao;
+    editar({ ...alvo, previsao: { servico: (secao?.label ?? "Serviço") + " · " + formatarDataBR(data),
+      base: base == null ? null : Number(base) } });
+  }
   function abrirItem(item: { item: string; matrizItemId: string }, matrizId?: string, servico?: string) {
     if (!matrizId || !item.matrizItemId) return item.item;
     return <button type="button" className="text-left font-medium text-primary underline underline-offset-2 print:no-underline print:text-black"
-      onClick={() => editar({ matrizId, matrizItemId:item.matrizItemId, item:item.item, referencia:servico==="cafe_manha" ? refs.find(r=>chaveCafe(r.nome)===chaveCafe(item.item)) : undefined })}>{item.item}<span className="no-print print:hidden"> · Editar modelo semanal</span></button>;
+      onClick={() => editarNoServico({ matrizId, matrizItemId:item.matrizItemId, item:item.item, referencia:servico==="cafe_manha" ? refs.find(r=>chaveCafe(r.nome)===chaveCafe(item.item)) : undefined }, servico)}>{item.item}<span className="no-print print:hidden"> · Editar modelo semanal</span></button>;
   }
   return (
     <article className="rounded-xl border bg-card p-4 text-foreground sm:p-6 print:border-0 print:p-0">
@@ -585,7 +591,7 @@ function DiaImpresso({
           </div>
 
           {secao.matriz && <AdicionarItem auth={auth} data={data} servico={secao.servico} modelo={secao.matriz.nome} matrizId={secao.matriz.id}
-            abrir={item => { editar(item); recarregar(); }}/>}
+            abrir={item => { editarNoServico(item, secao.servico); recarregar(); }}/>}
           {secao.erro && <p className="mt-3 rounded border border-red-500/30 bg-red-500/10 p-2 text-sm text-red-800 dark:text-red-300">{secao.erro}</p>}
 
           {secao.menus.length === 0 && secao.comprados.length === 0 && !secao.itensMatriz.length && <p className="mt-3 text-sm text-muted-foreground">Nenhum cardápio cadastrado para este serviço.</p>}
@@ -606,8 +612,8 @@ function DiaImpresso({
                       {linkReceita({id:item.fichaId, nome:item.item, servico:secao.label, custo:item.custo ?? null,
                         porcoes:["porcao","unidade","fatia"].includes(item.medida) ? item.quantidade : null})}
                       <button type="button" className="no-print ml-2 text-xs text-primary underline print:hidden"
-                        aria-label={"Editar " + item.item} onClick={() => editar({matrizId:secao.matriz!.id, matrizItemId:item.matrizItemId, item:item.item,
-                          referencia:secao.servico==="cafe_manha" ? refs.find(r=>chaveCafe(r.nome)===chaveCafe(item.item)) : undefined})}>Editar modelo semanal</button>
+                        aria-label={"Editar " + item.item} onClick={() => editarNoServico({matrizId:secao.matriz!.id, matrizItemId:item.matrizItemId, item:item.item,
+                          referencia:secao.servico==="cafe_manha" ? refs.find(r=>chaveCafe(r.nome)===chaveCafe(item.item)) : undefined}, secao.servico)}>Editar modelo semanal</button>
                     </> : abrirItem(item,secao.matriz?.id,secao.servico)}</td>
                     <td className="py-1 text-right">{item.quantidade > 0 && Number.isFinite(item.quantidade)
                       ? `${item.quantidade.toLocaleString("pt-BR", { maximumFractionDigits: 3 })} ${item.medida}` : "A conferir"}</td>
