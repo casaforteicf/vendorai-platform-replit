@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
-import EditorItemCardapio from "./EditorItemCardapio";
+import EditorItemCardapio, { projetarServico } from "./EditorItemCardapio";
 
 const { gravar } = vi.hoisted(() => ({ gravar: vi.fn() }));
 vi.mock("@/lib/ab/http", () => ({
@@ -19,16 +19,17 @@ vi.mock("@/lib/ab/client", () => ({
 }));
 afterEach(() => { cleanup(); gravar.mockClear(); });
 function abrir() {
-  render(<EditorItemCardapio auth={{ token:"teste", tenantId:"hotel" }} alvo={{ matrizId:"m", matrizItemId:"i", item:"Chipa" }} fechar={vi.fn()} salvo={vi.fn()} />);
+  render(<EditorItemCardapio auth={{ token:"teste", tenantId:"hotel" }} alvo={{ matrizId:"m", matrizItemId:"i", item:"Chipa", previsao:{servico:"Almoço",base:99} }} fechar={vi.fn()} salvo={vi.fn()} />);
 }
 describe("Item do cardápio", () => {
   it("salva preço decimal após confirmar a mudança no catálogo", async () => {
     abrir();
-    fireEvent.change(await screen.findByLabelText(/Preço por un/), {target:{value:"3,25"}});
+    fireEvent.change(await screen.findByLabelText(/Kg por unidade/), {target:{value:"0,25"}});
+    fireEvent.change(screen.getByLabelText(/Preço por kg/), {target:{value:"13,00"}});
     fireEvent.click(screen.getByRole("checkbox"));
-    fireEvent.click(screen.getByText("Salvar item"));
+    fireEvent.click(screen.getByText("Salvar no modelo semanal"));
     await waitFor(() => expect(gravar).toHaveBeenCalledWith("/cardapios/matrizes/m/itens/i/custo","PUT",
-      expect.objectContaining({porPessoa:2, origem:expect.objectContaining({tipo:"comprado", produto:expect.objectContaining({preco:3.25, atualizar:true})})})));
+      expect.objectContaining({porPessoa:2, origem:expect.objectContaining({tipo:"comprado", produto:expect.objectContaining({preco:3.25, kgReferencia:0.25, kgAnterior:null, atualizar:true})})})));
   });
   it("troca para produção e calcula insumos por porção sem usar o valor de compra anterior", async () => {
     abrir();
@@ -36,7 +37,7 @@ describe("Item do cardápio", () => {
     fireEvent.change(screen.getByRole("combobox",{name:/Receita/i}), {target:{value:"f"}});
     expect(screen.getByText(/Custo por porção/).textContent).toContain("R$ 1.25");
     fireEvent.change(screen.getByLabelText(/Porções por pessoa/), {target:{value:"0,5"}});
-    fireEvent.click(screen.getByText("Salvar item"));
+    fireEvent.click(screen.getByText("Salvar no modelo semanal"));
     await waitFor(() => expect(gravar).toHaveBeenCalledWith("/cardapios/matrizes/m/itens/i/custo","PUT",
       expect.objectContaining({porPessoa:0.5, origem:{tipo:"ficha",id:"f",precos:[]}})));
   });
@@ -77,11 +78,21 @@ it("usa a quantidade em kg por porção sem exigir rendimento ou peso final", as
   fireEvent.change(screen.getByRole("combobox", { name: /^Insumo/ }), {target:{value:"frango"}});
   expect((screen.getByLabelText(/Preço por kg/) as HTMLInputElement).value).toBe("39,99");
   fireEvent.change(screen.getByLabelText(/Quantidade por porção/), {target:{value:"0,200"}});
+  expect(screen.getByText("Para o serviço · 19,8 kg")).toBeTruthy();
+  expect(screen.getByText("Custo previsto · R$ 791.80")).toBeTruthy();
   fireEvent.change(screen.getByLabelText(/Modo de preparo/), {target:{value:"Assar"}});
   fireEvent.click(screen.getByLabelText(/Conferi os insumos/));
-  fireEvent.click(screen.getByText("Salvar item"));
+  fireEvent.click(screen.getByText("Salvar no modelo semanal"));
   await waitFor(() => expect(gravar).toHaveBeenCalledWith("/cardapios/matrizes/m/itens/i/custo","PUT",
     expect.objectContaining({porPessoa:1,origem:expect.objectContaining({rendimento:1,peso:null,
       ingredientes:[{quantidade:200,produto:expect.objectContaining({unidade:"g",preco:0.03999,atualizar:false})}]
     })})));
+});
+
+it("projeta por equivalentes sem arredondar o custo por porção", () => {
+  expect(projetarServico(99,"1",0.150 * 19)?.valor).toBeCloseTo(282.15);
+  expect(projetarServico(99,",5",2)).toEqual({quantidade:49.5,valor:99});
+  expect(projetarServico(null,"1",2)).toBeNull();
+  expect(projetarServico(99,"",2)).toBeNull();
+  expect(projetarServico(99,"1",NaN)?.valor).toBeNull();
 });
