@@ -2241,7 +2241,8 @@ export default function Content() {
       });
       if (!res.ok) {
         const err = await res.json().catch(() => ({ error: "Erro desconhecido" }));
-        throw new Error(err.error ?? "Falha na geração");
+        const message = err.error ?? "Falha na geração";
+        throw new Error(err.correlationId ? `${message} Referência: ${err.correlationId}` : message);
       }
       return res.json();
     },
@@ -2370,7 +2371,7 @@ export default function Content() {
   }
 
   function handleGenerate() {
-    if (!marketingContext.nicheId || marketingContext.productIds.length === 0) {
+    if (!marketingContext.nicheId || !marketingContext.productNames.some((name) => name.trim())) {
       toast({ title: "Defina o público e ao menos uma oferta", variant: "destructive" });
       return;
     }
