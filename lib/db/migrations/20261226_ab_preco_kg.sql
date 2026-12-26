@@ -12,4 +12,5 @@ BEGIN
     RAISE EXCEPTION 'Verifique a precisão atual de insumos.preco_unitario';
   END IF;
 END $$;
+ALTER TABLE public.insumos ADD COLUMN IF NOT EXISTS ab_kg_referencia numeric(12,6);
 COMMIT;
