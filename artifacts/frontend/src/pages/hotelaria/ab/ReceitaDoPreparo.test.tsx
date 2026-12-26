@@ -55,3 +55,35 @@ it("confirma antes de gravar o preço do insumo da ficha",async()=>{
     expect(JSON.parse(mock.mock.calls[1]![1].body).itens).toEqual([{linha:"i",produto:"c",unidade:"kg",preco:39.9,anterior:null}]);
   } finally {vi.unstubAllGlobals();}
 });
+
+import { prepararPreco } from "./PrecosReceita";
+it("permite precificar a maminha em kg sem sobrescrever o item vendido por unidade",async()=>{
+  const original={...carne,nome:"Maminha",unidade:"un",precoUnitario:"80"};
+  const receita={...ficha,insumos:[{...ficha.insumos[0]!,insumoNome:"Maminha"}]};
+  const mock=vi.fn().mockResolvedValueOnce(new Response(JSON.stringify({insumos:[original]})))
+    .mockResolvedValueOnce(new Response(JSON.stringify({ok:true})));
+  const salvo=vi.fn();
+  vi.stubGlobal("fetch",mock);
+  try {
+    render(<ReceitaDoPreparo auth={{tenantId:"hotel",token:"teste"}} preparo={preparo} fichas={[receita]} fechar={vi.fn()} salvo={salvo}/>);
+    fireEvent.click(screen.getByText("Adicionar ou editar custos"));
+    const campo=await screen.findByLabelText("Preço de Maminha por kg") as HTMLInputElement;
+    expect(campo.value).toBe("");
+    fireEvent.change(campo,{target:{value:"39,99"}});
+    expect(screen.getByText(/^Serviço · R\$\s*906,97$/)).toBeTruthy();
+    fireEvent.click(screen.getByRole("checkbox"));
+    fireEvent.click(screen.getByText("Salvar custos"));
+    await waitFor(()=>expect(salvo).toHaveBeenCalledTimes(1));
+    expect(JSON.parse(mock.mock.calls[1]![1].body).itens).toEqual([{linha:"i",produto:null,unidade:"kg",preco:39.99,anterior:null,reparar:{anteriorId:"c",nome:"Maminha"}}]);
+  } finally {vi.unstubAllGlobals();}
+});
+it("recupera vínculos, respeita litros e exige escolha se há dois cadastros",()=>{
+  const i={...ficha.insumos[0]!,unidadeBase:"ml" as const,insumoNome:"Molho madeira"};
+  const molho={...carne,nome:i.insumoNome,id:"a",unidade:"l"};
+  const outros=[molho,{...molho,id:"b"}];
+  expect(prepararPreco(i,[],"20").custo).toBe(3);
+  expect(prepararPreco(i,[molho],"20").payload.produto).toBe("a");
+  expect(prepararPreco(i,outros).pendente).toBe(true);
+  expect(prepararPreco(i,outros,"20","b").payload.produto).toBe("b");
+  expect(prepararPreco(i,[]).mudou).toBe(false);
+});
