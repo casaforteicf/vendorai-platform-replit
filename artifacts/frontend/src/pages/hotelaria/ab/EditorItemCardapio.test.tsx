@@ -11,7 +11,7 @@ vi.mock("@/lib/ab/http", () => ({
   },
 }));
 vi.mock("@/lib/ab/client", () => ({
-  listarInsumos: async () => [{id:"p", nome:"Chipa", unidade:"un", precoUnitario:"2.5"}],
+  listarInsumos: async () => [{id:"p", nome:"Chipa", unidade:"un", precoUnitario:"2.5"},{id:"frango",nome:"Coxa",unidade:"g",precoUnitario:"0.03999"}],
   listarFichas: async () => [{ id:"f", ativo:true, status:"validada", nome:"Receita da casa", modoPreparo:"Assar", insumos:[
     {id:"a", insumoId:"p", insumoNome:"Chipa", unidadeBase:"un", quantidadePorPorcao:"0.5", fatorCorrecao:"1"},
   ] }],
@@ -69,4 +69,19 @@ describe("Inclusão e exclusão pelo serviço", () => {
     await waitFor(()=>expect(editar).toHaveBeenCalledWith({matrizId:"m",matrizItemId:"novo",item:"Bolo"}));
     expect(gravar).toHaveBeenCalledWith("/cardapios/matrizes/m/itens","POST",{secao:"buffet",tipo:"Outros",diaSemana:3,item:"Bolo"});
   });
+});
+
+it("usa a quantidade em kg por porção sem exigir rendimento ou peso final", async () => {
+  abrir();
+  fireEvent.click(await screen.findByText("Produzido aqui"));
+  fireEvent.change(screen.getByRole("combobox", { name: /^Insumo/ }), {target:{value:"frango"}});
+  expect((screen.getByLabelText(/Preço por kg/) as HTMLInputElement).value).toBe("39,99");
+  fireEvent.change(screen.getByLabelText(/Quantidade por porção/), {target:{value:"0,200"}});
+  fireEvent.change(screen.getByLabelText(/Modo de preparo/), {target:{value:"Assar"}});
+  fireEvent.click(screen.getByLabelText(/Conferi os insumos/));
+  fireEvent.click(screen.getByText("Salvar item"));
+  await waitFor(() => expect(gravar).toHaveBeenCalledWith("/cardapios/matrizes/m/itens/i/custo","PUT",
+    expect.objectContaining({porPessoa:1,origem:expect.objectContaining({rendimento:1,peso:null,
+      ingredientes:[{quantidade:200,produto:expect.objectContaining({unidade:"g",preco:0.03999,atualizar:false})}]
+    })})));
 });
