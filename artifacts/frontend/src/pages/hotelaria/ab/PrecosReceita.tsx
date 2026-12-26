@@ -20,7 +20,7 @@ export function linhaPreco(i:FichaInsumo, catalogo:InsumoCatalogo[], entrada?:st
   const anterior = produto?.precoUnitario == null ? null : Number(produto.precoUnitario);
   const texto = entrada ?? (anterior == null ? "" : Number((anterior*escala).toFixed(4)).toString().replace(".",","));
   const digitado = /^\d+(?:[.,]\d{1,4})?$/.test(texto.trim()) ? Number(texto.replace(",",".")) : NaN;
-  const preco = Number((digitado / escala).toFixed(4));
+  const preco = Number((digitado / escala).toFixed(escala === 1000 ? 5 : 4));
   const mudou = entrada != null && !(texto === "" && anterior == null) &&
     (!i.insumoId || anterior !== preco || Math.abs(digitado - preco*escala) > 1e-7 || !Number.isFinite(digitado));
   const erro = mudou && (!(preco > 0) || preco > 1e8 || Math.abs(digitado - preco*escala) > 1e-7);
@@ -110,7 +110,7 @@ export function PrecosReceita({auth,ficha,porcoes,salvo,ocupado,setOcupado,cance
           <label>R$ / {l.medida}<input className="block w-full rounded border bg-background p-2" inputMode="decimal"
             aria-label={"Preço de "+l.i.insumoNome+" por "+l.medida} placeholder="Sem preço" disabled={ocupado || l.pendente}
             value={l.texto} onChange={e=>{setValores({...valores,[l.i.id]:e.target.value}); confirmar(false);}}/>
-            {l.erro && <small role="alert">Use um valor positivo com até {l.escala===1000 ? "1 casa decimal" : "4 casas decimais"}.</small>}
+            {l.erro && <small role="alert">Use um valor positivo com até {l.escala===1000 ? "2 casas decimais" : "4 casas decimais"}.</small>}
           </label>}
       </div>)}
       <div aria-live="polite" className="rounded bg-muted p-3">
