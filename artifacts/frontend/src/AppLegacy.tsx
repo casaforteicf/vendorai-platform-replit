@@ -115,6 +115,7 @@ const Estoque            = lazy(() => import("@/pages/Estoque"));
 const HotelDashboard = lazy(() => import("@/pages/hotelaria/HotelDashboard"));
 const HotelManutencao = lazy(() => import("@/pages/hotelaria/Manutencao"));
 const RestaurantDashboard = lazy(() => import("@/pages/hotelaria/RestaurantDashboard"));
+const AbPdv = lazy(() => import("@/pages/hotelaria/ab/Pdv"));
 const AbCalendario = lazy(() => import("@/pages/hotelaria/ab/Calendario"));
 const AbRevisaoSelecao = lazy(() => import("@/pages/hotelaria/ab/RevisaoSelecao"));
 const RestaurantIngredientes = lazy(() => import("@/pages/hotelaria/ab/Ingredientes"));
@@ -735,6 +736,7 @@ function AppRoutes() {
         <Route path="/hotelaria/diarias">{() => <HotelariaProtectedRoute component={HotelTarifas} />}</Route>
         <Route path="/hotelaria/manutencao">{() => <HotelariaProtectedRoute component={HotelManutencao} />}</Route>
         <Route path="/hotelaria/escalas">{() => <HotelariaProtectedRoute component={HotelEscalas} />}</Route>
+        {import.meta.env.VITE_AB_PDV === "1" && <Route path="/hotelaria/restaurante/pdv">{() => <HotelariaProtectedRoute component={AbPdv} />}</Route>}
         <Route path="/hotelaria/restaurante">{() => <HotelariaProtectedRoute component={RestaurantDashboard} />}</Route>
         <Route path="/hotelaria/restaurante/hoje">{() => <HotelariaProtectedRoute component={AbCalendario} />}</Route>
         <Route path="/hotelaria/restaurante/calendario">{() => <HotelariaProtectedRoute component={AbCalendario} />}</Route>

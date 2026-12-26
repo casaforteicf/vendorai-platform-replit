@@ -30,6 +30,7 @@ export const DESTINOS: Destino[] = [
     nome: "Operação",
     itens: [
       { href: "/hotelaria/restaurante", nome: "Painel operacional", descricao: "Visão geral do restaurante" },
+      ...(import.meta.env.VITE_AB_PDV === "1" ? [{ href: "/hotelaria/restaurante/pdv", nome: "Comandas e caixa", descricao: "Restaurante, bar e serviço de quarto" }] : []),
       { href: "/hotelaria/restaurante/calendario", nome: "Operação do dia", descricao: "Refeições, cardápios, briefings e impressão", alias: ["/hotelaria/restaurante/hoje", "/hotelaria/restaurante/briffing", "/hotelaria/ab/briffing", "/hotelaria/restaurante/cardapios", "/hotelaria/ab/cardapios"] },
       { href: "/hotelaria/restaurante/ocupacao", nome: "Ocupação", descricao: "Lançar e importar hóspedes e previsões", alias: ["/hotelaria/restaurante/ocupacao/importar-imagem", "/hotelaria/ab/ocupacao/importar-imagem"] },
       { href: "/hotelaria/restaurante/alertas", nome: "Alertas e recomendações", descricao: "Pendências, recomendações e correções do Vendi", alias: ["/hotelaria/restaurante/recomendacoes"] },
@@ -39,16 +40,14 @@ export const DESTINOS: Destino[] = [
     nome: "Cardápios e demanda",
     itens: [
       { href: "/hotelaria/restaurante/cardapios-matriz", nome: "Cardápio semanal", descricao: "Cardápio modelo por dia", alias: ["/hotelaria/ab/cardapios-matriz"] },
-      { href: "/hotelaria/restaurante/receitas", nome: "Receitas", descricao: "Receitas e rendimento", alias: ["/hotelaria/ab/fichas-tecnicas"] },
-      { href: "/hotelaria/restaurante/receitas/importar", nome: "Importar receita (PDF)", descricao: "Importar e revisar ficha técnica", alias: ["/hotelaria/ab/receitas/importar"] },
+      { href: "/hotelaria/restaurante/receitas", nome: "Receitas", descricao: "Receitas e rendimento", alias: ["/hotelaria/ab/fichas-tecnicas", "/hotelaria/restaurante/catalogo", "/hotelaria/restaurante/receitas/importar", "/hotelaria/ab/receitas/importar"] },
       { href: "/hotelaria/restaurante/demanda", nome: "Previsão de demanda", descricao: "Adesão e equivalentes" },
-      { href: "/hotelaria/restaurante/planejamento-mensal", nome: "Planejamento mensal", descricao: "Gerar cardápios e briefings mensais; selecionar dias para compras", alias: ["/hotelaria/ab/planejamento-mensal"] },
+      { href: "/hotelaria/restaurante/planejamento-mensal", nome: "Planejamento mensal", descricao: "Gerar cardápios e briefings mensais; selecionar dias para compras", alias: ["/hotelaria/ab/planejamento-mensal", "/hotelaria/restaurante/revisar-selecao"] },
     ],
   },
   {
     nome: "Compras",
     itens: [
-      { href: "/hotelaria/restaurante/revisar-selecao", nome: "Revisar seleção", descricao: "Datas e refeições → compra" },
       { href: "/hotelaria/restaurante/cotacoes", nome: "Cotações", descricao: "Preço por fornecedor", alias: ["/hotelaria/ab/cotacoes"] },
       { href: "/hotelaria/restaurante/compras", nome: "Ordens de compra", descricao: "Revisão e aprovação", alias: ["/hotelaria/ab/ordens-compra"] },
       { href: "/hotelaria/restaurante/planejamento", nome: "Necessidades do período", descricao: "Calcular consumo e estoque; iniciar cotações", alias: ["/hotelaria/ab/planejamento"] },
@@ -82,7 +81,6 @@ export const DESTINOS: Destino[] = [
       { href: "/hotelaria/restaurante/ingredientes", nome: "Ingredientes", descricao: "Insumos e preços" },
       { href: "/hotelaria/restaurante/equipamentos", nome: "Equipamentos", descricao: "Capacidade e programas" },
       { href: "/hotelaria/restaurante/escalas", nome: "Escalas", descricao: "Equipe, extras e produtividade" },
-      { href: "/hotelaria/restaurante/catalogo", nome: "Catálogo", descricao: "Receitas importadas e validação" },
     ],
   },
   {

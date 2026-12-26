@@ -216,9 +216,11 @@ export default function FichaTecnica() {
               </p>
             </div>
           </div>
-          <div className="flex gap-2">
-            <a href="/hotelaria/restaurante/importar?tipo=receitas" className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-card text-indigo-700 text-sm font-medium ring-1 ring-indigo-200 hover:bg-indigo-50">
-              Importar receita
+          <div className="flex flex-wrap items-center gap-2">
+            <a href="/hotelaria/restaurante/catalogo" className="text-sm underline">Revisar originais</a>
+            <a href="/hotelaria/restaurante/importar?tipo=receitas" className="text-sm underline">Outros formatos</a>
+            <a href="/hotelaria/restaurante/receitas/importar" className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-card text-indigo-700 text-sm font-medium ring-1 ring-indigo-200 hover:bg-indigo-50">
+              Importar PDF
             </a>
             <button
             type="button"

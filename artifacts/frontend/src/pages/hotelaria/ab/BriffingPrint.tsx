@@ -99,7 +99,7 @@ function agregarInsumos(secoes: Secao[]): ResumoInsumo[] {
   const mapa = new Map<string, ResumoInsumo>();
   for (const secao of secoes) {
     for (const insumo of secao.resultado?.consolidado ?? []) {
-      const chave = `${insumo.insumoId}|${insumo.unidade}`;
+      const chave = `${insumo.insumoId || insumo.insumoNome.trim().toLowerCase()}|${insumo.unidade}`;
       const atual = mapa.get(chave);
       if (atual) atual.quantidade += insumo.quantidadeBase;
       else mapa.set(chave, {
@@ -110,6 +110,15 @@ function agregarInsumos(secoes: Secao[]): ResumoInsumo[] {
         carne: ehCarne(insumo.insumoNome),
       });
     }
+  }
+  const nomes = new Map<string, number>();
+  for (const linha of mapa.values()) {
+    const nome = linha.nome.trim().toLowerCase();
+    nomes.set(nome, (nomes.get(nome) ?? 0) + 1);
+  }
+  for (const linha of mapa.values()) {
+    if ((nomes.get(linha.nome.trim().toLowerCase()) ?? 0) > 1)
+      linha.nome += " · conferir " + linha.chave.slice(0, 8);
   }
   return [...mapa.values()].sort((a, b) => Number(b.carne) - Number(a.carne) || a.nome.localeCompare(b.nome));
 }
@@ -245,8 +254,9 @@ function ImpressaoPorData({
     }).catch((falha) => { if (ativo) setErro(mensagemDoErro(falha)); });
     return () => { ativo = false; };
   }, [auth, revisao]);
-  const marcarDia = useCallback((data: string) => setProntos((atual) => ({ ...atual, [data]: true })), []);
-  const pronto = dias.every((data) => prontos[data]);
+  const marcarDia = useCallback((data: string, valido: boolean) =>
+    setProntos(atual => atual[data] === valido ? atual : { ...atual, [data]: valido }), []);
+  const pronto = carregado && !erro && dias.length > 0 && dias.every((data) => prontos[data]);
   return (
     <div className="briefing-print mx-auto max-w-6xl p-4 print:max-w-none print:p-0">
       <style>{`@media print { .no-print { display:none !important; } body { background:#fff; } .print-break { break-before: page; } body:has(.briefing-print) .hotelaria-shell :is(nav, aside, details):not(.briefing-print *) { display:none !important; } .briefing-print thead { display:table-header-group; } .briefing-print tr { break-inside:avoid; } @page { margin: 12mm; } }`}</style>
@@ -298,7 +308,7 @@ function DiaImpresso({
   fichas: FichaTecnica[];
   auth: AbAuth;
   refeicoes: ReturnType<typeof useServicosRefeicao>["servicos"];
-  aoCarregar: (data: string) => void;
+  aoCarregar: (data: string, valido: boolean) => void;
   /** Serviços escolhidos na revisão de seleção; ausente = todos. */
   selecionadosIniciais?: string[];
 }) {
@@ -359,7 +369,7 @@ function DiaImpresso({
         setComprados(compradoList ?? []);
         setCompradosDisponiveis(compradoList !== null);
         setCustos(custoList);
-        aoCarregar(data);
+
       })
       .catch((falha) => {
         if (!cancelado) setErro(mensagemDoErro(falha));
@@ -424,6 +434,8 @@ function DiaImpresso({
   const custoPorItem = useMemo(() => new Map(custos.filter((item) => item.origem === "ficha").map((item) => [item.itemId, item])), [custos]);
   const ativos = selecionados ?? secoes.map((secao) => secao.servico);
   const secoesVisiveis = secoes.filter((secao) => ativos.includes(secao.servico));
+  const valido = !carregando && !erro && secoesVisiveis.length > 0 && !secoesVisiveis.some(s => s.erro);
+  useEffect(() => { aoCarregar(data, valido); }, [data, valido, aoCarregar, fichas]);
   const resumo = useMemo(() => agregarInsumos(secoesVisiveis), [secoesVisiveis]);
   const carnes = resumo.filter((insumo) => insumo.carne);
   const totalHospedes = secoesVisiveis.reduce((soma, secao) => soma + (secao.previsao?.ocupacao ?? 0), 0);
@@ -446,7 +458,7 @@ function DiaImpresso({
   }
   return (
     <article className="rounded-xl border bg-card p-4 text-foreground sm:p-6 print:border-0 print:p-0">
-      {preparo && <ReceitaDoPreparo preparo={preparo} fichas={fichas} fechar={() => verPreparo(null)} />}
+      {preparo && <ReceitaDoPreparo auth={auth} salvo={() => { verPreparo(null); recarregar(); }} preparo={preparo} fichas={fichas} fechar={() => verPreparo(null)} />}
       {editarServico ? <ServicoDialog key={editarServico} auth={auth} data={data} servico={editarServico}
         rotulo={refeicoes.find((item) => item.chave === editarServico)?.rotulo ?? SERVICOS.find((item) => item.chave === editarServico)?.label ?? editarServico}
         fechar={() => setEditarServico(null)} aoSalvar={recarregar} /> : null}
@@ -489,6 +501,8 @@ function DiaImpresso({
         </section>
       ) : null}
 
+      {!carregando && secoes.length > 0 && !secoesVisiveis.length &&
+        <p className="print:hidden text-sm" role="status">Selecione um serviço para imprimir esta data.</p>}
       {carregando && <p className="mt-6 text-sm text-muted-foreground">Carregando...</p>}
       {erro && <p className="mt-6 rounded border border-red-500/30 bg-red-500/10 p-3 text-sm text-red-800 dark:text-red-300">{erro}</p>}
       {!carregando && !erro && secoes.length === 0 && (

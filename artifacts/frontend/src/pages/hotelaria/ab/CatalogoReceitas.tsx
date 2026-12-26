@@ -88,7 +88,7 @@ export default function CatalogoReceitas() {
           ["Documentos previstos", dados?.total ?? 37],
           ["Cadastrados", dados?.cadastradas ?? 0],
           ["Validados", dados?.validadas ?? 0],
-          ["Aptos para compra", dados?.aptasParaCompra ?? 0],
+          ["Sem pendências técnicas", dados?.aptasParaCompra ?? 0],
         ].map(([rotulo, valor]) => (
           <div key={String(rotulo)} className="rounded-xl border bg-card p-4">
             <p className="text-sm text-muted-foreground">{rotulo}</p>
@@ -127,7 +127,7 @@ export default function CatalogoReceitas() {
                   <td className="p-2 tabular-nums">{item.ingredientes}</td>
                   <td className="p-2 tabular-nums">{item.equipamentos}</td>
                   <td className="p-2 tabular-nums">{item.pesoPorcaoG ? `${Number(item.pesoPorcaoG)} g` : "—"}</td>
-                  <td className="p-2 text-xs text-muted-foreground">{item.pendencias.length === 0 ? "—" : item.pendencias.slice(0, 3).join(" · ")}</td>
+                  <td className="p-2 text-xs text-muted-foreground">{item.pendencias.length === 0 ? "—" : item.pendencias.join(" · ")}</td>
                   <td className="p-2">
                     {item.fichaId ? (
                       <div className="flex flex-col gap-1">

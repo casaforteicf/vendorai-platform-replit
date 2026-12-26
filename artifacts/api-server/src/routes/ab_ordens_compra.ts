@@ -43,11 +43,12 @@ const decimal = z
 const quantidadePositiva = decimal.refine((valor) => Number(valor) > 0, "Deve ser maior que zero");
 const custoNaoNegativo = decimal.refine((valor) => Number(valor) >= 0, "Não pode ser negativo");
 
-async function carregarOrdem(tx: any, tenantId: string, ordemId: string) {
-  const [ordem] = await tx
+async function carregarOrdem(tx: any, tenantId: string, ordemId: string, bloquear = false) {
+  const busca = tx
     .select()
     .from(abOrdensCompraTable)
     .where(and(eq(abOrdensCompraTable.tenantId, tenantId), eq(abOrdensCompraTable.id, ordemId)));
+  const [ordem] = await (bloquear ? busca.for("update") : busca);
   if (!ordem) return null;
   const itens = await tx
     .select()
@@ -433,7 +434,7 @@ router.patch("/tenants/:tenantId/ab/ordens-compra/:id", async (req, res) => {
       const [ordem] = await tx
         .select()
         .from(abOrdensCompraTable)
-        .where(and(eq(abOrdensCompraTable.tenantId, tenantId), eq(abOrdensCompraTable.id, ordemId)));
+        .where(and(eq(abOrdensCompraTable.tenantId, tenantId), eq(abOrdensCompraTable.id, ordemId))).for("update");
       if (!ordem) return { tipo: "nao_encontrada" as const };
 
       if (input.data.status && input.data.status !== ordem.status) {
@@ -455,7 +456,7 @@ router.patch("/tenants/:tenantId/ab/ordens-compra/:id", async (req, res) => {
             return { tipo: "recebimento_pendente" as const, pendentes: pendentes.length };
           }
         }
-        if (input.data.status === "aprovada") {
+        if (["aprovada", "pendente_entrega", "parcialmente_recebida", "recebida"].includes(input.data.status)) {
           const itens = await tx
             .select()
             .from(abOrdemCompraItensTable)
@@ -508,7 +509,7 @@ router.patch("/tenants/:tenantId/ab/ordens-compra/:id", async (req, res) => {
     }
     if (resultado.tipo === "aprovacao_incompleta") {
       return res.status(409).json({
-        error: `Complete a ordem antes de aprovar: ${resultado.pendencias.join("; ")}.`,
+        error: `Complete a ordem antes de avançar: ${resultado.pendencias.join("; ")}.`,
         pendencias: resultado.pendencias,
       });
     }
@@ -546,7 +547,7 @@ router.patch("/tenants/:tenantId/ab/ordens-compra/:id/itens/:itemId", async (req
 
   try {
     const resultado = await withTenantTx(tenantId, async (tx) => {
-      const ordem = await carregarOrdem(tx, tenantId, ordemId);
+      const ordem = await carregarOrdem(tx, tenantId, ordemId, true);
       if (!ordem) return { tipo: "ordem_nao_encontrada" as const };
       if (!ordemEditavel(ordem.status as AbStatusOrdemCompra)) {
         return { tipo: "nao_editavel" as const, status: ordem.status };
@@ -605,7 +606,7 @@ router.delete("/tenants/:tenantId/ab/ordens-compra/:id/itens/:itemId", async (re
 
   try {
     const resultado = await withTenantTx(tenantId, async (tx) => {
-      const ordem = await carregarOrdem(tx, tenantId, ordemId);
+      const ordem = await carregarOrdem(tx, tenantId, ordemId, true);
       if (!ordem) return { tipo: "ordem_nao_encontrada" as const };
       if (!ordemEditavel(ordem.status as AbStatusOrdemCompra)) {
         return { tipo: "nao_editavel" as const, status: ordem.status };

@@ -376,9 +376,9 @@ export default function OrdensCompra() {
                     <button type="button" disabled={mudandoStatus || pendenciasAprovacao.length > 0} title={pendenciasAprovacao.length ? `Complete: ${pendenciasAprovacao.join(", ")}` : undefined} className="rounded-md border px-3 py-2 text-sm disabled:opacity-60" onClick={() => void mudarStatus(selecionada, "aprovada")}>Aprovar</button>
                   )}
                   {selecionada.status === "aprovada" && (
-                    <button type="button" disabled={mudandoStatus} className="rounded-md border px-3 py-2 text-sm disabled:opacity-60" onClick={() => void mudarStatus(selecionada, "pendente_entrega")}>Marcar como pendente de entrega</button>
+                    <button type="button" disabled={mudandoStatus || pendenciasAprovacao.length > 0} className="rounded-md border px-3 py-2 text-sm disabled:opacity-60" onClick={() => void mudarStatus(selecionada, "pendente_entrega")}>Marcar como pendente de entrega</button>
                   )}
-                  {["aprovada", "pendente_entrega", "parcialmente_recebida"].includes(selecionada.status) && (
+                  {pendenciasAprovacao.length === 0 && ["aprovada", "pendente_entrega", "parcialmente_recebida"].includes(selecionada.status) && (
                     <Link href="/hotelaria/restaurante/recebimento" className="rounded-md border px-3 py-2 text-sm hover:bg-muted">
                       Registrar recebimento
                     </Link>
@@ -389,9 +389,9 @@ export default function OrdensCompra() {
                 </div>
               </div>
 
-              {selecionada.status === "sugerida" && pendenciasAprovacao.length > 0 && (
+              {!["recebida", "cancelada"].includes(selecionada.status) && pendenciasAprovacao.length > 0 && (
                 <p role="status" className="rounded-md border border-amber-500/30 bg-amber-500/10 p-3 text-sm text-amber-900 dark:text-amber-200">
-                  Para aprovar, complete: {pendenciasAprovacao.join(", ")}.
+                  Antes de avançar, confira: {pendenciasAprovacao.join(", ")}.
                 </p>
               )}
 
@@ -477,7 +477,7 @@ export default function OrdensCompra() {
               </div>
               {selecionada.status !== "sugerida" && (
                 <p className="text-xs text-muted-foreground">
-                  Itens bloqueados após a aprovação. Para corrigir, cancele e gere uma nova ordem.
+                  Itens bloqueados após aprovação. Confira entregas, saldos e envios com o fornecedor antes de corrigir a ordem.
                 </p>
               )}
             </>

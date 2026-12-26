@@ -43,7 +43,7 @@ const ORDEM = {
   aprovadaEm: "2026-12-03T10:00:00Z",
   createdAt: "2026-12-03T09:00:00Z",
   updatedAt: "2026-12-03T10:00:00Z",
-  itens: [],
+  itens: [{ id:"item", insumoId:"arroz", insumoNome:"Arroz", unidade:"g", quantidade:"1000", quantidadeRecebida:"0", custoEstimado:"0.005" }],
 };
 
 describe("Ordens de compra — despacho x status manual", () => {
@@ -51,6 +51,14 @@ describe("Ordens de compra — despacho x status manual", () => {
     vi.clearAllMocks();
     listarMock.mockResolvedValue([ORDEM]);
     atualizarMock.mockResolvedValue({ ...ORDEM, status: "pendente_entrega" });
+  });
+
+  it("bloqueia avanço de ordem antiga sem fornecedor e sem preço", async () => {
+    listarMock.mockResolvedValueOnce([{ ...ORDEM, fornecedor:null, itens:[{...ORDEM.itens[0], custoEstimado:null}] }]);
+    render(<OrdensCompra />);
+    expect(await screen.findByRole("button", {name:"Marcar como pendente de entrega"})).toBeDisabled();
+    expect(screen.queryByRole("link", {name:"Registrar recebimento"})).toBeNull();
+    expect(atualizarMock).not.toHaveBeenCalled();
   });
 
   it("não promete envio ao fornecedor: rotula a ação como alteração manual de status (H03)", async () => {

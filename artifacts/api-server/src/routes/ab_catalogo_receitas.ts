@@ -1,3 +1,4 @@
+import { quantidadeNaUnidadeDoInsumo } from "../lib/ab/comprado-custo.js";
 import { resolveRouteTenant } from "../lib/resolve-route-tenant.js";
 import { Router, type IRouter } from "express";
 import { and, asc, eq, inArray } from "drizzle-orm";
@@ -117,7 +118,8 @@ router.get("/tenants/:tenantId/ab/catalogo/receitas", async (req, res) => {
       else {
         if (ingredientes.length === 0) pendencias.push("Sem ingredientes mensuráveis.");
         if (!ficha.modoPreparo) pendencias.push("Sem modo de preparo.");
-        if (!ficha.pesoPorcaoG) pendencias.push("Sem peso de porção validado.");
+        if (Number(ficha.rendimentoPorcoes) <= 1) pendencias.push("Confirme o rendimento original.");
+        if (!(Number(ficha.pesoPorcaoG) > 0)) pendencias.push("Sem peso de porção validado.");
         if (equipamentos === 0) pendencias.push("Sem equipamento associado.");
         if (ficha.status !== "validada") pendencias.push(`Status da ficha: ${ficha.status}.`);
       }
@@ -130,7 +132,7 @@ router.get("/tenants/:tenantId/ab/catalogo/receitas", async (req, res) => {
         ingredientes: ingredientes.length,
         equipamentos,
         pesoPorcaoG: ficha?.pesoPorcaoG ?? null,
-        aptaParaCompra: Boolean(ficha && ingredientes.length > 0 && ficha.status === "validada"),
+        aptaParaCompra: Boolean(ficha && pendencias.length === 0),
         pendencias,
       };
     });
@@ -233,10 +235,10 @@ router.post("/tenants/:tenantId/ab/fichas-tecnicas/:id/escala", async (req, res)
             .where(and(eq(abEquipamentosTable.tenantId, tenantId), eq(abEquipamentosTable.id, entrada.data.equipamentoId)))
             .limit(1))[0] ?? null
         : null;
-      const precos = await tx.select({ id: insumosTable.id, preco: insumosTable.precoUnitario }).from(insumosTable)
+      const precos = await tx.select({ id: insumosTable.id, unidade: insumosTable.unidade, preco: insumosTable.precoUnitario }).from(insumosTable)
         .where(eq(insumosTable.tenantId, tenantId));
       const precoPorId = new Map(precos.map((item) => [item.id, item.preco === null ? null : Number(item.preco)]));
-      return { ficha, ingredientes, equipamento, precoPorId };
+      return { ficha, ingredientes, equipamento, precoPorId, unidades: new Map(precos.map(x => [x.id, x.unidade])) };
     });
     if (!resultado) return res.status(404).json({ error: "Ficha não encontrada" });
 
@@ -264,7 +266,9 @@ router.post("/tenants/:tenantId/ab/fichas-tecnicas/:id/escala", async (req, res)
     // Custo por linha da ficha: quantidade por porção × porções alvo × FC
     // (uma vez). Mesma conta da escala, sem depender do merge por nome.
     const custoPorIngrediente = resultado.ingredientes.map((item) => {
-      const preco = item.insumoId ? resultado.precoPorId.get(item.insumoId) : null;
+      const tabela = item.insumoId ? resultado.precoPorId.get(item.insumoId) : null;
+      const fator = item.insumoId ? quantidadeNaUnidadeDoInsumo(1, item.unidadeBase, resultado.unidades.get(item.insumoId)) : null;
+      const preco = tabela == null || fator == null ? null : tabela * fator;
       const bruto = Number(item.quantidadePorPorcao) * entrada.data.porcoes * Number(item.fatorCorrecao || 1);
       return {
         insumoId: item.insumoId,
@@ -287,7 +291,10 @@ router.post("/tenants/:tenantId/ab/fichas-tecnicas/:id/escala", async (req, res)
         porPorcao: custoTotal === null ? null : Math.round((custoTotal / entrada.data.porcoes) * 100) / 100,
         ingredientes: custoPorIngrediente,
       },
-      compra: fichaAptaParaCompra(escala),
+      compra: resultado.ficha.status !== "validada" || !(Number(resultado.ficha.pesoPorcaoG) > 0) ||
+          Number(resultado.ficha.rendimentoPorcoes) <= 1 || !resultado.ficha.modoPreparo || custoTotal === null
+        ? { apta: false, motivo: "Confira validação, rendimento, preparo, peso, vínculos e preços da ficha." }
+        : fichaAptaParaCompra(escala),
     });
   } catch (error) {
     console.error("[ab-catalogo] escala", error);

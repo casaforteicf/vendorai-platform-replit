@@ -158,7 +158,7 @@ router.post("/tenants/:tenantId/ab/recebimentos", async (req, res) => {
       // Sem medir não se declara apto: categoria que exige temperatura e veio
       // nula é erro de payload, não "aprovado por omissão".
       if (sanidade.temperaturaObrigatoria && temperatura === null) {
-        return { temperaturaObrigatoria: true as const, categoria: produto.categoriaNome };
+        return { temperaturaObrigatoria: true as const, categoria: produto?.categoriaNome ?? insumoCategoria };
       }
 
       const etiquetaFefo = classificarFefo(dados.dataValidade, hojeISO());
@@ -168,28 +168,29 @@ router.post("/tenants/:tenantId/ab/recebimentos", async (req, res) => {
         if (!dados.ordemId || !dados.ordemItemId) {
           return { ordemIncompleta: true as const };
         }
-        const [item] = await tx
-          .select({
-            id: abOrdemCompraItensTable.id,
-            ordemId: abOrdemCompraItensTable.ordemId,
-            quantidade: abOrdemCompraItensTable.quantidade,
-            quantidadeRecebida: abOrdemCompraItensTable.quantidadeRecebida,
-            unidade: abOrdemCompraItensTable.unidade,
-          })
-          .from(abOrdemCompraItensTable)
-          .where(and(
-            eq(abOrdemCompraItensTable.tenantId, t),
-            eq(abOrdemCompraItensTable.id, dados.ordemItemId),
-            eq(abOrdemCompraItensTable.ordemId, dados.ordemId),
-          ));
-        if (!item) return { ordemNaoEncontrada: true as const };
         const [ordem] = await tx.select().from(abOrdensCompraTable).where(and(
           eq(abOrdensCompraTable.tenantId, t),
           eq(abOrdensCompraTable.id, dados.ordemId),
-        ));
+        )).for("update");
         if (!ordem) return { ordemNaoEncontrada: true as const };
         if (!["aprovada", "pendente_entrega", "parcialmente_recebida"].includes(ordem.status)) {
           return { ordemStatusInvalido: true as const, status: ordem.status };
+        }
+        const linhas = await tx.select({
+          id: abOrdemCompraItensTable.id, ordemId: abOrdemCompraItensTable.ordemId,
+          insumoId: abOrdemCompraItensTable.insumoId, unidade: abOrdemCompraItensTable.unidade,
+          quantidade: abOrdemCompraItensTable.quantidade, quantidadeRecebida: abOrdemCompraItensTable.quantidadeRecebida,
+          custoEstimado: abOrdemCompraItensTable.custoEstimado,
+        }).from(abOrdemCompraItensTable).where(and(
+          eq(abOrdemCompraItensTable.tenantId, t), eq(abOrdemCompraItensTable.ordemId, ordem.id),
+        )).for("update");
+        const item = linhas.find(linha => linha.id === dados.ordemItemId);
+        if (!item) return { ordemNaoEncontrada: true as const };
+        if (!ordem.fornecedor?.trim() || !ordem.dataEntregaPrevista || linhas.some(l => !(Number(l.custoEstimado) > 0))) {
+          return { conflitoEntrega: "Confira fornecedor, previsão de entrega e preços da ordem antes de receber." };
+        }
+        if (!dados.insumoId || dados.produtoCatalogoId || dados.insumoId !== item.insumoId || dados.unidade !== item.unidade) {
+          return { conflitoEntrega: "Insumo ou unidade diferente do item da ordem. Selecione a linha correta." };
         }
         const restante = Number(item.quantidade) - Number(item.quantidadeRecebida);
         if (Number(dados.quantidade) > restante + 0.0001) {
@@ -267,6 +268,7 @@ router.post("/tenants/:tenantId/ab/recebimentos", async (req, res) => {
     if ("produtoOuInsumoObrigatorio" in resultado) {
       return res.status(422).json({ error: "Informe o produto ou o insumo de estoque" });
     }
+    if ("conflitoEntrega" in resultado) return res.status(409).json({ error: resultado.conflitoEntrega });
     if ("ordemIncompleta" in resultado) {
       return res.status(422).json({ error: "Informe a ordem e o item da ordem para vincular a entrega" });
     }
