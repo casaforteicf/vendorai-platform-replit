@@ -8,13 +8,13 @@ export type AlvoItem = { matrizId: string; matrizItemId: string; item: string; r
 type Linha = { diaSemana: number | null; id: string; updatedAt: string; comprado: boolean; insumoId: string | null; fichaId: string | null;
   quantidadePorPax: string | null; medida: string | null; porcentagem: string | null };
 type Ficha = FichaTecnica & { status?: string };
-const vazio = (nome = "") => ({ id: "", nome, unidade: "un", preco: "", quantidade: "", atualizar: false });
+const vazio = (nome = "") => ({ id: "", nome, unidade: "kg", preco: "", quantidade: "", atualizar: false });
 type Produto = ReturnType<typeof vazio>;
 const campo = "mt-1 block w-full min-w-0 rounded-md border bg-background p-2 text-sm";
 const num = (v: string) => /^\d+(?:[.,]\d+)?$/.test(v.trim()) ? Number(v.trim().replace(",", ".")) : NaN;
 const decimal = (n: number) => n.toLocaleString("pt-BR", { useGrouping: false, maximumFractionDigits: 4 });
 const deCatalogo = (s: InsumoCatalogo): Produto => ({ ...vazio(s.nome), id: s.id, unidade: s.unidade,
-  preco: s.precoUnitario == null ? "" : decimal(Number(s.precoUnitario)) });
+  preco: s.precoUnitario == null ? "" : decimal(Number(s.precoUnitario) * escalaKG(s.unidade)) });
 function fator(u: string) {
   const unidade = u.trim().toLowerCase();
   if (["kg","quilo","quilos","l","lt","litro","litros"].includes(unidade)) return 1000;
@@ -27,6 +27,17 @@ function medidaDe(u: string) {
   return "unidade";
 }
 
+function escalaKG(u: string) { return medidaDe(u.trim()) === "g" ? 1000 : 1; }
+function unidadeTela(u: string) { return ["g","kg"].includes(medidaDe(u.trim())) ? "kg" : u; }
+
+export function medidasDoItem(p: Pick<Produto, "unidade" | "quantidade" | "preco">) {
+  const escala = escalaKG(p.unidade);
+  const valor = num(p.preco);
+  const preco = Number((valor / escala).toFixed(escala === 1000 ? 5 : 4));
+  const exato = preco > 0 && Number.isFinite(preco) && Math.abs(preco * escala - valor) < 1e-8;
+  return { preco: exato ? preco : NaN, quantidade: num(p.quantidade) * escala };
+}
+
 export default function EditorItemCardapio({ auth, alvo, fechar, salvo }: {
   auth: AbAuth; alvo: AlvoItem; fechar: () => void; salvo: (excluido?: boolean) => void;
 }) {
@@ -37,12 +48,13 @@ export default function EditorItemCardapio({ auth, alvo, fechar, salvo }: {
   const [fichas, setFichas] = useState<Ficha[]>([]);
   const [compra, setCompra] = useState(false);
   const [produto, setProduto] = useState(vazio(alvo.item));
-  const [medida, setMedida] = useState("unidade");
+  const [medida, setMedida] = useState("kg");
   const [porPessoa, setPorPessoa] = useState("");
   const [id, setId] = useState("");
   const [nome, setNome] = useState(alvo.item);
   const [peso, setPeso] = useState("");
-  const [rende, setRende] = useState("");
+  const [lote, setLote] = useState("");
+  const rende = lote.trim() || "1";
   const [preparo, setPreparo] = useState("");
   const [precos, setPrecos] = useState<Record<string, Produto>>({});
   const [ingredientes, setIngredientes] = useState([vazio()]);
@@ -63,6 +75,7 @@ export default function EditorItemCardapio({ auth, alvo, fechar, salvo }: {
         if (s) setProduto(deCatalogo(s));
         if (item.comprado) setMedida(item.medida && ["kg","g","unidade","litro"].includes(item.medida) ? item.medida : medidaDe(s?.unidade ?? ""));
         if (item.quantidadePorPax && (item.comprado || ["porcao","unidade","fatia"].includes(item.medida ?? ""))) setPorPessoa(decimal(Number(item.quantidadePorPax)));
+        if (!item.comprado && !item.quantidadePorPax && !item.porcentagem) setPorPessoa("1");
         setId(item.fichaId ?? "");
       }).catch(e => { if (ativo) setErro(mensagemDoErro(e)); });
     return () => { ativo = false; };
@@ -73,7 +86,7 @@ export default function EditorItemCardapio({ auth, alvo, fechar, salvo }: {
     return valor == null ? null : Number(valor);
   }
   function dados(p: Produto) {
-    return { id: p.id || null, nome: p.nome.trim(), unidade: p.unidade, anterior: anterior(p), atualizar: p.atualizar, preco: num(p.preco) };
+    return { id: p.id || null, nome: p.nome.trim(), unidade: p.unidade, anterior: anterior(p), atualizar: p.atualizar, preco: medidasDoItem(p).preco };
   }
   function campos(p: Produto, alterar: (valor: Produto) => void, ingrediente: boolean) {
     return <div className="grid min-w-0 gap-2 sm:grid-cols-2">
@@ -85,7 +98,7 @@ export default function EditorItemCardapio({ auth, alvo, fechar, salvo }: {
           if (!ingrediente) { setMedida(medidaDe(novo.unidade)); setPorPessoa(""); }
         }}>
           <option value="">Cadastrar no catálogo</option>
-          {catalogo.map(s => <option key={s.id} value={s.id}>{s.nome} · {s.unidade}</option>)}
+          {catalogo.map(s => <option key={s.id} value={s.id}>{s.nome} · {unidadeTela(s.unidade)}</option>)}
         </select>
       </label>
       {!p.id && <>
@@ -93,12 +106,12 @@ export default function EditorItemCardapio({ auth, alvo, fechar, salvo }: {
         <label>Unidade de preço<select className={campo} value={p.unidade} onChange={e => {
           alterar({...p, unidade:e.target.value, preco:"", quantidade:""});
           if (!ingrediente) { setMedida(medidaDe(e.target.value)); setPorPessoa(""); }
-        }}>{["un","kg","g","l","ml"].map(u => <option key={u}>{u}</option>)}</select></label>
+        }}>{["kg","un","l","ml"].map(u => <option key={u}>{u}</option>)}</select></label>
       </>}
-      <label>Preço por {p.unidade} (R$)<input className={campo} inputMode="decimal" required value={p.preco}
+      <label>Preço por {unidadeTela(p.unidade)} (R$)<input className={campo} inputMode="decimal" required value={p.preco}
         onChange={e => alterar({...p, preco:e.target.value, atualizar:false})}/></label>
-      {ingrediente && <label>Quantidade na receita ({p.unidade})<input required inputMode="decimal" className={campo} value={p.quantidade} onChange={e => alterar({...p, quantidade:e.target.value})}/></label>}
-      {p.id && anterior(p) !== num(p.preco) && <label className="sm:col-span-2"><input type="checkbox" required checked={p.atualizar}
+      {ingrediente && <label>Quantidade por porção ({unidadeTela(p.unidade)})<input required inputMode="decimal" className={campo} value={p.quantidade} onChange={e => alterar({...p, quantidade:e.target.value})}/></label>}
+      {p.id && anterior(p) !== medidasDoItem(p).preco && <label className="sm:col-span-2"><input type="checkbox" required checked={p.atualizar}
         onChange={e => alterar({...p, atualizar:e.target.checked})}/> Atualizar o preço no catálogo para todos os pratos que usam este item</label>}
     </div>;
   }
@@ -106,22 +119,28 @@ export default function EditorItemCardapio({ auth, alvo, fechar, salvo }: {
     const s = catalogo.find(p => p.id === i.insumoId);
     const unidade = medidaDe(s?.unidade ?? "");
     const base = unidade === "litro" ? "ml" : unidade === "unidade" ? "un" : "g";
-    const preco = s && precos[s.id] ? num(precos[s.id]!.preco) : Number(s?.precoUnitario);
+    const preco = s && precos[s.id] ? medidasDoItem(precos[s.id]!).preco : Number(s?.precoUnitario);
     return !s || base !== i.unidadeBase || !(preco > 0) ? NaN :
       Number(i.quantidadePorPorcao) * Number(i.fatorCorrecao) * preco / fator(s.unidade);
   }) ?? [];
   const totais = ingredientes.map(i => num(i.preco) * num(i.quantidade));
   const soma = (valores: number[]) => valores.length && valores.every(v => Number.isFinite(v) && v > 0) ? valores.reduce((a,b) => a+b,0) : NaN;
   const valor = (n: number) => Number.isFinite(n) && n > 0 ? formatarMoeda(n) : "A conferir";
-  const unitario = compra ? num(produto.preco) * fator(medida) / fator(produto.unidade) : id ? soma(custos) : soma(totais) / num(rende);
+  const unitario = compra ? medidasDoItem(produto).preco * fator(medida) / fator(produto.unidade) : id ? soma(custos) : soma(totais);
   async function salvar() {
     if (!linha || ocupado) return;
     setOcupado(true);
     setErro("");
     try {
-      const origem = compra ? { tipo:"comprado", produto:dados(produto), medida } : id ? { tipo:"ficha", id, precos:Object.values(precos).filter(p => anterior(p)!==num(p.preco)).map(dados) } :
-        { tipo:"nova", nome, peso:num(peso), rendimento:num(rende), preparo, validar:true,
-          ingredientes:ingredientes.map(p => ({ produto:dados(p), quantidade:num(p.quantidade) })) };
+      const revisar = compra ? [produto] : id ? Object.values(precos) : ingredientes;
+      for (const p of revisar) {
+        if (!Number.isFinite(medidasDoItem(p).preco)) throw new Error("Confira o preço de " + p.nome + ". Use um valor positivo com até " + (escalaKG(p.unidade) === 1000 ? "2" : "4") + " casas decimais.");
+      }
+      if (!compra && !id && peso.trim() && !(num(peso) > 0)) throw new Error("Informe o peso em kg ou deixe em branco.");
+      if (!compra && !id && ingredientes.some(p => !(num(p.quantidade) > 0))) throw new Error("Informe a quantidade positiva de cada insumo por porção.");
+      const origem = compra ? { tipo:"comprado", produto:dados(produto), medida } : id ? { tipo:"ficha", id, precos:Object.values(precos).filter(p => anterior(p)!==medidasDoItem(p).preco).map(dados) } :
+        { tipo:"nova", nome, peso:peso.trim() ? Number((num(peso)*1000).toFixed(6)) : null, rendimento:num(rende), preparo, validar:true,
+          ingredientes:ingredientes.map(p => ({ produto:dados(p), quantidade:medidasDoItem(p).quantidade * num(rende) })) };
       await abFetch(auth, rota + "/itens/" + encodeURIComponent(linha.id) + "/custo", {
         method:"PUT", body:JSON.stringify({ versao:linha.updatedAt, porPessoa:num(porPessoa), origem }),
       });
@@ -152,7 +171,7 @@ export default function EditorItemCardapio({ auth, alvo, fechar, salvo }: {
         <fieldset disabled={ocupado} className="min-w-0 space-y-3">
           <div className="flex gap-2">{[true,false].map(c => <button type="button" key={String(c)} aria-pressed={compra===c}
             className={"flex-1 rounded-md border p-2 " + (compra===c ? "bg-primary text-primary-foreground" : "")}
-            onClick={() => { if (compra!==c) { setCompra(c); setPorPessoa(""); setErro(""); } }}>{c ? "Comprado" : "Produzido aqui"}</button>)}</div>
+            onClick={() => { if (compra!==c) { setCompra(c); setPorPessoa(c ? "" : "1"); setErro(""); } }}>{c ? "Comprado" : "Produzido aqui"}</button>)}</div>
           {compra ? campos(produto,setProduto,false) : <>
             <label className="block">Receita<select className={campo} value={id} onChange={e => { setId(e.target.value); setPrecos({}); }}>
               <option value="">Criar receita</option>
@@ -164,10 +183,10 @@ export default function EditorItemCardapio({ auth, alvo, fechar, salvo }: {
                 const atual = catalogo.find(s => s.id===i.insumoId);
                 const p = atual ? precos[atual.id] ?? deCatalogo(atual) : null;
                 return <div key={i.id} className="my-2 border-t pt-2">
-                  <p>{i.insumoNome} · {decimal(Number(i.quantidadePorPorcao)*Number(i.fatorCorrecao))} {i.unidadeBase} · {valor(custos[k] ?? NaN)}</p>
-                  {p ? <label>Preço por {p.unidade} (R$)<input inputMode="decimal" className={campo} value={p.preco}
+                  <p>{i.insumoNome} · {decimal(Number(i.quantidadePorPorcao)*Number(i.fatorCorrecao)/escalaKG(i.unidadeBase))} {unidadeTela(i.unidadeBase)} · {valor(custos[k] ?? NaN)}</p>
+                  {p ? <label>Preço por {unidadeTela(p.unidade)} (R$)<input inputMode="decimal" className={campo} value={p.preco}
                     onChange={e => setPrecos({...precos,[p.id]:{...p,preco:e.target.value,atualizar:false}})}/></label> : <p>Vincule o insumo ao catálogo na ficha técnica.</p>}
-                  {p && precos[p.id] && anterior(p)!==num(p.preco) && <label><input type="checkbox" required checked={p.atualizar}
+                  {p && precos[p.id] && anterior(p)!==medidasDoItem(p).preco && <label><input type="checkbox" required checked={p.atualizar}
                     onChange={e => setPrecos({...precos,[p.id]:{...p,atualizar:e.target.checked}})}/> Atualizar o preço para todos os pratos que usam este insumo</label>}
                 </div>;
               })}
@@ -176,9 +195,10 @@ export default function EditorItemCardapio({ auth, alvo, fechar, salvo }: {
             </div> : <>
               <label className="block">Nome da receita<input className={campo} required minLength={2} maxLength={120} value={nome} onChange={e => setNome(e.target.value)}/></label>
               <div className="grid grid-cols-2 gap-2">
-                <label>Rendimento (porções)<input className={campo} required type="number" min="2" value={rende} onChange={e => setRende(e.target.value)}/></label>
-                <label>Peso por porção (g)<input className={campo} required inputMode="decimal" value={peso} onChange={e => setPeso(e.target.value)}/></label>
+                <label>Rendimento (opcional)<input className={campo} type="number" min="1" max="100000" placeholder="Base de 1 porção" value={lote} onChange={e => setLote(e.target.value)}/></label>
+                <label>Peso servido por porção (kg, opcional)<input className={campo} inputMode="decimal" value={peso} onChange={e => setPeso(e.target.value)}/></label>
               </div>
+              <p>Informe o consumo de uma porção. Por exemplo, 0,200 kg equivale a 200 g. Sem rendimento informado, a ficha usa uma porção como base.</p>
               {ingredientes.map((p,k) => <div className="space-y-2 rounded-md border p-3" key={k}>
                 {campos(p, v => setIngredientes(ingredientes.map((a,j) => k===j ? v : a)),true)}
                 <div className="flex justify-between"><span>{valor(totais[k] ?? NaN)}</span>
@@ -186,8 +206,8 @@ export default function EditorItemCardapio({ auth, alvo, fechar, salvo }: {
               </div>)}
               <button type="button" className="font-semibold text-primary" onClick={() => setIngredientes([...ingredientes,vazio()])}>+ Adicionar insumo</button>
               <label className="block">Modo de preparo<textarea className={campo} required value={preparo} onChange={e => setPreparo(e.target.value)}/></label>
-              <label><input type="checkbox" required/> Conferi os insumos, o preparo e o rendimento. Validar a receita.</label>
-              <p>Custo da receita inteira · {valor(soma(totais))}</p>
+              <label><input type="checkbox" required/> Conferi os insumos por porção e o preparo. Validar a receita.</label>
+              {num(rende)>1 && <p>Custo de {rende} porções · {valor(soma(totais)*num(rende))}</p>}
             </>}
           </>}
           <div className="flex items-end gap-2">
