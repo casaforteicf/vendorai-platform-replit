@@ -454,7 +454,7 @@ function DiaImpresso({
   function abrirItem(item: { item: string; matrizItemId: string }, matrizId?: string, servico?: string) {
     if (!matrizId || !item.matrizItemId) return item.item;
     return <button type="button" className="text-left font-medium text-primary underline underline-offset-2 print:no-underline print:text-black"
-      onClick={() => editar({ matrizId, matrizItemId:item.matrizItemId, item:item.item, referencia:servico==="cafe_manha" ? refs.find(r=>chaveCafe(r.nome)===chaveCafe(item.item)) : undefined })}>{item.item}<span className="no-print print:hidden"> ✎</span></button>;
+      onClick={() => editar({ matrizId, matrizItemId:item.matrizItemId, item:item.item, referencia:servico==="cafe_manha" ? refs.find(r=>chaveCafe(r.nome)===chaveCafe(item.item)) : undefined })}>{item.item}<span className="no-print print:hidden"> · Editar modelo semanal</span></button>;
   }
   return (
     <article className="rounded-xl border bg-card p-4 text-foreground sm:p-6 print:border-0 print:p-0">
@@ -463,6 +463,12 @@ function DiaImpresso({
         rotulo={refeicoes.find((item) => item.chave === editarServico)?.rotulo ?? SERVICOS.find((item) => item.chave === editarServico)?.label ?? editarServico}
         fechar={() => setEditarServico(null)} aoSalvar={recarregar} /> : null}
       <div className="no-print mb-3 flex flex-wrap items-center justify-between gap-2">
+        {!carregando && secoesVisiveis.length === 1 && (
+          <button type="button" className="rounded-md bg-primary px-3 py-2 text-sm font-semibold text-primary-foreground"
+            onClick={() => setEditarServico(secoesVisiveis[0]!.servico)}>
+            Editar cardápio do dia · {secoesVisiveis[0]?.label}
+          </button>
+        )}
         <label className="text-sm">Abrir e editar serviço
           <select value={editarServico ?? ""} onChange={(e) => setEditarServico(e.target.value ? e.target.value as CardapioServico : null)}
             className="ml-2 rounded-md border bg-background px-2 py-1">
@@ -563,6 +569,9 @@ function DiaImpresso({
         <section key={secao.servico} className={`mt-6 ${indice > 0 ? "print-break" : ""}`}>
           <div className="flex flex-wrap items-end justify-between gap-2 border-b pb-2">
             <h2 className="text-lg font-bold uppercase tracking-wide">{secao.label}</h2>
+            {secoesVisiveis.length > 1 && <button type="button" className="no-print rounded-md bg-primary px-3 py-2 text-sm font-semibold text-primary-foreground print:hidden"
+              aria-label={`Editar cardápio de ${secao.label} em ${formatarDataBR(data)}`}
+              onClick={() => setEditarServico(secao.servico)}>Editar cardápio do dia</button>}
             <p className="text-sm text-muted-foreground">
               {secao.previsao ? `${secao.previsao.ocupacao} pessoa(s)` : "Sem ocupação definida"}
               {secao.previsao?.evento ? ` · ${secao.previsao.evento}` : ""}
@@ -598,7 +607,7 @@ function DiaImpresso({
                         porcoes:["porcao","unidade","fatia"].includes(item.medida) ? item.quantidade : null})}
                       <button type="button" className="no-print ml-2 text-xs text-primary underline print:hidden"
                         aria-label={"Editar " + item.item} onClick={() => editar({matrizId:secao.matriz!.id, matrizItemId:item.matrizItemId, item:item.item,
-                          referencia:secao.servico==="cafe_manha" ? refs.find(r=>chaveCafe(r.nome)===chaveCafe(item.item)) : undefined})}>Editar</button>
+                          referencia:secao.servico==="cafe_manha" ? refs.find(r=>chaveCafe(r.nome)===chaveCafe(item.item)) : undefined})}>Editar modelo semanal</button>
                     </> : abrirItem(item,secao.matriz?.id,secao.servico)}</td>
                     <td className="py-1 text-right">{item.quantidade > 0 && Number.isFinite(item.quantidade)
                       ? `${item.quantidade.toLocaleString("pt-BR", { maximumFractionDigits: 3 })} ${item.medida}` : "A conferir"}</td>
