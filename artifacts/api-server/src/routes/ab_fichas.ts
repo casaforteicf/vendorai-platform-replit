@@ -313,7 +313,7 @@ const alteracoesPreco = z.object({
     reparar: z.object({anteriorId:z.string().nullable(),nome:z.string().min(1)}).strict().optional(),
     linha: z.string().min(1), produto: z.string().min(1).nullable(),
     unidade: z.string().min(1), anterior: z.number().nullable(),
-    preco: z.number().min(0.0001).max(1e8).multipleOf(0.0001),
+    preco: z.number().min(0.00001).max(1e8).multipleOf(0.00001),
   }).strict()).min(1).max(200),
 }).strict();
 
@@ -376,10 +376,13 @@ router.put("/tenants/:tenantId/ab/fichas-tecnicas/:id/precos", async (req, res) 
         const valores = {precoUnitario:String(p.preco), origemPreco:"manual", precoAtualizadoEm:new Date(), precoValidade:null};
         let produto = atual?.id;
         if (atual) {
-          if (p.preco !== p.anterior) await tx.update(s).set(valores).where(and(catalogo,eq(s.id,atual.id)));
+          if (p.preco !== p.anterior) {
+            const [gravado] = await tx.update(s).set(valores).where(and(catalogo,eq(s.id,atual.id))).returning({preco:s.precoUnitario});
+            if (Number(gravado?.preco) !== p.preco) throw new ConflitoPreco("O catálogo não preservou os centavos. Nenhum preço foi alterado.");
+          }
         } else {
           const [novo] = await tx.insert(s).values({tenantId:t,catalogo:"restaurante",nome,unidade,...valores}).returning();
-          if (!novo) throw new ConflitoPreco("Não foi possível cadastrar " + nome);
+          if (!novo || Number(novo.precoUnitario) !== p.preco) throw new ConflitoPreco("Não foi possível cadastrar " + nome);
           produto = novo.id;
         }
         if (linha.insumoId !== produto) {
