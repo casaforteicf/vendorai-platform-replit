@@ -5,6 +5,7 @@ import { TENANT_A, TENANT_B, tokenA, tokenB, tokenSuperAdmin } from "./helpers/a
 
 const mocks = vi.hoisted(() => ({
   poolQuery: vi.fn(),
+  lookupLock: vi.fn(),
   getObjectEntityUploadURL: vi.fn(),
   normalizeObjectEntityPath: vi.fn(),
   searchPublicObject: vi.fn(),
@@ -13,6 +14,10 @@ const mocks = vi.hoisted(() => ({
 }));
 
 vi.mock("@workspace/db", () => ({
+  attachmentFolderLockObjectsTable: {
+    lockId: "lock_id", leadId: "lead_id", folderPath: "folder_path",
+    tenantId: "tenant_id", objectPath: "object_path",
+  },
   pool: { query: mocks.poolQuery },
   // storage.ts importa a pré-checagem de escrita do lead (lib/lead-access).
   // As rotas exercitadas aqui não tocam essas tabelas; o stub só evita que o
@@ -35,7 +40,7 @@ vi.mock("@workspace/db", () => ({
   db: {
     select: () => ({
       from: () => ({
-        where: () => ({ limit: async () => [] }),
+        where: () => ({ limit: mocks.lookupLock }),
       }),
     }),
   },
@@ -65,6 +70,7 @@ app.use((err: unknown, _req: express.Request, res: express.Response, _next: expr
 describe("private storage isolation", () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    mocks.lookupLock.mockReset().mockResolvedValue([]);
     mocks.getObjectEntityFile.mockResolvedValue({ id: "file" });
     mocks.downloadObject.mockResolvedValue(new Response(Buffer.from("ok"), {
       status: 200,
@@ -99,6 +105,20 @@ describe("private storage isolation", () => {
     expect(res.text).toBe("ok");
     expect(mocks.getObjectEntityFile).toHaveBeenCalledWith(path);
     expect(res.headers["cache-control"]).toContain("private");
+  });
+
+  it("blocks a locked object without an unlock cookie before reading storage", async () => {
+    mocks.lookupLock.mockResolvedValueOnce([{
+      lockId: "locked", leadId: "lead-a", tenantId: TENANT_A, folderPath: "private",
+    }]);
+    const res = await request(app)
+      .get(`/api/storage/objects/tenants/${TENANT_A}/uploads/secret`)
+      .set("Authorization", `Bearer ${tokenA}`);
+
+    expect(res.status).toBe(423);
+    expect(mocks.lookupLock).toHaveBeenCalledWith(1);
+    expect(mocks.getObjectEntityFile).not.toHaveBeenCalled();
+    expect(mocks.downloadObject).not.toHaveBeenCalled();
   });
 
   it("requires a tenant database reference for legacy paths", async () => {
