@@ -37,6 +37,7 @@ export const insumosTable = pgTable("insumos", {
   permiteFracionarCompra: boolean("permite_fracionar_compra").notNull().default(false),
   perdaPadraoPercentual: numeric("perda_padrao_percentual", { precision: 7, scale: 3 }).notNull().default("0"),
   tipo: text("tipo").notNull().default("material"),
+  kgReferencia: numeric("ab_kg_referencia", { precision: 12, scale: 6 }),
   precoUnitario: numeric("preco_unitario", { precision: 16, scale: 5 }),
   origemPreco: text("origem_preco").notNull().default("manual"),
   precoValidade: date("preco_validade", { mode: "string" }),
