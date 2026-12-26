@@ -310,6 +310,7 @@ class ConflitoPreco extends Error {}
 const alteracoesPreco = z.object({
   confirmarCatalogo: z.literal(true),
   itens: z.array(z.object({
+    reparar: z.object({anteriorId:z.string().nullable(),nome:z.string().min(1)}).strict().optional(),
     linha: z.string().min(1), produto: z.string().min(1).nullable(),
     unidade: z.string().min(1), anterior: z.number().nullable(),
     preco: z.number().min(0.0001).max(1e8).multipleOf(0.0001),
@@ -334,15 +335,41 @@ router.put("/tenants/:tenantId/ab/fichas-tecnicas/:id/precos", async (req, res) 
       const vistos = new Set<string>();
       for (const p of dados.data.itens) {
         const linha = linhas.find(l => l.id === p.linha);
-        if (!linha || vistos.has(p.linha) || (linha.insumoId && linha.insumoId !== p.produto))
+        if (!linha || vistos.has(p.linha) || (p.reparar ? linha.insumoId !== p.reparar.anteriorId : linha.insumoId && linha.insumoId !== p.produto))
           throw new ConflitoPreco("A ficha mudou. Reabra o preparo.");
         vistos.add(p.linha);
-        const nome = linha.insumoNome.trim();
+        let nome = linha.insumoNome.trim();
+        const medida = linha.unidadeBase === "g" ? "kg" : linha.unidadeBase === "ml" ? "l" : "un";
+        const alternativo = nome+" ("+medida+")";
         const mesmoNome = sql`lower(trim(${s.nome})) = lower(${nome})`;
-        const encontrados = await tx.select().from(s).where(and(catalogo, linha.insumoId ? eq(s.id,linha.insumoId) : mesmoNome)).for("update");
-        const atual = encontrados[0];
-        const unidade = atual?.unidade ?? (linha.unidadeBase === "g" ? "kg" : linha.unidadeBase === "ml" ? "l" : "un");
-        if (!nome || encontrados.length > 1 || (atual?.id ?? null) !== p.produto || (linha.insumoId && !atual) ||
+        const filtro = p.reparar
+          ? sql`(${mesmoNome} OR lower(trim(${s.nome})) = lower(${alternativo}) OR ${s.id} = ${linha.insumoId ?? null})`
+          : linha.insumoId ? eq(s.id,linha.insumoId) : mesmoNome;
+        const encontrados = await tx.select().from(s).where(and(catalogo,filtro)).for("update");
+        let atual: (typeof encontrados)[number] | undefined = encontrados[0];
+        if (p.reparar) {
+          const original = encontrados.find(x=>x.id===linha.insumoId);
+          const iguais = encontrados.filter(x=>x.nome.trim().toLowerCase()===nome.toLowerCase());
+          const compativel = (x:typeof encontrados[number]) =>
+            quantidadeNaUnidadeDoInsumo(1,linha.unidadeBase,x.unidade) != null;
+          if (nome!==p.reparar.nome || (original && compativel(original)) ||
+              (!linha.insumoId && (iguais.length===0 || (iguais.length===1 && compativel(iguais[0]!)))))
+            throw new ConflitoPreco("O vínculo mudou. Reabra o preparo.");
+          const candidatos = encontrados.filter(x=>compativel(x) &&
+            [nome.toLowerCase(),alternativo.toLowerCase()].includes(x.nome.trim().toLowerCase()));
+          atual = candidatos.find(x=>x.id===p.produto);
+          if (!atual && (p.produto || candidatos.length))
+            throw new ConflitoPreco("Confira o cadastro de "+nome+" e reabra o preparo.");
+          if (!atual && iguais.length) {
+            nome = alternativo;
+            if (encontrados.some(x=>x.nome.trim().toLowerCase()===alternativo.toLowerCase()))
+              throw new ConflitoPreco("Já existe um cadastro incompatível para "+nome+".");
+          }
+        } else if (encontrados.length>1 || (linha.insumoId && !atual)) {
+          throw new ConflitoPreco("Confira o cadastro de "+nome+".");
+        }
+        const unidade = atual?.unidade ?? medida;
+        if (!nome || (atual?.id ?? null) !== p.produto ||
             unidade !== p.unidade || quantidadeNaUnidadeDoInsumo(1,linha.unidadeBase,unidade) == null ||
             (atual?.precoUnitario == null ? null : Number(atual.precoUnitario)) !== p.anterior)
           throw new ConflitoPreco("Confira o vínculo, a unidade e o preço de " + nome + ". Reabra o preparo.");
@@ -355,7 +382,7 @@ router.put("/tenants/:tenantId/ab/fichas-tecnicas/:id/precos", async (req, res) 
           if (!novo) throw new ConflitoPreco("Não foi possível cadastrar " + nome);
           produto = novo.id;
         }
-        if (!linha.insumoId) {
+        if (linha.insumoId !== produto) {
           if (linhas.some(l => l.insumoId === produto)) throw new ConflitoPreco("Insumo repetido na receita.");
           await tx.update(i).set({insumoId:produto,updatedAt:new Date()}).where(and(escopo,eq(i.id,linha.id)));
           linha.insumoId = produto;

@@ -31,12 +31,39 @@ export function linhaPreco(i:FichaInsumo, catalogo:InsumoCatalogo[], entrada?:st
     payload:{linha:i.id,produto:produto?.id ?? null,unidade,anterior,preco} };
 }
 
+// Mantém o cadastro original intacto ao corrigir uma ficha em outra unidade.
+export function prepararPreco(i:FichaInsumo, lista:InsumoCatalogo[], entrada?:string, escolha?:string) {
+  const base = linhaPreco(i,lista,entrada);
+  const opcoes: InsumoCatalogo[] = [];
+  if (!base.bloqueado) return {...base,opcoes,aviso:"",pendente:false};
+  const nome = i.insumoNome.trim();
+  const alternativo = nome+" ("+base.medida+")";
+  let ocupado = false;
+  for (const p of lista) {
+    const mesmo = normal(p.nome) === normal(nome);
+    if (mesmo) ocupado = true;
+    if ((mesmo || normal(p.nome) === normal(alternativo)) &&
+        !linhaPreco({...i,insumoId:p.id},[p]).bloqueado) opcoes.push(p);
+  }
+  const alvo = escolha ? opcoes.find(p=>p.id===escolha) : opcoes.length===1 ? opcoes[0] : undefined;
+  const pendente = !alvo && opcoes.length>0;
+  const editavel = linhaPreco({...i,insumoId:alvo?.id ?? null},alvo?[alvo]:[],entrada);
+  const mudou = entrada != null && entrada.trim() !== "";
+  const aviso = pendente ? "Escolha o cadastro correto." : alvo
+    ? "Ao salvar, vincular a "+alvo.nome+" ("+alvo.unidade+")."
+    : "Ao salvar, cadastrar "+(ocupado?alternativo:nome)+" em "+base.medida+".";
+  return {...editavel,i,opcoes,pendente,aviso,mudou,
+    custo:mudou && !pendente ? editavel.custo : null,
+    payload:{...editavel.payload,reparar:{anteriorId:i.insumoId ?? null,nome}}};
+}
+
 export function PrecosReceita({auth,ficha,porcoes,salvo,ocupado,setOcupado,cancelar}:{
   auth:AbAuth; ficha:FichaTecnica; porcoes:number|null; salvo:()=>void;
   ocupado:boolean; setOcupado:(v:boolean)=>void; cancelar:()=>void;
 }) {
   const [lista,setLista] = useState<InsumoCatalogo[]|null>(null);
   const [valores,setValores] = useState<Record<string,string>>({});
+  const [escolhas,escolher] = useState<Record<string,string>>({});
   const [erro,setErro] = useState("");
   const [confirmado,confirmar] = useState(false);
   useEffect(() => {
@@ -44,13 +71,13 @@ export function PrecosReceita({auth,ficha,porcoes,salvo,ocupado,setOcupado,cance
     void listarInsumos(auth).then(r => {if (ativo) setLista(r);}).catch(e => {if (ativo) setErro(mensagemApi(e));});
     return () => {ativo=false;};
   },[auth]);
-  const linhas = ficha.insumos.map(i => linhaPreco(i,lista ?? [],valores[i.id]));
+  const linhas = ficha.insumos.map(i => prepararPreco(i,lista ?? [],valores[i.id],escolhas[i.id]));
   const alteradas = linhas.filter(l => l.mudou && !l.bloqueado);
   const parcial = linhas.some(l => l.custo == null);
   const total = linhas.reduce((s,l) => s + (l.custo ?? 0),0);
   const mostrar = (n:number|null) => n != null && linhas.some(l=>l.custo != null)
     ? formatarMoeda(total*n) + (parcial ? " · parcial" : "") : "Não apurado";
-  const pode = !!lista && confirmado && !ocupado && alteradas.length > 0 && !alteradas.some(l => l.erro);
+  const pode = !!lista && confirmado && !ocupado && alteradas.length > 0 && !alteradas.some(l => l.erro || l.pendente);
   async function salvar() {
     if (!pode) return;
     setOcupado(true);
@@ -65,14 +92,23 @@ export function PrecosReceita({auth,ficha,porcoes,salvo,ocupado,setOcupado,cance
   return <section className="space-y-3 text-sm">
     {!lista && !erro && <p>Carregando preços…</p>}
     {lista && <>
-      {linhas.map(l => <div key={l.i.id} className="grid grid-cols-[1fr_8rem] items-center gap-2 border-b pb-2">
+      {linhas.map(l => <div key={l.i.id} className="grid grid-cols-[minmax(0,1fr)_7rem] items-center gap-2 border-b pb-2">
         <div><strong>{l.i.insumoNome}</strong>
           <p>{l.custo == null || porcoes == null ? "—" : formatarMoeda(l.custo*porcoes) + " no serviço"}</p>
-          {!l.i.insumoId && !l.bloqueado && <small>{l.payload.produto ? "Vincular ao catálogo ao informar o preço" : "Cadastrar ao informar o preço"}</small>}
+          {!l.i.insumoId && !l.aviso && !l.bloqueado && <small>{l.payload.produto ? "Vincular ao catálogo ao informar o preço" : "Cadastrar ao informar o preço"}</small>}
+          {l.aviso && <small className="block text-amber-800 dark:text-amber-300">{l.aviso} O estoque seguirá o novo vínculo desta ficha.</small>}
+          {l.opcoes.length>1 && <select className="w-full max-w-full rounded border bg-background p-1" aria-label={"Cadastro de "+l.i.insumoNome}
+            disabled={ocupado} value={escolhas[l.i.id] ?? ""} onChange={e=>{
+              escolher({...escolhas,[l.i.id]:e.target.value});
+              setValores({...valores,[l.i.id]:""}); confirmar(false);
+            }}>
+            <option value="">Escolher cadastro</option>
+            {l.opcoes.map(p=><option key={p.id} value={p.id}>{p.nome} · {p.codigo || p.id.slice(-6)} · {p.unidade}</option>)}
+          </select>}
         </div>
-        {l.bloqueado ? <span>Confira o vínculo e a unidade na ficha.</span> :
+        {l.bloqueado ? <span>Unidade da ficha inválida.</span> :
           <label>R$ / {l.medida}<input className="block w-full rounded border bg-background p-2" inputMode="decimal"
-            aria-label={"Preço de "+l.i.insumoNome+" por "+l.medida} placeholder="Sem preço" disabled={ocupado}
+            aria-label={"Preço de "+l.i.insumoNome+" por "+l.medida} placeholder="Sem preço" disabled={ocupado || l.pendente}
             value={l.texto} onChange={e=>{setValores({...valores,[l.i.id]:e.target.value}); confirmar(false);}}/>
             {l.erro && <small role="alert">Use um valor positivo com até {l.escala===1000 ? "1 casa decimal" : "4 casas decimais"}.</small>}
           </label>}
@@ -85,6 +121,7 @@ export function PrecosReceita({auth,ficha,porcoes,salvo,ocupado,setOcupado,cance
       <label className="block"><input type="checkbox" checked={confirmado} disabled={ocupado}
         onChange={e=>confirmar(e.target.checked)}/> Atualizar o catálogo e os demais pratos que usam estes insumos</label>
     </>}
+    {alteradas.some(l=>l.aviso) && <p>Confira os novos vínculos antes de confirmar.</p>}
     {erro && <p role="alert">{erro}</p>}
     <div className="flex justify-end gap-3">
       <button type="button" disabled={ocupado} onClick={cancelar}>Cancelar</button>
