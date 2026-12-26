@@ -78,6 +78,23 @@ export function prepararMenuDia(titulo: string, linhas: Linha[], incluirItens: b
     return { nome, itens };
 }
 
+export function menusParaEdicao(lista: Cardapio[]) {
+  const rascunhos = lista.filter(menu => !menu.ativo && !menu.itens.length
+    && (menu as Cardapio & { status?: string }).status === "rascunho");
+  return [...lista.filter(menu => menu.ativo), ...rascunhos];
+}
+
+export function prepararEdicaoDia(nome: string, linhas: Linha[], menuId: string, alterou: boolean, ativo: boolean) {
+  if (!linhas.length && !ativo) {
+    const cabecalho = prepararMenuDia(nome, [], false);
+    if ("erro" in cabecalho) return cabecalho;
+    return menuId ? { nome: cabecalho.nome } : { nome: cabecalho.nome, ativo: false, itens: [] };
+  }
+  const dados = prepararMenuDia(nome, linhas, !menuId || alterou);
+  if ("erro" in dados) return dados;
+  return menuId && !ativo && dados.itens?.length ? { ...dados, ativo: true } : dados;
+}
+
 export default function ServicoDialog(props: Props) {
   const [refsCafe,setRefsCafe]=useState<RefCafe[]>([]);
   const { auth, data, servico, rotulo, previsto, equivalentesPrevistos, fechar, aoSalvar, telaCheia = false } = props;
@@ -126,7 +143,7 @@ export default function ServicoDialog(props: Props) {
   useEffect(() => {
     let ativo = true;
     void Promise.all([
-      listarCardapios(auth, { data, servico }),
+      listarCardapios(auth, { data, servico, incluirInativos: true }).then(menusParaEdicao),
       listarPrevisoesBriffing(auth, { data, servico }),
       listarFichas(auth),
     ]).then(([cardapios, previsoes, receitas]) => {
@@ -232,16 +249,16 @@ export default function ServicoDialog(props: Props) {
   }, [auth, data, matrizId, versaoCusto]);
 
   async function usarCardapioSemanal() {
-    if (salvando || menus.length || !matrizId || !pratosMatriz?.some((item) => item.fichaId)) return;
+    if (salvando || menus.some(menu => menu.ativo) || !matrizId || !pratosMatriz?.some((item) => item.fichaId)) return;
     await salvar(async () => {
       const resposta = await abFetch<{ criados: number }>(auth, `/cardapios/matrizes/${encodeURIComponent(matrizId)}/gerar-periodo`, {
         method: "POST",
         body: JSON.stringify({ dataInicio: data, dataFim: data, sobrescrever: false }),
       });
-      const cardapios = await listarCardapios(auth, { data, servico });
+      const cardapios = await listarCardapios(auth, { data, servico, incluirInativos: true }).then(menusParaEdicao);
       setMenus(cardapios);
       abrirMenu(cardapios[0]);
-      if (!cardapios.length) {
+      if (!cardapios.some(menu => menu.ativo)) {
         throw new Error("O modelo não gerou um cardápio ativo para esta data. Confira os vínculos da matriz.");
       }
       return resposta.criados ? "Cardápio semanal aplicado à data." : "Cardápio da data carregado.";
@@ -256,6 +273,8 @@ export default function ServicoDialog(props: Props) {
   const base = adultosNum + criancas06Num * fatoresEtarios.criancas06 + criancas712Num * fatoresEtarios.criancas712;
   const pessoasValidas = [adultos, criancas06, criancas712].every(valor => valor.trim() !== "" && Number.isInteger(Number(valor)) && Number(valor) >= 0 && Number(valor) <= 100_000)
     && Number.isInteger(total) && total >= 0 && total <= 100_000 && Number.isFinite(base) && base >= 0 && base <= total;
+  const menuAtivo = menus.some(menu => menu.id === menuId && menu.ativo);
+  const rascunho = !menuAtivo && !linhas.length;
   const outroMenuAlterado = alterouMenu || nome !== (menus.find((menu) => menu.id === menuId)?.nome ?? "");
   const pessoasSalvas = previsao?.ocupacao ?? previsto ?? null;
   const equivalentesSalvos = previsao?.adultosEquivalentes ?? equivalentesPrevistos ?? null;
@@ -325,20 +344,21 @@ export default function ServicoDialog(props: Props) {
   }
 
   async function salvarMenu() {
-    if (!nome.trim() || salvando || linhas.length === 0) return;
-    const dados = prepararMenuDia(nome, linhas, !menuId || alterouMenu);
+    if (!nome.trim() || salvando || (!linhas.length && menuAtivo)) return;
+    const dados = prepararEdicaoDia(nome, linhas, menuId, alterouMenu, menuAtivo);
     if ("erro" in dados) {
       setErro(dados.erro ?? "Confira os dados do cardápio.");
       return;
     }
     await salvar(async () => {
-      if (!menuId && !dados.itens) throw new Error("Adicione pelo menos um prato.");
+      if (!menuId && !("itens" in dados && dados.itens)) throw new Error("Adicione pelo menos um prato.");
       const gravado = menuId
         ? await atualizarCardapio(auth, menuId, dados)
-        : await criarCardapio(auth, { data, servico, nome: dados.nome, itens: dados.itens! });
+        : await criarCardapio(auth, { data, servico, ...dados, itens: ("itens" in dados && dados.itens) || [] });
       setMenus((atuais) => atuais.some((item) => item.id === gravado.id)
         ? atuais.map((item) => item.id === gravado.id ? gravado : item) : [...atuais, gravado]);
       abrirMenu(gravado);
+      if (!gravado.ativo) return `Rascunho “${gravado.nome}” salvo. Adicione pratos quando quiser.`;
       return `Cardápio de ${formatarDataBR(data)} salvo.`;
     });
   }
@@ -418,16 +438,23 @@ export default function ServicoDialog(props: Props) {
                 <h2 className="font-semibold">Cardápio</h2>
                 <div className="space-y-3">
                 <p className="text-sm">Somente {rotulo} de {formatarDataBR(data)} · {linhas.length} prato(s). O modelo semanal permanece igual.</p>
-                <Campo label="Cardápio do serviço">
+                {menuId && <button type="button" className={botaoClass} disabled={salvando}
+                  onClick={() => { if (!outroMenuAlterado || window.confirm("Descartar alterações do cardápio desta data?")) abrirMenu(); }}>
+                  + Novo cardápio
+                </button>}
+                {menus.length > 0 && <Campo label="Cardápio do serviço">
                   <select className={inputClass} value={menuId} disabled={salvando} onChange={(e) => { if (!outroMenuAlterado || window.confirm("Descartar alterações do cardápio desta data?")) abrirMenu(menus.find((menu) => menu.id === e.target.value)); }}>
                     <option value="">Novo cardápio</option>
-                    {menus.map((menu) => <option key={menu.id} value={menu.id}>{menu.nome}</option>)}
+                    {menus.map((menu) => <option key={menu.id} value={menu.id}>{menu.nome}{menu.ativo ? "" : " · Rascunho"}</option>)}
                   </select>
-                </Campo>
-                <Campo label="Nome do cardápio"><input className={inputClass} maxLength={120} placeholder="Ex. Almoço especial" value={nome} disabled={salvando} onChange={(e) => setNome(e.target.value)} /></Campo>
-                <button type="button" className={botaoPrimarioClass} disabled={!nome.trim() || !linhas.length || !outroMenuAlterado || salvando} onClick={() => void salvarMenu()}>Salvar cardápio só nesta data</button>
-                {!linhas.length && <p className="text-sm">Adicione um prato para salvar. Para partir do modelo semanal, aplique-o antes de preencher o nome.</p>}
-                <p className="text-xs text-muted-foreground">O rateio é opcional. Para usar porções por pessoa, deixe todos os percentuais da categoria em branco.</p>
+                </Campo>}
+                <Campo label="Nome do cardápio"><input className={inputClass} maxLength={120} placeholder="Ex. Mexicano" value={nome} disabled={salvando} onChange={(e) => setNome(e.target.value)} /></Campo>
+                {rascunho && <p className="text-sm">Salve apenas o nome agora. O cardápio só entra na operação quando você adicionar e salvar o primeiro prato.</p>}
+                {!linhas.length && menuAtivo && <p role="alert">Mantenha pelo menos um prato no cardápio ativo.</p>}
+                <button type="button" className={botaoPrimarioClass} disabled={!!novaFicha || !nome.trim() || (menuAtivo && !linhas.length) || !outroMenuAlterado || salvando} onClick={() => void salvarMenu()}>
+                  {salvando ? "Salvando…" : rascunho ? "Salvar rascunho" : "Salvar cardápio só nesta data"}
+                </button>
+                {linhas.length > 0 && <p className="text-xs text-muted-foreground">O rateio é opcional. Para usar porções por pessoa, deixe os percentuais da categoria em branco.</p>}
                 <div className="flex items-end gap-2">
                   <Campo label="Adicionar prato pela ficha" className="min-w-0 flex-1">
                     <select className={inputClass} value={novaFicha} disabled={salvando} onChange={(e) => setNovaFicha(e.target.value)}>
@@ -441,6 +468,7 @@ export default function ServicoDialog(props: Props) {
                     setNovaFicha("");
                   }}>Adicionar</button>
                 </div>
+                {novaFicha && <p role="status" className="text-sm">Clique em Adicionar para incluir o prato ou desmarque a ficha antes de salvar.</p>}
                 <ul className="divide-y">
                   {linhas.map((linha) => {
                     const fichaNome = porFicha.get(linha.fichaId)?.nome ?? menus.find((menu) => menu.id === menuId)?.itens.find((item) => item.fichaId === linha.fichaId)?.fichaNome ?? "Ficha indisponível";
@@ -537,7 +565,7 @@ export default function ServicoDialog(props: Props) {
                           {sugestao.avisos.map((aviso) => <p className="text-xs text-muted-foreground" key={aviso}>{aviso}</p>)}
                         </div>
                       ) : <p className="text-sm text-muted-foreground">{erroMatriz ? "Prévia indisponível." : "Carregando quantitativo…"}</p>}
-                      {!menus.length ? <button type="button" className={botaoPrimarioClass}
+                      {!menus.some(menu => menu.ativo) ? <button type="button" className={botaoPrimarioClass}
                         disabled={salvando || outroMenuAlterado || !pratosMatriz?.some((prato) => prato.fichaId)} onClick={() => void usarCardapioSemanal()}>
                         Usar cardápio semanal nesta data
                       </button> : null}
