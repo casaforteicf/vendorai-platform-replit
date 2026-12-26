@@ -384,7 +384,7 @@ export default function ServicoDialog(props: Props) {
   return (
     <Dialog open onOpenChange={(aberto) => { if (!aberto && !salvando && (!outroMenuAlterado || window.confirm("Descartar alterações do cardápio desta data?"))) fechar(); }}>
       <DialogContent className={telaCheia ? "inset-0 !left-0 !top-0 !bottom-0 !right-0 !h-dvh !max-h-dvh !w-screen !max-w-none !translate-x-0 !translate-y-0 !rounded-none !flex !flex-col overflow-y-auto p-4 sm:p-6 print:hidden" : "sm:max-w-5xl print:hidden"}>
-        {edicaoMatriz && <EditorItemCardapio auth={auth} alvo={edicaoMatriz} fechar={() => setEdicaoMatriz(null)}
+        {edicaoMatriz && <EditorItemCardapio auth={auth} alvo={{...edicaoMatriz, previsao:{servico:rotulo+" · "+formatarDataBR(data), base:baseBriefing}}} fechar={() => setEdicaoMatriz(null)}
           salvo={excluido => {
             setEdicaoMatriz(null);
             setVersaoCusto(v => v + 1);
