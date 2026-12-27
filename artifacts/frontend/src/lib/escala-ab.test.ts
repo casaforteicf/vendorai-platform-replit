@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { balancoExtras, alertasCobertura, avisosEscala, cobertura, contar, diasNoMes, estadoInicial, fmtHoras, gerarEscala, gerarMetas, matrizPadrao, metasDoDia, minutosTrabalho, normalizarEstado, problemasEscala, rotuloDia, tipoTarifa, trocarPeriodo, validar, valorTarifa } from "./escala-ab";
+import { planejarFolgas, balancoExtras, alertasCobertura, avisosEscala, cobertura, contar, diasNoMes, estadoInicial, fmtHoras, gerarEscala, gerarMetas, matrizPadrao, metasDoDia, minutosTrabalho, normalizarEstado, problemasEscala, rotuloDia, tipoTarifa, trocarPeriodo, validar, valorTarifa } from "./escala-ab";
 
 describe("AJEscala — cálculo", () => {
   it("cria 35 dias e datas sequenciais", () => {
@@ -260,4 +260,66 @@ it("janeiro de 2027 segue as semanas do calendário e preserva 12x36",()=>{
   for(const p of estado.staff.slice(0,8)) for(const d of [2,9,16,23])
     expect(p.schedule.slice(d,d+7).filter(x=>x==="F")).toHaveLength(2);
   expect(estado.staff[8]!.schedule).toEqual(protegido);
+});
+
+describe("Proposta coletiva de folgas", () => {
+  function montar() {
+    const s=estadoInicial("2027-01-01");
+    s.staff=Array.from({length:10},(_,i)=>({
+      name:"P"+i,role:"Auxiliar",sector:"Cozinha",shift:"M",regime:"5x2 integral",
+      start:"08:00",breakStart:"12:00",breakEnd:"13:00",end:"17:24",sunday:1,
+      schedule:Array<string>(35).fill("T")
+    }));
+    return s;
+  }
+  it("combina domingo e duas folgas semanais sem alterar a entrada ou duplicar o ajuste",()=>{
+    const s=montar();
+    const copia=JSON.stringify(s);
+    const p=planejarFolgas(s,"2026-12-27");
+    expect(p.restantes).toEqual([]);
+    expect(p.mudancas).toHaveLength(80);
+    expect(p.depois).toBe(p.antes);
+    expect(p.semMeta).toBe(31);
+    expect(JSON.stringify(s)).toBe(copia);
+    expect(planejarFolgas(p.estado,"2026-12-27").mudancas).toHaveLength(0);
+  });
+  it("preserva datas passadas, dia atual, ajustes, pares proibidos e regimes protegidos",()=>{
+    const s=montar();
+    s.staff[0]!.regime="12x36";
+    s.staff[1]!.overrides={"2027-01-08":{start:"07:15"}};
+    s.staff[1]!.schedule[8]="FT";
+    s.staff[1]!.schedule[9]="—";
+    s.staff[2]!.schedule[6]="F";
+    s.offPairs=[["P1","P2"]];
+    const p=planejarFolgas(s,"2027-01-06",true,true);
+    expect(p.estado.staff[0]!.schedule).toEqual(s.staff[0]!.schedule);
+    expect(p.estado.staff[1]!.schedule.slice(0,10)).toEqual(s.staff[1]!.schedule.slice(0,10));
+    expect(p.mudancas.every(m=>m.dia>=6)).toBe(true);
+    expect(p.estado.staff[2]!.schedule[6]).toBe("F");
+    expect(p.bloqueios.length).toBeGreaterThanOrEqual(1);
+  });
+  it("exibe impacto de reforços apenas quando solicitados e preserva o último posto",()=>{
+    const s=montar();
+    s.days.forEach(d=>d.targets[0]=10);
+    expect(planejarFolgas(s,"2026-12-27").mudancas).toHaveLength(0);
+    const p=planejarFolgas(s,"2026-12-27",true);
+    expect(p.depois-p.antes).toBe(p.mudancas.length);
+    expect(p.depois).toBeGreaterThanOrEqual(1);
+    s.staff=s.staff.slice(0,1);
+    expect(planejarFolgas(s,"2026-12-27",true).mudancas).toHaveLength(0);
+  });
+});
+
+it("oferece interromper sequências longas sem retirar folgas existentes",()=>{
+  const s=estadoInicial("2027-01-01");
+  const schedule=Array<string>(35).fill("T");
+  for (const dia of [3,4,15,16,17,18,24,25]) schedule[dia-1]="F";
+  s.staff=Array.from({length:6},(_,i)=>({name:"C"+i,role:"Auxiliar",sector:"Cozinha",shift:"M",
+    regime:i===0?"5x2 integral":"12x36",start:"08:00",end:"17:24",breakStart:"12:00",breakEnd:"13:00",
+    schedule:i===0?schedule:Array<string>(35).fill("T"),sunday:1}));
+  const plano=planejarFolgas(s,"2026-12-27",false,true);
+  expect(plano.antesSequencias).toBe(1);
+  expect(plano.sequencias).toBe(0);
+  expect(plano.restantes).toEqual([]);
+  expect(schedule.every((v,i)=>v!=="F" || plano.estado.staff[0]!.schedule[i]==="F")).toBe(true);
 });
