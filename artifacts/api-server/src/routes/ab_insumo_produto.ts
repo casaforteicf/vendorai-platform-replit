@@ -45,6 +45,7 @@ router.get("/tenants/:tenantId/ab/insumos", async (req, res) => {
           // Preço por unidade base do catálogo: é o que permite estimar o custo
           // do item comprado sem abrir a ficha técnica.
           precoUnitario: insumosTable.precoUnitario,
+          kgReferencia: insumosTable.kgReferencia,
         })
         .from(insumosTable)
         .where(and(eq(insumosTable.tenantId, t), eq(insumosTable.catalogo, "restaurante")))

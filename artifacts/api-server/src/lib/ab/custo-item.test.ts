@@ -19,7 +19,9 @@ describe("Origem do item no briefing", () => {
   it("recusa dados incompletos e medidas incompatíveis", () => {
     expect(consumoPorPorcao("caixa", 1, 10)).toBe(null);
     expect(consumoPorPorcao("kg", 0, 10)).toBe(null);
-    expect(consumoPorPorcao("ml", 10, 1)).toBe(null);
+    expect(consumoPorPorcao("ml", 10, 0)).toBe(null);
+    expect(consumoPorPorcao("kg", 0.2, 1)).toEqual({ unidadeBase:"g", quantidadePorPorcao:"200.0000" });
+    expect(consumoPorPorcao("g", 200, 1)).toEqual({ unidadeBase:"g", quantidadePorPorcao:"200.0000" });
     expect(custoDoComprado({quantidade:1, medida:"kg", unidadeInsumo:"un", precoUnitario:14}).custo).toBe(null);
   });
 });

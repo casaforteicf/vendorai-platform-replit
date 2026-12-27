@@ -1,3 +1,4 @@
+import { precoKg, pesoCatalogo, numeroBR } from "./preco-kg";
 import { useEffect, useState } from "react";
 import { listarInsumos, type AbAuth, type FichaTecnica, type FichaInsumo, type InsumoCatalogo } from "@/lib/ab/client";
 import { abFetch, formatarMoeda, mensagemApi } from "@/lib/ab/http";
@@ -9,7 +10,7 @@ const familia: Record<string,string[]> = {
   un:["un","und","unid","unidade","unidades","fatia","fatias","porcao","porcoes","inteira"],
 };
 
-export function linhaPreco(i:FichaInsumo, catalogo:InsumoCatalogo[], entrada?:string) {
+export function linhaPreco(i:FichaInsumo, catalogo:InsumoCatalogo[], entrada?:string, peso?:string) {
   const opcoes = catalogo.filter(s => i.insumoId ? s.id === i.insumoId : normal(s.nome) === normal(i.insumoNome));
   const produto = opcoes[0];
   const medida = i.unidadeBase === "g" ? "kg" : i.unidadeBase === "ml" ? "l" : "un";
@@ -18,22 +19,23 @@ export function linhaPreco(i:FichaInsumo, catalogo:InsumoCatalogo[], entrada?:st
   const bloqueado = (!!i.insumoId && !produto) || opcoes.length > 1 || !familia[i.unidadeBase]?.includes(u);
   const escala = ["g","gr","grama","gramas","ml"].includes(u) ? 1000 : 1;
   const anterior = produto?.precoUnitario == null ? null : Number(produto.precoUnitario);
-  const texto = entrada ?? (anterior == null ? "" : Number((anterior*escala).toFixed(4)).toString().replace(".",","));
-  const digitado = /^\d+(?:[.,]\d{1,4})?$/.test(texto.trim()) ? Number(texto.replace(",",".")) : NaN;
-  const preco = Number((digitado / escala).toFixed(4));
-  const mudou = entrada != null && !(texto === "" && anterior == null) &&
-    (!i.insumoId || anterior !== preco || Math.abs(digitado - preco*escala) > 1e-7 || !Number.isFinite(digitado));
-  const erro = mudou && (!(preco > 0) || preco > 1e8 || Math.abs(digitado - preco*escala) > 1e-7);
+  const original = pesoCatalogo(produto);
+  const kg = peso ?? original;
+  const v = precoKg(unidade,kg,anterior,entrada);
+  const {texto,preco} = v;
+  const mudou = (peso != null && peso !== original) || (entrada != null && !(texto === "" && anterior == null) &&
+    (!i.insumoId || anterior !== preco || v.erro));
+  const erro = mudou && (!v.valido || !Number.isFinite(preco) || preco <= 0 || v.erro);
   const quantidade = Number(i.quantidadePorPorcao) * Number(i.fatorCorrecao ?? 1);
   const custo = bloqueado || erro || !(quantidade > 0) || (!i.insumoId && !mudou) || !Number.isFinite(preco)
-    ? null : quantidade * digitado / (medida === "un" ? 1 : 1000);
-  return { i, medida, texto, bloqueado, mudou, erro, custo, escala,
-    payload:{linha:i.id,produto:produto?.id ?? null,unidade,anterior,preco} };
+    ? null : quantidade * preco * escala / (medida === "un" ? 1 : 1000);
+  return { i, medida, kg, ref:v.ref, valido:v.valido, texto, bloqueado, mudou, erro, custo, escala,
+    payload:{linha:i.id,produto:produto?.id ?? null,unidade,anterior,preco,...(v.ref ? {kgReferencia:v.kg,kgAnterior:original ? numeroBR(original) : null} : {})} };
 }
 
 // Mantém o cadastro original intacto ao corrigir uma ficha em outra unidade.
-export function prepararPreco(i:FichaInsumo, lista:InsumoCatalogo[], entrada?:string, escolha?:string) {
-  const base = linhaPreco(i,lista,entrada);
+export function prepararPreco(i:FichaInsumo, lista:InsumoCatalogo[], entrada?:string, escolha?:string, peso?:string) {
+  const base = linhaPreco(i,lista,entrada,peso);
   const opcoes: InsumoCatalogo[] = [];
   if (!base.bloqueado) return {...base,opcoes,aviso:"",pendente:false};
   const nome = i.insumoNome.trim();
@@ -47,7 +49,7 @@ export function prepararPreco(i:FichaInsumo, lista:InsumoCatalogo[], entrada?:st
   }
   const alvo = escolha ? opcoes.find(p=>p.id===escolha) : opcoes.length===1 ? opcoes[0] : undefined;
   const pendente = !alvo && opcoes.length>0;
-  const editavel = linhaPreco({...i,insumoId:alvo?.id ?? null},alvo?[alvo]:[],entrada);
+  const editavel = linhaPreco({...i,insumoId:alvo?.id ?? null},alvo?[alvo]:[],entrada,peso);
   const mudou = entrada != null && entrada.trim() !== "";
   const aviso = pendente ? "Escolha o cadastro correto." : alvo
     ? "Ao salvar, vincular a "+alvo.nome+" ("+alvo.unidade+")."
@@ -63,6 +65,7 @@ export function PrecosReceita({auth,ficha,porcoes,salvo,ocupado,setOcupado,cance
 }) {
   const [lista,setLista] = useState<InsumoCatalogo[]|null>(null);
   const [valores,setValores] = useState<Record<string,string>>({});
+  const [pesos,setPesos] = useState<Record<string,string>>({});
   const [escolhas,escolher] = useState<Record<string,string>>({});
   const [erro,setErro] = useState("");
   const [confirmado,confirmar] = useState(false);
@@ -71,7 +74,7 @@ export function PrecosReceita({auth,ficha,porcoes,salvo,ocupado,setOcupado,cance
     void listarInsumos(auth).then(r => {if (ativo) setLista(r);}).catch(e => {if (ativo) setErro(mensagemApi(e));});
     return () => {ativo=false;};
   },[auth]);
-  const linhas = ficha.insumos.map(i => prepararPreco(i,lista ?? [],valores[i.id],escolhas[i.id]));
+  const linhas = ficha.insumos.map(i => prepararPreco(i,lista ?? [],valores[i.id],escolhas[i.id],pesos[i.id]));
   const alteradas = linhas.filter(l => l.mudou && !l.bloqueado);
   const parcial = linhas.some(l => l.custo == null);
   const total = linhas.reduce((s,l) => s + (l.custo ?? 0),0);
@@ -100,22 +103,27 @@ export function PrecosReceita({auth,ficha,porcoes,salvo,ocupado,setOcupado,cance
           {l.opcoes.length>1 && <select className="w-full max-w-full rounded border bg-background p-1" aria-label={"Cadastro de "+l.i.insumoNome}
             disabled={ocupado} value={escolhas[l.i.id] ?? ""} onChange={e=>{
               escolher({...escolhas,[l.i.id]:e.target.value});
-              setValores({...valores,[l.i.id]:""}); confirmar(false);
+              const v={...valores}, p={...pesos}; delete v[l.i.id]; delete p[l.i.id];
+              setValores(v); setPesos(p); confirmar(false);
             }}>
             <option value="">Escolher cadastro</option>
             {l.opcoes.map(p=><option key={p.id} value={p.id}>{p.nome} · {p.codigo || p.id.slice(-6)} · {p.unidade}</option>)}
           </select>}
         </div>
         {l.bloqueado ? <span>Unidade da ficha inválida.</span> :
-          <label>R$ / {l.medida}<input className="block w-full rounded border bg-background p-2" inputMode="decimal"
-            aria-label={"Preço de "+l.i.insumoNome+" por "+l.medida} placeholder="Sem preço" disabled={ocupado || l.pendente}
+          <div>
+          {l.ref && <label>Kg por {l.ref}<input className="block w-full rounded border bg-background p-2"
+            aria-label={"Kg por "+l.ref+" de "+l.i.insumoNome} inputMode="decimal" disabled={ocupado || l.pendente}
+            value={l.kg} onChange={e=>{setPesos({...pesos,[l.i.id]:e.target.value}); confirmar(false);}}/></label>}
+          <label>R$ / kg<input className="block w-full rounded border bg-background p-2" inputMode="decimal"
+            aria-label={"Preço de "+l.i.insumoNome+" por kg"} placeholder={l.valido?"Sem preço":"Falta peso"} disabled={ocupado || l.pendente || !l.valido}
             value={l.texto} onChange={e=>{setValores({...valores,[l.i.id]:e.target.value}); confirmar(false);}}/>
-            {l.erro && <small role="alert">Use um valor positivo com até {l.escala===1000 ? "1 casa decimal" : "4 casas decimais"}.</small>}
-          </label>}
+            {l.erro && <small role="alert">Confira o peso e o preço por kg. A conversão deve preservar o valor do catálogo.</small>}
+          </label></div>}
       </div>)}
       <div aria-live="polite" className="rounded bg-muted p-3">
         {parcial && <p className="mb-1 text-sm font-medium">Custo parcial. Confira {linhas.filter(l => l.custo == null).map(l => l.i.insumoNome).join(", ")}.</p>}
-        Por porção · {mostrar(1)}<br/>Receita · {mostrar(Number(ficha.rendimentoPorcoes) || null)}<br/>
+        Por porção · {mostrar(1)}<br/>{Number(ficha.rendimentoPorcoes)>1 && <>Receita · {mostrar(Number(ficha.rendimentoPorcoes))}<br/></>}
         <strong>Serviço · {mostrar(porcoes)}</strong>
       </div>
       <label className="block"><input type="checkbox" checked={confirmado} disabled={ocupado}

@@ -58,6 +58,12 @@ const corpoCriacao = z
   })
   .strict();
 
+// Somente a criação explicitamente inativa admite um cabeçalho sem pratos.
+// PATCH mantém a lista mínima para não apagar um menu ao renomeá-lo.
+const entradaNovoMenu = z.union([
+  corpoCriacao,
+  corpoCriacao.extend({ ativo: z.literal(false), itens: z.array(itemDoCorpo).length(0) }),
+]);
 const corpoEdicao = corpoCriacao.partial().strict();
 
 /** Fichas usadas pelo cardápio, na ordem do corpo e sem repetição. */
@@ -210,7 +216,7 @@ router.post("/tenants/:tenantId/ab/cardapios", async (req, res) => {
   if (!tenantId) return res.status(403).json({ error: "Forbidden" });
   if (!abAllowed(req, tenantId, true)) return res.status(403).json({ error: "Forbidden" });
 
-  const parsed = corpoCriacao.safeParse(req.body);
+  const parsed = entradaNovoMenu.safeParse(req.body);
   if (!parsed.success) {
     return res.status(422).json({ error: "Cardápio inválido", fields: camposInvalidos(parsed.error) });
   }
@@ -235,11 +241,13 @@ router.post("/tenants/:tenantId/ab/cardapios", async (req, res) => {
           data: parsed.data.data,
           servico: parsed.data.servico,
           ativo: parsed.data.ativo ?? true,
+          ...(fichaIds.length === 0 ? { status: "rascunho" as const } : {}),
           observacao: parsed.data.observacao ?? null,
           createdBy: req.user!.sub,
         })
         .returning();
 
+      if (!fichaIds.length) return respostaDetalhe(cardapio, []);
       const itens = await tx
         .insert(abCardapioItensTable)
         .values(itensParaGravar(tenantId, cardapio!.id, parsed.data.itens, fichas))
@@ -350,6 +358,9 @@ router.patch("/tenants/:tenantId/ab/cardapios/:id", async (req, res) => {
           ),
         )
         .orderBy(asc(abCardapioItensTable.ordem), asc(abCardapioItensTable.fichaNome));
+      if (parsed.data.ativo === true && !itens.length) {
+        throw new CardapioValidationError("Adicione um prato antes de ativar o cardápio.");
+      }
       return respostaDetalhe(cardapio, itens);
     });
 

@@ -31,7 +31,8 @@ it("converte g para kg e impede alterações com precisão não suportada",()=>{
   const i = ficha.insumos[0]!;
   expect(linhaPreco(i,[carne],"39,90").custo! * 151.2).toBeCloseTo(904.932);
   expect(linhaPreco(i,[{...carne,unidade:"g"}],"39,90").payload.preco).toBeCloseTo(0.0399);
-  expect(linhaPreco(i,[{...carne,unidade:"g"}],"39,99").erro).toBe(true);
+  expect(linhaPreco(i,[{...carne,unidade:"g"}],"39,99").payload.preco).toBeCloseTo(0.03999, 6);
+  expect(linhaPreco(i,[{...carne,unidade:"g"}],"39,999").erro).toBe(true);
   expect(linhaPreco(i,[{...carne,unidade:"ml"}],"42").bloqueado).toBe(true);
 });
 it("confirma antes de gravar o preço do insumo da ficha",async()=>{
@@ -81,7 +82,8 @@ it("recupera vínculos, respeita litros e exige escolha se há dois cadastros",(
   const i={...ficha.insumos[0]!,unidadeBase:"ml" as const,insumoNome:"Molho madeira"};
   const molho={...carne,nome:i.insumoNome,id:"a",unidade:"l"};
   const outros=[molho,{...molho,id:"b"}];
-  expect(prepararPreco(i,[],"20").custo).toBe(3);
+  expect(prepararPreco(i,[],"20").erro).toBe(true);
+  expect(prepararPreco(i,[],"20",undefined,"0,8").custo).toBeCloseTo(2.4);
   expect(prepararPreco(i,[molho],"20").payload.produto).toBe("a");
   expect(prepararPreco(i,outros).pendente).toBe(true);
   expect(prepararPreco(i,outros,"20","b").payload.produto).toBe("b");

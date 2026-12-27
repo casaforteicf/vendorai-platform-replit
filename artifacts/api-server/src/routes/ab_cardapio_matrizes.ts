@@ -712,12 +712,14 @@ router.patch("/tenants/:tenantId/ab/cardapios/matrizes/:id", async (req, res) =>
   }
 });
 
-const precoItem = z.number().min(0.0001).max(1e8).multipleOf(0.0001);
+const precoItem = z.number().min(0.00001).max(1e8).multipleOf(0.00001);
 const produtoItem = z.object({
   id: z.string().min(1).max(120).nullable(),
   nome: z.string().trim().min(1).max(120),
   unidade: z.string().min(1).max(30),
   preco: precoItem,
+  kgReferencia: z.number().min(0.000001).max(100000).multipleOf(0.000001).optional(),
+    kgAnterior: z.number().nullable().optional(),
   anterior: z.number().nullable(),
   atualizar: z.boolean(),
 }).strict();
@@ -729,8 +731,8 @@ const custoItem = z.object({
       medida: z.enum(["unidade", "kg", "g", "litro"]) }).strict(),
     z.object({ tipo: z.literal("ficha"), id: z.string().uuid(), precos: z.array(produtoItem).max(200) }).strict(),
     z.object({ tipo: z.literal("nova"), nome: z.string().trim().min(2).max(120),
-      rendimento: z.number().int().min(2).max(100000),
-      peso: z.number().min(0.001).max(100000).multipleOf(0.001),
+      rendimento: z.number().int().min(1).max(100000),
+      peso: z.number().min(0.001).max(100000).multipleOf(0.001).nullable(),
       preparo: z.string().trim().min(1).max(10000), validar: z.literal(true),
       ingredientes: z.array(z.object({ produto: produtoItem, quantidade: z.number().positive().max(1e7) }).strict()).min(1).max(200),
     }).strict(),
@@ -743,7 +745,7 @@ router.put("/tenants/:tenantId/ab/cardapios/matrizes/:id/itens/:itemId/custo", a
   const tenantId = tenantEscritaAb(req);
   if (!tenantId) return res.status(403).json({ error: "Forbidden" });
   const entrada = custoItem.safeParse(req.body);
-  if (!entrada.success) return res.status(422).json({ error: "Confira os campos, quantidades e preços (até 4 casas decimais)." });
+  if (!entrada.success) return res.status(422).json({ error: "Confira as quantidades e os preços. Informe valores positivos." });
   const { origem, porPessoa, versao } = entrada.data;
   if (origem.tipo !== "comprado" && Number(porPessoa.toFixed(3)) !== porPessoa)
     return res.status(422).json({ error: "Use até 3 casas decimais em porções por pessoa." });
@@ -763,16 +765,19 @@ router.put("/tenants/:tenantId/ab/cardapios/matrizes/:id/itens/:itemId/custo", a
       await tx.execute(sql`SELECT pg_advisory_xact_lock(hashtext(${"ab-item:" + tenantId}))`);
       const catalogo = and(eq(s.tenantId, tenantId), eq(s.catalogo, "restaurante"));
       async function produto(p: z.infer<typeof produtoItem>) {
-        const valores = { precoUnitario: String(p.preco), origemPreco: "manual", precoAtualizadoEm: new Date(), precoValidade: null };
+        const valores = { ...(p.kgReferencia != null ? {kgReferencia:String(p.kgReferencia)} : {}), precoUnitario: String(p.preco), origemPreco: "manual", precoAtualizadoEm: new Date(), precoValidade: null };
         if (p.id) {
           const filtro = and(catalogo, eq(s.id, p.id));
           const [atual] = await tx.select().from(s).where(filtro).for("update");
           if (!atual || atual.unidade !== p.unidade || atual.nome !== p.nome ||
               (atual.precoUnitario == null ? null : Number(atual.precoUnitario)) !== p.anterior)
             throw new ConflitoItem("Catálogo alterado. Reabra o item.");
-          if (p.anterior !== p.preco) {
+          if (p.kgReferencia != null && (atual.kgReferencia == null ? null : Number(atual.kgReferencia)) !== p.kgAnterior)
+            throw new ConflitoItem("Peso alterado. Reabra o item.");
+          if (p.anterior !== p.preco || (p.kgReferencia != null && p.kgReferencia !== p.kgAnterior)) {
             if (!p.atualizar) throw new ConflitoItem("Confirme a alteração de preço no catálogo.");
-            await tx.update(s).set(valores).where(filtro);
+            const [gravado] = await tx.update(s).set(valores).where(filtro).returning({preco:s.precoUnitario});
+            if (Number(gravado?.preco) !== p.preco) throw new ConflitoItem("O catálogo não preservou os centavos. Nenhum preço foi alterado.");
           }
           return atual;
         }
@@ -780,7 +785,7 @@ router.put("/tenants/:tenantId/ab/cardapios/matrizes/:id/itens/:itemId/custo", a
         const [duplicado] = await tx.select({ id: s.id }).from(s).where(and(catalogo, sql`lower(trim(${s.nome})) = lower(${p.nome})`));
         if (duplicado) throw new ConflitoItem(p.nome + " já existe. Selecione no catálogo.");
         const [novo] = await tx.insert(s).values({ tenantId, catalogo: "restaurante", nome: p.nome, unidade: p.unidade, ...valores }).returning();
-        if (!novo) throw new ConflitoItem("Falha ao cadastrar insumo.");
+        if (!novo || Number(novo.precoUnitario) !== p.preco) throw new ConflitoItem("Falha ao cadastrar o preço exato do insumo.");
         return novo;
       }
       let fichaId: string | null = null;
@@ -807,7 +812,7 @@ router.put("/tenants/:tenantId/ab/cardapios/matrizes/:id/itens/:itemId/custo", a
         if (repetida) throw new ConflitoItem("Receita já cadastrada. Selecione a ficha ou use outro nome.");
         fichaId = crypto.randomUUID();
         await tx.insert(f).values({ id: fichaId, tenantId, nome: origem.nome, rendimentoPorcoes: String(origem.rendimento),
-          pesoPorcaoG: String(origem.peso), modoPreparo: origem.preparo, ativo: true, status: "validada",
+          pesoPorcaoG: origem.peso == null ? null : String(origem.peso), modoPreparo: origem.preparo, ativo: true, status: "validada",
           revisaoEm: new Date().toISOString().slice(0, 10) });
         const usados = new Set<string>();
         for (const [ordem, linha] of origem.ingredientes.entries()) {
