@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
-import { GRUPOS, chaveData, comporCenariosEquipe, rotuloDia, simularOcupacaoEquipe, type CenarioEquipe, type CenarioEquipeId, type EscalaState } from "@/lib/escala-ab";
+import { catalogoEscala, chaveData, comporCenariosEquipe, rotuloDia, simularOcupacaoEquipe, type CenarioEquipe, type CenarioEquipeId, type EscalaState } from "@/lib/escala-ab";
 import { detectarSimulacaoOcupacao, solicitarComposicaoIA, type AnaliseEquipeIA, type MensagemIA } from "@/lib/escala-ia";
 
 type Props = {
@@ -59,6 +59,7 @@ export default function PlanejarEquipeIA({ estado, d, hoje, bloqueado, tenantId,
     try { sessionStorage.setItem(chaveAplicar, aplicarHabilitado ? "1" : "0"); } catch { /* sem storage */ }
   }, [aplicarHabilitado, chaveAplicar]);
 
+  const {GRUPOS}=catalogoEscala(estado);
   const data = chaveData(estado, d);
   const url = tenantId ? `/api/tenants/${encodeURIComponent(tenantId)}/hotelaria/escalas/ia/composicao` : "";
   const cenarioSelecionado = useMemo(
@@ -261,7 +262,7 @@ export default function PlanejarEquipeIA({ estado, d, hoje, bloqueado, tenantId,
                         <td className="py-1 pr-2 text-right">{s.necessarios}</td>
                         <td className="py-1 pr-2 text-right">{s.disponiveis}</td>
                         <td className={`py-1 pr-2 text-right font-semibold ${s.faltam > 0 ? "text-red-700" : "text-emerald-700"}`}>{s.faltam}</td>
-                        <td className="py-1 text-slate-600">{explicacao || (s.faltam > 0 ? "Vaga sem cobertura neste cenário." : "Meta atendida.")}</td>
+                        <td className="py-1 text-slate-600">{s.necessarios===0?"Sem demanda informada. Confira as metas.":explicacao || (s.faltam > 0 ? "Vaga sem cobertura neste cenário." : "Meta atendida.")}</td>
                       </tr>
                     );
                   })}
