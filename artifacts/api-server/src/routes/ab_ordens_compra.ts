@@ -362,7 +362,7 @@ router.post("/tenants/:tenantId/ab/ordens-compra", async (req, res) => {
         if (existente) return carregarOrdem(tx, tenantId, existente.id);
       }
       const ids = [...new Set(input.data.itens.map((item) => item.insumoId))];
-      const insumos = await tx.select().from(insumosTable).where(and(
+      const insumos = await tx.select({id:insumosTable.id, nome:insumosTable.nome, unidade:insumosTable.unidade}).from(insumosTable).where(and(
         eq(insumosTable.tenantId, tenantId),
         inArray(insumosTable.id, ids),
       ));
