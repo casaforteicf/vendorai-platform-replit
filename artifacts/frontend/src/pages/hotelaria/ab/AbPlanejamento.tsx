@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useLocation } from "wouter";
 import RestaurantModulesNav from "../RestaurantModulesNav";
 import { useAuth } from "@/contexts/AuthContext";
@@ -27,24 +27,32 @@ export default function AbPlanejamento() {
   const [erro, setErro] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 
+  const pedido = useRef(0);
   const carregar = useCallback(async () => {
-    if (!tenantId || !token) return;
-    setBusy(true);
+    const versao=++pedido.current;
+    setBusy(false);
     setDados(null);
     setErro(null);
+    if (!tenantId || !token) return;
+    if (!inicio || !fim || inicio>fim) {
+      setErro("Informe as duas datas com o fim igual ou posterior ao início.");
+      return;
+    }
+    setBusy(true);
     try {
-      setDados(await listarNecessidadesPlanejamento(auth, {
+      const resposta = await listarNecessidadesPlanejamento(auth, {
         dataInicio: inicio,
         dataFim: fim,
-      }));
+      });
+      if (pedido.current===versao) setDados(resposta);
     } catch (falha) {
-      setErro(mensagemDoErro(falha));
+      if (pedido.current===versao) setErro(mensagemDoErro(falha));
     } finally {
-      setBusy(false);
+      if (pedido.current===versao) setBusy(false);
     }
   }, [auth, fim, inicio, tenantId, token]);
 
-  useEffect(() => { void carregar(); }, [carregar]);
+  useEffect(() => { void carregar(); return ()=>{pedido.current++;}; }, [carregar]);
 
   function revisarCompras() {
     const ocorrencias = (dados?.dias ?? []).map((dia) => ({ data: dia.data, servico: dia.servico }));
@@ -78,17 +86,19 @@ export default function AbPlanejamento() {
         <label className="text-sm">Início<input type="date" className="mt-1 w-full rounded-md border p-2" value={inicio} onChange={(e) => setInicio(e.target.value)} /></label>
         <label className="text-sm">Fim<input type="date" className="mt-1 w-full rounded-md border p-2" value={fim} onChange={(e) => setFim(e.target.value)} /></label>
         <div className="flex items-end gap-2">
-          <button type="button" disabled={busy} onClick={() => void carregar()} className="rounded-md border px-3 py-2 text-sm">Atualizar</button>
+          <button type="button" disabled={busy} onClick={() => void carregar()} className="rounded-md border px-3 py-2 text-sm">{busy?"Calculando…":erro?"Tentar novamente":"Atualizar"}</button>
         </div>
       </section>
 
-      <section className="grid gap-4 lg:grid-cols-2">
+      {busy && <p role="status">Calculando necessidades do período…</p>}
+      {dados?.avisos?.length ? <details className="rounded border p-3"><summary>Avisos do cálculo ({dados.avisos.length})</summary><ul>{dados.avisos.map((a,i)=><li key={i}>{a}</li>)}</ul></details> : null}
+      {dados && !busy && <section className="grid gap-4 lg:grid-cols-2">
         <div className="rounded-lg border p-4">
           <h2 className="font-semibold">Cardápios e hóspedes no período</h2>
           {(dados?.dias.length ?? 0) === 0 && <p className="mt-2 text-sm text-muted-foreground">Nenhum cardápio com hóspede previsto. Gere a escala do cardápio e aplique os hóspedes.</p>}
           <div className="mt-2 space-y-1 text-sm">
             {dados?.dias.map((dia) => (
-              <div key={`${dia.data}-${dia.servico}`} className="flex justify-between gap-2 border-b py-1">
+              <div key={`${dia.data}-${dia.servico}-${dia.menu}`} className="flex justify-between gap-2 border-b py-1">
                 <span>{formatarDataBR(dia.data)} · {nomeRefeicao(servicos, dia.servico)} · {dia.menu}</span>
                 <strong>{dia.ocupacao} pessoas{dia.adultosEquivalentes != null && dia.adultosEquivalentes !== dia.ocupacao ? ` · ${dia.adultosEquivalentes.toFixed(1)} equivalentes` : ""}</strong>
               </div>
@@ -110,7 +120,7 @@ export default function AbPlanejamento() {
               <thead><tr className="border-b text-left"><th className="py-1">Insumo</th><th>Necessário</th><th>Disponível</th><th>Comprar</th></tr></thead>
               <tbody>
                 {dados?.necessidades.map((item) => (
-                  <tr key={item.insumoId} className="border-b">
+                  <tr key={JSON.stringify([item.insumoId,item.unidade])} className="border-b">
                     <td className="py-1">
                       {item.insumoNome}
                       {item.categoria ? <span className="block text-xs text-muted-foreground">{item.categoria}{item.subcategoria ? ` · ${item.subcategoria}` : ""}</span> : null}
@@ -125,7 +135,7 @@ export default function AbPlanejamento() {
             </table>
           </div>
         </div>
-      </section>
+      </section>}
     </main>
   );
 }
