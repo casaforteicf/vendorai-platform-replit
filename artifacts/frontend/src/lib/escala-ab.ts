@@ -21,6 +21,7 @@ export function horarioDoGrupo(sector: string, shift: string) {
 export type HorarioOverride = { start?: string; end?: string; breakStart?: string; breakEnd?: string };
 
 export type EscalaStaff = {
+  modeloRegime?:string;
   name: string;
   role: string;
   sector: string;
@@ -42,7 +43,59 @@ export type EscalaExtra = { groups?:number[]; servicos?:Record<string,ServicoExt
 export type StatusAprovacao = "rascunho" | "aprovado" | "publicado";
 export type EscalaAprovacao = { status: StatusAprovacao; by?: string; at?: string; note?: string };
 export const ROTULOS_APROVACAO: Record<StatusAprovacao, string> = { rascunho: "Rascunho", aprovado: "Aprovado", publicado: "Publicado" };
+export type GrupoEscala = { setor:string; turno:string; inicio:string; fim:string; manha:boolean };
+export const regimesBase = ["5x2 integral","5x2 parcial","12x36","Extra"];
+export type ModeloRegime = {nome:string; regra:string};
+const padraoEscala: GrupoEscala[] = GRUPOS.map((nome,i)=>{
+  const [setor,turno=""] = nome.split(" ");
+  const [inicio,fim] = JANELAS[i]!.split("–");
+  return {setor:setor!,turno,inicio:inicio!,fim:fim!,manha:turno==="M"};
+});
+export function catalogoEscala(s:Pick<EscalaState,"gruposEscala"> = {}) {
+  const lista = s.gruposEscala ?? padraoEscala;
+  const setoresCobertura = Array.from(new Set(lista.map(g=>g.setor)));
+  const GRUPOS = lista.map(g=>[g.setor,g.turno].filter(Boolean).join(" "));
+  const JANELAS = lista.map(g=>g.inicio+"–"+g.fim);
+  const setoresDoExtra = setoresCobertura.map(setor=>({setor,turnos:lista.flatMap((g,i)=>
+    g.setor===setor?[{g:i,rotulo:g.turno==="M"?"Manhã":g.turno==="N"?"Noite":g.turno==="P"?"Parcial":g.turno||"Único"}]:[])}));
+  return {lista,GRUPOS,JANELAS,setoresCobertura,setoresDoExtra};
+}
+
+export function configurarGrupo(s:EscalaState, indice:number, novo:GrupoEscala) {
+  const {lista}=catalogoEscala(s);
+  const anterior=lista[indice];
+  const setor=novo.setor.trim().replace(/\s+/g," ");
+  const turno=novo.turno.trim().replace(/\s+/g," ");
+  const igual=(a:string,b:string)=>a.localeCompare(b,"pt-BR",{sensitivity:"base"})===0;
+  if(!setor || setor.length>39 || igual(setor,"Todos") || turno.length>20 || (!turno && anterior?.turno!=="")) throw Error("Informe um setor e um turno válidos.");
+  if(!HORA_VALIDA.test(novo.inicio)||!HORA_VALIDA.test(novo.fim)||novo.inicio<"04:00"||novo.inicio>=novo.fim) throw Error("A janela deve começar a partir de 04:00 e terminar depois da entrada, no mesmo dia.");
+  if(!anterior && (indice!==lista.length || lista.length>=20)) throw Error("A integração de escalas aceita até 20 combinações de setor e turno.");
+  if(lista.some(g=>g.setor!==anterior?.setor && g.setor!==setor && igual(g.setor,setor)) ||
+    (anterior && setor!==anterior.setor && lista.some(g=>g.setor===setor))) throw Error("Já existe um setor com esse nome. Selecione o setor existente.");
+  if(lista.some((g,i)=>i!==indice && (g.setor===setor || g.setor===anterior?.setor) && igual(g.turno,turno))) throw Error("Turno já cadastrado nesse setor.");
+  const grupos=lista.map(g=>({...g}));
+  if(anterior){
+    for(const g of grupos) if(g.setor===anterior.setor) g.setor=setor;
+  }
+  grupos[indice]={...novo,setor,turno};
+  if(new Set(grupos.map(g=>(g.setor+" "+g.turno).toLocaleLowerCase().trim())).size!==grupos.length) throw Error("Essa combinação já existe.");
+  if(anterior){
+    for(const p of s.staff) if(p.sector===anterior.setor){
+      if(grupoIndice(p,s)===indice && (anterior.turno || turno)) p.shift=turno;
+      p.sector=setor;
+    }
+  }else{
+    for(const dia of s.days) dia.targets.push(0);
+    (s.matrix??=matrizPadrao()).forEach(row=>row.push(0));
+    (s.minimums??=minimosPadrao()).push(0);
+  }
+  s.gruposEscala=grupos;
+}
+
 export type EscalaState = {
+  gruposEscala?: GrupoEscala[];
+  cargosEscala?: string[];
+  modelosRegime?: ModeloRegime[];
   start: string;
   cost: number;
   staff: EscalaStaff[];
@@ -146,7 +199,7 @@ export function trocarPeriodo(state: EscalaState, novoInicio: string): EscalaSta
   return {
     ...state,
     start: novoInicio,
-    days: estadoInicial(novoInicio).days,
+    days: estadoInicial(novoInicio).days.map(d=>({...d,targets:catalogoEscala(state).lista.map(()=>0)})),
     staff: state.staff.map((s) => ({ ...s, overrides: {}, schedule: s.schedule.map((v, d) => v === "—" ? (s.regime === "12x36" ? (s.schedule.findIndex(x=>x==="T") % 2 === d % 2 ? "T" : "F") : "F") : v) })),
     criticalPairs: state.criticalPairs.map((p) => [...p]),
     rates: { ...state.rates },
@@ -188,14 +241,21 @@ export function horarioStaffNoDia(state: EscalaState, staff: EscalaStaff, d: num
 export function normalizarEstado(input: unknown, fallbackStart: string): EscalaState {
   const raw = (input && typeof input === "object" ? input : {}) as Partial<EscalaState>;
   const base = estadoInicial(typeof raw.start === "string" ? raw.start : fallbackStart);
+  const gruposEscala = Array.isArray(raw.gruposEscala) && raw.gruposEscala.length>=8 && raw.gruposEscala.length<=20 &&
+    raw.gruposEscala.every(g=>g && typeof g.setor==="string" && typeof g.turno==="string" && HORA_VALIDA.test(g.inicio) && HORA_VALIDA.test(g.fim)) ? raw.gruposEscala : undefined;
+  const {GRUPOS}=catalogoEscala({gruposEscala});
+  if(gruposEscala) for(const dia of base.days)dia.targets=GRUPOS.map(()=>0);
   const staff = Array.isArray(raw.staff) ? raw.staff.filter((s): s is EscalaStaff => Boolean(s && typeof s === "object")) : [];
   return {
     ...base,
-    ...raw,
+    ...raw, gruposEscala,
+    cargosEscala:Array.isArray(raw.cargosEscala)?raw.cargosEscala.filter(c=>typeof c==="string"):[],
+    modelosRegime:Array.isArray(raw.modelosRegime)?raw.modelosRegime.filter(m=>m && typeof m.nome==="string" && regimesBase.includes(m.regra)):[],
     start: typeof raw.start === "string" ? raw.start : fallbackStart,
     cost: Number.isFinite(Number(raw.cost)) ? Number(raw.cost) : 120,
     staff: staff.map((s) => ({
       name: String(s.name ?? ""),
+      modeloRegime: s.modeloRegime,
       role: String(s.role ?? ""),
       sector: String(s.sector ?? "Salão"),
       shift: String(s.shift ?? "M"),
@@ -213,7 +273,7 @@ export function normalizarEstado(input: unknown, fallbackStart: string): EscalaS
           date: typeof d.date === "string" ? d.date : base.days[i]!.date,
           pax: Number.isFinite(Number(d.pax)) ? Number(d.pax) : 0,
           morning: Number.isFinite(Number(d.morning)) ? Number(d.morning) : 0,
-          targets: Array.isArray(d.targets) && d.targets.length === GRUPOS.length ? d.targets.map(Number) : Array(GRUPOS.length).fill(0),
+          targets: GRUPOS.map((_,i)=>Number(d.targets?.[i])||0),
         }))
       : base.days,
     offPairs: Array.isArray(raw.offPairs) ? raw.offPairs.filter(p => Array.isArray(p) && p.length === 2 && p.every(v => typeof v === "string")) : [],
@@ -235,7 +295,7 @@ export function normalizarEstado(input: unknown, fallbackStart: string): EscalaS
       phone: String(e.phone ?? ""),
       role: String(e.role ?? ""),
       group: Number(e.group ?? 2),
-      groups: gruposExtra(e),
+      groups: gruposExtra(e).filter(g=>g<GRUPOS.length),
       days: Array.isArray(e.days) ? e.days.map(Number) : [0, 1, 2, 3, 4, 5, 6],
       notes: String(e.notes ?? ""),
     })) : [],
@@ -251,10 +311,10 @@ export function normalizarEstado(input: unknown, fallbackStart: string): EscalaS
     })(),
     matrix: Array.isArray(raw.matrix) && raw.matrix.length === 4 && raw.matrix.every((linha) => Array.isArray(linha) && linha.length === GRUPOS.length && linha.every((v) => Number.isFinite(Number(v))))
       ? raw.matrix.map((linha) => linha.map((v) => Math.max(0, Math.round(Number(v)))))
-      : matrizPadrao(),
+      : matrizPadrao().map(row=>GRUPOS.map((_,i)=>row[i]??0)),
     minimums: Array.isArray(raw.minimums) && raw.minimums.length === GRUPOS.length
       ? raw.minimums.map((v) => Math.max(0, Math.round(Number(v) || 0)))
-      : minimosPadrao(),
+      : GRUPOS.map(()=>0),
   };
 }
 
@@ -276,13 +336,17 @@ export function fmtHoras(m: number): string {
   return Number.isFinite(m) ? `${Math.floor(m / 60)}h${String(m % 60).padStart(2, "0")}` : "Revisar";
 }
 
-export function grupoIndice(s: EscalaStaff): number {
+export function grupoIndice(s: EscalaStaff, estado?:EscalaState): number {
+  if(estado?.gruposEscala){
+    const i=estado.gruposEscala.findIndex(g=>g.setor===s.sector && g.turno===s.shift);
+    return i>=0?i:estado.gruposEscala.findIndex(g=>g.setor===s.sector && !g.turno);
+  }
   const key = s.sector === "Quiosque" ? "Quiosque" : `${s.sector} ${s.shift}`;
   return GRUPOS.indexOf(key as (typeof GRUPOS)[number]);
 }
 
 export function gruposExtra(p:Pick<EscalaExtra,"group"|"groups">){
-  const grupos=Array.isArray(p.groups)?p.groups.filter(g=>Number.isInteger(g)&&g>=0&&g<GRUPOS.length):[];
+  const grupos=Array.isArray(p.groups)?p.groups.filter(g=>Number.isInteger(g)&&g>=0&&g<20):[];
   return Array.isArray(p.groups) ? Array.from(new Set(grupos)) : [Number(p.group??2)];
 }
 
@@ -306,10 +370,11 @@ export function vagasExtras(state: EscalaState) {
 }
 
 export function contar(state: EscalaState) {
+  const {GRUPOS}=catalogoEscala(state);
   return state.days.map((day, d) => {
     const ativos = GRUPOS.map(() => 0);
     state.staff.forEach((s) => {
-      const g = grupoIndice(s);
+      const g = grupoIndice(s,state);
       if (s.schedule[d] === "T" && g >= 0) ativos[g] += 1;
     });
     const extras = ativos.map((v, g) => Math.max(0, day.targets[g] - v));
@@ -317,10 +382,10 @@ export function contar(state: EscalaState) {
   });
 }
 
-export function metasDoDia(morning: number, pax: number, matrix: number[][] = MATRIZ_METAS, minimums: number[] = []): number[] {
+export function metasDoDia(morning: number, pax: number, matrix: number[][] = MATRIZ_METAS, minimums: number[] = [], lista=padraoEscala): number[] {
   const level = (p: number) => p <= 50 ? 0 : p <= 100 ? 1 : p <= 150 ? 2 : 3;
-  return GRUPOS.map((g, j) => {
-    const p = g.endsWith(" M") ? morning : pax;
+  return lista.map((g, j) => {
+    const p = g.manha ? morning : pax;
     const base = matrix[level(p)]?.[j] ?? MATRIZ_METAS[level(p)]![j]!;
     let value = Number(base) || 0;
     if (p > 200 && [0, 1, 2, 3, 5, 6].includes(j)) value += Math.ceil((p - 200) / 50);
@@ -330,7 +395,7 @@ export function metasDoDia(morning: number, pax: number, matrix: number[][] = MA
 
 export function metaDia(state: EscalaState, d: number) {
   const day = state.days[d];
-  day.targets = metasDoDia(day.morning, day.pax, state.matrix, state.minimums);
+  day.targets = metasDoDia(day.morning, day.pax, state.matrix, state.minimums,state.gruposEscala);
 }
 
 export function gerarMetas(state: EscalaState) {
@@ -423,7 +488,7 @@ export function gerarEscala(state: EscalaState) {
 
 /** Avisos que não bloqueiam o salvamento (setores sem colaboradores). */
 export function avisosEscala(state: EscalaState): string[] {
-  return ["Cozinha", "Salão", "Confeitaria", "Quiosque"]
+  return catalogoEscala(state).setoresCobertura
     .filter((setor) => !state.staff.some((p) => p.sector === setor))
     .map((setor) => `${setor}: sem colaboradores`);
 }
@@ -519,6 +584,7 @@ export function valorTarifa(state: EscalaState, d: number): number {
   return Number(state.rates[tipoTarifa(state, d)] ?? state.cost ?? 0);
 }
 export function servicoExtra(state:EscalaState,d:number,g:number,p?:EscalaExtra):ServicoExtra {
+  const {JANELAS,GRUPOS}=catalogoEscala(state);
   const [entrada,saida]=JANELAS[g]!.split("–");
   return p?.servicos?.[chaveData(state,d)] ?? {local:GRUPOS[g]!,entrada:entrada!,saida:saida!,valor:valorTarifa(state,d)};
 }
@@ -586,7 +652,7 @@ export function paraCsv(state: EscalaState): string {
   const c = contar(state);
   const rows: string[][] = [
     ["Nome", "Cargo", "Setor", "Turno", "Regime", "Entrada", "Intervalo início", "Intervalo fim", "Saída", ...state.days.map((_, d) => rotuloDia(state, d))],
-    ...state.staff.map((s) => [s.name, s.role, s.sector, s.shift, s.regime, s.start, s.breakStart, s.breakEnd, s.end, ...s.schedule]),
+    ...state.staff.map((s) => [s.name, s.role, s.sector, s.shift, s.modeloRegime||s.regime, s.start, s.breakStart, s.breakEnd, s.end, ...s.schedule]),
     ["Extras", ...Array(9).fill(""), ...c.map((x) => String(x.totalExtras))],
     linhaExtra("Extras realizados","feitos"),linhaExtra("Custo realizado","real",true),
     linhaExtra("Passados a confirmar","pendentes"),linhaExtra("Valor a confirmar","conferir",true),
@@ -614,6 +680,7 @@ export type PessoaCobertura = {
 };
 
 export function cobertura(state: EscalaState, d: number) {
+  const {lista,JANELAS,GRUPOS,setoresCobertura}=catalogoEscala(state);
   const dia = state.days[d]!;
   const data = chaveData(state,d);
   const equipe: PessoaCobertura[] = state.staff
@@ -632,15 +699,15 @@ export function cobertura(state: EscalaState, d: number) {
     if (g === undefined || !GRUPOS[g] || !p.name.trim()) continue;
     const servico = servicoExtra(state, d, g, p);
     equipe.push({
-      nome: p.name, setor: GRUPOS[g]!.split(" ")[0]!, cargo: p.role, turno: GRUPOS[g]!, extra: true, extraIndex,
+      nome: p.name, setor: lista[g]!.setor, cargo: p.role, turno: GRUPOS[g]!, extra: true, extraIndex,
       inicio: minutos(servico.entrada), fim: minutos(servico.saida), pausa: NaN, volta: NaN,
     });
   }
-  const sugestoes=metasDoDia(dia.morning,dia.pax,state.matrix,state.minimums);
+  const sugestoes=metasDoDia(dia.morning,dia.pax,state.matrix,state.minimums,state.gruposEscala);
   const grupos=GRUPOS.map((nome,g)=>{
     const [a,b]=JANELAS[g]!.split("–");
-    return {nome,g,setor:nome.split(" ")[0]!,inicio:minutos(a!),fim:minutos(b!),
-      meta:dia.targets[g]??0,sugestao:sugestoes[g]!,pax:nome.endsWith(" M")?dia.morning:dia.pax};
+    return {nome,g,setor:lista[g]!.setor,inicio:minutos(a!),fim:minutos(b!),
+      meta:dia.targets[g]??0,sugestao:sugestoes[g]!,pax:lista[g]!.manha?dia.morning:dia.pax};
   });
   const eventos=[...equipe.flatMap(p=>[p.inicio,p.fim,p.pausa,p.volta]),...grupos.flatMap(g=>[g.inicio,g.fim])];
   return Array.from({length:40},(_,i)=>{
@@ -718,6 +785,7 @@ export function propostasFolga(real:EscalaState, base:EscalaState, conflito:Choq
 
 /** Minutos-pessoa descobertos, sem compensar faltas entre setores. */
 function lacunasEquipe(s:EscalaState,d:number){
+  const {setoresCobertura}=catalogoEscala(s);
   const porSetor=setoresCobertura.map(()=>0);
   for(const linha of cobertura(s,d)){
     linha.detalhes.forEach((det,i)=>{
@@ -728,11 +796,12 @@ function lacunasEquipe(s:EscalaState,d:number){
 }
 
 export function comporEquipe(original:EscalaState,d:number,hoje:string,usarFixos:boolean,hora:string,limiteSeguidos=6){
+  const {GRUPOS,JANELAS,setoresCobertura}=catalogoEscala(original);
   const estado=JSON.parse(JSON.stringify(original)) as EscalaState;
   const data=chaveData(estado,d);
   const dia=estado.days[d]!;
   const antes=lacunasEquipe(estado,d);
-  const sugestao=metasDoDia(dia.morning,dia.pax,estado.matrix,estado.minimums);
+  const sugestao=metasDoDia(dia.morning,dia.pax,estado.matrix,estado.minimums,estado.gruposEscala);
   const divergentes=GRUPOS.flatMap((nome,g)=>dia.targets[g]!==sugestao[g]?[nome+" "+dia.targets[g]+" (matriz "+sugestao[g]+")"]:[]);
   const acoes:Array<{nome:string;grupo:number;motivo:string;valor:number;tipo?:"folga"|"extra"}>=[];
   const chave=(s:string)=>s.trim().toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/\s+/g," ");
@@ -746,7 +815,7 @@ export function comporEquipe(original:EscalaState,d:number,hoje:string,usarFixos
   // Só troca uma folga por outro dia com excedente no mesmo grupo.
   if(usarFixos && data>hoje && !domingo(estado,d)){
     for(const p of estado.staff){
-      const g=grupoIndice(p);
+      const g=grupoIndice(p,estado);
       if(g<0 || !faltas[g] || p.schedule[d]!=="F" || !p.regime.startsWith("5x2") ||
         p.schedule.includes("—") || p.schedule.includes("FT") || reservados.some(e=>chave(e.name)===chave(p.name)))continue;
       const setor=setoresCobertura.indexOf(p.sector);
@@ -853,22 +922,25 @@ function faltasRestantes(state: EscalaState, d: number): number[] {
 }
 
 function vagasRestantes(state: EscalaState, d: number, base: number[]): number[] {
+  const {GRUPOS}=catalogoEscala(state);
   const data = chaveData(state, d);
   const alocados = GRUPOS.map((_, g) => (state.extraPeople ?? []).filter((p) => p.bookings?.[data] === g).length);
   return base.map((n, g) => Math.max(0, n - (alocados[g] ?? 0)));
 }
 
 function divergenciasMeta(state: EscalaState, d: number): string[] {
+  const {GRUPOS}=catalogoEscala(state);
   const dia = state.days[d]!;
-  const sugestao = metasDoDia(dia.morning, dia.pax, state.matrix, state.minimums);
+  const sugestao = metasDoDia(dia.morning, dia.pax, state.matrix, state.minimums,state.gruposEscala);
   return GRUPOS.flatMap((nome, g) => dia.targets[g] !== sugestao[g] ? [nome + " " + dia.targets[g] + " (matriz " + sugestao[g] + ")"] : []);
 }
 
 function resumoSetores(state: EscalaState, d: number, faltas: number[], antes: number[], depois: number[]): ResumoSetorCenario[] {
+  const {GRUPOS,lista,setoresCobertura}=catalogoEscala(state);
   const base = contar(state)[d]!;
   const data = chaveData(state, d);
   return setoresCobertura.map((setor, i) => {
-    const grupos = GRUPOS.map((_, g) => g).filter((g) => GRUPOS[g]!.split(" ")[0] === setor);
+    const grupos = GRUPOS.map((_, g) => g).filter((g) => lista[g]!.setor === setor);
     const necessarios = grupos.reduce((n, g) => n + (state.days[d]!.targets[g] ?? 0), 0);
     const fixos = grupos.reduce((n, g) => n + base.ativos[g]!, 0);
     const extras = grupos.reduce((n, g) => n + (state.extraPeople ?? []).filter((p) => p.bookings?.[data] === g).length, 0);
@@ -942,7 +1014,7 @@ export function simularOcupacaoEquipe(original: EscalaState, d: number, pax: num
     : novoPax;
   dia.pax = novoPax;
   dia.morning = novoMorning;
-  dia.targets = metasDoDia(dia.morning, dia.pax, estado.matrix, estado.minimums);
+  dia.targets = metasDoDia(dia.morning, dia.pax, estado.matrix, estado.minimums,estado.gruposEscala);
   return estado;
 }
 
@@ -965,6 +1037,7 @@ export function comporCenariosEquipe(original: EscalaState, d: number, hoje: str
 
 /** Simulação coletiva. Preserva a escala original e não troca uma folga já concedida. */
 export function planejarFolgas(base: EscalaState, hoje: string, permitirExtras = false, limitarSequencias = false) {
+  const {GRUPOS}=catalogoEscala(base);
   const estado = { ...base, staff: base.staff.map(p => ({ ...p, schedule: p.schedule.slice() })) };
   const dias = Array.from({ length: diasNoMes(base.start) }, (_, d) => d);
   const domingos = dias.filter(d => domingo(base, d));
@@ -972,7 +1045,7 @@ export function planejarFolgas(base: EscalaState, hoje: string, permitirExtras =
   const ativos = contar(base).map(c => c.ativos.slice());
   const semMeta = dias.filter(d => !base.days[d]!.targets.some(n => n > 0));
   const metas = base.days.map((dia,d) => semMeta.includes(d)
-    ? metasDoDia(dia.morning,dia.pax,base.matrix,base.minimums) : dia.targets);
+    ? metasDoDia(dia.morning,dia.pax,base.matrix,base.minimums,base.gruposEscala) : dia.targets);
   const margem = ativos.map((linha,d) => linha.map((n,g) =>
     n + (base.extraPeople ?? []).filter(p => p.bookings?.[chaveData(base,d)] === g).length
       - Number(metas[d]![g] ?? 0)));
@@ -980,7 +1053,7 @@ export function planejarFolgas(base: EscalaState, hoje: string, permitirExtras =
   const antes = vagas();
   const mudancas: {i:number; dia:number; grupo:string; extra:boolean; motivo:string}[] = [];
   const bloqueios:string[] = [];
-  const ordem = estado.staff.map((p,i) => ({p,i,g:grupoIndice(p)}))
+  const ordem = estado.staff.map((p,i) => ({p,i,g:grupoIndice(p,base)}))
     .filter(({p}) => p.regime === "5x2 integral" || p.regime === "5x2 parcial");
   const elegivel = (p:EscalaStaff, g:number, d:number) =>
     g >= 0 && chaveData(base,d) > hoje && p.schedule[d] === "T" &&
