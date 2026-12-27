@@ -20,7 +20,7 @@ import {
   diasNoMes,
   estadoInicial,
   fmtHoras,
-  gerarEscala, impedimento, conflitosFolga, propostasFolga,
+  gerarEscala, planejarFolgas, impedimento, conflitosFolga, propostasFolga,
   gerarMetas,
   horarioStaffNoDia,
   minutos,
@@ -560,6 +560,20 @@ function EditorEscalas() {
   const totalExtras = contagemMes.reduce((a, b) => a + b.totalExtras, 0);
   const custo = balancoExtras(estadoMes,hojeBR).mes.projecao/100;
   const diaCoberturaEfetivo = Math.min(diaCobertura, totalDiasMes - 1);
+  const [limitar, setLimitar] = useState(false);
+  const [reforco, setReforco] = useState(false);
+  const [reverter, setReverter] = useState<{antes:EscalaState; depois:EscalaState}|null>(null);
+  const plano = useMemo(() => aba === "Validação" && pendencias.length
+    ? planejarFolgas(estado,hojeBR,reforco,limitar) : null, [aba,estado,hojeBR,reforco,limitar,pendencias.length]);
+  const bloquearPlano = !podeAprovar || salvando || conflito || carregando || !baseSalva || estado.approval?.status === "publicado" || estado.approval?.status === "aprovado";
+  function aplicarPlano() {
+    if (!plano || bloquearPlano || !plano.mudancas.length) return;
+    setReverter({antes:estado,depois:plano.estado});
+    setEstado(plano.estado);
+    setReforco(false);
+    setLimitar(false);
+    setMensagem("Prévia aplicada apenas nesta aba. Confira a cobertura antes de salvar o rascunho.");
+  }
   const rotuloStatus = ROTULOS_APROVACAO[aprovacao.status];
   const classeStatus = aprovacao.status === "publicado" ? "esc-badge esc-badge--published" : aprovacao.status === "aprovado" ? "esc-badge esc-badge--approved" : "esc-badge esc-badge--draft";
 
@@ -1099,13 +1113,34 @@ function EditorEscalas() {
           <section className="esc-card p-4">
             <h2 className="esc-section-title">Validação</h2>
             <p className="esc-section-hint mt-1">Pendências impedem aprovação e publicação. O rascunho pode ser salvo.</p>
+            {reverter && reverter.depois===estado && <button type="button" className="esc-btn mt-2" disabled={bloquearPlano}
+              onClick={()=>{setEstado(reverter.antes);setReverter(null);setMensagem("Ajuste de folgas desfeito.");}}>Desfazer ajuste de folgas</button>}
+            {plano && (plano.mudancas.length>0 || plano.bloqueios.length>0) && <section className="esc-card-flat mt-3 p-3" aria-label="Proposta de folgas">
+              <h3 className="esc-section-title">Ajustar folgas da equipe</h3>
+              <p aria-live="polite">{pendencias.length} bloqueios agora · {plano.restantes.length} após o ajuste · {plano.mudancas.length} novas folgas para {new Set(plano.mudancas.map(m=>m.i)).size} pessoas</p>
+              <p className="esc-section-hint">Só dias futuros de trabalho. Mantém folgas, horários ajustados e 12×36. Confira a redução de horas antes de salvar.</p>
+              {plano.semMeta>0 && <p className="esc-alert esc-alert--warn">Metas zeradas em {plano.semMeta} dias. Estimativa pela matriz de ocupação, sem gravar metas. Confira Ocupação e metas antes de aprovar.</p>}
+              <p>Vagas de extra em aberto por turno no mês · {plano.antes} antes e {plano.depois} depois</p>
+              {(limitar || plano.antesSequencias>0) && <label className="block"><input type="checkbox" checked={limitar} onChange={e=>setLimitar(e.target.checked)}/> Incluir folgas adicionais para evitar 7 dias seguidos · {plano.sequencias} pessoas ainda em alerta</label>}
+              {(reforco || plano.bloqueios.length>0) && <label className="block"><input type="checkbox" checked={reforco} onChange={e=>setReforco(e.target.checked)}/> Simular também datas que exigem reforço</label>}
+              {plano.bloqueios.length>0 && <details><summary>Precisam de revisão ({plano.bloqueios.length})</summary>
+                <ul>{plano.bloqueios.map((b,i)=><li key={i}>{b}</li>)}</ul></details>}
+              {plano.mudancas.length>0 && <>
+                <details className="my-2"><summary>Ver datas, pessoas e impacto por turno</summary>
+                  <ul className="max-h-64 overflow-auto">{[...plano.mudancas].sort((a,b)=>a.dia-b.dia).map(m=>
+                    <li key={m.i+"-"+m.dia}>{rotuloDia(estado,m.dia)} · {m.grupo} · {estado.staff[m.i]!.name} · {m.motivo}{m.extra?" · requer reforço":""}</li>)}</ul>
+                </details>
+                <button className="esc-btn esc-btn--primary" type="button" disabled={bloquearPlano} onClick={aplicarPlano}>Aplicar na tela sem salvar</button>
+                {bloquearPlano && <p>É necessário um rascunho editável, atualizado e com permissão de gestão.</p>}
+              </>}
+            </section>}
               {conflitos.length>0 && <button type="button" className="esc-btn mt-2" onClick={()=>{setEscolha(indiceInicial);setAbrir(true);}}>Ver propostas de solução ({conflitos.length})</button>}
             {pendencias.length > 0 && (
               <div className="esc-alert esc-alert--error mt-3">
-                <p className="esc-alert__title">Pendências que impedem aprovação e publicação ({pendencias.length})</p>
+                <details open={!plano?.mudancas.length}><summary className="esc-alert__title">Pendências que impedem aprovação e publicação ({pendencias.length})</summary>
                 <ul className="mt-1 list-disc space-y-0.5 pl-5">
                   {pendencias.map((item, i) => <li key={i}>{item}</li>)}
-                </ul>
+                </ul></details>
               </div>
             )}
             {avisos.length > 0 && (
