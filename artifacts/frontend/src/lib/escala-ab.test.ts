@@ -74,12 +74,12 @@ describe("AJEscala — cálculo", () => {
     gerarEscala(base);
     const domingos = Array.from({ length: 31 }, (_, d) => d).filter((d) => new Date(2026, 11, d + 1, 12).getDay() === 0);
     for (const pessoa of base.staff) {
-      for (let w = 0; w < 4; w += 1) {
-        const folgas = 7 - pessoa.schedule.slice(w * 7, w * 7 + 7).filter((v) => v === "T").length;
+      for (const inicio of [5,12,19]) {
+        const folgas = pessoa.schedule.slice(inicio, inicio + 7).filter((v) => v === "F").length;
         expect(folgas).toBeGreaterThanOrEqual(2);
       }
       expect(domingos.some((d) => pessoa.schedule[d] !== "T")).toBe(true);
-      expect(pessoa.schedule.slice(28, 31).filter((v) => v === "F").length).toBeGreaterThanOrEqual(1);
+      expect(pessoa.schedule.slice(26, 31).filter((v) => v === "F").length).toBeGreaterThanOrEqual(1);
     }
     for (let d = 0; d < 31; d += 1) expect(base.staff.some((p) => p.schedule[d] === "T")).toBe(true);
     const mes = { ...base, days: base.days.slice(0, 31), staff: base.staff.map((p) => ({ ...p, schedule: p.schedule.slice(0, 31) })) };
@@ -89,7 +89,7 @@ describe("AJEscala — cálculo", () => {
   it("acusa semana sem 2 folgas, sem domingo e dia sem cobertura", () => {
     const base = estadoInicial("2026-12-01");
     base.staff = [{ name: "A", role: "Auxiliar", sector: "Salão", shift: "M", regime: "5x2 integral", start: "08:00", breakStart: "", breakEnd: "", end: "17:24", sunday: 1, schedule: Array(35).fill("T") }];
-    expect(problemasEscala(base).some((p) => p.includes("semana 1 com 0 folga"))).toBe(true);
+    expect(problemasEscala(base).some((p) => p.includes("semana 2 com 0 folga"))).toBe(true);
     expect(problemasEscala(base).some((p) => p.includes("sem domingo de folga"))).toBe(true);
     const semCobertura = { ...base, staff: base.staff.map((p) => ({ ...p, schedule: Array(35).fill("F") })) };
     expect(problemasEscala(semCobertura).some((p) => p.includes("todos os colaboradores de folga"))).toBe(true);
@@ -245,4 +245,19 @@ describe("cobertura da escala mensal", () => {
     expect(problemasEscala(s)).toEqual([]);
     expect(validar(s)[0]!.alertas).toBe("OK");
   });
+});
+
+it("janeiro de 2027 segue as semanas do calendário e preserva 12x36",()=>{
+  const estado=estadoInicial("2027-01-01");
+  const pessoa={name:"A",role:"Auxiliar",sector:"Cozinha",shift:"M",regime:"5x2 integral",start:"07:30",breakStart:"14:00",breakEnd:"15:00",end:"16:54",sunday:1,
+    schedule:Array.from({length:35},(_,d)=>[1,2,9,11,18,19,24,26,29].includes(d+1)?"F":"T")};
+  const protegido=Array.from({length:35},(_,d)=>d%2?"T":"F");
+  estado.staff=[pessoa,...Array.from({length:7},(_,i)=>({...pessoa,name:"P"+i,schedule:Array(35).fill("T")})),
+    {...pessoa,name:"Plantão",regime:"12x36",schedule:[...protegido]}];
+  expect(validar(estado)[0]!.alertas).toContain("03/01 a 09/01");
+  expect(validar(estado)[0]!.alertas).toContain("10/01 a 16/01");
+  gerarEscala(estado);
+  for(const p of estado.staff.slice(0,8)) for(const d of [2,9,16,23])
+    expect(p.schedule.slice(d,d+7).filter(x=>x==="F")).toHaveLength(2);
+  expect(estado.staff[8]!.schedule).toEqual(protegido);
 });
