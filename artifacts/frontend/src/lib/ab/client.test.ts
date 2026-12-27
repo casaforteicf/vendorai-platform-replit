@@ -4,6 +4,7 @@ import {
   atualizarCargo,
   criarCargo,
   listarCargos,
+  listarNecessidadesPlanejamento, gerarOrdemDaNecessidade,
   mensagemDoErro,
   type AbAuth,
 } from "./client";
@@ -161,4 +162,13 @@ describe("client A&B — cargos", () => {
       message: expect.stringContaining("Não foi possível conectar"),
     });
   });
+});
+
+it("erros de necessidades e ordens identificam a tela sem exibir SQL nem cargos", async()=>{
+  vi.stubGlobal("fetch",vi.fn(async()=>respostaJson({error:"column ab_kg_referencia does not exist"},500)));
+  try {
+    const periodo={dataInicio:"2026-12-27",dataFim:"2027-01-02"};
+    await expect(listarNecessidadesPlanejamento(auth,periodo)).rejects.toMatchObject({message:"Planejamento · Falha no servidor (HTTP 500). Tente novamente."});
+    await expect(gerarOrdemDaNecessidade(auth,periodo)).rejects.toMatchObject({message:"Ordens de compra · Falha no servidor (HTTP 500). Tente novamente."});
+  } finally { vi.unstubAllGlobals(); }
 });
