@@ -962,3 +962,94 @@ export function comporCenariosEquipe(original: EscalaState, d: number, hoje: str
     montarCenario("reforcado", "Reforçado", "Cobre as metas e acrescenta um profissional por turno com demanda, ampliando a margem de atendimento.", reforcado, d),
   ];
 }
+
+/** Simulação coletiva. Preserva a escala original e não troca uma folga já concedida. */
+export function planejarFolgas(base: EscalaState, hoje: string, permitirExtras = false, limitarSequencias = false) {
+  const estado = { ...base, staff: base.staff.map(p => ({ ...p, schedule: p.schedule.slice() })) };
+  const dias = Array.from({ length: diasNoMes(base.start) }, (_, d) => d);
+  const domingos = dias.filter(d => domingo(base, d));
+  const semanas = semanasCalendario(base.start).filter(s => s.fim - s.inicio === 7);
+  const ativos = contar(base).map(c => c.ativos.slice());
+  const semMeta = dias.filter(d => !base.days[d]!.targets.some(n => n > 0));
+  const metas = base.days.map((dia,d) => semMeta.includes(d)
+    ? metasDoDia(dia.morning,dia.pax,base.matrix,base.minimums) : dia.targets);
+  const margem = ativos.map((linha,d) => linha.map((n,g) =>
+    n + (base.extraPeople ?? []).filter(p => p.bookings?.[chaveData(base,d)] === g).length
+      - Number(metas[d]![g] ?? 0)));
+  const vagas = () => dias.reduce((total,d)=>total+margem[d]!.reduce((a,n)=>a+Math.max(0,-n),0),0);
+  const antes = vagas();
+  const mudancas: {i:number; dia:number; grupo:string; extra:boolean; motivo:string}[] = [];
+  const bloqueios:string[] = [];
+  const ordem = estado.staff.map((p,i) => ({p,i,g:grupoIndice(p)}))
+    .filter(({p}) => p.regime === "5x2 integral" || p.regime === "5x2 parcial");
+  const elegivel = (p:EscalaStaff, g:number, d:number) =>
+    g >= 0 && chaveData(base,d) > hoje && p.schedule[d] === "T" &&
+    !p.overrides?.[chaveData(base,d)] && !impedimento(estado,p.name,d) &&
+    ativos[d]![g]! > 1 && (permitirExtras || margem[d]![g]! > 0);
+  const precisaDomingo = (p:EscalaStaff) => domingos.some(d => p.schedule[d] !== "—") &&
+    !domingos.some(d => p.schedule[d] === "F");
+  const falta = (p:EscalaStaff, inicio:number) =>
+    Math.max(0, 2 - p.schedule.slice(inicio,inicio+7).filter(v=>v==="F").length);
+  function resolver(intervalo:number[], motivo:string, mensal=false, individual?:number) {
+    // Primeiro atende quem tem menos opções. Cada escolha atualiza a capacidade seguinte.
+    const fila = ordem.filter(({p,i}) => individual!==undefined ? i===individual : mensal ? precisaDomingo(p) :
+      intervalo.some(d=>p.schedule[d]!=="—") && falta(p,intervalo[0]!)>0);
+    while (fila.length) {
+      const escolhas = fila.map(({p,g},j) => ({
+        j, opcoes: intervalo.filter(d=>elegivel(p,g,d)),
+        deficit: mensal || individual!==undefined ? 1 : falta(p,intervalo[0]!)
+      })).sort((a,b)=>(a.opcoes.length-a.deficit)-(b.opcoes.length-b.deficit));
+      const {j,opcoes,deficit} = escolhas[0]!;
+      const {p,g,i} = fila[j]!;
+      if (!opcoes.length) {
+        const turnos = intervalo.filter(d=>p.schedule[d]==="T" && chaveData(base,d)>hoje);
+        const livres = turnos.filter(d=>!p.overrides?.[chaveData(base,d)] && !impedimento(estado,p.name,d));
+        const causa = g<0 ? "revise setor e turno" : !turnos.length ? "sem dia futuro de trabalho" :
+          !livres.length ? "há horários ajustados ou restrições de pares" :
+          livres.some(d=>ativos[d]![g]!>1) ? "requer reforço para manter a meta" : "é preciso cobrir o último posto do turno";
+        bloqueios.push(p.name+" · "+motivo+" · "+causa);
+        fila.splice(j,1);
+        continue;
+      }
+      const prioridade = (d:number) => {
+        const saldo = margem[d]![g]!;
+        const conjunta = mensal && semanas.some(s=>s.inicio===d && falta(p,d)>0);
+        let sequencia=0, maiorLado=0;
+        for(const delta of [-1,1]){
+          let lado=0;
+          for(let k=d+delta;k>=0 && k<dias.length && p.schedule[k]==="T";k+=delta) lado++;
+          sequencia+=lado;
+          maiorLado=Math.max(maiorLado,lado);
+        }
+        return [Number(!conjunta), Number(saldo<=0), saldo<=0?valorTarifa(base,d):0,
+          Number(sequencia<6), Math.max(0,maiorLado-6), -saldo, -sequencia, base.days[d]!.pax, d];
+      };
+      const dia = opcoes.map(d=>({d,nota:prioridade(d)})).sort((a,b)=>{
+        for(let k=0;k<a.nota.length;k++) if(a.nota[k]!==b.nota[k]) return a.nota[k]!-b.nota[k]!;
+        return 0;
+      })[0]!.d;
+      mudancas.push({i,dia,grupo:GRUPOS[g]!,extra:margem[dia]![g]!<=0,motivo});
+      p.schedule[dia]="F";
+      ativos[dia]![g] = ativos[dia]![g]! - 1;
+      margem[dia]![g] = margem[dia]![g]! - 1;
+      if(deficit===1) fila.splice(j,1);
+    }
+  }
+  resolver(domingos,"domingo mensal",true);
+  for(const {inicio,fim} of semanas) resolver(dias.slice(inicio,fim),rotuloDia(base,inicio)+" a "+rotuloDia(base,fim-1));
+  const longas = () => ordem.filter(({p})=>dias.some(d=>d>=6 && p.schedule.slice(d-6,d+1).every(v=>v==="T"))).length;
+  const antesSequencias = longas();
+  if (limitarSequencias) {
+    for (const {p,i} of ordem) {
+      let inicio=0;
+      for (const d of dias) {
+        if (p.schedule[d]!=="T") inicio=d+1;
+        if (d-inicio<6) continue;
+        const n=mudancas.length;
+        resolver(dias.slice(inicio,d+1),"evitar 7 dias seguidos",false,i);
+        inicio=mudancas.length>n ? mudancas[n]!.dia+1 : inicio+1;
+      }
+    }
+  }
+  return {estado,mudancas,bloqueios,antesSequencias,sequencias:longas(),restantes:problemasEscala(estado),antes,depois:vagas(),semMeta:semMeta.length};
+}
