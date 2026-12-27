@@ -1,13 +1,11 @@
 import {
-  GRUPOS,
-  JANELAS,
+  catalogoEscala,
   chaveData,
   cobertura,
   diasNoMes,
   horaCobertura,
   horarioStaffNoDia,
   minutos,
-  setoresCobertura,
   type EscalaState,
 } from "./escala-ab";
 
@@ -24,11 +22,13 @@ const DELTAS_TURNO = [-180, -150, -120, -90, -60, -30, 30, 60, 90, 120, 150, 180
 const DELTAS_INTERVALO = [-120, -90, -60, -30, 30, 60, 90, 120];
 
 /** Horário de abertura/fechamento de cada setor, considerando todos os seus turnos. */
-const JANELA_SETOR = setoresCobertura.map((setor) => {
+function janelasSetor(estado:EscalaState){
+  const {GRUPOS,JANELAS,setoresCobertura,lista}=catalogoEscala(estado);
+  return setoresCobertura.map((setor) => {
   let inicio = Infinity;
   let fim = -Infinity;
   GRUPOS.forEach((nome, g) => {
-    if (nome.split(" ")[0] !== setor) return;
+    if (lista[g]!.setor !== setor) return;
     const [a, b] = (JANELAS[g] ?? "").split("–");
     const i = minutos(a ?? "");
     const f = minutos(b ?? "");
@@ -41,6 +41,7 @@ const JANELA_SETOR = setoresCobertura.map((setor) => {
     fim: Number.isFinite(fim) ? fim : MAX_FIM_MINUTOS,
   };
 });
+}
 
 export type HorarioEfetivo = { inicio: string; pausa: string; volta: string; fim: string };
 export type MetricasJornada = {
@@ -168,10 +169,11 @@ function presencaDeHorario(h: HorarioMinutos): Uint8Array {
 }
 
 function construirDemanda(estado: EscalaState, d: number) {
+  const {GRUPOS,JANELAS,setoresCobertura,lista}=catalogoEscala(estado);
   const demanda = setoresCobertura.map(() => new Int32Array(SLOTS));
   const ativo = setoresCobertura.map(() => new Uint8Array(SLOTS));
   GRUPOS.forEach((nome, g) => {
-    const setorIdx = setoresCobertura.indexOf(nome.split(" ")[0]!);
+    const setorIdx = setoresCobertura.indexOf(lista[g]!.setor!);
     if (setorIdx < 0) return;
     const [a, b] = (JANELAS[g] ?? "").split("–");
     const inicio = minutos(a ?? "");
@@ -220,7 +222,7 @@ function metricasSetor(setorIdx: number, presenca: Int32Array[], demanda: Int32A
   return { falta, faltaQuadratica, picoFalta, excesso, demandaTotal };
 }
 
-function candidatosDoTurno(w: Trabalhador, limiteDeslocamento: number): HorarioMinutos[] {
+function candidatosDoTurno(w: Trabalhador, limiteDeslocamento: number,JANELA_SETOR:ReturnType<typeof janelasSetor>): HorarioMinutos[] {
   const lista: HorarioMinutos[] = [];
   const atual = w.atual;
   const janela = JANELA_SETOR[w.setorIdx] ?? { inicio: 0, fim: MAX_FIM_MINUTOS };
@@ -285,7 +287,7 @@ function avaliarCandidato(
 
 /** Indicadores exatos de cobertura por faixa, na mesma base do gráfico. */
 export function metricasJornada(estado: EscalaState, d: number): MetricasJornada {
-  const porSetor = setoresCobertura.map((setor) => ({ setor, falta: 0, faltaQuadratica: 0, picoFalta: 0, excesso: 0, demanda: 0, cobertura: 100 }));
+  const porSetor = catalogoEscala(estado).setoresCobertura.map((setor) => ({ setor, falta: 0, faltaQuadratica: 0, picoFalta: 0, excesso: 0, demanda: 0, cobertura: 100 }));
   let falta = 0;
   let faltaQuadratica = 0;
   let picoFalta = 0;
@@ -332,8 +334,8 @@ export function metricasJornada(estado: EscalaState, d: number): MetricasJornada
   };
 }
 
-function agregarMetricas(lista: MetricasJornada[]): MetricasJornada {
-  const porSetor = setoresCobertura.map((setor) => ({ setor, falta: 0, faltaQuadratica: 0, picoFalta: 0, excesso: 0, demanda: 0, cobertura: 100 }));
+function agregarMetricas(estado:EscalaState,lista: MetricasJornada[]): MetricasJornada {
+  const porSetor = catalogoEscala(estado).setoresCobertura.map((setor) => ({ setor, falta: 0, faltaQuadratica: 0, picoFalta: 0, excesso: 0, demanda: 0, cobertura: 100 }));
   let falta = 0;
   let faltaQuadratica = 0;
   let picoFalta = 0;
@@ -397,6 +399,8 @@ export function otimizarJornadaDia(estadoOriginal: EscalaState, d: number, opcoe
   const limiteDeslocamento = opcoes.limiteDeslocamento ?? LIMITE_DESLOCAMENTO_PADRAO;
   const maxIteracoes = opcoes.maxIteracoes ?? MAX_ITERACOES_PADRAO;
 
+  const {setoresCobertura}=catalogoEscala(estadoOriginal);
+  const JANELA_SETOR=janelasSetor(estadoOriginal);
   const presenca = setoresCobertura.map(() => new Int32Array(SLOTS));
   const trabalhadores: Trabalhador[] = [];
   for (let i = 0; i < estadoOriginal.staff.length; i++) {
@@ -433,7 +437,7 @@ export function otimizarJornadaDia(estadoOriginal: EscalaState, d: number, opcoe
     let melhor: { w: Trabalhador; candidato: HorarioMinutos; pontuacao: number; movimento: number } | null = null;
 
     for (const w of trabalhadores) {
-      const candidatos = candidatosDoTurno(w, limiteDeslocamento);
+      const candidatos = candidatosDoTurno(w, limiteDeslocamento,JANELA_SETOR);
       for (const candidato of candidatos) {
         if (mesmoHorario(candidato, w.atual)) continue;
         const metrica = avaliarCandidato(w, candidato, presenca, demanda, slotsAtivos);
@@ -515,7 +519,7 @@ export function otimizarJornadaPeriodo(estadoOriginal: EscalaState, dias: number
     estado,
     dias: propostas,
     ajustesTotal: propostas.reduce((n, p) => n + p.ajustes.length, 0),
-    antes: agregarMetricas(propostas.map((p) => p.antes)),
-    depois: agregarMetricas(propostas.map((p) => p.depois)),
+    antes: agregarMetricas(estadoOriginal,propostas.map((p) => p.antes)),
+    depois: agregarMetricas(estadoOriginal,propostas.map((p) => p.depois)),
   };
 }

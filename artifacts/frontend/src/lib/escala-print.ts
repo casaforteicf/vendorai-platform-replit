@@ -45,7 +45,7 @@ function periodoImpressao(start: string, periodo?: Periodo) {
 function setoresVisiveis(estado: EscalaState, setor?: string): string[] {
   if (setor && setor !== "Todos") return [setor];
   const presentes = new Set(estado.staff.map((s) => s.sector));
-  return ORDEM_SETORES.filter((s) => presentes.has(s));
+  return [...new Set([...ORDEM_SETORES,...presentes])].filter((s) => presentes.has(s));
 }
 
 type Pessoa = EscalaState["staff"][number];
@@ -56,7 +56,7 @@ export function campo(p: Pessoa, tipo: string) {
     case "Setor": return p.sector;
     case "Turno": return p.shift;
     case "Cargo": return p.role;
-    case "Regime": return p.regime;
+    case "Regime": return (p.modeloRegime || p.regime);
     case "Entrada": return p.start;
     default: return p.name;
   }
@@ -176,7 +176,7 @@ export function htmlEscala(estado: EscalaState, setor?: string, periodo?: Period
       return `<tr>
         <td class="nome">${esc(p.name || "Sem nome")}</td>
         <td>${esc(p.sector)} ${esc(p.shift)}</td>
-        <td>${esc(p.regime)}</td>
+        <td>${esc((p.modeloRegime || p.regime))}</td>
         <td class="horario">${esc(p.start)}–${esc(p.end)}<small>${p.breakStart || p.breakEnd ? `Int. ${esc(p.breakStart || "—")}–${esc(p.breakEnd || "—")}` : "Int. —"}</small></td>
         ${celulas}
       </tr>`;
@@ -217,7 +217,7 @@ export function htmlFolgas(estado: EscalaState, setor?: string, periodo?: Period
       return `<tr>
         <td class="nome">${esc(p.name || "Sem nome")}</td>
         <td>${esc(p.sector)} ${esc(p.shift)}</td>
-        <td>${esc(p.regime)}</td>
+        <td>${esc((p.modeloRegime || p.regime))}</td>
         <td class="num">${folgas.length}</td>
         <td class="datas">${datas}</td>
       </tr>`;
@@ -278,7 +278,7 @@ export function htmlCompleta(estado: EscalaState, versao: number | null, editand
       const jornada = minutosTrabalho(p);
       const trabalhos = dias.filter(d => p.schedule[d.indice] === "T").length;
       const folgas = dias.filter(d => p.schedule[d.indice] === "F").length;
-      const valores = [p.name, p.role, p.shift, p.regime, p.start, p.breakStart, p.breakEnd, p.end,
+      const valores = [p.name, p.role, p.shift, (p.modeloRegime || p.regime), p.start, p.breakStart, p.breakEnd, p.end,
         fmtHoras(jornada), trabalhos, folgas, fmtHoras(trabalhos * jornada)];
       return "<tr>" + valores.map(v => "<td>" + esc(v === "" ? "—" : v) + "</td>").join("") + "</tr>";
     }).join("");
