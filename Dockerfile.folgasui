@@ -1,0 +1,9 @@
+FROM vendorai-release:folgas-4245-179d6800f4b9
+WORKDIR /app
+COPY artifacts/frontend/src/pages/hotelaria/HotelEscalas.folgas.test.tsx artifacts/frontend/src/pages/hotelaria/
+RUN pnpm --filter @workspace/frontend exec vitest run --config vitest.config.ts src/pages/hotelaria/HotelEscalas.folgas.test.tsx
+RUN test -s /app/artifacts/api-server/dist/index.mjs && node --check /app/artifacts/api-server/dist/index.mjs
+WORKDIR /app/artifacts/api-server
+ENV NODE_ENV=production
+ENV DATABASE_URL=""
+CMD ["node","--enable-source-maps","./dist/index.mjs"]
