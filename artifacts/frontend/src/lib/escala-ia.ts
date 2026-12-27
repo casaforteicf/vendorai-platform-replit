@@ -1,6 +1,5 @@
 import {
-  GRUPOS,
-  JANELAS,
+  catalogoEscala,
   alertasCobertura,
   balancoExtras,
   chaveData,
@@ -45,6 +44,7 @@ export function montarContextoIA(estado: EscalaState, d: number, cenarios: Cenar
   const dia = estado.days[d]!;
   const data = chaveData(estado, d);
   const contagem = contar(estado)[d]!;
+  const {GRUPOS,JANELAS}=catalogoEscala(estado);
   const grupos = GRUPOS.map((grupo, g) => {
     const bookings = (estado.extraPeople ?? []).filter((p) => p.bookings?.[data] === g).length;
     const presentes = contagem.ativos[g]! + bookings;
