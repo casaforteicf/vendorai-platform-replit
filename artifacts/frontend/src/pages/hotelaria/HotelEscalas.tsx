@@ -16,7 +16,7 @@ import {
   contar,
   cobertura,
   balancoExtras,
-  diaSemana,
+  diaSemana, semanasCalendario,
   diasNoMes,
   estadoInicial,
   fmtHoras,
@@ -207,7 +207,7 @@ function EditorEscalas() {
     setErro(null);
     setMensagem(restantes.length > 0
       ? `Escala gerada com ${restantes.length} pendência(s): ${restantes.slice(0, 3).join(" · ")}`
-      : "Escala gerada com 2 folgas por semana e domingo de folga. Revise e salve.");
+      : "Escala gerada. Confira as folgas de domingo a sábado e as semanas parciais antes de salvar.");
   }
 
   function abrirPensarJornada() {
@@ -470,10 +470,11 @@ function EditorEscalas() {
   }
 
   const totalDiasMes = diasNoMes(estado.start);
-  const semanasDoMes = Math.ceil(totalDiasMes / 7);
+  const faixas = semanasCalendario(estado.start);
+  const semanasDoMes = faixas.length;
   const semanaEfetiva = Math.min(semana, semanasDoMes - 1);
-  const semanaAtual = semanaEfetiva * 7;
-  const diasVisiveis = estado.days.slice(semanaAtual, Math.min(semanaAtual + 7, totalDiasMes));
+  const semanaAtual = faixas[semanaEfetiva]!.inicio;
+  const diasVisiveis = estado.days.slice(semanaAtual, faixas[semanaEfetiva]!.fim);
   const staffDetalhe = detalhe === null ? null : estado.staff[detalhe] ?? null;
   const opcoesSetor = Array.from(new Set(estado.staff.map(s=>s.sector))).sort((a,b)=>a.localeCompare(b,"pt-BR"));
   const staffVisivel = ordenarEquipe(estado.staff,[],ordem1,ordem2).filter(({s})=>
@@ -740,7 +741,7 @@ function EditorEscalas() {
                     className="esc-week"
                   >
                     {s + 1}
-                    <span className="esc-week-range ml-1">{rotuloDia(estado, s * 7)}–{rotuloDia(estado, Math.min(s * 7 + 6, totalDiasMes - 1))}</span>
+                    <span className="esc-week-range ml-1">{rotuloDia(estado, faixas[s]!.inicio)}–{rotuloDia(estado, faixas[s]!.fim-1)}</span>
                   </button>
                 ))}
               </div>
@@ -963,7 +964,7 @@ function EditorEscalas() {
               data={rotuloDia(estado, diaCoberturaEfetivo)}
               notificar={setMensagem}
               onMudarDia={(dia)=>{setDiaCobertura(dia);}}
-              onVerEscala={()=>{setSemana(Math.floor(diaCoberturaEfetivo/7));setAba("Escala");}}
+              onVerEscala={()=>{setSemana(Math.max(0,faixas.findIndex(f=>diaCoberturaEfetivo>=f.inicio && diaCoberturaEfetivo<f.fim)));setAba("Escala");}}
             />
           </section>
         )}
@@ -1206,6 +1207,17 @@ function EditorEscalas() {
                   <strong>{new Date(primeiro+"T12:00:00").toLocaleDateString("pt-BR",{month:"long",year:"numeric"})}</strong>
                   <span className="text-sm">{trabalhos} dias de trabalho · {fmtHoras(trabalhos*minutosTrabalho(staffDetalhe))} previstos · {folgasFicha.length} folgas · {diasFicha.filter(v=>v==="FT").length} faltas · {diasFicha.filter(v=>v==="—").length} não aplicáveis</span>
                 </div>
+                {staffDetalhe.regime!=="12x36" && <div className="my-2 flex flex-wrap gap-2 text-xs" aria-label="Folgas de domingo a sábado">
+                  {faixas.map(({inicio,fim})=>{
+                    const dias=staffDetalhe.schedule.slice(inicio,fim);
+                    const n=dias.filter(v=>v==="F").length;
+                    const parcial=fim-inicio<7;
+                    const fora=dias.every(v=>v==="—");
+                    return <span key={inicio} className={"rounded border p-2 "+(!fora && !parcial && n<2?"bg-amber-50 text-amber-900":"")}>
+                      {rotuloDia(estado,inicio)}–{rotuloDia(estado,fim-1)} · {fora?"N/A":n+(n===1?" folga":" folgas")+(parcial?" (semana parcial)":n===1?" · falta 1":n===0?" · faltam 2":"")}
+                    </span>;
+                  })}
+                </div>}
                 <p className="my-2 text-sm"><strong>Folgas</strong>  {folgasFicha.join(" · ") || "Nenhuma"}</p>
                 <div className="overflow-x-auto">
                   <div className="grid min-w-[620px] grid-cols-7 gap-1 text-center text-xs">

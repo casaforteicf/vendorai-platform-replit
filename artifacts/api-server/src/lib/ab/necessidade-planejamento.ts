@@ -78,7 +78,7 @@ export type DadosNecessidade = {
   saldos: Array<typeof abEstoqueInsumosTable.$inferSelect>;
   matrizes: Array<typeof abCardapioMatrizesTable.$inferSelect>;
   comprados: Array<typeof abCardapioMatrizItensTable.$inferSelect>;
-  catalogo: Array<typeof insumosTable.$inferSelect>;
+  catalogo: Array<Pick<typeof insumosTable.$inferSelect, "id"|"nome"|"unidade"|"categoria"|"subcategoria">>;
 };
 
 function intervalo(opcoes: OpcoesNecessidade): { inicio: string; fim: string } | null {
@@ -159,7 +159,11 @@ export async function carregarDadosNecessidade(
         eq(abCardapioMatrizItensTable.comprado, true),
       ))
     : [];
-  const catalogo = await tx.select().from(insumosTable).where(eq(insumosTable.tenantId, tenantId));
+  // Os preços e pesos de referência não participam da apuração de quantidades.
+  const catalogo = await tx.select({
+    id:insumosTable.id, nome:insumosTable.nome, unidade:insumosTable.unidade,
+    categoria:insumosTable.categoria, subcategoria:insumosTable.subcategoria,
+  }).from(insumosTable).where(eq(insumosTable.tenantId, tenantId));
 
   return { menus, previsoes, itens, fichas, insumos, saldos, matrizes, comprados, catalogo };
 }
@@ -199,6 +203,7 @@ export function calcularNecessidade(
   const acumulado = new Map<string, Necessidade>();
   const dias: DiaNecessidade[] = [];
   let menusSemPrevisao = 0;
+  const avisosFicha = new Set<string>();
 
   for (const menu of menus) {
     if (chaves && !chaves.has(`${menu.data}|${menu.servico}`)) continue;
@@ -218,21 +223,29 @@ export function calcularNecessidade(
       // A quantidade por porção da ficha já representa o insumo necessário.
       // Não inferir peso pronto pelo maior ingrediente (mistura g e ml).
       const listaFicha = insumosPorFicha.get(ficha.id) ?? [];
-      const fator = Number(item.porcoesPorPax);
+      const rateado = item.categoria==="proteina" || item.categoria==="acompanhamento";
+      const fator = Number(item.porcoesPorPax) * (rateado && item.percentualRateio!=null ? Number(item.percentualRateio)/100 : 1);
       if (!Number.isFinite(fator) || fator <= 0) continue;
       for (const insumo of listaFicha) {
         const quantidade = Number(insumo.quantidadePorPorcao) * fator * baseProducao * (Number(insumo.fatorCorrecao) || 1);
-        const chave = `${insumo.insumoId ?? insumo.insumoNome}|${insumo.unidadeBase}`;
+        const cadastro=insumo.insumoId ? catalogoPorId.get(insumo.insumoId) : undefined;
+        const unidade=cadastro?.unidade ?? insumo.unidadeBase;
+        const consumo=unidade===insumo.unidadeBase ? quantidade : quantidadeNaUnidadeDoInsumo(quantidade,insumo.unidadeBase,unidade);
+        if (consumo===null) {
+          avisosFicha.add(insumo.insumoNome+" com unidade incompatível na ficha. Confira a compra.");
+          continue;
+        }
+        const chave = `${insumo.insumoId ?? insumo.insumoNome}|${unidade}`;
         const atual = acumulado.get(chave) ?? {
           insumoId: insumo.insumoId ?? insumo.insumoNome,
           insumoNome: insumo.insumoNome,
-          unidade: insumo.unidadeBase,
+          unidade,
           necessario: 0,
           disponivel: insumo.insumoId ? saldoPorInsumo.get(insumo.insumoId) ?? 0 : 0,
           comprar: 0,
-          comprados: 0,
+          comprados: 0, categoria:null, subcategoria:null,
         };
-        atual.necessario += quantidade;
+        atual.necessario += consumo;
         acumulado.set(chave, atual);
       }
     }
@@ -273,7 +286,7 @@ export function calcularNecessidade(
         necessario: 0,
         disponivel: saldoPorInsumo.get(insumo.id) ?? 0,
         comprar: 0,
-        comprados: 0,
+        comprados: 0, categoria:null, subcategoria:null,
       };
       atual.necessario += quantidadeBase;
       atual.comprados += quantidadeBase;
@@ -297,6 +310,7 @@ export function calcularNecessidade(
 
   const avisos = [
     "Gramaturas de categoria não aplicadas: rendimento final das fichas precisa ser validado.",
+    ...avisosFicha,
     ...avisosComprados,
   ];
   if (menusSemPrevisao > 0) {

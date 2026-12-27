@@ -57,6 +57,7 @@ describe("Ordens de compra — despacho x status manual", () => {
     listarMock.mockResolvedValueOnce([{ ...ORDEM, fornecedor:null, itens:[{...ORDEM.itens[0], custoEstimado:null}] }]);
     render(<OrdensCompra />);
     expect(await screen.findByRole("button", {name:"Marcar como pendente de entrega"})).toBeDisabled();
+    expect(screen.getAllByText(/Custo não apurado/).length).toBeGreaterThan(0);
     expect(screen.queryByRole("link", {name:"Registrar recebimento"})).toBeNull();
     expect(atualizarMock).not.toHaveBeenCalled();
   });

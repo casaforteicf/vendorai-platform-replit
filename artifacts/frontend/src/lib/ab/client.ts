@@ -105,7 +105,28 @@ function camposInvalidos(corpo: unknown): string[] {
   return Array.isArray(fields) ? fields.filter((f): f is string => typeof f === "string") : [];
 }
 
-function mensagemDeErro(status: number, corpo: unknown): string {
+const modulosAb:Record<string,string> = {
+  planejamento:"Planejamento", "ordens-compra":"Ordens de compra", cotacoes:"Cotações",
+  recebimentos:"Recebimentos", estoque:"Estoque", "fichas-tecnicas":"Fichas técnicas",
+  insumos:"Insumos", "insumo-produto":"Mapeamento", cardapios:"Cardápios",
+  "cardapio-grade":"Grade de cardápios", "cardapio-modelos":"Modelos de cardápio",
+  briffing:"Briefing", equipe:"Equipe", "ocupacao-diaria":"Ocupação", sobras:"Sobras",
+  requisicoes:"Requisições", dashboard:"Painel",
+};
+
+function mensagemDeErro(status: number, corpo: unknown, url:string): string {
+  const recurso = url.match(/\/ab\/([^/?]+)/)?.[1] ?? "";
+  if (recurso !== "cargos") {
+    const tela = modulosAb[recurso] ?? "Restaurante";
+    if (status>=500) return tela+" · Falha no servidor (HTTP "+status+"). Tente novamente.";
+    if (status===403) return tela+" · Você não tem permissão para esta operação.";
+    if (status===404) return tela+" · Registro ou serviço não encontrado.";
+    if (status===409 || status===422 || status===400) {
+      const detalhe=textoDoServidor(corpo);
+      const seguro=detalhe && detalhe.length<=240 && !/query|sqlstate|stack trace|exception|postgres|password|bearer/i.test(detalhe);
+      return tela+" · "+(seguro ? detalhe : status===409 ? "Conflito de dados. Atualize antes de continuar." : "Revise os dados informados.");
+    }
+  }
   return (
     MENSAGEM_POR_STATUS[status] ??
     textoDoServidor(corpo) ??
@@ -148,7 +169,7 @@ async function requisitar<T>(auth: AbAuth, url: string, init: RequestInit = {}):
   if (!resposta.ok) {
     throw new AbApiError(
       resposta.status,
-      mensagemDeErro(resposta.status, corpo),
+      mensagemDeErro(resposta.status, corpo, url),
       camposInvalidos(corpo),
       corpo,
     );
@@ -1064,6 +1085,7 @@ export type NecessidadePlanejamento = {
 };
 
 export type RespostaPlanejamento = {
+  avisos?: string[];
   dias: Array<{ data: string; servico: CardapioServico; ocupacao: number; adultosEquivalentes?: number; menu: string }>;
   necessidades: NecessidadePlanejamento[];
   proteinaPorAdulto: number;

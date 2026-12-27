@@ -210,3 +210,14 @@ describe("calcularNecessidade — seleção por ocorrência", () => {
     expect(resultado.avisos.some((aviso) => aviso.includes("sem porção por hóspede"))).toBe(true);
   });
 });
+
+it("aplica a participação do prato e converte gramas antes de descontar saldo em kg",()=>{
+  const dados=cenario();
+  dados.catalogo=[catalogoInsumo("i-ave","Ave","kg")];
+  dados.saldos=[saldo("i-ave",5)];
+  dados.itens=[{...itemCardapio("m-ceia-24","f-ave",1),categoria:"proteina",percentualRateio:"50"}];
+  const ave=calcularNecessidade(dados).necessidades.find(i=>i.insumoId==="i-ave");
+  expect(ave?.unidade).toBe("kg");
+  expect(ave?.necessario).toBeCloseTo(9.6,3);
+  expect(ave?.comprar).toBeCloseTo(4.6,3);
+});

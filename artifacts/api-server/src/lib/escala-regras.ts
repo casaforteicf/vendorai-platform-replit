@@ -4,7 +4,7 @@
  * Espelho da validação do frontend (artifacts/frontend/src/lib/escala-ab.ts,
  * `problemasEscala`). Mantenha as duas em sincronia:
  *  - mínimo de 2 folgas por semana completa;
- *  - última semana parcial proporcional (round(dias × 2/7));
+ *  - somente domingos a sábados inteiros dentro do mês;
  *  - pelo menos 1 domingo de folga no mês;
  *  - nenhum dia sem ninguém trabalhando;
  *  - 12x36 fica fora dessas regras.
@@ -32,7 +32,7 @@ export function problemasEscala(state: EscalaRegrasState): string[] {
   if (!start || staff.length === 0) return [];
 
   const total = diasNoMes(start);
-  const semanas = Math.floor(total / 7);
+  const deslocamento = diaSemana(start,0);
   const domingos = Array.from({ length: total }, (_, d) => d).filter((d) => diaSemana(start, d) === 0);
   const out: string[] = [];
   const escalas = staff.map((s) => {
@@ -59,13 +59,14 @@ export function problemasEscala(state: EscalaRegrasState): string[] {
       out.push(`${s.nome}: escala incompleta (${s.schedule.length}/${total} dias)`);
       continue;
     }
-    for (let w = 0; w < semanas; w += 1) {
-      const semana = s.schedule.slice(w * 7, w * 7 + 7);
+    for (let inicio=(7-deslocamento)%7; inicio+7<=total; inicio+=7) {
+      const w=(inicio+deslocamento)/7;
+      const semana = s.schedule.slice(inicio,inicio+7);
       if (semana.every(v => v === "—")) continue;
       const folgas = semana.filter(v => v === "F").length;
       if (folgas < 2) out.push(`${s.nome}: semana ${w + 1} com ${folgas} folga(s) (mínimo 2)`);
     }
-    if (domingos.length > 0 && !domingos.some((d) => s.schedule[d] === "F")) {
+    if (domingos.some(d=>s.schedule[d]!=="—") && !domingos.some((d) => s.schedule[d] === "F")) {
       out.push(`${s.nome}: sem domingo de folga no mês`);
     }
   }
