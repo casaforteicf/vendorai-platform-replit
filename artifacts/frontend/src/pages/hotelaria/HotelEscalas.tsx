@@ -5,8 +5,7 @@ import HotelSectorNav from "./HotelSectorNav";
 import PlanejarEquipeIA from "./escala-ia/PlanejarEquipeIA";
 import PlanejarJornada from "./escala-jornada/PlanejarJornada";
 import {
-  GRUPOS, comporEquipe, horaCobertura, setoresCobertura,
-  JANELAS,
+  catalogoEscala, configurarGrupo, regimesBase, comporEquipe, horaCobertura,
   MATRIZ_METAS,
   NIVEIS,
   ROTULOS_APROVACAO,
@@ -44,7 +43,7 @@ import { lerPlanilhaEscala } from "@/lib/escala-xlsx";
 import { criterios, ordenarEquipe, htmlCompleta, htmlEscala, htmlFolgas, imprimirHtml } from "@/lib/escala-print";
 import "./escala-theme.css";
 
-const ABAS = ["Escala", "Ocupação e metas", "Colaboradores", "Extras", "Cobertura", "Parâmetros", "Validação"] as const;
+const ABAS = ["Escala", "Setores e campos", "Ocupação e metas", "Colaboradores", "Extras", "Cobertura", "Parâmetros", "Validação"] as const;
 type Aba = (typeof ABAS)[number];
 
 function inicioDoMes(): string {
@@ -476,7 +475,8 @@ function EditorEscalas() {
   const semanaAtual = faixas[semanaEfetiva]!.inicio;
   const diasVisiveis = estado.days.slice(semanaAtual, faixas[semanaEfetiva]!.fim);
   const staffDetalhe = detalhe === null ? null : estado.staff[detalhe] ?? null;
-  const opcoesSetor = Array.from(new Set(estado.staff.map(s=>s.sector))).sort((a,b)=>a.localeCompare(b,"pt-BR"));
+  const {GRUPOS,JANELAS,setoresCobertura,lista}=catalogoEscala(estado);
+  const opcoesSetor = Array.from(new Set([...setoresCobertura,...estado.staff.map(s=>s.sector)])).sort((a,b)=>a.localeCompare(b,"pt-BR"));
   const staffVisivel = ordenarEquipe(estado.staff,[],ordem1,ordem2).filter(({s})=>
     !filtrosEquipe.length || filtrosEquipe.some(f=>f.setor===s.sector && (!f.turnos.length || f.turnos.includes(s.shift))));
   function filtrarEquipe(setor?:string,turno?:string){
@@ -737,6 +737,8 @@ function EditorEscalas() {
           ))}
         </nav>
 
+        <datalist id="cargos-escala">{[...new Set([...(estado.cargosEscala??[]),...estado.staff.map(p=>p.role)])].filter(Boolean).map(c=><option key={c} value={c}/>)}</datalist>
+        {aba==="Setores e campos" && <EditorCampos estado={estado} bloqueado={!podeAprovar||salvando||conflito} aplicar={c=>{setEstado(c);setFiltrosEquipe([]);setMarcados([]);setMensagem("Alteração local. Use Salvar rascunho para gravar a escala.");}}/>}
         {aba === "Escala" && (
           <section className="esc-card p-4">
             <div className="flex flex-wrap items-start justify-between gap-3">
@@ -834,7 +836,7 @@ function EditorEscalas() {
                         <div className="esc-name-role">{s.role}</div>
                       </td>
                       <td className="esc-td">{s.sector} {s.shift}</td>
-                      <td className="esc-td text-xs">{s.regime}</td>
+                      <td className="esc-td text-xs">{s.modeloRegime || s.regime}</td>
                       <td className="esc-td text-xs">
                         {s.start}–{s.end}
                         <br />
@@ -917,7 +919,7 @@ function EditorEscalas() {
               </div>
               <button type="button" className="esc-btn" onClick={imprimirTudo}>Imprimir horários, intervalos e escala</button>
               <button type="button" className="esc-btn esc-btn--primary" disabled={!podeAprovar || conflito} onClick={() => void salvar()}>Salvar equipe e escala</button>
-              <button type="button" className="esc-btn" onClick={() => atualizar((c) => c.staff.push({ name: "NOVO COLABORADOR", role: "Auxiliar", sector: "Salão", shift: "M", regime: "5x2 integral", start: "08:00", breakStart: "12:00", breakEnd: "13:00", end: "17:24", sunday: 1, schedule: c.days.map((_, d) => d % 7 < 5 ? "T" : "F") }))}>Adicionar</button>
+              <button type="button" className="esc-btn" onClick={() => atualizar((c) => c.staff.push({ name: "NOVO COLABORADOR", role: "Auxiliar", sector: lista[2]!.setor, shift: lista[2]!.turno, regime: "5x2 integral", start: "08:00", breakStart: "12:00", breakEnd: "13:00", end: "17:24", sunday: 1, schedule: c.days.map((_, d) => d % 7 < 5 ? "T" : "F") }))}>Adicionar</button>
             </div>
             <div className="esc-card-flat overflow-auto">
               <table className="esc-table"><thead><tr>{["Nome", "Cargo", "Setor", "Turno", "Regime", "Entrada", "Início int.", "Fim int.", "Saída", "Horas", "Ação"].map((h) => <th key={h} className="esc-th">{h}</th>)}</tr></thead>
@@ -927,13 +929,13 @@ function EditorEscalas() {
                     const valor = e.currentTarget.value;
                     atualizar((c) => { renomear(c,i,valor); });
                   }} /></td>
-                  <td className="esc-td"><input className="w-28 p-1 text-sm" aria-label={`Cargo do colaborador ${i + 1}`} value={s.role} onChange={(e) => {
+                  <td className="esc-td"><input className="w-28 p-1 text-sm" list="cargos-escala" aria-label={`Cargo do colaborador ${i + 1}`} value={s.role} onChange={(e) => {
                     const valor = e.currentTarget.value;
                     atualizar((c) => { c.staff[i]!.role = valor; });
                   }} /></td>
-                  <td className="esc-td"><select className="p-1 text-sm" value={s.sector} onChange={(e) => atualizar((c) => { c.staff[i]!.sector = e.target.value; })}>{["Cozinha", "Salão", "Confeitaria", "Quiosque"].map((v) => <option key={v}>{v}</option>)}</select></td>
-                  <td className="esc-td"><select className="p-1 text-sm" value={s.shift} onChange={(e) => atualizar((c) => { c.staff[i]!.shift = e.target.value; })}>{["M", "N", "P", "E", "Extra"].map((v) => <option key={v}>{v}</option>)}</select></td>
-                  <td className="esc-td"><select className="p-1 text-sm" value={s.regime} onChange={(e) => atualizar((c) => { c.staff[i]!.regime = e.target.value; })}>{["5x2 integral", "5x2 parcial", "12x36", "Extra"].map((v) => <option key={v}>{v}</option>)}</select></td>
+                  <td className="esc-td"><EscolhaCampo estado={estado} pessoa={s} campo="sector" mudar={fn=>atualizar(c=>fn(c.staff[i]!))}/></td>
+                  <td className="esc-td"><EscolhaCampo estado={estado} pessoa={s} campo="shift" mudar={fn=>atualizar(c=>fn(c.staff[i]!))}/></td>
+                  <td className="esc-td"><EscolhaCampo estado={estado} pessoa={s} campo="regime" mudar={fn=>atualizar(c=>fn(c.staff[i]!))}/></td>
                   {(["start", "breakStart", "breakEnd", "end"] as const).map((key) => <td key={key} className="esc-td"><input type="time" className="p-1 text-sm" value={s[key]} onChange={(e) => atualizar((c) => { c.staff[i]![key] = e.target.value; })} /></td>)}
                   <td className="esc-td esc-num text-xs">{fmtHoras(minutosTrabalho(s))}</td>
                   <td className="esc-td"><button type="button" className="esc-btn esc-btn--danger" onClick={() => atualizar((c) => c.staff.splice(i, 1))}>Excluir</button></td>
@@ -953,7 +955,11 @@ function EditorEscalas() {
 
         {aba === "Cobertura" && (
           <section className="esc-card p-4">
-            <h2 className="esc-section-title">Cobertura horária</h2>
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <h2 className="esc-section-title">Cobertura horária</h2>
+              <button type="button" className="esc-btn" onClick={()=>setAba("Setores e campos")}>Editar setores e turnos</button>
+            </div>
+            {!estado.days[diaCoberturaEfetivo]!.targets.some(v=>v>0) && <p className="esc-alert esc-alert--warn">Não há metas positivas neste dia. <button type="button" className="underline" onClick={()=>setAba("Ocupação e metas")}>Revisar ocupação e metas</button></p>}
             <p className="esc-section-hint mt-1">Equipe prevista a cada 30 minutos, das 04:00 às 23:30.</p>
             <div className="mt-3 flex flex-wrap gap-2">{estado.days.slice(0, totalDiasMes).map((_, d) => <button key={d} type="button" aria-pressed={diaCoberturaEfetivo === d} className="esc-daybtn min-w-[52px]" onClick={() => setDiaCobertura(d)}>{rotuloDia(estado, d)}</button>)}</div>
             <PlanejarJornada
@@ -1070,7 +1076,7 @@ function EditorEscalas() {
                 </div>
                 <div className="flex flex-wrap gap-2">
                   <button type="button" className="esc-btn" onClick={() => { gerarMetas(estado); setEstado({ ...estado, days: [...estado.days] }); setMensagem("Metas recalculadas com a matriz atual."); }}>Recalcular metas</button>
-                  <button type="button" className="esc-btn" onClick={() => atualizar((c) => { c.matrix = matrizPadrao(); })}>Restaurar padrão</button>
+                  <button type="button" className="esc-btn" onClick={() => atualizar((c) => { c.matrix = matrizPadrao().map((r,i)=>lista.map((_,j)=>r[j]??c.matrix?.[i]?.[j]??0)); })}>Restaurar padrão</button>
                 </div>
               </div>
               <div className="esc-card-flat mt-3 overflow-auto">
@@ -1096,7 +1102,7 @@ function EditorEscalas() {
                   <h2 className="esc-section-title">Mínimos por grupo/dia</h2>
                   <p className="esc-section-hint mt-1">Meta mínima mesmo com Pax baixo (ex.: liderança/cozinha fixa).</p>
                 </div>
-                <button type="button" className="esc-btn" onClick={() => atualizar((c) => { c.minimums = minimosPadrao(); })}>Zerar mínimos</button>
+                <button type="button" className="esc-btn" onClick={() => atualizar((c) => { c.minimums = lista.map(()=>0); })}>Zerar mínimos</button>
               </div>
               <div className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-4 lg:grid-cols-8">
                 {GRUPOS.map((g, j) => (
@@ -1214,7 +1220,7 @@ function EditorEscalas() {
               <div className="esc-ficha-topo">
                 <div>
                   <h2 className="esc-title text-xl font-semibold">{staffDetalhe.name || "Sem nome"}</h2>
-                  <p className="esc-muted mt-1 text-sm">{staffDetalhe.role} · {staffDetalhe.sector} {staffDetalhe.shift} · {staffDetalhe.regime}</p>
+                  <p className="esc-muted mt-1 text-sm">{staffDetalhe.role} · {staffDetalhe.sector} {staffDetalhe.shift} · {staffDetalhe.modeloRegime || staffDetalhe.regime}</p>
                 </div>
                 <button type="button" className="esc-btn" onClick={() => setDetalhe(null)}>Fechar ×</button>
               </div>
@@ -1227,10 +1233,10 @@ function EditorEscalas() {
 
               <div className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
                 <label className="esc-field-label">Nome<input className="mt-1 w-full p-2 text-sm" value={staffDetalhe.name} onChange={(e) => { const nome=e.target.value; atualizar(c=>renomear(c,detalhe,nome)); }} /></label>
-                <label className="esc-field-label">Cargo<input className="mt-1 w-full p-2 text-sm" value={staffDetalhe.role} onChange={(e) => atualizar((c) => { c.staff[detalhe]!.role = e.target.value; })} /></label>
-                <label className="esc-field-label">Setor<select className="mt-1 w-full p-2 text-sm" value={staffDetalhe.sector} onChange={(e) => atualizar((c) => { c.staff[detalhe]!.sector = e.target.value; })}>{["Cozinha", "Salão", "Confeitaria", "Quiosque"].map((v) => <option key={v}>{v}</option>)}</select></label>
-                <label className="esc-field-label">Turno<select className="mt-1 w-full p-2 text-sm" value={staffDetalhe.shift} onChange={(e) => atualizar((c) => { c.staff[detalhe]!.shift = e.target.value; })}>{["M", "N", "P", "E", "Extra"].map((v) => <option key={v}>{v}</option>)}</select></label>
-                <label className="esc-field-label">Regime<select className="mt-1 w-full p-2 text-sm" value={staffDetalhe.regime} onChange={(e) => atualizar((c) => { c.staff[detalhe]!.regime = e.target.value; })}>{["5x2 integral", "5x2 parcial", "12x36", "Extra"].map((v) => <option key={v}>{v}</option>)}</select></label>
+                <label className="esc-field-label">Cargo<input className="mt-1 w-full p-2 text-sm" list="cargos-escala" value={staffDetalhe.role} onChange={(e) => atualizar((c) => { c.staff[detalhe]!.role = e.target.value; })} /></label>
+                <label className="esc-field-label">Setor<EscolhaCampo estado={estado} pessoa={staffDetalhe} campo="sector" mudar={fn=>atualizar(c=>fn(c.staff[detalhe]!))}/></label>
+                <label className="esc-field-label">Turno<EscolhaCampo estado={estado} pessoa={staffDetalhe} campo="shift" mudar={fn=>atualizar(c=>fn(c.staff[detalhe]!))}/></label>
+                <label className="esc-field-label">Regime<EscolhaCampo estado={estado} pessoa={staffDetalhe} campo="regime" mudar={fn=>atualizar(c=>fn(c.staff[detalhe]!))}/></label>
                 <div className="esc-field-label self-end">Jornada: <span className="esc-title esc-num font-semibold">{fmtHoras(minutosTrabalho(staffDetalhe))}</span></div>
                 {(["start", "breakStart", "breakEnd", "end"] as const).map((key) => (
                   <label key={key} className="esc-field-label">{key === "start" ? "Entrada" : key === "breakStart" ? "Início do intervalo" : key === "breakEnd" ? "Fim do intervalo" : "Saída"}<input type="time" className="mt-1 w-full p-2 text-sm" value={staffDetalhe[key]} onChange={(e) => atualizar((c) => { c.staff[detalhe]![key] = e.target.value; })} /></label>
@@ -1295,6 +1301,7 @@ function EditorEscalas() {
 
 
 function PlanejarEquipe({estado,d,hoje,aplicar,bloqueado}:{estado:EscalaState;d:number;hoje:string;aplicar:(s:EscalaState)=>void;bloqueado:boolean}){
+  const {GRUPOS,JANELAS,setoresCobertura}=catalogoEscala(estado);
   const [trocas,setTrocas]=useState(true);
   const [previa,setPrevia]=useState<{base:EscalaState;plano:ReturnType<typeof comporEquipe>}|null>(null);
   const plano=previa?.base===estado?previa.plano:null;
@@ -1392,13 +1399,14 @@ function EditorAlocacao({
   onFechar: () => void;
   onIrParaDia: (d: number) => void;
 }) {
+  const {GRUPOS,JANELAS,lista}=catalogoEscala(estado);
   const dataAtual = chaveData(estado, d);
   const alvoExtra = alvo?.extra ? estado.extraPeople[alvo.indice] : undefined;
   const alvoStaff = alvo && !alvo.extra ? estado.staff[alvo.indice] : undefined;
   const grupoAlvo = alvoExtra?.bookings?.[dataAtual] ?? grupoInicial;
   const servicoAtual = alvoExtra ? servicoExtra(estado, d, grupoAlvo, alvoExtra) : null;
   const horarioAlvo = alvoStaff ? horarioStaffNoDia(estado, alvoStaff, d) : null;
-  const gruposDoSetor = GRUPOS.map((nome, g) => ({ nome, g })).filter(({ nome }) => nome.split(" ")[0] === setorNome);
+  const gruposDoSetor = GRUPOS.map((nome, g) => ({ nome, g })).filter(({ g }) => lista[g]!.setor === setorNome);
   const editando = tipo === "editar";
   const [data, setData] = useState(dataAtual);
   const [grupo, setGrupo] = useState(grupoAlvo);
@@ -1616,7 +1624,7 @@ function EditorAlocacao({
           {staffElegiveis.map(({ s, i }) => {
             const indiceData = indiceDoDia(estado, data);
             const status = indiceData >= 0 ? s.schedule[indiceData] : "F";
-            return <option key={i} value={i}>{s.name} · {s.shift} · {s.regime}{status === "T" ? " · já escalado" : status === "FT" ? " · falta" : " · folga"}</option>;
+            return <option key={i} value={i}>{s.name} · {s.shift} · {s.modeloRegime || s.regime}{status === "T" ? " · já escalado" : status === "FT" ? " · falta" : " · folga"}</option>;
           })}
         </select>
       </label>
@@ -1668,8 +1676,10 @@ function GraficoCobertura({ estado, d, linhas, data, alterar, atualizar, notific
   useEffect(()=>{
     if(selecionado!==null && caixa.current && !caixa.current.open)caixa.current.showModal();
   },[selecionado]);
+  const {GRUPOS,lista,setoresCobertura}=catalogoEscala(estado);
+  const JANELAS=catalogoEscala(estado).JANELAS;
   const setores = setoresCobertura
-    .map((nome, i) => ({ nome, i, cor: ["#0D9488", "#3974C5", "#D78B19", "#9563C7"][i] }))
+    .map((nome, i) => ({ nome, i, cor: ["#0D9488", "#3974C5", "#D78B19", "#9563C7"][i%4] }))
     .filter(s => filtro === -1 || filtro === s.i);
   const serie = linhas.map(l => {
     const comparativos=l.detalhes.map((_,i)=>compararCobertura(l,i));
@@ -1688,14 +1698,14 @@ function GraficoCobertura({ estado, d, linhas, data, alterar, atualizar, notific
     const g = p.bookings?.[dataChave];
     if (g === undefined) continue;
     const serv = servicoExtra(estado, d, g, p);
-    agendaPessoas.push({ nome: p.name, setor: GRUPOS[g]!.split(" ")[0]!, funcao: p.role, tipo: "Extra", inicio: serv.entrada, fim: serv.saida, pausa: "", volta: "" });
+    agendaPessoas.push({ nome: p.name, setor: lista[g]!.setor, funcao: p.role, tipo: "Extra", inicio: serv.entrada, fim: serv.saida, pausa: "", volta: "" });
   }
   agendaPessoas.sort((a, b) => (minutos(a.inicio) || 0) - (minutos(b.inicio) || 0) || a.nome.localeCompare(b.nome, "pt-BR"));
   const horaSelecionada = periodo ? minutos(periodo.hora) : NaN;
 
   function grupoPadraoSetor(setorIndex: number): number {
     const ativos = periodo?.detalhes[setorIndex]?.turnos ?? [];
-    return ativos[0]?.g ?? GRUPOS.findIndex((nome) => nome.split(" ")[0] === setoresCobertura[setorIndex]);
+    return ativos[0]?.g ?? lista.findIndex((grupo) => grupo.setor === setoresCobertura[setorIndex]);
   }
 
   function abrirNovo(tipo: "novo-extra" | "novo-colaborador", setor: number, setorNome: string) {
@@ -1713,7 +1723,7 @@ function GraficoCobertura({ estado, d, linhas, data, alterar, atualizar, notific
   return (
     <div className="mt-4 space-y-3">
       <div className="flex flex-wrap items-center gap-2" role="group" aria-label="Filtrar cobertura por setor">
-        {["Todos", "Cozinha", "Salão", "Confeitaria", "Quiosque"].map((nome, i) => (
+        {["Todos", ...setoresCobertura].map((nome, i) => (
           <button key={nome} type="button" className="esc-daybtn" aria-pressed={filtro === i - 1}
             onClick={() => setFiltro(i - 1)}>{nome}</button>
         ))}
@@ -1902,7 +1912,7 @@ type FiltroCalendario = {setor:string;turnos:number[]};
 function alternarSetorCalendario(fs:FiltroCalendario[],setor:string):FiltroCalendario[]{
   return fs.some(f=>f.setor===setor)?fs.filter(f=>f.setor!==setor):[...fs,{setor,turnos:[]}];
 }
-function gruposCalendario(fs:FiltroCalendario[]){
+function gruposCalendario(fs:FiltroCalendario[],setoresDoExtra:ReturnType<typeof catalogoEscala>["setoresDoExtra"]){
   return new Set(setoresDoExtra.flatMap(({setor,turnos})=>{
     const filtro=fs.find(f=>f.setor===setor);
     if(fs.length && !filtro)return [];
@@ -1917,7 +1927,8 @@ function CalendarioExtras({estado,atualizar,hoje}:{hoje:string;estado:EscalaStat
   function mudarTurno(setor:string,g?:number){
     setFiltros(fs=>fs.map(f=>f.setor!==setor?f:{setor,turnos:g===undefined?[]:alternarTurnoExtra(f.turnos,g)}));
   }
-  const grupos=gruposCalendario(filtros);
+  const {GRUPOS,JANELAS,setoresDoExtra}=catalogoEscala(estado);
+  const grupos=gruposCalendario(filtros,setoresDoExtra);
   const [abertas,setAbertas] = useState(false);
   const mes = useMemo(()=>vagasExtras(estado),[estado]);
   const inicio = new Date(estado.start+"T12:00:00");
@@ -2149,15 +2160,6 @@ function CalendarioExtras({estado,atualizar,hoje}:{hoje:string;estado:EscalaStat
   </>;
 }
 
-const setoresDoExtra = Array.from(new Set(GRUPOS.map(nome=>nome.replace(/ [MNP]$/, "")))).map(setor=>({
-  setor,
-  turnos:GRUPOS.flatMap((nome,g)=>{
-    if(nome.replace(/ [MNP]$/, "")!==setor)return [];
-    const codigo=nome.slice(setor.length).trim();
-    return [{g,rotulo:codigo==="M"?"Manhã":codigo==="N"?"Noite":codigo==="P"?"Parcial":"Único"}];
-  })
-}));
-
 function alternarTurnoExtra(grupos:number[],g:number,fixo?:number){
   if(g===fixo)return grupos;
   return grupos.includes(g)?grupos.filter(j=>j!==g):[...grupos,g];
@@ -2169,6 +2171,7 @@ function PerfilExtra({estado,contato,fixo,alterar}:{
   fixo?:number;
   alterar?:(role:string,groups:number[])=>void;
 }){
+  const {JANELAS,setoresDoExtra}=catalogoEscala(estado);
   const selecionadas=funcoesExtra(contato?.role??"");
   const iniciais=()=>contato?gruposExtra(contato):fixo!==undefined?[fixo]:[];
   const [temporarios,setTemporarios]=useState<number[]>(iniciais);
@@ -2255,4 +2258,102 @@ function lerPerfilExtra(dados:FormData,fixo?:number){
   const role=funcoesExtra([...dados.getAll("funcaoExtra"),dados.get("outras")??""].join(";")).join("; ");
   const groups=Array.from(new Set([...(fixo===undefined?[]:[fixo]),...dados.getAll("gruposExtra").map(Number)]));
   return {role,groups,group:groups[0]??2};
+}
+
+type PessoaEscala = EscalaState["staff"][number];
+function EscolhaCampo({estado,pessoa,campo,mudar}:{estado:EscalaState;pessoa:PessoaEscala;campo:"sector"|"shift"|"regime";mudar:(fn:(p:PessoaEscala)=>void)=>void}){
+  const {lista,setoresCobertura}=catalogoEscala(estado);
+  const turnos=(setor:string)=>lista.filter(g=>g.setor===setor).flatMap(g=>g.turno?[g.turno]:["M","N","P","E","Extra"]);
+  const modelos=estado.modelosRegime??[];
+  const atual=campo==="regime"?pessoa.modeloRegime||pessoa.regime:pessoa[campo];
+  const opcoes=campo==="sector"?setoresCobertura:campo==="shift"?turnos(pessoa.sector):[...regimesBase,...modelos.map(m=>m.nome)];
+  return <select className="w-full min-w-24 p-1 text-sm" aria-label={({sector:"Setor",shift:"Turno",regime:"Regime"})[campo]+" de "+pessoa.name}
+    value={atual} onChange={e=>{
+      const valor=e.currentTarget.value;
+      mudar(p=>{
+        if(campo==="regime"){
+          const modelo=modelos.find(m=>m.nome===valor);
+          p.regime=modelo?.regra??valor;
+          p.modeloRegime=modelo?.nome;
+        }else{
+          p[campo]=valor;
+          if(campo==="sector"&&!turnos(valor).includes(p.shift))p.shift=turnos(valor)[0]??p.shift;
+        }
+      });
+    }}>{[...new Set([...opcoes,atual])].map(v=><option key={v} value={v}>{v}</option>)}</select>;
+}
+
+function EditorCampos({estado,bloqueado,aplicar}:{estado:EscalaState;bloqueado:boolean;aplicar:(c:EscalaState)=>void}){
+  const {lista,setoresCobertura}=catalogoEscala(estado);
+  const [indice,setIndice]=useState(-1);
+  const [erro,setErro]=useState("");
+  const [tipo,setTipo]=useState("grupo");
+  const [origem,setOrigem]=useState("");
+  const [chave,setChave]=useState(0);
+  const atual=lista[indice];
+  const cargos=[...new Set([...(estado.cargosEscala??[]),...estado.staff.map(p=>p.role)])].filter(Boolean).sort();
+  const modelos=estado.modelosRegime??[];
+  function editar(t:string,i=-1,nome=""){
+    setIndice(i);setTipo(t);setOrigem(nome);setErro("");setChave(k=>k+1);
+  }
+  function gravar(e:FormEvent<HTMLFormElement>){
+    e.preventDefault();
+    if(bloqueado)return;
+    const dados=new FormData(e.currentTarget);
+    const valor=(nome:string)=>String(dados.get(nome)??"").trim().replace(/\s+/g," ");
+    const c=structuredClone(estado);
+    try{
+      const nome=valor("nome");
+      if(!nome)throw Error("Preencha o nome.");
+      if(tipo==="grupo"){
+        configurarGrupo(c,indice<0?lista.length:indice,{setor:nome,turno:valor("turno"),inicio:valor("inicio"),fim:valor("fim"),manha:valor("base")==="manha"});
+      }else{
+        const repetido=(v:string)=>v!==origem && v.localeCompare(nome,"pt-BR",{sensitivity:"base"})===0;
+        if(tipo==="cargo"){
+          if(cargos.some(repetido))throw Error("Este cargo já existe.");
+          c.cargosEscala=[...cargos.filter(v=>v!==origem),nome];
+          if(origem){
+            c.staff.forEach(p=>{if(p.role===origem)p.role=nome;});
+            c.extraPeople.forEach(p=>{if(p.role===origem)p.role=nome;});
+          }
+        }else{
+          if([...regimesBase,...modelos.map(m=>m.nome)].some(repetido))throw Error("Este regime já existe.");
+          const regra=valor("regra");
+          c.modelosRegime=[...modelos.filter(m=>m.nome!==origem),{nome,regra}];
+          if(origem)c.staff.forEach(p=>{if(p.modeloRegime===origem){p.modeloRegime=nome;p.regime=regra;}});
+        }
+      }
+      aplicar(c);editar(tipo);
+    }catch(err){setErro(err instanceof Error?err.message:"Confira os campos.");}
+  }
+  const titulo=tipo==="grupo"?"Setor":tipo==="cargo"?"Cargo":"Regime";
+  return <section className="esc-card space-y-3 p-4">
+    <h2 className="esc-section-title">Setores e campos da escala</h2>
+    <p>As alterações valem para esta escala e os meses criados a partir dela. Grave em Salvar rascunho.</p>
+    <div className="flex flex-wrap gap-2">{[["grupo","Setores e turnos"],["cargo","Cargos"],["regime","Regimes"]].map(([t,label])=>
+      <button key={t} type="button" className={"esc-btn "+(tipo===t?"esc-btn--primary":"")} aria-pressed={tipo===t} onClick={()=>editar(t!)}>{label}</button>)}</div>
+    <form key={chave} onSubmit={gravar} className="esc-card-flat p-3">
+      <fieldset disabled={bloqueado} className="flex flex-wrap items-end gap-3">
+        <label className="esc-field-label">{titulo}<input required className="block p-2" list={tipo==="grupo"&&!atual?"setores-atuais":undefined} name="nome" maxLength={tipo==="grupo"?39:tipo==="cargo"?160:40} defaultValue={atual?.setor??origem}/></label>
+        <datalist id="setores-atuais">{setoresCobertura.map(v=><option value={v} key={v}/>)}</datalist>
+        {tipo==="grupo" && <>
+          <label className="esc-field-label">Turno<input name="turno" required={atual?.turno!==""} maxLength={20} className="block w-32 p-2" defaultValue={atual?.turno??""} placeholder="Ex. Tarde"/></label>
+          <label className="esc-field-label">Início<input type="time" name="inicio" min="04:00" required className="block p-2" defaultValue={atual?.inicio??"08:00"}/></label>
+          <label className="esc-field-label">Fim<input type="time" name="fim" required className="block p-2" defaultValue={atual?.fim??"17:00"}/></label>
+          <label className="esc-field-label">Base de ocupação<select className="block p-2" name="base" defaultValue={atual?.manha===false?"noite":"manha"}><option value="manha">Manhã</option><option value="noite">Noite</option></select></label>
+        </>}
+        {tipo==="regime"&&<label className="esc-field-label">Regra de jornada<select className="block p-2" name="regra" defaultValue={modelos.find(m=>m.nome===origem)?.regra??regimesBase[0]}>{regimesBase.map(r=><option key={r}>{r}</option>)}</select></label>}
+        <button className="esc-btn esc-btn--primary" type="submit">{atual||origem?"Aplicar edição":tipo==="grupo"?"Adicionar setor ou turno":"Adicionar "+titulo.toLowerCase()}</button>
+        {(atual||origem)&&<button className="esc-btn" type="button" onClick={()=>editar(tipo)}>Cancelar</button>}
+      </fieldset>
+      {erro&&<p role="alert" className="esc-alert esc-alert--error">{erro}</p>}
+      <p className="esc-muted mt-2 text-xs">{tipo==="grupo"?atual?"Renomear o setor atualiza todos os seus turnos. A janela não altera horários individuais.":"Use um nome novo ou escolha um setor existente para incluir outro turno. Configure as metas em Parâmetros e em Ocupação e metas.":"Editar atualiza os cadastros vinculados. O calendário de dias permanece igual."}</p>
+    </form>
+    {tipo==="grupo"?lista.map((g,i)=><div key={i} className="flex flex-wrap items-center gap-3 border-b py-2">
+      <b>{g.setor} · {g.turno||"Único"}</b><span>{g.inicio}–{g.fim} · {g.manha?"Manhã":"Noite"}</span>
+      <button type="button" className="esc-btn ml-auto" onClick={()=>editar(tipo,i)}>Editar {g.setor} {g.turno}</button>
+    </div>):(tipo==="cargo"?cargos:modelos.map(m=>m.nome)).map(v=><div key={v} className="flex items-center justify-between border-b py-2">
+      <span>{v} {tipo==="regime"&&" · "+modelos.find(m=>m.nome===v)?.regra}</span><button className="esc-btn" type="button" onClick={()=>editar(tipo,-1,v)}>Editar {v}</button>
+    </div>)}
+  </section>;
 }
