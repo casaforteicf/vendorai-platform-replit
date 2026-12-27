@@ -1,4 +1,4 @@
-import { estadoInicial, horarioDoGrupo, metasDoDia, type EscalaStaff, type EscalaState } from "./escala-ab";
+import { catalogoEscala, estadoInicial, horarioDoGrupo, metasDoDia, type EscalaStaff, type EscalaState } from "./escala-ab";
 
 const MESES: Array<[string, number]> = [
   ["JANEIRO", 1], ["FEVEREIRO", 2], ["MARCO", 3], ["ABRIL", 4], ["MAIO", 5], ["JUNHO", 6],
@@ -226,10 +226,11 @@ function lerEscalaUnica(
   const cData = cabecalhoCobertura.indexOf("DATA");
   const cPax = cabecalhoCobertura.indexOf("PAX NOITE");
   const cManha = cabecalhoCobertura.indexOf("PAX MANHA ESTIMADO");
-  const colunasMeta = ["COZINHA M", "COZINHA N", "SALAO M", "SALAO N", "SALAO P", "CONFEITARIA M", "CONFEITARIA N", "QUIOSQUE"]
+  const colunasMeta = catalogoEscala(atual).GRUPOS.map(normalizar)
     .map((nome) => cabecalhoCobertura.indexOf(nome));
 
   const base = estadoInicial(inicio);
+  for(const d of base.days) d.targets=catalogoEscala(atual).lista.map(()=>0);
   const porRotulo = new Map(cobertura.slice(1).map((linha) => [
     textoCelula(linha[cData]),
     {
@@ -242,7 +243,7 @@ function lerEscalaUnica(
   // Metas por turno: a cobertura traz os ATIVOS, nao a meta. A meta (que inclui
   // os extras necessarios) esta na aba "Extras por turno", uma linha por
   // data x grupo. Sem isso o deficit de equipe seria sempre zero.
-  const GRUPOS_TURNO = ["COZINHA M", "COZINHA N", "SALAO M", "SALAO N", "SALAO P", "CONFEITARIA M", "CONFEITARIA N", "QUIOSQUE"];
+  const GRUPOS_TURNO = catalogoEscala(atual).GRUPOS.map(normalizar);
   const abaExtras = wb.SheetNames.find((nome) => normalizar(nome).includes("EXTRAS"));
   const extras = abaExtras ? linhasDe(abaExtras) : [];
   const cabecalhoExtras = normalizarLinha(extras[0]);
@@ -429,11 +430,12 @@ export async function lerPlanilhaEscala(
   }
 
   const base = estadoInicial(inicio);
+  for(const d of base.days) d.targets=catalogoEscala(atual).lista.map(()=>0);
   const days = base.days.map((dia, d) => {
     if (d >= 30 || !almoco || !jantar) return dia;
     const manha = almoco[d] ?? 0;
     const noite = jantar[d] ?? 0;
-    return { ...dia, pax: noite, morning: manha, targets: metasDoDia(manha, noite, atual.matrix, atual.minimums) };
+    return { ...dia, pax: noite, morning: manha, targets: metasDoDia(manha, noite, atual.matrix, atual.minimums, atual.gruposEscala) };
   });
 
   return {
