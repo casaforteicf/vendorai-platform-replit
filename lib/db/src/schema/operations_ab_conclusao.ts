@@ -491,6 +491,7 @@ export const abCardapioMatrizItensTable = pgTable(
     secao: text("secao").notNull(),
     posicao: text("posicao"),
     tipo: text("tipo").notNull(),
+    grupoExibicao: text("grupo_exibicao"),
     diaSemana: integer("dia_semana"),
     item: text("item").notNull(),
     destinoSobra: text("destino_sobra"),
