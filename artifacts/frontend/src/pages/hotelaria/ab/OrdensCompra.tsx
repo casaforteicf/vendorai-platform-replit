@@ -1,6 +1,6 @@
 import { resumoEntrega } from "./resumoEntrega";
 import { confirmar } from "@/components/ab/Confirmar";
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Link } from "wouter";
 import RestaurantModulesNav from "@/pages/hotelaria/RestaurantModulesNav";
 import { useAuth } from "@/contexts/AuthContext";
@@ -72,36 +72,45 @@ export default function OrdensCompra() {
   const [resumo, setResumo] = useState<ResumoMotorPreditivo | null>(null);
   const [erro, setErro] = useState<string | null>(null);
   const [aviso, setAviso] = useState<string | null>(null);
-  const [carregando, setCarregando] = useState(false);
+  const [carregando, setCarregando] = useState(true);
+  const [falhaLista, setFalhaLista] = useState<string|null>(null);
+  const pedido = useRef(0);
   const [gerando, setGerando] = useState(false);
   const [salvandoItem, setSalvandoItem] = useState<string | null>(null);
   const [mudandoStatus, setMudandoStatus] = useState(false);
 
   const carregar = useCallback(async () => {
     if (!tenantId || !token) return;
+    const versao=++pedido.current;
     setCarregando(true);
+    setFalhaLista(null);
     try {
       const lista = await listarOrdensCompra(auth, filtro ? { status: filtro } : {});
+      if (pedido.current!==versao) return;
       setOrdens(lista);
       setSelecionada((atual) => {
         if (!atual) return lista[0] ?? null;
         return lista.find((ordem) => ordem.id === atual.id) ?? lista[0] ?? null;
       });
     } catch (falha) {
-      setErro(mensagemDoErro(falha));
+      if (pedido.current!==versao) return;
+      setFalhaLista(mensagemDoErro(falha));
+      setOrdens([]);
+      setSelecionada(null);
     } finally {
-      setCarregando(false);
+      if (pedido.current===versao) setCarregando(false);
     }
   }, [auth, filtro, tenantId, token]);
 
   useEffect(() => {
     void carregar();
+    return ()=>{ pedido.current++; };
   }, [carregar]);
 
   function cobertura(): { inicio: string; fim: string } | null {
     const dias = Number(diasCobertura);
-    if (!Number.isFinite(dias) || dias <= 0) {
-      setErro("Informe os dias de cobertura (maior que zero).");
+    if (!Number.isInteger(dias) || dias <= 0 || dias>365) {
+      setErro("Informe de 1 a 365 dias inteiros de cobertura.");
       return null;
     }
     const inicio = dataReferencia || hojeISO();
@@ -236,11 +245,15 @@ export default function OrdensCompra() {
     .filter((ordem) => ordem.resumo.pendentes > 0)
     .sort((a, b) => String(a.dataEntregaPrevista ?? "9999").localeCompare(String(b.dataEntregaPrevista ?? "9999")));
 
-  const totalEstimado = (ordem: OrdemCompra) =>
-    ordem.itens.reduce((soma, item) => {
+  const totalEstimado = (ordem: OrdemCompra) => {
+    const comCusto=ordem.itens.filter(i=>Number(i.custoEstimado)>0);
+    if (!comCusto.length) return "Custo não apurado";
+    const valor=comCusto.reduce((soma, item) => {
       const custo = item.custoEstimado ? Number(item.custoEstimado) : 0;
       return soma + Number(item.quantidade) * custo;
     }, 0);
+    return (comCusto.length===ordem.itens.length?"Estimado ":"Parcial ")+valor.toLocaleString("pt-BR",{style:"currency",currency:"BRL"});
+  };
 
   const pendenciasAprovacao = selecionada
     ? [
@@ -257,8 +270,7 @@ export default function OrdensCompra() {
       <header>
         <h1 className="text-2xl font-semibold">Ordens de compra · A&amp;B</h1>
         <p className="text-sm text-muted-foreground">
-          Geradas pelo estoque preditivo (saldo, ponto de pedido, consumo e cobertura). A aprovação
-          é humana; a entrada de estoque continua no recebimento.
+          Gere pelo cardápio ou pelo estoque mínimo. Revise e aprove a ordem antes da entrega. O estoque só muda no recebimento.
         </p>
       </header>
 
@@ -275,10 +287,10 @@ export default function OrdensCompra() {
           <input type="number" min="1" max="365" className="mt-1 block w-32 rounded-md border p-2" value={diasCobertura} onChange={(event) => setDiasCobertura(event.target.value)} />
         </label>
         <div className="flex flex-wrap items-end gap-2">
-          <button type="button" disabled={gerando} className="rounded-md bg-primary px-3 py-2 text-sm text-primary-foreground disabled:opacity-60" onClick={() => void gerarPorCardapio()}>
+          <button type="button" disabled={gerando || carregando || !!falhaLista} className="rounded-md bg-primary px-3 py-2 text-sm text-primary-foreground disabled:opacity-60" onClick={() => void gerarPorCardapio()}>
             {gerando ? "Gerando..." : "Gerar pelo cardápio"}
           </button>
-          <button type="button" disabled={gerando} className="rounded-md border px-3 py-2 text-sm" onClick={() => void gerarPorEstoque()}>
+          <button type="button" disabled={gerando || carregando || !!falhaLista} className="rounded-md border px-3 py-2 text-sm" onClick={() => void gerarPorEstoque()}>
             Gerar pelo estoque mínimo
           </button>
         </div>
@@ -299,7 +311,10 @@ export default function OrdensCompra() {
         </section>
       )}
 
-      <section className="rounded-lg border bg-muted/20 p-4">
+      {falhaLista && <div role="alert" className="flex flex-wrap items-center gap-3 rounded border p-3">
+        {falhaLista}<button type="button" className="rounded border px-3 py-2" onClick={()=>void carregar()}>Tentar novamente</button>
+      </div>}
+      {!falhaLista && !carregando && <section className="rounded-lg border bg-muted/20 p-4">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <h2 className="font-semibold">Previsão de chegadas</h2>
           <span className="text-xs text-muted-foreground">{chegadas.length} pedido(s) em aberto</span>
@@ -321,13 +336,13 @@ export default function OrdensCompra() {
             })}
           </div>
         )}
-      </section>
+      </section>}
 
       <section className="grid gap-4 lg:grid-cols-3">
         <div className="space-y-2 rounded-lg border p-4 lg:col-span-1">
           <h2 className="font-semibold">Ordens</h2>
           {carregando && <p className="text-sm text-muted-foreground">Carregando...</p>}
-          {!carregando && ordens.length === 0 && <p className="text-sm text-muted-foreground">Nenhuma ordem encontrada.</p>}
+          {!falhaLista && !carregando && ordens.length === 0 && <p className="text-sm text-muted-foreground">Nenhuma ordem encontrada.</p>}
           <div className="max-h-[520px] space-y-2 overflow-auto pr-1">
             {ordens.map((ordem) => (
               <button
@@ -341,7 +356,7 @@ export default function OrdensCompra() {
                   <span className={`rounded px-2 py-0.5 text-xs ${classeStatus(ordem.status)}`}>{rotuloStatus(ordem.status)}</span>
                 </div>
                 <p className="mt-1 text-xs text-muted-foreground">
-                  {ordem.itens.length} item(ns) · estimado R$ {totalEstimado(ordem).toFixed(2)}
+                  {ordem.itens.length} item(ns) · {totalEstimado(ordem)}
                 </p>
                 <p className={`mt-1 text-xs ${ordem.comunicacaoStatus && ordem.comunicacaoStatus !== "nao_enviada" ? "text-emerald-700 dark:text-emerald-300" : "text-amber-700 dark:text-amber-300"}`}>
                   {rotuloComunicacao(ordem)}
@@ -361,7 +376,7 @@ export default function OrdensCompra() {
                     {formatarDataBR(selecionada.coberturaInicio)} → {formatarDataBR(selecionada.coberturaFim)}
                   </h2>
                   <p className="text-sm text-muted-foreground">
-                    {rotuloStatus(selecionada.status)} · {selecionada.itens.length} item(ns) · estimado R$ {totalEstimado(selecionada).toFixed(2)}
+                    {rotuloStatus(selecionada.status)} · {selecionada.itens.length} item(ns) · {totalEstimado(selecionada)}
                     <span className="mt-1 block text-xs font-normal text-muted-foreground">{rotuloComunicacao(selecionada)}</span>
                     {selecionada.observacao ? ` · ${selecionada.observacao}` : ""}
                   </p>
