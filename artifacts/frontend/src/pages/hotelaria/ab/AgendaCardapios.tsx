@@ -33,6 +33,7 @@ function conferir(a:Parte[]){
 }
 export default function AgendaCardapios({auth,data,servicos,selecionar,recarregar}:Props){
   const [lista,setLista]=useState<Registro[]>([]),[cat,setCat]=useState<InsumoCatalogo[]>([]),[fichas,setFichas]=useState<FichaTecnica[]>([]);
+  const [disponivel,liberar]=useState(false);
   const [falhou,setFalhou]=useState(false);
   const [carrega,loading]=useState(true),[busy,wait]=useState(false),[rev,reload]=useState(0);
   const lock=useRef(false);
@@ -43,10 +44,16 @@ export default function AgendaCardapios({auth,data,servicos,selecionar,recarrega
   const [alvo,selecionado]=useState<Parte|null>(null);
   useEffect(()=>{
     let ok=true;loading(true);setFalhou(false);fail("");
-    Promise.all([consulta(auth,data),listarFichas(auth),listarInsumos(auth)]).then(([ls,fs,cs])=>{
+    void (async()=>{
+      const status=await abFetch<{disponivel:boolean}>(auth,"/agenda-dia")
+        .catch(e=>{ if(e?.status===404)return {disponivel:false}; throw e; });
+      if(!ok)return;
+      liberar(status.disponivel===true);
+      if(!status.disponivel)return;
+      const [ls,fs,cs]=await Promise.all([consulta(auth,data),listarFichas(auth),listarInsumos(auth)]);
       if(!ok)return;
       setLista(ls.filter(c=>c.status!=="cancelado"));setFichas(fs.filter(f=>f.ativo&&(f as FichaTecnica&{categoria?:string}).categoria!=="agenda_dia"));setCat(cs.filter(c=>peso(c.unidade)));
-    }).catch(e=>{if(ok){setFalhou(true);fail(mensagemApi(e))}}).finally(()=>{if(ok)loading(false)});
+    })().catch(e=>{if(ok){setFalhou(true);fail(mensagemApi(e))}}).finally(()=>{if(ok)loading(false)});
     return ()=>{ok=false};
   },[auth,data,rev]);
   useEffect(()=>{
@@ -155,6 +162,7 @@ export default function AgendaCardapios({auth,data,servicos,selecionar,recarrega
   if(carrega)return <p role="status">Carregando cardápios do dia…</p>;
   const input=(label:string,name:string,v:string,type="text",required=true)=><label>{label}<input name={name} defaultValue={v} type={type==="decimal"?"text":type} inputMode={type==="decimal"?"decimal":undefined} required={required} maxLength={120}/></label>;
   if(falhou)return <div>{mensagem}<button onClick={()=>reload(x=>x+1)}>Tentar novamente</button></div>;
+  if(!disponivel)return <p role="status" className="rounded-lg border p-3">Agenda em atualização. Abra “Modelos semanais, serviços configurados e previsões” abaixo para continuar.</p>;
   const adicionar=(i:number)=>{const p=m!.pratos[i]!;prato(i,p,true)};
   const opcoes=<>{lista.map((c,i)=><option key={c.id} value={i}>{c.nome} · {c.servico}</option>)}</>;
   return <div className="aj-dia">
