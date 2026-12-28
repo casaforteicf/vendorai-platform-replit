@@ -1,6 +1,6 @@
-import { forecastPickup, type OccupancySnapshot } from "./forecast";
-import { recommendRevenue, type RevenueInput } from "./recommendation";
-import { composeDailyCosts, type CostInputs } from "./costs";
+import { forecastPickup, type OccupancySnapshot } from "./forecast.js";
+import { recommendRevenue, type RevenueInput } from "./recommendation.js";
+import { composeDailyCosts, type CostInputs } from "./costs.js";
 
 export interface EvaluationInput {
  pricing: Omit<RevenueInput,"booked"|"expectedAdditionalAtBase">;
