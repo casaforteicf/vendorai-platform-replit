@@ -1,7 +1,7 @@
 import { urlRevisao } from "./datas-revisao";
 import AgendaCardapios from "./AgendaCardapios";
 import { totalHospedes } from "./resumoRestaurante";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { ArrowLeft, ChevronLeft, ChevronRight } from "lucide-react";
 import { useAuth } from "@/contexts/AuthContext";
 import {
@@ -66,20 +66,25 @@ export default function Calendario() {
   const [aberto, setAberto] = useState<{ data: string; servico: CardapioServico; rotulo: string; pessoas: number | null; equivalentes: number | null } | null>(null);
   const [selecionados, setSelecionados] = useState<string[]>([]);
 
+  const versao = useRef(0);
   async function carregar() {
+    const atual = ++versao.current;
     setCarregando(true);
     setErro(null);
     try {
-      setDados(await abFetch<Resposta>(auth, `/calendario?inicio=${encodeURIComponent(inicio)}&dias=7`));
+      const resposta = await abFetch<Resposta>(auth, `/calendario?inicio=${encodeURIComponent(inicio)}&dias=7`);
+      if (atual === versao.current) setDados(resposta);
     } catch (falha) {
-      setErro(mensagemApi(falha));
+      if (atual === versao.current) setErro(mensagemApi(falha));
     } finally {
-      setCarregando(false);
+      if (atual === versao.current) setCarregando(false);
     }
   }
 
   useEffect(() => {
+    setDados(null);
     void carregar();
+    return () => { versao.current++; };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [auth.token, auth.tenantId, inicio]);
 
@@ -104,6 +109,10 @@ export default function Calendario() {
   }
 
   function selecionarDia(data: string) {
+    const url = new URL(window.location.href);
+    url.searchParams.delete("evento");
+    url.searchParams.set("data", data);
+    window.history.replaceState(window.history.state, "", url);
     setSelectedDay(data);
     const segunda = segundaISO(new Date(`${data}T12:00:00`));
     if (segunda !== inicio) setInicio(segunda);
@@ -113,7 +122,7 @@ export default function Calendario() {
     <main className="min-w-0 space-y-4" aria-label="Operação do dia">
       {erro && <p role="alert">{erro}</p>}
       {carregando && !dados && <p role="status">Carregando dados do hotel…</p>}
-      <AgendaCardapios key={auth.tenantId+selectedDay} auth={auth} hotel={hotel && "name" in hotel && typeof hotel.name==="string"?hotel.name:"Hotelaria"}
+      <AgendaCardapios key={JSON.stringify([auth.tenantId,user?.id,selectedDay])} usuarioId={user?.id} auth={auth} hotel={hotel && "name" in hotel && typeof hotel.name==="string"?hotel.name:"Hotelaria"}
         abrirOriginal={s=>setAberto({data:selectedDay,servico:s.chave as CardapioServico,rotulo:s.rotulo,
           pessoas:diaAtivo?.servicos[s.chave]?.pessoas??null,equivalentes:diaAtivo?.servicos[s.chave]?.equivalentes??null})} data={selectedDay}
         selecionar={selecionarDia} recarregar={()=>void carregar()}
