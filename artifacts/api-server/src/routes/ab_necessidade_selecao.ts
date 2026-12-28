@@ -7,7 +7,7 @@ import { calcularNecessidadeDoPeriodo } from "../lib/ab/necessidade-planejamento
 const router: IRouter = Router();
 
 const dataISO = z.iso.date();
-const SERVICOS = ["cafe_manha", "lanche_manha", "almoco", "lanche_tarde", "jantar", "refeitorio", "evento", "outro"] as const;
+const SERVICOS = ["cafe_manha", "lanche_manha", "almoco", "lanche_tarde", "jantar", "refeitorio", "refeitorio_noite", "evento", "outro"] as const;
 
 /**
  * Necessidade das ocorrências escolhidas explicitamente (data + serviço).
@@ -30,9 +30,9 @@ router.post("/tenants/:tenantId/ab/planejamento/necessidades-selecao", async (re
   const entrada = z
     .object({
       ocorrencias: z
-        .array(z.object({ data: dataISO, servico: z.enum(SERVICOS) }).strict())
+        .array(z.object({ data: dataISO, servico: z.enum(SERVICOS), cardapioId: z.uuid().optional() }).strict())
         .min(1)
-        .max(200),
+        .max(500),
     })
     .strict()
     .safeParse(req.body ?? {});
@@ -44,6 +44,10 @@ router.post("/tenants/:tenantId/ab/planejamento/necessidades-selecao", async (re
     const resultado = await withTenantTx(tenantId, (tx) =>
       calcularNecessidadeDoPeriodo(tx, tenantId, { ocorrencias: entrada.data.ocorrencias }),
     );
+    if (entrada.data.ocorrencias.some(o => o.cardapioId && !resultado.dias.some(d =>
+      d.data === o.data && d.servico === o.servico && d.cardapioId === o.cardapioId))) {
+      return res.status(409).json({error:"Um evento foi alterado ou retirado da operação. Atualize a seleção."});
+    }
     return res.json({ ...resultado, metodoCalculo: "porcoes_por_pax" });
   } catch (erro) {
     console.error("[ab-necessidade-selecao]", erro);

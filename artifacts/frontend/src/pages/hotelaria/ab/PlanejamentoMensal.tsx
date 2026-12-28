@@ -240,7 +240,12 @@ export default function PlanejamentoMensal() {
   function revisarECotar() {
     if (!podeRevisar) return;
     const excluidosIds = [...excluidos].map((chave) => chave.split("|")[0]!).filter((id) => /^[0-9a-f-]{36}$/i.test(id));
-    window.sessionStorage.setItem(CHAVE_SELECAO, JSON.stringify({ datas: datasDaCompra, insumosExcluidos: excluidosIds }));
+    try {
+      window.sessionStorage.setItem(CHAVE_SELECAO, JSON.stringify({ escopo: JSON.stringify([tenantId, user?.id]), datas: datasDaCompra, insumosExcluidos: excluidosIds }));
+    } catch {
+      setErro("O navegador bloqueou a seleção. Permita o armazenamento nesta aba e tente novamente.");
+      return;
+    }
     navegar("/hotelaria/restaurante/revisar-selecao");
   }
 

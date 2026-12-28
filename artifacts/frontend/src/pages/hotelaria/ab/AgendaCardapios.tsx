@@ -18,6 +18,7 @@ import {
   porcao,
   custo,
   parcial,
+  precoPendente,
   renomear,
   daFicha,
   totais,
@@ -57,6 +58,7 @@ function IconePrato({ i }: { i: number }) {
 }
 type Slot = ServicoDia & { nome?: string | null | undefined };
 type Props = {
+  usuarioId?: string | number | undefined;
   auth: AbAuth;
   data: string;
   servicos: Slot[];
@@ -109,7 +111,7 @@ function conferir(a: Parte[]) {
     throw Error("Informe insumo e gramas por porção com até quatro casas decimais.");
   if (new Set(a.map((i) => normal(i.nome))).size !== a.length) throw Error("Junte as quantidades do insumo repetido.");
 }
-export default function AgendaCardapios({ auth, data, servicos, selecionar, recarregar, hotel, abrirOriginal }: Props) {
+export default function AgendaCardapios({ usuarioId, auth, data, servicos, selecionar, recarregar, hotel, abrirOriginal }: Props) {
   const [lista, setLista] = useState<Registro[]>([]),
     [cat, setCat] = useState<InsumoCatalogo[]>([]),
     [fichas, setFichas] = useState<FichaTecnica[]>([]);
@@ -125,6 +127,26 @@ export default function AgendaCardapios({ auth, data, servicos, selecionar, reca
     [aba, tab] = useState(0);
   const [ed, set] = useState<EventoDia | null>(null),
     [dirty, alterou] = useState(false);
+  const [formAlterado, marcar] = useState(false);
+  const chaveLocal = usuarioId && auth.tenantId ? JSON.stringify(["aj:agenda:1", auth.tenantId, usuarioId, data]) : "";
+  const [pendente, recuperar] = useState<EventoDia | null>(() => {
+    try {
+      const r = chaveLocal && sessionStorage.getItem(chaveLocal);
+      if (!r) return null;
+      const e = JSON.parse(r) as EventoDia;
+      return typeof e?.data === "string" && /^\d{4}-\d{2}-\d{2}$/.test(e.data) && Array.isArray(e.menu?.pratos) && Array.isArray(e.menu.grupos)
+        && Array.isArray(e.alternativas) ? e : null;
+    } catch { return null; }
+  });
+  function limparLocal() {
+    recuperar(null);
+    try { if (chaveLocal) sessionStorage.removeItem(chaveLocal); } catch { /* indisponível */ }
+  }
+  useEffect(() => {
+    if (!chaveLocal || !dirty || !ed) return;
+    try { sessionStorage.setItem(chaveLocal, JSON.stringify(ed)); }
+    catch { info("Sem cópia local. Salve o rascunho antes de sair."); }
+  }, [chaveLocal, dirty, ed]);
   const [painel, mostrar] = useState(""),
     [idx, index] = useState(-1),
     [grupo, origem] = useState("");
@@ -165,14 +187,14 @@ export default function AgendaCardapios({ auth, data, servicos, selecionar, reca
     };
   }, [auth, data, rev]);
   useEffect(() => {
-    if (!dirty && !busy) return;
+    if (!dirty && !busy && !formAlterado) return;
     const sair = (e: BeforeUnloadEvent) => {
       e.preventDefault();
       e.returnValue = "";
     };
     window.addEventListener("beforeunload", sair);
     return () => window.removeEventListener("beforeunload", sair);
-  }, [dirty, busy]);
+  }, [dirty, busy, formAlterado]);
   const registros = lista.filter((c) => c.agendaDia).map(evento);
   const legados = lista.filter((c) => !c.agendaDia && (c.ativo || c.status === "rascunho"));
   function assumir(c: Registro, editar = false) {
@@ -206,8 +228,22 @@ export default function AgendaCardapios({ auth, data, servicos, selecionar, reca
     .map((s) => novo(data, s));
   const eventos = [...padrao, ...registros].sort((a, b) => a.hora.localeCompare(b.hora));
 
-  const base = eventos.reduce((s, e) => s + custo(e), 0);
+  const ativos = registros.filter(e => e.ativo);
+  const simulados = registros.filter(e => !e.ativo && e.menu.pratos.length);
+  const antigos = legados.some(c => c.ativo);
+  const base = ativos.reduce((s, e) => s + custo(e), 0);
+  function voltarPainel() {
+    if (lock.current || (formAlterado && !window.confirm("Descartar os dados ainda não aplicados neste formulário?"))) return;
+    marcar(false);
+    if (painel && ed?.evento) { mostrar(""); fail(""); }
+    else sair();
+  }
   function abrir(e: EventoDia, editar = false) {
+    if (pendente && pendente !== e) {
+      fail("Recupere ou descarte a edição local antes de abrir outro evento.");
+      return;
+    }
+    marcar(false);
     set(structuredClone(e));
     alterou(false);
     fail("");
@@ -217,12 +253,15 @@ export default function AgendaCardapios({ auth, data, servicos, selecionar, reca
   }
   function sair() {
     if (lock.current || (dirty && !window.confirm("Descartar as alterações ainda não salvas?"))) return;
+    limparLocal();
+    marcar(false);
     set(null);
     mostrar("");
     fail("");
     alterou(false);
   }
   function aplicar(e: EventoDia) {
+    marcar(false);
     set(e);
     alterou(true);
     mostrar("");
@@ -247,6 +286,8 @@ export default function AgendaCardapios({ auth, data, servicos, selecionar, reca
         body: JSON.stringify({ eventos: eventos.map((e) => ({ ...e, arquivar })) }),
       });
       const d = eventos[0]!.data;
+      if (ed) limparLocal();
+      marcar(false);
       set(null);
       mostrar("");
       alterou(false);
@@ -335,6 +376,8 @@ export default function AgendaCardapios({ auth, data, servicos, selecionar, reca
         e.evento = txt("evento");
         e.hora = txt("hora");
         e.data = txt("data");
+        if (e.data === data && registros.some(r => r.id !== e.id && r.hora === e.hora && normal(r.evento) === normal(e.evento)))
+          throw Error("Já existe um evento com esse nome e horário. Altere o nome ou o horário.");
         e.base = valor(fd.get("base"), false);
         if (e.base > 100000) throw Error("Confira a previsão.");
         e.menu.nome = txt("nome") || e.menu.nome || e.evento;
@@ -398,6 +441,12 @@ export default function AgendaCardapios({ auth, data, servicos, selecionar, reca
           ? "Novo prato"
           : "Editar prato"
         : painel;
+  const acao = painel === "Copiar dia" ? "Copiar como rascunho"
+    : painel === "Evento" && !ed?.evento ? "Criar e montar cardápio"
+    : painel === "Novo cardápio" ? "Montar cardápio"
+    : painel === "Prato" && idx < 0 ? "Adicionar ao cardápio"
+    : painel === "Grupo" && !grupo ? "Criar grupo"
+    : "Aplicar alterações";
   const decimalParcial = (v: unknown) =>
     Number(
       String(v ?? "")
@@ -410,6 +459,19 @@ export default function AgendaCardapios({ auth, data, servicos, selecionar, reca
       {erro}
     </p>
   ) : null;
+  const linkAberto = useRef(false);
+  useEffect(() => {
+    if (carrega || falhou || !disponivel || linkAberto.current || pendente || ed || painel) return;
+    const url = new URL(window.location.href);
+    const id = url.searchParams.get("evento");
+    if (!id || url.searchParams.get("data") !== data) return;
+    linkAberto.current = true;
+    const registro = lista.find(c => c.id === id && c.agendaDia);
+    if (registro) set(evento(registro));
+    else fail("Evento indisponível nesta data. Confira a programação.");
+    url.searchParams.delete("evento");
+    window.history.replaceState(window.history.state, "", url);
+  }, [carrega, falhou, disponivel, pendente, ed, painel, data, lista]);
   if (carrega) return <p role="status">Carregando cardápios do dia…</p>;
   const input = (label: string, name: string, v: string, type = "text", required = true) => (
     <label>
@@ -428,7 +490,7 @@ export default function AgendaCardapios({ auth, data, servicos, selecionar, reca
   const sigla = marca.length > 1 && marca[0]!.length <= 3 ? marca.shift()! : "";
   const mudar = (delta: number) => selecionar(new Date(Date.parse(data) + 86400000 * delta).toISOString().slice(0, 10));
   const origemDoDia = (e: EventoDia) => (!e.id ? legados.find((c) => c.servico === e.servico && c.ativo) : undefined);
-  const n = eventos.reduce((v, e) => v + e.menu.pratos.length, 0);
+
   const quantidade = eventos.reduce((v, e) => v + (origemDoDia(e)?.itens.length ?? e.menu.pratos.length), 0);
   const escolher = (g = "") => {
     agrupar(g);
@@ -490,6 +552,26 @@ export default function AgendaCardapios({ auth, data, servicos, selecionar, reca
         </div>
       </header>
       <div className="panel">
+        {pendente && disponivel && !falhou && !ed && <div className="msg">
+          <p>Edição local de {pendente.evento} para {dia(pendente.data)} ainda não salva no hotel.</p>
+          <button onClick={() => {
+            if (pendente.id && !lista.some(c => c.id === pendente.id && c.updatedAt === pendente.atualizado)) {
+              if (window.confirm("O evento mudou. Recuperar como novo rascunho separado?")) {
+                const separado = copia(pendente, data);
+                set({ ...separado, servico: "evento" });
+                alterou(true);
+                recuperar(null);
+                mostrar("Evento");
+                fail("");
+              }
+              return;
+            }
+            abrir(pendente);
+            alterou(true);
+            recuperar(null);
+          }}>Recuperar edição</button>
+          <button onClick={() => { if (window.confirm("Excluir a edição local?")) { limparLocal(); fail(""); } }}>Descartar edição</button>
+        </div>}
         {aviso && <p role="status">{aviso}</p>}
         {!ed && !painel && erro && (
           <>
@@ -513,8 +595,8 @@ export default function AgendaCardapios({ auth, data, servicos, selecionar, reca
             <b>{disponivel && !falhou ? quantidade : "—"}</b>
           </div>
           <div>
-            <small>{eventos.some(parcial) ? "Parcial do dia" : "Estimativa do dia"}</small>
-            <b>{n ? moeda(base) : "—"}</b>
+            <small>{antigos || ativos.some(parcial) ? "Parcial do dia" : "Estimativa do dia"}</small>
+            <b>{ativos.length && !falhou ? moeda(base) : "—"}</b>
           </div>
         </div>
         <div className="row">
@@ -541,7 +623,7 @@ export default function AgendaCardapios({ auth, data, servicos, selecionar, reca
                     {e.base ? fmt(e.base) + " equiv." : "Sem previsão"}
                     {disponivel &&
                       !falhou &&
-                      !legado &&
+                      !legado && e.id &&
                       " · " + itens + " prato(s) · " + (e.ativo ? "Em uso" : "Rascunho")}
                   </small>
                   <b className="amt">
@@ -567,7 +649,8 @@ export default function AgendaCardapios({ auth, data, servicos, selecionar, reca
             Copiar programação de outra data
           </button>
         )}
-        {n > 0 && <p className="sub">A estimativa inclui rascunhos e considera somente os custos desta agenda.</p>}
+        {simulados.length > 0 && <p className="sub">Rascunhos fora do total · {moeda(simulados.reduce((v,e) => v + custo(e), 0))}{simulados.some(parcial) ? " (parcial)" : ""}</p>}
+        {antigos && <p className="sub">O total da agenda exclui os cardápios do editor anterior.</p>}
         {outrosLegados.length > 0 && (
           <div>
             <h3 className="mt-3 font-semibold">Cardápios já cadastrados</h3>
@@ -583,10 +666,7 @@ export default function AgendaCardapios({ auth, data, servicos, selecionar, reca
         open={!!ed || !!painel}
         onOpenChange={(v) => {
           if (!v && !busy) {
-            if (painel && ed && ed.evento) {
-              mostrar("");
-              fail("");
-            } else sair();
+            voltarPainel();
           }
         }}
       >
@@ -611,12 +691,7 @@ export default function AgendaCardapios({ auth, data, servicos, selecionar, reca
             {painel && (
               <button
                 type="button"
-                onClick={() => {
-                  if (ed?.evento) {
-                    mostrar("");
-                    fail("");
-                  } else sair();
-                }}
+                onClick={voltarPainel}
               >
                 <ArrowLeft size={16} /> Voltar
               </button>
@@ -661,6 +736,7 @@ export default function AgendaCardapios({ auth, data, servicos, selecionar, reca
             ) : painel ? (
               <form
                 key={painel}
+                onChange={() => marcar(true)}
                 onSubmit={(ev) => {
                   ev.preventDefault();
                   void enviar(ev.currentTarget);
@@ -797,7 +873,7 @@ export default function AgendaCardapios({ auth, data, servicos, selecionar, reca
                         <button
                           type="button"
                           className="danger"
-                          onClick={() => linhas(partes.filter((_, k) => i !== k))}
+                          onClick={() => { marcar(true); linhas(partes.filter((_, k) => i !== k)); }}
                         >
                           Retirar insumo
                         </button>
@@ -808,12 +884,12 @@ export default function AgendaCardapios({ auth, data, servicos, selecionar, reca
                         <option key={c.id} value={c.nome} />
                       ))}
                     </datalist>
-                    <button type="button" onClick={() => linhas([...partes, parte()])}>
+                    <button type="button" onClick={() => { marcar(true); linhas([...partes, parte()]); }}>
                       ＋ Adicionar insumo
                     </button>
                     <div aria-live="polite">
                       <b>
-                        {partes.some((a) => a.preco == null || a.preco === "") ? "Parcial · " : ""}
+                        {partes.some((a) => precoPendente({nome:a.nome, preco:a.preco == null || a.preco === "" ? null : decimalParcial(a.preco)})) ? "Parcial · " : ""}
                         {Number.isFinite(estimativa) && estimativa >= 0
                           ? moeda(estimativa) + " por porção"
                           : "Confira as quantidades e preços"}
@@ -855,7 +931,7 @@ export default function AgendaCardapios({ auth, data, servicos, selecionar, reca
                   </>
                 )}
                 <button className="cta aj-apply" type="submit">
-                  {painel === "Copiar dia" ? "Copiar como rascunho" : "Aplicar alterações"}
+                  {acao}
                 </button>
               </form>
             ) : (
@@ -934,7 +1010,7 @@ export default function AgendaCardapios({ auth, data, servicos, selecionar, reca
                       ))}
                     </nav>
                     {!ed.base && <p className="msg">Informe o público para calcular a produção.</p>}
-                    {m.pratos.some((p) => p.insumos.some((a) => a.preco == null)) && (
+                    {m.pratos.some((p) => p.insumos.some(precoPendente)) && (
                       <p className="msg">Preço pendente. O total inclui apenas os valores informados.</p>
                     )}
                     {aba === 0 ? (
@@ -987,7 +1063,7 @@ export default function AgendaCardapios({ auth, data, servicos, selecionar, reca
                                       <span className="price">
                                         {moeda((porcao(p) * ed.base * p.percentual) / 100)}
                                         <small>
-                                          {p.insumos.some((a) => a.preco == null)
+                                          {p.insumos.some(precoPendente)
                                             ? "Parcial"
                                             : fmt((ed.base * p.percentual) / 100) + " porções"}
                                         </small>
@@ -1026,7 +1102,7 @@ export default function AgendaCardapios({ auth, data, servicos, selecionar, reca
                                 {a.nome}
                                 <small>{fmt(a.gramas / 1000)} kg</small>
                               </span>
-                              {a.preco == null ? "Definir preço" : moeda(a.preco) + "/kg"}
+                              {a.preco == null || precoPendente(a) ? "Definir preço" : moeda(a.preco) + "/kg"}
                               <Pencil size={16} />
                             </button>
                           ))}

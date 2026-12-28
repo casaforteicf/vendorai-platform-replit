@@ -1,3 +1,5 @@
+import { listarCardapios } from "@/lib/ab/client";
+import { precoPendente } from "./agenda-dia";
 import { it, expect, vi, afterEach } from "vitest";
 import { render, screen, fireEvent, cleanup, waitFor } from "@testing-library/react";
 import AgendaCardapios from "./AgendaCardapios";
@@ -7,7 +9,7 @@ vi.mock("@/lib/ab/http", () => ({
   mensagemApi: String,
 }));
 vi.mock("@/lib/ab/client", () => ({
-  listarCardapios: async () => [],
+  listarCardapios: vi.fn(async () => []),
   listarFichas: async () => [],
   listarInsumos: async () => [],
 }));
@@ -32,7 +34,7 @@ it("cria um evento avulso sem editar a matriz nem gravar automaticamente", async
   digitar("Horário", "18:30");
   digitar("Adultos equivalentes", "40");
   digitar("Nome do cardápio", "Mexicano");
-  fireEvent.click(screen.getByText("Aplicar alterações"));
+  fireEvent.click(screen.getByText("Criar e montar cardápio"));
   expect(abFetch).toHaveBeenCalledTimes(1);
   expect(vi.mocked(abFetch).mock.calls[0]![1]).toBe("/agenda-dia");
   fireEvent.click(screen.getByText("Salvar rascunho"));
@@ -86,4 +88,80 @@ it("exibe a programação, troca a data e permite abrir o cardápio pelo horári
   expect(screen.getByText("Pratos · 0")).toBeVisible();
   expect(screen.getByText("Salvar rascunho")).toBeVisible();
   expect(screen.getByText("Usar nesta data")).toBeVisible();
+});
+
+it("preserva o formulário ao cancelar a saída e recupera apenas a edição do usuário", async () => {
+  const confirmar = vi.spyOn(window, "confirm").mockReturnValue(false);
+  const tela = (id: string) => <AgendaCardapios usuarioId={id} auth={{tenantId:"aj",token:"teste"}}
+    data="2026-12-31" servicos={[]} selecionar={vi.fn()} recarregar={vi.fn()} />;
+  try {
+    const primeira = render(tela("a"));
+    fireEvent.click(await screen.findByText("Novo evento"));
+    fireEvent.change(screen.getByLabelText("Nome do evento"), {target:{value:"Recepção"}});
+    fireEvent.click(screen.getByText("Voltar"));
+    expect(confirmar).toHaveBeenCalled();
+    expect(screen.getByLabelText("Nome do evento")).toHaveValue("Recepção");
+    fireEvent.change(screen.getByLabelText("Horário"),{target:{value:"18:00"}});
+    fireEvent.change(screen.getByLabelText("Nome do cardápio"),{target:{value:"Mexicano"}});
+    fireEvent.change(screen.getByLabelText("Adultos equivalentes"),{target:{value:"40"}});
+    fireEvent.click(screen.getByText("Criar e montar cardápio"));
+    expect(await screen.findByText("Salvar rascunho")).toBeVisible();
+    primeira.unmount();
+    const outra = render(tela("b"));
+    await screen.findByText("Novo evento");
+    expect(screen.queryByText("Recuperar edição")).toBeNull();
+    outra.unmount();
+    render(tela("a"));
+    fireEvent.click(await screen.findByText("Recuperar edição"));
+    expect(screen.getByText("Salvar rascunho")).toBeVisible();
+    expect(vi.mocked(abFetch).mock.calls.every(c => !c[2]?.method)).toBe(true);
+    fireEvent.click(screen.getByText("Salvar rascunho"));
+    await waitFor(() => expect(sessionStorage.getItem(JSON.stringify(["aj:agenda:1","aj","a","2026-12-31"]))).toBeNull());
+  } finally { confirmar.mockRestore(); }
+});
+it("identifica o preço zero sem cobrar a água explicitamente zerada", () => {
+  expect(precoPendente({nome:"Frango",preco:0})).toBe(true);
+  expect(precoPendente({nome:"Água",preco:0})).toBe(false);
+  expect(precoPendente({nome:"Frango",preco:19})).toBe(false);
+});
+
+it("abre o evento do briefing e não soma o rascunho ao custo em operação", async () => {
+  const data = "2026-12-31";
+  const menus = [40,85].map((base,i) => ({
+    id:"m"+i, data, servico:"evento", ativo:i===1, itens:[], updatedAt:"2026-12-27",
+    nome:"Menu "+i, agendaDia:{
+      evento:i===1?"Banquete":"Recepção", hora:i===1?"20:00":"18:00", base, alternativas:[],
+      menu:{nome:"Menu "+i, grupos:["Principal"], pratos:[{nome:"Frango",grupo:"Principal",percentual:100,
+        preparo:"",insumos:[{nome:"Frango",id:"f",gramas:150,preco:19}]}]},
+    },
+  }));
+  vi.mocked(listarCardapios).mockResolvedValueOnce(menus as unknown as Awaited<ReturnType<typeof listarCardapios>>);
+  window.history.replaceState(null,"","/?data="+data+"&evento=m1");
+  try {
+    render(<AgendaCardapios auth={{tenantId:"aj",token:"teste"}} data={data} servicos={[]} selecionar={vi.fn()} recarregar={vi.fn()}/>);
+    expect(await screen.findByText(/20:00 · Banquete/)).toBeVisible();
+    fireEvent.click(screen.getByText("‹ Eventos do dia"));
+    expect(screen.getByText("Estimativa do dia").parentElement).toHaveTextContent("242,25");
+    expect(screen.getByText(/Rascunhos fora do total/)).toHaveTextContent("114,00");
+  } finally { window.history.replaceState(null,"","/"); }
+});
+
+it("recupera a nova data do evento após recarregar o dia de origem", async () => {
+  const props = {usuarioId:"datas", auth:{tenantId:"aj",token:"teste"}, data:"2026-12-30",
+    servicos:[], selecionar:vi.fn(), recarregar:vi.fn()};
+  const chave = JSON.stringify(["aj:agenda:1","aj","datas",props.data]);
+  try {
+    const tela = render(<AgendaCardapios {...props} />);
+    fireEvent.click(await screen.findByText("Novo evento"));
+    for (const [label,value] of [["Nome do evento","Ceia"],["Data","2026-12-31"],["Horário","20:45"]] as const)
+      fireEvent.change(screen.getByLabelText(label),{target:{value}});
+    fireEvent.click(screen.getByText("Criar e montar cardápio"));
+    await screen.findByText("Salvar rascunho");
+    tela.unmount();
+    render(<AgendaCardapios {...props} />);
+    fireEvent.click(await screen.findByText("Recuperar edição"));
+    expect(screen.getByText(/31\/12\/2026 · 20:45 · Ceia/)).toBeVisible();
+    fireEvent.click(screen.getByText("Salvar rascunho"));
+    await waitFor(() => expect(props.selecionar).toHaveBeenCalledWith("2026-12-31"));
+  } finally { sessionStorage.removeItem(chave); }
 });

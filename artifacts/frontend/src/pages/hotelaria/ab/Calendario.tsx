@@ -1,7 +1,7 @@
 import { urlRevisao } from "./datas-revisao";
 import AgendaCardapios from "./AgendaCardapios";
 import { totalHospedes } from "./resumoRestaurante";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { ArrowLeft, ChevronLeft, ChevronRight } from "lucide-react";
 import { useAuth } from "@/contexts/AuthContext";
 import {
@@ -66,20 +66,25 @@ export default function Calendario() {
   const [aberto, setAberto] = useState<{ data: string; servico: CardapioServico; rotulo: string; pessoas: number | null; equivalentes: number | null } | null>(null);
   const [selecionados, setSelecionados] = useState<string[]>([]);
 
+  const versao = useRef(0);
   async function carregar() {
+    const atual = ++versao.current;
     setCarregando(true);
     setErro(null);
     try {
-      setDados(await abFetch<Resposta>(auth, `/calendario?inicio=${encodeURIComponent(inicio)}&dias=7`));
+      const resposta = await abFetch<Resposta>(auth, `/calendario?inicio=${encodeURIComponent(inicio)}&dias=7`);
+      if (atual === versao.current) setDados(resposta);
     } catch (falha) {
-      setErro(mensagemApi(falha));
+      if (atual === versao.current) setErro(mensagemApi(falha));
     } finally {
-      setCarregando(false);
+      if (atual === versao.current) setCarregando(false);
     }
   }
 
   useEffect(() => {
+    setDados(null);
     void carregar();
+    return () => { versao.current++; };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [auth.token, auth.tenantId, inicio]);
 
@@ -104,6 +109,10 @@ export default function Calendario() {
   }
 
   function selecionarDia(data: string) {
+    const url = new URL(window.location.href);
+    url.searchParams.delete("evento");
+    url.searchParams.set("data", data);
+    window.history.replaceState(window.history.state, "", url);
     setSelectedDay(data);
     const segunda = segundaISO(new Date(`${data}T12:00:00`));
     if (segunda !== inicio) setInicio(segunda);
@@ -113,17 +122,27 @@ export default function Calendario() {
     <main className="min-w-0 space-y-4" aria-label="Operação do dia">
       {erro && <p role="alert">{erro}</p>}
       {carregando && !dados && <p role="status">Carregando dados do hotel…</p>}
-      <AgendaCardapios key={auth.tenantId+selectedDay} auth={auth} hotel={hotel && "name" in hotel && typeof hotel.name==="string"?hotel.name:"Hotelaria"}
+      <AgendaCardapios key={JSON.stringify([auth.tenantId,user?.id,selectedDay])} usuarioId={user?.id} auth={auth} hotel={hotel && "name" in hotel && typeof hotel.name==="string"?hotel.name:"Hotelaria"}
         abrirOriginal={s=>setAberto({data:selectedDay,servico:s.chave as CardapioServico,rotulo:s.rotulo,
           pessoas:diaAtivo?.servicos[s.chave]?.pessoas??null,equivalentes:diaAtivo?.servicos[s.chave]?.equivalentes??null})} data={selectedDay}
         selecionar={selecionarDia} recarregar={()=>void carregar()}
         servicos={servicosAtivos.map(s=>({chave:s.chave,rotulo:s.rotulo,horario:s.horario||HORARIOS_PADRAO[s.chave],nome:diaAtivo?.servicos[s.chave]?.menu,
           base:Number(diaAtivo?.servicos[s.chave]?.equivalentes??diaAtivo?.servicos[s.chave]?.pessoas??0)}))}/>
-      <div className="mb-3">
-        <a href="/hotelaria" aria-label="Voltar ao dashboard da Hotelaria" className="inline-flex items-center gap-2 rounded-md px-2 py-1.5 text-sm font-medium text-primary hover:bg-primary/5">
-          <ArrowLeft className="h-4 w-4" /> Voltar ao dashboard
-        </a>
-      </div>
+      <nav aria-label="Ações da agenda" className="mx-auto flex max-w-[540px] flex-wrap justify-center gap-2">
+            <a
+              href={`/hotelaria/restaurante/briffing/imprimir?data=${encodeURIComponent(selectedDay)}`}
+              target="_blank"
+              rel="noreferrer"
+              className="inline-flex h-9 items-center rounded-md bg-primary px-3 text-sm font-medium text-primary-foreground hover:opacity-90"
+            >
+              Imprimir briefings do dia
+            </a>
+            <a className="inline-flex min-h-10 items-center rounded-md border px-3 text-sm font-medium" href={urlRevisao([selectedDay])}>
+              Revisar compras deste dia
+            </a>
+      </nav>
+      <details className="rounded-xl border bg-card p-3">
+        <summary className="cursor-pointer font-semibold">Ocupação e dias da semana</summary>
       <section className="rounded-xl border bg-card p-4 shadow-sm sm:p-5" aria-label="Selecionar dia da operação">
         <div className="flex flex-wrap items-center justify-between gap-4">
           <div>
@@ -137,17 +156,6 @@ export default function Calendario() {
           </div>
           <div className="flex flex-wrap items-center gap-2">
             <Button variant="outline" size="sm" onClick={() => selecionarDia(hojeISO())}>Hoje</Button>
-            <a
-              href={`/hotelaria/restaurante/briffing/imprimir?data=${encodeURIComponent(selectedDay)}`}
-              target="_blank"
-              rel="noreferrer"
-              className="inline-flex h-9 items-center rounded-md bg-primary px-3 text-sm font-medium text-primary-foreground hover:opacity-90"
-            >
-              Imprimir briefings do dia
-            </a>
-            <a className="inline-flex min-h-10 items-center rounded-md border px-3 text-sm font-medium" href={urlRevisao([selectedDay])}>
-              Revisar compras deste dia
-            </a>
           </div>
         </div>
 
@@ -165,9 +173,10 @@ export default function Calendario() {
               {formatarDia(dia.data)}
             </button>
           ))}
-          <span className="self-center text-xs text-muted-foreground">Anterior/próxima data ou escolha outro dia no calendário.</span>
+
         </div>
       </section>
+      </details>
 
       <details className="rounded-xl border p-3">
       <summary className="cursor-pointer font-semibold">Modelos semanais, serviços configurados e previsões</summary>
@@ -314,6 +323,11 @@ export default function Calendario() {
         </div>
       </details>
 
+      <div className="mb-3">
+        <a href="/hotelaria" aria-label="Voltar ao dashboard da Hotelaria" className="inline-flex items-center gap-2 rounded-md px-2 py-1.5 text-sm font-medium text-primary hover:bg-primary/5">
+          <ArrowLeft className="h-4 w-4" /> Voltar ao dashboard
+        </a>
+      </div>
       {aberto ? (
         <ServicoDialog
           key={`${aberto.data}:${aberto.servico}`}

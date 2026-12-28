@@ -61,7 +61,12 @@ export default function AbPlanejamento() {
       setErro("Não há serviços com cardápio no período para revisar.");
       return;
     }
-    window.sessionStorage.setItem(CHAVE_SELECAO, JSON.stringify({ datas, ocorrencias }));
+    try {
+      window.sessionStorage.setItem(CHAVE_SELECAO, JSON.stringify({ escopo: JSON.stringify([tenantId, user?.id]), datas, ocorrencias }));
+    } catch {
+      setErro("O navegador bloqueou a seleção. Permita o armazenamento nesta aba e tente novamente.");
+      return;
+    }
     navegar("/hotelaria/restaurante/revisar-selecao");
   }
 

@@ -9,4 +9,12 @@ it("dois eventos no mesmo dia usam públicos próprios sem multiplicar a previs�
   const r=calcularNecessidade(dados as unknown as DadosNecessidade);
   expect(r.dias.map(d=>d.adultosEquivalentes)).toEqual([40,85]);
   expect(r.necessidades[0]!.necessario).toBe(18750);
+  for (const [cardapioId,gramas] of [["0",6000],["1",12750]] as const) {
+    const selecao = calcularNecessidade(dados as unknown as DadosNecessidade, {ocorrencias:[{data,servico,cardapioId}]});
+    expect(selecao.dias).toHaveLength(1);
+    expect(selecao.dias[0]?.cardapioId).toBe(cardapioId);
+    expect(selecao.necessidades[0]?.necessario).toBe(gramas);
+  }
+  const ausente=calcularNecessidade(dados as unknown as DadosNecessidade,{ocorrencias:[{data,servico,cardapioId:"ausente"}]});
+  expect(ausente.necessidades).toHaveLength(0);
 });

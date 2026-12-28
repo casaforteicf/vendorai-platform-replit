@@ -1,4 +1,4 @@
-import {porcao,type Registro} from "./agenda-dia";
+import {porcao,precoPendente,type Registro} from "./agenda-dia";
 import { ReceitaDoPreparo, type PreparoSelecionado } from "./ReceitaDoPreparo";
 import { AdicionarItem } from "./AdicionarItem";
 import { chaveCafe, type RefCafe } from "./referencia-cafe";
@@ -208,7 +208,7 @@ export default function BriffingPrint() {
 
   return (
     <ImpressaoPorData
-      key={dias.join(",")}
+      key={JSON.stringify([dias,params.get("sel")])}
       dias={dias}
       mensal={params.has("dias") || params.get("origem") === "mensal"}
       selecaoPorData={temSelecao ? porData : undefined}
@@ -446,7 +446,7 @@ function DiaImpresso({
       c.itens.forEach(item=>{
         const p=a.menu.pratos[item.ordem];if(!p)return;
         mapa.set(item.id,{origem:"ficha",itemId:item.id,
-          custoTotal:porcao(p)*a.base*p.percentual/100,apuracao:p.insumos.some(i=>i.preco==null)?"parcial":"completa"});
+          custoTotal:porcao(p)*a.base*p.percentual/100,apuracao:!p.insumos.length||p.insumos.some(precoPendente)?"parcial":"completa"});
       });
     }
     return mapa;
@@ -454,7 +454,9 @@ function DiaImpresso({
   const ids=(s:Secao)=>s.agendaId??s.servico;
   const ativos = selecionados?.flatMap(v=>secoes.some(s=>s.servico===v)?secoes.filter(s=>s.servico===v).map(ids):[v]) ?? secoes.map(ids);
   const secoesVisiveis = secoes.filter((secao) => ativos.includes(ids(secao)));
-  const valido = !carregando && !erro && secoesVisiveis.length > 0 && !secoesVisiveis.some(s => s.erro);
+  const ausentes = ativos.filter(id => !secoes.some(secao => ids(secao) === id));
+  const linkEvento = (id: string) => `/hotelaria/restaurante/calendario?data=${data}&evento=${encodeURIComponent(id)}`;
+  const valido = !ausentes.length && !carregando && !erro && secoesVisiveis.length > 0 && !secoesVisiveis.some(s => s.erro);
   useEffect(() => { aoCarregar(data, valido); }, [data, valido, aoCarregar, fichas]);
   const resumo = useMemo(() => agregarInsumos(secoesVisiveis), [secoesVisiveis]);
   const carnes = resumo.filter((insumo) => insumo.carne);
@@ -489,17 +491,25 @@ function DiaImpresso({
         rotulo={refeicoes.find((item) => item.chave === editarServico)?.rotulo ?? SERVICOS.find((item) => item.chave === editarServico)?.label ?? editarServico}
         fechar={() => setEditarServico(null)} aoSalvar={recarregar} /> : null}
       <div className="no-print mb-3 flex flex-wrap items-center justify-between gap-2">
-        {!carregando && secoesVisiveis.length === 1 && (
+        {!carregando && ausentes.length > 0 && <p role="alert">Um serviço selecionado não está mais disponível. Revise a seleção antes de imprimir.</p>}
+        {!carregando && secoesVisiveis.length === 1 && (secoesVisiveis[0]?.agendaId
+          ? <a className="rounded-md bg-primary px-3 py-2 text-sm text-primary-foreground" href={linkEvento(secoesVisiveis[0].agendaId)}>Editar {secoesVisiveis[0].label}</a>
+          :
           <button type="button" className="rounded-md bg-primary px-3 py-2 text-sm font-semibold text-primary-foreground"
             onClick={() => setEditarServico(secoesVisiveis[0]!.servico)}>
             Editar cardápio do dia · {secoesVisiveis[0]?.label}
           </button>
         )}
         <label className="text-sm">Abrir e editar serviço
-          <select value={editarServico ?? ""} onChange={(e) => setEditarServico(e.target.value ? e.target.value as CardapioServico : null)}
+          <select value={editarServico ?? ""} onChange={(e) => {
+            const id = e.target.value;
+            if (secoes.some(secao => secao.agendaId === id)) window.location.assign(linkEvento(id));
+            else setEditarServico(id ? id as CardapioServico : null);
+          }}
             className="ml-2 rounded-md border bg-background px-2 py-1">
             <option value="">Escolher refeição</option>
-            {SERVICOS.map((item) => <option key={item.chave} value={item.chave}>{refeicoes.find((refeicao) => refeicao.chave === item.chave)?.rotulo ?? item.label}</option>)}
+            {secoes.filter(s => s.agendaId).map(s => <option key={s.agendaId} value={s.agendaId}>{s.label}</option>)}
+            {SERVICOS.filter(item => !secoes.some(s => s.agendaId && s.servico === item.chave)).map((item) => <option key={item.chave} value={item.chave}>{refeicoes.find((refeicao) => refeicao.chave === item.chave)?.rotulo ?? item.label}</option>)}
           </select>
         </label>
       </div>
@@ -595,7 +605,7 @@ function DiaImpresso({
         <section key={ids(secao)} className={`mt-6 ${indice > 0 ? "print-break" : ""}`}>
           <div className="flex flex-wrap items-end justify-between gap-2 border-b pb-2">
             <h2 className="text-lg font-bold uppercase tracking-wide">{secao.label}</h2>
-            {secao.agendaId?<a className="print:hidden underline" href={`/hotelaria/restaurante/calendario?data=${data}`}>Editar evento</a>:secoesVisiveis.length > 1 && <button type="button" className="no-print rounded-md bg-primary px-3 py-2 text-sm font-semibold text-primary-foreground print:hidden"
+            {secao.agendaId?<a className="print:hidden underline" href={linkEvento(secao.agendaId)}>Editar evento</a>:secoesVisiveis.length > 1 && <button type="button" className="no-print rounded-md bg-primary px-3 py-2 text-sm font-semibold text-primary-foreground print:hidden"
               aria-label={`Editar cardápio de ${secao.label} em ${formatarDataBR(data)}`}
               onClick={() => setEditarServico(secao.servico)}>Editar cardápio do dia</button>}
             <p className="text-sm text-muted-foreground">

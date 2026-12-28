@@ -85,6 +85,34 @@ describe("RevisaoSelecao — tela", () => {
     cotacaoMock.mockResolvedValue({ id: "cotacao-1" });
   });
 
+  it("preserva a seleção após remontar a revisão sem o armazenamento inicial", async () => {
+    const primeira = render(<RevisaoSelecao />);
+    await userEvent.click(await screen.findByLabelText("Jantar de 24/12/2026"));
+    primeira.unmount();
+    expect(sessionStorage.getItem("ab:selecao-compra")).toBeNull();
+    render(<RevisaoSelecao />);
+    expect(await screen.findByLabelText("Jantar de 24/12/2026")).not.toBeChecked();
+    expect(screen.getByLabelText("Café da manhã de 25/12/2026")).toBeChecked();
+  });
+
+  it("separa dois eventos do mesmo serviço na compra e na impressão", async () => {
+    const abrir = vi.spyOn(window,"open").mockReturnValue(null);
+    const data = "2026-12-24";
+    const eventos = [
+      {cardapioId:"00000000-0000-4000-8000-000000000001",nome:"Recepção",hora:"18:00",menu:"Petiscos",base:40},
+      {cardapioId:"00000000-0000-4000-8000-000000000002",nome:"Banquete",hora:"20:00",menu:"Ceia",base:85},
+    ];
+    sessionStorage.setItem("ab:selecao-compra",JSON.stringify({datas:[data]}));
+    fetchMock.mockImplementation(async (_,url) => url === "/servicos-refeicao"
+      ? {servicos:SERVICOS_REFEICAO_PADRAO} : {days:[{data,servicos:{evento:{eventos}}}]});
+    try {
+      render(<RevisaoSelecao />);
+      await userEvent.click(await screen.findByLabelText(/Recepção/));
+      expect(calcularMock.mock.calls.at(-1)?.[1]).toEqual([{data,servico:"evento",cardapioId:eventos[1]!.cardapioId}]);
+      await userEvent.click(screen.getByText("Imprimir selecionadas"));
+      expect(new URL(String(abrir.mock.calls[0]?.[0]),window.location.origin).searchParams.get("sel")).toBe(data+":"+eventos[1]!.cardapioId);
+    } finally { abrir.mockRestore(); }
+  });
   it("mostra um checkbox por refeição de cada data marcada", async () => {
     render(<RevisaoSelecao />);
 
