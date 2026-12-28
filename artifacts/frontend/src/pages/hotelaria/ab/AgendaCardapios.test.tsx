@@ -1,3 +1,4 @@
+import { listarCardapios } from "@/lib/ab/client";
 import { precoPendente } from "./agenda-dia";
 import { it, expect, vi, afterEach } from "vitest";
 import { render, screen, fireEvent, cleanup, waitFor } from "@testing-library/react";
@@ -8,7 +9,7 @@ vi.mock("@/lib/ab/http", () => ({
   mensagemApi: String,
 }));
 vi.mock("@/lib/ab/client", () => ({
-  listarCardapios: async () => [],
+  listarCardapios: vi.fn(async () => []),
   listarFichas: async () => [],
   listarInsumos: async () => [],
 }));
@@ -122,4 +123,25 @@ it("identifica o preço zero sem cobrar a água explicitamente zerada", () => {
   expect(precoPendente({nome:"Frango",preco:0})).toBe(true);
   expect(precoPendente({nome:"Água",preco:0})).toBe(false);
   expect(precoPendente({nome:"Frango",preco:19})).toBe(false);
+});
+
+it("abre o evento do briefing e não soma o rascunho ao custo em operação", async () => {
+  const data = "2026-12-31";
+  const menus = [40,85].map((base,i) => ({
+    id:"m"+i, data, servico:"evento", ativo:i===1, itens:[], updatedAt:"2026-12-27",
+    nome:"Menu "+i, agendaDia:{
+      evento:i===1?"Banquete":"Recepção", hora:i===1?"20:00":"18:00", base, alternativas:[],
+      menu:{nome:"Menu "+i, grupos:["Principal"], pratos:[{nome:"Frango",grupo:"Principal",percentual:100,
+        preparo:"",insumos:[{nome:"Frango",id:"f",gramas:150,preco:19}]}]},
+    },
+  }));
+  vi.mocked(listarCardapios).mockResolvedValueOnce(menus as unknown as Awaited<ReturnType<typeof listarCardapios>>);
+  window.history.replaceState(null,"","/?data="+data+"&evento=m1");
+  try {
+    render(<AgendaCardapios auth={{tenantId:"aj",token:"teste"}} data={data} servicos={[]} selecionar={vi.fn()} recarregar={vi.fn()}/>);
+    expect(await screen.findByText(/20:00 · Banquete/)).toBeVisible();
+    fireEvent.click(screen.getByText("‹ Eventos do dia"));
+    expect(screen.getByText("Estimativa do dia").parentElement).toHaveTextContent("242,25");
+    expect(screen.getByText(/Rascunhos fora do total/)).toHaveTextContent("114,00");
+  } finally { window.history.replaceState(null,"","/"); }
 });
