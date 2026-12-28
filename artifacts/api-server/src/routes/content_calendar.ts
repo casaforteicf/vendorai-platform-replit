@@ -90,53 +90,16 @@ async function generateCalendarBatch(input: {
   semanas: number;
   substituirPlanejado: boolean;
   batchSize?: number;
+  onlyIfEmpty?: boolean;
 }) {
   const batchSize = Math.max(1, Math.min(CALENDAR_BATCH_SIZE, input.batchSize ?? CALENDAR_BATCH_SIZE));
-  const existing = await db
-    .select({ id: contentCalendarItemsTable.id, status: contentCalendarItemsTable.status })
-    .from(contentCalendarItemsTable)
-    .where(
-      and(
-        eq(contentCalendarItemsTable.tenantId, input.tenantId),
-        eq(contentCalendarItemsTable.mediaPlanId, input.mediaPlanId),
-      ),
-    );
-
-  const pendingCount = existing.filter((item) => item.status === "planejado").length;
-  if (!input.substituirPlanejado && pendingCount > 0) {
-    throw new ContentCalendarError(
-      `Existem ${pendingCount} ações do lote atual aguardando aprovação. Aprove ou recuse esse lote antes de gerar as próximas ${CALENDAR_BATCH_SIZE}.`,
-    );
-  }
-
-  // Quando reconstruímos um lote em revisão, as ações planejadas atuais serão
-  // removidas pelo serviço. Por isso o cursor considera apenas o que já foi
-  // decidido (aprovado, recusado, gerado, publicado ou pulado).
-  const offset = input.substituirPlanejado
-    ? existing.filter((item) => item.status !== "planejado").length
-    : existing.length;
-
-  // A geração do calendário em lote é determinística e não precisa gastar IA.
-  // O Plano de Mídia já contém a estratégia aprovada; aqui apenas materializamos
-  // as próximas ações. Isso elimina uma chamada Anthropic de até 6k tokens por lote.
-  const { items: generated } = await generateContentCalendar(
-    input.tenantId,
-    input.mediaPlanId,
-    input.semanas,
-    { substituirPlanejado: input.substituirPlanejado, refinarComIa: false },
-  );
-
-  const batch = generated.slice(offset, offset + batchSize);
-  const keep = new Set(batch.map((item) => item.id));
-  const discardIds = generated.filter((item) => !keep.has(item.id)).map((item) => item.id);
-
-  if (discardIds.length > 0) {
-    await db
-      .delete(contentCalendarItemsTable)
-      .where(inArray(contentCalendarItemsTable.id, discardIds));
-  }
-
-  return batch;
+  const { items } = await generateContentCalendar(input.tenantId, input.mediaPlanId, input.semanas, {
+    substituirPlanejado: input.substituirPlanejado,
+    refinarComIa: false,
+    batchSize,
+    onlyIfEmpty: input.onlyIfEmpty,
+  });
+  return items;
 }
 
 const gerarBodySchema = z.object({
@@ -290,6 +253,8 @@ router.post("/tenants/:tenantId/content-calendar/:mediaPlanId/autorizar-producao
     return;
   }
 
+  const candidates = z.array(z.string().min(1).max(128)).min(1).max(CALENDAR_BATCH_SIZE).optional().safeParse(req.body?.itemIds);
+  if (!candidates.success) return res.status(422).json({ authorized: false, error: "Lote inválido." });
   const items = await db
     .select({ id: contentCalendarItemsTable.id })
     .from(contentCalendarItemsTable)
@@ -298,7 +263,10 @@ router.post("/tenants/:tenantId/content-calendar/:mediaPlanId/autorizar-producao
         eq(contentCalendarItemsTable.tenantId, tenantId),
         eq(contentCalendarItemsTable.mediaPlanId, mediaPlanId),
         eq(contentCalendarItemsTable.status, "aprovado"),
-        isNull(contentCalendarItemsTable.contentGenerationId),
+        candidates.data ? inArray(contentCalendarItemsTable.id, candidates.data) : undefined,
+        sql`(${contentCalendarItemsTable.contentGenerationId} IS NULL OR
+          (${contentCalendarItemsTable.contentGenerationId} LIKE 'producing:%'
+           AND ${contentCalendarItemsTable.updatedAt} < now() - interval '15 minutes'))`,
       ),
     )
     .orderBy(asc(contentCalendarItemsTable.dataAgendada), asc(contentCalendarItemsTable.createdAt))
@@ -1052,6 +1020,7 @@ router.get("/tenants/:tenantId/content-calendar", async (req, res) => {
         await generateCalendarBatch({
           tenantId,
           mediaPlanId: latestPlan.id,
+          onlyIfEmpty: true,
           semanas: weeksForPeriod(latestPlan.conteudo.periodoDias ?? 30),
           substituirPlanejado: true,
           batchSize: CALENDAR_BATCH_SIZE,
