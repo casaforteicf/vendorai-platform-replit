@@ -1,3 +1,5 @@
+import "./servico-dia.css";
+import CopiarFichaDia from "./CopiarFichaDia";
 import { AdicionarItem } from "./AdicionarItem";
 import { chaveCafe, totalCafe, numeroCafe, type RefCafe } from "./referencia-cafe";
 import EditorItemCardapio, { type AlvoItem } from "./EditorItemCardapio";
@@ -97,6 +99,8 @@ export function prepararEdicaoDia(nome: string, linhas: Linha[], menuId: string,
 }
 
 export default function ServicoDialog(props: Props) {
+  const [aba, mudarAba] = useState("Cardápio");
+  const [copia, copiar] = useState<FichaTecnica | null>(null);
   const [refsCafe,setRefsCafe]=useState<RefCafe[]>([]);
   const { auth, data, servico, rotulo, previsto, equivalentesPrevistos, fechar, aoSalvar, telaCheia = false } = props;
   const [fichas, setFichas] = useState<FichaTecnica[]>([]);
@@ -135,7 +139,7 @@ export default function ServicoDialog(props: Props) {
     setMenuId(menu?.id ?? "");
     setNome(menu?.nome ?? "");
     setLinhas((menu?.itens ?? []).map((item) => ({
-      fichaId: item.fichaId, categoria: item.categoria, porcoesPorPax: item.porcoesPorPax,
+      fichaId: item.fichaId, categoria: item.categoria, porcoesPorPax: String(Number(item.porcoesPorPax)),
       percentualRateio: item.percentualRateio ?? "", observacao: item.observacao,
     })));
     setAlterouMenu(false);
@@ -386,9 +390,24 @@ export default function ServicoDialog(props: Props) {
     }
   }
 
+
+  const pendente = outroMenuAlterado || previsaoAlterada || !!novaFicha;
+  useEffect(() => {
+    if (!pendente && !salvando) return;
+    const proteger = (e: BeforeUnloadEvent) => { e.preventDefault(); e.returnValue = ""; };
+    window.addEventListener("beforeunload", proteger);
+    return () => window.removeEventListener("beforeunload", proteger);
+  }, [pendente, salvando]);
+  function voltar() {
+    if (!salvando && (!pendente || window.confirm("Descartar alterações ainda não salvas?"))) fechar();
+  }
+  const parcial = custo?.pendenciasIngredientes.length || custo?.itens.some(i => i.apuracao === "parcial" || i.apuracao === "pendente");
+  const estimativa = custo?.itens.length && !pendente && menuAtivo && (custo.custoIngredientes > 0 || !parcial)
+    ? custo.custoIngredientes : null;
+  const imprimir = "/hotelaria/restaurante/briffing/imprimir?" + new URLSearchParams({data, sel: data + ":" + servico});
   return (
-    <Dialog open onOpenChange={(aberto) => { if (!aberto && !salvando && (!outroMenuAlterado || window.confirm("Descartar alterações do cardápio desta data?"))) fechar(); }}>
-      <DialogContent className={telaCheia ? "inset-0 !left-0 !top-0 !bottom-0 !right-0 !h-dvh !max-h-dvh !w-screen !max-w-none !translate-x-0 !translate-y-0 !rounded-none !flex !flex-col overflow-y-auto p-4 sm:p-6 print:hidden" : "sm:max-w-5xl print:hidden"}>
+    <Dialog open onOpenChange={aberto => { if (!aberto) voltar(); }}>
+      <DialogContent data-servico-dia="" className={telaCheia ? "inset-0 !left-0 !top-0 !bottom-0 !right-0 !h-dvh !max-h-dvh !w-screen !max-w-none !translate-x-0 !translate-y-0 !rounded-none !flex !flex-col overflow-y-auto p-4 sm:p-6 print:hidden" : "sm:max-w-5xl print:hidden"}>
         {edicaoMatriz && <EditorItemCardapio auth={auth} alvo={{...edicaoMatriz, previsao:{servico:rotulo+" · "+formatarDataBR(data), base:baseBriefing}}} fechar={() => setEdicaoMatriz(null)}
           salvo={excluido => {
             setEdicaoMatriz(null);
@@ -397,29 +416,28 @@ export default function ServicoDialog(props: Props) {
             void listarFichas(auth).then(setFichas).catch(e => setErro(mensagemDoErro(e)));
             aoSalvar();
           }}/>}
-        <div className="pr-10">
-          {telaCheia ? (
-            <div className="mb-3 flex flex-wrap items-center gap-2">
-              <button type="button" onClick={fechar} className="inline-flex items-center gap-2 rounded-md px-2 py-1.5 text-sm font-semibold text-primary hover:bg-primary/5">
-                <ArrowLeft className="h-4 w-4" /> Voltar à operação do dia
-              </button>
-              <a href="/hotelaria" aria-label="Voltar ao dashboard da Hotelaria" className="inline-flex items-center gap-2 rounded-md px-2 py-1.5 text-sm font-medium text-muted-foreground hover:bg-muted">
-                <ArrowLeft className="h-4 w-4" /> Dashboard
-              </a>
-              <a
-                href={`/hotelaria/restaurante/briffing/imprimir?data=${encodeURIComponent(data)}&sel=${encodeURIComponent(`${data}:${servico}`)}`}
-                target="_blank"
-                rel="noreferrer"
-                className="ml-auto inline-flex items-center gap-2 rounded-md bg-primary px-3 py-1.5 text-sm font-semibold text-primary-foreground hover:opacity-90"
-              >
-                Imprimir briefing e cardápio
-              </a>
-            </div>
-          ) : null}
-          <DialogTitle>{rotulo}</DialogTitle>
-          <a className="font-semibold text-primary underline print:hidden" href={`/hotelaria/restaurante/calendario?data=${data}`}>Editar eventos, cardápios e insumos do dia</a>
-          <DialogDescription className="mt-2">{formatarDataBR(data)} · Previsão, cardápio, briefing e custo</DialogDescription>
-        </div>
+
+        {copia && <CopiarFichaDia auth={auth} ficha={copia} data={data} fechar={() => copiar(null)}
+          aplicar={nova => {
+            setFichas(atuais => [...atuais, nova]);
+            setLinhas(atuais => atuais.map(item => item.fichaId === copia.id ? {...item, fichaId:nova.id} : item));
+            setAlterouMenu(true);
+            copiar(null);
+            mudarAba("Cardápio");
+            setAviso("Ficha criada no catálogo. Salve o cardápio para usar a cópia nesta data.");
+          }}/>}
+        <div className="sd-shell">
+          <header>
+            <button type="button" onClick={voltar}><ArrowLeft size={16}/> Eventos do dia</button>
+            <DialogDescription>{formatarDataBR(data)} · {rotulo}</DialogDescription>
+            <DialogTitle>{nome || rotulo}</DialogTitle>
+            {carregouDados && <div className="sd-stats">
+              <div>Pessoas<b>{pessoasSalvas ?? "—"}</b></div>
+              <div>Adultos equivalentes<b>{baseBriefing == null ? "—" : Number(baseBriefing).toLocaleString("pt-BR")}</b></div>
+              <div>Custo {parcial ? "parcial" : "estimado"}<b>{estimativa == null ? "—" : formatarMoeda(estimativa)}</b></div>
+              <div>Por pessoa<b>{!parcial && estimativa != null && pessoasSalvas && pessoasSalvas > 0 ? formatarMoeda(estimativa / pessoasSalvas) : "—"}</b></div>
+            </div>}
+          </header>
         {carregando ? <p role="status">Carregando serviço…</p> : null}
         {erro ? <p role="alert" className="text-sm text-red-700 dark:text-red-300">{erro}</p> : null}
         {erro && !carregouDados && !carregando && (
@@ -429,44 +447,38 @@ export default function ServicoDialog(props: Props) {
         )}
         {aviso ? <p role="status" className="text-sm text-emerald-700 dark:text-emerald-300">{aviso}</p> : null}
         {carregouDados ? (
-          <div className="grid w-full min-w-0 grid-cols-1 gap-4">
-            <div className="space-y-4">
-              <section className="rounded-xl border p-4">
-                {usaOcupacao ? <div><strong>{pessoasSalvas} pessoas · ocupação do dia</strong>
-                  <p>{equivalentesSalvos??"—"} adultos equivalentes</p>
-                  <a className="underline" href="/hotelaria/restaurante/ocupacao">Revisar ocupação</a></div> : <><h2 className="font-semibold">Previsão do serviço</h2>
-                <div className="mt-3 grid gap-3 sm:grid-cols-2">
-                  <Campo label="Adultos (13 anos ou mais)"><input type="number" min="0" max="100000" step="1" className={inputClass} value={adultos} disabled={salvando} onChange={(e) => setAdultos(e.target.value)} /></Campo>
-                  <Campo label="Crianças de 0 a 6 anos"><input type="number" min="0" max="100000" step="1" className={inputClass} value={criancas06} disabled={salvando} onChange={(e) => setCriancas06(e.target.value)} /></Campo>
-                  <Campo label="Crianças de 7 a 12 anos"><input type="number" min="0" max="100000" step="1" className={inputClass} value={criancas712} disabled={salvando} onChange={(e) => setCriancas712(e.target.value)} /></Campo>
-                  <div className="rounded-md bg-muted/50 p-3 text-sm"><p><strong>{pessoasValidas ? total : pessoasSalvas ?? "—"}</strong> pessoas previstas</p><p className="text-muted-foreground">Base de produção: {baseBriefing?.toLocaleString("pt-BR", { maximumFractionDigits: 3 }) ?? "—"} adultos equivalentes</p><p className="text-xs text-muted-foreground">Consumo infantil configurado: 0–6 anos {Math.round(fatoresEtarios.criancas06 * 100)}% · 7–12 anos {Math.round(fatoresEtarios.criancas712 * 100)}%.</p></div>
-                </div>
-                {precisaClassificarFaixas ? <p className="mt-3 rounded-md border border-amber-500/30 bg-amber-500/10 p-3 text-sm">A previsão disponível tem {pessoasSalvas} pessoas. Preencha as faixas etárias para atualizar a composição e recalcular a base.</p> : null}
-                <button type="button" className={`mt-3 ${botaoPrimarioClass}`} disabled={!pessoasValidas || salvando || !previsaoAlterada} onClick={() => void salvarPessoas()}>Salvar previsão do serviço</button>
-              </>}
-              </section>
-              <section className="space-y-3 rounded-xl border p-4">
-                <h2 className="font-semibold">Cardápio</h2>
-                <div className="space-y-3">
-                <p className="text-sm">Somente {rotulo} de {formatarDataBR(data)} · {linhas.length} prato(s). O modelo semanal permanece igual.</p>
+
+          <>
+            <nav aria-label="Seções do serviço">
+              {["Cardápio","Insumos","Custos","Briefing","Modelo semanal"].map(t =>
+                <button key={t} aria-pressed={aba===t} onClick={()=>mudarAba(t)}>{t}</button>)}
+            </nav>
+            <div className="sd-body" key={aba}>
+            {aba === "Cardápio" && <>
+              <div className="sd-row">
+                <h2>{linhas.length} {linhas.length===1?"prato":"pratos"}</h2>
                 {menuId && <button type="button" className={botaoClass} disabled={salvando}
-                  onClick={() => { if (!outroMenuAlterado || window.confirm("Descartar alterações do cardápio desta data?")) abrirMenu(); }}>
+                  onClick={() => { if ((!outroMenuAlterado && !novaFicha) || window.confirm("Descartar alterações do cardápio desta data?")) abrirMenu(); }}>
                   + Novo cardápio
                 </button>}
+
+              </div>
+              <details open={!menuId}>
+                <summary>Escolher ou renomear cardápio</summary>
+                <div className="sd-fields">
                 {menus.length > 0 && <Campo label="Cardápio do serviço">
-                  <select className={inputClass} value={menuId} disabled={salvando} onChange={(e) => { if (!outroMenuAlterado || window.confirm("Descartar alterações do cardápio desta data?")) abrirMenu(menus.find((menu) => menu.id === e.target.value)); }}>
+                  <select className={inputClass} value={menuId} disabled={salvando} onChange={(e) => { if ((!outroMenuAlterado && !novaFicha) || window.confirm("Descartar alterações do cardápio desta data?")) abrirMenu(menus.find((menu) => menu.id === e.target.value)); }}>
                     <option value="">Novo cardápio</option>
                     {menus.map((menu) => <option key={menu.id} value={menu.id}>{menu.nome}{menu.ativo ? "" : " · Rascunho"}</option>)}
                   </select>
                 </Campo>}
                 <Campo label="Nome do cardápio"><input className={inputClass} maxLength={120} placeholder="Ex. Mexicano" value={nome} disabled={salvando} onChange={(e) => setNome(e.target.value)} /></Campo>
+
+                </div>
+              </details>
                 {rascunho && <p className="text-sm">Salve apenas o nome agora. O cardápio só entra na operação quando você adicionar e salvar o primeiro prato.</p>}
                 {!linhas.length && menuAtivo && <p role="alert">Mantenha pelo menos um prato no cardápio ativo.</p>}
-                <button type="button" className={botaoPrimarioClass} disabled={!!novaFicha || !nome.trim() || (menuAtivo && !linhas.length) || !outroMenuAlterado || salvando} onClick={() => void salvarMenu()}>
-                  {salvando ? "Salvando…" : rascunho ? "Salvar rascunho" : "Salvar cardápio só nesta data"}
-                </button>
-                {linhas.length > 0 && <p className="text-xs text-muted-foreground">O rateio é opcional. Para usar porções por pessoa, deixe os percentuais da categoria em branco.</p>}
-                <div className="flex items-end gap-2">
+                <div className="sd-add">
                   <Campo label="Adicionar prato pela ficha" className="min-w-0 flex-1">
                     <select className={inputClass} value={novaFicha} disabled={salvando} onChange={(e) => setNovaFicha(e.target.value)}>
                       <option value="">Escolher ficha</option>
@@ -486,20 +498,21 @@ export default function ServicoDialog(props: Props) {
                     const itemSalvo = menus.find((menu) => menu.id === menuId)?.itens.find((item) => item.fichaId === linha.fichaId);
                     const custoItem = itemSalvo ? custo?.itens.find((item) => item.origem === "ficha" && item.itemId === itemSalvo.id) : undefined;
                     return (
-                      <li key={linha.fichaId} className="grid grid-cols-[minmax(0,1fr)_5rem_auto] items-center gap-2 py-2">
+
+                      <li key={linha.fichaId} className="sd-dish">
                         <div className="min-w-0 text-sm"><ReceitaAberta key={auth.tenantId+linha.fichaId} auth={auth} id={linha.fichaId} nome={fichaNome}/><span className="block text-xs text-muted-foreground">
                           {previsaoAlterada || outroMenuAlterado ? "Custo atualizado após salvar" : custoItem?.apuracao && custoItem.apuracao !== "pendente"
                             ? `${formatarMoeda(custoItem.custoTotal)}${custoItem.apuracao === "parcial" ? " · parcial" : ""}` : "Custo não apurado"}
                         </span></div>
+
+                        <div className="sd-fields">
+                          <Campo label="Porções por pessoa">
                         <input aria-label={`Porções por pessoa de ${fichaNome}`} title="Porções por pessoa" type="number" min="0.001" max="20" step="0.001" className={inputClass} value={linha.porcoesPorPax} disabled={salvando} onChange={(e) => {
                           setAlterouMenu(true);
                           setLinhas((atuais) => atuais.map((item) => item.fichaId === linha.fichaId ? { ...item, porcoesPorPax: e.target.value } : item));
                         }} />
-                        <button type="button" aria-label={`Retirar ${fichaNome} do cardápio`} className={botaoClass} disabled={salvando} onClick={() => {
-                          setAlterouMenu(true);
-                          setLinhas((atuais) => atuais.filter((item) => item.fichaId !== linha.fichaId));
-                        }}>Retirar</button>
-                        <div className="col-span-3 flex flex-wrap items-end gap-2">
+
+                          </Campo>
                           <Campo label={`Categoria de ${fichaNome}`} className="flex-1">
                             <select value={linha.categoria ?? "outro"} disabled={salvando} className={inputClass} onChange={(e) => {
                               const categoria = e.target.value as Linha["categoria"];
@@ -507,21 +520,34 @@ export default function ServicoDialog(props: Props) {
                               setLinhas((atuais) => atuais.map((item) => item.fichaId === linha.fichaId ? { ...item, categoria, percentualRateio: "" } : item));
                             }}><option value="outro">Outro / não classificado</option><option value="proteina">Proteína</option><option value="cereal">Cereal</option><option value="verdura">Verdura</option><option value="fruta">Fruta</option><option value="salada">Salada</option><option value="guarnicao">Guarnição</option><option value="acompanhamento">Acompanhamento</option></select>
                           </Campo>
-                          {linha.categoria === "proteina" || linha.categoria === "acompanhamento" ? <Campo label="Rateio (%)" className="w-24">
+                          {linha.categoria === "proteina" || linha.categoria === "acompanhamento" ? <Campo label="Rateio (%)" >
                             <input type="number" min="0.01" max="100" step="0.01" className={inputClass} value={linha.percentualRateio} disabled={salvando} onChange={(e) => {
                               setAlterouMenu(true);
                               setLinhas((atuais) => atuais.map((item) => item.fichaId === linha.fichaId ? { ...item, percentualRateio: e.target.value } : item));
                             }} />
                           </Campo> : null}
+
+                        </div>
+                        <div className="sd-row">
+                          <button type="button" disabled={salvando || !porFicha.has(linha.fichaId)}
+                            onClick={() => copiar(porFicha.get(linha.fichaId)!)}>Editar insumos em cópia</button>
+                        <button type="button" aria-label={`Retirar ${fichaNome} do cardápio`} className={botaoClass} disabled={salvando} onClick={() => {
+                          setAlterouMenu(true);
+                          setLinhas((atuais) => atuais.filter((item) => item.fichaId !== linha.fichaId));
+                        }}>Retirar</button>
                         </div>
                       </li>
                     );
                   })}
                 </ul>
-                </div>
+                {linhas.length > 0 && <p className="text-xs text-muted-foreground">O rateio é opcional. Para usar porções por pessoa, deixe os percentuais da categoria em branco.</p>}
+
+            </>}
+            {aba === "Modelo semanal" && <>
+              {!matrizes.length && !erroMatriz && <p>Nenhum modelo disponível para este serviço.</p>}
                 {erroMatriz ? <p role="alert" className="text-sm text-red-700 dark:text-red-300">{erroMatriz}</p> : null}
                 {matrizes.length ? (
-                  <details open={!menus.length} className="rounded-lg border p-3">
+                  <details open className="rounded-lg border p-3">
                     <summary className="cursor-pointer font-medium">Modelo semanal · alterações afetam outras datas</summary>
                     <div className="mt-2 space-y-2">
                       <Campo label="Modelo confirmado">
@@ -586,17 +612,30 @@ export default function ServicoDialog(props: Props) {
                     </div>
                   </details>
                 ) : null}
+
+            </>}
+            {(aba === "Briefing" || (!usaOcupacao && aba === "Cardápio")) && <>
+              <section className="rounded-xl border p-4">
+                {usaOcupacao ? <div><strong>{pessoasSalvas} pessoas · ocupação do dia</strong>
+                  <p>{baseSalva?.toLocaleString("pt-BR") ?? "—"} adultos equivalentes</p>
+                  <a className="underline" href="/hotelaria/restaurante/ocupacao">Revisar ocupação</a></div> : <><h2 className="font-semibold">Previsão do serviço</h2>
+                <div className="mt-3 grid gap-3 sm:grid-cols-2">
+                  <Campo label="Adultos (13 anos ou mais)"><input type="number" min="0" max="100000" step="1" className={inputClass} value={adultos} disabled={salvando} onChange={(e) => setAdultos(e.target.value)} /></Campo>
+                  <Campo label="Crianças de 0 a 6 anos"><input type="number" min="0" max="100000" step="1" className={inputClass} value={criancas06} disabled={salvando} onChange={(e) => setCriancas06(e.target.value)} /></Campo>
+                  <Campo label="Crianças de 7 a 12 anos"><input type="number" min="0" max="100000" step="1" className={inputClass} value={criancas712} disabled={salvando} onChange={(e) => setCriancas712(e.target.value)} /></Campo>
+                  <div className="rounded-md bg-muted/50 p-3 text-sm"><p><strong>{pessoasValidas ? total : pessoasSalvas ?? "—"}</strong> pessoas previstas</p><p className="text-muted-foreground">Base de produção: {baseBriefing?.toLocaleString("pt-BR", { maximumFractionDigits: 3 }) ?? "—"} adultos equivalentes</p><p className="text-xs text-muted-foreground">Consumo infantil configurado: 0–6 anos {Math.round(fatoresEtarios.criancas06 * 100)}% · 7–12 anos {Math.round(fatoresEtarios.criancas712 * 100)}%.</p></div>
+                </div>
+                {precisaClassificarFaixas ? <p className="mt-3 rounded-md border border-amber-500/30 bg-amber-500/10 p-3 text-sm">A previsão disponível tem {pessoasSalvas} pessoas. Preencha as faixas etárias para atualizar a composição e recalcular a base.</p> : null}
+                <button type="button" className={`mt-3 ${botaoPrimarioClass}`} disabled={!pessoasValidas || salvando || !previsaoAlterada} onClick={() => void salvarPessoas()}>Salvar previsão do serviço</button>
+              </>}
+              </section>
+
+            </>}
+            {aba === "Briefing" && <>
                 {refsCafe.length>0 && <details><summary className="cursor-pointer text-sm">Simular outro público para o café</summary><PainelCafe key={data} itens={refsCafe} baseDia={baseBriefing} /></details>}
 
-              </section>
-            </div>
-            <details className="space-y-4 rounded-md border p-3">
-              <summary className="cursor-pointer font-medium">Conferir fichas da data e custos lançados</summary>
-              <section className="rounded-xl border p-4">
-                <h2 className="font-semibold">Insumos das fichas da data</h2>
-                {baseBriefing !== null ? <p className="mt-1 text-sm text-muted-foreground">
-                  Base de produção: {baseBriefing.toLocaleString("pt-BR")} adultos equivalentes{pessoasValidas ? "" : " · previsão disponível"}.
-                </p> : <p className="mt-1 text-sm">A base de produção está pendente. Confira a previsão do serviço.</p>}
+              <h2>Produção por prato</h2>
+              {!linhas.length && <p>Adicione pratos ao cardápio para calcular a produção.</p>}
                 {linhas.length ? <ul className="mt-2 divide-y">
                   {linhas.map((linha) => {
                     const ficha = porFicha.get(linha.fichaId);
@@ -613,6 +652,22 @@ export default function ServicoDialog(props: Props) {
                     </li>;
                   })}
                 </ul> : null}
+
+              <p>A impressão usa os dados salvos do serviço.</p>
+            </>}
+            {aba === "Insumos" && <>
+              {linhas.map(({fichaId}) => {
+                const ficha = porFicha.get(fichaId);
+                return ficha && <div className="sd-row" key={fichaId}>
+                  <ReceitaAberta auth={auth} id={fichaId} nome={ficha.nome}/>
+                  <button disabled={salvando} onClick={() => copiar(ficha)}>Editar insumos em cópia</button>
+                </div>;
+              })}
+              <section className="rounded-xl border p-4">
+                <h2 className="font-semibold">Insumos das fichas da data</h2>
+                {baseBriefing !== null ? <p className="mt-1 text-sm text-muted-foreground">
+                  Base de produção: {baseBriefing.toLocaleString("pt-BR")} adultos equivalentes{pessoasValidas ? "" : " · previsão disponível"}.
+                </p> : <p className="mt-1 text-sm">A base de produção está pendente. Confira a previsão do serviço.</p>}
                 {faltantes.length ? <p className="mt-1 text-sm text-amber-800 dark:text-amber-200">{faltantes.length} prato(s) com ficha ou ingredientes pendentes.</p> : null}
                 {erroBriefing ? <p role="alert" className="mt-1 text-sm">{erroBriefing}</p> : null}
                 {briefing?.consolidado.length ? <dl className="mt-2 divide-y">
@@ -623,12 +678,15 @@ export default function ServicoDialog(props: Props) {
                   ))}
                 </dl> : <p className="mt-2 text-sm text-muted-foreground">Sem insumos calculados para este cardápio.</p>}
               </section>
+
+            </>}
+            {aba === "Custos" && <>
               <section className="rounded-xl border p-4">
-                <h2 className="font-semibold">Custo estimado do serviço</h2>
+                <h2 className="font-semibold">Custo {parcial ? "parcial" : "estimado"} do serviço salvo</h2>
                 <p className="mt-2 text-2xl font-semibold">{custo?.itens.length && (custo.custoIngredientes > 0 || custo.pendenciasIngredientes.length === 0) ? formatarMoeda(custo.custoIngredientes) : "Não apurado"}</p>
                 <p className="text-sm text-muted-foreground">Ingredientes das fichas + itens comprados desta refeição.</p>
-                {custo?.itens.length && custo.custoIngredientes > 0 && previsao && previsao.ocupacao > 0 ? (
-                  <p className="mt-1 text-sm">{formatarMoeda(custo.custoIngredientes / previsao.ocupacao)} por pessoa · {custo.pendenciasIngredientes.length ? "custo parcial" : "estimativa"}</p>
+                {custo?.itens.length && !parcial && custo.custoIngredientes > 0 && previsao && previsao.ocupacao > 0 ? (
+                  <p className="mt-1 text-sm">{formatarMoeda(custo.custoIngredientes / previsao.ocupacao)} por pessoa · estimativa</p>
                 ) : null}
                 {previsaoAlterada || outroMenuAlterado ? <p className="mt-2 text-sm text-muted-foreground">O custo considera os dados salvos. Salve para recalcular.</p> : null}
                 {erroCusto ? <p role="alert" className="mt-2 text-sm text-red-700">{erroCusto}</p> : null}
@@ -672,9 +730,18 @@ export default function ServicoDialog(props: Props) {
                 </section>
               ) : null}
 
-            </details>
-          </div>
-        ) : null}
+            </>}
+            </div>
+            <footer>
+              {pendente ? <span>Alterações pendentes</span> : <a target="_blank" rel="noreferrer" href={imprimir}>Imprimir briefing e cardápio</a>}
+                <button type="button" className={botaoPrimarioClass} disabled={!!novaFicha || !nome.trim() || (menuAtivo && !linhas.length) || !outroMenuAlterado || salvando} onClick={() => void salvarMenu()}>
+                  {salvando ? "Salvando…" : rascunho ? "Salvar rascunho" : "Salvar cardápio só nesta data"}
+                </button>
+
+            </footer>
+          </>
+          ) : null}
+        </div>
       </DialogContent>
     </Dialog>
   );
@@ -732,3 +799,4 @@ function PainelCafe({itens,baseDia}:{itens:RefCafe[];baseDia:number|null}) {
     })}</tbody></table>{!lista.length && <p className="p-3">Nenhum item encontrado.</p>}</div>
   </section>;
 }
+
