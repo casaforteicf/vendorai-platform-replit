@@ -1,3 +1,4 @@
+import { diasValidos, periodo, somenteMarcados, urlRevisao } from "./datas-revisao";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { Link } from "wouter";
 import { useAuth } from "@/contexts/AuthContext";
@@ -37,13 +38,15 @@ type SelecaoInicial = { datas: string[]; ocorrencias?: Array<{ data: string; ser
 
 function lerSelecao(): SelecaoInicial {
   try {
+    const query = new URLSearchParams(window.location.search).get("datas");
+    if (query !== null) return { datas: diasValidos(query.split(",")) };
     const bruto = window.sessionStorage.getItem(CHAVE_SELECAO);
     if (!bruto) return { datas: [] };
-    window.sessionStorage.removeItem(CHAVE_SELECAO);
+
     const dados = JSON.parse(bruto) as { datas?: unknown; ocorrencias?: unknown; insumosExcluidos?: unknown };
     if (!Array.isArray(dados.datas)) return { datas: [] };
     return {
-      datas: [...new Set(dados.datas.filter((item): item is string => typeof item === "string"))].sort(),
+      datas: diasValidos(dados.datas),
       ocorrencias: Array.isArray(dados.ocorrencias)
         ? dados.ocorrencias.filter((item): item is { data: string; servico: string } =>
             Boolean(item && typeof item === "object" && "data" in item && "servico" in item &&
@@ -63,7 +66,15 @@ export default function RevisaoSelecao() {
   const { user, token } = useAuth();
   const auth = useMemo<AbAuth>(() => ({ token: token ?? "", tenantId: user?.tenantId ?? "" }), [token, user?.tenantId]);
   const [selecaoInicial] = useState(() => lerSelecao());
-  const [datas] = useState<string[]>(selecaoInicial.datas);
+  const datas = selecaoInicial.datas;
+  const [de, setDe] = useState("");
+  const [ate, setAte] = useState("");
+  const novas = periodo(de, ate || de);
+  const intervalo = periodo(datas[0] ?? "", datas.at(-1) ?? "");
+  const excedido = datas.length > 0 && !intervalo.length;
+  useEffect(() => {
+    try { window.sessionStorage.removeItem(CHAVE_SELECAO); } catch { /* armazenamento indisponível */ }
+  }, []);
   const [insumosExcluidos, setInsumosExcluidos] = useState<Set<string>>(() => new Set(selecaoInicial.insumosExcluidos ?? []));
   const ocorrenciasSolicitadas = useMemo(() => selecaoInicial.ocorrencias ?? [], [selecaoInicial.ocorrencias]);
   const { servicos: servicosConfigurados } = useServicosRefeicao(auth);
@@ -80,7 +91,7 @@ export default function RevisaoSelecao() {
   const [cotacaoCriada, setCotacaoCriada] = useState<string | null>(null);
 
   useEffect(() => {
-    if (!token || datas.length === 0) return;
+    if (!token || !datas.length || excedido) return;
     let ativo = true;
     void listarFornecedores(auth).then((lista) => {
       if (!ativo) return;
@@ -95,10 +106,10 @@ export default function RevisaoSelecao() {
       if (ativo) setErro(mensagemDoErro(falha));
     });
     return () => { ativo = false; };
-  }, [auth, datas.length, token]);
+  }, [auth, datas.length, excedido, token]);
 
   const carregar = useCallback(async () => {
-    if (!token || datas.length === 0) return;
+    if (!token || !datas.length || excedido) return;
     setCarregando(true);
     setErro(null);
     try {
@@ -110,12 +121,16 @@ export default function RevisaoSelecao() {
         auth,
         `/calendario?inicio=${encodeURIComponent(inicio)}&dias=${Math.min(Math.max(dias, 1), 31)}`,
       );
-      setCalendario(dados.days ?? []);
+      const marcados = somenteMarcados(dados.days ?? [], datas);
+      if (datas.some(data => !marcados.some(d => d.data === data))) {
+        throw new Error("O calendário retornou datas incompletas. Tente novamente.");
+      }
+      setCalendario(marcados);
 
       // Pré-seleciona o que tem cardápio; o operador desmarca o que não entra.
       setEscolhidos((atual) => {
         const proximo = { ...atual };
-        for (const dia of dados.days ?? []) {
+        for (const dia of marcados) {
           for (const servico of servicosAtivos) {
             const chave = `${dia.data}|${servico.chave}`;
             const celula = dia.servicos[servico.chave];
@@ -132,7 +147,7 @@ export default function RevisaoSelecao() {
     } finally {
       setCarregando(false);
     }
-  }, [auth, datas, ocorrenciasSolicitadas, servicosAtivos, token]);
+  }, [auth, datas, excedido, ocorrenciasSolicitadas, servicosAtivos, token]);
 
   useEffect(() => {
     void carregar();
@@ -150,25 +165,18 @@ export default function RevisaoSelecao() {
     return lista;
   }, [calendario, escolhidos, servicosAtivos]);
 
-  const calcular = useCallback(async () => {
-    if (ocorrencias.length === 0) {
-      setNecessidade(null);
-      return;
-    }
+  useEffect(() => {
+    let ativo = true;
+    setNecessidade(null);
+    if (!ocorrencias.length) { if (calendario.length) setCarregando(false); return; }
     setCarregando(true);
     setErro(null);
-    try {
-      setNecessidade(await calcularNecessidadesSelecao(auth, ocorrencias));
-    } catch (falha) {
-      setErro(mensagemDoErro(falha));
-    } finally {
-      setCarregando(false);
-    }
-  }, [auth, ocorrencias]);
-
-  useEffect(() => {
-    void calcular();
-  }, [calcular]);
+    void calcularNecessidadesSelecao(auth, ocorrencias)
+      .then(resultado => { if (ativo) setNecessidade(resultado); })
+      .catch(falha => { if (ativo) setErro(mensagemDoErro(falha)); })
+      .finally(() => { if (ativo) setCarregando(false); });
+    return () => { ativo = false; };
+  }, [auth, calendario, ocorrencias]);
 
   /**
    * Impressão em lote: leva a seleção explícita para a tela de impressão.
@@ -240,23 +248,29 @@ export default function RevisaoSelecao() {
       aviso={aviso}
       carregando={carregando && calendario.length === 0}
       acoes={
-        <Link href="/hotelaria/restaurante/calendario" className="rounded-md border px-3 py-2 text-sm hover:bg-muted">
+        <Link href={"/hotelaria/restaurante/calendario" + (datas.length ? "?data=" + datas[0] : "")} className="rounded-md border px-3 py-2 text-sm hover:bg-muted">
           ← Voltar ao calendário
         </Link>
       }
     >
-      {semDados ? (
-        <section className="rounded-lg border border-dashed p-6 text-center text-sm text-muted-foreground">
-          <p>Nenhuma data marcada.</p>
-          <p className="mt-1">
-            Marque as datas no{" "}
-            <Link href="/hotelaria/restaurante/calendario" className="font-medium text-primary underline">
-              calendário do restaurante
-            </Link>{" "}
-            e clique em “Revisar seleção”.
-          </p>
-        </section>
-      ) : (
+      <details open={semDados || excedido} className="mb-4 rounded-lg border p-4 text-sm">
+        <summary className="cursor-pointer font-semibold">
+          {semDados ? "Escolha um dia ou período" : "Alterar datas da revisão"}
+        </summary>
+        {excedido && <p role="alert">Escolha um período de até 31 dias.</p>}
+        {!semDados && <p className="mt-2">Ao trocar o período, você escolhe os serviços e insumos novamente.</p>}
+        <div className="mt-3 grid gap-3 sm:grid-cols-3 sm:items-end">
+          <label className="min-w-0">Dia inicial
+            <input className="block h-11 w-full min-w-0 rounded border bg-background px-2" type="date" value={de} onChange={e => setDe(e.target.value)} />
+          </label>
+          <label className="min-w-0">Dia final (opcional)
+            <input className="block h-11 w-full min-w-0 rounded border bg-background px-2" type="date" min={de} value={ate} onChange={e => setAte(e.target.value)} />
+          </label>
+          <Button disabled={!novas.length || gerando} onClick={() => window.location.assign(urlRevisao(novas))}>Revisar serviços</Button>
+        </div>
+        {de && !novas.length && <p role="alert">Confira a ordem das datas e o limite de 31 dias.</p>}
+      </details>
+      {semDados || excedido ? null : (
         <div className="grid gap-4 lg:grid-cols-[340px_1fr]">
           <section className="space-y-3 rounded-lg border p-4">
             <h2 className="font-semibold">Datas e serviços selecionados</h2>
@@ -390,7 +404,7 @@ export default function RevisaoSelecao() {
                 ) : (
                   <Button
                     type="button"
-                    disabled={gerando || ocorrencias.length === 0 || aComprar.length === 0 || itensSemVinculo > 0 || fornecedoresSelecionados.length === 0}
+                    disabled={carregando || gerando || ocorrencias.length === 0 || aComprar.length === 0 || itensSemVinculo > 0 || fornecedoresSelecionados.length === 0}
                     onClick={() => void criarSolicitacaoCotacao()}
                   >
                     {gerando ? "Criando cotação…" : "Criar cotação"}
