@@ -1,3 +1,4 @@
+import { rmsBrief } from "@/lib/rmsBrief";
 import { useEffect, useMemo, useState } from "react";
 import { useLocation } from "wouter";
 import { useAuth } from "@/contexts/AuthContext";
@@ -256,6 +257,8 @@ export default function PlanoMidia() {
   }
 
   useEffect(() => {
+    const brief=rmsBrief(tenantId);
+    if(brief)setConfig(current=>({...current,objetivoPrincipal:brief,produtoServicoPrioritario:"Hospedagem All Inclusive"}));
     void loadPreviousPlan();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [tenantId]);
