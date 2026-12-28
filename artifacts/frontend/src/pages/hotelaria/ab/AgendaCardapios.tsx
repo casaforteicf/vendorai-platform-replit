@@ -134,7 +134,7 @@ export default function AgendaCardapios({ usuarioId, auth, data, servicos, selec
       const r = chaveLocal && sessionStorage.getItem(chaveLocal);
       if (!r) return null;
       const e = JSON.parse(r) as EventoDia;
-      return e?.data === data && Array.isArray(e.menu?.pratos) && Array.isArray(e.menu.grupos)
+      return typeof e?.data === "string" && /^\d{4}-\d{2}-\d{2}$/.test(e.data) && Array.isArray(e.menu?.pratos) && Array.isArray(e.menu.grupos)
         && Array.isArray(e.alternativas) ? e : null;
     } catch { return null; }
   });
@@ -376,6 +376,8 @@ export default function AgendaCardapios({ usuarioId, auth, data, servicos, selec
         e.evento = txt("evento");
         e.hora = txt("hora");
         e.data = txt("data");
+        if (e.data === data && registros.some(r => r.id !== e.id && r.hora === e.hora && normal(r.evento) === normal(e.evento)))
+          throw Error("Já existe um evento com esse nome e horário. Altere o nome ou o horário.");
         e.base = valor(fd.get("base"), false);
         if (e.base > 100000) throw Error("Confira a previsão.");
         e.menu.nome = txt("nome") || e.menu.nome || e.evento;
@@ -439,6 +441,12 @@ export default function AgendaCardapios({ usuarioId, auth, data, servicos, selec
           ? "Novo prato"
           : "Editar prato"
         : painel;
+  const acao = painel === "Copiar dia" ? "Copiar como rascunho"
+    : painel === "Evento" && !ed?.evento ? "Criar e montar cardápio"
+    : painel === "Novo cardápio" ? "Montar cardápio"
+    : painel === "Prato" && idx < 0 ? "Adicionar ao cardápio"
+    : painel === "Grupo" && !grupo ? "Criar grupo"
+    : "Aplicar alterações";
   const decimalParcial = (v: unknown) =>
     Number(
       String(v ?? "")
@@ -545,7 +553,7 @@ export default function AgendaCardapios({ usuarioId, auth, data, servicos, selec
       </header>
       <div className="panel">
         {pendente && disponivel && !falhou && !ed && <div className="msg">
-          <p>Edição local de {pendente.evento} ainda não salva no hotel.</p>
+          <p>Edição local de {pendente.evento} para {dia(pendente.data)} ainda não salva no hotel.</p>
           <button onClick={() => {
             if (pendente.id && !lista.some(c => c.id === pendente.id && c.updatedAt === pendente.atualizado)) {
               if (window.confirm("O evento mudou. Recuperar como novo rascunho separado?")) {
@@ -615,7 +623,7 @@ export default function AgendaCardapios({ usuarioId, auth, data, servicos, selec
                     {e.base ? fmt(e.base) + " equiv." : "Sem previsão"}
                     {disponivel &&
                       !falhou &&
-                      !legado &&
+                      !legado && e.id &&
                       " · " + itens + " prato(s) · " + (e.ativo ? "Em uso" : "Rascunho")}
                   </small>
                   <b className="amt">
@@ -923,7 +931,7 @@ export default function AgendaCardapios({ usuarioId, auth, data, servicos, selec
                   </>
                 )}
                 <button className="cta aj-apply" type="submit">
-                  {painel === "Copiar dia" ? "Copiar como rascunho" : "Aplicar alterações"}
+                  {acao}
                 </button>
               </form>
             ) : (
