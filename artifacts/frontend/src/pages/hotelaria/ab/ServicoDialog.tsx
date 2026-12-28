@@ -438,7 +438,8 @@ export default function ServicoDialog(props: Props) {
   }
 
 
-  const pendente = outroMenuAlterado || previsaoAlterada;
+  const [programacaoPendente,protegerPrograma]=useState(false);
+  const pendente = outroMenuAlterado || previsaoAlterada || programacaoPendente;
   useEffect(() => {
     if (!pendente && !salvando) return;
     const proteger = (e: BeforeUnloadEvent) => { e.preventDefault(); e.returnValue = ""; };
@@ -498,7 +499,7 @@ export default function ServicoDialog(props: Props) {
           <>
             <nav aria-label="Seções do serviço">
               {["Cardápio","Insumos","Custos","Briefing","Modelo semanal"].map(t =>
-                <button key={t} aria-pressed={aba===t} onClick={()=>mudarAba(t)}>{t}</button>)}
+                <button key={t} aria-pressed={aba===t} onClick={()=>{if(t===aba||!programacaoPendente||window.confirm("Descartar a programação não salva?"))mudarAba(t);}}>{t}</button>)}
             </nav>
             <div className="sd-body" key={aba}>
             {aba === "Cardápio" && <>
@@ -598,11 +599,11 @@ export default function ServicoDialog(props: Props) {
                     <summary className="cursor-pointer font-medium">Modelo semanal · alterações afetam outras datas</summary>
                     <div className="mt-2 space-y-2">
                       <Campo label="Modelo confirmado">
-                        <select className={inputClass} value={matrizId} disabled={salvando} onChange={(e) => { setPratosMatriz(null); setEdicaoMatriz(null); setMatrizId(e.target.value); }}>
+                        <select className={inputClass} value={matrizId} disabled={salvando||programacaoPendente} onChange={(e) => { setPratosMatriz(null); setEdicaoMatriz(null); setMatrizId(e.target.value); }}>
                           {matrizes.map((matriz) => <option key={matriz.id} value={matriz.id}>{matriz.nome}</option>)}
                         </select>
                       </Campo>
-                      {matrizId && <ProgramacaoMatriz key={matrizId+data} auth={auth} matrizId={matrizId} servico={servico} data={data} atualizar={()=>{setVersaoCusto(v=>v+1);aoSalvar();}}/>}
+                      {matrizId && <ProgramacaoMatriz pendencia={protegerPrograma} key={matrizId+data} auth={auth} matrizId={matrizId} servico={servico} data={data} atualizar={()=>{setVersaoCusto(v=>v+1);aoSalvar();}}/>}
                       {matrizId && !salvando && <RepetirSemana key={matrizId+data} auth={auth} matrizId={matrizId} data={data} atualizar={()=>{setVersaoCusto(v=>v+1);aoSalvar();}}/>}
                       {matrizId && <AdicionarItem auth={auth} data={data} servico={servico} matrizId={matrizId} disabled={salvando}
                         modelo={matrizes.find(m=>m.id===matrizId)?.nome ?? rotulo}

@@ -36,7 +36,7 @@ export function lerTabela(texto:string,servico:string,dia:number){
  const itens:Item[]=[],preparos:Preparo[]=[],grupos:Grupo[]=[],avisos:string[]=[];
  const vistos=new Set<string>();
  let frutas=0,outras=0;
- for(const linha of texto.split(/\r?\n/)){
+ for(const linha of tabelaBriefing(texto).split(/\r?\n/)){
   if(!linha.trim())continue;
   if(linha.trim().startsWith("#")){avisos.push(linha);continue;}
   const campos=linha.split(linha.includes("\t")?"\t":";").map(s=>s.trim());
@@ -46,7 +46,7 @@ export function lerTabela(texto:string,servico:string,dia:number){
   if(normal(destino)!==servico){outras++;continue;}
   const dias=!d?[dia]:/diario|todos/.test(normal(d))?todos:todos.filter(n=>normal(d).includes(normal(semana[n-1]!)));
   if(!dias.length)avisos.push("Revise os dias de "+item);
-  const chave=normal(item).replace(/\b(da|de|do) /g,"");
+  const chave=normal(segmento)+"|"+normal(item).replace(/\b(da|de|do) /g,"");
   if(vistos.has(chave))avisos.push("Possível duplicata: "+item);
   vistos.add(chave);
   if(normal(segmento).includes("producao")){
@@ -63,4 +63,61 @@ export function lerTabela(texto:string,servico:string,dia:number){
  if(frutas)avisos.push("Frutas: "+frutas.toFixed(1)+" g por pessoa. Compare com o total do cabeçalho.");
  if(outras)avisos.push(outras+" linhas de outros serviços foram separadas. Abra o serviço correspondente para importá-las.");
  return {grupos,itens,preparos,avisos};
+}
+
+// Também aceita cópia de planilha ou texto de PDF com colunas separadas por espaços.
+export function tabelaBriefing(texto:string){
+ if(!/ITEM\s+%\s*PAX/i.test(texto)||!/^\s*ESTUFA\s*:/im.test(texto))return texto;
+ const saida:string[]=[];
+ let segmento="",pendente="",producao=false,servico="cafe_manha";
+ const data=texto.match(/DATA\s+(\d{1,2})\/(\d{1,2})\/(\d{4})/i);
+ if(data){
+   const d=new Date(Date.UTC(Number(data[3]),Number(data[2])-1,Number(data[1])));
+   const nome=semana[(d.getUTCDay()||7)-1]!;
+   const titulo=normal(texto.split(/\r?\n/)[0]??"");
+   if(!titulo.includes(normal(nome)))saida.push("# Data e dia da semana divergentes. Confirme o destino manualmente.");
+ }
+ const sec:Record<string,string>={"estufa":"Estufa","mesa de salgados":"Mesa de salgados","rechautd":"Réchaud","rechaud":"Réchaud","mesa de doces":"Mesa de doces","mesa sem glutem":"Mesa sem glúten","mesa sem gluten":"Mesa sem glúten","frutas":"Frutas","frios":"Frios","paes":"Pães","sobremesas":"Sobremesas"};
+ const medida=(s:string)=>/kg/i.test(s)?"kg":/fatia/i.test(s)?"fatia":/litro/i.test(s)?"litro":/inteir/i.test(s)?"inteira":/unidade|ovos/i.test(s)?"unidade":"";
+ for(const raw of texto.split(/\r?\n/)){
+   const l=raw.replace(/\s+/g," ").trim().replace(/;/g,",");
+   if(!l||/^(ITEM |TOTAL |0( kg)?$|PIZZAS$|TORTAS$|UNIDADES$|FAZER COM$|ESSA$|QUANTIDADE$)/i.test(l))continue;
+   const chave=normal(l);
+   const titulo=Object.keys(sec).find(k=>chave===k||chave.startsWith(k+":")||chave.startsWith(k+" 0 ")||chave.startsWith(k+" gramas"));
+   if(titulo){
+     if(pendente)saida.push("# Revisar: "+pendente);
+     segmento=sec[titulo]!;pendente="";
+     if(titulo==="sobremesas")servico="almoco";
+     if(titulo==="frutas")saida.push("# "+l);
+     continue;
+   }
+   if(/^pre[- ]producao|^producao almoco/.test(chave)){
+     segmento="Pré-produção";producao=true;pendente="";
+     servico=chave.startsWith("pre")?"cafe_manha":"almoco";continue;
+   }
+   if(/^OBS:/i.test(l)){segmento="";pendente="";continue;}
+   if(!segmento){saida.push("# "+l);continue;}
+   const linha=(pendente+" "+l).trim().replace(/^(?:\d+[.\-]|·)\s*/,"");
+   if(producao){
+     const m=linha.match(/^(.+?)\s+(\d+(?:[.,]\d+)?|#VALUE!)\s+(.+?)\s+((?:DI[ÁA]RIO|SEGUNDA|TER[ÇC]A|QUARTA|QUINTA|SEXTA|S[ÁA]BADO|DOMINGO)(?:,\s*\S+)*)(?:\s+(.+))?$/i);
+     if(!m){pendente=linha;continue;}
+     saida.push([servico,segmento,"",m[1],"",medida(m[3]!)||m[3],m[2],m[4],m[5]??""].join(";"));pendente="";continue;
+   }
+   const m=linha.match(/^(.+?)\s+(\d+(?:[.,]\d+)?)\s+(\d+(?:[.,]\d+)?)\s+(.+)$/);
+   if(!m){
+     if(/ 0$/.test(linha)){saida.push([servico,segmento,"",linha.slice(0,-2),"","","0","",""].join(";"));pendente="";}
+     else pendente=linha;
+     continue;
+   }
+   if(normal(m[1]!).startsWith("rodada de pao"))segmento="Rodada de pão de queijo";
+   let u=medida(m[4]!);
+   if(segmento==="Sobremesas"&&u==="kg"){
+     saida.push("# "+m[1]+": total "+m[3]+" KG incompatível com cabeçalho em gramas. Confirmar.");
+     u="g";
+   }
+   saida.push([servico,segmento,"",m[1],m[2],u,m[3],"",""].join(";"));
+   pendente="";
+ }
+ if(pendente)saida.push("# Revisar: "+pendente);
+ return saida.join("\n");
 }

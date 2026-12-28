@@ -22,7 +22,7 @@ function aBase64(file:File){
 function ordenar<T>(lista:T[],i:number){
  const nova=lista.slice(); if(i>0)nova.splice(i-1,0,...nova.splice(i,1));return nova;
 }
-export function ProgramacaoMatriz({auth,matrizId,data,servico,atualizar}:{auth:AbAuth;matrizId:string;data:string;servico:string;atualizar:()=>void}){
+export function ProgramacaoMatriz({auth,matrizId,data,servico,atualizar,pendencia}:{pendencia?:(v:boolean)=>void;auth:AbAuth;matrizId:string;data:string;servico:string;atualizar:()=>void}){
  const url="/cardapios/matrizes/"+encodeURIComponent(matrizId)+"/programacao";
  const dia=new Date(data+"T12:00Z").getUTCDay()||7;
  const [leitura,ler]=useState<Resposta|null>(null);
@@ -38,6 +38,26 @@ export function ProgramacaoMatriz({auth,matrizId,data,servico,atualizar}:{auth:A
  const [consulta,consultar]=useState(data);
  const [fim,terminar]=useState(data);
  const [selecionados,selecionar]=useState([dia]);
+ const [analise,mostrarAnalise]=useState<string[]>([]);
+ async function analisar(){
+   esperar(true);mostrarAnalise([]);
+   const filtro=new URLSearchParams({dataInicio:consulta,dataFim:consulta});
+   const [vendi,cmv]=await Promise.allSettled([
+     abFetch<{recomendacoes:{titulo:string;acao:string}[]}>(auth,"/recomendacoes"),
+     abFetch<{cmv:{cmv:number};composicao:{desperdicio:{kg:number;custo:number}};pendencias:string[]}>(auth,"/financeiro/cmv?"+filtro)
+   ]);
+   const linhas:string[]=[];
+   if(vendi.status==="fulfilled"){
+     for(const r of vendi.value.recomendacoes??[])linhas.push(r.titulo+" · "+r.acao);
+     if(!linhas.length)linhas.push("Sem recomendações gerais no momento.");
+   }else linhas.push("Recomendações indisponíveis.");
+   if(cmv.status==="fulfilled"){
+     const v=cmv.value;
+     const reais=(n:number)=>n.toLocaleString("pt-BR",{currency:"BRL",style:"currency"});
+     linhas.push("CMV do hotel no dia: "+reais(v.cmv.cmv),"Desperdício: "+v.composicao.desperdicio.kg+" kg · "+reais(v.composicao.desperdicio.custo),...v.pendencias);
+   }else linhas.push("CMV indisponível para a data.");
+   mostrarAnalise(linhas);esperar(false);
+ }
  const [compras,mostrarCompras]=useState<string[]>([]);
  const [insumos,carregarInsumos]=useState<Necessidade[]>([]);
  const [pedidos,registrar]=useState<Record<string,string>>({});
@@ -106,6 +126,7 @@ export function ProgramacaoMatriz({auth,matrizId,data,servico,atualizar}:{auth:A
      if(/\.xlsx?$/i.test(f.name)){
        const x=await import("xlsx");
        const livro=x.read(await f.arrayBuffer(),{type:"array",sheetRows:1001});
+       if(livro.SheetNames.some((n:string)=>livro.Sheets[n]?.["!fullref"]))throw Error("Planilha muito extensa. Divida em abas de até mil linhas.");
        t=livro.SheetNames.map((n:string)=>x.utils.sheet_to_csv(livro.Sheets[n]!,{FS:"\t",blankrows:false})).join("\n");
      }else if(/\.(txt|csv|tsv)$/i.test(f.name))t=await f.text();
      else t=(await abFetch<{texto:string}>(auth,"/cardapios/ler-briefing",{method:"POST",body:JSON.stringify({arquivo:await aBase64(f)})},{limiteMs:150000,mensagem:"Tempo de leitura excedido. Nenhum item foi salvo."})).texto;
@@ -139,16 +160,22 @@ export function ProgramacaoMatriz({auth,matrizId,data,servico,atualizar}:{auth:A
    w.print();
  }
  const alterado=leitura && (plano!==leitura.plano||itens.length>0);
+ useEffect(()=>{
+   pendencia?.(!!alterado||ocupado||!!texto.trim());
+   return ()=>pendencia?.(false);
+ },[pendencia,alterado,ocupado,texto]);
  return <details className="my-3 rounded-lg border p-3 text-sm">
   <summary className="cursor-pointer font-semibold">Grupos, importação e pré-produção</summary>
   <p role="status" className="my-2">{status}</p>
   {leitura && <fieldset disabled={ocupado} className="min-w-0 space-y-3 [&_input]:rounded [&_input]:border [&_input]:bg-background [&_input]:p-1 [&_button]:rounded [&_button]:border [&_button]:p-1.5">
    <div className="flex flex-wrap items-center gap-2">
-    <input type="date" aria-label="Dia da produção" value={consulta} disabled={!!alterado} onChange={e=>{if(e.target.value){consultar(e.target.value);mostrarCompras([]);carregarInsumos([]);informar("");}}}/>
+    <input type="date" aria-label="Dia da produção" value={consulta} disabled={!!alterado} onChange={e=>{if(e.target.value){consultar(e.target.value);mostrarAnalise([]);mostrarCompras([]);carregarInsumos([]);informar("");}}}/>
     <b>PAX {leitura.pax??"pendente"}</b>
     <button type="button" disabled={!!alterado} onClick={()=>imprimir(leitura)}>Imprimir briefing salvo</button>
    </div>
    <button type="button" disabled={!!alterado||leitura.pax==null} onClick={()=>void necessidades()}>Consultar insumos e estoque do serviço</button>
+   <button type="button" disabled={!!alterado} onClick={()=>void analisar()}>Vendi · recomendações do hotel e CMV do dia</button>
+   {analise.map((linha,i)=><p className="border-l-2 pl-2" key={i}>{linha}</p>)}
    {insumos.map(i=><div key={i.insumoId+i.unidade} className="border-b py-2">
      <strong>{i.insumoNome}</strong> · {i.necessario} {i.unidade} necessários · {i.retirado??0} retirados · {i.disponivel} disponíveis · {i.comprar} a comprar
      {["g","ml","un"].includes(i.unidade)&&/^[0-9a-f-]{36}$/i.test(i.insumoId)&&i.necessario>(i.retirado??0)&&
@@ -172,7 +199,7 @@ export function ProgramacaoMatriz({auth,matrizId,data,servico,atualizar}:{auth:A
    <p>As alterações valem para este modelo semanal. A data acima consulta a produção salva.</p>
    {["cafe_manha","almoco","jantar"].includes(servico)&&<button type="button" onClick={()=>receber(referenciaAJ(servico,new Date(consulta+"T12:00Z").getUTCDay()||7))}>Carregar sugestões AJ para revisão</button>}
    <details><summary>Importar PDF, imagem, planilha ou texto</summary>
-    <p>PDF e imagem usam leitura por IA. Para planilha ou texto use as colunas abaixo. O PAX vem do sistema.</p>
+    <p>PDF digital usa extração de texto quando o formato é reconhecido. Outros PDFs e imagens usam leitura por IA. Para planilha ou texto use as colunas abaixo. O PAX vem do sistema.</p>
     <input type="file" className="max-w-full" accept=".pdf,.png,.jpg,.jpeg,.webp,.xls,.xlsx,.txt,.csv,.tsv" onChange={e=>{const f=e.target.files?.[0];if(f)void arquivo(f);e.target.value="";}}/>
     <p className="break-words">servico;segmento;grupo;item;por_pessoa;unidade;quantidade;dias;responsavel</p>
     <textarea className="w-full rounded border bg-background p-2" rows={6} value={texto} aria-label="Tabela original" onChange={e=>escrever(e.target.value)}/>

@@ -14,3 +14,13 @@ test("porção decimal, duplicidade e pré-produção",()=>{
  expect(lote.preparos[0]?.referencia).toBe(58.8);
  expect(lote.preparos[0]?.dias).toHaveLength(7);
 });
+test("briefing diurno com linhas quebradas, data divergente e unidades mistas",()=>{
+ const texto=["BRIFFING DIURNO - TERÇA","DATA 11/9/2026","ITEM % PAX QUANTIDADE MEDIDA","ESTUFA:","1- Pão de","queijo 0,6 56 UNIDADE","SOBREMESAS GRAMAS P/ HOSPEDE QUANTIDADE MEDIDA","PUDIM 30,00 2775 KG","BRIGADEIRO 1,00 93 UNIDADES","PRÉ PRODUÇÃO DO DIA","4. Sanduichão 15,60 FATIAS DIÁRIO"].join("\n");
+ const cafe=lerTabela(texto,"cafe_manha",1);
+ expect(cafe.itens[0]?.fator).toBe(0.6);
+ expect(cafe.preparos[0]?.referencia).toBe(15.6);
+ expect(cafe.avisos.join(" ")).toContain("divergentes");
+ const almoco=lerTabela(texto,"almoco",1);
+ expect(almoco.itens.map(i=>i.unidade)).toEqual(["g","unidade"]);
+ expect(almoco.avisos.join(" ")).toContain("2775 KG");
+});
