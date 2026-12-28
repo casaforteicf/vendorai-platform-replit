@@ -37,3 +37,11 @@ Publicar API e interface em conjunto após aceite. Para reverter, restaurar a im
 - ec9bd34662 · artifacts/frontend/src/pages/hotelaria/ab/AgendaCardapios.test.tsx
 - c1fb8b68b1 · artifacts/frontend/src/pages/hotelaria/ab/AbPlanejamento.tsx
 - 21ecad6c65 · artifacts/frontend/src/pages/hotelaria/ab/PlanejamentoMensal.tsx
+
+## Revisão v2 · 28/12/2026
+
+Codex · AgendaCardapios.tsx f8b40a3f, AgendaCardapios.test.tsx 747ce0fb e Calendario.tsx 90e7af4783b21d33f803fde6b595653c651c3ea5. A agenda distingue serviços sem cardápio de rascunhos, identifica a ação de criar evento, sinaliza repetição de nome e hora e recupera a troca de data na aba de origem. A ocupação e os dias da semana ficam recolhidos. Impressão e compras seguem acessíveis.
+
+Foram aprovados 35 testes locais de interface e funções associadas, incluindo os dois casos de auditoria, além de 10 testes do motor de compras. Foram repetidos os cinco casos da rota e o exercício com PGlite. Comparação do protótipo AJ-Eventos-e-Cardapios com o componente isolado no Chromium em 375 px. Abertura dos cinco serviços, montagem de ceia, gravação de rascunho, recarga, troca de preço de R$ 19/kg para R$ 20/kg, ativação e reabertura com armazenamento simulado. O custo de 12,75 kg passou de R$ 242,25 a R$ 255,00. Editor sem transbordamento horizontal em 320, 375, 414 e 1280 px. O teste local não inclui a navegação global, o CSS completo nem o banco do hotel.
+
+Em homologação e produção foi observada a versão 80241fed8. O registro da v1 continuou sem encontrar o commit no clone da Contabo. A consulta do navegador de homologação indicou VENDI_HOMOLOG_API_BASE ausente. Necessário sincronizar a referência da PR 4252 no clone autorizado e validar o SHA final. Permanecem os critérios de aceite e o rollback acima.
