@@ -1,3 +1,4 @@
+import { documentoAgenda } from "../lib/ab/agenda-coluna.js";
 import { quantidadeNaUnidadeDoInsumo } from "../lib/ab/comprado-custo.js";
 import { alinharPrevisoes, usaOcupacaoDoDia, doHotel } from "../lib/ab/ocupacao-aj.js";
 import { resolveRouteTenant } from "../lib/resolve-route-tenant.js";
@@ -641,7 +642,7 @@ router.post("/tenants/:tenantId/ab/recomendacoes/cardapio/resolver", async (req,
 });
 
 
-const CALENDARIO_SERVICOS = ["cafe_manha", "lanche_manha", "almoco", "lanche_tarde", "jantar", "refeitorio", "refeitorio_noite", "evento"] as const;
+const CALENDARIO_SERVICOS = ["cafe_manha", "lanche_manha", "almoco", "lanche_tarde", "jantar", "refeitorio", "refeitorio_noite", "evento", "outro"] as const;
 
 router.get("/tenants/:tenantId/ab/calendario", async (req, res) => {
   const tenantId = resolveRouteTenant(req);
@@ -660,8 +661,11 @@ router.get("/tenants/:tenantId/ab/calendario", async (req, res) => {
         data: abCardapiosTable.data,
         servico: abCardapiosTable.servico,
         nome: abCardapiosTable.nome,
+        id: abCardapiosTable.id,
+        agenda: documentoAgenda.as("agenda_dia"),
       }).from(abCardapiosTable).where(and(
         eq(abCardapiosTable.tenantId, tenantId),
+        eq(abCardapiosTable.ativo, true),
         gte(abCardapiosTable.data, inicio),
         lte(abCardapiosTable.data, fim),
       ));
@@ -694,12 +698,18 @@ router.get("/tenants/:tenantId/ab/calendario", async (req, res) => {
         const data = date.toISOString().slice(0, 10);
         const servicos: Record<string, unknown> = {};
         for (const servico of CALENDARIO_SERVICOS) {
-          const menu = menus.find((item) => item.data === data && item.servico === servico);
+          const noDia = menus.filter(item => item.data === data && item.servico === servico);
+          const eventos = noDia.flatMap(item => item.agenda ? [{
+            cardapioId: item.id, nome: item.agenda.evento, hora: item.agenda.hora,
+            menu: item.nome, base: item.agenda.base,
+          }] : []).sort((a,b) => a.hora.localeCompare(b.hora) || a.nome.localeCompare(b.nome));
+          const base = eventos.reduce((s,e) => s + e.base, 0);
           const previsao = previsoes.find((item) => item.data === data && item.servico === servico);
           servicos[servico] = {
-            menu: menu?.nome ?? null,
-            pessoas: previsao?.ocupacao ?? null,
-            equivalentes: previsao?.adultosEquivalentes ?? null,
+            menu: noDia.map(m => m.nome).join(" · ") || null,
+            eventos,
+            pessoas: eventos.length ? null : previsao?.ocupacao ?? null,
+            equivalentes: eventos.length ? base : previsao?.adultosEquivalentes ?? null,
           };
         }
         const ocupacao = ocupacoes.find((item) => item.data === data);
