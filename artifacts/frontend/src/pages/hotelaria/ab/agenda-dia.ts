@@ -33,7 +33,9 @@ export function importar(c:Registro,fichas:FichaTecnica[],cat:InsumoCatalogo[]):
 }
 export const porcao=(p:PratoDia)=>p.insumos.reduce((s,a)=>s+a.gramas*(a.preco??0)/1000,0);
 export const custo=(e:EventoDia)=>e.menu.pratos.reduce((s,p)=>s+porcao(p)*e.base*p.percentual/100,0);
-export const parcial=(e:EventoDia)=>!e.base||!e.menu.pratos.length||e.menu.pratos.some(p=>p.insumos.some(a=>a.preco==null));
+export const precoPendente=(a:Pick<Parte,"nome"|"preco">)=>
+  a.preco==null || (a.preco<=0 && !/^[aá]gua$/i.test(a.nome.trim()));
+export const parcial=(e:EventoDia)=>!e.base||!e.menu.pratos.length||e.menu.pratos.some(p=>!p.insumos.length||p.insumos.some(precoPendente));
 export const chave=(a:Parte)=>JSON.stringify([a.id||normal(a.nome),a.preco]);
 export function totais(e:EventoDia){
   const linhas=new Map<string,Parte>();
