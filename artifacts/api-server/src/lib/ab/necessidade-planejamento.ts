@@ -1,3 +1,4 @@
+import { camposCardapio, type AgendaPersistida } from "./agenda-coluna.js";
 import { alinharPrevisoes } from "./ocupacao-aj.js";
 import { and, asc, eq, gte, inArray, lte, sql } from "drizzle-orm";
 import {
@@ -70,7 +71,7 @@ export type OpcoesNecessidade = {
 type Tx = Parameters<Parameters<typeof withTenantTx>[1]>[0];
 
 export type DadosNecessidade = {
-  menus: Array<typeof abCardapiosTable.$inferSelect>;
+  menus: Array<typeof abCardapiosTable.$inferSelect & {agendaDia?:AgendaPersistida|null}>;
   previsoes: Array<typeof abBriffingPrevisoesTable.$inferSelect>;
   itens: Array<typeof abCardapioItensTable.$inferSelect>;
   fichas: Array<typeof abFichasTecnicasTable.$inferSelect>;
@@ -96,7 +97,7 @@ export async function carregarDadosNecessidade(
   fim: string,
 ): Promise<DadosNecessidade> {
   const menus = await tx
-    .select()
+    .select(camposCardapio)
     .from(abCardapiosTable)
     .where(and(
       eq(abCardapiosTable.tenantId, tenantId),
