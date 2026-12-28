@@ -18,7 +18,7 @@ import {
 
 const router: IRouter = Router();
 
-const SERVICOS = ["cafe_manha", "lanche_manha", "almoco", "lanche_tarde", "jantar", "refeitorio", "evento", "outro"] as const;
+const SERVICOS = ["cafe_manha", "lanche_manha", "almoco", "lanche_tarde", "jantar", "refeitorio", "refeitorio_noite", "evento", "outro"] as const;
 
 /**
  * Configurações do restaurante — parâmetros, centros de custo, receita

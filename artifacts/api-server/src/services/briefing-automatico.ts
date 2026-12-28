@@ -28,7 +28,7 @@ import {
 import { entradaDemandaDoServico } from "../lib/ab/quantitativo-cardapio.js";
 import { dataBaseOcupacao, diaAnterior, servicoUsaDiaAnterior } from "../lib/ab/ocupacao-servico.js";
 
-const SERVICOS = ["cafe_manha", "almoco", "jantar", "refeitorio", "lanche_manha", "lanche_tarde", "evento"] as const;
+const SERVICOS = ["cafe_manha", "almoco", "jantar", "refeitorio", "refeitorio_noite", "lanche_manha", "lanche_tarde", "evento"] as const;
 
 export type ResultadoBriefingAutomatico = {
   datas: string[];
@@ -80,7 +80,7 @@ export async function gerarBriefingsPadrao(
         // A diária vale a partir das 15h: café, lanche da manhã e almoço são
         // dimensionados por quem dormiu na véspera; o resto usa o próprio dia.
         const ocupacao = porData.get(aj ? data : dataBaseOcupacao(data, servico));
-        const base = entradaDemandaDoServico(ocupacao, servico);
+        const base = entradaDemandaDoServico(ocupacao, servico, config, data);
         if (!base) continue;
         temAlgumDado = true;
         const chave = `${data}|${servico}`;

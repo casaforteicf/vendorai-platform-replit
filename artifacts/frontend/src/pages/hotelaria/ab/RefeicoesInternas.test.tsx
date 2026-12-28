@@ -1,0 +1,43 @@
+// @vitest-environment jsdom
+import {expect,test,vi} from "vitest";
+import {render,screen,fireEvent,waitFor} from "@testing-library/react";
+import {RefeicoesInternas} from "./RefeicoesInternas";
+import {ProgramacaoMatriz} from "./ProgramacaoMatriz";
+import {abFetch} from "@/lib/ab/http";
+vi.mock("@/lib/ab/http",()=>({abFetch:vi.fn()}));
+const auth={token:"teste",tenantId:"teste"};
+test("marmitas com exceção zero usam chave diária e nunca escrevem ocupação",async()=>{
+ const api=vi.mocked(abFetch);
+ api.mockResolvedValueOnce({parametros:{valores:{"demanda.marmitas_jantar":19}}}).mockResolvedValueOnce({});
+ const view=render(<RefeicoesInternas auth={auth} data="2026-12-28" atualizar={()=>{}}/>);
+ await screen.findByDisplayValue("19");
+ fireEvent.click(screen.getByText("Refeitório e marmitas"));
+ const entrada=screen.getAllByRole("spinbutton")[3]!;
+ fireEvent.change(entrada,{target:{value:"0"}});
+ fireEvent.click(screen.getAllByText("Salvar")[3]!);
+ await screen.findByText("Usar padrão");
+ expect(api.mock.calls[1]?.[1]).toBe("/configuracoes/parametros");
+ expect(JSON.parse(String(api.mock.calls[1]?.[2]?.body))).toEqual({chave:"demanda.marmitas_jantar.2026-12-28",valor:0});
+ view.unmount();
+});
+test("prévia não grava sem revisão e a gravação não leva PAX",async()=>{
+ const api=vi.mocked(abFetch);api.mockReset();
+ const leitura={plano:{revisao:0,grupos:[],preparos:[]},pax:81,itens:[],quantidades:[]};
+ api.mockResolvedValueOnce(leitura).mockResolvedValueOnce({criados:1,preservados:0}).mockResolvedValueOnce(leitura);
+ const view=render(<ProgramacaoMatriz auth={auth} matrizId="m" data="2026-12-28" servico="almoco" atualizar={()=>{}}/>);
+ fireEvent.click(screen.getByText("Grupos, importação e pré-produção"));
+ await screen.findByText("PAX 81");
+ fireEvent.click(screen.getByText("Importar PDF, imagem, planilha ou texto"));
+ fireEvent.change(screen.getByLabelText("Tabela original"),{target:{value:"almoco;Massas;Massa 1;Ravioli;25;g;200;segunda;"}});
+ fireEvent.click(screen.getByText("Revisar linhas de almoco"));
+ const salvar=screen.getByText("Salvar programação e incluir pratos");
+ expect(salvar.hasAttribute("disabled")).toBe(true);
+ expect(api).toHaveBeenCalledTimes(1);
+ fireEvent.click(screen.getByRole("checkbox"));
+ fireEvent.click(salvar);
+ await waitFor(()=>expect(api).toHaveBeenCalledTimes(3));
+ const enviado=JSON.parse(String(api.mock.calls[1]?.[2]?.body));
+ expect(enviado.itens[0].dias).toEqual([1]);
+ expect(enviado).not.toHaveProperty("pax");
+ view.unmount();
+});

@@ -893,6 +893,18 @@ export type InsertAbRecebimento = typeof abRecebimentosTable.$inferInsert;
 
 // ─── 10) Requisição de estoque — saída por setor (AB-08) ─────────────────────
 
+export const AB_SERVICOS_CARDAPIO = [
+  "cafe_manha",
+  "lanche_manha",
+  "almoco",
+  "lanche_tarde",
+  "jantar",
+  "refeitorio",
+  "refeitorio_noite",
+  "evento",
+  "outro",
+] as const;
+
 export const AB_STATUS_REQUISICAO = ["pendente", "aprovada", "entregue"] as const;
 export type AbStatusRequisicao = (typeof AB_STATUS_REQUISICAO)[number];
 
@@ -917,6 +929,9 @@ export const abRequisicoesTable = pgTable(
     quantidadeBase: numeric("quantidade_base", { precision: 15, scale: 4 }).notNull(),
     unidadeBase: text("unidade_base").notNull(),
     status: text("status").notNull().default("pendente"),
+    dataServico: date("data_servico",{mode:"string"}),
+    servicoDestino: text("servico_destino"),
+    chavePedido: text("chave_pedido"),
     dataSolicitacao: date("data_solicitacao", { mode: "string" }).notNull(),
     baixaAplicadaEm: timestamp("baixa_aplicada_em", { withTimezone: true }),
     baixaInventoryItemId: text("baixa_inventory_item_id"),
@@ -930,6 +945,8 @@ export const abRequisicoesTable = pgTable(
       .$onUpdate(() => new Date()),
   },
   (table) => [
+    uniqueIndex("ab_requisicoes_chave_pedido_uq").on(table.tenantId,table.chavePedido),
+    index("ab_requisicoes_destino_idx").on(table.tenantId,table.dataServico,table.servicoDestino),
     index("ab_requisicoes_pendentes_idx").on(
       table.tenantId,
       table.status,
@@ -956,6 +973,9 @@ export const insertAbRequisicaoSchema = createInsertSchema(abRequisicoesTable, {
   insumoId: z.string().uuid(),
   quantidadeBase: decimalPositivo,
   unidadeBase: z.enum(AB_UNIDADES),
+  dataServico:z.string().date().optional(),
+  servicoDestino:z.enum(AB_SERVICOS_CARDAPIO).optional(),
+  chavePedido:z.string().uuid().optional(),
   dataSolicitacao: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional(),
 }).omit({
   id: true,
@@ -981,18 +1001,6 @@ export type InsertAbRequisicao = typeof abRequisicoesTable.$inferInsert;
  * Texto + CHECK (não ENUM) segue o padrão do módulo: adicionar um serviço novo
  * não exige ALTER TYPE em produção.
  */
-export const AB_SERVICOS_CARDAPIO = [
-  "cafe_manha",
-  "lanche_manha",
-  "almoco",
-  "lanche_tarde",
-  "jantar",
-  "refeitorio",
-  "refeitorio_noite",
-  "evento",
-  "outro",
-] as const;
-
 export type AbServicoCardapio = (typeof AB_SERVICOS_CARDAPIO)[number];
 
 /** Categoria do prato no rateio do briffing. */
@@ -1028,7 +1036,7 @@ export const abCardapioModelosTable = pgTable(
     unique("ab_cardapio_modelos_tenant_servico_nome_uq").on(table.tenantId, table.servico, table.nome),
     index("ab_cardapio_modelos_tenant_servico_idx").on(table.tenantId, table.servico, table.ativo),
     check("ab_cardapio_modelos_nome_nao_vazio", sql`length(btrim(${table.nome})) > 0`),
-    check("ab_cardapio_modelos_servico_valido", sql`${table.servico} IN ('cafe_manha', 'lanche_manha', 'almoco', 'lanche_tarde', 'jantar', 'refeitorio', 'evento', 'outro')`),
+    check("ab_cardapio_modelos_servico_valido", sql`${table.servico} IN ('cafe_manha', 'lanche_manha', 'almoco', 'lanche_tarde', 'jantar', 'refeitorio', 'refeitorio_noite', 'evento', 'outro')`),
   ],
 );
 
@@ -1088,7 +1096,7 @@ export const abCardapioGradeTable = pgTable(
     unique("ab_cardapio_grade_tenant_id_uq").on(table.tenantId, table.id),
     unique("ab_cardapio_grade_tenant_dia_servico_uq").on(table.tenantId, table.diaSemana, table.servico),
     check("ab_cardapio_grade_dia_valido", sql`${table.diaSemana} BETWEEN 0 AND 6`),
-    check("ab_cardapio_grade_servico_valido", sql`${table.servico} IN ('cafe_manha', 'lanche_manha', 'almoco', 'lanche_tarde', 'jantar', 'refeitorio', 'evento', 'outro')`),
+    check("ab_cardapio_grade_servico_valido", sql`${table.servico} IN ('cafe_manha', 'lanche_manha', 'almoco', 'lanche_tarde', 'jantar', 'refeitorio', 'refeitorio_noite', 'evento', 'outro')`),
   ],
 );
 
@@ -1139,7 +1147,7 @@ export const abCardapiosTable = pgTable(
     check("ab_cardapios_nome_nao_vazio", sql`length(btrim(${table.nome})) > 0`),
     check(
       "ab_cardapios_servico_valido",
-      sql`${table.servico} IN ('cafe_manha', 'lanche_manha', 'almoco', 'lanche_tarde', 'jantar', 'refeitorio', 'evento', 'outro')`,
+      sql`${table.servico} IN ('cafe_manha', 'lanche_manha', 'almoco', 'lanche_tarde', 'jantar', 'refeitorio', 'refeitorio_noite', 'evento', 'outro')`,
     ),
   ],
 );
@@ -1295,7 +1303,7 @@ export const abBriffingPrevisoesTable = pgTable(
     index("ab_briffing_previsoes_tenant_data_idx").on(table.tenantId, table.data),
     check(
       "ab_briffing_previsoes_servico_check",
-      sql`${table.servico} IN ('cafe_manha', 'lanche_manha', 'almoco', 'lanche_tarde', 'jantar', 'refeitorio', 'evento', 'outro')`,
+      sql`${table.servico} IN ('cafe_manha', 'lanche_manha', 'almoco', 'lanche_tarde', 'jantar', 'refeitorio', 'refeitorio_noite', 'evento', 'outro')`,
     ),
     check("ab_briffing_equivalentes_check", sql`${table.adultosEquivalentes} IS NULL OR (${table.adultosEquivalentes} >= 0 AND ${table.adultosEquivalentes} <= ${table.ocupacao})`),
     check("ab_briffing_composicao_check", sql`(${table.adultosPrevistos} IS NULL OR ${table.adultosPrevistos} >= 0) AND (${table.criancas06Previstas} IS NULL OR ${table.criancas06Previstas} >= 0) AND (${table.criancas712Previstas} IS NULL OR ${table.criancas712Previstas} >= 0) AND (${table.adultosPrevistos} IS NULL OR ${table.adultosPrevistos} + COALESCE(${table.criancas06Previstas}, 0) + COALESCE(${table.criancas712Previstas}, 0) = ${table.ocupacao})`),

@@ -1,6 +1,6 @@
 import { resolveRouteTenant } from "../lib/resolve-route-tenant.js";
 import { Router, type IRouter } from "express";
-import { and, asc, desc, eq } from "drizzle-orm";
+import { and, asc, desc, eq, sql } from "drizzle-orm";
 import {
   AB_STATUS_REQUISICAO,
   abRequisicoesTable,
@@ -42,6 +42,9 @@ router.post("/tenants/:tenantId/ab/requisicoes", async (req, res) => {
       .json({ error: "Requisição inválida", fields: camposInvalidos(parsed.error) });
   }
 
+  const {dataServico,servicoDestino,chavePedido}=parsed.data;
+  if((dataServico||servicoDestino||chavePedido) && !(dataServico&&servicoDestino&&chavePedido))
+    return res.status(422).json({error:"Informe data, serviço e chave do pedido."});
   try {
     const criada = await withTenantTx(t, async (tx) => {
       const [insumo] = await tx
@@ -56,10 +59,19 @@ router.post("/tenants/:tenantId/ab/requisicoes", async (req, res) => {
         return { unidadeInvalida: true as const, unidade: insumo.unidade };
       }
 
+      if(chavePedido){
+        await tx.execute(sql`SELECT pg_advisory_xact_lock(hashtextextended(${t+chavePedido},0))`);
+        const [anterior]=await tx.select().from(abRequisicoesTable).where(and(eq(abRequisicoesTable.tenantId,t),eq(abRequisicoesTable.chavePedido,chavePedido)));
+        if(anterior){
+          if(anterior.insumoId!==insumo.id||anterior.dataServico!==dataServico||anterior.servicoDestino!==servicoDestino||anterior.setor!==parsed.data.setor||Number(anterior.quantidadeBase)!==Number(parsed.data.quantidadeBase))
+            return {conflito:true as const};
+          return {requisicao:anterior,insumo};
+        }
+      }
       const [linha] = await tx
         .insert(abRequisicoesTable)
         .values({
-          tenantId: t,
+          tenantId: t,dataServico,servicoDestino,chavePedido,
           setor: parsed.data.setor,
           insumoId: parsed.data.insumoId,
           quantidadeBase: parsed.data.quantidadeBase,
@@ -73,6 +85,7 @@ router.post("/tenants/:tenantId/ab/requisicoes", async (req, res) => {
       return { requisicao: linha, insumo };
     });
 
+    if ("conflito" in criada) return res.status(409).json({error:"Pedido já gravado com outros dados."});
     if ("naoEncontrado" in criada) {
       return res.status(404).json({ error: "Insumo não encontrado neste hotel" });
     }
@@ -113,6 +126,7 @@ router.get("/tenants/:tenantId/ab/requisicoes", async (req, res) => {
           quantidadeBase: abRequisicoesTable.quantidadeBase,
           unidadeBase: abRequisicoesTable.unidadeBase,
           status: abRequisicoesTable.status,
+          dataServico:abRequisicoesTable.dataServico,servicoDestino:abRequisicoesTable.servicoDestino,
           dataSolicitacao: abRequisicoesTable.dataSolicitacao,
           baixaAplicadaEm: abRequisicoesTable.baixaAplicadaEm,
           createdAt: abRequisicoesTable.createdAt,

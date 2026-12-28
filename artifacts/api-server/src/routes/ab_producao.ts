@@ -1,3 +1,4 @@
+import {alinharPrevisoes} from "../lib/ab/ocupacao-aj.js";
 import { resolveRouteTenant } from "../lib/resolve-route-tenant.js";
 import { Router, type IRouter } from "express";
 import { and, asc, eq, gte, inArray, lte, sql } from "drizzle-orm";
@@ -22,7 +23,7 @@ import { consolidarConfiguracao, numeroParametro, valorParametro } from "../lib/
 const router: IRouter = Router();
 
 const dataISO = z.iso.date();
-const SERVICOS = ["cafe_manha", "lanche_manha", "almoco", "lanche_tarde", "jantar", "refeitorio", "evento", "outro"] as const;
+const SERVICOS = ["cafe_manha", "lanche_manha", "almoco", "lanche_tarde", "jantar", "refeitorio", "refeitorio_noite", "evento", "outro"] as const;
 const STATUS_ORDEM = ["planejada", "aguardando_insumos", "liberada", "em_preparacao", "em_coccao", "em_finalizacao", "concluida", "cancelada"] as const;
 
 /**
@@ -515,12 +516,13 @@ router.post("/tenants/:tenantId/ab/producao/gerar", async (req, res) => {
       const horario = horarioValido(valorParametro(config, "producao.horario_servico", entrada.data.servico));
       if (!horario) return { erro: `Horário do serviço ${entrada.data.servico} não configurado`, status: 422 as const, pendencias: [] as string[] };
 
-      const [previsao] = await tx.select().from(abBriffingPrevisoesTable)
+      const salvas = await tx.select().from(abBriffingPrevisoesTable)
         .where(and(
           eq(abBriffingPrevisoesTable.tenantId, tenantId),
           eq(abBriffingPrevisoesTable.data, entrada.data.data),
           eq(abBriffingPrevisoesTable.servico, entrada.data.servico),
         )).limit(1);
+      const [previsao]=await alinharPrevisoes(tx,tenantId,salvas);
       if (!previsao || previsao.ocupacao <= 0) {
         return { erro: "Sem demanda confirmada para a data/serviço", status: 422 as const, pendencias: [] as string[] };
       }

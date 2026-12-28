@@ -178,7 +178,7 @@ router.post("/tenants/:tenantId/ab/planejamento/briefings-periodo", async (req, 
   const parsed = z.object({
     dataInicio: dataISO,
     dataFim: dataISO,
-    servicos: z.array(z.enum(SERVICOS_ALIMENTACAO)).min(1).max(8).optional(),
+    servicos: z.array(z.enum(SERVICOS_ALIMENTACAO)).min(1).max(9).optional(),
     sobrescrever: z.boolean().optional().default(false),
   }).strict().safeParse(req.body);
   if (!parsed.success) return res.status(422).json({ error: "Período inválido", fields: camposInvalidos(parsed.error) });
@@ -226,7 +226,7 @@ router.post("/tenants/:tenantId/ab/planejamento/briefings-periodo", async (req, 
             preservadas += 1;
             continue;
           }
-          const baseDia=aj?entradaDemandaDoServico(ocupacao,servico):null;
+          const baseDia=aj?entradaDemandaDoServico(ocupacao,servico,config,data):null;
           if(aj && !baseDia){semDados++;continue;}
           const demanda = calcularDemandaServico(baseDia??{
             adultos: adultos ?? 0,

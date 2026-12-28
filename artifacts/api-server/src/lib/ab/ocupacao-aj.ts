@@ -14,7 +14,7 @@ export function usaOcupacaoDoDia(_tx: Tx, tenantId: string): boolean {
 }
 
 export function doHotel(servico: string) {
-  return ["cafe_manha","lanche_manha","almoco","lanche_tarde","jantar","refeitorio"].includes(servico);
+  return ["cafe_manha","lanche_manha","almoco","lanche_tarde","jantar","refeitorio","refeitorio_noite"].includes(servico);
 }
 
 // Recalcula na leitura sem apagar o registro original ou alterar o histórico fechado.
@@ -26,9 +26,11 @@ export async function alinharPrevisoes<T extends {data:string; servico:string}>(
   const dias = await tx.select().from(abOcupacaoDiariaTable).where(and(eq(abOcupacaoDiariaTable.tenantId,tenantId),inArray(abOcupacaoDiariaTable.data,datas)));
   const mapa = new Map(dias.map(d=>[d.data,d]));
   const config = consolidarConfiguracao(await tx.select().from(abParametrosTable).where(eq(abParametrosTable.tenantId,tenantId)));
-  return rows.map(row=>{
+  return rows.filter(row=>row.data<hoje || !doHotel(row.servico) ||
+    entradaDemandaDoServico(mapa.get(row.data),row.servico,config,row.data)!==null).map(row=>{
+    if(row.data<hoje) return row;
     const s=row.servico as ServicoAlimentacao;
-    const base=entradaDemandaDoServico(mapa.get(row.data),s);
+    const base=entradaDemandaDoServico(mapa.get(row.data),s,config,row.data);
     if (!base || !doHotel(s)) return row;
     const fator=(key:string)=>percentualParaFracao(numeroParametro(config,key,s));
     const demanda=calcularDemandaServico(base,{servico:s,adesao:1,margemSeguranca:0,

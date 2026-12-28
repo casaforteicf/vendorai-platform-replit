@@ -473,6 +473,14 @@ export const DEFINICOES_PARAMETROS: readonly DefinicaoParametro[] = [
 const POR_CHAVE = new Map(DEFINICOES_PARAMETROS.map((item) => [item.chave, item]));
 
 export function definicaoParametro(chave: string): DefinicaoParametro | undefined {
+  const interna = /^demanda\.(funcionarios_refeicao|marmitas_jantar)(?:\.(\d{4}-\d{2}-\d{2}))?$/.exec(chave);
+  if (interna && (interna[2] || interna[1] === "marmitas_jantar")) {
+    if (interna[2]) {
+      const d = new Date(interna[2]+"T12:00:00Z");
+      if (!Number.isFinite(d.valueOf()) || d.toISOString().slice(0,10)!==interna[2]) return undefined;
+    }
+    return {...POR_CHAVE.get("demanda.funcionarios_refeicao")!,chave,padrao:null,descricao:"Refeições internas"};
+  }
   return POR_CHAVE.get(chave);
 }
 
@@ -496,6 +504,10 @@ function normalizarValor(definicao: DefinicaoParametro, bruto: unknown): number 
   if (definicao.tipo === "texto") {
     if (typeof bruto !== "string" || bruto.trim() === "") throw new Error(`${definicao.chave} precisa ser texto não vazio`);
     return bruto.trim();
+  }
+  if (/^demanda\.(funcionarios_refeicao|marmitas_jantar)(\.|$)/.test(definicao.chave)) {
+    if (bruto === "padrao" && /\.\d{4}-/.test(definicao.chave)) return bruto;
+    if ((typeof bruto!=="number" && !(typeof bruto==="string" && /^\d+$/.test(bruto))) || !Number.isInteger(Number(bruto))) throw new Error("Informe uma quantidade inteira");
   }
   const numero = typeof bruto === "number" ? bruto : Number(bruto);
   if (!Number.isFinite(numero)) throw new Error(`${definicao.chave} precisa ser numérico`);
@@ -548,6 +560,8 @@ export function consolidarConfiguracao(linhas: LinhaParametro[]): ConfiguracaoRe
     }
   }
 
+  if (!linhas.some(l=>l.chave==="demanda.funcionarios_refeicao" && !l.servico))
+    valores["demanda.funcionarios_refeicao"]=null;
   return { valores, porServico, pendencias };
 }
 
