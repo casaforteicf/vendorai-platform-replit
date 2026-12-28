@@ -1,3 +1,4 @@
+import { camposCardapio, documentoAgenda, agendaDisponivel } from "../lib/ab/agenda-coluna.js";
 import { isDeepStrictEqual } from "node:util";
 import { resolveRouteTenant } from "../lib/resolve-route-tenant.js";
 import { Router, type IRouter } from "express";
@@ -148,7 +149,7 @@ router.get("/tenants/:tenantId/ab/cardapios", async (req, res) => {
       if (filtros.data.incluirInativos !== "true") condicoes.push(eq(abCardapiosTable.ativo, true));
 
       const menus = await tx
-        .select()
+        .select(camposCardapio)
         .from(abCardapiosTable)
         .where(and(...condicoes))
         .orderBy(asc(abCardapiosTable.data), asc(abCardapiosTable.servico), asc(abCardapiosTable.nome));
@@ -189,7 +190,7 @@ router.get("/tenants/:tenantId/ab/cardapios/:id", async (req, res) => {
   try {
     const detalhe = await withTenantTx(tenantId, async (tx) => {
       const [cardapio] = await tx
-        .select()
+        .select(camposCardapio)
         .from(abCardapiosTable)
         .where(and(eq(abCardapiosTable.tenantId, tenantId), eq(abCardapiosTable.id, cardapioId)));
       if (!cardapio) return null;
@@ -298,7 +299,7 @@ router.patch("/tenants/:tenantId/ab/cardapios/:id", async (req, res) => {
   try {
     const atualizado = await withTenantTx(tenantId, async (tx) => {
       const [existente] = await tx
-        .select()
+        .select(camposCardapio)
         .from(abCardapiosTable)
         .where(and(eq(abCardapiosTable.tenantId, tenantId), eq(abCardapiosTable.id, cardapioId))).for("update");
       if (!existente) return null;
@@ -394,7 +395,7 @@ router.delete("/tenants/:tenantId/ab/cardapios/:id", async (req, res) => {
     const removido = await withTenantTx(tenantId, async (tx) => (
       await tx
         .delete(abCardapiosTable)
-        .where(and(isNull(abCardapiosTable.agendaDia),eq(abCardapiosTable.tenantId, tenantId), eq(abCardapiosTable.id, cardapioId)))
+        .where(and(isNull(documentoAgenda),eq(abCardapiosTable.tenantId, tenantId), eq(abCardapiosTable.id, cardapioId)))
         .returning({ id: abCardapiosTable.id })
     ).length > 0);
     return removido ? res.status(204).send() : res.status(404).json({ error: "Cardápio não encontrado" });
@@ -429,6 +430,16 @@ export const entradaAgenda=z.object({
   arquivar:z.boolean().optional()
 }).strict().refine(x=>!!x.id===!!x.atualizado && (!x.arquivar || (!!x.id&&!x.ativo)) &&
   (!x.ativo || (x.menu.pratos.length>0 && x.base>0)));
+router.get("/tenants/:tenantId/ab/agenda-dia", async(req,res)=>{
+  const tenantId=resolveRouteTenant(req);
+  if(!tenantId||!abAllowed(req,tenantId))return res.status(403).json({error:"Forbidden"});
+  try{
+    const disponivel=await withTenantTx(tenantId,agendaDisponivel);
+    return res.json({disponivel});
+  }catch{
+    return res.status(503).json({error:"Não foi possível verificar a agenda."});
+  }
+});
 router.post("/tenants/:tenantId/ab/agenda-dia", async(req,res)=>{
   const tenantId=tenantEscritaAb(req);
   if(!tenantId)return res.status(403).json({error:"Forbidden"});
@@ -436,16 +447,17 @@ router.post("/tenants/:tenantId/ab/agenda-dia", async(req,res)=>{
   if(!parsed.success)return res.status(422).json({error:"Confira nome, horário, grupos, quantidades e previsão dos eventos."});
   try{
     const ids=await withTenantTx(tenantId,async tx=>{
+      if(!await agendaDisponivel(tx))return null;
       const ids:string[]=[];
       const c=abCardapiosTable;
       for(const e of parsed.data.eventos){
         await tx.execute(sql`select pg_advisory_xact_lock(hashtext(${tenantId}),hashtext(${e.data+"|"+e.servico}))`);
-        const [old]=e.id?await tx.select().from(c).where(and(eq(c.tenantId,tenantId),eq(c.id,e.id))).for("update"):[];
+        const [old]=e.id?await tx.select(camposCardapio).from(c).where(and(eq(c.tenantId,tenantId),eq(c.id,e.id))).for("update"):[];
         if(e.id && (!old || old.updatedAt.toISOString()!==e.atualizado || old.servico!==e.servico || old.modeloId || old.status!=="rascunho"))
           throw new CardapioValidationError("Cardápio alterado, protegido ou indisponível. Atualize a agenda.");
         if(e.arquivar && !old?.agendaDia)throw new CardapioValidationError("Só é possível arquivar eventos da agenda.");
         if(e.ativo){
-          const outros=await tx.select().from(c).where(and(eq(c.tenantId,tenantId),eq(c.data,e.data),eq(c.servico,e.servico),eq(c.ativo,true)));
+          const outros=await tx.select(camposCardapio).from(c).where(and(eq(c.tenantId,tenantId),eq(c.data,e.data),eq(c.servico,e.servico),eq(c.ativo,true)));
           if(outros.some(o=>o.id!==e.id&&(!o.agendaDia || (e.servico!=="evento"&&e.servico!=="outro") || (o.agendaDia.hora===e.hora&&o.agendaDia.evento===e.evento))))
             throw new CardapioValidationError("Já existe cardápio ativo para este serviço. Edite o existente ou crie outro evento.");
         }
@@ -461,11 +473,13 @@ router.post("/tenants/:tenantId/ab/agenda-dia", async(req,res)=>{
         for(const i of itens)if(i.id&&!cat.some(a=>a.id===i.id && a.nome.trim()===i.nome && /^(g|gr|gramas?|kg|quilos?)$/i.test(a.unidade.trim())))
           throw new CardapioValidationError("Confira o vínculo por peso de "+i.nome);
         const agendaDia={evento:e.evento,hora:e.hora,base:e.base,menu:e.menu,alternativas:e.alternativas};
-        const values={nome:e.menu.nome,data:e.data,servico:e.servico,ativo:e.ativo,agendaDia,updatedAt:new Date(),
+        const values={nome:e.menu.nome,data:e.data,servico:e.servico,ativo:e.ativo,updatedAt:new Date(),
           status:"rascunho",versao:(old?.versao??0)+1};
         const [menu]=old?await tx.update(c).set(values).where(and(eq(c.tenantId,tenantId),eq(c.id,old.id))).returning()
           :await tx.insert(c).values({...values,tenantId,createdBy:req.user!.sub}).returning();
         if(!menu)throw new Error("Evento não gravado");
+        await tx.execute(sql`update ${c} set agenda_dia = ${JSON.stringify(agendaDia)}::jsonb
+          where ${c.tenantId} = ${tenantId} and ${c.id} = ${menu.id}`);
         ids.push(menu.id);
         const it=abCardapioItensTable;
 
@@ -491,6 +505,7 @@ router.post("/tenants/:tenantId/ab/agenda-dia", async(req,res)=>{
       }
       return ids;
     });
+    if(!ids)return res.status(503).json({error:"Agenda aguardando atualização do banco. Use os serviços configurados."});
     return res.json({ids});
   }catch(err){
     if(err instanceof CardapioValidationError)return res.status(409).json({error:err.message});
