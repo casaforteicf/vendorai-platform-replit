@@ -1,0 +1,17 @@
+import assert from "node:assert/strict";
+import { recommendRevenue } from "../artifacts/api-server/src/lib/revenue-management/recommendation.ts";
+import { composeDailyCosts } from "../artifacts/api-server/src/lib/revenue-management/costs.ts";
+import { forecastPickup } from "../artifacts/api-server/src/lib/revenue-management/forecast.ts";
+const input={capacity:92,booked:15,expectedAdditionalAtBase:22,baseRate:136000,minRate:90000,maxRate:200000,currentRate:136000,maxChangeFraction:.2,incrementalCost:80000,channelFeeFraction:.13,elasticity:1.5,targetOccupancy:.8,marketingFraction:.2};
+const r=recommendRevenue(input);
+assert.equal(r.status,"recommendation");
+assert.ok(r.rate>=108800 && r.rate<=163200 && r.rate>=r.floor);
+assert.ok(r.forecast<=92);
+assert.equal(r.automaticPublication,false);
+assert.equal(recommendRevenue({...input,booked:92}).status,"blocked");
+assert.equal(recommendRevenue({...input,incrementalCost:200000}).status,"blocked");
+assert.throws(()=>recommendRevenue({...input,channelFeeFraction:1}));
+assert.equal(forecastPickup(92,10,[]).status,"insufficient_history");
+assert.equal(forecastPickup(92,10,[{capturedAt:"2026-12-26T00:00:00Z",booked:10},{capturedAt:"2026-12-28T00:00:00Z",booked:14}]).forecast,34);
+assert.equal(composeDailyCosts({fixedDaily:100,openingDaily:20,adultCost:10,adults:2,childCosts:[{count:1,unitCost:5}],rooms:[{count:1,unitCost:10}],staffingSteps:[{abovePax:2,additionalCost:5}]}).total,165);
+console.log("RMS baseline regression checks passed");
