@@ -1,3 +1,4 @@
+import { repetirSemana } from "../lib/ab/repetir-semana.js";
 import { consumoPorPorcao } from "../lib/ab/custo-item.js";
 import { resolveRouteTenant } from "../lib/resolve-route-tenant.js";
 import { alinharPrevisoes, usaOcupacaoDoDia } from "../lib/ab/ocupacao-aj.js";
@@ -539,6 +540,36 @@ router.get("/tenants/:tenantId/ab/comprados", async (req, res) => {
 });
 
 // POST /tenants/:tenantId/ab/cardapios/matrizes/previa
+router.post("/tenants/:tenantId/ab/cardapios/matrizes/:id/repetir-semana",async(req,res)=>{
+  const tenantId=tenantEscritaAb(req);
+  if(!tenantId) return res.status(403).json({error:"Forbidden"});
+  const dia=z.number().int().min(1).max(7);
+  const entrada=z.object({origem:dia,destinos:z.array(dia).min(1).max(6)}).strict().safeParse(req.body);
+  const matrizId=String(req.params.id);
+  if(!entrada.success || !z.string().uuid().safeParse(matrizId).success || entrada.data.destinos.includes(entrada.data.origem))
+    return res.status(422).json({error:"Confira os dias e o modelo."});
+  const {origem,destinos}=entrada.data;
+  try{
+    const resultado=await withTenantTx(tenantId,async tx=>{
+      const m=abCardapioMatrizesTable;
+      const [modelo]=await tx.select({id:m.id}).from(m).where(and(eq(m.tenantId,tenantId),eq(m.id,matrizId))).for("update");
+      if(!modelo) return null;
+      const t=abCardapioMatrizItensTable;
+      const linhas=await tx.select().from(t).where(and(eq(t.tenantId,tenantId),eq(t.matrizId,matrizId))).orderBy(asc(t.ordem));
+      const {novas,preservados}=repetirSemana(linhas,origem,destinos);
+      let ordem=linhas.reduce((n,l)=>Math.max(n,l.ordem??0),0);
+      for(let i=0;i<novas.length;i+=100){
+        await tx.insert(t).values(novas.slice(i,i+100).map(l=>({
+          ...l,id:crypto.randomUUID(),tenantId,matrizId,ordem:++ordem,createdAt:new Date(),updatedAt:new Date()
+        })));
+      }
+      return {criados:novas.length,preservados};
+    });
+    if(!resultado) return res.status(404).json({error:"Modelo não encontrado."});
+    return res.json(resultado);
+  }catch{return res.status(500).json({error:"Não foi possível repetir o modelo."});}
+});
+
 router.post("/tenants/:tenantId/ab/cardapios/matrizes/manual",async(req,res)=>{
   const tenantId = tenantEscritaAb(req);
   if (!tenantId) return res.status(403).json({ error: "Forbidden" });
