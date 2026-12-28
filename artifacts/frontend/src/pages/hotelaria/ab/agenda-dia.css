@@ -11,7 +11,8 @@
   box-sizing: border-box;
 }
 .aj-view.aj-home {
-  max-width: 540px;
+  width: 100%;
+  container: agenda / inline-size;
   margin: auto;
   box-shadow: 0 0 60px #16392d15;
 }
@@ -514,5 +515,48 @@
   }
   .aj-view footer button {
     padding-inline: 5px;
+  }
+}
+
+
+/* A largura útil varia com o menu lateral e o zoom. */
+@container agenda (min-width: 760px) {
+  .aj-home .event button.grow {
+    align-items: center;
+    padding: 14px 16px;
+    gap: 18px;
+  }
+  .aj-home .event button.grow > .grow {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.6fr) minmax(0, 1fr) minmax(135px, .8fr);
+    align-items: center;
+    gap: 16px;
+  }
+  .aj-home .event .grow small,
+  .aj-home .event .amt {
+    margin: 0;
+    font-size: 14px;
+  }
+  .aj-home .event .amt {
+    text-align: right;
+  }
+  .aj-home .event .edit {
+    align-self: center;
+    margin: 0;
+  }
+  .aj-home .stats {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .aj-home .stats > div + div {
+    border-left: 1px solid #c7dcd0;
+    padding-left: 20px;
+  }
+  .aj-home .stats small {
+    font-size: 14px;
+  }
+  .aj-home .event:hover,
+  .aj-home .event:focus-within {
+    border-color: #649b88;
   }
 }
