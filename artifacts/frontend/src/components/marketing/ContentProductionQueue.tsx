@@ -105,6 +105,7 @@ interface MediaPlan {
 }
 
 interface CalendarItem {
+  horarioAgendado?: string | null;
   id: string;
   mediaPlanId?: string | null;
   dataAgendada: string;
@@ -1696,9 +1697,12 @@ export default function ContentProductionQueue({ tenantId }: { tenantId: string 
 
   const planApproved = plan.conteudo.statusPlanejamento === "aprovado";
   const plannedTotal = Number(plan.conteudo.totalAcoesPlanejadas ?? 0);
+  const slotCount = new Set(calendar.map(item =>
+    JSON.stringify([item.dataAgendada, item.horarioAgendado, item.canal, item.tipo, item.pilar, item.temaSugerido]))).size;
+  const repeated = calendar.length - slotCount;
   const canGenerateNextBatch = planApproved
     && plannedTotal > 0
-    && calendar.length < plannedTotal
+    && slotCount < plannedTotal
     && !calendar.some((item) => item.status === "planejado");
   const automaticPublication = plan.conteudo.publicacaoOrganica?.modo === "automatico";
   const journeyPhase = deriveJourneyPhase(productionSummary);
@@ -1804,11 +1808,12 @@ export default function ContentProductionQueue({ tenantId }: { tenantId: string 
 
           {plannedTotal > 0 && (
             <p className="text-[11px] text-muted-foreground">
-              Lote atual: <span className="font-medium">{calendar.length}</span> de{" "}
+              Calendário: <span className="font-medium">{slotCount}</span> de{" "}
               <span className="font-medium">{plannedTotal}</span> ações planejadas
-              {calendar.length < plannedTotal
+              {repeated > 0 && <span className="ml-1 font-medium">· {repeated} registros repetidos preservados</span>}
+              {slotCount < plannedTotal
                 ? " — aprove e produza este lote; depois gere o próximo."
-                : " — planejamento totalmente materializado."}
+                : " — todas as ações estão no calendário. Confira a produção abaixo."}
             </p>
           )}
 
