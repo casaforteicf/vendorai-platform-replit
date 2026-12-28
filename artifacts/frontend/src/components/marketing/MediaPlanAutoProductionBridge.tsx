@@ -63,6 +63,7 @@ type MediaPlan = {
 type CalendarItem = {
   id: string;
   mediaPlanId?: string | null;
+  updatedAt?: string;
   dataAgendada: string;
   pilar: string;
   temaSugerido: string;
@@ -107,6 +108,15 @@ type ProductionResult = {
   executorUrl?: string;
   detail?: string;
 };
+
+function expiredReservation(item: CalendarItem) {
+  return Boolean(item.contentGenerationId?.startsWith("producing:") && item.updatedAt &&
+    Date.now() - Date.parse(item.updatedAt) > 15 * 60_000);
+}
+
+function productionKey(item: CalendarItem) {
+  return JSON.stringify([item.mediaPlanId, item.dataAgendada, item.canal, item.tipo, item.pilar, item.temaSugerido]);
+}
 
 function currentTenantId(): string {
   try {
@@ -397,16 +407,27 @@ export function MediaPlanAutoProductionBridge() {
 
   const relevantCalendar = useMemo(() => {
     if (!plan) return [];
-    return calendar.filter((item) => (!item.mediaPlanId || item.mediaPlanId === plan.id) && !FINAL_STATUSES.has(item.status));
+    return calendar.filter((item) => item.mediaPlanId === plan.id && !FINAL_STATUSES.has(item.status));
   }, [calendar, plan]);
 
-  const missing = useMemo(() => relevantCalendar.filter((item) => {
-    if (item.contentGenerationId) return false;
-    const evidence = projectByItem.get(item.id)?.context ?? {};
-    const materialStatus = String(evidence.materializationStatus ?? evidence.lastStatus ?? "");
-    if (["processing", "draft_ready", "ready", "review", "approved"].includes(materialStatus)) return false;
-    return item.status === "aprovado" || item.status === "gerado";
-  }), [projectByItem, relevantCalendar]);
+  const missing = useMemo(() => {
+    const blocked = new Set<string>();
+    const candidates = new Map<string, CalendarItem>();
+    for (const item of relevantCalendar) {
+      const key = productionKey(item);
+      const context = projectByItem.get(item.id)?.context ?? {};
+      const status = String(context.materializationStatus ?? context.lastStatus ?? "");
+      const stale = expiredReservation(item);
+      if ((item.contentGenerationId && !stale) || context.executorJobId || context.executorDraftId ||
+          context.contentGenerationId || ["draft_ready", "ready", "review", "approved"].includes(status) ||
+          (status === "processing" && !stale)) {
+        blocked.add(key);
+      } else if (item.status === "aprovado" && (!candidates.has(key) || stale || status === "failed")) {
+        candidates.set(key, item);
+      }
+    }
+    return [...candidates].filter(([key]) => !blocked.has(key)).map(([, item]) => item);
+  }, [projectByItem, relevantCalendar]);
 
   const evidenceResults = useMemo<ProductionResult[]>(() => relevantCalendar.flatMap((item) => {
     const project = projectByItem.get(item.id);
@@ -414,6 +435,7 @@ export function MediaPlanAutoProductionBridge() {
     const context = project.context ?? {};
     const rawStatus = String(context.materializationStatus ?? context.lastStatus ?? "");
     if (!rawStatus || rawStatus === "planned") return [];
+    if (rawStatus === "processing" && missing.some(candidate => candidate.id === item.id)) return [];
     return [{
       itemId: item.id,
       status: rawStatus === "failed" ? "failed" : rawStatus === "processing" ? "processing" : "ready",
@@ -422,7 +444,7 @@ export function MediaPlanAutoProductionBridge() {
       executorUrl: typeof context.executorUrl === "string" ? context.executorUrl : undefined,
       detail: typeof context.executorDetail === "string" ? context.executorDetail : undefined,
     }];
-  }), [projectByItem, relevantCalendar]);
+  }), [projectByItem, relevantCalendar, missing]);
 
   useEffect(() => {
     if (!onPlanQueue) {
@@ -820,6 +842,7 @@ export function MediaPlanAutoProductionBridge() {
     if (!campaign) throw new Error("Campanha do item não encontrada.");
 
     const claim = await claimProduction(item.id);
+    if (claim === "already") return { itemId: item.id, status: "ready", kind: item.tipo, label: item.temaSugerido, detail: "Geração já vinculada" } satisfies ProductionResult;
     if (claim === "busy") {
       return { itemId: item.id, status: "processing", kind: item.tipo, label: item.temaSugerido, detail: "Produção já iniciada em outra sessão" };
     }
@@ -852,18 +875,21 @@ export function MediaPlanAutoProductionBridge() {
 
   const runAll = useCallback(async () => {
     if (!plan || plan.conteudo.statusPlanejamento !== "aprovado" || running || startingRef.current) return;
-    const eligible = missing.filter((item) => item.status === "aprovado" && !item.contentGenerationId);
+    const eligible = missing.slice(0, 10);
     if (eligible.length === 0) return;
 
     // Gate de permissão e de quota antes de gastar IA: o backend devolve os
     // itens autorizados (máx. 10) e o teto disponível do tenant.
+    startingRef.current = true;
+    try {
     const authorizationResponse = await fetch(`/api/tenants/${tenantId}/content-calendar/${plan.id}/autorizar-producao-lote`, {
       method: "POST",
       headers: authHeaders(true),
-      body: JSON.stringify({}),
+      body: JSON.stringify({ itemIds: eligible.map(item => item.id) }),
     });
     const authorizationPayload = await authorizationResponse.json().catch(() => ({})) as { authorized?: boolean; itemIds?: string[]; items?: number; error?: string };
     if (!authorizationResponse.ok || !authorizationPayload.authorized) {
+      setShowDetails(true);
       setResults([{
         itemId: "authorization",
         status: "failed",
@@ -876,9 +902,13 @@ export function MediaPlanAutoProductionBridge() {
     const authorizedIds = new Set(authorizationPayload.itemIds ?? []);
     const maxAllowed = Math.max(0, Math.min(10, availableGenerations, authorizationPayload.items ?? 10));
     const queue = eligible.filter((item) => authorizedIds.has(item.id)).slice(0, maxAllowed);
-    if (queue.length === 0) return;
+    if (queue.length === 0) {
+      setShowDetails(true);
+      setResults([{ itemId: "queue", status: "failed", kind: "lote", label: "Nenhuma peça liberada",
+        detail: maxAllowed === 0 && availableGenerations === 0 ? "Cota esgotada" : "Atualize a produção para conferir reservas e peças já geradas." }]);
+      return;
+    }
 
-    startingRef.current = true;
     setRunning(true);
     setProgress({ done: 0, total: queue.length, failed: 0 });
     setResults([]);
@@ -913,9 +943,15 @@ export function MediaPlanAutoProductionBridge() {
     };
 
     await Promise.all([worker(), worker()]);
-    setRunning(false);
-    startingRef.current = false;
     await load();
+    } catch (error) {
+      setShowDetails(true);
+      setResults([{ itemId: "batch", status: "failed", kind: "lote", label: "Falha ao consultar o lote",
+        detail: error instanceof Error ? error.message : "Atualize a produção antes de tentar novamente." }]);
+    } finally {
+      setRunning(false);
+      startingRef.current = false;
+    }
   }, [availableGenerations, load, materializeOne, missing, plan, running, tenantId]);
 
   // Segurança de custo: a produção NUNCA inicia ao abrir a tela, por timer ou
@@ -940,11 +976,11 @@ export function MediaPlanAutoProductionBridge() {
             </button>
           ) : missing.length > 0 ? (
             <button type="button" onClick={() => void runAll()} className="inline-flex h-8 items-center gap-1.5 rounded-md bg-primary px-3 text-xs font-semibold text-primary-foreground hover:bg-primary/90">
-              <Play className="h-3.5 w-3.5" /> Produzir lote ({Math.min(missing.filter((item) => item.status === "aprovado" && !item.contentGenerationId).length, 10, availableGenerations)})
+              <Play className="h-3.5 w-3.5" /> Produzir lote ({Math.min(missing.length, 10, availableGenerations)})
             </button>
           ) : (
             <span className="inline-flex h-8 items-center gap-1.5 rounded-md border border-emerald-500/30 bg-emerald-500/15 px-3 text-xs font-semibold text-emerald-800 dark:text-emerald-300  ">
-              <CheckCircle2 className="h-3.5 w-3.5" /> Produção iniciada/completa
+              <CheckCircle2 className="h-3.5 w-3.5" /> Sem novas peças elegíveis
             </span>
           )}
           <button type="button" onClick={() => setShowDetails((value) => !value)} className="inline-flex h-8 items-center gap-1 rounded-md border px-2.5 text-xs font-medium hover:bg-muted">
