@@ -28,22 +28,41 @@ import { Button } from "@/components/ui/button";
  * geração de ordem (`/planejamento/necessidades-selecao`).
  */
 
-type Celula = { menu: string | null; pessoas: number | null; equivalentes: number | null };
+type EventoCompra = { cardapioId: string; nome: string; hora: string; menu: string; base: number };
+type Celula = { eventos?: EventoCompra[]; menu: string | null; pessoas: number | null; equivalentes: number | null };
 type Dia = { data: string; servicos: Record<string, Celula> };
 type RespostaCalendario = { inicio: string; dias: number; days: Dia[] };
 
+type Opcao = { chave: string; rotulo: string; id: string; cardapioId: string; celula: Celula };
+function opcoes(dia: Dia, servicos: Array<{ chave: string; rotulo: string }>): Opcao[] {
+  return servicos.flatMap<Opcao>(({ chave, rotulo }) => {
+    const celula = dia.servicos[chave];
+    if (!celula) return [];
+    const id = dia.data + "|" + chave;
+    if (!celula.eventos?.length) return [{ chave, rotulo, id, cardapioId: "", celula }];
+    return celula.eventos.map(e => ({
+      chave, rotulo: [e.hora, e.nome, e.menu].join(" · "), id: id + "|" + e.cardapioId,
+      cardapioId: e.cardapioId, celula: { menu: e.menu, equivalentes: e.base, pessoas: null },
+    }));
+  });
+}
+
 const CHAVE_SELECAO = "ab:selecao-compra";
 
-type SelecaoInicial = { datas: string[]; ocorrencias?: Array<{ data: string; servico: string }>; insumosExcluidos?: string[] };
+type SelecaoInicial = { escolhidos?: Record<string, boolean>; datas: string[]; ocorrencias?: Array<{ data: string; servico: string }>; insumosExcluidos?: string[] };
 
-function lerSelecao(): SelecaoInicial {
+function lerSelecao(escopo: string): SelecaoInicial {
   try {
+    const entrada = window.history.state?.abCompra;
+    const salvo: SelecaoInicial | undefined = entrada?.escopo === escopo && entrada.url === window.location.href
+      ? entrada.selecao : undefined;
     const query = new URLSearchParams(window.location.search).get("datas");
-    if (query !== null) return { datas: diasValidos(query.split(",")) };
+    if (query !== null) return salvo ?? { datas: diasValidos(query.split(",")) };
     const bruto = window.sessionStorage.getItem(CHAVE_SELECAO);
-    if (!bruto) return { datas: [] };
+    if (!bruto) return salvo ?? { datas: [] };
 
-    const dados = JSON.parse(bruto) as { datas?: unknown; ocorrencias?: unknown; insumosExcluidos?: unknown };
+    const dados = JSON.parse(bruto) as { escopo?: string; datas?: unknown; ocorrencias?: unknown; insumosExcluidos?: unknown };
+    if (dados.escopo && dados.escopo !== escopo) return { datas: [] };
     if (!Array.isArray(dados.datas)) return { datas: [] };
     return {
       datas: diasValidos(dados.datas),
@@ -64,13 +83,14 @@ function lerSelecao(): SelecaoInicial {
 
 export default function RevisaoSelecao() {
   const { user } = useAuth();
-  return <RevisaoDoHotel key={user?.tenantId ?? ""} />;
+  return <RevisaoDoHotel key={JSON.stringify([user?.tenantId, user?.id])} />;
 }
 
 function RevisaoDoHotel() {
   const { user, token } = useAuth();
   const auth = useMemo<AbAuth>(() => ({ token: token ?? "", tenantId: user?.tenantId ?? "" }), [token, user?.tenantId]);
-  const [selecaoInicial] = useState(() => lerSelecao());
+  const escopo = JSON.stringify([auth.tenantId, user?.id]);
+  const [selecaoInicial] = useState(() => lerSelecao(escopo));
   const datas = selecaoInicial.datas;
   const [de, setDe] = useState("");
   const [ate, setAte] = useState("");
@@ -78,14 +98,22 @@ function RevisaoDoHotel() {
   const intervalo = periodo(datas[0] ?? "", datas.at(-1) ?? "");
   const excedido = datas.length > 0 && !intervalo.length;
   useEffect(() => {
-    try { window.sessionStorage.removeItem(CHAVE_SELECAO); } catch { /* armazenamento indisponível */ }
-  }, []);
+    try { if (auth.tenantId) window.sessionStorage.removeItem(CHAVE_SELECAO); } catch { /* armazenamento indisponível */ }
+  }, [auth.tenantId]);
   const [insumosExcluidos, setInsumosExcluidos] = useState<Set<string>>(() => new Set(selecaoInicial.insumosExcluidos ?? []));
   const ocorrenciasSolicitadas = useMemo(() => selecaoInicial.ocorrencias ?? [], [selecaoInicial.ocorrencias]);
   const { servicos: servicosConfigurados, carregado, erro: erroServicos } = useServicosRefeicao(auth);
   const servicosAtivos = useMemo(() => servicosConfigurados.filter((item) => item.ativo), [servicosConfigurados]);
   const [calendario, setCalendario] = useState<Dia[]>([]);
-  const [escolhidos, setEscolhidos] = useState<Record<string, boolean>>({});
+  const [escolhidos, setEscolhidos] = useState<Record<string, boolean>>(selecaoInicial.escolhidos ?? {});
+  useEffect(() => {
+    if (!auth.tenantId || !datas.length) return;
+    try {
+      const selecao = { ...selecaoInicial, escolhidos: calendario.length ? escolhidos : selecaoInicial.escolhidos, insumosExcluidos: [...insumosExcluidos] };
+      window.history.replaceState({ ...window.history.state,
+        abCompra: { escopo, url: window.location.href, selecao } }, "");
+    } catch { /* A seleção continua na memória da tela. */ }
+  }, [auth.tenantId, escopo, datas, selecaoInicial, escolhidos, insumosExcluidos, calendario.length]);
   const [necessidade, setNecessidade] = useState<NecessidadeSelecao | null>(null);
   const [erro, setErro] = useState<string | null>(null);
   const [aviso, setAviso] = useState<string | null>(null);
@@ -141,12 +169,12 @@ function RevisaoDoHotel() {
       setEscolhidos((atual) => {
         const proximo = { ...atual };
         for (const dia of marcados) {
-          for (const servico of servicosAtivos) {
-            const chave = `${dia.data}|${servico.chave}`;
-            const celula = dia.servicos[servico.chave];
+          for (const servico of opcoes(dia, servicosAtivos)) {
+            const chave = servico.id;
+            const celula = servico.celula;
             if (proximo[chave] === undefined) {
               const solicitado = ocorrenciasSolicitadas.length === 0 || ocorrenciasSolicitadas.some((item) => item.data === dia.data && item.servico === servico.chave);
-              proximo[chave] = solicitado && Boolean(celula?.menu);
+              proximo[chave] = !selecaoInicial.escolhidos && solicitado && Boolean(celula?.menu);
             }
           }
         }
@@ -157,7 +185,7 @@ function RevisaoDoHotel() {
     } finally {
       if (!cancelado()) setCarregando(false);
     }
-  }, [auth, carregado, datas, excedido, ocorrenciasSolicitadas, servicosAtivos, token]);
+  }, [auth, carregado, datas, excedido, ocorrenciasSolicitadas, servicosAtivos, token, selecaoInicial.escolhidos]);
 
   useEffect(() => {
     if (calendario.length) return;
@@ -167,11 +195,11 @@ function RevisaoDoHotel() {
   }, [carregar, calendario.length, tentativa]);
 
   const ocorrencias = useMemo(() => {
-    const lista: Array<{ data: string; servico: string }> = [];
+    const lista: Array<{ data: string; servico: string; cardapioId?: string }> = [];
     for (const dia of calendario) {
-      for (const servico of servicosAtivos) {
-        if (escolhidos[`${dia.data}|${servico.chave}`] && dia.servicos[servico.chave]) {
-          lista.push({ data: dia.data, servico: servico.chave });
+      for (const servico of opcoes(dia, servicosAtivos)) {
+        if (escolhidos[servico.id] && servico.celula.menu) {
+          lista.push({ data: dia.data, servico: servico.chave, ...(servico.cardapioId ? { cardapioId: servico.cardapioId } : {}) });
         }
       }
     }
@@ -201,7 +229,7 @@ function RevisaoDoHotel() {
       return;
     }
     const datas = [...new Set(ocorrencias.map((item) => item.data))].sort();
-    const sel = ocorrencias.map((item) => `${item.data}:${item.servico}`).join(",");
+    const sel = ocorrencias.map((item) => `${item.data}:${item.cardapioId ?? item.servico}`).join(",");
     window.open(
       `/hotelaria/restaurante/briffing/imprimir?dias=${datas.join(",")}&sel=${encodeURIComponent(sel)}`,
       "_blank",
@@ -232,11 +260,12 @@ function RevisaoDoHotel() {
     }
     setGerando(true);
     try {
+      const rotulos = new Map(calendario.flatMap(d => opcoes(d, servicosAtivos)).map(o => [o.id, o.rotulo] as const));
       const datasDaSelecao = [...new Set(ocorrencias.map((item) => item.data))].sort();
       const cotacao = await criarCotacao(auth, {
         dataInicio: datasDaSelecao[0]!,
         dataFim: datasDaSelecao.at(-1)!,
-        observacao: `A&B · ${ocorrencias.length} serviço(s) selecionado(s): ${ocorrencias.map((item) => `${formatarDataBR(item.data)} ${servicosAtivos.find((servico) => servico.chave === item.servico)?.rotulo ?? item.servico}`).join("; ")}`.slice(0, 1000),
+        observacao: `A&B · ${ocorrencias.length} serviço(s) selecionado(s): ${ocorrencias.map((item) => `${formatarDataBR(item.data)} ${rotulos.get([item.data, item.servico, item.cardapioId].filter(Boolean).join("|")) ?? item.servico}`).join("; ")}`.slice(0, 1000),
         itens: itensCotacao.map((item) => ({ insumoId: item.insumoId, quantidade: Math.round(item.comprar * 1000) / 1000 })),
         fornecedorIds,
       });
@@ -272,7 +301,7 @@ function RevisaoDoHotel() {
         <Button variant="outline" onClick={() => repetirFornecedor(n => n + 1)}>Recarregar fornecedores</Button>
       </div>}
       {erro && !necessidade && !carregando && (
-        <Button variant="outline" onClick={() => repetir(n => n + 1)}>Tentar novamente</Button>
+        <Button variant="outline" onClick={() => { setCalendario([]); repetir(n => n + 1); }}>Tentar novamente</Button>
       )}
       <details open={semDados || excedido} className="mb-4 rounded-lg border p-4 text-sm">
         <summary className="cursor-pointer font-semibold">
@@ -304,15 +333,16 @@ function RevisaoDoHotel() {
                 <div key={dia.data} className="rounded-md border p-3">
                   <p className="text-sm font-medium">{formatarDataBR(dia.data)}</p>
                   <div className="mt-2 space-y-1">
-                    {servicosAtivos.map((servico) => {
-                      const celula = dia.servicos[servico.chave];
+                    {opcoes(dia, servicosAtivos).map((servico) => {
+                      const celula = servico.celula;
                       if (!celula) return null;
-                      const chave = `${dia.data}|${servico.chave}`;
+                      const chave = servico.id;
                       return (
                         <label key={chave} className="flex items-center gap-2 text-sm">
                           <input
                             type="checkbox"
-                            checked={Boolean(escolhidos[chave])}
+                            disabled={gerando || !celula.menu}
+                            checked={Boolean(celula.menu && escolhidos[chave])}
                             onChange={(event) =>
                               setEscolhidos((atual) => ({ ...atual, [chave]: event.target.checked }))
                             }
@@ -320,7 +350,7 @@ function RevisaoDoHotel() {
                           />
                           <span className="flex-1">{servico.rotulo}</span>
                           <span className="text-xs text-muted-foreground">
-                            {celula.menu ? `${formatarNumero(celula.pessoas ?? 0)} pax` : "sem cardápio"}
+                            {servico.cardapioId ? formatarNumero(celula.equivalentes ?? 0) + " equiv." : celula.menu ? `${formatarNumero(celula.pessoas ?? 0)} pax` : "sem cardápio"}
                           </span>
                         </label>
                       );
