@@ -244,4 +244,6 @@ router.put("/tenants/:tenantId/ab/ocupacao-diaria", async (req, res) => {
   }
 });
 
+import { mountRevenue } from "../lib/revenue-management/routes.js";
+mountRevenue(router);
 export default router;
