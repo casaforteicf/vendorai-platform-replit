@@ -31,7 +31,7 @@ import { diaSemanaISO } from "./quantitativo-cardapio.js";
  * explícita é o caminho do fluxo "Revisar datas e serviços".
  */
 
-export type OcorrenciaSelecionada = { data: string; servico: string };
+export type OcorrenciaSelecionada = { data: string; servico: string; cardapioId?: string };
 
 export type Necessidade = {
   insumoId: string;
@@ -48,6 +48,7 @@ export type Necessidade = {
 };
 
 export type DiaNecessidade = {
+  cardapioId?: string;
   data: string;
   servico: string;
   ocupacao: number;
@@ -207,7 +208,9 @@ export function calcularNecessidade(
   const avisosFicha = new Set<string>();
 
   for (const menu of menus) {
-    if (chaves && !chaves.has(`${menu.data}|${menu.servico}`)) continue;
+    if (opcoes.ocorrencias && !opcoes.ocorrencias.some(o =>
+      o.data === menu.data && o.servico === menu.servico &&
+      (!o.cardapioId || (menu.agendaDia && o.cardapioId === menu.id)))) continue;
 
     const previsao = menu.agendaDia ? {ocupacao:Math.ceil(menu.agendaDia.base),adultosEquivalentes:menu.agendaDia.base} : previsoes.find((item) => item.data === menu.data && item.servico === menu.servico);
     if (!previsao || previsao.ocupacao <= 0) {
@@ -216,7 +219,7 @@ export function calcularNecessidade(
     }
     const itensMenu = itens.filter((item) => item.cardapioId === menu.id);
     const baseProducao = previsao.adultosEquivalentes == null ? previsao.ocupacao : Number(previsao.adultosEquivalentes);
-    dias.push({ adultosEquivalentes: baseProducao, data: menu.data, servico: menu.servico, ocupacao: previsao.ocupacao, menu: menu.nome });
+    dias.push({ ...(menu.agendaDia ? {cardapioId:menu.id} : {}), adultosEquivalentes: baseProducao, data: menu.data, servico: menu.servico, ocupacao: previsao.ocupacao, menu: menu.nome });
 
     for (const item of itensMenu) {
       const ficha = porFicha.get(item.fichaId);
@@ -255,7 +258,8 @@ export function calcularNecessidade(
   const avisosComprados: string[] = [];
   for (const previsao of previsoes) {
     if (previsao.ocupacao <= 0) continue;
-    if (chaves && !chaves.has(`${previsao.data}|${previsao.servico}`)) continue;
+    if (opcoes.ocorrencias && !opcoes.ocorrencias.some(o =>
+      !o.cardapioId && o.data === previsao.data && o.servico === previsao.servico)) continue;
 
     if(menus.some(m=>m.agendaDia&&m.data===previsao.data&&m.servico===previsao.servico))continue;
     const matriz = matrizPorServico.get(previsao.servico);
