@@ -1,3 +1,4 @@
+import {porcao,type Registro} from "./agenda-dia";
 import { ReceitaDoPreparo, type PreparoSelecionado } from "./ReceitaDoPreparo";
 import { AdicionarItem } from "./AdicionarItem";
 import { chaveCafe, type RefCafe } from "./referencia-cafe";
@@ -149,6 +150,7 @@ function chavePreparacao(nome: string) {
 }
 
 type Secao = {
+  agendaId?:string;
   servico: ServicoImpressao;
   label: string;
   previsao: BriffingPrevisao | null;
@@ -172,7 +174,7 @@ function ResumoCustoImpresso({ secao, custoPorItem, compradosDisponiveis }: {
     ...secao.comprados.flatMap((item) => item.custo == null ? [] : [item.custo]),
     ...secao.itensMatriz.flatMap((item) => item.custo == null ? [] : [item.custo]),
   ];
-  const parcial = secao.matriz?.itens === null || secao.itensMatriz.some((item) => item.custo == null) || !compradosDisponiveis || fichas.some((item) => item?.apuracao !== "completa")
+  const parcial = secao.matriz?.itens === null || secao.itensMatriz.some((item) => item.custo == null) || (!secao.agendaId&&!compradosDisponiveis) || fichas.some((item) => item?.apuracao !== "completa")
     || secao.comprados.some((item) => item.custo == null);
   const total = apurados.reduce((soma, custo) => soma + Math.round(custo * 100), 0) / 100;
   return (
@@ -382,15 +384,21 @@ function DiaImpresso({
 
   const secoes = useMemo<Secao[]>(() => {
     const porFicha = new Map(fichas.map((ficha) => [ficha.id, ficha]));
-    return SERVICOS.map(({ chave, label }) => {
+    const agendas=(cardapios as Registro[]).filter(m=>m.agendaDia&&m.ativo);
+    const grupos=SERVICOS.flatMap<{chave:ServicoImpressao;label:string;evento:Registro|undefined}>(s=>{
+      const eventos=agendas.filter(a=>a.servico===s.chave).sort((a,b)=>a.agendaDia!.hora.localeCompare(b.agendaDia!.hora));
+      return eventos.length?eventos.map(evento=>({...s,evento})):[{...s,evento:undefined}];
+    });
+    return grupos.map(({ chave, label,evento }) => {
       // Nome exibido vem da configuração do hotel ("Temática da manhã · 11:00");
       // o label do módulo só cobre hotel que nunca configurou.
       const configurado = refeicoes.find((item) => item.chave === chave);
-      const nome = configurado ? configurado.rotulo : label;
-      const previsao = previsoes.find((item) => item.servico === chave) ?? null;
-      const menus = cardapios.filter((menu) => menu.servico === chave);
-      const compradosDoServico = comprados.filter((item) => item.servico === chave);
-      const matriz = matrizes[chave];
+      const ag=evento?.agendaDia;
+      const nome=ag?ag.hora+" · "+ag.evento:configurado?configurado.rotulo:label;
+      const previsao:BriffingPrevisao|null = ag&&evento?{id:evento.id,data,servico:chave,ocupacao:Math.ceil(ag.base),adultosEquivalentes:String(ag.base),evento:null,observacoes:null,updatedAt:evento.updatedAt}:previsoes.find((item) => item.servico === chave) ?? null;
+      const menus = evento?[evento]:cardapios.filter((menu) => menu.servico === chave);
+      const compradosDoServico = evento?[]:comprados.filter((item) => item.servico === chave);
+      const matriz = evento?undefined:matrizes[chave];
       const jaImpressos = new Set([
         ...menus.flatMap((menu) => menu.itens.map((item) => chavePreparacao(item.fichaNome))),
         ...compradosDoServico.map((item) => chavePreparacao(item.item)),
@@ -411,12 +419,12 @@ function DiaImpresso({
           if (ficha) {
             const participaDoRateio = item.categoria === "proteina" || item.categoria === "acompanhamento";
             const rateio = participaDoRateio && item.percentualRateio != null ? Number(item.percentualRateio) / 100 : 1;
-            pratos.push(fichaParaPrato(ficha, (Number(item.porcoesPorPax) || 1) * rateio));
+            pratos.push(fichaParaPrato(ag?{...ficha,nome:item.fichaNome}:ficha, (Number(item.porcoesPorPax) || 1) * rateio));
           }
         }
       }
       if (!previsao && menus.length === 0 && compradosDoServico.length === 0) {
-        return { servico: chave, label: nome, previsao, menus, matriz, itensMatriz, pratos, comprados: compradosDoServico, resultado: null, erro: null };
+        return { agendaId:evento?.id, servico: chave, label: nome, previsao, menus, matriz, itensMatriz, pratos, comprados: compradosDoServico, resultado: null, erro: null };
       }
       let resultado: ResultadoBriffing | null = null;
       let erro: string | null = null;
@@ -427,13 +435,25 @@ function DiaImpresso({
           erro = falha instanceof Error ? falha.message : "Não foi possível calcular o briffing.";
         }
       }
-      return { servico: chave, label: nome, previsao, menus, matriz, itensMatriz, pratos, comprados: compradosDoServico, resultado, erro };
+      return { agendaId:evento?.id, servico: chave, label: nome, previsao, menus, matriz, itensMatriz, pratos, comprados: compradosDoServico, resultado, erro };
     }).filter((secao) => secao.previsao || secao.menus.length > 0 || secao.comprados.length > 0 || secao.matriz);
   }, [cardapios, comprados, data, fichas, matrizes, previsoes, refeicoes]);
 
-  const custoPorItem = useMemo(() => new Map(custos.filter((item) => item.origem === "ficha").map((item) => [item.itemId, item])), [custos]);
-  const ativos = selecionados ?? secoes.map((secao) => secao.servico);
-  const secoesVisiveis = secoes.filter((secao) => ativos.includes(secao.servico));
+  const custoPorItem = useMemo(() => {
+    const mapa=new Map(custos.filter(item=>item.origem==="ficha").map(item=>[item.itemId,item]));
+    for(const c of cardapios as Registro[]){
+      const a=c.agendaDia;if(!a)continue;
+      c.itens.forEach(item=>{
+        const p=a.menu.pratos[item.ordem];if(!p)return;
+        mapa.set(item.id,{origem:"ficha",itemId:item.id,
+          custoTotal:porcao(p)*a.base*p.percentual/100,apuracao:p.insumos.some(i=>i.preco==null)?"parcial":"completa"});
+      });
+    }
+    return mapa;
+  }, [custos,cardapios]);
+  const ids=(s:Secao)=>s.agendaId??s.servico;
+  const ativos = selecionados?.flatMap(v=>secoes.some(s=>s.servico===v)?secoes.filter(s=>s.servico===v).map(ids):[v]) ?? secoes.map(ids);
+  const secoesVisiveis = secoes.filter((secao) => ativos.includes(ids(secao)));
   const valido = !carregando && !erro && secoesVisiveis.length > 0 && !secoesVisiveis.some(s => s.erro);
   useEffect(() => { aoCarregar(data, valido); }, [data, valido, aoCarregar, fichas]);
   const resumo = useMemo(() => agregarInsumos(secoesVisiveis), [secoesVisiveis]);
@@ -441,8 +461,8 @@ function DiaImpresso({
   const totalHospedes = secoesVisiveis.reduce((soma, secao) => soma + (secao.previsao?.ocupacao ?? 0), 0);
 
   function alternarServico(chave: string) {
-    setSelecionados((atual) => {
-      const base = atual ?? secoes.map((secao) => secao.servico);
+    setSelecionados(() => {
+      const base = ativos;
       return base.includes(chave) ? base.filter((item) => item !== chave) : [...base, chave];
     });
   }
@@ -496,18 +516,18 @@ function DiaImpresso({
           <p className="text-sm font-semibold">Serviços nesta impressão</p>
           <div className="mt-2 flex flex-wrap gap-3">
             {secoes.map((secao) => (
-              <label key={secao.servico} className="flex items-center gap-2 text-sm">
+              <label key={ids(secao)} className="flex items-center gap-2 text-sm">
                 <input
                   type="checkbox"
-                  checked={ativos.includes(secao.servico)}
-                  onChange={() => alternarServico(secao.servico)}
+                  checked={ativos.includes(ids(secao))}
+                  onChange={() => alternarServico(ids(secao))}
                 />
                 {secao.label}
               </label>
             ))}
           </div>
           <div className="mt-2 flex gap-2">
-            <button type="button" className="rounded-md border px-2 py-1 text-xs" onClick={() => setSelecionados(secoes.map((secao) => secao.servico))}>Todos</button>
+            <button type="button" className="rounded-md border px-2 py-1 text-xs" onClick={() => setSelecionados(secoes.map(ids))}>Todos</button>
             <button type="button" className="rounded-md border px-2 py-1 text-xs" onClick={() => setSelecionados([])}>Nenhum</button>
           </div>
         </section>
@@ -572,14 +592,14 @@ function DiaImpresso({
         </section>
 
       {secoesVisiveis.map((secao, indice) => (
-        <section key={secao.servico} className={`mt-6 ${indice > 0 ? "print-break" : ""}`}>
+        <section key={ids(secao)} className={`mt-6 ${indice > 0 ? "print-break" : ""}`}>
           <div className="flex flex-wrap items-end justify-between gap-2 border-b pb-2">
             <h2 className="text-lg font-bold uppercase tracking-wide">{secao.label}</h2>
-            {secoesVisiveis.length > 1 && <button type="button" className="no-print rounded-md bg-primary px-3 py-2 text-sm font-semibold text-primary-foreground print:hidden"
+            {secao.agendaId?<a className="print:hidden underline" href={`/hotelaria/restaurante/calendario?data=${data}`}>Editar evento</a>:secoesVisiveis.length > 1 && <button type="button" className="no-print rounded-md bg-primary px-3 py-2 text-sm font-semibold text-primary-foreground print:hidden"
               aria-label={`Editar cardápio de ${secao.label} em ${formatarDataBR(data)}`}
               onClick={() => setEditarServico(secao.servico)}>Editar cardápio do dia</button>}
             <p className="text-sm text-muted-foreground">
-              {secao.previsao ? `${secao.previsao.ocupacao} pessoa(s)` : "Sem ocupação definida"}
+              {secao.agendaId ? `${secao.previsao?.adultosEquivalentes} adultos equivalentes` : secao.previsao ? `${secao.previsao.ocupacao} pessoa(s)` : "Sem ocupação definida"}
               {secao.previsao?.evento ? ` · ${secao.previsao.evento}` : ""}
             </p>
             {secao.previsao ? <p className="w-full text-sm text-muted-foreground">
@@ -652,7 +672,7 @@ function DiaImpresso({
                     const custo = custoPorItem.get(item.id);
                     return (
                       <tr key={item.id} className="border-b border-border">
-                        <td className="py-1">{nomes[categoria] ?? "Outro"}</td>
+                        <td className="py-1">{(menu as Registro).agendaDia?.menu.pratos[item.ordem]?.grupo??nomes[categoria]??"Outro"}</td>
                         <td className="py-1">{linkReceita({
                           id:item.fichaId, nome:item.fichaNome, servico:secao.label, porcoes:producao,
                           custo:custo && custo.apuracao !== "pendente" ? custo.custoTotal : null, parcial:custo?.apuracao === "parcial",
