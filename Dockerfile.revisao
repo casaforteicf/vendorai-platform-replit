@@ -16,7 +16,7 @@ RUN pnpm --filter @workspace/vendor-brain typecheck
 RUN pnpm --filter @workspace/api-server exec tsc -p tsconfig.launch-ci.json --noEmit
 RUN pnpm --filter @workspace/api-server exec vitest run src/lib/ab/agenda-planejamento.test.ts src/lib/ab/necessidade-planejamento.test.ts src/lib/ab/escopo-escrita.test.ts src/lib/ab/auditoria-ab.test.ts src/lib/ab/pdv.test.ts src/lib/ab/ocupacao-aj.test.ts src/lib/ab/custo-item.test.ts
 RUN pnpm --filter @workspace/api-server run build
-RUN pnpm --filter @workspace/frontend exec vitest run --config vitest.config.ts src/pages/hotelaria/ab/datas-revisao.test.ts src/pages/hotelaria/ab/AgendaCardapios.test.tsx src/pages/hotelaria/ab/agenda-dia.test.ts src/pages/hotelaria/ab/ReceitaDoPreparo.test.tsx src/pages/hotelaria/ab/EditorItemCardapio.test.tsx src/pages/hotelaria/ab/OrdensCompra.test.tsx src/pages/hotelaria/ab/CardapioDia.test.ts src/pages/hotelaria/ab/PratosDoDia.test.tsx
+RUN pnpm --filter @workspace/frontend exec vitest run --config vitest.config.ts src/pages/hotelaria/ab/datas-revisao.test.ts src/pages/hotelaria/ab/RevisaoSelecao.test.tsx src/pages/hotelaria/ab/ServicoLeitura.test.tsx src/pages/hotelaria/ab/AgendaCardapios.test.tsx src/pages/hotelaria/ab/agenda-dia.test.ts src/pages/hotelaria/ab/ReceitaDoPreparo.test.tsx src/pages/hotelaria/ab/EditorItemCardapio.test.tsx src/pages/hotelaria/ab/OrdensCompra.test.tsx src/pages/hotelaria/ab/CardapioDia.test.ts src/pages/hotelaria/ab/PratosDoDia.test.tsx
 RUN pnpm --filter @workspace/frontend run build
 RUN pnpm --filter @workspace/frontend run audit:bundle
 WORKDIR /app/artifacts/api-server

@@ -63,6 +63,11 @@ function lerSelecao(): SelecaoInicial {
 }
 
 export default function RevisaoSelecao() {
+  const { user } = useAuth();
+  return <RevisaoDoHotel key={user?.tenantId ?? ""} />;
+}
+
+function RevisaoDoHotel() {
   const { user, token } = useAuth();
   const auth = useMemo<AbAuth>(() => ({ token: token ?? "", tenantId: user?.tenantId ?? "" }), [token, user?.tenantId]);
   const [selecaoInicial] = useState(() => lerSelecao());
@@ -77,7 +82,7 @@ export default function RevisaoSelecao() {
   }, []);
   const [insumosExcluidos, setInsumosExcluidos] = useState<Set<string>>(() => new Set(selecaoInicial.insumosExcluidos ?? []));
   const ocorrenciasSolicitadas = useMemo(() => selecaoInicial.ocorrencias ?? [], [selecaoInicial.ocorrencias]);
-  const { servicos: servicosConfigurados } = useServicosRefeicao(auth);
+  const { servicos: servicosConfigurados, carregado, erro: erroServicos } = useServicosRefeicao(auth);
   const servicosAtivos = useMemo(() => servicosConfigurados.filter((item) => item.ativo), [servicosConfigurados]);
   const [calendario, setCalendario] = useState<Dia[]>([]);
   const [escolhidos, setEscolhidos] = useState<Record<string, boolean>>({});
@@ -85,6 +90,9 @@ export default function RevisaoSelecao() {
   const [erro, setErro] = useState<string | null>(null);
   const [aviso, setAviso] = useState<string | null>(null);
   const [carregando, setCarregando] = useState(false);
+  const [erroFornecedor, setErroFornecedor] = useState<string | null>(null);
+  const [tentativa, repetir] = useState(0);
+  const [tentativaFornecedor, repetirFornecedor] = useState(0);
   const [gerando, setGerando] = useState(false);
   const [fornecedores, setFornecedores] = useState<Fornecedor[]>([]);
   const [fornecedoresSelecionados, setFornecedoresSelecionados] = useState<string[]>([]);
@@ -93,6 +101,7 @@ export default function RevisaoSelecao() {
   useEffect(() => {
     if (!token || !datas.length || excedido) return;
     let ativo = true;
+    setErroFornecedor(null);
     void listarFornecedores(auth).then((lista) => {
       if (!ativo) return;
       const disponiveis = lista.filter((item) => item.ativo);
@@ -103,13 +112,13 @@ export default function RevisaoSelecao() {
         return mantidos.length ? mantidos : disponiveis.map((item) => item.id);
       });
     }).catch((falha) => {
-      if (ativo) setErro(mensagemDoErro(falha));
+      if (ativo) setErroFornecedor(mensagemDoErro(falha));
     });
     return () => { ativo = false; };
-  }, [auth, datas.length, excedido, token]);
+  }, [auth, datas.length, excedido, token, tentativaFornecedor]);
 
-  const carregar = useCallback(async () => {
-    if (!token || !datas.length || excedido) return;
+  const carregar = useCallback(async (cancelado: () => boolean) => {
+    if (!token || !datas.length || excedido || !carregado) return;
     setCarregando(true);
     setErro(null);
     try {
@@ -121,6 +130,7 @@ export default function RevisaoSelecao() {
         auth,
         `/calendario?inicio=${encodeURIComponent(inicio)}&dias=${Math.min(Math.max(dias, 1), 31)}`,
       );
+      if (cancelado()) return;
       const marcados = somenteMarcados(dados.days ?? [], datas);
       if (datas.some(data => !marcados.some(d => d.data === data))) {
         throw new Error("O calendário retornou datas incompletas. Tente novamente.");
@@ -143,15 +153,18 @@ export default function RevisaoSelecao() {
         return proximo;
       });
     } catch (falha) {
-      setErro(mensagemApi(falha));
+      if (!cancelado()) setErro(mensagemApi(falha));
     } finally {
-      setCarregando(false);
+      if (!cancelado()) setCarregando(false);
     }
-  }, [auth, datas, excedido, ocorrenciasSolicitadas, servicosAtivos, token]);
+  }, [auth, carregado, datas, excedido, ocorrenciasSolicitadas, servicosAtivos, token]);
 
   useEffect(() => {
-    void carregar();
-  }, [carregar]);
+    if (calendario.length) return;
+    let cancelado = false;
+    void carregar(() => cancelado);
+    return () => { cancelado = true; };
+  }, [carregar, calendario.length, tentativa]);
 
   const ocorrencias = useMemo(() => {
     const lista: Array<{ data: string; servico: string }> = [];
@@ -176,7 +189,7 @@ export default function RevisaoSelecao() {
       .catch(falha => { if (ativo) setErro(mensagemDoErro(falha)); })
       .finally(() => { if (ativo) setCarregando(false); });
     return () => { ativo = false; };
-  }, [auth, calendario, ocorrencias]);
+  }, [auth, calendario, ocorrencias, tentativa]);
 
   /**
    * Impressão em lote: leva a seleção explícita para a tela de impressão.
@@ -253,6 +266,14 @@ export default function RevisaoSelecao() {
         </Link>
       }
     >
+      {erroServicos && <p role="alert">{erroServicos}</p>}
+      {erroFornecedor && <div role="alert" className="space-y-2 text-sm">
+        <p>Fornecedores · {erroFornecedor}</p>
+        <Button variant="outline" onClick={() => repetirFornecedor(n => n + 1)}>Recarregar fornecedores</Button>
+      </div>}
+      {erro && !necessidade && !carregando && (
+        <Button variant="outline" onClick={() => repetir(n => n + 1)}>Tentar novamente</Button>
+      )}
       <details open={semDados || excedido} className="mb-4 rounded-lg border p-4 text-sm">
         <summary className="cursor-pointer font-semibold">
           {semDados ? "Escolha um dia ou período" : "Alterar datas da revisão"}
@@ -370,7 +391,9 @@ export default function RevisaoSelecao() {
                   {(necessidade?.necessidades.length ?? 0) === 0 && (
                     <tr>
                       <td colSpan={4} className="p-4 text-center text-muted-foreground">
-                        {ocorrencias.length === 0
+                        {carregando || !carregado ? "Consultando dados…"
+                          : erro && !necessidade ? "Cálculo indisponível."
+                          : ocorrencias.length === 0
                           ? "Selecione ao menos uma refeição."
                           : "Nenhum insumo calculado — confira fichas e porções."}
                       </td>
@@ -382,7 +405,8 @@ export default function RevisaoSelecao() {
 
             <div className="flex flex-wrap items-center justify-between gap-2 border-t pt-3">
               <p className="text-xs text-muted-foreground">
-                {aComprar.length > 0
+                {!necessidade ? "Aguardando cálculo das necessidades."
+                  : aComprar.length > 0
                   ? `${aComprar.length} insumo(s) incluído(s) na cotação. ${itensSemVinculo ? `${itensSemVinculo} sem vínculo no catálogo. ` : ""}A ordem será criada após comparar as cotações.`
                   : necessidade?.necessidades.some((item) => item.comprar > 0)
                     ? "Todos os itens com falta foram excluídos da cotação."
@@ -415,7 +439,7 @@ export default function RevisaoSelecao() {
             {aComprar.length > 0 ? (
               <div className="border-t pt-3">
                 <h3 className="text-sm font-medium">Fornecedores da cotação</h3>
-                {fornecedores.length === 0 ? (
+                {erroFornecedor ? null : fornecedores.length === 0 ? (
                   <p className="mt-2 rounded-md border border-amber-500/30 bg-amber-500/10 p-3 text-sm text-amber-900 dark:text-amber-200">
                     Nenhum fornecedor ativo disponível. Cadastre ou ative um fornecedor antes de criar a cotação.
                   </p>

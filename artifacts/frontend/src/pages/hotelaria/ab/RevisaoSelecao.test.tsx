@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { render, screen, waitFor } from "@testing-library/react";
+import { act, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 
 vi.mock("wouter", () => ({
@@ -12,17 +12,18 @@ vi.mock("@/contexts/AuthContext", () => ({
 
 const {
   calcularMock,
-  gerarOrdemMock,
+  cotacaoMock,
   fetchMock,
 } = vi.hoisted(() => ({
   calcularMock: vi.fn(),
-  gerarOrdemMock: vi.fn(),
+  cotacaoMock: vi.fn(),
   fetchMock: vi.fn(),
 }));
 
 vi.mock("@/lib/ab/client", () => ({
   calcularNecessidadesSelecao: calcularMock,
-  gerarOrdemDaNecessidade: gerarOrdemMock,
+  criarCotacao: cotacaoMock,
+  listarFornecedores: vi.fn(),
   mensagemDoErro: (erro: unknown) => (erro instanceof Error ? erro.message : String(erro)),
 }));
 
@@ -33,6 +34,8 @@ vi.mock("@/lib/ab/http", () => ({
   formatarNumero: (valor: number) => String(valor),
 }));
 
+import { listarFornecedores } from "@/lib/ab/client";
+import { SERVICOS_REFEICAO_PADRAO } from "@/lib/ab/servicos";
 import RevisaoSelecao from "./RevisaoSelecao";
 
 const CALENDARIO = {
@@ -61,7 +64,7 @@ const NECESSIDADE = {
     { data: "2026-12-24", servico: "jantar", ocupacao: 80, adultosEquivalentes: 80, menu: "Ceia" },
   ],
   necessidades: [
-    { insumoId: "i-ave", insumoNome: "Ave", unidade: "g", necessario: 19_200, disponivel: 5_000, comprar: 14_200 },
+    { insumoId: "aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa", insumoNome: "Ave", unidade: "g", necessario: 19_200, disponivel: 5_000, comprar: 14_200 },
     { insumoId: "i-sal", insumoNome: "Sal", unidade: "g", necessario: 10, disponivel: 500, comprar: 0 },
   ],
   avisos: ["Gramaturas de categoria não aplicadas."],
@@ -72,16 +75,14 @@ describe("RevisaoSelecao — tela", () => {
     window.sessionStorage.clear();
     window.sessionStorage.setItem("ab:selecao-compra", JSON.stringify({ datas: ["2026-12-24", "2026-12-25"] }));
     fetchMock.mockReset();
-    fetchMock.mockResolvedValue(CALENDARIO);
+    window.history.replaceState(null, "", "/");
+    fetchMock.mockImplementation(async (_, url) => url === "/servicos-refeicao"
+      ? { servicos: SERVICOS_REFEICAO_PADRAO } : CALENDARIO);
+    vi.mocked(listarFornecedores).mockResolvedValue([{ id: "f1", nome: "Fornecedor", ativo: true }] as Awaited<ReturnType<typeof listarFornecedores>>);
     calcularMock.mockReset();
     calcularMock.mockResolvedValue(NECESSIDADE);
-    gerarOrdemMock.mockReset();
-    gerarOrdemMock.mockResolvedValue({
-      ordem: { id: "o1" },
-      reutilizada: false,
-      avisos: [],
-      calculo: { dias: 1, insumos: 2, itensAComprar: 1 },
-    });
+    cotacaoMock.mockReset();
+    cotacaoMock.mockResolvedValue({ id: "cotacao-1" });
   });
 
   it("mostra um checkbox por refeição de cada data marcada", async () => {
@@ -124,41 +125,84 @@ describe("RevisaoSelecao — tela", () => {
     expect(await screen.findByText("Gramaturas de categoria não aplicadas.")).toBeInTheDocument();
   });
 
-  it("gera a ordem com as ocorrências selecionadas", async () => {
+  it("só cria cotação após confirmação e apenas com as faltas", async () => {
     render(<RevisaoSelecao />);
     await screen.findByText("Ave");
+    expect(cotacaoMock).not.toHaveBeenCalled();
+    await userEvent.click(screen.getByRole("button", { name: "Criar cotação" }));
+    expect(cotacaoMock).toHaveBeenCalledTimes(1);
+    expect(cotacaoMock.mock.calls[0]![1]).toMatchObject({
+      dataInicio: "2026-12-24", dataFim: "2026-12-25", fornecedorIds: ["f1"],
+      itens: [{ insumoId: "aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa", quantidade: 14200 }],
+    });
+    expect(await screen.findByText("Abrir cotações")).toBeInTheDocument();
+  });
 
-    await userEvent.click(screen.getByRole("button", { name: "Revisar ordem sugerida" }));
+  it("mostra a rejeição da cotação sem confirmar sucesso", async () => {
+    cotacaoMock.mockRejectedValue(new Error("Cálculo pendente · faltam fichas e porções"));
+    render(<RevisaoSelecao />);
+    await screen.findByText("Ave");
+    await userEvent.click(screen.getByRole("button", { name: "Criar cotação" }));
+    expect(await screen.findByRole("alert")).toHaveTextContent(/faltam fichas e porções/);
+    expect(screen.queryByText("Abrir cotações")).toBeNull();
+  });
 
-    await waitFor(() => expect(gerarOrdemMock).toHaveBeenCalledTimes(1));
-    const [, opcoes] = gerarOrdemMock.mock.calls[0]!;
-    expect(opcoes.ocorrencias).toEqual([
-      { data: "2026-12-24", servico: "cafe_manha" },
-      { data: "2026-12-24", servico: "jantar" },
+  it("permite escolher datas mesmo quando o acesso é direto", async () => {
+    window.sessionStorage.clear();
+    render(<RevisaoSelecao />);
+    expect(screen.getByLabelText("Dia inicial")).toBeVisible();
+    expect(screen.getByRole("button", { name: "Revisar serviços" })).toBeDisabled();
+    await userEvent.type(screen.getByLabelText("Dia inicial"), "2026-12-21");
+    expect(screen.getByRole("button", { name: "Revisar serviços" })).toBeEnabled();
+    expect(calcularMock).not.toHaveBeenCalled();
+  });
+
+  it("a URL prevalece e não inclui dias fora da seleção", async () => {
+    window.history.replaceState(null, "", "/?datas=2026-12-25");
+    render(<RevisaoSelecao />);
+    await screen.findByText("Ave");
+    expect(calcularMock.mock.calls.at(-1)?.[1]).toEqual([
       { data: "2026-12-25", servico: "cafe_manha" },
       { data: "2026-12-25", servico: "almoco" },
     ]);
-    expect(await screen.findByRole("status")).toHaveTextContent(/1 insumo\(s\) a comprar/);
+    expect(screen.queryByLabelText("Jantar de 24/12/2026")).toBeNull();
   });
 
-  it("mostra o bloqueio da API quando o cálculo está pendente", async () => {
-    gerarOrdemMock.mockRejectedValue(
-      new Error("Cálculo pendente · faltam fichas e porções"),
-    );
+  it("não confunde falha HTTP 500 com estoque suficiente e permite repetir", async () => {
+    calcularMock.mockRejectedValueOnce(new Error("HTTP 500"));
+    render(<RevisaoSelecao />);
+    expect(await screen.findByRole("alert")).toHaveTextContent("HTTP 500");
+    expect(screen.queryByText(/Sem falta de insumo/)).toBeNull();
+    await userEvent.click(screen.getByRole("button", { name: "Tentar novamente" }));
+    expect(await screen.findByText("Ave")).toBeVisible();
+    expect(cotacaoMock).not.toHaveBeenCalled();
+  });
 
+  it("mantém o erro de fornecedores mesmo depois do cálculo", async () => {
+    vi.mocked(listarFornecedores).mockRejectedValueOnce(new Error("Falha nos fornecedores"));
     render(<RevisaoSelecao />);
     await screen.findByText("Ave");
-
-    await userEvent.click(screen.getByRole("button", { name: "Revisar ordem sugerida" }));
-
-    expect(await screen.findByRole("alert")).toHaveTextContent(/faltam fichas e porções/);
+    expect(screen.getByRole("alert")).toHaveTextContent("Falha nos fornecedores");
+    expect(screen.getByRole("button", { name: "Criar cotação" })).toBeDisabled();
   });
 
-  it("orienta a marcar datas quando não há seleção", async () => {
-    window.sessionStorage.clear();
+  it("não substitui o cálculo atual por uma resposta antiga", async () => {
+    let resolver!: (d: typeof NECESSIDADE) => void;
+    calcularMock.mockReturnValueOnce(new Promise<typeof NECESSIDADE>(resolve => { resolver = resolve; }));
     render(<RevisaoSelecao />);
+    await userEvent.click(await screen.findByLabelText("Café da manhã de 24/12/2026"));
+    expect(await screen.findByText("Ave")).toBeVisible();
+    await act(async () => { resolver({ ...NECESSIDADE, necessidades: [] }); });
+    expect(screen.getByText("Ave")).toBeVisible();
+    expect(cotacaoMock).not.toHaveBeenCalled();
+  });
 
-    expect(await screen.findByText("Nenhuma data marcada.")).toBeInTheDocument();
-    expect(fetchMock).not.toHaveBeenCalled();
+  it("impede cálculo parcial quando falta uma data do calendário", async () => {
+    fetchMock.mockImplementation(async (_, url) => url === "/servicos-refeicao"
+      ? { servicos: SERVICOS_REFEICAO_PADRAO } : { days: CALENDARIO.days.slice(0, 1) });
+    render(<RevisaoSelecao />);
+    expect(await screen.findByRole("alert")).toHaveTextContent(/datas incompletas/);
+    expect(calcularMock).not.toHaveBeenCalled();
+    expect(screen.getByRole("button", { name: "Criar cotação" })).toBeDisabled();
   });
 });

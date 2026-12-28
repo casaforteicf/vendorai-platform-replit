@@ -118,6 +118,7 @@ export default function ServicoDialog(props: Props) {
   const [linhas, setLinhas] = useState<Linha[]>([]);
   const [novaFicha, setNovaFicha] = useState("");
   const [carregouDados, setCarregouDados] = useState(false);
+  const [tentativa, repetirLeitura] = useState(0);
   const [carregando, setCarregando] = useState(true);
   const gravacao = useRef(false);
   const [salvando, setSalvando] = useState(false);
@@ -143,6 +144,9 @@ export default function ServicoDialog(props: Props) {
 
   useEffect(() => {
     let ativo = true;
+    setErro(null);
+    setCarregando(true);
+    setCarregouDados(false);
     void Promise.all([
       listarCardapios(auth, { data, servico, incluirInativos: true }).then(menusParaEdicao),
       listarPrevisoesBriffing(auth, { data, servico }),
@@ -169,7 +173,7 @@ export default function ServicoDialog(props: Props) {
       if (ativo) setCarregando(false);
     });
     return () => { ativo = false; };
-  }, [auth, data, servico]);
+  }, [auth, data, servico, tentativa]);
 
   useEffect(() => {
     let ativo = true;
@@ -198,7 +202,7 @@ export default function ServicoDialog(props: Props) {
       setCusto(resposta);
     }).catch((falha) => { if (ativo) setErroCusto(mensagemDoErro(falha)); });
     return () => { ativo = false; };
-  }, [auth, data, servico, versaoCusto]);
+  }, [auth, data, servico, versaoCusto, tentativa]);
 
   useEffect(() => {
     let ativo = true;
@@ -215,7 +219,7 @@ export default function ServicoDialog(props: Props) {
         setPendenciasComprados([]);
       });
     return () => { ativo = false; };
-  }, [auth, data, servico, versaoCusto]);
+  }, [auth, data, servico, versaoCusto, tentativa]);
 
   useEffect(() => {
     let ativo = true;
@@ -247,7 +251,7 @@ export default function ServicoDialog(props: Props) {
       })
       .catch((falha) => { if (ativo) setErroMatriz(mensagemDoErro(falha)); });
     return () => { ativo = false; };
-  }, [auth, data, matrizId, versaoCusto]);
+  }, [auth, data, matrizId, versaoCusto, tentativa]);
 
   async function usarCardapioSemanal() {
     if (salvando || menus.some(menu => menu.ativo) || !matrizId || !pratosMatriz?.some((item) => item.fichaId)) return;
@@ -418,6 +422,11 @@ export default function ServicoDialog(props: Props) {
         </div>
         {carregando ? <p role="status">Carregando serviço…</p> : null}
         {erro ? <p role="alert" className="text-sm text-red-700 dark:text-red-300">{erro}</p> : null}
+        {erro && !carregouDados && !carregando && (
+          <button type="button" className={botaoClass} onClick={() => repetirLeitura(n => n + 1)}>
+            Tentar novamente
+          </button>
+        )}
         {aviso ? <p role="status" className="text-sm text-emerald-700 dark:text-emerald-300">{aviso}</p> : null}
         {carregouDados ? (
           <div className="grid w-full min-w-0 grid-cols-1 gap-4">
