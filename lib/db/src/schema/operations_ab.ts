@@ -1,5 +1,6 @@
 import {
   pgTable,
+  jsonb,
   primaryKey,
   text,
   boolean,
@@ -1103,6 +1104,7 @@ export const abCardapioGradeTable = pgTable(
 export const abCardapiosTable = pgTable(
   "ab_cardapios",
   {
+    agendaDia: jsonb("agenda_dia").$type<{evento:string;hora:string;base:number;menu:unknown;alternativas:unknown[]}>(),
     id: text("id")
       .primaryKey()
       .$defaultFn(() => crypto.randomUUID()),
