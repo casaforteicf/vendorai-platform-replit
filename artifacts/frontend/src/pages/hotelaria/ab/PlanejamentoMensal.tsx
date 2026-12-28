@@ -318,7 +318,6 @@ export default function PlanejamentoMensal() {
                   <button type="button" className={botaoPrimarioClass} disabled={!podeRevisar || ocupado !== null} onClick={revisarECotar}>
                     Revisar itens e cotar
                   </button>
-                  <Link href="/hotelaria/restaurante/revisar-selecao" className={botaoClass}>Abrir revisão de compras</Link>
                 </div>
               </div>
             ) : null}
