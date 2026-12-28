@@ -1,3 +1,4 @@
+import { diasModelo } from "./AdicionarItem";
 import "./servico-dia.css";
 import CopiarFichaDia from "./CopiarFichaDia";
 import { AdicionarItem } from "./AdicionarItem";
@@ -96,6 +97,37 @@ export function prepararEdicaoDia(nome: string, linhas: Linha[], menuId: string,
   const dados = prepararMenuDia(nome, linhas, !menuId || alterou);
   if ("erro" in dados) return dados;
   return menuId && !ativo && dados.itens?.length ? { ...dados, ativo: true } : dados;
+}
+
+function RepetirSemana({auth,matrizId,data,atualizar}:{auth:AbAuth;matrizId:string;data:string;atualizar:()=>void}){
+  const origem=new Date(data+"T12:00:00Z").getUTCDay()||7;
+  const [dias,selecionar]=useState<number[]>([]);
+  const [aviso,informar]=useState("");
+  const [ocupado,aguardar]=useState(false);
+  async function aplicar(){
+    aguardar(true);
+    informar("");
+    try{
+      const r=await abFetch<{criados:number;preservados:number}>(auth,"/cardapios/matrizes/"+encodeURIComponent(matrizId)+"/repetir-semana",{
+        method:"POST",body:JSON.stringify({origem,destinos:dias})
+      });
+      informar(r.criados+" itens incluídos · "+r.preservados+" já existentes. Itens diários já valem para toda a semana.");
+      selecionar([]);
+      atualizar();
+    }catch(e){informar(mensagemDoErro(e));}finally{aguardar(false);}
+  }
+  return <details className="my-3 rounded-lg border p-3 text-sm print:hidden">
+    <summary className="cursor-pointer font-semibold">Repetir o cardápio de {diasModelo[origem]}</summary>
+    <p className="my-2">Escolha outros dias da semana. Cada dia terá uma cópia editável dos itens ativos. Os pratos já cadastrados serão mantidos. As edições futuras são independentes.</p>
+    <fieldset disabled={ocupado} className="flex flex-wrap gap-2">
+      <legend className="sr-only">Dias de destino</legend>
+      {diasModelo.map((nome,d)=>d>0 && d!==origem && <label key={d} className="flex items-center gap-2 rounded border p-2">
+        <input type="checkbox" checked={dias.includes(d)} onChange={()=>{informar("");selecionar(ds=>ds.includes(d)?ds.filter(x=>x!==d):[...ds,d]);}}/>{nome}
+      </label>)}
+    </fieldset>
+    <button type="button" className={botaoPrimarioClass+" mt-3"} disabled={ocupado||!dias.length} onClick={()=>void aplicar()}>{ocupado?"Aplicando…":"Aplicar ao modelo semanal"}</button>
+    <p role="status">{aviso}</p>
+  </details>;
 }
 
 export default function ServicoDialog(props: Props) {
@@ -555,6 +587,7 @@ export default function ServicoDialog(props: Props) {
                           {matrizes.map((matriz) => <option key={matriz.id} value={matriz.id}>{matriz.nome}</option>)}
                         </select>
                       </Campo>
+                      {matrizId && !salvando && <RepetirSemana key={matrizId+data} auth={auth} matrizId={matrizId} data={data} atualizar={()=>{setVersaoCusto(v=>v+1);aoSalvar();}}/>}
                       {matrizId && <AdicionarItem auth={auth} data={data} servico={servico} matrizId={matrizId} disabled={salvando}
                         modelo={matrizes.find(m=>m.id===matrizId)?.nome ?? rotulo}
                         abrir={item=>{setEdicaoMatriz(item); setVersaoCusto(v=>v+1); aoSalvar();}}/>}
