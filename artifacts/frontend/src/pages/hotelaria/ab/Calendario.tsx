@@ -11,7 +11,7 @@ import {
 import { abFetch, formatarDataBR, formatarNumero, mensagemApi } from "@/lib/ab/http";
 import { hojeISO } from "@/lib/ab/datas";
 import { useServicosRefeicao } from "@/lib/ab/servicos";
-import { AbPage } from "@/components/ab/AbPage";
+import { useGetTenant, getGetTenantQueryKey } from "@workspace/api-client-react";
 import { Button } from "@/components/ui/button";
 import ServicoDialog from "@/pages/hotelaria/ab/ServicoDialog";
 
@@ -51,6 +51,9 @@ function somarDias(iso: string, dias: number) {
 export default function Calendario() {
   const { user, token } = useAuth();
   const auth = useMemo<AbAuth>(() => ({ token: token ?? "", tenantId: user?.tenantId ?? "" }), [token, user?.tenantId]);
+  const {data: hotel} = useGetTenant(auth.tenantId, {query:{
+    enabled: Boolean(auth.tenantId && auth.token), queryKey: getGetTenantQueryKey(auth.tenantId), staleTime: 300000
+  }});
   const [selectedDay, setSelectedDay] = useState(() => {
     const d=new URLSearchParams(window.location.search).get("data");
     return d&&/^\d{4}-\d{2}-\d{2}$/.test(d)&&Number.isFinite(Date.parse(d))?d:hojeISO();
@@ -107,12 +110,15 @@ export default function Calendario() {
   }
 
   return (
-    <AbPage
-      titulo="Operação do dia"
-      descricao="Acompanhe todos os serviços da data selecionada, abra cada refeição para editar e imprima os briefings."
-      erro={erro}
-      carregando={carregando && !dados}
-    >
+    <main className="min-w-0 space-y-4" aria-label="Operação do dia">
+      {erro && <p role="alert">{erro}</p>}
+      {carregando && !dados && <p role="status">Carregando dados do hotel…</p>}
+      <AgendaCardapios key={auth.tenantId+selectedDay} auth={auth} hotel={hotel && "name" in hotel && typeof hotel.name==="string"?hotel.name:"Hotelaria"}
+        abrirOriginal={s=>setAberto({data:selectedDay,servico:s.chave as CardapioServico,rotulo:s.rotulo,
+          pessoas:diaAtivo?.servicos[s.chave]?.pessoas??null,equivalentes:diaAtivo?.servicos[s.chave]?.equivalentes??null})} data={selectedDay}
+        selecionar={selecionarDia} recarregar={()=>void carregar()}
+        servicos={servicosAtivos.map(s=>({chave:s.chave,rotulo:s.rotulo,horario:s.horario||HORARIOS_PADRAO[s.chave],nome:diaAtivo?.servicos[s.chave]?.menu,
+          base:Number(diaAtivo?.servicos[s.chave]?.equivalentes??diaAtivo?.servicos[s.chave]?.pessoas??0)}))}/>
       <div className="mb-3">
         <a href="/hotelaria" aria-label="Voltar ao dashboard da Hotelaria" className="inline-flex items-center gap-2 rounded-md px-2 py-1.5 text-sm font-medium text-primary hover:bg-primary/5">
           <ArrowLeft className="h-4 w-4" /> Voltar ao dashboard
@@ -130,20 +136,7 @@ export default function Calendario() {
             </p>
           </div>
           <div className="flex flex-wrap items-center gap-2">
-            <Button variant="outline" size="sm" aria-label="Dia anterior" onClick={() => selecionarDia(somarDias(selectedDay, -1))}>
-              <ChevronLeft className="h-4 w-4" /> Dia anterior
-            </Button>
-            <input
-              type="date"
-              value={selectedDay}
-              onChange={(evento) => { if (evento.target.value) selecionarDia(evento.target.value); }}
-              aria-label="Data da operação"
-              className="h-9 rounded-md border border-input bg-background px-3 text-sm"
-            />
             <Button variant="outline" size="sm" onClick={() => selecionarDia(hojeISO())}>Hoje</Button>
-            <Button variant="outline" size="sm" onClick={() => selecionarDia(somarDias(selectedDay, 1))}>
-              Próximo dia <ChevronRight className="h-4 w-4" />
-            </Button>
             <a
               href={`/hotelaria/restaurante/briffing/imprimir?data=${encodeURIComponent(selectedDay)}`}
               target="_blank"
@@ -176,10 +169,6 @@ export default function Calendario() {
         </div>
       </section>
 
-      <AgendaCardapios key={auth.tenantId+selectedDay} auth={auth} data={selectedDay}
-        selecionar={selecionarDia} recarregar={()=>void carregar()}
-        servicos={servicosAtivos.map(s=>({chave:s.chave,rotulo:s.rotulo,horario:s.horario||HORARIOS_PADRAO[s.chave],
-          base:Number(diaAtivo?.servicos[s.chave]?.equivalentes??diaAtivo?.servicos[s.chave]?.pessoas??0)}))}/>
       <details className="rounded-xl border p-3">
       <summary className="cursor-pointer font-semibold">Modelos semanais, serviços configurados e previsões</summary>
       <section aria-label="Resumo da operação do dia" className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
@@ -340,6 +329,6 @@ export default function Calendario() {
         />
       ) : null}
 
-    </AbPage>
+    </main>
   );
 }
