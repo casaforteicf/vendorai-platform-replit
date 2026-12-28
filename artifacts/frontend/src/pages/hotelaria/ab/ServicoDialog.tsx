@@ -1,3 +1,4 @@
+import { ProgramacaoMatriz } from "./ProgramacaoMatriz";
 import { RefeicoesInternas } from "./RefeicoesInternas";
 import { diasModelo } from "./AdicionarItem";
 import "./servico-dia.css";
@@ -589,6 +590,7 @@ export default function ServicoDialog(props: Props) {
                           {matrizes.map((matriz) => <option key={matriz.id} value={matriz.id}>{matriz.nome}</option>)}
                         </select>
                       </Campo>
+                      {matrizId && <ProgramacaoMatriz key={matrizId+data} auth={auth} matrizId={matrizId} servico={servico} data={data} atualizar={()=>{setVersaoCusto(v=>v+1);aoSalvar();}}/>}
                       {matrizId && !salvando && <RepetirSemana key={matrizId+data} auth={auth} matrizId={matrizId} data={data} atualizar={()=>{setVersaoCusto(v=>v+1);aoSalvar();}}/>}
                       {matrizId && <AdicionarItem auth={auth} data={data} servico={servico} matrizId={matrizId} disabled={salvando}
                         modelo={matrizes.find(m=>m.id===matrizId)?.nome ?? rotulo}

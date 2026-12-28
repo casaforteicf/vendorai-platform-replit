@@ -461,6 +461,7 @@ export const abCardapioMatrizesTable = pgTable(
     nome: text("nome").notNull(),
     origem: text("origem").notNull().default("colagem"),
     origemNomeArquivo: text("origem_nome_arquivo"),
+    programacao: jsonb("programacao"),
     origemHash: text("origem_hash").notNull(),
     servico: text("servico").notNull().default("outro"),
     finalidadeConfirmada: boolean("finalidade_confirmada").notNull().default(false),

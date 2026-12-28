@@ -1,3 +1,4 @@
+import {programacao,gravacao,vazio,chaveItem,calcularPreparo} from "../lib/ab/programacao.js";
 import { repetirSemana } from "../lib/ab/repetir-semana.js";
 import { consumoPorPorcao } from "../lib/ab/custo-item.js";
 import { resolveRouteTenant } from "../lib/resolve-route-tenant.js";
@@ -17,7 +18,7 @@ import {
   abFichaInsumosTable,
   abOcupacaoDiariaTable,
   insumosTable,
-  abParametrosTable,
+  abParametrosTable, abParametrosHistoricoTable,
   abSobrasTable,
 } from "@workspace/db";
 import { abAllowed, tenantEscritaAb, camposInvalidos, withTenantTx } from "../lib/ab/escopo.js";
@@ -236,7 +237,7 @@ async function carregarContextoDia(
     const equivalentes = demanda.pessoasPrevistas === null ? null : composicaoPrevista(entrada, demanda, Math.ceil(demanda.pessoasPrevistas)).equivalentes;
     paxHospedes = Math.max(Number(equivalentes ?? 0), 0);
   } else if (servico !== "refeitorio" && servico !== "refeitorio_noite") {
-    avisos.push("Ocupação do dia não informada: quantitativo calculado com pax zero.");
+    avisos.push("Ocupação pendente. Não utilizar o quantitativo para produção.");
   }
 
   // Refeitório tem pax próprio (colaboradores), independente da ocupação de
@@ -247,7 +248,7 @@ async function carregarContextoDia(
   if (!equipe && servico.startsWith("refeitorio")) avisos.push("Quantidade de refeições internas pendente.");
 
   const previsao = (await alinharPrevisoes(tx, tenantId, previsoes, aj))[0];
-  if (previsao?.adultosEquivalentes != null && Number.isFinite(Number(previsao.adultosEquivalentes))) {
+  if ((!aj || entrada) && previsao?.adultosEquivalentes != null && Number.isFinite(Number(previsao.adultosEquivalentes))) {
     paxHospedes = Math.max(0, Number(previsao.adultosEquivalentes));
   }
   const gramaturas = gramaturasDosParametros(config, servico);
@@ -541,6 +542,85 @@ router.get("/tenants/:tenantId/ab/comprados", async (req, res) => {
 });
 
 // POST /tenants/:tenantId/ab/cardapios/matrizes/previa
+router.post("/tenants/:tenantId/ab/cardapios/ler-briefing",async(req,res)=>{
+  const tenantId=tenantEscritaAb(req);
+  if(!tenantId)return res.status(403).json({error:"Forbidden"});
+  const dado=z.string().min(40).max(14000000).safeParse(req.body?.arquivo);
+  if(!dado.success)return res.status(422).json({error:"Arquivo inválido ou superior a 10 MB."});
+  try{
+    const {extrairBriefing}=await import("../lib/ab/extrair-briefing.js");
+    return res.json({texto:await extrairBriefing(tenantId,Buffer.from(dado.data,"base64"))});
+  }catch{return res.status(422).json({error:"Não foi possível obter uma leitura completa. Confira o arquivo ou cole a tabela."});}
+});
+
+const agendaPath="/tenants/:tenantId/ab/cardapios/matrizes/:id/programacao";
+router.get(agendaPath,async(req,res)=>{
+  const tenantId=resolveRouteTenant(req);
+  if(!tenantId||!abAllowed(req,tenantId))return res.status(403).json({error:"Forbidden"});
+  const data=z.iso.date().safeParse(req.query.data);
+  if(!data.success)return res.status(422).json({error:"Data inválida."});
+  try{
+    const resposta=await withTenantTx(tenantId,async tx=>{
+      const modelo=await detalheMatriz(tx,tenantId,String(req.params.id));
+      if(!modelo)return null;
+      const plano=programacao.parse(modelo.programacao??vazio);
+      const contexto=await carregarContextoDia(tx,tenantId,modelo,data.data);
+      const pax=contexto.avisos.length?null:modelo.servico.startsWith("refeitorio")?contexto.paxRefeitorio:contexto.paxHospedes;
+      const dia=diaSemanaISO(data.data);
+      const itens=modelo.itens.filter((i:any)=>i.ativo && (i.diaSemana===dia||i.diaSemana===null))
+        .map((i:any)=>({item:i.item,tipo:i.tipo,unidade:i.medida,fator:i.quantidadePorPax}));
+      return {plano,pax,itens,quantidades:plano.preparos.map(p=>calcularPreparo(p,data.data,pax)??null)};
+    });
+    return resposta?res.json(resposta):res.status(404).json({error:"Modelo não encontrado."});
+  }catch{return res.status(500).json({error:"Falha ao consultar a programação."});}
+});
+router.put(agendaPath,async(req,res)=>{
+  const tenantId=tenantEscritaAb(req);
+  if(!tenantId)return res.status(403).json({error:"Forbidden"});
+  const body=gravacao.safeParse(req.body);
+  if(!body.success)return res.status(422).json({error:"Confira dias, horários, nomes e quantidades.",fields:camposInvalidos(body.error)});
+  const {plano,itens,origem}=body.data;
+  try{
+    const resultado=await withTenantTx(tenantId,async tx=>{
+      const m=abCardapioMatrizesTable,t=abCardapioMatrizItensTable;
+      const matrizId=String(req.params.id);
+      const onde=and(eq(m.tenantId,tenantId),eq(m.id,matrizId));
+      const [modelo]=await tx.select().from(m).where(onde).for("update");
+      if(!modelo||modelo.status!=="confirmada"||!modelo.finalidadeConfirmada)return null;
+      const atual=programacao.parse(modelo.programacao??vazio);
+      if(atual.revisao!==plano.revisao)return {conflito:true};
+      const anteriores=await tx.select().from(t).where(and(eq(t.tenantId,tenantId),eq(t.matrizId,matrizId)));
+      let ordem=0,preservados=0;
+      const chaves=new Set<string>();
+      for(const i of anteriores){
+        ordem=Math.max(ordem,i.ordem);
+        chaves.add(chaveItem(i.tipo,i.item,i.diaSemana??0));
+      }
+      const novos:(typeof t.$inferInsert)[]=[];
+      for(const i of itens){
+        const tipo=i.segmento===i.grupo?i.grupo:i.segmento+" · "+i.grupo;
+        for(const diaSemana of i.dias){
+          const chave=chaveItem(tipo,i.item,diaSemana);
+          if(chaves.has(chave)||chaves.has(chaveItem(tipo,i.item,0))){preservados++;continue;}
+          chaves.add(chave);
+          novos.push({tenantId,matrizId,item:i.item,tipo,diaSemana,ordem:++ordem,
+            secao:modelo.servico.startsWith("refeitorio")?"refeitorio":i.segmento.toLowerCase()==="saladas"?"saladas":"buffet",
+            quantidadePorPax:i.fator==null?null:String(i.fator),medida:i.unidade});
+        }
+      }
+      for(let i=0;i<novos.length;i+=100)await tx.insert(t).values(novos.slice(i,i+100));
+      const proximo={...plano,revisao:plano.revisao+1};
+      await tx.update(m).set({programacao:proximo,updatedAt:new Date()}).where(onde);
+      await tx.insert(abParametrosHistoricoTable).values({tenantId,escopo:"tenant",chave:"cardapio.programacao."+matrizId,
+        valorAnterior:atual,valorNovo:{...proximo,origem,inclusoes:novos.map(n=>n.ordem)},alteradoPor:req.user!.sub});
+      return {criados:novos.length,preservados};
+    });
+    if(!resultado)return res.status(404).json({error:"Escolha um modelo confirmado."});
+    if("conflito" in resultado)return res.status(409).json({error:"O modelo foi alterado. Reabra antes de salvar."});
+    return res.json(resultado);
+  }catch{return res.status(500).json({error:"A programação não foi gravada."});}
+});
+
 router.post("/tenants/:tenantId/ab/cardapios/matrizes/:id/repetir-semana",async(req,res)=>{
   const tenantId=tenantEscritaAb(req);
   if(!tenantId) return res.status(403).json({error:"Forbidden"});
@@ -1217,6 +1297,7 @@ router.post("/tenants/:tenantId/ab/cardapios/matrizes/:id/gerar-periodo", async 
   if (!abAllowed(req, tenantId, true)) return res.status(403).json({ error: "Forbidden" });
   if (!z.string().uuid().safeParse(req.params.id).success) return res.status(422).json({ error: "Matriz inválida" });
   const parsed = z.object({
+    diasSemana: z.array(z.number().int().min(1).max(7)).min(1).max(7).optional(),
     dataInicio: z.iso.date(),
     dataFim: z.iso.date(),
     sobrescrever: z.boolean().optional().default(false),
@@ -1224,17 +1305,21 @@ router.post("/tenants/:tenantId/ab/cardapios/matrizes/:id/gerar-periodo", async 
   if (!parsed.success) return res.status(422).json({ error: "Período inválido", fields: camposInvalidos(parsed.error) });
   if (parsed.data.dataFim < parsed.data.dataInicio) return res.status(422).json({ error: "Data final menor que a inicial" });
 
+  const hoje = new Intl.DateTimeFormat("sv-SE",{timeZone:"America/Sao_Paulo"}).format(new Date());
+  if(parsed.data.diasSemana && (parsed.data.dataInicio<hoje || parsed.data.sobrescrever))
+    return res.status(422).json({error:"Use datas atuais ou futuras, sem sobrescrever."});
   const dias: string[] = [];
   const cursor = new Date(`${parsed.data.dataInicio}T12:00:00Z`);
   const limite = new Date(`${parsed.data.dataFim}T12:00:00Z`);
-  while (cursor <= limite && dias.length < 62) {
+  while (cursor <= limite && dias.length < 63) {
     dias.push(cursor.toISOString().slice(0, 10));
     cursor.setUTCDate(cursor.getUTCDate() + 1);
   }
-  if (dias.length === 0 || dias.length >= 62) return res.status(422).json({ error: "Período máximo de 62 dias." });
+  if (dias.length === 0 || dias.length > 62) return res.status(422).json({ error: "Período máximo de 62 dias." });
 
   try {
     const resultado = await withTenantTx(tenantId, async (tx) => {
+      await tx.execute(sql`SELECT pg_advisory_xact_lock(hashtextextended(${tenantId+":ab:gerar-periodo"},0))`);
       const matriz = await detalheMatriz(tx, tenantId, String(req.params.id));
       if (!matriz) return { erro: "nao_encontrada" as const };
       if (!matriz.finalidadeConfirmada || matriz.servico === "outro") return { erro: "finalidade_pendente" as const };
@@ -1255,13 +1340,20 @@ router.post("/tenants/:tenantId/ab/cardapios/matrizes/:id/gerar-periodo", async 
 
       for (const data of dias) {
         const diaSemana = new Date(`${data}T12:00:00Z`).getUTCDay() || 7;
+        if(parsed.data.diasSemana && !parsed.data.diasSemana.includes(diaSemana))continue;
+        if(parsed.data.diasSemana){
+          const contexto=await carregarContextoDia(tx,tenantId,matriz,data);
+          if(contexto.avisos.length){
+            pulados++; ignoradas.push(data+": "+contexto.avisos.join(" ")); continue;
+          }
+        }
         const compradosDoDia = matriz.itens.filter(
-          (item: any) => item.ativo !== false && item.diaSemana === diaSemana && item.comprado,
+          (item: any) => item.ativo !== false && (item.diaSemana === diaSemana || item.diaSemana===null) && item.comprado,
         );
         comprados += compradosDoDia.length;
         const porFicha = new Map<string, any>();
         for (const item of matriz.itens) {
-          if (item.ativo !== false && item.diaSemana === diaSemana && item.fichaId && fichaPorId.has(item.fichaId) && !porFicha.has(item.fichaId)) porFicha.set(item.fichaId, item);
+          if (item.ativo !== false && (item.diaSemana === diaSemana || item.diaSemana===null) && item.fichaId && fichaPorId.has(item.fichaId) && !porFicha.has(item.fichaId)) porFicha.set(item.fichaId, item);
         }
         if (porFicha.size === 0) {
           pulados += 1;
@@ -1273,7 +1365,7 @@ router.post("/tenants/:tenantId/ab/cardapios/matrizes/:id/gerar-periodo", async 
           eq(abCardapiosTable.tenantId, tenantId),
           eq(abCardapiosTable.data, data),
           eq(abCardapiosTable.servico, matriz.servico),
-          eq(abCardapiosTable.nome, matriz.nome),
+          parsed.data.diasSemana ? eq(abCardapiosTable.ativo,true) : eq(abCardapiosTable.nome, matriz.nome),
         ));
         if (existente) {
           if (!parsed.data.sobrescrever || !["rascunho", "em_revisao"].includes(existente.status)) {
