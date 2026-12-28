@@ -128,11 +128,21 @@ export default function Calendario() {
         selecionar={selecionarDia} recarregar={()=>void carregar()}
         servicos={servicosAtivos.map(s=>({chave:s.chave,rotulo:s.rotulo,horario:s.horario||HORARIOS_PADRAO[s.chave],nome:diaAtivo?.servicos[s.chave]?.menu,
           base:Number(diaAtivo?.servicos[s.chave]?.equivalentes??diaAtivo?.servicos[s.chave]?.pessoas??0)}))}/>
-      <div className="mb-3">
-        <a href="/hotelaria" aria-label="Voltar ao dashboard da Hotelaria" className="inline-flex items-center gap-2 rounded-md px-2 py-1.5 text-sm font-medium text-primary hover:bg-primary/5">
-          <ArrowLeft className="h-4 w-4" /> Voltar ao dashboard
-        </a>
-      </div>
+      <nav aria-label="Ações da agenda" className="mx-auto flex max-w-[540px] flex-wrap justify-center gap-2">
+            <a
+              href={`/hotelaria/restaurante/briffing/imprimir?data=${encodeURIComponent(selectedDay)}`}
+              target="_blank"
+              rel="noreferrer"
+              className="inline-flex h-9 items-center rounded-md bg-primary px-3 text-sm font-medium text-primary-foreground hover:opacity-90"
+            >
+              Imprimir briefings do dia
+            </a>
+            <a className="inline-flex min-h-10 items-center rounded-md border px-3 text-sm font-medium" href={urlRevisao([selectedDay])}>
+              Revisar compras deste dia
+            </a>
+      </nav>
+      <details className="rounded-xl border bg-card p-3">
+        <summary className="cursor-pointer font-semibold">Ocupação e dias da semana</summary>
       <section className="rounded-xl border bg-card p-4 shadow-sm sm:p-5" aria-label="Selecionar dia da operação">
         <div className="flex flex-wrap items-center justify-between gap-4">
           <div>
@@ -146,17 +156,6 @@ export default function Calendario() {
           </div>
           <div className="flex flex-wrap items-center gap-2">
             <Button variant="outline" size="sm" onClick={() => selecionarDia(hojeISO())}>Hoje</Button>
-            <a
-              href={`/hotelaria/restaurante/briffing/imprimir?data=${encodeURIComponent(selectedDay)}`}
-              target="_blank"
-              rel="noreferrer"
-              className="inline-flex h-9 items-center rounded-md bg-primary px-3 text-sm font-medium text-primary-foreground hover:opacity-90"
-            >
-              Imprimir briefings do dia
-            </a>
-            <a className="inline-flex min-h-10 items-center rounded-md border px-3 text-sm font-medium" href={urlRevisao([selectedDay])}>
-              Revisar compras deste dia
-            </a>
           </div>
         </div>
 
@@ -174,9 +173,10 @@ export default function Calendario() {
               {formatarDia(dia.data)}
             </button>
           ))}
-          <span className="self-center text-xs text-muted-foreground">Anterior/próxima data ou escolha outro dia no calendário.</span>
+
         </div>
       </section>
+      </details>
 
       <details className="rounded-xl border p-3">
       <summary className="cursor-pointer font-semibold">Modelos semanais, serviços configurados e previsões</summary>
@@ -323,6 +323,11 @@ export default function Calendario() {
         </div>
       </details>
 
+      <div className="mb-3">
+        <a href="/hotelaria" aria-label="Voltar ao dashboard da Hotelaria" className="inline-flex items-center gap-2 rounded-md px-2 py-1.5 text-sm font-medium text-primary hover:bg-primary/5">
+          <ArrowLeft className="h-4 w-4" /> Voltar ao dashboard
+        </a>
+      </div>
       {aberto ? (
         <ServicoDialog
           key={`${aberto.data}:${aberto.servico}`}
