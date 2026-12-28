@@ -13,5 +13,5 @@ assert.equal(recommendRevenue({...input,incrementalCost:200000}).status,"blocked
 assert.throws(()=>recommendRevenue({...input,channelFeeFraction:1}));
 assert.equal(forecastPickup(92,10,[]).status,"insufficient_history");
 assert.equal(forecastPickup(92,10,[{capturedAt:"2026-12-26T00:00:00Z",booked:10},{capturedAt:"2026-12-28T00:00:00Z",booked:14}]).forecast,34);
-assert.equal(composeDailyCosts({fixedDaily:100,openingDaily:20,adultCost:10,adults:2,childCosts:[{count:1,unitCost:5}],rooms:[{count:1,unitCost:10}],staffingSteps:[{abovePax:2,additionalCost:5}]}).total,165);
+assert.equal(composeDailyCosts({fixedDaily:100,openingDaily:20,adultCost:10,adults:2,childCosts:[{count:1,unitCost:5}],rooms:[{count:1,unitCost:10}],staffingSteps:[{abovePax:2,additionalCost:5}]}).total,160);
 console.log("RMS baseline regression checks passed");
