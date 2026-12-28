@@ -34,8 +34,8 @@ export function recommendRevenue(x: RevenueInput) {
     const unitContribution = rate * (1 - x.channelFeeFraction) - x.incrementalCost;
     return { rate, demand, unitContribution, contribution: demand * unitContribution };
   };
-  let best = evaluate(low);
-  for (let i = 1; i <= 200; i++) {
+  let best = evaluate(Math.min(high, Math.max(low, x.currentRate)));
+  for (let i = 0; i <= 200; i++) {
     const candidate = evaluate(Math.round(low + (high - low) * i / 200));
     if (candidate.contribution > best.contribution) best = candidate;
   }
