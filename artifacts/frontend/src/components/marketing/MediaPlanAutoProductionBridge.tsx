@@ -63,6 +63,7 @@ type MediaPlan = {
 type CalendarItem = {
   id: string;
   mediaPlanId?: string | null;
+  horarioAgendado?: string | null;
   updatedAt?: string;
   dataAgendada: string;
   pilar: string;
@@ -115,7 +116,7 @@ function expiredReservation(item: CalendarItem) {
 }
 
 function productionKey(item: CalendarItem) {
-  return JSON.stringify([item.mediaPlanId, item.dataAgendada, item.canal, item.tipo, item.pilar, item.temaSugerido]);
+  return JSON.stringify([item.mediaPlanId, item.dataAgendada, item.horarioAgendado, item.canal, item.tipo, item.pilar, item.temaSugerido]);
 }
 
 function currentTenantId(): string {
