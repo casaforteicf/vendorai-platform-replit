@@ -3,6 +3,7 @@ import {mensagemDoErro,type AbAuth} from "@/lib/ab/client";
 import {abFetch} from "@/lib/ab/http";
 import {semana,unidades,numero,preparo,normal,referenciaAJ,lerTabela,type Item,type Plano,type Grupo,type Preparo} from "./programacao-modelo";
 
+type Necessidade={insumoId:string;insumoNome:string;necessario:number;retirado?:number;disponivel:number;comprar:number;unidade:string};
 type Resposta={plano:Plano;pax:number|null;quantidades:(number|null)[];itens:{tipo:string;item:string;fator:string|null;unidade:string|null}[]};
 function Dias({valor,editar}:{valor:number[];editar:(d:number[])=>void}){
  return <div className="flex flex-wrap gap-1">{semana.map((s,i)=>
@@ -38,6 +39,18 @@ export function ProgramacaoMatriz({auth,matrizId,data,servico,atualizar}:{auth:A
  const [fim,terminar]=useState(data);
  const [selecionados,selecionar]=useState([dia]);
  const [compras,mostrarCompras]=useState<string[]>([]);
+ const [insumos,carregarInsumos]=useState<Necessidade[]>([]);
+ const [pedidos,registrar]=useState<Record<string,string>>({});
+ async function requisitar(i:Necessidade,setor:string,q:number){
+   const id=consulta+servico+i.insumoId;
+   if(!setor.trim()||q<=0||q>i.necessario-(i.retirado??0)||pedidos[id]==="ok")return;
+   const chavePedido=pedidos[id]||crypto.randomUUID();
+   registrar(v=>({...v,[id]:chavePedido}));esperar(true);
+   try{
+     await abFetch(auth,"/requisicoes",{method:"POST",body:JSON.stringify({insumoId:i.insumoId,setor,quantidadeBase:q,dataServico:consulta,servicoDestino:servico,chavePedido})});
+     registrar(v=>({...v,[id]:"ok"}));informar("Pedido registrado. A baixa só ocorre após a entrega.");
+   }catch(e){informar(mensagemDoErro(e));}finally{esperar(false);}
+ }
  async function gerar(){
    esperar(true);
    try{
@@ -49,12 +62,12 @@ export function ProgramacaoMatriz({auth,matrizId,data,servico,atualizar}:{auth:A
    }catch(e){informar(mensagemDoErro(e));}finally{esperar(false);}
  }
  async function necessidades(){
-   esperar(true);mostrarCompras([]);
+   esperar(true);mostrarCompras([]);carregarInsumos([]);
    try{
-     const r=await abFetch<{avisos:string[];necessidades:{insumoNome:string;necessario:number;disponivel:number;comprar:number;unidade:string}[]}>(auth,"/planejamento/necessidades-selecao",{
+     const r=await abFetch<{avisos:string[];necessidades:Necessidade[]}>(auth,"/planejamento/necessidades-selecao",{
        method:"POST",body:JSON.stringify({ocorrencias:[{data:consulta,servico}]})
      });
-     mostrarCompras([...r.avisos,...r.necessidades.map(i=>i.insumoNome+": "+i.necessario+" "+i.unidade+" necessários · "+i.disponivel+" disponíveis · "+i.comprar+" a comprar")]);
+     mostrarCompras(r.avisos);carregarInsumos(r.necessidades);
      informar(r.necessidades.length+" insumos no planejamento salvo.");
    }catch(e){informar(mensagemDoErro(e));}finally{esperar(false);}
  }
@@ -93,7 +106,7 @@ export function ProgramacaoMatriz({auth,matrizId,data,servico,atualizar}:{auth:A
      if(/\.xlsx?$/i.test(f.name)){
        const x=await import("xlsx");
        const livro=x.read(await f.arrayBuffer(),{type:"array",sheetRows:1001});
-       t=livro.SheetNames.map(n=>x.utils.sheet_to_csv(livro.Sheets[n]!,{FS:"\t",blankrows:false})).join("\n");
+       t=livro.SheetNames.map((n:string)=>x.utils.sheet_to_csv(livro.Sheets[n]!,{FS:"\t",blankrows:false})).join("\n");
      }else if(/\.(txt|csv|tsv)$/i.test(f.name))t=await f.text();
      else t=(await abFetch<{texto:string}>(auth,"/cardapios/ler-briefing",{method:"POST",body:JSON.stringify({arquivo:await aBase64(f)})},{limiteMs:150000,mensagem:"Tempo de leitura excedido. Nenhum item foi salvo."})).texto;
      escrever(t);fonte(f.name);informar("Confira a tabela e clique em Revisar linhas.");
@@ -131,11 +144,23 @@ export function ProgramacaoMatriz({auth,matrizId,data,servico,atualizar}:{auth:A
   <p role="status" className="my-2">{status}</p>
   {leitura && <fieldset disabled={ocupado} className="min-w-0 space-y-3 [&_input]:rounded [&_input]:border [&_input]:bg-background [&_input]:p-1 [&_button]:rounded [&_button]:border [&_button]:p-1.5">
    <div className="flex flex-wrap items-center gap-2">
-    <input type="date" aria-label="Dia da produção" value={consulta} disabled={!!alterado} onChange={e=>{if(e.target.value){consultar(e.target.value);mostrarCompras([]);informar("");}}}/>
+    <input type="date" aria-label="Dia da produção" value={consulta} disabled={!!alterado} onChange={e=>{if(e.target.value){consultar(e.target.value);mostrarCompras([]);carregarInsumos([]);informar("");}}}/>
     <b>PAX {leitura.pax??"pendente"}</b>
     <button type="button" disabled={!!alterado} onClick={()=>imprimir(leitura)}>Imprimir briefing salvo</button>
    </div>
    <button type="button" disabled={!!alterado||leitura.pax==null} onClick={()=>void necessidades()}>Consultar insumos e estoque do serviço</button>
+   {insumos.map(i=><div key={i.insumoId+i.unidade} className="border-b py-2">
+     <strong>{i.insumoNome}</strong> · {i.necessario} {i.unidade} necessários · {i.retirado??0} retirados · {i.disponivel} disponíveis · {i.comprar} a comprar
+     {["g","ml","un"].includes(i.unidade)&&/^[0-9a-f-]{36}$/i.test(i.insumoId)&&i.necessario>(i.retirado??0)&&
+      <form className="flex flex-wrap gap-2" onSubmit={e=>{
+       e.preventDefault();const form=new FormData(e.currentTarget);
+       void requisitar(i,String(form.get("setor")??""),Number(form.get("quantidade")));
+      }}>
+       <input required name="setor" aria-label="Setor solicitante" placeholder="Setor" maxLength={80}/>
+       <input required name="quantidade" aria-label={"Quantidade em "+i.unidade} type="number" min="0.0001" max={i.necessario-(i.retirado??0)} step="0.0001"/>
+       <button disabled={pedidos[consulta+servico+i.insumoId]==="ok"} type="submit">Solicitar retirada para {consulta.split("-").reverse().join("/")}</button>
+      </form>}
+   </div>)}
    {compras.map((c,i)=><p key={i}>{c}</p>)}
    <details>
      <summary>Gerar cardápios a partir da data selecionada</summary>

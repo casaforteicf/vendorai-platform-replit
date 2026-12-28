@@ -1,3 +1,4 @@
+import {conciliarRetiradas} from "./retiradas-servico.js";
 import { camposCardapio, type AgendaPersistida } from "./agenda-coluna.js";
 import { alinharPrevisoes } from "./ocupacao-aj.js";
 import { and, asc, eq, gte, inArray, lte, sql } from "drizzle-orm";
@@ -7,7 +8,7 @@ import {
   abCardapioMatrizItensTable,
   abCardapioMatrizesTable,
   abCardapiosTable,
-  abEstoqueInsumosTable,
+  abEstoqueInsumosTable, abRequisicoesTable,
   abFichaInsumosTable,
   abFichasTecnicasTable,
   insumosTable,
@@ -39,7 +40,7 @@ export type Necessidade = {
   unidade: string;
   necessario: number;
   disponivel: number;
-  comprar: number;
+  comprar: number; retirado?:number;
   /** Quanto do necessário vem de item comprado de fornecedor. */
   comprados: number;
   /** Taxonomia do insumo (cadastro vence; senão, nome). */
@@ -72,6 +73,7 @@ export type OpcoesNecessidade = {
 type Tx = Parameters<Parameters<typeof withTenantTx>[1]>[0];
 
 export type DadosNecessidade = {
+  baixas?:Array<typeof abRequisicoesTable.$inferSelect>;
   menus: Array<typeof abCardapiosTable.$inferSelect & {agendaDia?:AgendaPersistida|null}>;
   previsoes: Array<typeof abBriffingPrevisoesTable.$inferSelect>;
   itens: Array<typeof abCardapioItensTable.$inferSelect>;
@@ -167,7 +169,9 @@ export async function carregarDadosNecessidade(
     categoria:insumosTable.categoria, subcategoria:insumosTable.subcategoria,
   }).from(insumosTable).where(eq(insumosTable.tenantId, tenantId));
 
-  return { menus, previsoes, itens, fichas, insumos, saldos, matrizes, comprados, catalogo };
+  const r=abRequisicoesTable;
+  const baixas=await tx.select().from(r).where(and(eq(r.tenantId,tenantId),eq(r.status,"entregue"),gte(r.dataServico,inicio),lte(r.dataServico,fim)));
+  return { menus, previsoes, itens, fichas, insumos, saldos, matrizes, comprados, catalogo, baixas };
 }
 
 /**
@@ -197,6 +201,7 @@ export function calcularNecessidade(
     lista.push(insumo);
     insumosPorFicha.set(insumo.fichaId, lista);
   }
+  const retirar=conciliarRetiradas(dados.baixas??[]);
   const saldoPorInsumo = new Map<string, number>();
   for (const saldo of saldos) {
     saldoPorInsumo.set(saldo.insumoId, (saldoPorInsumo.get(saldo.insumoId) ?? 0) + Number(saldo.quantidade));
@@ -240,7 +245,7 @@ export function calcularNecessidade(
           continue;
         }
         const chave = `${insumo.insumoId ?? insumo.insumoNome}|${unidade}`;
-        const atual = acumulado.get(chave) ?? {
+        const atual: Necessidade = acumulado.get(chave) ?? {
           insumoId: insumo.insumoId ?? insumo.insumoNome,
           insumoNome: insumo.insumoNome,
           unidade,
@@ -249,6 +254,9 @@ export function calcularNecessidade(
           comprar: 0,
           comprados: 0, categoria:null, subcategoria:null,
         };
+        if(insumo.insumoId && !menu.agendaDia){
+          atual.retirado=(atual.retirado??0)+retirar(menu.data,menu.servico,insumo.insumoId,unidade,consumo);
+        }
         atual.necessario += consumo;
         acumulado.set(chave, atual);
       }
@@ -285,7 +293,7 @@ export function calcularNecessidade(
         continue;
       }
       const chave = `${insumo.id}|${insumo.unidade}`;
-      const atual = acumulado.get(chave) ?? {
+      const atual: Necessidade = acumulado.get(chave) ?? {
         insumoId: insumo.id,
         insumoNome: insumo.nome,
         unidade: insumo.unidade,
@@ -294,6 +302,7 @@ export function calcularNecessidade(
         comprar: 0,
         comprados: 0, categoria:null, subcategoria:null,
       };
+      atual.retirado=(atual.retirado??0)+retirar(previsao.data,previsao.servico,insumo.id,insumo.unidade,quantidadeBase);
       atual.necessario += quantidadeBase;
       atual.comprados += quantidadeBase;
       acumulado.set(chave, atual);
@@ -309,7 +318,7 @@ export function calcularNecessidade(
       subcategoria: classificacao?.subcategoria ?? null,
       necessario: Number(item.necessario.toFixed(3)),
       disponivel: Number(item.disponivel.toFixed(3)),
-      comprar: Number(Math.max(0, item.necessario - item.disponivel).toFixed(3)),
+      comprar: Number(Math.max(0, item.necessario - (item.retirado??0) - item.disponivel).toFixed(3)),
       comprados: Number((item.comprados ?? 0).toFixed(3)),
     };
   }).sort((a, b) => a.insumoNome.localeCompare(b.insumoNome));

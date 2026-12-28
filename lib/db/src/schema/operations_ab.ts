@@ -893,6 +893,18 @@ export type InsertAbRecebimento = typeof abRecebimentosTable.$inferInsert;
 
 // ─── 10) Requisição de estoque — saída por setor (AB-08) ─────────────────────
 
+export const AB_SERVICOS_CARDAPIO = [
+  "cafe_manha",
+  "lanche_manha",
+  "almoco",
+  "lanche_tarde",
+  "jantar",
+  "refeitorio",
+  "refeitorio_noite",
+  "evento",
+  "outro",
+] as const;
+
 export const AB_STATUS_REQUISICAO = ["pendente", "aprovada", "entregue"] as const;
 export type AbStatusRequisicao = (typeof AB_STATUS_REQUISICAO)[number];
 
@@ -917,6 +929,9 @@ export const abRequisicoesTable = pgTable(
     quantidadeBase: numeric("quantidade_base", { precision: 15, scale: 4 }).notNull(),
     unidadeBase: text("unidade_base").notNull(),
     status: text("status").notNull().default("pendente"),
+    dataServico: date("data_servico",{mode:"string"}),
+    servicoDestino: text("servico_destino"),
+    chavePedido: text("chave_pedido"),
     dataSolicitacao: date("data_solicitacao", { mode: "string" }).notNull(),
     baixaAplicadaEm: timestamp("baixa_aplicada_em", { withTimezone: true }),
     baixaInventoryItemId: text("baixa_inventory_item_id"),
@@ -930,6 +945,8 @@ export const abRequisicoesTable = pgTable(
       .$onUpdate(() => new Date()),
   },
   (table) => [
+    uniqueIndex("ab_requisicoes_chave_pedido_uq").on(table.tenantId,table.chavePedido),
+    index("ab_requisicoes_destino_idx").on(table.tenantId,table.dataServico,table.servicoDestino),
     index("ab_requisicoes_pendentes_idx").on(
       table.tenantId,
       table.status,
@@ -956,6 +973,9 @@ export const insertAbRequisicaoSchema = createInsertSchema(abRequisicoesTable, {
   insumoId: z.string().uuid(),
   quantidadeBase: decimalPositivo,
   unidadeBase: z.enum(AB_UNIDADES),
+  dataServico:z.string().date().optional(),
+  servicoDestino:z.enum(AB_SERVICOS_CARDAPIO).optional(),
+  chavePedido:z.string().uuid().optional(),
   dataSolicitacao: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional(),
 }).omit({
   id: true,
@@ -981,18 +1001,6 @@ export type InsertAbRequisicao = typeof abRequisicoesTable.$inferInsert;
  * Texto + CHECK (não ENUM) segue o padrão do módulo: adicionar um serviço novo
  * não exige ALTER TYPE em produção.
  */
-export const AB_SERVICOS_CARDAPIO = [
-  "cafe_manha",
-  "lanche_manha",
-  "almoco",
-  "lanche_tarde",
-  "jantar",
-  "refeitorio",
-  "refeitorio_noite",
-  "evento",
-  "outro",
-] as const;
-
 export type AbServicoCardapio = (typeof AB_SERVICOS_CARDAPIO)[number];
 
 /** Categoria do prato no rateio do briffing. */
