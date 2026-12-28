@@ -34,7 +34,7 @@ it("cria um evento avulso sem editar a matriz nem gravar automaticamente", async
   digitar("Horário", "18:30");
   digitar("Adultos equivalentes", "40");
   digitar("Nome do cardápio", "Mexicano");
-  fireEvent.click(screen.getByText("Aplicar alterações"));
+  fireEvent.click(screen.getByText("Criar e montar cardápio"));
   expect(abFetch).toHaveBeenCalledTimes(1);
   expect(vi.mocked(abFetch).mock.calls[0]![1]).toBe("/agenda-dia");
   fireEvent.click(screen.getByText("Salvar rascunho"));
@@ -104,7 +104,7 @@ it("preserva o formulário ao cancelar a saída e recupera apenas a edição do 
     fireEvent.change(screen.getByLabelText("Horário"),{target:{value:"18:00"}});
     fireEvent.change(screen.getByLabelText("Nome do cardápio"),{target:{value:"Mexicano"}});
     fireEvent.change(screen.getByLabelText("Adultos equivalentes"),{target:{value:"40"}});
-    fireEvent.click(screen.getByText("Aplicar alterações"));
+    fireEvent.click(screen.getByText("Criar e montar cardápio"));
     expect(await screen.findByText("Salvar rascunho")).toBeVisible();
     primeira.unmount();
     const outra = render(tela("b"));
@@ -144,4 +144,24 @@ it("abre o evento do briefing e não soma o rascunho ao custo em operação", as
     expect(screen.getByText("Estimativa do dia").parentElement).toHaveTextContent("242,25");
     expect(screen.getByText(/Rascunhos fora do total/)).toHaveTextContent("114,00");
   } finally { window.history.replaceState(null,"","/"); }
+});
+
+it("recupera a nova data do evento após recarregar o dia de origem", async () => {
+  const props = {usuarioId:"datas", auth:{tenantId:"aj",token:"teste"}, data:"2026-12-30",
+    servicos:[], selecionar:vi.fn(), recarregar:vi.fn()};
+  const chave = JSON.stringify(["aj:agenda:1","aj","datas",props.data]);
+  try {
+    const tela = render(<AgendaCardapios {...props} />);
+    fireEvent.click(await screen.findByText("Novo evento"));
+    for (const [label,value] of [["Nome do evento","Ceia"],["Data","2026-12-31"],["Horário","20:45"]] as const)
+      fireEvent.change(screen.getByLabelText(label),{target:{value}});
+    fireEvent.click(screen.getByText("Criar e montar cardápio"));
+    await screen.findByText("Salvar rascunho");
+    tela.unmount();
+    render(<AgendaCardapios {...props} />);
+    fireEvent.click(await screen.findByText("Recuperar edição"));
+    expect(screen.getByText(/31\/12\/2026 · 20:45 · Ceia/)).toBeVisible();
+    fireEvent.click(screen.getByText("Salvar rascunho"));
+    await waitFor(() => expect(props.selecionar).toHaveBeenCalledWith("2026-12-31"));
+  } finally { sessionStorage.removeItem(chave); }
 });
