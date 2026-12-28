@@ -1,3 +1,4 @@
+import AgendaCardapios from "./AgendaCardapios";
 import { totalHospedes } from "./resumoRestaurante";
 import { useEffect, useMemo, useState } from "react";
 import { ArrowLeft, ChevronLeft, ChevronRight } from "lucide-react";
@@ -49,8 +50,11 @@ function somarDias(iso: string, dias: number) {
 export default function Calendario() {
   const { user, token } = useAuth();
   const auth = useMemo<AbAuth>(() => ({ token: token ?? "", tenantId: user?.tenantId ?? "" }), [token, user?.tenantId]);
-  const [selectedDay, setSelectedDay] = useState(() => hojeISO());
-  const [inicio, setInicio] = useState(() => segundaISO(new Date(`${hojeISO()}T12:00:00`)));
+  const [selectedDay, setSelectedDay] = useState(() => {
+    const d=new URLSearchParams(window.location.search).get("data");
+    return d&&/^\d{4}-\d{2}-\d{2}$/.test(d)&&Number.isFinite(Date.parse(d))?d:hojeISO();
+  });
+  const [inicio, setInicio] = useState(() => segundaISO(new Date(`${selectedDay}T12:00:00`)));
   const { servicos: servicosConfigurados } = useServicosRefeicao(auth);
   const [dados, setDados] = useState<Resposta | null>(null);
   const [erro, setErro] = useState<string | null>(null);
@@ -175,6 +179,12 @@ export default function Calendario() {
         </div>
       </section>
 
+      <AgendaCardapios key={auth.tenantId+selectedDay} auth={auth} data={selectedDay}
+        selecionar={selecionarDia} recarregar={()=>void carregar()}
+        servicos={servicosAtivos.map(s=>({chave:s.chave,rotulo:s.rotulo,horario:s.horario||HORARIOS_PADRAO[s.chave],
+          base:Number(diaAtivo?.servicos[s.chave]?.equivalentes??diaAtivo?.servicos[s.chave]?.pessoas??0)}))}/>
+      <details className="rounded-xl border p-3">
+      <summary className="cursor-pointer font-semibold">Modelos semanais, serviços configurados e previsões</summary>
       <section aria-label="Resumo da operação do dia" className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
         <article className="rounded-xl border bg-card p-4 shadow-sm">
           <p className="text-xs text-muted-foreground">Pessoas previstas</p>
@@ -275,6 +285,7 @@ export default function Calendario() {
         )}
       </section>
 
+      </details>
       <details className="rounded-xl border bg-card">
         <summary className="cursor-pointer list-none p-4 font-semibold">
           <span>Selecionar datas para briefings e compras</span>
