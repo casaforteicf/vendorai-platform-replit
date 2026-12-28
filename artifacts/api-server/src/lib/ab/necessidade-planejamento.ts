@@ -208,7 +208,7 @@ export function calcularNecessidade(
   for (const menu of menus) {
     if (chaves && !chaves.has(`${menu.data}|${menu.servico}`)) continue;
 
-    const previsao = previsoes.find((item) => item.data === menu.data && item.servico === menu.servico);
+    const previsao = menu.agendaDia ? {ocupacao:Math.ceil(menu.agendaDia.base),adultosEquivalentes:menu.agendaDia.base} : previsoes.find((item) => item.data === menu.data && item.servico === menu.servico);
     if (!previsao || previsao.ocupacao <= 0) {
       menusSemPrevisao += 1;
       continue;
@@ -256,6 +256,7 @@ export function calcularNecessidade(
     if (previsao.ocupacao <= 0) continue;
     if (chaves && !chaves.has(`${previsao.data}|${previsao.servico}`)) continue;
 
+    if(menus.some(m=>m.agendaDia&&m.data===previsao.data&&m.servico===previsao.servico))continue;
     const matriz = matrizPorServico.get(previsao.servico);
     if (!matriz) continue;
     const base = previsao.adultosEquivalentes == null ? previsao.ocupacao : Number(previsao.adultosEquivalentes);
