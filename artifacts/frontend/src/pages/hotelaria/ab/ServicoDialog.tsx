@@ -79,6 +79,7 @@ export function prepararMenuDia(titulo: string, linhas: Linha[], incluirItens: b
 }
 
 export function menusParaEdicao(lista: Cardapio[]) {
+  lista=lista.filter(menu=>!("agendaDia" in menu && menu.agendaDia));
   const rascunhos = lista.filter(menu => !menu.ativo && !menu.itens.length
     && (menu as Cardapio & { status?: string }).status === "rascunho");
   return [...lista.filter(menu => menu.ativo), ...rascunhos];
@@ -412,6 +413,7 @@ export default function ServicoDialog(props: Props) {
             </div>
           ) : null}
           <DialogTitle>{rotulo}</DialogTitle>
+          <a className="font-semibold text-primary underline print:hidden" href={`/hotelaria/restaurante/calendario?data=${data}`}>Editar eventos, cardápios e insumos do dia</a>
           <DialogDescription className="mt-2">{formatarDataBR(data)} · Previsão, cardápio, briefing e custo</DialogDescription>
         </div>
         {carregando ? <p role="status">Carregando serviço…</p> : null}

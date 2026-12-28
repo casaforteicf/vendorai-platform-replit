@@ -1,8 +1,10 @@
+import { isDeepStrictEqual } from "node:util";
 import { resolveRouteTenant } from "../lib/resolve-route-tenant.js";
 import { Router, type IRouter } from "express";
-import { and, asc, eq, inArray } from "drizzle-orm";
+import { and, asc, eq, inArray, isNull, sql } from "drizzle-orm";
 import { z } from "zod/v4";
 import {
+  abFichaInsumosTable, insumosTable,
   AB_CATEGORIAS_ITEM_CARDAPIO,
   AB_SERVICOS_CARDAPIO,
   abCardapioItensTable,
@@ -10,7 +12,7 @@ import {
   abFichasTecnicasTable,
 } from "@workspace/db";
 import {
-  abAllowed,
+  abAllowed, tenantEscritaAb,
   camposInvalidos,
   isForeignKeyViolation,
   isUniqueViolation,
@@ -298,8 +300,9 @@ router.patch("/tenants/:tenantId/ab/cardapios/:id", async (req, res) => {
       const [existente] = await tx
         .select()
         .from(abCardapiosTable)
-        .where(and(eq(abCardapiosTable.tenantId, tenantId), eq(abCardapiosTable.id, cardapioId)));
+        .where(and(eq(abCardapiosTable.tenantId, tenantId), eq(abCardapiosTable.id, cardapioId))).for("update");
       if (!existente) return null;
+      if(existente.agendaDia)throw new CardapioValidationError("Edite este evento em Operação do dia.");
 
       // Valida as fichas ANTES de qualquer escrita: retornar erro no meio da
       // transação sem lançar exceção faria o COMMIT gravar o cabeçalho órfão.
@@ -391,13 +394,108 @@ router.delete("/tenants/:tenantId/ab/cardapios/:id", async (req, res) => {
     const removido = await withTenantTx(tenantId, async (tx) => (
       await tx
         .delete(abCardapiosTable)
-        .where(and(eq(abCardapiosTable.tenantId, tenantId), eq(abCardapiosTable.id, cardapioId)))
+        .where(and(isNull(abCardapiosTable.agendaDia),eq(abCardapiosTable.tenantId, tenantId), eq(abCardapiosTable.id, cardapioId)))
         .returning({ id: abCardapiosTable.id })
     ).length > 0);
     return removido ? res.status(204).send() : res.status(404).json({ error: "Cardápio não encontrado" });
   } catch (erro) {
     console.error("[ab-cardapios] delete", erro);
     return res.status(500).json({ error: "Não foi possível excluir o cardápio" });
+  }
+});
+
+
+// O documento é o retrato do evento, inclusive os preços negociados para esta data.
+// As linhas normais continuam disponíveis para a produção e o planejamento de compras.
+const nomeAgenda=z.string().trim().min(1).max(120);
+const pratoAgenda=z.object({
+  nome:nomeAgenda, grupo:nomeAgenda, percentual:z.number().positive().max(2000).multipleOf(0.1),
+  preparo:z.string().max(5000).default(""),
+  insumos:z.array(z.object({
+    id:z.string().min(1).max(120).nullable(),nome:nomeAgenda,
+    gramas:z.number().positive().max(1000000).multipleOf(0.0001),
+    preco:z.number().nonnegative().max(1000000).nullable()
+  }).strict()).min(1).max(100).refine(xs=>new Set(xs.map(i=>i.nome.toLowerCase())).size===xs.length)
+}).strict();
+const menuAgenda=z.object({
+  nome:nomeAgenda,grupos:z.array(nomeAgenda).min(1).max(60),pratos:z.array(pratoAgenda).max(150)
+}).strict().refine(m=>new Set(m.grupos).size===m.grupos.length && m.pratos.every(p=>m.grupos.includes(p.grupo)));
+export const entradaAgenda=z.object({
+  id:z.uuid().optional(), atualizado:z.iso.datetime().optional(),
+  data:dataISO,servico:z.enum(AB_SERVICOS_CARDAPIO),evento:nomeAgenda,
+  hora:z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/),
+  base:z.number().min(0).max(100000),ativo:z.boolean(),
+  menu:menuAgenda,alternativas:z.array(menuAgenda).max(30),
+  arquivar:z.boolean().optional()
+}).strict().refine(x=>!!x.id===!!x.atualizado && (!x.arquivar || (!!x.id&&!x.ativo)) &&
+  (!x.ativo || (x.menu.pratos.length>0 && x.base>0)));
+router.post("/tenants/:tenantId/ab/agenda-dia", async(req,res)=>{
+  const tenantId=tenantEscritaAb(req);
+  if(!tenantId)return res.status(403).json({error:"Forbidden"});
+  const parsed=z.object({eventos:z.array(entradaAgenda).min(1).max(60)}).strict().safeParse(req.body);
+  if(!parsed.success)return res.status(422).json({error:"Confira nome, horário, grupos, quantidades e previsão dos eventos."});
+  try{
+    const ids=await withTenantTx(tenantId,async tx=>{
+      const ids:string[]=[];
+      const c=abCardapiosTable;
+      for(const e of parsed.data.eventos){
+        await tx.execute(sql`select pg_advisory_xact_lock(hashtext(${tenantId}),hashtext(${e.data+"|"+e.servico}))`);
+        const [old]=e.id?await tx.select().from(c).where(and(eq(c.tenantId,tenantId),eq(c.id,e.id))).for("update"):[];
+        if(e.id && (!old || old.updatedAt.toISOString()!==e.atualizado || old.servico!==e.servico || old.modeloId || old.status!=="rascunho"))
+          throw new CardapioValidationError("Cardápio alterado, protegido ou indisponível. Atualize a agenda.");
+        if(e.arquivar && !old?.agendaDia)throw new CardapioValidationError("Só é possível arquivar eventos da agenda.");
+        if(e.ativo){
+          const outros=await tx.select().from(c).where(and(eq(c.tenantId,tenantId),eq(c.data,e.data),eq(c.servico,e.servico),eq(c.ativo,true)));
+          if(outros.some(o=>o.id!==e.id&&(!o.agendaDia || (e.servico!=="evento"&&e.servico!=="outro") || (o.agendaDia.hora===e.hora&&o.agendaDia.evento===e.evento))))
+            throw new CardapioValidationError("Já existe cardápio ativo para este serviço. Edite o existente ou crie outro evento.");
+        }
+        if(e.arquivar&&old){
+          await tx.update(c).set({nome:"Arquivado · "+old.id,status:"cancelado",ativo:false,versao:old.versao+1})
+            .where(and(eq(c.tenantId,tenantId),eq(c.id,old.id)));
+          ids.push(old.id);continue;
+        }
+        const itens=e.menu.pratos.flatMap(p=>p.insumos);
+        const links=[...new Set(itens.flatMap(i=>i.id?[i.id]:[]))];
+        const cat=links.length?await tx.select({id:insumosTable.id,nome:insumosTable.nome,unidade:insumosTable.unidade}).from(insumosTable)
+          .where(and(eq(insumosTable.tenantId,tenantId),eq(insumosTable.catalogo,"restaurante"),inArray(insumosTable.id,links))):[];
+        for(const i of itens)if(i.id&&!cat.some(a=>a.id===i.id && a.nome.trim()===i.nome && /^(g|gr|gramas?|kg|quilos?)$/i.test(a.unidade.trim())))
+          throw new CardapioValidationError("Confira o vínculo por peso de "+i.nome);
+        const agendaDia={evento:e.evento,hora:e.hora,base:e.base,menu:e.menu,alternativas:e.alternativas};
+        const values={nome:e.menu.nome,data:e.data,servico:e.servico,ativo:e.ativo,agendaDia,updatedAt:new Date(),
+          status:"rascunho",versao:(old?.versao??0)+1};
+        const [menu]=old?await tx.update(c).set(values).where(and(eq(c.tenantId,tenantId),eq(c.id,old.id))).returning()
+          :await tx.insert(c).values({...values,tenantId,createdBy:req.user!.sub}).returning();
+        if(!menu)throw new Error("Evento não gravado");
+        ids.push(menu.id);
+        const it=abCardapioItensTable;
+
+        const anteriores=old?await tx.select().from(it).where(and(eq(it.tenantId,tenantId),eq(it.cardapioId,menu.id))).orderBy(asc(it.ordem)):[];
+        if(anteriores.some(a=>a.aprovado||a.modeloItemId||(!old?.agendaDia&&a.observacao)))throw new CardapioValidationError("Itens aprovados ou do modelo precisam de revisão na origem.");
+        if(old?.agendaDia && isDeepStrictEqual(old.agendaDia.menu,e.menu))continue;
+        if(old)await tx.delete(it).where(and(eq(it.tenantId,tenantId),eq(it.cardapioId,menu.id)));
+        for(const [ordem,p] of e.menu.pratos.entries()){
+          const antes=(old?.agendaDia as {menu?:{pratos?:unknown[]}}|null)?.menu?.pratos?.[ordem];
+          let fichaId=anteriores[ordem]?.fichaId;
+          if(!fichaId||!antes||!isDeepStrictEqual(antes,p)){
+            // Ficha específica para a data; nunca editar uma receita compartilhada.
+            const [f]=await tx.insert(abFichasTecnicasTable).values({tenantId,nome:p.nome+" · "+crypto.randomUUID().slice(0,8),
+              rendimentoPorcoes:"1",modoPreparo:p.preparo||null,categoria:"agenda_dia"}).returning();
+            fichaId=f!.id;
+            await tx.insert(abFichaInsumosTable).values(p.insumos.map((i,k)=>({
+              tenantId,fichaId:f!.id,insumoId:i.id,insumoNome:i.nome,unidadeBase:"g",quantidadePorPorcao:String(i.gramas),fatorCorrecao:"1",ordem:k
+            })));
+          }
+          await tx.insert(it).values({tenantId,cardapioId:menu.id,fichaId,fichaNome:p.nome,ordem,
+            categoria:"outro",posicao:p.grupo,porcoesPorPax:(p.percentual/100).toFixed(3)});
+        }
+      }
+      return ids;
+    });
+    return res.json({ids});
+  }catch(err){
+    if(err instanceof CardapioValidationError)return res.status(409).json({error:err.message});
+    if(isUniqueViolation(err))return res.status(409).json({error:"Confira se o nome do cardápio já existe nesta data e se há insumos repetidos."});
+    return res.status(500).json({error:"A agenda não foi gravada. Confira os dados e tente novamente."});
   }
 });
 

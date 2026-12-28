@@ -1,0 +1,20 @@
+import {it,expect,vi,afterEach} from "vitest";
+import {render,screen,fireEvent,cleanup,waitFor} from "@testing-library/react";
+import AgendaCardapios from "./AgendaCardapios";
+import {abFetch} from "@/lib/ab/http";
+vi.mock("@/lib/ab/http",()=>({abFetch:vi.fn(async()=>({ids:["1"]})),mensagemApi:String}));
+vi.mock("@/lib/ab/client",()=>({listarCardapios:async()=>[],listarFichas:async()=>[],listarInsumos:async()=>[]}));
+afterEach(()=>{cleanup();vi.clearAllMocks()});
+it("cria um evento avulso sem editar a matriz nem gravar automaticamente",async()=>{
+  render(<AgendaCardapios auth={{tenantId:"hotel",token:"teste"}} data="2026-12-27" servicos={[]} selecionar={vi.fn()} recarregar={vi.fn()}/>);
+  fireEvent.click(await screen.findByText("Novo evento"));
+  const digitar=(label:string,value:string)=>fireEvent.change(screen.getByLabelText(label),{target:{value}});
+  digitar("Nome do evento","Recepção");digitar("Horário","18:30");digitar("Adultos equivalentes","40");digitar("Nome do cardápio","Mexicano");
+  fireEvent.click(screen.getByText("Aplicar alterações"));
+  expect(abFetch).not.toHaveBeenCalled();
+  fireEvent.click(screen.getByText("Salvar rascunho"));
+  await waitFor(()=>expect(abFetch).toHaveBeenCalledTimes(1));
+  const [,url,init]=vi.mocked(abFetch).mock.calls[0]!;
+  expect(url).toBe("/agenda-dia");
+  expect(JSON.parse(String(init?.body)).eventos[0]).toMatchObject({ativo:false,hora:"18:30",base:40,servico:"evento",menu:{nome:"Mexicano",pratos:[]}});
+});

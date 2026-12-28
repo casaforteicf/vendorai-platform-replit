@@ -1,0 +1,33 @@
+.aj-dia{--aj:#12473c;--accent-aj:#b64019;color:#193d34;background:#faf9f5;border-radius:18px;padding:14px;font:15px/1.45 system-ui,sans-serif;overflow-wrap:anywhere;min-width:0}
+.aj-dia.aj-sheet{max-height:94dvh;overflow-y:auto;display:block;padding:22px 16px 14px;color:#193d34;background:#faf9f5}
+.aj-dia button{min-height:44px;display:inline-flex;gap:6px;align-items:center;justify-content:center;font-size:14px;font-weight:600;padding:8px;color:#135646;white-space:normal}
+.aj-dia button:focus-visible,.aj-dia input:focus,.aj-dia select:focus{outline:2px solid #c36a38}
+.aj-dia svg{flex-shrink:0}
+.aj-dia :disabled{opacity:.65}
+.aj-dia .aj-row,.aj-event,.aj-dia button.aj-item,.aj-dia nav{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.aj-dia small{display:block;color:#536f64;font-size:12px;font-weight:400;margin-top:3px}
+.aj-dia .aj-top{background:var(--aj);color:white;border-radius:16px;padding:15px;margin:12px 0}
+.aj-top .aj-row+.aj-row{margin-top:12px}
+.aj-top h2{font:26px Georgia,serif;color:white;margin-top:5px}
+.aj-dia .aj-top small{color:#c0e5d2;letter-spacing:1px}
+.aj-dia .aj-top button{color:white;border:1px solid #ffffff60;border-radius:12px}
+.aj-sheet .aj-top>button{border:0;padding-left:0}
+.aj-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,310px),1fr));gap:10px}
+.aj-event,.aj-dia button.aj-item,.aj-card{background:white;border:1px solid #dce4dd;border-radius:14px;padding:10px}
+.aj-dia button.aj-item{width:100%;text-align:left;margin:6px 0}
+.aj-event button:first-child{flex:1;text-align:left;justify-content:flex-start;gap:12px;font-size:16px;padding:3px}
+.aj-event b{padding:6px 8px;background:#e6f1e9;font-size:14px;border-radius:9px}
+.aj-card{background:#e6f1e9;margin:12px 0}
+.aj-card b{font-size:18px}
+.aj-dia label{display:block;font-size:13px;font-weight:600;flex:1;min-width:0;margin:9px 0}
+.aj-dia input,.aj-dia select,.aj-dia textarea{display:block;background:white;color:#193d34;font-size:16px;font-weight:400;border:1px solid #c7d6ce;border-radius:10px;width:100%;min-width:0;max-width:100%;padding:10px;margin:5px 0}
+.aj-dia nav button{flex:1;border-bottom:3px solid transparent}
+.aj-dia nav button[aria-pressed=true]{border-color:var(--aj)}
+.aj-dia .aj-primary{background:var(--accent-aj);color:white;border-radius:12px;padding:10px 12px;margin:9px 0}
+.aj-dia form .aj-primary{width:100%}
+.aj-dia .aj-erro,.aj-dia .aj-remove{color:#a12b13}
+.aj-erro{background:#ffebde;padding:10px;border-radius:10px}
+.aj-actions{position:sticky;bottom:-14px;background:#faf9f5;padding:8px 0 max(6px,env(safe-area-inset-bottom));border-top:1px solid #ddd;margin-top:12px}
+.aj-actions button{flex:1}
+.aj-sheet>button.absolute{min-height:30px;padding:4px}
+@media(max-width:420px){.aj-dia.aj-sheet{width:100vw;max-width:100vw;border-radius:18px 18px 0 0;top:auto;bottom:0;transform:none;translate:none;left:0}.aj-dia{padding:9px}.aj-top h2{font-size:21px}.aj-top .aj-row{flex-wrap:wrap}}
