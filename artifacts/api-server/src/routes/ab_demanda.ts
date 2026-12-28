@@ -127,7 +127,7 @@ router.get("/tenants/:tenantId/ab/demanda", async (req, res) => {
           // Café, lanche da manhã e almoço são dimensionados por quem dormiu na
           // véspera: a diária só vale depois das 15h.
           const ocupacaoServico = ocupacaoPorData.get(aj ? data : dataBaseOcupacao(data, servico));
-          const base = entradaDemandaDoServico(ocupacaoServico, servico);
+          const base = entradaDemandaDoServico(ocupacaoServico, servico, config, data);
           if (!base) {
             servicos[servico] = {
               demanda: null,
@@ -275,7 +275,7 @@ router.post("/tenants/:tenantId/ab/demanda/confirmar", async (req, res) => {
             preservadas += 1;
             continue;
           }
-          const base = entradaDemandaDoServico(ocupacaoPorData.get(aj ? data : dataBaseOcupacao(data, servico)), servico);
+          const base = entradaDemandaDoServico(ocupacaoPorData.get(aj ? data : dataBaseOcupacao(data, servico)), servico, config, data);
           if (!base) {
             semDados.push(data);
             continue;

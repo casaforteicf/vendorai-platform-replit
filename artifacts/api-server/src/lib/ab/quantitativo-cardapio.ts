@@ -177,25 +177,29 @@ export interface EntradaDemanda {
  * Devolve `null` quando não há dado: ausência de ocupação não pode virar zero
  * silencioso (produção zero num dia cheio).
  */
-export function entradaDemandaDoServico(ocupacao: OcupacaoDia | undefined, servico: string): EntradaDemanda | null {
+export function entradaDemandaDoServico(ocupacao: OcupacaoDia | undefined, servico: string,
+  config?: {valores:Record<string,unknown>}, data?:string): EntradaDemanda | null {
+  if (servico==="refeitorio" || servico==="refeitorio_noite") {
+    const noite=servico==="refeitorio_noite";
+    const chave=noite?"demanda.marmitas_jantar":"demanda.funcionarios_refeicao";
+    const excecao=config?.valores[chave+"."+data];
+    const padrao=config?.valores[chave];
+    const funcionarios=typeof excecao==="number"?excecao:typeof padrao==="number"?padrao:
+      noite?ocupacao?.funcionariosNoite:ocupacao?.funcionarios;
+    return funcionarios==null?null:{adultos:0,criancas:0,visitantes:0,funcionarios};
+  }
   if (!ocupacao) return null;
   const adultos = ocupacao.adultos ?? ocupacao.previsaoAdultos ?? null;
   const criancas = ocupacao.criancas ?? ocupacao.previsaoCriancas ?? null;
   const criancas06 = ocupacao.criancas06 ?? null;
   const criancas712 = ocupacao.criancas712 ?? null;
-  const funcionarios = ocupacao.funcionarios ?? null;
-  const funcionariosNoite = ocupacao.funcionariosNoite ?? null;
+
+
   const tematicoManha = ocupacao.tematicoManha ?? null;
   const tematicoTarde = ocupacao.tematicoTarde ?? null;
 
   if (servico === "evento") {
     return ocupacao.eventos == null ? null : { adultos: 0, criancas: 0, visitantes: ocupacao.eventos, funcionarios: 0 };
-  }
-  if (servico === "refeitorio") {
-    return funcionarios === null ? null : { adultos: 0, criancas: 0, visitantes: 0, funcionarios };
-  }
-  if (servico === "refeitorio_noite") {
-    return funcionariosNoite === null ? null : { adultos: 0, criancas: 0, visitantes: 0, funcionarios };
   }
   if (servico === "lanche_manha" && tematicoManha !== null) {
     return { adultos: 0, criancas: 0, visitantes: tematicoManha, funcionarios: 0 };

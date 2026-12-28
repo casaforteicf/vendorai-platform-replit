@@ -9,7 +9,7 @@ import { gerarBriefingsPadrao } from "../services/briefing-automatico.js";
 
 const router: IRouter = Router();
 
-const SERVICOS = ["cafe_manha", "lanche_manha", "almoco", "lanche_tarde", "jantar", "refeitorio", "evento", "outro"] as const;
+const SERVICOS = ["cafe_manha", "lanche_manha", "almoco", "lanche_tarde", "jantar", "refeitorio", "refeitorio_noite", "evento", "outro"] as const;
 
 const corpoPrevisao = z.object({
   data: z.iso.date(),

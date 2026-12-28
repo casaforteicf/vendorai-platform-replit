@@ -222,7 +222,7 @@ async function carregarContextoDia(
   const avisos: string[] = [];
   const ocupacao = ocupacoes[0];
 
-  const entrada = entradaDemandaDoServico(ocupacao, servico);
+  const entrada = entradaDemandaDoServico(ocupacao, servico, config, data);
   let paxHospedes = 0;
   if (entrada) {
     const demanda = calcularDemandaServico(entrada, {
@@ -241,9 +241,10 @@ async function carregarContextoDia(
 
   // Refeitório tem pax próprio (colaboradores), independente da ocupação de
   // hóspedes — o mesmo arquivo de matriz traz o bloco do refeitório.
-  const paxRefeitorio = servico === "refeitorio_noite"
-    ? Math.max(ocupacao?.funcionariosNoite ?? 0, 0)
-    : Math.max(ocupacao?.funcionarios ?? 0, 0);
+  const equipe = entradaDemandaDoServico(ocupacao,
+    servico==="refeitorio_noite" || servico==="jantar" ? "refeitorio_noite":"refeitorio", config, data);
+  const paxRefeitorio = equipe?.funcionarios ?? 0;
+  if (!equipe && servico.startsWith("refeitorio")) avisos.push("Quantidade de refeições internas pendente.");
 
   const previsao = (await alinharPrevisoes(tx, tenantId, previsoes, aj))[0];
   if (previsao?.adultosEquivalentes != null && Number.isFinite(Number(previsao.adultosEquivalentes))) {

@@ -1028,7 +1028,7 @@ export const abCardapioModelosTable = pgTable(
     unique("ab_cardapio_modelos_tenant_servico_nome_uq").on(table.tenantId, table.servico, table.nome),
     index("ab_cardapio_modelos_tenant_servico_idx").on(table.tenantId, table.servico, table.ativo),
     check("ab_cardapio_modelos_nome_nao_vazio", sql`length(btrim(${table.nome})) > 0`),
-    check("ab_cardapio_modelos_servico_valido", sql`${table.servico} IN ('cafe_manha', 'lanche_manha', 'almoco', 'lanche_tarde', 'jantar', 'refeitorio', 'evento', 'outro')`),
+    check("ab_cardapio_modelos_servico_valido", sql`${table.servico} IN ('cafe_manha', 'lanche_manha', 'almoco', 'lanche_tarde', 'jantar', 'refeitorio', 'refeitorio_noite', 'evento', 'outro')`),
   ],
 );
 
@@ -1088,7 +1088,7 @@ export const abCardapioGradeTable = pgTable(
     unique("ab_cardapio_grade_tenant_id_uq").on(table.tenantId, table.id),
     unique("ab_cardapio_grade_tenant_dia_servico_uq").on(table.tenantId, table.diaSemana, table.servico),
     check("ab_cardapio_grade_dia_valido", sql`${table.diaSemana} BETWEEN 0 AND 6`),
-    check("ab_cardapio_grade_servico_valido", sql`${table.servico} IN ('cafe_manha', 'lanche_manha', 'almoco', 'lanche_tarde', 'jantar', 'refeitorio', 'evento', 'outro')`),
+    check("ab_cardapio_grade_servico_valido", sql`${table.servico} IN ('cafe_manha', 'lanche_manha', 'almoco', 'lanche_tarde', 'jantar', 'refeitorio', 'refeitorio_noite', 'evento', 'outro')`),
   ],
 );
 
@@ -1139,7 +1139,7 @@ export const abCardapiosTable = pgTable(
     check("ab_cardapios_nome_nao_vazio", sql`length(btrim(${table.nome})) > 0`),
     check(
       "ab_cardapios_servico_valido",
-      sql`${table.servico} IN ('cafe_manha', 'lanche_manha', 'almoco', 'lanche_tarde', 'jantar', 'refeitorio', 'evento', 'outro')`,
+      sql`${table.servico} IN ('cafe_manha', 'lanche_manha', 'almoco', 'lanche_tarde', 'jantar', 'refeitorio', 'refeitorio_noite', 'evento', 'outro')`,
     ),
   ],
 );
@@ -1295,7 +1295,7 @@ export const abBriffingPrevisoesTable = pgTable(
     index("ab_briffing_previsoes_tenant_data_idx").on(table.tenantId, table.data),
     check(
       "ab_briffing_previsoes_servico_check",
-      sql`${table.servico} IN ('cafe_manha', 'lanche_manha', 'almoco', 'lanche_tarde', 'jantar', 'refeitorio', 'evento', 'outro')`,
+      sql`${table.servico} IN ('cafe_manha', 'lanche_manha', 'almoco', 'lanche_tarde', 'jantar', 'refeitorio', 'refeitorio_noite', 'evento', 'outro')`,
     ),
     check("ab_briffing_equivalentes_check", sql`${table.adultosEquivalentes} IS NULL OR (${table.adultosEquivalentes} >= 0 AND ${table.adultosEquivalentes} <= ${table.ocupacao})`),
     check("ab_briffing_composicao_check", sql`(${table.adultosPrevistos} IS NULL OR ${table.adultosPrevistos} >= 0) AND (${table.criancas06Previstas} IS NULL OR ${table.criancas06Previstas} >= 0) AND (${table.criancas712Previstas} IS NULL OR ${table.criancas712Previstas} >= 0) AND (${table.adultosPrevistos} IS NULL OR ${table.adultosPrevistos} + COALESCE(${table.criancas06Previstas}, 0) + COALESCE(${table.criancas712Previstas}, 0) = ${table.ocupacao})`),

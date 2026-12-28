@@ -31,6 +31,7 @@ export const SERVICOS_ALIMENTACAO = [
   "lanche_tarde",
   "jantar",
   "refeitorio",
+  "refeitorio_noite",
   "evento",
   "outro",
 ] as const;

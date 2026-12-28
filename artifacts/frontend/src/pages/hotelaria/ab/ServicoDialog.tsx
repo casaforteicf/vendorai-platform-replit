@@ -1,3 +1,4 @@
+import { RefeicoesInternas } from "./RefeicoesInternas";
 import { diasModelo } from "./AdicionarItem";
 import "./servico-dia.css";
 import CopiarFichaDia from "./CopiarFichaDia";
@@ -576,6 +577,7 @@ export default function ServicoDialog(props: Props) {
 
             </>}
             {aba === "Modelo semanal" && <>
+              <RefeicoesInternas key={data} auth={auth} data={data} atualizar={()=>{setVersaoCusto(v=>v+1);aoSalvar();}}/>
               {!matrizes.length && !erroMatriz && <p>Nenhum modelo disponível para este serviço.</p>}
                 {erroMatriz ? <p role="alert" className="text-sm text-red-700 dark:text-red-300">{erroMatriz}</p> : null}
                 {matrizes.length ? (
