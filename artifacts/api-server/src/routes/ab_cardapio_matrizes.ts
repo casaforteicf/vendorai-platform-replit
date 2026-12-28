@@ -834,6 +834,40 @@ router.put("/tenants/:tenantId/ab/cardapios/matrizes/:id/itens/:itemId/custo", a
   }
 });
 
+const mudancaGrupo = z.object({
+  nome: z.string().trim().min(1).max(120).nullable(),
+  itens: z.array(z.object({id:z.string().uuid(), versao:z.string().datetime()}).strict()).min(1).max(500),
+}).strict();
+
+router.patch("/tenants/:tenantId/ab/cardapios/matrizes/:id/grupo", async (req,res) => {
+  const tenantId = tenantEscritaAb(req);
+  if (!tenantId) return res.status(403).json({error:"Forbidden"});
+  const matrizId = String(req.params.id);
+  const entrada = mudancaGrupo.safeParse(req.body);
+  if (!entrada.success || !z.string().uuid().safeParse(matrizId))
+    return res.status(422).json({error:"Confira o nome e os itens do grupo."});
+  const {nome,itens} = entrada.data;
+  const versoes = new Map(itens.map(i=>[i.id, Date.parse(i.versao)]));
+  if (versoes.size !== itens.length) return res.status(422).json({error:"Item repetido."});
+  try {
+    await withTenantTx(tenantId, async tx=>{
+      const m = abCardapioMatrizesTable, i = abCardapioMatrizItensTable;
+      const [modelo] = await tx.select().from(m).where(and(eq(m.tenantId,tenantId),eq(m.id,matrizId))).for("share");
+      if (modelo?.status !== "confirmada" || !modelo.finalidadeConfirmada)
+        throw new ConflitoItem("Modelo indisponível.");
+      const filtro = and(eq(i.tenantId,tenantId),eq(i.matrizId,matrizId),eq(i.ativo,true),inArray(i.id,[...versoes.keys()]));
+      const linhas = await tx.select().from(i).where(filtro).orderBy(asc(i.id)).for("update");
+      if (linhas.length !== itens.length || linhas.some(l=>versoes.get(l.id)!==l.updatedAt.getTime()))
+        throw new ConflitoItem("O grupo mudou. Reabra o serviço antes de salvar.");
+      await tx.update(i).set({grupoExibicao:nome,updatedAt:new Date()}).where(filtro);
+    });
+    return res.json({ok:true});
+  } catch(e) {
+    if (e instanceof ConflitoItem) return res.status(409).json({error:e.message});
+    return res.status(500).json({error:"Não foi possível atualizar o grupo."});
+  }
+});
+
 // PATCH /tenants/:tenantId/ab/cardapios/matrizes/:id/itens/:itemId
 router.patch("/tenants/:tenantId/ab/cardapios/matrizes/:id/itens/:itemId", async (req, res) => {
   const tenantId = resolveRouteTenant(req);
@@ -1731,6 +1765,7 @@ router.post("/tenants/:tenantId/ab/cardapios/matrizes/:id/duplicar", async (req,
           matrizId: criada!.id,
           secao: item.secao,
           posicao: item.posicao,
+          grupoExibicao: item.grupoExibicao,
           tipo: item.tipo,
           diaSemana: item.diaSemana,
           item: item.item,

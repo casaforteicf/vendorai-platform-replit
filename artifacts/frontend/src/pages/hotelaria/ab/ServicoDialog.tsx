@@ -1,3 +1,4 @@
+import { GrupoCardapio, chaveGrupo, nomeGrupo } from "./GrupoCardapio";
 import { AdicionarItem } from "./AdicionarItem";
 import { chaveCafe, totalCafe, numeroCafe, type RefCafe } from "./referencia-cafe";
 import EditorItemCardapio, { type AlvoItem } from "./EditorItemCardapio";
@@ -52,7 +53,7 @@ type CompradoDoDia = {
 
 type MatrizSemanal = { id: string; nome: string; servico: string; finalidadeConfirmada: boolean; status: string };
 type SugestaoQuantitativa = { itens: { matrizItemId: string; item: string; grupo?: string; origem: "comprado" | "producao"; quantidade: number; base: number; medida: string; custo: number | null; motivoCusto: string | null; pendencias: string[] }[]; custoTotal: number | null; custoParcial: boolean; avisos: string[] };
-type PratoDaMatriz = { id: string; item: string; tipo?: string; secao?: string; diaSemana: number | null; fichaId: string | null; comprado?: boolean; ativo?: boolean; insumoId?: string | null; quantidadePorPax?: string | number | null; porcentagem?: string | number | null; medida?: string | null };
+type PratoDaMatriz = { grupoExibicao?: string | null; updatedAt: string; id: string; item: string; tipo?: string; secao?: string; diaSemana: number | null; fichaId: string | null; comprado?: boolean; ativo?: boolean; insumoId?: string | null; quantidadePorPax?: string | number | null; porcentagem?: string | number | null; medida?: string | null };
 
 type Linha = Omit<CardapioItemInput, "porcoesPorPax" | "percentualRateio"> & { porcoesPorPax: string; percentualRateio: string };
 
@@ -103,6 +104,7 @@ export default function ServicoDialog(props: Props) {
   const [matrizes, setMatrizes] = useState<MatrizSemanal[]>([]);
   const [matrizId, setMatrizId] = useState("");
   const [pratosMatriz, setPratosMatriz] = useState<PratoDaMatriz[] | null>(null);
+  const [grupoEditado, editarGrupo] = useState<string | null>(null);
   const [gruposAbertos, setGruposAbertos] = useState<Record<string, boolean>>({});
   const [edicaoMatriz, setEdicaoMatriz] = useState<AlvoItem | null>(null);
   const [sugestao, setSugestao] = useState<SugestaoQuantitativa | null>(null);
@@ -236,6 +238,7 @@ export default function ServicoDialog(props: Props) {
     if (!matrizId) return;
     let ativo = true;
     setErroMatriz(null);
+    editarGrupo(null);
     setPratosMatriz(null);
     setSugestao(null);
     const diaSemana = new Date(`${data}T12:00:00Z`).getUTCDay() || 7;
@@ -290,14 +293,15 @@ export default function ServicoDialog(props: Props) {
     || criancas712 !== String(previsao?.criancas712Previstas ?? 0));
   const rotulosGrupo: Record<string, string> = { proteina: "Proteínas", frios_embutidos: "Frios e embutidos", sobremesas: "Doces e sobremesas", cereais: "Cereais e grãos", leguminosas: "Feijões e leguminosas", massas: "Massas e massas recheadas", raizes_tuberculos: "Raízes e tubérculos", hortalicas: "Legumes e hortaliças", folhas: "Folhas e verduras", frutas: "Frutas", laticinios_ovos: "Laticínios e ovos", acompanhamento: "Acompanhamentos", salada: "Saladas", refeitorio_proteina: "Proteínas", refeitorio_acompanhamento: "Acompanhamentos", refeitorio_salada: "Saladas" };
   const modelosPorId = new Map((pratosMatriz ?? []).map(item => [item.id, item]));
-  const porTipo = new Map<string, { chave: string; rotulo: string; itens: SugestaoQuantitativa["itens"] }>();
+  const porTipo = new Map<string, { secao:string; chave: string; rotulo: string; itens: SugestaoQuantitativa["itens"] }>();
   for (const item of sugestao?.itens ?? []) {
     const modelo = modelosPorId.get(item.matrizItemId);
     const tipo = modelo?.tipo?.trim();
     const secao = modelo?.secao ?? "";
-    const rotulo = secao === "saladas" ? "Saladas" : secao === "churrasco" ? "Churrasco" : tipo && !/^posi[cç][aã]o\s*\d+$/i.test(tipo) ? tipo : rotulosGrupo[item.grupo ?? ""] ?? "Outros itens";
-    const chave = `${secao}|${rotulo.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase()}`;
-    const grupo = porTipo.get(chave) ?? { chave, rotulo, itens: [] };
+    const padrao = secao === "saladas" ? "Saladas" : secao === "churrasco" ? "Churrasco" : tipo && !/^posi[cç][aã]o\s*\d+$/i.test(tipo) ? tipo : rotulosGrupo[item.grupo ?? ""] ?? "Outros itens";
+    const rotulo = modelo?.grupoExibicao?.trim() || nomeGrupo(padrao);
+    const chave = chaveGrupo(secao,rotulo);
+    const grupo = porTipo.get(chave) ?? { secao, chave, rotulo, itens: [] };
     grupo.itens.push(item);
     porTipo.set(chave, grupo);
   }
@@ -526,13 +530,16 @@ export default function ServicoDialog(props: Props) {
                       {sugestao ? (
                         <div className="overflow-x-auto">
                           <p className="mb-2 text-sm text-muted-foreground">Abra o grupo e toque no nome do item para definir a compra ou a receita.</p>
-                          {gruposMatriz.map(({ chave, rotulo, itens }) => {
+                          {gruposMatriz.map(({ secao, chave, rotulo, itens }) => {
+                            const membros = itens.map(item=>({id:item.matrizItemId,item:item.item,
+                              versao:modelosPorId.get(item.matrizItemId)?.updatedAt ?? ""}));
                             const aberto = gruposAbertos[chave] === true;
                             const pendentes = itens.filter(item => item.pendencias.length > 0 || item.custo == null || !!item.motivoCusto).length;
                             const apurados = itens.filter(item => item.custo != null);
                             const subtotal = apurados.reduce((total, item) => total + (item.custo ?? 0), 0);
                             return <section key={chave} className="mb-2 rounded-lg border">
-                              <button type="button" className="flex w-full flex-wrap items-center gap-2 bg-muted/40 px-3 py-3 text-left" aria-expanded={aberto} onClick={() => {
+                              <div className="flex items-center gap-2 pr-2">
+                              <button type="button" className="flex min-w-0 flex-1 flex-wrap items-center gap-2 bg-muted/40 px-3 py-3 text-left" aria-expanded={aberto} onClick={() => {
                                 setGruposAbertos(atual => ({ ...atual, [chave]: !aberto }));
                               }}>
                                 <ChevronRight aria-hidden="true" className={`h-4 w-4 shrink-0 transition-transform ${aberto ? "rotate-90" : ""}`} />
@@ -541,7 +548,21 @@ export default function ServicoDialog(props: Props) {
                                 {pendentes ? <span className="text-xs text-amber-700 dark:text-amber-300">{pendentes} a conferir</span> : null}
                                 <span className="ml-auto text-sm font-medium">{apurados.length ? `${pendentes > 0 ? "Parcial: " : ""}${formatarMoeda(subtotal)}` : "Não apurado"}</span>
                               </button>
-                              {aberto ? <div className="overflow-x-auto px-2">
+                              <button type="button" className={botaoClass} disabled={salvando || membros.some(m=>!m.versao)}
+                                aria-label={"Editar grupo "+rotulo} onClick={()=>{ setErro(null); editarGrupo(chave); }}>Editar grupo</button>
+                              </div>
+                              {grupoEditado===chave && <GrupoCardapio nome={rotulo} itens={membros}
+                                opcoes={gruposMatriz.filter(g=>g.chave!==chave && g.secao===secao).map(g=>g.rotulo)}
+                                ocupado={salvando} erro={erro} fechar={()=>{editarGrupo(null);setErro(null);}}
+                                salvar={(nome,selecionados)=>void salvar(async()=>{
+                                  await abFetch(auth,"/cardapios/matrizes/"+encodeURIComponent(matrizId)+"/grupo",{
+                                    method:"PATCH",body:JSON.stringify({nome,itens:selecionados.map(({id,versao})=>({id,versao}))})
+                                  });
+                                  editarGrupo(null);
+                                  if (nome) setGruposAbertos(atual=>({...atual,[chaveGrupo(secao,nome)]:true}));
+                                  return "Grupo atualizado no modelo semanal.";
+                                })}/>}
+                              {aberto && grupoEditado!==chave ? <div className="overflow-x-auto px-2">
                                 <table className="w-full text-sm">
                                   <thead><tr className="border-b text-left text-xs">
                                     <th className="py-2 pr-3">Preparação</th><th className="px-2">Origem</th><th className="px-2 text-right">Quantidade</th><th className="px-2 text-right">Custo estimado</th>
@@ -551,7 +572,7 @@ export default function ServicoDialog(props: Props) {
                                       <td className="py-2 pr-3"><button type="button" className="text-left text-primary underline" disabled={salvando}
                                         onClick={() => setEdicaoMatriz({matrizId, matrizItemId:item.matrizItemId, item:item.item, referencia:parametroCafe(item.matrizItemId)})}>{item.item}</button>
                                         {item.motivoCusto && <p className="text-xs text-muted-foreground">{item.motivoCusto}</p>}</td>
-                                      <td className="px-2">{item.origem === "comprado" ? "Comprado / direto" : "Produção própria"}</td>
+                                      <td className="px-2">{item.origem === "comprado" ? "Comprado" : modelosPorId.get(item.matrizItemId)?.fichaId ? "Produção própria" : "Sem ficha"}</td>
                                     <td className="px-2 text-right">{item.pendencias.length ? (() => {
                                       const ref=parametroCafe(item.matrizItemId);
                                       return ref?.fator!=null && baseBriefing!=null ? <span className="text-sm font-medium">{numeroCafe(totalCafe(ref.fator,ref.unidade,baseBriefing))} {ref.unidade}<small className="block">Referência · não salva</small></span> : "A conferir";
