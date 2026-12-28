@@ -489,14 +489,36 @@ export async function generateContentCalendar(
       const scope = and(eq(contentCalendarItemsTable.tenantId, tenantId),
         eq(contentCalendarItemsTable.mediaPlanId, mediaPlanId));
       const current = await tx.select({ status: contentCalendarItemsTable.status,
+        dataAgendada: contentCalendarItemsTable.dataAgendada, horarioAgendado: contentCalendarItemsTable.horarioAgendado,
+        canal: contentCalendarItemsTable.canal, tipo: contentCalendarItemsTable.tipo,
+        pilar: contentCalendarItemsTable.pilar, temaSugerido: contentCalendarItemsTable.temaSugerido,
         generation: contentCalendarItemsTable.contentGenerationId }).from(contentCalendarItemsTable).where(scope);
       if (options.onlyIfEmpty && current.length) return { items: [] };
       const pending = current.filter(row => row.status === "planejado" && row.generation === null);
       if (!options.substituirPlanejado && pending.length) {
         throw new ContentCalendarError("Aprove ou recuse o lote atual antes de gerar o próximo.");
       }
-      const offset = current.length - pending.length;
-      const batch = rows.slice(offset, offset + size);
+      // Cada horário e briefing idênticos ocupam uma única posição, sem apagar versões.
+      const kept = current.filter(item => item.status !== "planejado" || item.generation !== null);
+      const slots = new Map(kept.map(item => [JSON.stringify([item.dataAgendada, item.horarioAgendado, item.canal, item.tipo, item.pilar, item.temaSugerido]), item] as const));
+      const signature = (item: { canal: string; tipo: string; pilar: string; temaSugerido: string }) =>
+        JSON.stringify([item.canal, item.tipo, item.pilar, item.temaSugerido]);
+      const covered = new Map<string, number>();
+      for (const item of slots.values()) {
+        const key = signature(item);
+        covered.set(key, (covered.get(key) ?? 0) + 1);
+      }
+      // Busca lacunas inclusive quando um lote posterior já foi gerado.
+      const remaining = rows.filter(item => {
+        const key = signature(item);
+        const count = covered.get(key) ?? 0;
+        if (!count) return true;
+        covered.set(key, count - 1);
+        return false;
+      });
+      // Títulos editados continuam consumindo uma posição no calendário.
+      const edited = slots.size - (rows.length - remaining.length);
+      const batch = remaining.slice(edited, edited + size);
       if (!batch.length) return { items: [] };
       if (options.substituirPlanejado && pending.length) {
         await tx.delete(contentCalendarItemsTable).where(and(scope,
