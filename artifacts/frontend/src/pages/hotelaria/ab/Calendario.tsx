@@ -1,3 +1,4 @@
+import { urlRevisao } from "./datas-revisao";
 import AgendaCardapios from "./AgendaCardapios";
 import { totalHospedes } from "./resumoRestaurante";
 import { useEffect, useMemo, useState } from "react";
@@ -83,15 +84,8 @@ export default function Calendario() {
     setSelecionados((atual) => atual.includes(data) ? atual.filter((item) => item !== data) : [...atual, data].sort());
   }
 
-  /**
-   * A revisão precisa da seleção explícita. O calendário marca DATAS; a tela de
-   * revisão abre os serviços de cada data. Guardamos em sessionStorage para não
-   * perder a seleção ao voltar do calendário.
-   */
   function revisarSelecao() {
-    if (selecionados.length === 0) return;
-    window.sessionStorage.setItem("ab:selecao-compra", JSON.stringify({ datas: selecionados }));
-    window.location.href = "/hotelaria/restaurante/revisar-selecao";
+    if (selecionados.length) window.location.href = urlRevisao(selecionados);
   }
 
   const diaAtivo = dados?.days.find((dia) => dia.data === selectedDay) ?? null;
@@ -157,6 +151,9 @@ export default function Calendario() {
               className="inline-flex h-9 items-center rounded-md bg-primary px-3 text-sm font-medium text-primary-foreground hover:opacity-90"
             >
               Imprimir briefings do dia
+            </a>
+            <a className="inline-flex min-h-10 items-center rounded-md border px-3 text-sm font-medium" href={urlRevisao([selectedDay])}>
+              Revisar compras deste dia
             </a>
           </div>
         </div>
