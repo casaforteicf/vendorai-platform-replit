@@ -16,7 +16,7 @@ import {
   type MediaPlanCampaign,
   type MediaPlanCampaignChannel,
 } from "@workspace/db";
-import { and, desc, eq, ne } from "drizzle-orm";
+import { and, desc, eq, isNull, ne } from "drizzle-orm";
 import { anthropic } from "@workspace/integrations-anthropic-ai";
 import { alignMediaChannelFunction, mediaActionFunction } from "./media-channel-functions.js";
 
@@ -370,7 +370,7 @@ export async function generateContentCalendar(
   tenantId: string,
   mediaPlanId: string,
   semanas: number,
-  options: { substituirPlanejado?: boolean; refinarComIa?: boolean } = {},
+  options: { substituirPlanejado?: boolean; refinarComIa?: boolean; batchSize?: number; onlyIfEmpty?: boolean } = {},
 ): Promise<{ items: (typeof contentCalendarItemsTable.$inferSelect)[] }> {
   const [plan] = await db.select().from(mediaPlansTable).where(eq(mediaPlansTable.id, mediaPlanId));
   if (!plan || plan.tenantId !== tenantId) {
@@ -477,6 +477,34 @@ export async function generateContentCalendar(
       canal: item.canal,
     };
   });
+
+  if (options.batchSize !== undefined) {
+    const size = options.batchSize;
+    return db.transaction(async (tx) => {
+      // Serializa inclusive as leituras simultâneas que recuperam o primeiro lote.
+      const [locked] = await tx.select({ id: mediaPlansTable.id }).from(mediaPlansTable)
+        .where(and(eq(mediaPlansTable.id, mediaPlanId), eq(mediaPlansTable.tenantId, tenantId)))
+        .for("update");
+      if (!locked) throw new ContentCalendarError("Plano de mídia não encontrado.");
+      const scope = and(eq(contentCalendarItemsTable.tenantId, tenantId),
+        eq(contentCalendarItemsTable.mediaPlanId, mediaPlanId));
+      const current = await tx.select({ status: contentCalendarItemsTable.status,
+        generation: contentCalendarItemsTable.contentGenerationId }).from(contentCalendarItemsTable).where(scope);
+      if (options.onlyIfEmpty && current.length) return { items: [] };
+      const pending = current.filter(row => row.status === "planejado" && row.generation === null);
+      if (!options.substituirPlanejado && pending.length) {
+        throw new ContentCalendarError("Aprove ou recuse o lote atual antes de gerar o próximo.");
+      }
+      const offset = current.length - pending.length;
+      const batch = rows.slice(offset, offset + size);
+      if (!batch.length) return { items: [] };
+      if (options.substituirPlanejado && pending.length) {
+        await tx.delete(contentCalendarItemsTable).where(and(scope,
+          eq(contentCalendarItemsTable.status, "planejado"), isNull(contentCalendarItemsTable.contentGenerationId)));
+      }
+      return { items: await tx.insert(contentCalendarItemsTable).values(batch).returning() };
+    });
+  }
 
   if (options.substituirPlanejado) {
     const items = await db.transaction(async (tx) => {
