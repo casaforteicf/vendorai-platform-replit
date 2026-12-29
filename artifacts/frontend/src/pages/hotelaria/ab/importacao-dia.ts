@@ -25,6 +25,25 @@ export type LinhaImportada = {
   data: string; servico: CardapioServico | ""; hora: string; grupo: string; prato: string;
   fator: string; unidade: string; fichaId: string; percentual: string; fonte: string;
 };
+// Percentual de porções da agenda. O rateio de peso é próprio da matriz.
+function percentualImportado(fator:string, unidade:string) {
+  const u=normalizar(unidade);
+  const valor=fator.trim().match(/^(\d+(?:[.,]\d+)?)\s*(%)?$/);
+  if(!valor) return "";
+  const n=Number(valor[1]!.replace(",","."));
+  const pontos=u==="%" || u==="percentual" || (valor[2] && (!u || u==="porcao"));
+  const pct=pontos?n:u==="porcao"?n*100:NaN;
+  if(!Number.isFinite(pct)||pct>2000||Math.abs(pct*10-Math.round(pct*10))>1e-7) return "";
+  return String(Math.round(pct*10)/10);
+}
+
+export function ajustarLote(linhas:LinhaImportada[], indices:Set<number>, data:string, grupo:string) {
+  if(data && !dataImportada(data)) throw Error("Data de destino inválida.");
+  return linhas.map((l,i)=>indices.has(i)
+    ? {...l,data:dataImportada(data)||l.data,grupo:grupo.trim()||l.grupo}
+    : l);
+}
+
 function colunas(linha:string, separador:string):string[] {
   const campos:string[]=[];let atual="",aspas=false;
   for(let i=0;i<linha.length;i++){
@@ -69,8 +88,9 @@ export function lerCardapios(texto: string, data: string, servico: CardapioServi
     if (!prato || !grupo) { avisos.push("Linha não interpretada: "+l); continue; }
     if (/produ[cç][aã]o/i.test(grupo)) { avisos.push("Pré-produção deve ser importada na programação do modelo: "+l); continue; }
     if (!dt || !ss) avisos.push("Confirme data e serviço: "+l);
-    const num = fator.trim() ? Number(fator.replace(",",".")) : NaN;
-    const pct = normalizar(unidade)==="porcao" && Number.isFinite(num) && num>=0 && num<=20 ? String(Math.round(num*1000)/10) : "";
+    const pct = percentualImportado(fator,unidade);
+    if(!pct && (fator.includes("%") || ["%","percentual","porcao"].includes(normalizar(unidade))))
+      avisos.push("Confira o percentual de porções: "+l);
     linhas.push({data:dt,servico:ss,hora:legado?"":(c[2]??""),grupo,prato,fator,unidade,fichaId:"",percentual:pct,fonte:l});
   }
   return {linhas,avisos};
