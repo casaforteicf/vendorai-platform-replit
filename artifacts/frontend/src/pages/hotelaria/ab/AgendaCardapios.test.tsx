@@ -177,3 +177,20 @@ it("abre o importador diário sem gravar antes da conferência",async()=>{
   expect(screen.getByRole("button",{name:"Salvar cardápios como rascunho"})).toBeDisabled();
   expect(vi.mocked(abFetch).mock.calls.every(c=>!c[2]?.method)).toBe(true);
 });
+
+it("revisa percentual explícito e remapeia datas e grupos em lote antes de salvar", async () => {
+  render(<AgendaCardapios auth={{tenantId:"aj",token:"teste"}} data="2027-01-01"
+    servicos={[{chave:"almoco",rotulo:"Almoço",horario:"11:30",base:90}]} selecionar={vi.fn()} recarregar={vi.fn()}/>);
+  fireEvent.click(await screen.findByRole("button",{name:"Importar cardápios"}));
+  fireEvent.change(screen.getByLabelText("Ou cole os cardápios"),{target:{value:"14/09/2023;almoco;11:30;Principal;Bife;30%;\n14/09/2023;almoco;11:30;Principal;Frango;70;%"}});
+  fireEvent.click(screen.getByRole("button",{name:"Revisar importação"}));
+  expect(await screen.findByText(/com data anterior/)).toBeVisible();
+  expect(screen.getByDisplayValue("30")).toBeVisible();
+  fireEvent.click(screen.getByLabelText(/Todos \(0\)/));
+  fireEvent.change(screen.getByLabelText("Nova data"),{target:{value:"2027-01-01"}});
+  fireEvent.change(screen.getByLabelText("Novo grupo"),{target:{value:"Proteínas"}});
+  fireEvent.click(screen.getByRole("button",{name:"Aplicar aos selecionados"}));
+  expect(screen.queryByText(/com data anterior/)).toBeNull();
+  expect(screen.getAllByDisplayValue("Proteínas")).toHaveLength(2);
+  expect(screen.getByRole("button",{name:"Salvar cardápios como rascunho"})).toBeDisabled();
+});
