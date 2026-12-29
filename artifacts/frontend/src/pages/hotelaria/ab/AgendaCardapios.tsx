@@ -314,6 +314,10 @@ export default function AgendaCardapios({ usuarioId, auth, data, servicos, selec
       mostrar("Evento");
       return;
     }
+    if (ativo && ed.menu.pratos.some(p=>/^(principal|sem grupo|sem classifica[cç][aã]o|mesa tem[aá]tica|pendente)$/i.test(p.grupo.trim()))) {
+      fail("Edite o grupo de cada prato antes de ativar. Use uma classificação alimentar, como Proteínas ou Saladas.");
+      return;
+    }
     if (ativo && ed.menu.pratos.some(p=>!p.insumos.length||p.percentual<=0)) {
       fail("Complete as fichas e os percentuais pendentes antes de usar o cardápio.");
       return;
@@ -1050,6 +1054,13 @@ export default function AgendaCardapios({ usuarioId, auth, data, servicos, selec
                           <div key={g}>
                             <div className="row group">
                               <h3 className="grow">{g}</h3>
+                              <small>{(() => {
+                                const pratos=m.pratos.filter(p=>p.grupo===g);
+                                const evento={...ed,menu:{...m,pratos}};
+                                const pesoInsumos=totais(evento).reduce((s,i)=>s+i.gramas,0);
+                                return pratos.length+" pratos · "+fmt(pesoInsumos/1000)+" kg de insumos · "+
+                                  (parcial(evento)?"Parcial ":"")+moeda(custo(evento));
+                              })()}</small>
                               <button
                                 aria-label={"Editar grupo " + g}
                                 onClick={() => {

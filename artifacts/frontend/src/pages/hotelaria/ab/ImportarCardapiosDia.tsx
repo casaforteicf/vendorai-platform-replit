@@ -4,7 +4,7 @@ import { Dialog, DialogContent, DialogTitle, DialogDescription } from "@/compone
 import { listarCardapios, listarFichas, listarInsumos, type AbAuth, type CardapioServico, type FichaTecnica, type InsumoCatalogo } from "@/lib/ab/client";
 import { abFetch, mensagemApi } from "@/lib/ab/http";
 import { daFicha, type EventoDia, type Registro, type ServicoDia, type PratoDia } from "./agenda-dia";
-import { datasSelecionadas, lerCardapios, normalizar, validarLinhas, type LinhaImportada } from "./importacao-dia";
+import { consumoImportado, datasSelecionadas, lerCardapios, normalizar, validarLinhas, type LinhaImportada } from "./importacao-dia";
 
 type Props = { auth: AbAuth; data: string; servicos: ServicoDia[]; servico?: CardapioServico; fechado: () => void; salvo: (mensagem: string) => void };
 const input = "w-full min-w-0 rounded border bg-background p-2 text-sm";
@@ -28,6 +28,13 @@ export default function ImportarCardapiosDia({auth,data,servicos,servico,fechado
   const [fichas,setFichas]=useState<FichaTecnica[]>([]), [catalogo,setCatalogo]=useState<InsumoCatalogo[]>([]);
   const [pronto,setPronto]=useState(false), [ocupado,setOcupado]=useState(false), [erro,setErro]=useState("");
   const [confirmar,setConfirmar]=useState(false), [substituir,setSubstituir]=useState(false);
+  const [selecao,selecionar]=useState<number[]>([]);
+  const [grupoLote,definirGrupo]=useState(""),[dataLote,definirData]=useState("");
+  function aplicarLote(){
+    if(!selecao.length || (!grupoLote.trim()&&!dataLote))return;
+    setLinhas(ls=>ls.map((l,i)=>selecao.includes(i)?{...l,grupo:grupoLote.trim()||l.grupo,data:dataLote||l.data}:l));
+    selecionar([]);definirGrupo("");definirData("");setConfirmar(false);
+  }
   const lock=useRef(false);
   const habilitados=servicos.filter(s=>s.chave!=="outro");
   const mapaServicos=new Map(habilitados.map(s=>[s.chave,s]));
@@ -93,7 +100,7 @@ export default function ImportarCardapiosDia({auth,data,servicos,servico,fechado
         if(ds.length*l.length>1000)throw Error("Divida o período de repetição.");
         l=ds.flatMap(d=>l.map(x=>({...x,data:d})));
       }
-      setLinhas(l);setAvisos(r.avisos);setPronto(true);
+      selecionar([]);definirGrupo("");definirData("");setLinhas(l);setAvisos(r.avisos);setPronto(true);
     }catch(e){setErro(mensagemApi(e));}finally{lock.current=false;setOcupado(false);}
   }
   function montarPrato(l:LinhaImportada):PratoDia {
@@ -172,9 +179,16 @@ export default function ImportarCardapiosDia({auth,data,servicos,servico,fechado
         <div className="flex flex-wrap items-center justify-between gap-2"><b>{linhas.length} prato(s) para revisar</b><button type="button" className={botao} onClick={()=>{setPronto(false);setConfirmar(false);}}>Voltar ao documento</button></div>
         {avisos.length>0&&<div className="rounded border p-2"><b>Pendências da leitura</b><ul className="max-h-32 list-disc overflow-y-auto pl-5">{avisos.map((a,i)=><li key={i}>{a}</li>)}</ul></div>}
         <p className="text-muted-foreground">Vínculo de ficha e percentual são opcionais no rascunho. Complete-os no editor antes de usar na operação. A unidade original fica na observação; não há conversão automática de peso, volume ou unidade.</p>
+        <div className="grid items-end gap-2 rounded border p-2 sm:grid-cols-4">
+          <label><input type="checkbox" checked={!!linhas.length&&selecao.length===linhas.length} onChange={e=>selecionar(e.target.checked?linhas.map((_,i)=>i):[])}/> Todas ({selecao.length})</label>
+          <label>Alterar data<input type="date" className={input} value={dataLote} onChange={e=>definirData(e.target.value)}/></label>
+          <label>Grupo alimentar<input className={input} maxLength={120} value={grupoLote} placeholder="Manter atual" onChange={e=>definirGrupo(e.target.value)}/></label>
+          <button type="button" className={botao} disabled={!selecao.length||(!grupoLote.trim()&&!dataLote)} onClick={aplicarLote}>Aplicar à seleção</button>
+        </div>
         <div className="max-h-[45dvh] space-y-2 overflow-y-auto">
         {linhas.map((l,i)=><div key={i} className="space-y-2 rounded-lg border p-2">
           <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
+            <label><input type="checkbox" checked={selecao.includes(i)} onChange={e=>selecionar(e.target.checked?[...selecao,i]:selecao.filter(j=>j!==i))}/> Selecionar {l.prato}</label>
             <label>Data<input className={input} type="date" value={l.data} onChange={e=>editar(i,{data:e.target.value})}/></label>
             <label>Serviço<select className={input} value={l.servico} onChange={e=>editar(i,{servico:e.target.value as CardapioServico|"",hora:mapaServicos.get(e.target.value)?.horario?.slice(0,5)||""})}><option value="">Escolher</option>{habilitados.map(s=><option key={s.chave} value={s.chave}>{s.rotulo}</option>)}</select></label>
             <label>Horário<input className={input} type="time" value={l.hora} onChange={e=>editar(i,{hora:e.target.value})}/></label>
@@ -185,7 +199,9 @@ export default function ImportarCardapiosDia({auth,data,servicos,servico,fechado
             <label>Ficha técnica<select className={input} value={l.fichaId} onChange={e=>editar(i,{fichaId:e.target.value})}><option value="">Pendente</option>{fichas.filter(f=>f.insumos.length>0&&f.insumos.every(i=>i.unidadeBase==="g")).map(f=><option key={f.id} value={f.id}>{f.nome}</option>)}</select></label>
             <label>Percentual de porções (%)<input className={input} inputMode="decimal" value={l.percentual} placeholder="Pendente" onChange={e=>editar(i,{percentual:e.target.value})}/></label>
           </div>
-          <div className="flex flex-wrap items-center justify-between gap-2"><small>Origem: {l.fator||"—"} {l.unidade||""}</small><button type="button" className={botao} onClick={()=>{setLinhas(ls=>ls.filter((_,j)=>i!==j));setConfirmar(false);}}>Remover prato</button></div>
+          <div className="flex flex-wrap items-center justify-between gap-2"><small className="break-all">Origem: {l.fonte}
+            {consumoImportado(l.fator,l.unidade).gramas!=null && <b> · {consumoImportado(l.fator,l.unidade).gramas?.toLocaleString("pt-BR")} g por pessoa</b>}
+            </small><button type="button" className={botao} onClick={()=>{selecionar([]);setLinhas(ls=>ls.filter((_,j)=>i!==j));setConfirmar(false);}}>Remover prato</button></div>
         </div>)}</div>
         <label className="flex gap-2"><input type="checkbox" checked={substituir} onChange={e=>{setSubstituir(e.target.checked);setConfirmar(false);}}/> Substituir apenas rascunhos não ativos da agenda. Cardápios em uso, históricos e modelos ficam protegidos.</label>
         <label className="flex gap-2"><input type="checkbox" checked={confirmar} onChange={e=>setConfirmar(e.target.checked)}/> Conferi datas, serviços, pratos e pendências.</label>

@@ -33,3 +33,20 @@ describe("importação diária A&B",()=>{
     expect(r.linhas.map(l=>[l.prato,l.grupo,l.percentual])).toEqual([["Frango","Proteínas",""],["Peixe","Proteínas",""]]);
   });
 });
+
+it("distingue percentual explícito, fração, peso e erro de planilha",async()=>{
+  const {consumoImportado:c}=await import("./importacao-dia");
+  expect(c("30%","").percentual).toBe("30");
+  expect(c("30","%").percentual).toBe("30");
+  expect(c("0,30","fração percentual").percentual).toBe("30");
+  expect(c("0,30","").percentual).toBe("");
+  expect(c("0,300","kg").gramas).toBe(300);
+  expect(c("300 g","").gramas).toBe(300);
+  expect(c("10.305 g","").gramas).toBe(10305);
+  expect(c("5.152,5","g").gramas).toBe(5152.5);
+  expect(c("30%","kg").percentual).toBe("");
+  const r=lerCardapios("14/09/2023;almoco;11:30;Proteínas;Bife;30%;\n14/09/2023;almoco;11:30;Saladas;Alface;#VALUE!;g","2099-01-01","");
+  expect(r.linhas[0]).toMatchObject({percentual:"30",data:"2023-09-14"});
+  expect(r.avisos[0]).toContain("Alface");
+  expect(()=>validarLinhas([r.linhas[0]!,{...r.linhas[0]!,grupo:"Saladas"}])).toThrow(/repetido/);
+});

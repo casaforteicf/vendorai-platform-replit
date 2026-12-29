@@ -3,7 +3,7 @@ import {mensagemDoErro,type AbAuth} from "@/lib/ab/client";
 import {abFetch} from "@/lib/ab/http";
 import {lerPlanilha,semana,unidades,numero,preparo,normal,referenciaAJ,lerTabela,type Item,type Plano,type Grupo,type Preparo} from "./programacao-modelo";
 
-type Necessidade={insumoId:string;insumoNome:string;necessario:number;retirado?:number;disponivel:number;comprar:number;unidade:string};
+type Necessidade={insumoId:string;insumoNome:string;necessario:number;retirado?:number;pendente?:number;disponivel:number;comprar:number;unidade:string};
 type Resposta={plano:Plano;pax:number|null;quantidades:(number|null)[];itens:{tipo:string;item:string;fator:string|null;unidade:string|null}[]};
 function Dias({valor,editar}:{valor:number[];editar:(d:number[])=>void}){
  return <div className="flex flex-wrap gap-1">{semana.map((s,i)=>
@@ -175,8 +175,8 @@ export function ProgramacaoMatriz({auth,matrizId,data,servico,atualizar,pendenci
    <button type="button" disabled={!!alterado} onClick={()=>void analisar()}>Vendi · recomendações do hotel e CMV do dia</button>
    {analise.map((linha,i)=><p className="border-l-2 pl-2" key={i}>{linha}</p>)}
    {insumos.map(i=><div key={i.insumoId+i.unidade} className="border-b py-2">
-     <strong>{i.insumoNome}</strong> · {i.necessario} {i.unidade} necessários · {i.retirado??0} retirados · {i.disponivel} disponíveis · {i.comprar} a comprar
-     {["g","ml","un"].includes(i.unidade)&&/^[0-9a-f-]{36}$/i.test(i.insumoId)&&i.necessario>(i.retirado??0)&&
+     <strong>{i.insumoNome}</strong> · {i.necessario} {i.unidade} necessários · {i.retirado??0} retirados · {i.pendente??"—"} pendentes · {i.disponivel} disponíveis · {i.comprar} a comprar
+     {["g","kg","ml","l","un"].includes(i.unidade.toLowerCase())&&/^[0-9a-f-]{36}$/i.test(i.insumoId)&&i.necessario>(i.retirado??0)&&
       <form className="flex flex-wrap gap-2" onSubmit={e=>{
        e.preventDefault();const form=new FormData(e.currentTarget);
        void requisitar(i,String(form.get("setor")??""),Number(form.get("quantidade")));

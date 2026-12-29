@@ -143,7 +143,7 @@ export default function Requisicao() {
         <CardHeader>
           <CardTitle>Novo pedido</CardTitle>
           <CardDescription>
-            A quantidade é informada na unidade do insumo (g, ml ou un).
+            A quantidade é informada na unidade do insumo (g, kg, ml, L ou un).
           </CardDescription>
         </CardHeader>
         <CardContent>
@@ -256,7 +256,10 @@ export default function Requisicao() {
                       <TableCell className="font-medium whitespace-normal">
                         {requisicao.insumoNome ?? requisicao.insumoId}
                       </TableCell>
-                      <TableCell>{rotuloSetor(requisicao.setor)}</TableCell>
+                      <TableCell>{rotuloSetor(requisicao.setor)}
+                        {requisicao.dataServico && requisicao.servicoDestino && <small className="block">
+                          {requisicao.dataServico.split("-").reverse().join("/")} · {requisicao.servicoDestino.replaceAll("_"," ")}
+                        </small>}</TableCell>
                       <TableCell className="text-right tabular-nums">
                         {NUMERO.format(Number(requisicao.quantidadeBase))} {requisicao.unidadeBase}
                       </TableCell>

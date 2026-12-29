@@ -39,6 +39,7 @@ function gerarLinhas(inicio: string): Linha[] {
     lanche_manha: "",
     lanche_tarde: "",
     refeitorio: "",
+    refeitorio_noite: "",
     evento: "",
   }));
 }

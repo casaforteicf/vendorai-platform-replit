@@ -605,6 +605,8 @@ export async function listarRecebimentos(
 // ─── Requisições (AB-08) ─────────────────────────────────────────────────────
 
 export type Requisicao = {
+  dataServico?:string|null;
+  servicoDestino?:string|null;
   id: string;
   setor: string;
   insumoId: string;
@@ -1072,6 +1074,8 @@ export async function adjudicarItens(
 // ─── Planejamento integrado do restaurante ─────────────────────────────────
 
 export type NecessidadePlanejamento = {
+  retirado?: number;
+  pendente?: number;
   insumoId: string;
   insumoNome: string;
   unidade: string;
