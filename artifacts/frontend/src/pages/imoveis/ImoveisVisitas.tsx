@@ -128,6 +128,7 @@ function NovaVisitaDialog({ tenantId, open, onOpenChange }: { tenantId: string; 
 }
 
 export default function ImoveisVisitas() {
+  const { toast } = useToast();
   const { user } = useAuth();
   const tenantId = user?.tenantId ?? "";
   const qc = useQueryClient();
