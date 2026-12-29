@@ -1120,6 +1120,7 @@ export const abCardapiosTable = pgTable(
     nome: text("nome").notNull(),
     data: date("data", { mode: "string" }).notNull(),
     servico: text("servico").notNull(),
+    matrizSerieId: text("matriz_serie_id"),
     /** Modelo que originou esta escala; nulo em cardápio avulso. */
     modeloId: text("modelo_id"),
     versao: integer("versao").notNull().default(1),
@@ -1190,7 +1191,7 @@ export const insertAbCardapioSchema = createInsertSchema(abCardapiosTable, {
   data: dataISO,
   servico: z.enum(AB_SERVICOS_CARDAPIO),
   observacao: z.string().trim().max(2000).nullable().optional(),
-}).omit({ id: true, tenantId: true, createdBy: true, createdAt: true, updatedAt: true });
+}).omit({ matrizSerieId:true,id: true, tenantId: true, createdBy: true, createdAt: true, updatedAt: true });
 
 export const selectAbCardapioSchema = createSelectSchema(abCardapiosTable);
 export type AbCardapio = typeof abCardapiosTable.$inferSelect;

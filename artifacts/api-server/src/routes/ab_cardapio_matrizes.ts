@@ -1,3 +1,4 @@
+import { podeAtualizarSerie } from "../lib/ab/serie-matriz.js";
 import {programacao,gravacao,vazio,chaveItem,calcularPreparo} from "../lib/ab/programacao.js";
 import { repetirSemana } from "../lib/ab/repetir-semana.js";
 import { consumoPorPorcao } from "../lib/ab/custo-item.js";
@@ -18,7 +19,7 @@ import {
   abFichaInsumosTable,
   abOcupacaoDiariaTable,
   insumosTable,
-  abParametrosTable, abParametrosHistoricoTable,
+  abParametrosTable, abParametrosHistoricoTable, abProducaoOrdensTable, abRequisicoesTable,
   abSobrasTable,
 } from "@workspace/db";
 import { abAllowed, tenantEscritaAb, camposInvalidos, withTenantTx } from "../lib/ab/escopo.js";
@@ -1301,6 +1302,7 @@ router.post("/tenants/:tenantId/ab/cardapios/matrizes/:id/gerar-periodo", async 
   if (!abAllowed(req, tenantId, true)) return res.status(403).json({ error: "Forbidden" });
   if (!z.string().uuid().safeParse(req.params.id).success) return res.status(422).json({ error: "Matriz inválida" });
   const parsed = z.object({
+    atualizarSerie:z.boolean().optional(),
     diasSemana: z.array(z.number().int().min(1).max(7)).min(1).max(7).optional(),
     dataInicio: z.iso.date(),
     dataFim: z.iso.date(),
@@ -1310,6 +1312,7 @@ router.post("/tenants/:tenantId/ab/cardapios/matrizes/:id/gerar-periodo", async 
   if (parsed.data.dataFim < parsed.data.dataInicio) return res.status(422).json({ error: "Data final menor que a inicial" });
 
   const hoje = new Intl.DateTimeFormat("sv-SE",{timeZone:"America/Sao_Paulo"}).format(new Date());
+  if(parsed.data.atualizarSerie && !parsed.data.diasSemana)return res.status(422).json({error:"Selecione os dias da série."});
   if(parsed.data.diasSemana && (parsed.data.dataInicio<hoje || parsed.data.sobrescrever))
     return res.status(422).json({error:"Use datas atuais ou futuras, sem sobrescrever."});
   const dias: string[] = [];
@@ -1326,7 +1329,7 @@ router.post("/tenants/:tenantId/ab/cardapios/matrizes/:id/gerar-periodo", async 
       await tx.execute(sql`SELECT pg_advisory_xact_lock(hashtextextended(${tenantId+":ab:gerar-periodo"},0))`);
       const matriz = await detalheMatriz(tx, tenantId, String(req.params.id));
       if (!matriz) return { erro: "nao_encontrada" as const };
-      if (!matriz.finalidadeConfirmada || matriz.servico === "outro") return { erro: "finalidade_pendente" as const };
+      if ((parsed.data.diasSemana && matriz.status!=="confirmada") || !matriz.finalidadeConfirmada || matriz.servico === "outro") return { erro: "finalidade_pendente" as const };
 
       const fichas = await tx
         .select({ id: abFichasTecnicasTable.id, nome: abFichasTecnicasTable.nome })
@@ -1365,26 +1368,21 @@ router.post("/tenants/:tenantId/ab/cardapios/matrizes/:id/gerar-periodo", async 
           continue;
         }
 
-        const [existente] = await tx.select().from(abCardapiosTable).where(and(
-          eq(abCardapiosTable.tenantId, tenantId),
-          eq(abCardapiosTable.data, data),
-          eq(abCardapiosTable.servico, matriz.servico),
-          parsed.data.diasSemana ? eq(abCardapiosTable.ativo,true) : eq(abCardapiosTable.nome, matriz.nome),
-        ));
-        if (existente) {
-          if (!parsed.data.sobrescrever || !["rascunho", "em_revisao"].includes(existente.status)) {
-            pulados += 1;
-            ignoradas.push(`${data}: já existe (${existente.status})`);
-            continue;
-          }
-          await tx.delete(abCardapioItensTable).where(and(
-            eq(abCardapioItensTable.tenantId, tenantId),
-            eq(abCardapioItensTable.cardapioId, existente.id),
-          ));
-          await tx.delete(abCardapiosTable).where(and(
-            eq(abCardapiosTable.tenantId, tenantId),
-            eq(abCardapiosTable.id, existente.id),
-          ));
+        const c=abCardapiosTable;
+        await tx.execute(sql`SELECT pg_advisory_xact_lock(hashtextextended(${"producao:"+tenantId+":"+data+":"+matriz.servico},0))`);
+        const encontrados=await tx.select().from(c).where(and(eq(c.tenantId,tenantId),eq(c.data,data),eq(c.servico,matriz.servico),
+          parsed.data.diasSemana?sql`(${c.ativo} OR ${c.nome}=${matriz.nome})`:eq(c.nome,matriz.nome))).for("update");
+        const existente=encontrados[0];
+        if(existente){
+          const atualiza=parsed.data.atualizarSerie && podeAtualizarSerie(encontrados,matriz.id,data,hoje);
+          const legado=parsed.data.sobrescrever && data>=hoje && ["rascunho","em_revisao"].includes(existente.status);
+          if(!atualiza&&!legado){pulados++;ignoradas.push(data+": cardápio protegido ou já existente.");continue;}
+          const o=abProducaoOrdensTable,r=abRequisicoesTable;
+          const [ordem]=await tx.select({id:o.id}).from(o).where(and(eq(o.tenantId,tenantId),eq(o.data,data),eq(o.servico,matriz.servico))).limit(1);
+          const [pedido]=await tx.select({id:r.id}).from(r).where(and(eq(r.tenantId,tenantId),eq(r.dataServico,data),eq(r.servicoDestino,matriz.servico))).limit(1);
+          if(ordem||pedido){pulados++;ignoradas.push(data+": já possui ordem ou requisição.");continue;}
+          await tx.update(c).set({ativo:false,status:"cancelado",nome:"Arquivado · "+existente.id,matrizSerieId:null})
+            .where(and(eq(c.tenantId,tenantId),eq(c.id,existente.id)));
         }
 
         const [cardapio] = await tx.insert(abCardapiosTable).values({
@@ -1394,7 +1392,8 @@ router.post("/tenants/:tenantId/ab/cardapios/matrizes/:id/gerar-periodo", async 
           data,
           servico: matriz.servico,
           status: "rascunho",
-          versao: 1,
+          versao: (existente?.versao??0)+1,
+          matrizSerieId:matriz.id,
           observacao: `Gerado da matriz semanal ${matriz.nome} (${data}).`,
           createdBy: req.user!.sub,
         }).returning();

@@ -318,7 +318,7 @@ router.patch("/tenants/:tenantId/ab/cardapios/:id", async (req, res) => {
         }
       }
 
-      const alteracoes: Record<string, unknown> = {};
+      const alteracoes: Record<string, unknown> = {matrizSerieId:null};
       if (parsed.data.nome !== undefined) alteracoes.nome = parsed.data.nome;
       if (parsed.data.data !== undefined) alteracoes.data = parsed.data.data;
       if (parsed.data.servico !== undefined) alteracoes.servico = parsed.data.servico;
@@ -503,7 +503,7 @@ router.post("/tenants/:tenantId/ab/agenda-dia", async(req,res)=>{
           if(e.ativo&&!base)throw new CardapioValidationError("Ocupação oficial pendente para "+e.data+" ("+e.servico+").");
         }
         const agendaDia={evento:e.evento,hora:e.hora,base,menu:e.menu,alternativas:e.alternativas,...(origemImportacao?{origemImportacao:true}:{})};
-        const values={nome:e.menu.nome,data:e.data,servico:e.servico,ativo:e.ativo,updatedAt:new Date(),
+        const values={matrizSerieId:null,nome:e.menu.nome,data:e.data,servico:e.servico,ativo:e.ativo,updatedAt:new Date(),
           status:"rascunho",versao:(old?.versao??0)+1};
         const [menu]=old?await tx.update(c).set(values).where(and(eq(c.tenantId,tenantId),eq(c.id,old.id))).returning()
           :await tx.insert(c).values({...values,tenantId,createdBy:req.user!.sub}).returning();

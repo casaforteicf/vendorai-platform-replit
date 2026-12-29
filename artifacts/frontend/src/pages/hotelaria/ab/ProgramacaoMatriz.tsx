@@ -1,7 +1,7 @@
 import {useState,useEffect} from "react";
 import {mensagemDoErro,type AbAuth} from "@/lib/ab/client";
 import {abFetch} from "@/lib/ab/http";
-import {semana,unidades,numero,preparo,normal,referenciaAJ,lerTabela,type Item,type Plano,type Grupo,type Preparo} from "./programacao-modelo";
+import {lerPlanilha,semana,unidades,numero,preparo,normal,referenciaAJ,lerTabela,type Item,type Plano,type Grupo,type Preparo} from "./programacao-modelo";
 
 type Necessidade={insumoId:string;insumoNome:string;necessario:number;retirado?:number;disponivel:number;comprar:number;unidade:string};
 type Resposta={plano:Plano;pax:number|null;quantidades:(number|null)[];itens:{tipo:string;item:string;fator:string|null;unidade:string|null}[]};
@@ -36,6 +36,7 @@ export function ProgramacaoMatriz({auth,matrizId,data,servico,atualizar,pendenci
  const [vez,recarregar]=useState(0);
  const [confirmado,confirmar]=useState(false);
  const [consulta,consultar]=useState(data);
+ const [serie,propagar]=useState(false);
  const [fim,terminar]=useState(data);
  const [selecionados,selecionar]=useState([dia]);
  const [analise,mostrarAnalise]=useState<string[]>([]);
@@ -75,7 +76,7 @@ export function ProgramacaoMatriz({auth,matrizId,data,servico,atualizar,pendenci
    esperar(true);
    try{
      const r=await abFetch<{criados:number;ignoradas:string[]}>(auth,url.replace(/programacao$/,"gerar-periodo"),{
-       method:"POST",body:JSON.stringify({dataInicio:consulta,dataFim:fim,diasSemana:selecionados,sobrescrever:false})
+       method:"POST",body:JSON.stringify({dataInicio:consulta,dataFim:fim,diasSemana:selecionados,sobrescrever:false,atualizarSerie:serie})
      },{limiteMs:120000,mensagem:"Confira as datas geradas antes de repetir."});
      informar(r.criados+" cardápios gerados. "+r.ignoradas.join(" "));
      atualizar();
@@ -124,10 +125,7 @@ export function ProgramacaoMatriz({auth,matrizId,data,servico,atualizar,pendenci
      if(f.size>10*1024*1024)throw Error("Limite de 10 MB.");
      let t="";
      if(/\.xlsx?$/i.test(f.name)){
-       const x=await import("xlsx");
-       const livro=x.read(await f.arrayBuffer(),{type:"array",sheetRows:1001});
-       if(livro.SheetNames.some((n:string)=>livro.Sheets[n]?.["!fullref"]))throw Error("Planilha muito extensa. Divida em abas de até mil linhas.");
-       t=livro.SheetNames.map((n:string)=>x.utils.sheet_to_csv(livro.Sheets[n]!,{FS:"\t",blankrows:false})).join("\n");
+       t=await lerPlanilha(await f.arrayBuffer());
      }else if(/\.(txt|csv|tsv)$/i.test(f.name))t=await f.text();
      else t=(await abFetch<{texto:string}>(auth,"/cardapios/ler-briefing",{method:"POST",body:JSON.stringify({arquivo:await aBase64(f)})},{limiteMs:150000,mensagem:"Tempo de leitura excedido. Nenhum item foi salvo."})).texto;
      escrever(t);fonte(f.name);informar("Confira a tabela e clique em Revisar linhas.");
@@ -191,10 +189,11 @@ export function ProgramacaoMatriz({auth,matrizId,data,servico,atualizar,pendenci
    {compras.map((c,i)=><p key={i}>{c}</p>)}
    <details>
      <summary>Gerar cardápios a partir da data selecionada</summary>
-     <p>Até 62 dias. Usa as fichas do modelo semanal salvo. Preserva as datas que já têm cardápio ativo.</p>
+     <p>Até 62 dias. Usa as fichas do modelo semanal salvo. Por padrão mantém os cardápios existentes.</p>
      <label>Até <input type="date" value={fim} min={consulta} onChange={e=>terminar(e.target.value)}/></label>
+     <label className="block"><input type="checkbox" checked={serie} onChange={e=>propagar(e.target.checked)}/> Atualizar também rascunhos futuros desta série. Preserva edições individuais, cardápios anteriores sem vínculo, ordens e retiradas.</label>
      <Dias valor={selecionados} editar={selecionar}/>
-     <button type="button" disabled={!!alterado||!selecionados.length||fim<consulta} onClick={()=>void gerar()}>Gerar rascunhos</button>
+     <button type="button" disabled={!!alterado||!selecionados.length||fim<consulta} onClick={()=>void gerar()}>{serie?"Gerar e atualizar a série":"Gerar rascunhos"}</button>
    </details>
    <p>As alterações valem para este modelo semanal. A data acima consulta a produção salva.</p>
    {["cafe_manha","almoco","jantar"].includes(servico)&&<button type="button" onClick={()=>receber(referenciaAJ(servico,new Date(consulta+"T12:00Z").getUTCDay()||7))}>Carregar sugestões AJ para revisão</button>}
