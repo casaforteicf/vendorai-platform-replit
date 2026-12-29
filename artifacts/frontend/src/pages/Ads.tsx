@@ -300,6 +300,13 @@ const OPCOES_GENERO = ["Feminino", "Masculino", "Desconhecido"];
 const OPCOES_STATUS_PARENTAL = ["Com filhos", "Sem filhos", "Desconhecido"];
 const OPCOES_RENDA = ["10% superior", "11-20%", "21-30%", "31-40%", "41-50%", "50% inferior", "Desconhecida"];
 
+async function readAdsList(response: Response): Promise<any[]> {
+  if (!response.ok) throw new Error(`Não foi possível carregar os dados (HTTP ${response.status})`);
+  const data: unknown = await response.json();
+  if (!Array.isArray(data)) throw new Error("Resposta inválida: esperada uma lista de dados.");
+  return data;
+}
+
 const lista = (value: string) => value.split(/[,\n]/).map((item) => item.trim()).filter(Boolean);
 const campaignDays = (start: string, end: string) => {
   const from = new Date(`${start}T00:00:00`).getTime();
@@ -483,11 +490,13 @@ export default function Ads() {
     }
   }, []);
 
-  const { data: campaigns = [], isLoading } = useQuery<AdCampaign[]>({
+  const { data: campaignData, isLoading, isError: campaignsError, refetch: refetchCampaigns } = useQuery<AdCampaign[]>({
     queryKey: ["ad-campaigns", tenantId],
-    queryFn: () => fetch(`/api/tenants/${tenantId}/ads/campaigns`, { headers: authHeaders() }).then((r) => r.json()),
+    queryFn: () => fetch(`/api/tenants/${tenantId}/ads/campaigns`, { headers: authHeaders() }).then(readAdsList),
     enabled: !!tenantId,
   });
+
+  const campaigns = Array.isArray(campaignData) ? campaignData : [];
 
   useEffect(() => {
     const pending = campaigns.filter((campaign) =>
@@ -532,15 +541,17 @@ export default function Ads() {
 
   const { data: campaignHistory = [] } = useQuery<Array<{ id: string; eventType: string; severity: string; message: string; metadata: Record<string, unknown>; createdAt: string }>>({
     queryKey: ["ads-campaign-history", tenantId, historyCampaignId],
-    queryFn: () => fetch(`/api/tenants/${tenantId}/ads/campaigns/${historyCampaignId}/events`, { headers: authHeaders() }).then((r) => r.json()),
+    queryFn: () => fetch(`/api/tenants/${tenantId}/ads/campaigns/${historyCampaignId}/events`, { headers: authHeaders() }).then(readAdsList),
     enabled: !!tenantId && !!historyCampaignId,
   });
 
-  const { data: reservations = [] } = useQuery<VehicleReservation[]>({
+  const { data: reservationData } = useQuery<VehicleReservation[]>({
     queryKey: ["vehicle-ad-reservations", tenantId],
-    queryFn: () => fetch(`/api/tenants/${tenantId}/ads/vehicle-reservations`, { headers: authHeaders() }).then((r) => r.json()),
+    queryFn: () => fetch(`/api/tenants/${tenantId}/ads/vehicle-reservations`, { headers: authHeaders() }).then(readAdsList),
     enabled: !!tenantId,
   });
+
+  const reservations = Array.isArray(reservationData) ? reservationData : [];
 
   const { data: feedInfo } = useQuery<{ configured: boolean }>({
     queryKey: ["ads-shopping-feed-status", tenantId],
@@ -567,7 +578,7 @@ export default function Ads() {
     queryFn: async () => {
       if (form.itemTipo === "produto") {
         const r = await fetch(`/api/tenants/${tenantId}/produtos-catalogo`, { headers: authHeaders() });
-        const data = r.ok ? await r.json() : [];
+        const data = await readAdsList(r);
         return data.filter((p: any) => p.ativo !== false).map((p: any) => ({
           id: p.id, label: `${p.nome} — R$ ${p.precoBase}`,
           imagens: [p.imagemUrl, ...(Array.isArray(p.imagens) ? p.imagens : [])].filter(Boolean),
@@ -575,7 +586,7 @@ export default function Ads() {
       }
       if (form.itemTipo === "veiculo") {
         const r = await fetch(`/api/tenants/${tenantId}/veiculos/estoque`, { headers: authHeaders() });
-        const data = r.ok ? await r.json() : [];
+        const data = await readAdsList(r);
         return data.map((v: any) => ({
           id: v.id, label: `${v.marca} ${v.modelo}${v.versao ? " " + v.versao : ""} — R$ ${v.valor}`,
           imagens: Array.isArray(v.fotos) ? v.fotos : [],
@@ -583,14 +594,14 @@ export default function Ads() {
       }
       if (form.itemTipo === "landing_page") {
         const r = await fetch(`/api/tenants/${tenantId}/site-generator`, { headers: authHeaders() });
-        const data = r.ok ? await r.json() : [];
+        const data = await readAdsList(r);
         return data.map((s: any) => ({
           id: s.id, label: s.name || s.siteType,
           imagens: Array.isArray(s.config?.images) ? s.config.images : [],
         }));
       }
       const r = await fetch(`/api/tenants/${tenantId}/imoveis/propriedades`, { headers: authHeaders() });
-      const data = r.ok ? await r.json() : [];
+      const data = await readAdsList(r);
       return data.map((i: any) => ({
         id: i.id, label: `${i.titulo} — R$ ${i.valor}`,
         imagens: Array.isArray(i.fotos) ? i.fotos : [],
@@ -984,7 +995,9 @@ export default function Ads() {
         </CardContent>
       </Card>
 
-      {isLoading ? (
+      {campaignsError || (campaignData !== undefined && !Array.isArray(campaignData)) ? (
+        <div role="alert" className="rounded-md border p-4 text-destructive">Não foi possível carregar as campanhas. <button type="button" className="underline" onClick={() => void refetchCampaigns()}>Tentar novamente</button></div>
+      ) : isLoading ? (
         <div className="space-y-3">{[1, 2, 3].map((i) => <Skeleton key={i} className="h-24 w-full" />)}</div>
       ) : campaigns.length === 0 ? (
         <Card><CardContent className="pt-6 text-center text-muted-foreground">Nenhuma campanha ainda. Clique em "Criar campanha" para começar.</CardContent></Card>
