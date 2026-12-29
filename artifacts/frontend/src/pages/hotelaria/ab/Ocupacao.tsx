@@ -1,3 +1,4 @@
+import Tarifas from "./Tarifas";
 import { useRef, useEffect, useMemo, useState } from "react";
 import { Link, useLocation } from "wouter";
 import ImportarOcupacaoImagem from "./ImportarOcupacaoImagem";
@@ -289,6 +290,7 @@ function PeriodoOcupacao() {
   return (
     <main className="w-full min-w-0 space-y-5 p-4 sm:p-8">
       <RestaurantModulesNav />
+      {tenantId==="25632d04-dfba-4d51-a43a-554426b12096" && <Tarifas auth={auth} version={versaoDiaria} />}
       <header className="flex flex-wrap items-start justify-between gap-3">
         <div>
           <p className="text-xs font-medium uppercase tracking-wide text-muted-foreground">Restaurante</p>

@@ -1,3 +1,6 @@
+import { useAuth } from "@/contexts/AuthContext";
+import { rmsBrief } from "@/lib/rmsBrief";
+import { useEffect } from "react";
 import { useMemo, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
@@ -131,6 +134,8 @@ export default function VendiOperations() {
   const queryClient = useQueryClient();
   const { toast } = useToast();
   const [objective, setObjective] = useState("");
+  const rmsTenant=useAuth().user?.tenantId;
+  useEffect(()=>{if(rmsTenant){const brief=rmsBrief(rmsTenant);if(brief)setObjective(brief)}},[rmsTenant]);
   const [priority, setPriority] = useState("50");
   const [riskPolicy, setRiskPolicy] = useState("standard");
   const [selectedMissionId, setSelectedMissionId] = useState("");
