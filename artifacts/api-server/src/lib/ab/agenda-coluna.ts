@@ -3,7 +3,7 @@ import { abCardapiosTable } from "@workspace/db";
 import type { AbTx } from "./escopo.js";
 
 export type AgendaPersistida = {
-  evento: string; hora: string; base: number; menu: unknown; alternativas: unknown[];
+  evento: string; hora: string; base: number; menu: unknown; alternativas: unknown[]; origemImportacao?: boolean;
 };
 
 // Durante a implantação gradual a tabela pode ainda não ter a coluna.

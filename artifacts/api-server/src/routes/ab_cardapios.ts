@@ -1,11 +1,12 @@
 import { camposCardapio, documentoAgenda, agendaDisponivel } from "../lib/ab/agenda-coluna.js";
+import { alinharPrevisoes, doHotel, usaOcupacaoDoDia } from "../lib/ab/ocupacao-aj.js";
 import { isDeepStrictEqual } from "node:util";
 import { resolveRouteTenant } from "../lib/resolve-route-tenant.js";
 import { Router, type IRouter } from "express";
 import { and, asc, eq, inArray, isNull, sql } from "drizzle-orm";
 import { z } from "zod/v4";
 import {
-  abFichaInsumosTable, insumosTable,
+  abFichaInsumosTable, insumosTable, abBriffingPrevisoesTable,
   AB_CATEGORIAS_ITEM_CARDAPIO,
   AB_SERVICOS_CARDAPIO,
   abCardapioItensTable,
@@ -410,13 +411,13 @@ router.delete("/tenants/:tenantId/ab/cardapios/:id", async (req, res) => {
 // As linhas normais continuam disponíveis para a produção e o planejamento de compras.
 const nomeAgenda=z.string().trim().min(1).max(120);
 const pratoAgenda=z.object({
-  nome:nomeAgenda, grupo:nomeAgenda, percentual:z.number().positive().max(2000).multipleOf(0.1),
+  nome:nomeAgenda, grupo:nomeAgenda, percentual:z.number().nonnegative().max(2000).multipleOf(0.1),
   preparo:z.string().max(5000).default(""),
   insumos:z.array(z.object({
     id:z.string().min(1).max(120).nullable(),nome:nomeAgenda,
     gramas:z.number().positive().max(1000000).multipleOf(0.0001),
     preco:z.number().nonnegative().max(1000000).nullable()
-  }).strict()).min(1).max(100).refine(xs=>new Set(xs.map(i=>i.nome.toLowerCase())).size===xs.length)
+  }).strict()).max(100).refine(xs=>new Set(xs.map(i=>i.nome.toLowerCase())).size===xs.length)
 }).strict();
 const menuAgenda=z.object({
   nome:nomeAgenda,grupos:z.array(nomeAgenda).min(1).max(60),pratos:z.array(pratoAgenda).max(150)
@@ -427,9 +428,10 @@ export const entradaAgenda=z.object({
   hora:z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/),
   base:z.number().min(0).max(100000),ativo:z.boolean(),
   menu:menuAgenda,alternativas:z.array(menuAgenda).max(30),
+  origemImportacao:z.boolean().optional(),
   arquivar:z.boolean().optional()
 }).strict().refine(x=>!!x.id===!!x.atualizado && (!x.arquivar || (!!x.id&&!x.ativo)) &&
-  (!x.ativo || (x.menu.pratos.length>0 && x.base>0)));
+  (!x.ativo || (x.menu.pratos.length>0 && x.base>0 && x.menu.pratos.every(p=>p.percentual>0&&p.insumos.length>0))));
 router.get("/tenants/:tenantId/ab/agenda-dia", async(req,res)=>{
   const tenantId=resolveRouteTenant(req);
   if(!tenantId||!abAllowed(req,tenantId))return res.status(403).json({error:"Forbidden"});
@@ -443,16 +445,30 @@ router.get("/tenants/:tenantId/ab/agenda-dia", async(req,res)=>{
 router.post("/tenants/:tenantId/ab/agenda-dia", async(req,res)=>{
   const tenantId=tenantEscritaAb(req);
   if(!tenantId)return res.status(403).json({error:"Forbidden"});
-  const parsed=z.object({eventos:z.array(entradaAgenda).min(1).max(60)}).strict().safeParse(req.body);
+  const parsed=z.object({eventos:z.array(entradaAgenda).min(1).max(60),importacao:z.boolean().optional()}).strict().safeParse(req.body);
   if(!parsed.success)return res.status(422).json({error:"Confira nome, horário, grupos, quantidades e previsão dos eventos."});
+  const importando=parsed.data.importacao===true;
+  if(importando && (parsed.data.eventos.some(e=>e.ativo||e.arquivar)||new Set(parsed.data.eventos.map(e=>e.data+"|"+e.servico)).size!==parsed.data.eventos.length))
+    return res.status(422).json({error:"A importação deve conter um único rascunho por data e serviço."});
   try{
     const ids=await withTenantTx(tenantId,async tx=>{
       if(!await agendaDisponivel(tx))return null;
       const ids:string[]=[];
       const c=abCardapiosTable;
-      for(const e of parsed.data.eventos){
+      const eventos=importando?[...parsed.data.eventos].sort((a,b)=>(a.data+"|"+a.servico).localeCompare(b.data+"|"+b.servico)):parsed.data.eventos;
+      for(const e of eventos){
         await tx.execute(sql`select pg_advisory_xact_lock(hashtext(${tenantId}),hashtext(${e.data+"|"+e.servico}))`);
         const [old]=e.id?await tx.select(camposCardapio).from(c).where(and(eq(c.tenantId,tenantId),eq(c.id,e.id))).for("update"):[];
+        if(importando){
+          const existentes=await tx.select(camposCardapio).from(c).where(and(eq(c.tenantId,tenantId),eq(c.data,e.data),eq(c.servico,e.servico)));
+          const validos=existentes.filter(a=>a.status!=="cancelado");
+          const anterior=validos.length===1?validos[0]:undefined;
+          if(!e.id && anterior && !anterior.ativo && anterior.agendaDia?.origemImportacao && anterior.agendaDia.hora===e.hora && isDeepStrictEqual(anterior.agendaDia.menu,e.menu)){
+            ids.push(anterior.id);continue;
+          }
+          if(validos.some(a=>a.id!==e.id) || (e.id && (!old?.agendaDia || old.ativo || old.data!==e.data || e.data<new Intl.DateTimeFormat("sv-SE",{timeZone:"America/Sao_Paulo"}).format(new Date()))))
+            throw new CardapioValidationError("Já existe cardápio protegido ou histórico em "+e.data+" ("+e.servico+"). Nenhuma importação foi gravada.");
+        }
         if(e.id && (!old || old.updatedAt.toISOString()!==e.atualizado || old.servico!==e.servico || old.modeloId || old.status!=="rascunho"))
           throw new CardapioValidationError("Cardápio alterado, protegido ou indisponível. Atualize a agenda.");
         if(e.arquivar && !old?.agendaDia)throw new CardapioValidationError("Só é possível arquivar eventos da agenda.");
@@ -472,7 +488,21 @@ router.post("/tenants/:tenantId/ab/agenda-dia", async(req,res)=>{
           .where(and(eq(insumosTable.tenantId,tenantId),eq(insumosTable.catalogo,"restaurante"),inArray(insumosTable.id,links))):[];
         for(const i of itens)if(i.id&&!cat.some(a=>a.id===i.id && a.nome.trim()===i.nome && /^(g|gr|gramas?|kg|quilos?)$/i.test(a.unidade.trim())))
           throw new CardapioValidationError("Confira o vínculo por peso de "+i.nome);
-        const agendaDia={evento:e.evento,hora:e.hora,base:e.base,menu:e.menu,alternativas:e.alternativas};
+        const origemImportacao=importando||old?.agendaDia?.origemImportacao===true;
+        let base=e.base;
+        if(origemImportacao && doHotel(e.servico)){
+          const hoje=new Intl.DateTimeFormat("sv-SE",{timeZone:"America/Sao_Paulo"}).format(new Date());
+          if(usaOcupacaoDoDia(tx,tenantId)&&e.data>=hoje){
+            const [previsao]=await alinharPrevisoes(tx,tenantId,[{data:e.data,servico:e.servico,ocupacao:0,adultosEquivalentes:null as string|null}],true);
+            base=Number(previsao?.adultosEquivalentes??0);
+          }else{
+            const [previsao]=await tx.select().from(abBriffingPrevisoesTable).where(and(eq(abBriffingPrevisoesTable.tenantId,tenantId),eq(abBriffingPrevisoesTable.data,e.data),eq(abBriffingPrevisoesTable.servico,e.servico)));
+            base=Number(previsao?.adultosEquivalentes??0);
+          }
+          if(!Number.isFinite(base)||base<0)base=0;
+          if(e.ativo&&!base)throw new CardapioValidationError("Ocupação oficial pendente para "+e.data+" ("+e.servico+").");
+        }
+        const agendaDia={evento:e.evento,hora:e.hora,base,menu:e.menu,alternativas:e.alternativas,...(origemImportacao?{origemImportacao:true}:{})};
         const values={nome:e.menu.nome,data:e.data,servico:e.servico,ativo:e.ativo,updatedAt:new Date(),
           status:"rascunho",versao:(old?.versao??0)+1};
         const [menu]=old?await tx.update(c).set(values).where(and(eq(c.tenantId,tenantId),eq(c.id,old.id))).returning()
@@ -489,7 +519,9 @@ router.post("/tenants/:tenantId/ab/agenda-dia", async(req,res)=>{
         if(old)await tx.delete(it).where(and(eq(it.tenantId,tenantId),eq(it.cardapioId,menu.id)));
         for(const [ordem,p] of e.menu.pratos.entries()){
           const antes=(old?.agendaDia as {menu?:{pratos?:unknown[]}}|null)?.menu?.pratos?.[ordem];
-          let fichaId=anteriores[ordem]?.fichaId;
+          // O documento da agenda preserva os pratos incompletos; não criar itens operacionais sem ficha e porção.
+          if(!p.insumos.length||p.percentual<=0)continue;
+          let fichaId=anteriores.find(a=>a.ordem===ordem)?.fichaId;
           if(!fichaId||!antes||!isDeepStrictEqual(antes,p)){
             // Ficha específica para a data; nunca editar uma receita compartilhada.
             const [f]=await tx.insert(abFichasTecnicasTable).values({tenantId,nome:p.nome+" · "+crypto.randomUUID().slice(0,8),

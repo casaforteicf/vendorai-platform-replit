@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import ImportarCardapiosDia from "./ImportarCardapiosDia";
 import { Plus, Pencil, ChevronRight, ArrowLeft, Users } from "lucide-react";
 import { Dialog, DialogContent, DialogTitle, DialogDescription } from "@/components/ui/dialog";
 import {
@@ -116,6 +117,7 @@ export default function AgendaCardapios({ usuarioId, auth, data, servicos, selec
     [cat, setCat] = useState<InsumoCatalogo[]>([]),
     [fichas, setFichas] = useState<FichaTecnica[]>([]);
   const [destino, agrupar] = useState("");
+  const [importando, setImportando] = useState<{servico?: CardapioServico} | null>(null);
   const [disponivel, liberar] = useState(false);
   const [falhou, setFalhou] = useState(false);
   const [carrega, loading] = useState(true),
@@ -195,7 +197,11 @@ export default function AgendaCardapios({ usuarioId, auth, data, servicos, selec
     window.addEventListener("beforeunload", sair);
     return () => window.removeEventListener("beforeunload", sair);
   }, [dirty, busy, formAlterado]);
-  const registros = lista.filter((c) => c.agendaDia).map(evento);
+  const registros = lista.filter((c) => c.agendaDia).map(c=>{
+    const e=evento(c);
+    const s=servicos.find(s=>s.chave===e.servico);
+    return e.origemImportacao && s && e.servico!=="evento" && e.servico!=="outro" ? {...e,base:s.base} : e;
+  });
   const legados = lista.filter((c) => !c.agendaDia && (c.ativo || c.status === "rascunho"));
   function assumir(c: Registro, editar = false) {
     try {
@@ -271,7 +277,7 @@ export default function AgendaCardapios({ usuarioId, auth, data, servicos, selec
     const atual = p ?? ed!.menu.pratos[i];
     index(i);
     ficha(atual ?? null);
-    linhas([...(atual?.insumos ?? []), ...(!atual || add ? [parte()] : [])]);
+    linhas([...(atual?.insumos ?? []), ...(!atual?.insumos.length || add ? [parte()] : [])]);
     mostrar("Prato");
     fail("");
   }
@@ -306,6 +312,10 @@ export default function AgendaCardapios({ usuarioId, auth, data, servicos, selec
     if (!ed) return;
     if (!/^([01]\d|2[0-3]):[0-5]\d$/.test(ed.hora) || !ed.evento || !ed.menu.nome) {
       mostrar("Evento");
+      return;
+    }
+    if (ativo && ed.menu.pratos.some(p=>!p.insumos.length||p.percentual<=0)) {
+      fail("Complete as fichas e os percentuais pendentes antes de usar o cardápio.");
       return;
     }
     if (ativo && (!ed.menu.pratos.length || !ed.base)) {
@@ -378,7 +388,7 @@ export default function AgendaCardapios({ usuarioId, auth, data, servicos, selec
         e.data = txt("data");
         if (e.data === data && registros.some(r => r.id !== e.id && r.hora === e.hora && normal(r.evento) === normal(e.evento)))
           throw Error("Já existe um evento com esse nome e horário. Altere o nome ou o horário.");
-        e.base = valor(fd.get("base"), false);
+        if(!e.origemImportacao || e.servico==="evento" || e.servico==="outro") e.base = valor(fd.get("base"), false);
         if (e.base > 100000) throw Error("Confira a previsão.");
         e.menu.nome = txt("nome") || e.menu.nome || e.evento;
       } else if (painel === "Grupo") {
@@ -599,8 +609,9 @@ export default function AgendaCardapios({ usuarioId, auth, data, servicos, selec
             <b>{ativos.length && !falhou ? moeda(base) : "—"}</b>
           </div>
         </div>
-        <div className="row">
+        <div className="row flex-wrap">
           <h3>Programação</h3>
+          {disponivel && !falhou && !pendente && <button type="button" className="outline" onClick={()=>setImportando({})}>Importar cardápios</button>}
           {disponivel && !falhou && (
             <button className="cta" onClick={() => abrir(novo(data, { chave: "evento", rotulo: "", base: 0 }), true)}>
               <Plus size={18} />
@@ -750,7 +761,9 @@ export default function AgendaCardapios({ usuarioId, auth, data, servicos, selec
                       {input("Data", "data", ed.data, "date")}
                       {input("Horário", "hora", ed.hora, "time")}
                     </div>
-                    {input("Adultos equivalentes", "base", dec(ed.base), "decimal", false)}
+                    {ed.origemImportacao && ed.servico!=="evento" && ed.servico!=="outro"
+                      ? <p className="sub">Adultos equivalentes: {ed.base?fmt(ed.base):"ocupação pendente"} · previsão oficial do hotel.</p>
+                      : input("Adultos equivalentes", "base", dec(ed.base), "decimal", false)}
                     {input("Nome do cardápio", "nome", ed.menu.nome, "text", false)}
                     {!ed.id && !ed.menu.pratos.length && (
                       <label>
@@ -939,8 +952,9 @@ export default function AgendaCardapios({ usuarioId, auth, data, servicos, selec
               m && (
                 <>
                   <header>
-                    <div className="row">
+                    <div className="row flex-wrap">
                       <button onClick={sair}>‹ Eventos do dia</button>
+                      <button type="button" className="pill" disabled={dirty || formAlterado} onClick={()=>setImportando({servico:ed.servico})}>Importar cardápio</button>
                       <button className="pill" onClick={() => mostrar("Novo cardápio")}>
                         <Plus size={18} />
                         Novo cardápio
@@ -1009,7 +1023,7 @@ export default function AgendaCardapios({ usuarioId, auth, data, servicos, selec
                         </button>
                       ))}
                     </nav>
-                    {!ed.base && <p className="msg">Informe o público para calcular a produção.</p>}
+                    {!ed.base && <p className="msg">{ed.origemImportacao ? "Aguardando previsão oficial de ocupação." : "Informe o público para calcular a produção."}</p>}
                     {m.pratos.some((p) => p.insumos.some(precoPendente)) && (
                       <p className="msg">Preço pendente. O total inclui apenas os valores informados.</p>
                     )}
@@ -1147,6 +1161,11 @@ export default function AgendaCardapios({ usuarioId, auth, data, servicos, selec
           </fieldset>
         </DialogContent>
       </Dialog>
+      {importando && <ImportarCardapiosDia auth={auth} data={data} servicos={servicos}
+        {...(importando.servico?{servico:importando.servico}:{})}
+        fechado={()=>setImportando(null)} salvo={mensagem=>{
+          setImportando(null);set(null);mostrar("");info(mensagem);reload(x=>x+1);recarregar();
+        }}/>}
     </div>
   );
 }

@@ -545,11 +545,15 @@ router.get("/tenants/:tenantId/ab/comprados", async (req, res) => {
 router.post("/tenants/:tenantId/ab/cardapios/ler-briefing",async(req,res)=>{
   const tenantId=tenantEscritaAb(req);
   if(!tenantId)return res.status(403).json({error:"Forbidden"});
-  const dado=z.string().min(40).max(14000000).safeParse(req.body?.arquivo);
+  const dado=z.union([
+    z.object({arquivo:z.string().min(40).max(14000000),modo:z.enum(["modelo","diario"]).default("modelo"),nome:z.string().max(255).optional()}).strict(),
+    z.object({texto:z.string().min(1).max(100000),modo:z.literal("diario")}).strict(),
+  ]).safeParse(req.body);
   if(!dado.success)return res.status(422).json({error:"Arquivo inválido ou superior a 10 MB."});
   try{
-    const {extrairBriefing}=await import("../lib/ab/extrair-briefing.js");
-    return res.json({texto:await extrairBriefing(tenantId,Buffer.from(dado.data,"base64"))});
+    const {extrairBriefing,extrairTextoDiario}=await import("../lib/ab/extrair-briefing.js");
+    const texto="texto" in dado.data?await extrairTextoDiario(tenantId,dado.data.texto):await extrairBriefing(tenantId,Buffer.from(dado.data.arquivo,"base64"),dado.data.modo,dado.data.nome);
+    return res.json({texto});
   }catch{return res.status(422).json({error:"Não foi possível obter uma leitura completa. Confira o arquivo ou cole a tabela."});}
 });
 
