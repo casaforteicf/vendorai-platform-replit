@@ -18,6 +18,8 @@ export interface TadCentralProps {
   permittedModules: readonly LauncherModule[];
   previewModules?: readonly LauncherModule[];
   companyName?: string;
+  checkingAccess?: boolean;
+  accessFailed?: boolean;
 }
 
 const DISPLAY = "font-['Sora',_'Inter',_sans-serif]";
@@ -208,7 +210,7 @@ function CurrentWeeksCalendar() {
   );
 }
 
-export default function TadCentral({ audience, enabledModules, permittedModules, previewModules = [], companyName }: TadCentralProps) {
+export default function TadCentral({ audience, enabledModules, permittedModules, previewModules = [], companyName, checkingAccess, accessFailed }: TadCentralProps) {
   const { user, logout, isEffectiveAdmin } = useAuth();
   const [, setLocation] = useLocation();
   const [search, setSearch] = useState("");
@@ -407,7 +409,8 @@ export default function TadCentral({ audience, enabledModules, permittedModules,
             );
           })}
         </section>
-        {visible.length === 0 && <p role="status" className="mt-10 text-center text-sm text-muted-foreground">{listed.length === 0 ? "Nenhum serviço habilitado para este perfil. Solicite acesso ao administrador." : "Nenhum serviço corresponde à sua busca."}</p>}
+        {checkingAccess && <p role="status" className="mt-10 text-center text-sm text-muted-foreground">Conferindo os serviços habilitados…</p>}
+        {!checkingAccess && !accessFailed && visible.length === 0 && <p role="status" className="mt-10 text-center text-sm text-muted-foreground">{listed.length === 0 ? "Nenhum serviço habilitado para este perfil. Solicite acesso ao administrador." : "Nenhum serviço corresponde à sua busca."}</p>}
       </div>
     </main>
   );
