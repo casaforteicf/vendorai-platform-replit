@@ -496,7 +496,7 @@ export default function Ads() {
     enabled: !!tenantId,
   });
 
-  const campaigns = Array.isArray(campaignData) ? campaignData : [];
+  const campaigns = !campaignsError && Array.isArray(campaignData) ? campaignData : [];
 
   useEffect(() => {
     const pending = campaigns.filter((campaign) =>
@@ -934,7 +934,7 @@ export default function Ads() {
 
       {adsOverview && (
         <div className="space-y-3">
-          <div className="grid grid-cols-2 lg:grid-cols-6 gap-2">
+          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2 [&>*]:min-w-0 [&_p]:break-words">
             <Card><CardContent className="p-3"><p className="text-xs text-muted-foreground">Campanhas ativas</p><p className="text-xl font-bold">{adsOverview.totals.activeCampaigns}</p></CardContent></Card>
             <Card><CardContent className="p-3"><p className="text-xs text-muted-foreground">Planejado</p><p className="text-xl font-bold">R$ {adsOverview.totals.plannedBudget.toFixed(2)}</p></CardContent></Card>
             <Card><CardContent className="p-3"><p className="text-xs text-muted-foreground">Gasto real</p><p className="text-xl font-bold">R$ {adsOverview.totals.spend.toFixed(2)}</p></CardContent></Card>
@@ -942,7 +942,7 @@ export default function Ads() {
             <Card><CardContent className="p-3"><p className="text-xs text-muted-foreground">Vendas</p><p className="text-xl font-bold">{adsOverview.totals.sales}</p></CardContent></Card>
             <Card className={adsOverview.totals.unresolvedAlerts > 0 ? "border-amber-500/30 bg-amber-500/15" : ""}><CardContent className="p-3"><p className="text-xs text-muted-foreground">Alertas</p><p className="text-xl font-bold">{adsOverview.totals.unresolvedAlerts}</p></CardContent></Card>
           </div>
-          {adsOverview.totals.activeCampaigns === 0 && adsOverview.totals.spend === 0 && (
+          {!campaignsError && adsOverview.totals.activeCampaigns === 0 && adsOverview.totals.spend === 0 && (
             <p className="text-xs text-muted-foreground">
               Ainda sem veiculação. Crie a campanha, gere o criativo, publique pausada e clique em Ativar — os números aparecem aqui depois disso.
             </p>
@@ -996,7 +996,21 @@ export default function Ads() {
       </Card>
 
       {campaignsError || (campaignData !== undefined && !Array.isArray(campaignData)) ? (
-        <div role="alert" className="rounded-md border p-4 text-destructive">Não foi possível carregar as campanhas. <button type="button" className="underline" onClick={() => void refetchCampaigns()}>Tentar novamente</button></div>
+        <section className="space-y-3">
+          <div role="alert" className="rounded-md border p-4 text-destructive">
+            {adsOverview?.campaigns.length
+              ? "Somente o resumo está disponível. Atualize para editar as campanhas."
+              : "Não foi possível carregar as campanhas."}{" "}
+            <button type="button" className="underline" onClick={() => void refetchCampaigns()}>Tentar novamente</button>
+          </div>
+          {adsOverview?.campaigns.map((item) => (
+            <article key={item.campaignId} className="rounded-md border p-3 text-sm">
+              <h3 className="font-semibold break-words">{item.label}</h3>
+              <p>{item.plataforma} · {STATUS_LABEL[item.status] ?? item.status}</p>
+              <p>Gasto real {item.spend.toLocaleString("pt-BR", { style: "currency", currency: "BRL" })} · {item.leads} leads</p>
+            </article>
+          ))}
+        </section>
       ) : isLoading ? (
         <div className="space-y-3">{[1, 2, 3].map((i) => <Skeleton key={i} className="h-24 w-full" />)}</div>
       ) : campaigns.length === 0 ? (

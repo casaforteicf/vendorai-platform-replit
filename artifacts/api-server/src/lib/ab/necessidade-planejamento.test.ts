@@ -9,7 +9,7 @@ import { calcularNecessidade, type DadosNecessidade } from "./necessidade-planej
  * de fornecedor (que antes só o cálculo por intervalo somava).
  */
 
-type Linha<T extends keyof DadosNecessidade> = DadosNecessidade[T][number];
+type Linha<T extends keyof DadosNecessidade> = NonNullable<DadosNecessidade[T]>[number];
 
 const menu = (id: string, data: string, servico: string): Linha<"menus"> =>
   ({ id, tenantId: "t1", data, servico, nome: id, ativo: true }) as unknown as Linha<"menus">;
@@ -220,4 +220,20 @@ it("aplica a participação do prato e converte gramas antes de descontar saldo 
   expect(ave?.unidade).toBe("kg");
   expect(ave?.necessario).toBeCloseTo(9.6,3);
   expect(ave?.comprar).toBeCloseTo(4.6,3);
+});
+
+it("desconta uma retirada vinculada uma única vez e preserva o cálculo sem destino", () => {
+  const dados = cenario();
+  const retirada = {
+    id: "r1", insumoId: "i-ave", status: "entregue", unidadeBase: "g",
+    quantidadeBase: "3000", baixaAplicadaEm: new Date("2026-12-24T16:00:00Z"),
+    dataServico: "2026-12-24", servicoDestino: "jantar",
+  };
+  const compra = () => calcularNecessidade(dados).necessidades.find(i => i.insumoId === "i-ave")?.comprar;
+  const original = compra();
+  expect(original).toBe(43000);
+  dados.baixas = [{ ...retirada, dataServico: null, servicoDestino: null }];
+  expect(compra()).toBe(original);
+  dados.baixas.push(retirada, retirada);
+  expect(compra()).toBe(40000);
 });
