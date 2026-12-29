@@ -55,7 +55,7 @@ export default function AbPlanejamento() {
   useEffect(() => { void carregar(); return ()=>{pedido.current++;}; }, [carregar]);
 
   function revisarCompras() {
-    const ocorrencias = (dados?.dias ?? []).map((dia) => ({ data: dia.data, servico: dia.servico }));
+    const ocorrencias = (dados?.dias ?? []).map((dia) => ({ data: dia.data, servico: dia.servico, cardapioId:dia.cardapioId }));
     const datas = [...new Set((dados?.dias ?? []).map((dia) => dia.data))].sort();
     if (datas.length === 0 || ocorrencias.length === 0) {
       setErro("Não há serviços com cardápio no período para revisar.");
@@ -103,7 +103,7 @@ export default function AbPlanejamento() {
           {(dados?.dias.length ?? 0) === 0 && <p className="mt-2 text-sm text-muted-foreground">Nenhum cardápio com hóspede previsto. Gere a escala do cardápio e aplique os hóspedes.</p>}
           <div className="mt-2 space-y-1 text-sm">
             {dados?.dias.map((dia) => (
-              <div key={`${dia.data}-${dia.servico}-${dia.menu}`} className="flex justify-between gap-2 border-b py-1">
+              <div key={dia.cardapioId ?? `${dia.data}-${dia.servico}-${dia.menu}`} className="flex justify-between gap-2 border-b py-1">
                 <span>{formatarDataBR(dia.data)} · {nomeRefeicao(servicos, dia.servico)} · {dia.menu}</span>
                 <strong>{dia.ocupacao} pessoas{dia.adultosEquivalentes != null && dia.adultosEquivalentes !== dia.ocupacao ? ` · ${dia.adultosEquivalentes.toFixed(1)} equivalentes` : ""}</strong>
               </div>

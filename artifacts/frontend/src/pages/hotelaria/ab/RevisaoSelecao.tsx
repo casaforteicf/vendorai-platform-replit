@@ -49,7 +49,7 @@ function opcoes(dia: Dia, servicos: Array<{ chave: string; rotulo: string }>): O
 
 const CHAVE_SELECAO = "ab:selecao-compra";
 
-type SelecaoInicial = { escolhidos?: Record<string, boolean>; datas: string[]; ocorrencias?: Array<{ data: string; servico: string }>; insumosExcluidos?: string[] };
+type SelecaoInicial = { escolhidos?: Record<string, boolean>; datas: string[]; ocorrencias?: Array<{ data: string; servico: string; cardapioId?: string }>; insumosExcluidos?: string[] };
 
 function lerSelecao(escopo: string): SelecaoInicial {
   try {
@@ -173,7 +173,7 @@ function RevisaoDoHotel() {
             const chave = servico.id;
             const celula = servico.celula;
             if (proximo[chave] === undefined) {
-              const solicitado = ocorrenciasSolicitadas.length === 0 || ocorrenciasSolicitadas.some((item) => item.data === dia.data && item.servico === servico.chave);
+              const solicitado = ocorrenciasSolicitadas.length === 0 || ocorrenciasSolicitadas.some((item) => item.data === dia.data && item.servico === servico.chave && (item.cardapioId === undefined || item.cardapioId === servico.cardapioId));
               proximo[chave] = !selecaoInicial.escolhidos && solicitado && Boolean(celula?.menu);
             }
           }

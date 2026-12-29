@@ -95,6 +95,17 @@ describe("RevisaoSelecao — tela", () => {
     expect(screen.getByLabelText("Café da manhã de 25/12/2026")).toBeChecked();
   });
 
+  it("preserva apenas o evento escolhido no planejamento inicial",async()=>{
+    const data="2026-12-24",servico="evento";
+    const eventos=["1","2"].map(n=>({cardapioId:"00000000-0000-4000-8000-00000000000"+n,nome:"Evento "+n,hora:"18:00",menu:"Petiscos",base:40}));
+    const ocorrencias=[{data,servico,cardapioId:eventos[1]!.cardapioId}];
+    sessionStorage.setItem("ab:selecao-compra",JSON.stringify({datas:[data],ocorrencias}));
+    fetchMock.mockImplementation(async (_,url)=>url==="/servicos-refeicao"
+      ? {servicos:SERVICOS_REFEICAO_PADRAO} : {days:[{data,servicos:{evento:{eventos}}}]});
+    render(<RevisaoSelecao/>);
+    await waitFor(()=>expect(calcularMock).toHaveBeenCalledWith(expect.anything(),ocorrencias));
+  });
+
   it("separa dois eventos do mesmo serviço na compra e na impressão", async () => {
     const abrir = vi.spyOn(window,"open").mockReturnValue(null);
     const data = "2026-12-24";
