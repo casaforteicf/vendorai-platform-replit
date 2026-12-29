@@ -109,15 +109,19 @@ export function MetaCampaignAudienceBridge() {
     enabled: Boolean(tenantId && token),
   });
 
-  const { data: campaigns = [], isLoading: loadingCampaigns } = useQuery<MetaCampaign[]>({
+  const { data: campaignRows, isLoading: loadingCampaigns, isError: campaignError } = useQuery<MetaCampaign[]>({
     queryKey: ["ad-campaigns", tenantId],
     queryFn: async () => {
       const response = await fetch(`/api/tenants/${tenantId}/ads/campaigns`, { headers: authHeaders(token!) });
       if (!response.ok) throw new Error("Não foi possível carregar as campanhas Meta.");
-      return response.json();
+      const rows: unknown = await response.json();
+      if (!Array.isArray(rows)) throw new Error("Lista de campanhas inválida.");
+      return rows;
     },
     enabled: Boolean(tenantId && token),
   });
+
+  const campaigns = useMemo(() => Array.isArray(campaignRows) && !campaignError ? campaignRows : [], [campaignRows, campaignError]);
 
   const { data: performance } = useQuery<PerformanceResponse>({
     queryKey: ["meta-audience-performance", tenantId],
@@ -249,6 +253,8 @@ export function MetaCampaignAudienceBridge() {
               <p className="font-medium">Nenhuma Custom Audience sincronizada ainda.</p>
               <p className="mt-1 text-xs text-muted-foreground">Vá em Marketing → Resultados → Custom Audiences na Meta e sincronize uma audiência primeiro.</p>
             </div>
+          ) : campaignError ? (
+            <p role="alert" className="text-sm text-destructive">Rascunhos indisponíveis. Atualize a lista de campanhas abaixo.</p>
           ) : drafts.length === 0 ? (
             <div className="rounded-md border border-dashed p-3 text-sm">
               <p className="font-medium">Nenhum rascunho Meta disponível.</p>
