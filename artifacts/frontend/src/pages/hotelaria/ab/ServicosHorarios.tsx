@@ -13,15 +13,19 @@ import {
 export default function ServicosHorarios() {
   const { user, token } = useAuth();
   const auth = useMemo<AbAuth>(() => ({ token: token ?? "", tenantId: user?.tenantId ?? "" }), [token, user?.tenantId]);
-  const { servicos, carregado, erro: erroCarga } = useServicosRefeicao(auth);
+  return <EditorServicos key={auth.tenantId} auth={auth} />;
+}
+
+function EditorServicos({ auth }: { auth: AbAuth }) {
+  const { servicos, carregado, erro: erroCarga, recarregar } = useServicosRefeicao(auth);
   const [rascunho, setRascunho] = useState<ServicoRefeicaoConfig[] | null>(null);
   const [salvando, setSalvando] = useState(false);
   const [erro, setErro] = useState<string | null>(null);
   const [aviso, setAviso] = useState<string | null>(null);
 
   useEffect(() => {
-    if (carregado && rascunho === null) setRascunho(servicos.map((item) => ({ ...item })));
-  }, [carregado, servicos, rascunho]);
+    if (carregado && !erroCarga && rascunho === null) setRascunho(servicos.map((item) => ({ ...item })));
+  }, [carregado, erroCarga, servicos, rascunho]);
 
   const lista = rascunho ?? servicos;
 
@@ -29,7 +33,9 @@ export default function ServicosHorarios() {
     setRascunho((atual) => (atual ?? servicos).map((item) => item.chave === chave ? { ...item, ...parcial } : item));
   }
 
+  const bloqueado = !carregado || !!erroCarga || salvando || !auth.token || !auth.tenantId;
   async function salvar() {
+    if (bloqueado) return;
     setErro(null);
     setAviso(null);
     if (lista.every((item) => !item.ativo)) { setErro("Mantenha ao menos um serviço ativo."); return; }
@@ -54,12 +60,14 @@ export default function ServicosHorarios() {
       carregando={!carregado}
       acoes={
         <div className="flex gap-2">
-          <button type="button" className={botaoClass} onClick={() => setRascunho(servicosRefeicaoPadrao())}>Restaurar padrão</button>
-          <button type="button" className={botaoPrimarioClass} disabled={salvando} onClick={() => void salvar()}>{salvando ? "Salvando…" : "Salvar"}</button>
+          {erroCarga && <button type="button" className={botaoClass} onClick={recarregar}>Tentar novamente</button>}
+          <button type="button" disabled={bloqueado} className={botaoClass} onClick={() => setRascunho(servicosRefeicaoPadrao())}>Restaurar padrão</button>
+          <button type="button" className={botaoPrimarioClass} disabled={bloqueado} onClick={() => void salvar()}>{salvando ? "Salvando…" : "Salvar"}</button>
         </div>
       }
     >
       {aviso ? <div className="rounded-lg border border-emerald-200 bg-emerald-50 p-3 text-sm text-emerald-900">{aviso}</div> : null}
+      {carregado && !erroCarga && <fieldset disabled={salvando}>
       <Card titulo="Nomes exibidos" descricao="Vale para dashboard, demanda, produção e planejamento que consultam a configuração.">
         <div className="grid gap-3">
           {lista.map((item) => (
@@ -82,6 +90,7 @@ export default function ServicosHorarios() {
           ))}
         </div>
       </Card>
+      </fieldset>}
     </AbPage>
   );
 }

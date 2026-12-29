@@ -97,6 +97,8 @@ jobs:
       - run: pnpm install --frozen-lockfile
       - name: Shared libraries typecheck
         run: pnpm run typecheck:libs
+      - name: Frontend TypeScript (imports, symbols and component contracts)
+        run: pnpm --filter @workspace/frontend typecheck
       - name: Production API validation
         run: pnpm --filter @workspace/api-server ci:railway
       - name: Frontend tests

@@ -127,6 +127,7 @@ function NovoTestDriveDialog({ tenantId, open, onOpenChange }: { tenantId: strin
 }
 
 export default function VeiculosTestDrives() {
+  const { toast } = useToast();
   const { user } = useAuth();
   const tenantId = user?.tenantId ?? "";
   const qc = useQueryClient();

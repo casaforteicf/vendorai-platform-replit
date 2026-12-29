@@ -28,16 +28,26 @@ export function useServicosRefeicao(auth: AbAuth) {
   const [servicos, setServicos] = useState<ServicoRefeicaoConfig[]>(servicosRefeicaoPadrao());
   const [carregado, setCarregado] = useState(false);
   const [erro, setErro] = useState<string | null>(null);
+  const [tentativa, setTentativa] = useState(0);
   useEffect(() => {
     let ativo = true;
-    if (!auth.token || !auth.tenantId) return;
+    setCarregado(false);
+    setErro(null);
+    if (!auth.token || !auth.tenantId) {
+      setErro("Sessão sem hotel ou autenticação. Verifique o acesso.");
+      setCarregado(true);
+      return;
+    }
     abFetch<{ servicos: ServicoRefeicaoConfig[] }>(auth, "/servicos-refeicao")
-      .then((resposta) => { if (ativo) { setServicos(resposta.servicos); setErro(null); } })
-      .catch(() => { if (ativo) setErro("Não foi possível carregar os nomes dos serviços; usando o padrão."); })
+      .then((resposta) => {
+        if (!Array.isArray(resposta?.servicos)) throw new Error("Resposta inválida");
+        if (ativo) { setServicos(resposta.servicos); setErro(null); }
+      })
+      .catch(() => { if (ativo) { setServicos(servicosRefeicaoPadrao()); setErro("Não foi possível carregar os serviços do hotel."); } })
       .finally(() => { if (ativo) setCarregado(true); });
     return () => { ativo = false; };
-  }, [auth.token, auth.tenantId]);
-  return { servicos, carregado, erro, recarregar: () => setCarregado(false) };
+  }, [auth.token, auth.tenantId, tentativa]);
+  return { servicos, carregado, erro, recarregar: () => setTentativa((valor) => valor + 1) };
 }
 
 export async function salvarServicosRefeicao(auth: AbAuth, servicos: ServicoRefeicaoConfig[]) {
