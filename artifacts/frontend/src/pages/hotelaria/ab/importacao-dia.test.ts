@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { dataImportada, datasSelecionadas, lerCardapios, validarLinhas } from "./importacao-dia";
+import { ajustarLote, dataImportada, datasSelecionadas, lerCardapios, validarLinhas } from "./importacao-dia";
 
 describe("importação diária A&B",()=>{
   it("separa as datas e serviços sem usar PAX do documento",()=>{
@@ -31,5 +31,20 @@ describe("importação diária A&B",()=>{
   it("aceita pratos simples colados e marca porções pendentes",()=>{
     const r=lerCardapios("Proteínas:\n- Frango\n- Peixe","2027-01-01","almoco");
     expect(r.linhas.map(l=>[l.prato,l.grupo,l.percentual])).toEqual([["Frango","Proteínas",""],["Peixe","Proteínas",""]]);
+  });
+});
+
+describe("Revisão dos pratos da agenda",()=>{
+  const ler=(campo:string)=>lerCardapios("14/09/2023;almoco;11:30;Proteínas;Bife;"+campo,"2026-12-30","").linhas[0]!;
+  it.each([["30%;","30"],["30;%","30"],["0,30;porção","30"],["30,5%;porcao","30.5"],["0,30;%","0.3"],["30%;kg",""],["0,300;kg",""],["#VALUE!;%",""]])("interpreta %s",(campo,valor)=>{
+    expect(ler(campo).percentual).toBe(valor);
+  });
+  it("remapeia apenas selecionados e preserva a origem",()=>{
+    const a=ler("30;%");
+    const b={...a,prato:"Frango"};
+    const alterados=ajustarLote([a,b],new Set([0]),"2026-12-30","Carnes");
+    expect(alterados).toEqual([{...a,grupo:"Carnes",data:"2026-12-30"},b]);
+    expect(a.data).toBe("2023-09-14");
+    expect(alterados[0]?.fonte).toContain("14/09/2023");
   });
 });
