@@ -24,3 +24,17 @@ test("briefing diurno com linhas quebradas, data divergente e unidades mistas",(
  expect(almoco.itens.map(i=>i.unidade)).toEqual(["g","unidade"]);
  expect(almoco.avisos.join(" ")).toContain("2775 KG");
 });
+test("Excel real com decimal e dois dias preserva consumo por PAX",async()=>{
+ const x=await import("xlsx");
+ const {lerPlanilha}=await import("./programacao-modelo");
+ const livro=x.utils.book_new();
+ x.utils.book_append_sheet(livro,x.utils.aoa_to_sheet([
+  ["servico","segmento","grupo","item","por_pessoa","unidade","quantidade","dias","responsavel"],
+  ["cafe_manha","Frios","Frios","Queijo",0.01,"kg",0.925,"segunda, sábado",""]
+ ]),"Café");
+ const buffer=x.write(livro,{bookType:"xlsx",type:"array"});
+ const {itens}=lerTabela(await lerPlanilha(buffer),"cafe_manha",2);
+ expect(itens).toHaveLength(1);
+ expect(itens[0]?.fator).toBe(0.01);
+ expect(itens[0]?.dias).toEqual([1,6]);
+});

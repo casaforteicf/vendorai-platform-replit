@@ -121,3 +121,9 @@ export function tabelaBriefing(texto:string){
  if(pendente)saida.push("# Revisar: "+pendente);
  return saida.join("\n");
 }
+export async function lerPlanilha(buffer:ArrayBuffer){
+ const x=await import("xlsx");
+ const livro=x.read(buffer,{type:"array",sheetRows:1001});
+ if(livro.SheetNames.some((n:string)=>livro.Sheets[n]?.["!fullref"]))throw Error("Planilha muito extensa. Divida em abas de até mil linhas.");
+ return livro.SheetNames.map((n:string)=>x.utils.sheet_to_csv(livro.Sheets[n]!,{FS:"\t",blankrows:false})).join("\n");
+}

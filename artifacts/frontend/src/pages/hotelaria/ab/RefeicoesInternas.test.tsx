@@ -33,7 +33,7 @@ test("prévia não grava sem revisão e a gravação não leva PAX",async()=>{
  const salvar=screen.getByText("Salvar programação e incluir pratos");
  expect(salvar.hasAttribute("disabled")).toBe(true);
  expect(api).toHaveBeenCalledTimes(1);
- fireEvent.click(screen.getByRole("checkbox"));
+ fireEvent.click(screen.getByRole("checkbox",{name:/Revisei serviço/i}));
  fireEvent.click(salvar);
  await waitFor(()=>expect(api).toHaveBeenCalledTimes(3));
  const enviado=JSON.parse(String(api.mock.calls[1]?.[2]?.body));
