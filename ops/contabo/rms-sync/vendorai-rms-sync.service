@@ -1,0 +1,13 @@
+[Unit]
+Description=VendorAI approved review commits
+After=network-online.target
+
+[Service]
+Type=oneshot
+User=vendorai
+ExecStart=/bin/bash /usr/local/libexec/vendorai-rms-sync
+TimeoutStartSec=90
+NoNewPrivileges=yes
+PrivateTmp=yes
+ProtectSystem=strict
+ReadWritePaths=/home/vendorai/vendorai-api-auth-test/.git

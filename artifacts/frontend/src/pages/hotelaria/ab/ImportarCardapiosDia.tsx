@@ -49,13 +49,24 @@ export default function ImportarCardapiosDia({auth,data,servicos,servico,fechado
         const x=await import("xlsx");
         const livro=x.read(await f.arrayBuffer(),{type:"array",sheetRows:1001,cellDates:true});
         if(livro.SheetNames.some(n=>livro.Sheets[n]?.["!fullref"]))throw Error("Divida a planilha em abas de até mil linhas.");
-        t=livro.SheetNames.map(n=>x.utils.sheet_to_csv(livro.Sheets[n]!,{FS:";",blankrows:false,dateNF:"yyyy-mm-dd"})).join("\n");
+        t=livro.SheetNames.map(n=>"# Aba: "+n+"\n"+x.utils.sheet_to_csv(livro.Sheets[n]!,{FS:";",blankrows:false,dateNF:"yyyy-mm-dd"})).join("\n");
       } else if(/\.(txt|csv|tsv)$/i.test(f.name)) t=await f.text();
       else t=(await abFetch<{texto:string}>(auth,"/cardapios/ler-briefing",{
         method:"POST",body:JSON.stringify({arquivo:await base64(f),modo:"diario",nome:f.name})
       },{limiteMs:150000,mensagem:"A leitura demorou demais. Nenhum cardápio foi gravado."})).texto;
       if(!t.trim())throw Error("Nenhum texto encontrado. Cole o conteúdo do cardápio.");
       setTexto(t);setOrigem(f.name);
+    }catch(e){setErro(mensagemApi(e));}finally{lock.current=false;setOcupado(false);}
+  }
+  async function interpretar(){
+    if(lock.current)return;
+    if(!texto.trim()||texto.length>100000){setErro("Cole o documento com até 100 mil caracteres.");return;}
+    lock.current=true;setOcupado(true);setErro("");setConfirmar(false);
+    try{
+      const r=await abFetch<{texto:string}>(auth,"/cardapios/ler-briefing",{method:"POST",body:JSON.stringify({texto,modo:"diario"})},
+        {limiteMs:150000,mensagem:"A leitura demorou. O documento original foi mantido."});
+      if(!r.texto.trim())throw Error("A leitura não encontrou pratos.");
+      setTexto(r.texto);
     }catch(e){setErro(mensagemApi(e));}finally{lock.current=false;setOcupado(false);}
   }
   async function revisar(){
@@ -154,7 +165,9 @@ export default function ImportarCardapiosDia({auth,data,servicos,servico,fechado
           <div className="flex flex-wrap gap-2">{dias.map((n,i)=><label key={n} className="flex items-center gap-1"><input type="checkbox" checked={diasSemana.includes(i+1)} onChange={e=>setDias(ds=>e.target.checked?[...ds,i+1]:ds.filter(d=>d!==i+1))}/>{n}</label>)}</div></>}
         <label className="block">Ou cole os cardápios
           <textarea className={input+" min-h-32"} value={texto} onChange={e=>setTexto(e.target.value)} placeholder={"data;servico;hora;grupo;prato;fator;unidade\n2026-12-31;jantar;19:30;Proteínas;Salmão;1;porcao\nOu um prato por linha."}/></label>
-        <button type="button" className={primario} onClick={()=>void revisar()}>Revisar importação</button>
+        <div className="flex flex-wrap gap-2"><button type="button" className={botao} disabled={!texto.trim()} onClick={()=>void interpretar()}>Interpretar com IA</button>
+        <button type="button" className={primario} onClick={()=>void revisar()}>Revisar importação</button></div>
+        <p className="text-xs text-muted-foreground">Para planilhas com colunas por dia ou textos sem padrão, use Interpretar com IA antes de revisar.</p>
       </> : <>
         <div className="flex flex-wrap items-center justify-between gap-2"><b>{linhas.length} prato(s) para revisar</b><button type="button" className={botao} onClick={()=>{setPronto(false);setConfirmar(false);}}>Voltar ao documento</button></div>
         {avisos.length>0&&<div className="rounded border p-2"><b>Pendências da leitura</b><ul className="max-h-32 list-disc overflow-y-auto pl-5">{avisos.map((a,i)=><li key={i}>{a}</li>)}</ul></div>}
