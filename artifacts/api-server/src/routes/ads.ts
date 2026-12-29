@@ -1,6 +1,6 @@
 import { resolveRouteTenant } from "../lib/resolve-route-tenant.js";
 import { Router, type IRouter } from "express";
-import { and, asc, desc, eq, inArray, sql } from "drizzle-orm";
+import { and, asc, desc, eq, getTableColumns, inArray, sql } from "drizzle-orm";
 import { z } from "zod/v4";
 import {
   db,
@@ -374,7 +374,11 @@ router.get("/tenants/:tenantId/ads/campaigns", async (req, res) => {
   if (!canAccess(req, tenantId)) return res.status(403).json({ error: "Forbidden" });
   const rows = await db.select().from(adCampaignsTable).where(eq(adCampaignsTable.tenantId, tenantId));
   if (rows.length === 0) return res.json([]);
-  const creatives = await db.select().from(adCreativesTable)
+  const creatives = await db.select({
+    ...getTableColumns(adCreativesTable),
+    // Criativos anteriores à migração 578 têm imagens, mas não a coluna videos.
+    videos: sql<string[]>`coalesce(nullif(to_jsonb(${adCreativesTable}.*) -> 'videos', 'null'::jsonb), '[]'::jsonb)`,
+  }).from(adCreativesTable)
     .where(inArray(adCreativesTable.campaignId, rows.map((row) => row.id)))
     .orderBy(desc(adCreativesTable.geradoEm));
   const latestByCampaign = new Map<string, typeof creatives[number]>();

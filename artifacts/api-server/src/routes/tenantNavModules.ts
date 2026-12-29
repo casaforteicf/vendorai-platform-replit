@@ -1,3 +1,4 @@
+import { resolveSessionTenantContext } from "../lib/session-tenant-context.js";
 import { Router, type IRouter } from "express";
 import { eq, and } from "drizzle-orm";
 import {
@@ -301,10 +302,19 @@ router.get("/tenants/:tenantId/tad-effective-modules", async (req, res) => {
   if (!row || row.id !== current.sub || !row.active) {
     return res.status(401).json({ error: "User not found or inactive" });
   }
-  // Esta rota nao pode conceder direitos de outro tenant apenas por JWT.
-  // Para administradores de tenant, o tenant solicitado deve ser o da conta.
+  // A conta tem uma empresa de origem. A sessão pode ter sido alternada
+  // para outra empresa da organização, como em /auth/me e /auth/refresh.
   if (row.platform_role !== "super_admin" && row.tenant_id !== tenantId) {
-    return res.status(403).json({ error: "User not found in tenant" });
+    if (!row.tenant_id || current.tenantId !== tenantId || row.platform_role === "partner") {
+      return res.status(403).json({ error: "Forbidden" });
+    }
+    const session = await resolveSessionTenantContext({
+      userId: row.id, baseTenantId: row.tenant_id,
+      tokenTenantId: current.tenantId, platformRole: row.platform_role,
+    });
+    if (!session.ok || session.tenant.id !== tenantId) {
+      return res.status(403).json({ error: "User not found in tenant" });
+    }
   }
   const admin = row.platform_role === "super_admin" ||
     row.platform_role === "tenant_admin" || row.user_function === "administrador";

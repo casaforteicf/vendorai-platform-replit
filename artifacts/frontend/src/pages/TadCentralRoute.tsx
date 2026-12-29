@@ -24,10 +24,14 @@ const MAPPING: Record<string, LauncherModule> = {
  */
 export default function TadCentralRoute() {
   const { user, token, tenantOverride } = useAuth();
-  const [enabled, setEnabled] = useState<LauncherModule[]>([]);
-  const [failed, setFailed] = useState(false);
-  const [permitted, setPermitted] = useState<LauncherModule[]>([]);
+  const [checked, setChecked] = useState<{
+    tenantId: string; token: string; attempt: number;
+    enabled: LauncherModule[]; permitted: LauncherModule[]; failed: boolean;
+  } | null>(null);
+  const [attempt, setAttempt] = useState(0);
   const tenantId = user?.tenantId ?? "";
+  const verified = checked && checked.tenantId === tenantId && checked.token === token &&
+    checked.attempt === attempt ? checked : null;
 
   // Nome da empresa para o seletor de tenant — mesma fonte do SidebarLayout.
   const tenantQuery = useGetTenant(tenantId, {
@@ -47,22 +51,14 @@ export default function TadCentralRoute() {
   useEffect(() => {
     // Superadmin inventories every environment, even without a selected tenant.
     // Authorization to access data remains with the destination API/routes.
-    if (user?.platformRole === "super_admin") {
-      setFailed(false);
-      setEnabled([]);
-      setPermitted([]);
-      return;
-    }
-    if (!user?.tenantId || !token) return;
+    setChecked(null);
+    if (user?.platformRole === "super_admin" || !tenantId || !token) return;
     const controller = new AbortController();
-    setFailed(false);
-    setEnabled([]);
-    setPermitted([]);
     Promise.all([
-      fetch(`/api/tenants/${encodeURIComponent(user.tenantId)}/nav-modules`, {
+      fetch(`/api/tenants/${encodeURIComponent(tenantId)}/nav-modules`, {
         headers: { Authorization: `Bearer ${token}` }, signal: controller.signal,
       }),
-      fetch(`/api/tenants/${encodeURIComponent(user.tenantId)}/tad-effective-modules`, {
+      fetch(`/api/tenants/${encodeURIComponent(tenantId)}/tad-effective-modules`, {
         headers: { Authorization: `Bearer ${token}` }, signal: controller.signal,
       }),
     ]).then(async ([modulesResponse, rightsResponse]) => {
@@ -81,25 +77,26 @@ export default function TadCentralRoute() {
         .map((key: string) => MAPPING[key])
         .filter((key): key is LauncherModule => Boolean(key));
       if (!controller.signal.aborted) {
-        setEnabled([...new Set(enabledKeys)]);
-        setPermitted([...new Set(permittedKeys)]);
+        setChecked({ tenantId, token, attempt, failed: false,
+          enabled: [...new Set(enabledKeys)], permitted: [...new Set(permittedKeys)] });
       }
     }).catch(() => {
       if (!controller.signal.aborted) {
-        setEnabled([]);
-        setPermitted([]);
-        setFailed(true);
+        setChecked({ tenantId, token, attempt, failed: true, enabled: [], permitted: [] });
       }
     });
     return () => controller.abort();
-  }, [user?.tenantId, user?.platformRole, token]);
+  }, [tenantId, user?.platformRole, token, attempt]);
   return (
     <>
-      {failed && <div role="alert" className="mx-auto max-w-7xl px-4 pt-4 text-sm text-destructive">
-        Não foi possível conferir os serviços habilitados. Nenhum acesso adicional foi liberado.
+      {verified?.failed && <div role="alert" className="mx-auto max-w-7xl px-4 pt-4 text-sm text-destructive">
+        Não foi possível conferir os serviços habilitados. Nenhum acesso adicional foi liberado.{" "}
+        <button type="button" className="underline" onClick={() => setAttempt(n => n + 1)}>Tentar novamente</button>
       </div>}
-      <TadCentral audience="business" enabledModules={enabled}
-        permittedModules={permitted}
+      <TadCentral audience="business" enabledModules={verified?.enabled ?? []}
+        permittedModules={verified?.permitted ?? []}
+        checkingAccess={!verified && user?.platformRole !== "super_admin"}
+        accessFailed={verified?.failed}
         companyName={companyName} />
     </>
   );

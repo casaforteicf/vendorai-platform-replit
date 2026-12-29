@@ -77,7 +77,7 @@ export type DadosNecessidade = {
   menus: Array<typeof abCardapiosTable.$inferSelect & {agendaDia?:AgendaPersistida|null}>;
   previsoes: Array<Pick<typeof abBriffingPrevisoesTable.$inferSelect,"data"|"servico"|"ocupacao"|"adultosEquivalentes">>;
   itens: Array<typeof abCardapioItensTable.$inferSelect>;
-  fichas: Array<typeof abFichasTecnicasTable.$inferSelect>;
+  fichas: Array<Pick<typeof abFichasTecnicasTable.$inferSelect, "id">>;
   insumos: Array<typeof abFichaInsumosTable.$inferSelect>;
   saldos: Array<typeof abEstoqueInsumosTable.$inferSelect>;
   matrizes: Array<Pick<typeof abCardapioMatrizesTable.$inferSelect, "id"|"servico">>;
@@ -143,7 +143,7 @@ export async function carregarDadosNecessidade(
     : [];
   const fichaIds = [...new Set(itens.map((item) => item.fichaId))];
   const fichas = fichaIds.length
-    ? await tx.select().from(abFichasTecnicasTable).where(and(
+    ? await tx.select({ id: abFichasTecnicasTable.id }).from(abFichasTecnicasTable).where(and(
         eq(abFichasTecnicasTable.tenantId, tenantId),
         inArray(abFichasTecnicasTable.id, fichaIds),
       ))
@@ -180,7 +180,8 @@ export async function carregarDadosNecessidade(
   // Os preços e pesos de referência não participam da apuração de quantidades.
   const catalogo = await tx.select({
     id:insumosTable.id, nome:insumosTable.nome, unidade:insumosTable.unidade,
-    categoria:insumosTable.categoria, subcategoria:insumosTable.subcategoria,
+    categoria: insumosTable.categoria,
+    subcategoria: sql<string | null>`to_jsonb(${insumosTable}.*) ->> 'subcategoria'`,
   }).from(insumosTable).where(eq(insumosTable.tenantId, tenantId));
 
   const r=abRequisicoesTable;
