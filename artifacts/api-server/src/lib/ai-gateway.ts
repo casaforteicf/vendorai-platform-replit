@@ -319,6 +319,7 @@ export async function callOpenAI(
     responseFormat?: OpenAI.Chat.Completions.ChatCompletionCreateParams["response_format"];
     log?: Logger;
     billingScope?: "tenant" | "platform_runtime";
+    enforceTenantQuota?: boolean;
     requestId?: string;
     commercialUsage?: {
       metricKey?: string;
@@ -371,7 +372,7 @@ export async function callOpenAI(
     tenantId,
     estimatedCost,
     log,
-    { bypassTenantPlanQuota: options.billingScope === "platform_runtime" },
+    { bypassTenantPlanQuota: options.billingScope === "platform_runtime" && !options.enforceTenantQuota },
   );
   if (!quota.ok) {
     throw new AiGatewayError(quota.reason, quota.httpStatus, quota.details);

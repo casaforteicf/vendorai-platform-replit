@@ -12,7 +12,7 @@ vi.mock("@workspace/db", () => ({
       orderBy:async()=>mocks.events,
     })})}),
     insert:()=>({values:mocks.insert}),
-    update:()=>({set:(v:unknown)=>({where:()=>mocks.update(v)})}),
+    update:()=>({set:(v:unknown)=>({where:()=>{mocks.update(v);return {returning:async()=>[{id:"m"}]}}})}),
   },
 }));
 vi.mock("../lib/ai-gateway.js",()=>({callOpenAI:vi.fn()}));
