@@ -1,3 +1,4 @@
+import { isDeepStrictEqual } from "node:util";
 import { and, asc, eq } from "drizzle-orm";
 import {
   db,
@@ -31,6 +32,39 @@ export function toolNeedsApproval(risk: VendiToolRisk, riskPolicy = "standard") 
   if (riskPolicy === "read_only") return risk !== "low";
   if (riskPolicy === "strict") return risk === "medium" || risk === "high";
   return risk === "high";
+}
+
+// Nunca consolidar leituras separadas por uma ação que possa mudar os dados.
+export function uniqueReads(steps: VendiMissionStep[], prefix: VendiMissionStep[] = []) {
+  const reads: VendiMissionStep[] = [];
+  const result: VendiMissionStep[] = [];
+  for (const [index, step] of [...prefix, ...steps].entries()) {
+    const tool = getVendiTool(step.toolId);
+    if (!tool || tool.risk !== "low" || tool.mutates || tool.externalEffect) {
+      reads.length = 0;
+    } else {
+      if (reads.some(r => r.toolId === step.toolId && isDeepStrictEqual(r.input, step.input))) continue;
+      reads.push(step);
+    }
+    if (index >= prefix.length) result.push(step);
+  }
+  return result;
+}
+
+export function restoreResults(plan: VendiMissionStep[], events: Array<{
+  type: string; status: string; toolId: string | null; input: unknown; output: unknown;
+}>) {
+  const results = new Map<number, Record<string, unknown>>();
+  for (const event of events) {
+    if (event.type !== "tool_result" || event.status !== "executed" || !event.output) continue;
+    const value = event.output as Record<string, unknown>;
+    const index = value.stepIndex;
+    if (typeof index !== "number" || !Number.isInteger(index)) continue;
+    const step = plan[index];
+    if (step && step.toolId === event.toolId && isDeepStrictEqual(step.input, event.input) && value.ok === true)
+      results.set(index, value);
+  }
+  return results;
 }
 
 function nextSequence(events: Array<{ sequence: number }>) {
@@ -127,7 +161,7 @@ export async function planVendiMission(input: {
     ? parsed.successCriteria.filter((item): item is string => typeof item === "string").slice(0, 8)
     : [];
 
-  return { steps, successCriteria };
+  return { steps: uniqueReads(steps), successCriteria };
 }
 
 export async function executeVendiMission(input: {
@@ -157,6 +191,7 @@ export async function executeVendiMission(input: {
   let sequence = nextSequence(existingEvents);
   let plan = (mission.plan ?? []) as unknown as VendiMissionStep[];
 
+  let currentSuccessCriteria = Array.isArray(mission.successCriteria) ? mission.successCriteria : [];
   if (!plan.length) {
     const generated = await planVendiMission({
       tenantId: input.tenantId,
@@ -164,6 +199,7 @@ export async function executeVendiMission(input: {
       context: mission.context,
     });
     plan = generated.steps;
+    currentSuccessCriteria = generated.successCriteria;
     await db.update(vendiMissionsTable)
       .set({
         plan: plan as Array<Record<string, unknown>>,
@@ -187,12 +223,25 @@ export async function executeVendiMission(input: {
       .where(eq(vendiMissionsTable.id, mission.id));
   }
 
-  const completedToolIndices = new Set(
-    existingEvents
-      .filter((event) => event.type === "tool_result" && event.status === "executed")
-      .map((event) => Number((event.output as any)?.stepIndex))
-      .filter(Number.isFinite),
-  );
+  const completed = restoreResults(plan, existingEvents);
+
+  // Divergência de checkpoint não autoriza repetir uma operação com efeitos.
+  for (const event of existingEvents) {
+    if (event.type !== "tool_result" || event.status !== "executed") continue;
+    const index = event.output?.stepIndex;
+    if (typeof index === "number" && completed.has(index)) continue;
+    const prior = event.toolId ? getVendiTool(event.toolId) : null;
+    const step = typeof index === "number" ? plan[index] : undefined;
+    const current = step && getVendiTool(step.toolId);
+    if (!prior || prior.mutates || prior.externalEffect || current?.mutates || current?.externalEffect) {
+      const error = "Resultado anterior incompatível com o plano. Confira a missão antes de repetir a ação.";
+      await db.update(vendiMissionsTable)
+        .set({ status: "failed", lastError: error, updatedAt: new Date() })
+        .where(and(eq(vendiMissionsTable.id, mission.id), eq(vendiMissionsTable.tenantId, input.tenantId)));
+      return { ok: false, status: "failed" as const, missionId: mission.id, error,
+        outputs: [...completed.values()], recoveryCount: 0 };
+    }
+  }
 
   const approved = new Set(input.approvedToolIds ?? []);
   const outputs: Array<Record<string, unknown>> = [];
@@ -201,10 +250,13 @@ export async function executeVendiMission(input: {
   const maxRecoveries = 3;
   let adaptiveReplanCount = 0;
   const maxAdaptiveReplans = 3;
-  let currentSuccessCriteria = Array.isArray(mission.successCriteria) ? mission.successCriteria : [];
 
   for (let stepIndex = 0; stepIndex < plan.length; stepIndex++) {
-    if (completedToolIndices.has(stepIndex)) continue;
+    const previous = completed.get(stepIndex);
+    if (previous) {
+      outputs.push(previous);
+      continue;
+    }
     const step = plan[stepIndex]!;
     const tool = getVendiTool(step.toolId);
     if (!tool) throw new Error("VENDI_TOOL_NOT_FOUND:" + step.toolId);
@@ -339,8 +391,10 @@ export async function executeVendiMission(input: {
             },
           });
 
+          const completedPrefix = plan.slice(0, stepIndex + 1);
+          adaptive.steps = uniqueReads(adaptive.steps, completedPrefix.filter((_,i) =>
+            outputs.some(o => o.stepIndex === i && o.ok === true)));
           if (adaptive.steps.length) {
-            const completedPrefix = plan.slice(0, stepIndex + 1);
             plan = [...completedPrefix, ...adaptive.steps];
             if (adaptive.successCriteria.length) currentSuccessCriteria = adaptive.successCriteria;
 
@@ -435,7 +489,8 @@ export async function executeVendiMission(input: {
             },
           });
 
-          const replacement = recovery.steps;
+          const replacement = uniqueReads(recovery.steps, plan.slice(0, stepIndex).filter((_,i) =>
+            outputs.some(o => o.stepIndex === i && o.ok === true)));
           if (recovery.successCriteria.length) currentSuccessCriteria = recovery.successCriteria;
           if (replacement.length) {
             plan = [...plan.slice(0, stepIndex), ...replacement];
@@ -501,6 +556,7 @@ export async function executeVendiMission(input: {
     }
   }
 
+  const anySuccess = outputs.some(o => o.ok === true);
   const result = {
     outputs,
     executedSteps: outputs.length,
@@ -508,11 +564,21 @@ export async function executeVendiMission(input: {
     configurationSkips,
     adaptiveReplanCount,
     verification: {
-      allExecutedStepsSucceeded: outputs.every((item) => item.ok === true),
+      allExecutedStepsSucceeded: anySuccess && !configurationSkips.length && outputs.every((item) => item.ok === true),
       evidenceCount: outputs.filter((item) => item.data !== undefined || item.message !== undefined).length,
       successCriteria: currentSuccessCriteria,
     },
   };
+  if (!anySuccess) {
+    const error = "Nenhuma etapa concluída. Confira as configurações e retome a missão.";
+    await db.update(vendiMissionsTable)
+      .set({ status: "failed", lastError: error, result, updatedAt: new Date() })
+      .where(and(eq(vendiMissionsTable.id, mission.id), eq(vendiMissionsTable.tenantId, input.tenantId)));
+    await appendEvent({ tenantId: input.tenantId, missionId: mission.id, sequence: sequence++,
+      type: "error", status: "failed", error, output: { executedSteps: 0 } });
+    return { ok: false, status: "failed" as const, missionId: mission.id, error, outputs, recoveryCount };
+  }
+
   await db.update(vendiMissionsTable)
     .set({
       status: "completed",
