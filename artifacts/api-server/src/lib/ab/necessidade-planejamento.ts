@@ -73,11 +73,11 @@ export type OpcoesNecessidade = {
 type Tx = Parameters<Parameters<typeof withTenantTx>[1]>[0];
 
 export type DadosNecessidade = {
-  baixas?:Array<typeof abRequisicoesTable.$inferSelect>;
+  baixas?: Parameters<typeof conciliarRetiradas>[0];
   menus: Array<typeof abCardapiosTable.$inferSelect & {agendaDia?:AgendaPersistida|null}>;
   previsoes: Array<typeof abBriffingPrevisoesTable.$inferSelect>;
   itens: Array<typeof abCardapioItensTable.$inferSelect>;
-  fichas: Array<typeof abFichasTecnicasTable.$inferSelect>;
+  fichas: Array<Pick<typeof abFichasTecnicasTable.$inferSelect, "id">>;
   insumos: Array<typeof abFichaInsumosTable.$inferSelect>;
   saldos: Array<typeof abEstoqueInsumosTable.$inferSelect>;
   matrizes: Array<typeof abCardapioMatrizesTable.$inferSelect>;
@@ -118,7 +118,7 @@ export async function carregarDadosNecessidade(
       gte(abBriffingPrevisoesTable.data, inicio),
       lte(abBriffingPrevisoesTable.data, fim),
     ));
-      const previsoes = await alinharPrevisoes(tx, tenantId, salvas);
+  const previsoes = await alinharPrevisoes(tx, tenantId, salvas);
 
   const menuIds = menus.map((menu) => menu.id);
   const itens = menuIds.length
@@ -129,7 +129,7 @@ export async function carregarDadosNecessidade(
     : [];
   const fichaIds = [...new Set(itens.map((item) => item.fichaId))];
   const fichas = fichaIds.length
-    ? await tx.select().from(abFichasTecnicasTable).where(and(
+    ? await tx.select({ id: abFichasTecnicasTable.id }).from(abFichasTecnicasTable).where(and(
         eq(abFichasTecnicasTable.tenantId, tenantId),
         inArray(abFichasTecnicasTable.id, fichaIds),
       ))
@@ -166,11 +166,23 @@ export async function carregarDadosNecessidade(
   // Os preços e pesos de referência não participam da apuração de quantidades.
   const catalogo = await tx.select({
     id:insumosTable.id, nome:insumosTable.nome, unidade:insumosTable.unidade,
-    categoria:insumosTable.categoria, subcategoria:insumosTable.subcategoria,
+    categoria: insumosTable.categoria,
+    subcategoria: sql<string | null>`to_jsonb(${insumosTable}.*) ->> 'subcategoria'`,
   }).from(insumosTable).where(eq(insumosTable.tenantId, tenantId));
 
-  const r=abRequisicoesTable;
-  const baixas=await tx.select().from(r).where(and(eq(r.tenantId,tenantId),eq(r.status,"entregue"),gte(r.dataServico,inicio),lte(r.dataServico,fim)));
+  // Antes da migração de destino não há baixas vinculadas a serviços.
+  // Ler a linha como JSON preserva esse caso e evita consultar chave_pedido.
+  const r = abRequisicoesTable;
+  const dataServico = sql<string | null>`to_jsonb(${r}.*) ->> 'data_servico'`;
+  const baixas = await tx.select({
+    id: r.id, status: r.status, insumoId: r.insumoId,
+    quantidadeBase: r.quantidadeBase, unidadeBase: r.unidadeBase,
+    baixaAplicadaEm: r.baixaAplicadaEm, dataServico,
+    servicoDestino: sql<string | null>`to_jsonb(${r}.*) ->> 'servico_destino'`,
+  }).from(r).where(and(
+    eq(r.tenantId, tenantId), eq(r.status, "entregue"),
+    gte(dataServico, inicio), lte(dataServico, fim),
+  ));
   return { menus, previsoes, itens, fichas, insumos, saldos, matrizes, comprados, catalogo, baixas };
 }
 
