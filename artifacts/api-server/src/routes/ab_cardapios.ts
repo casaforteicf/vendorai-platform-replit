@@ -99,7 +99,7 @@ function itensParaGravar(
   itens: Array<{
     fichaId: string;
     porcoesPorPax?: string;
-    categoria?: "proteina" | "acompanhamento" | "outro";
+    categoria?: (typeof AB_CATEGORIAS_ITEM_CARDAPIO)[number];
     percentualRateio?: string | number | null;
     ordem?: number;
     observacao?: string | null;
@@ -325,7 +325,7 @@ router.patch("/tenants/:tenantId/ab/cardapios/:id", async (req, res) => {
       if (parsed.data.ativo !== undefined) alteracoes.ativo = parsed.data.ativo;
       if (parsed.data.observacao !== undefined) alteracoes.observacao = parsed.data.observacao;
 
-      let cardapio = existente;
+      let cardapio: typeof abCardapiosTable.$inferSelect | undefined = existente;
       if (Object.keys(alteracoes).length > 0) {
         [cardapio] = await tx
           .update(abCardapiosTable)
@@ -447,6 +447,17 @@ router.post("/tenants/:tenantId/ab/agenda-dia", async(req,res)=>{
   if(!tenantId)return res.status(403).json({error:"Forbidden"});
   const parsed=z.object({eventos:z.array(entradaAgenda).min(1).max(60),importacao:z.boolean().optional()}).strict().safeParse(req.body);
   if(!parsed.success)return res.status(422).json({error:"Confira nome, horário, grupos, quantidades e previsão dos eventos."});
+  for (const e of parsed.data.eventos) {
+    if (!e.ativo) continue;
+    const nomes = new Set<string>();
+    for (const prato of e.menu.pratos) {
+      const nome=prato.nome.trim().toLocaleLowerCase("pt-BR").replace(/\s+/g," ");
+      if (/^(principal|sem grupo|sem classifica[cç][aã]o|mesa tem[aá]tica|pendente)$/i.test(prato.grupo.trim()))
+        return res.status(422).json({error:"Classifique "+prato.nome+" em um grupo alimentar antes de ativar."});
+      if (nomes.has(nome)) return res.status(422).json({error:"Prato repetido no serviço. Confira "+prato.nome+"."});
+      nomes.add(nome);
+    }
+  }
   const importando=parsed.data.importacao===true;
   if(importando && (parsed.data.eventos.some(e=>e.ativo||e.arquivar)||new Set(parsed.data.eventos.map(e=>e.data+"|"+e.servico)).size!==parsed.data.eventos.length))
     return res.status(422).json({error:"A importação deve conter um único rascunho por data e serviço."});

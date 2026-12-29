@@ -9,7 +9,7 @@ import { calcularNecessidade, type DadosNecessidade } from "./necessidade-planej
  * de fornecedor (que antes só o cálculo por intervalo somava).
  */
 
-type Linha<T extends keyof DadosNecessidade> = DadosNecessidade[T][number];
+type Linha<T extends keyof DadosNecessidade> = NonNullable<DadosNecessidade[T]>[number];
 
 const menu = (id: string, data: string, servico: string): Linha<"menus"> =>
   ({ id, tenantId: "t1", data, servico, nome: id, ativo: true }) as unknown as Linha<"menus">;

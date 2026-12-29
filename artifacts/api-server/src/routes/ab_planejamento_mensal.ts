@@ -25,7 +25,7 @@ import {
 } from "../lib/ab/demanda.js";
 import {
   consolidarConfiguracao,
-  numeroParametro,
+  numeroParametro, booleanoParametro,
   percentualParaFracao,
 } from "../lib/ab/parametros.js";
 import { distribuirMensal, semanaDe } from "../lib/ab/planejamento-mensal.js";
@@ -237,7 +237,7 @@ router.post("/tenants/:tenantId/ab/planejamento/briefings-periodo", async (req, 
             visitantes: ocupacao?.visitantes ?? (numeroParametro(config, "demanda.visitantes_padrao") ?? 0),
             funcionarios: servico === "refeitorio"
               ? ocupacao?.funcionarios ?? (numeroParametro(config, "demanda.funcionarios_refeicao") ?? 0)
-              : (numeroParametro(config, "demanda.aplicar_funcionarios") === true ? ocupacao?.funcionarios ?? 0 : 0),
+              : (booleanoParametro(config, "demanda.aplicar_funcionarios") === true ? ocupacao?.funcionarios ?? 0 : 0),
           }, {...parametrosDemanda(config, servico),...(aj?{adesao:1,margemSeguranca:0}:{})});
 
           if (demanda.pessoasPrevistas === null) {

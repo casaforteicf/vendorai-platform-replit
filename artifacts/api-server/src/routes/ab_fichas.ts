@@ -389,6 +389,7 @@ router.put("/tenants/:tenantId/ab/fichas-tecnicas/:id/precos", async (req, res) 
           if (!novo || Number(novo.precoUnitario) !== p.preco) throw new ConflitoPreco("Não foi possível cadastrar " + nome);
           produto = novo.id;
         }
+        if (!produto) throw new ConflitoPreco("Confira o vínculo do insumo.");
         if (linha.insumoId !== produto) {
           if (linhas.some(l => l.insumoId === produto)) throw new ConflitoPreco("Insumo repetido na receita.");
           await tx.update(i).set({insumoId:produto,updatedAt:new Date()}).where(and(escopo,eq(i.id,linha.id)));

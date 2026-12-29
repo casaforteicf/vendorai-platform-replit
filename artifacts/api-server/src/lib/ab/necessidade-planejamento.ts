@@ -1,6 +1,6 @@
 import {conciliarRetiradas} from "./retiradas-servico.js";
 import { camposCardapio, type AgendaPersistida } from "./agenda-coluna.js";
-import { alinharPrevisoes } from "./ocupacao-aj.js";
+import { alinharPrevisoes, doHotel, usaOcupacaoDoDia } from "./ocupacao-aj.js";
 import { and, asc, eq, gte, inArray, lte, sql } from "drizzle-orm";
 import {
   abBriffingPrevisoesTable,
@@ -40,7 +40,7 @@ export type Necessidade = {
   unidade: string;
   necessario: number;
   disponivel: number;
-  comprar: number; retirado?:number;
+  comprar: number; retirado?:number; pendente?:number;
   /** Quanto do necessário vem de item comprado de fornecedor. */
   comprados: number;
   /** Taxonomia do insumo (cadastro vence; senão, nome). */
@@ -73,14 +73,14 @@ export type OpcoesNecessidade = {
 type Tx = Parameters<Parameters<typeof withTenantTx>[1]>[0];
 
 export type DadosNecessidade = {
-  baixas?:Array<typeof abRequisicoesTable.$inferSelect>;
+  baixas?: Parameters<typeof conciliarRetiradas>[0];
   menus: Array<typeof abCardapiosTable.$inferSelect & {agendaDia?:AgendaPersistida|null}>;
-  previsoes: Array<typeof abBriffingPrevisoesTable.$inferSelect>;
+  previsoes: Array<Pick<typeof abBriffingPrevisoesTable.$inferSelect,"data"|"servico"|"ocupacao"|"adultosEquivalentes">>;
   itens: Array<typeof abCardapioItensTable.$inferSelect>;
   fichas: Array<typeof abFichasTecnicasTable.$inferSelect>;
   insumos: Array<typeof abFichaInsumosTable.$inferSelect>;
   saldos: Array<typeof abEstoqueInsumosTable.$inferSelect>;
-  matrizes: Array<typeof abCardapioMatrizesTable.$inferSelect>;
+  matrizes: Array<Pick<typeof abCardapioMatrizesTable.$inferSelect, "id"|"servico">>;
   comprados: Array<typeof abCardapioMatrizItensTable.$inferSelect>;
   catalogo: Array<Pick<typeof insumosTable.$inferSelect, "id"|"nome"|"unidade"|"categoria"|"subcategoria">>;
 };
@@ -118,7 +118,21 @@ export async function carregarDadosNecessidade(
       gte(abBriffingPrevisoesTable.data, inicio),
       lte(abBriffingPrevisoesTable.data, fim),
     ));
-      const previsoes = await alinharPrevisoes(tx, tenantId, salvas);
+  // Uma agenda importada pode não ter um briefing salvo. Buscar a ocupação em lote.
+  const hoje = new Intl.DateTimeFormat("sv-SE",{timeZone:"America/Sao_Paulo"}).format(new Date());
+  const fontes = salvas.map(({data,servico,ocupacao,adultosEquivalentes}) =>
+    ({data,servico,ocupacao,adultosEquivalentes}));
+  const cobertas = new Set(fontes.map(p=>p.data+"|"+p.servico));
+  if (usaOcupacaoDoDia(tx,tenantId)) {
+    for (const {data,servico,agendaDia} of menus) {
+      const chave = data+"|"+servico;
+      if (data>=hoje && agendaDia?.origemImportacao && doHotel(servico) && !cobertas.has(chave)) {
+        fontes.push({data,servico,ocupacao:0,adultosEquivalentes:null});
+        cobertas.add(chave);
+      }
+    }
+  }
+  const previsoes = await alinharPrevisoes(tx, tenantId, fontes);
 
   const menuIds = menus.map((menu) => menu.id);
   const itens = menuIds.length
@@ -145,7 +159,7 @@ export async function carregarDadosNecessidade(
   // Comprados de fornecedor: matriz confirmada + previsão do dia dão a
   // quantidade a comprar, exatamente como no planejamento por ficha.
   const matrizes = await tx
-    .select()
+    .select({id:abCardapioMatrizesTable.id,servico:abCardapioMatrizesTable.servico})
     .from(abCardapioMatrizesTable)
     .where(and(
       eq(abCardapioMatrizesTable.tenantId, tenantId),
@@ -170,7 +184,16 @@ export async function carregarDadosNecessidade(
   }).from(insumosTable).where(eq(insumosTable.tenantId, tenantId));
 
   const r=abRequisicoesTable;
-  const baixas=await tx.select().from(r).where(and(eq(r.tenantId,tenantId),eq(r.status,"entregue"),gte(r.dataServico,inicio),lte(r.dataServico,fim)));
+  // Em instalações anteriores à migração de destino não existem baixas vinculadas.
+  // Não referenciar colunas ausentes, nem deduzir destino pela data da retirada.
+  const destino = await tx.execute(sql`select count(*) = 2 as ok from information_schema.columns
+    where table_schema='public' and table_name='ab_requisicoes'
+    and column_name in ('data_servico','servico_destino')`);
+  const baixas = destino.rows[0]?.ok === true ? await tx.select({
+    id:r.id,dataServico:r.dataServico,servicoDestino:r.servicoDestino,insumoId:r.insumoId,
+    unidadeBase:r.unidadeBase,quantidadeBase:r.quantidadeBase,status:r.status,baixaAplicadaEm:r.baixaAplicadaEm
+  }).from(r).where(and(eq(r.tenantId,tenantId),eq(r.status,"entregue"),
+    gte(r.dataServico,inicio),lte(r.dataServico,fim))) : undefined;
   return { menus, previsoes, itens, fichas, insumos, saldos, matrizes, comprados, catalogo, baixas };
 }
 
@@ -201,7 +224,18 @@ export function calcularNecessidade(
     lista.push(insumo);
     insumosPorFicha.set(insumo.fichaId, lista);
   }
-  const retirar=conciliarRetiradas(dados.baixas??[]);
+  const retirar=conciliarRetiradas((dados.baixas??[]).flatMap(b=>{
+    const unidade = catalogoPorId.get(b.insumoId)?.unidade ?? b.unidadeBase;
+    const qtd = quantidadeNaUnidadeDoInsumo(Number(b.quantidadeBase),b.unidadeBase,unidade);
+    return qtd !== null && qtd > 0 ? [{...b,unidadeBase:unidade,quantidadeBase:String(qtd)}] : [];
+  }));
+  const porServico = new Map(previsoes.map(p=>[p.data+"|"+p.servico,p]));
+  const contagem = new Map<string,number>();
+  for (const m of menus) {
+    const chave = m.data+"|"+m.servico;
+    contagem.set(chave,(contagem.get(chave)??0)+1);
+  }
+  const hoje = new Intl.DateTimeFormat("sv-SE",{timeZone:"America/Sao_Paulo"}).format(new Date());
   const saldoPorInsumo = new Map<string, number>();
   for (const saldo of saldos) {
     saldoPorInsumo.set(saldo.insumoId, (saldoPorInsumo.get(saldo.insumoId) ?? 0) + Number(saldo.quantidade));
@@ -217,7 +251,11 @@ export function calcularNecessidade(
       o.data === menu.data && o.servico === menu.servico &&
       (!o.cardapioId || (menu.agendaDia && o.cardapioId === menu.id)))) continue;
 
-    const previsao = menu.agendaDia ? {ocupacao:Math.ceil(menu.agendaDia.base),adultosEquivalentes:menu.agendaDia.base} : previsoes.find((item) => item.data === menu.data && item.servico === menu.servico);
+    const chaveServico = menu.data+"|"+menu.servico;
+    const usarOficial = menu.agendaDia?.origemImportacao && doHotel(menu.servico) && menu.data>=hoje;
+    const previsao = menu.agendaDia && !usarOficial
+      ? {ocupacao:Math.ceil(menu.agendaDia.base),adultosEquivalentes:menu.agendaDia.base}
+      : porServico.get(chaveServico);
     if (!previsao || previsao.ocupacao <= 0) {
       menusSemPrevisao += 1;
       continue;
@@ -254,7 +292,7 @@ export function calcularNecessidade(
           comprar: 0,
           comprados: 0, categoria:null, subcategoria:null,
         };
-        if(insumo.insumoId && !menu.agendaDia){
+        if(insumo.insumoId && contagem.get(chaveServico)===1){
           atual.retirado=(atual.retirado??0)+retirar(menu.data,menu.servico,insumo.insumoId,unidade,consumo);
         }
         atual.necessario += consumo;
@@ -317,6 +355,8 @@ export function calcularNecessidade(
       categoria: classificacao?.categoria ?? null,
       subcategoria: classificacao?.subcategoria ?? null,
       necessario: Number(item.necessario.toFixed(3)),
+      retirado: Number((item.retirado??0).toFixed(3)),
+      pendente: Number(Math.max(0,item.necessario-(item.retirado??0)).toFixed(3)),
       disponivel: Number(item.disponivel.toFixed(3)),
       comprar: Number(Math.max(0, item.necessario - (item.retirado??0) - item.disponivel).toFixed(3)),
       comprados: Number((item.comprados ?? 0).toFixed(3)),
@@ -349,5 +389,31 @@ export async function calcularNecessidadeDoPeriodo(
     return { dias: [], necessidades: [], avisos: ["Nenhuma ocorrência selecionada."] };
   }
   const dados = await carregarDadosNecessidade(tx, tenantId, faixa.inicio, faixa.fim);
-  return calcularNecessidade(dados, opcoes);
+  const resultado = calcularNecessidade(dados, opcoes);
+  if (!dados.baixas) resultado.avisos.push("Vínculo das retiradas indisponível. Confira as baixas antes de comprar.");
+  return resultado;
+}
+
+// A chave de repetição protege a tentativa. Este limite também cobre dois
+// operadores com chaves diferentes para o mesmo destino.
+export async function limiteRetirada(tx:Tx,tenantId:string,data:string,servico:string,insumoId:string,unidade:string,comPedidos:boolean) {
+  await tx.execute(sql`select pg_advisory_xact_lock(hashtextextended(${JSON.stringify([tenantId,data,servico,insumoId])},0))`);
+  const dados=await carregarDadosNecessidade(tx,tenantId,data,data);
+  if (!dados.baixas || dados.menus.filter(m=>m.servico===servico).length>1) return null;
+  const plano=calcularNecessidade(dados,{ocorrencias:[{data,servico}]});
+  const item=plano.necessidades.find(i=>i.insumoId===insumoId);
+  if(!item || item.pendente==null) return null;
+  const saldo=quantidadeNaUnidadeDoInsumo(item.pendente,item.unidade,unidade);
+  if(saldo==null || !comPedidos)return saldo;
+  const r=abRequisicoesTable;
+  const abertos=await tx.select({q:r.quantidadeBase,u:r.unidadeBase}).from(r).where(and(
+    eq(r.tenantId,tenantId),eq(r.dataServico,data),eq(r.servicoDestino,servico),
+    eq(r.insumoId,insumoId),inArray(r.status,["pendente","aprovada"])));
+  let disponivel=saldo;
+  for(const pedido of abertos){
+    const q=quantidadeNaUnidadeDoInsumo(Number(pedido.q),pedido.u,unidade);
+    if(q==null)return null;
+    disponivel-=q;
+  }
+  return Math.max(0,Number(disponivel.toFixed(4)));
 }

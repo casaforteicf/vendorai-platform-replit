@@ -245,6 +245,8 @@ const GRUPO_POR_TIPO_MANUAL: Record<string, GrupoQuantitativo> = {
   "folhas e verduras": "folhas",
   "frutas": "frutas",
   "laticinios e ovos": "laticinios_ovos",
+  "acompanhamentos": "acompanhamento",
+  "saladas": "salada",
   "acompanhamento": "acompanhamento",
   "salada": "salada",
 };
@@ -276,7 +278,7 @@ function grupoPelaClassificacao(texto: string): GrupoQuantitativo | null {
  * Quando não há correspondência, preserva a regra legada de posição como
  * fallback. O tipo pode trazer uma correção manual, por exemplo "Leguminosas".
  */
-export function grupoDoItem(item: Pick<ItemModeloQuantitativo, "secao" | "posicao" | "tipo" | "item" | "quantidadePorPax" | "comprado">): GrupoQuantitativo {
+export function grupoDoItem(item: Pick<ItemModeloQuantitativo, "secao" | "posicao" | "tipo" | "quantidadePorPax" | "comprado"> & {item?:string}): GrupoQuantitativo {
   if (item.comprado) return "comprado";
   if (item.quantidadePorPax !== null && item.quantidadePorPax !== undefined) return "porcao_por_pax";
   if (item.secao === "refeitorio") {

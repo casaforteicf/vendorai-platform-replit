@@ -18,3 +18,20 @@ it("dois eventos no mesmo dia usam públicos próprios sem multiplicar a previs�
   const ausente=calcularNecessidade(dados as unknown as DadosNecessidade,{ocorrencias:[{data,servico,cardapioId:"ausente"}]});
   expect(ausente.necessidades).toHaveLength(0);
 });
+
+it("usa a previsão atual da agenda importada e abate apenas a baixa vinculada uma vez",()=>{
+  const data="2099-01-01",servico="almoco";
+  const baixa={id:"r",dataServico:data,servicoDestino:servico,insumoId:"i",unidadeBase:"g",
+    quantidadeBase:"4000",status:"entregue",baixaAplicadaEm:new Date("2098-12-31")};
+  const dados={menus:[{id:"m",data,servico,agendaDia:{base:999,origemImportacao:true}}],
+    previsoes:[{data,servico,ocupacao:150,adultosEquivalentes:"125"}],
+    itens:[{cardapioId:"m",fichaId:"f",porcoesPorPax:"1"}],fichas:[{id:"f"}],
+    insumos:[{fichaId:"f",insumoId:"i",insumoNome:"Maminha",unidadeBase:"g",quantidadePorPorcao:"96",fatorCorrecao:"1"}],
+    saldos:[{insumoId:"i",quantidade:"5"}],matrizes:[],comprados:[],catalogo:[{id:"i",unidade:"kg"}],
+    baixas:[baixa,baixa,{...baixa,id:"j",servicoDestino:"jantar"}]} as unknown as DadosNecessidade;
+  expect(calcularNecessidade(dados).necessidades[0]).toMatchObject({necessario:12,retirado:4,pendente:8,disponivel:5,comprar:3});
+  dados.previsoes[0]!.adultosEquivalentes="25";
+  expect(calcularNecessidade(dados).necessidades[0]).toMatchObject({necessario:2.4,retirado:2.4,pendente:0,comprar:0});
+  dados.previsoes=[];
+  expect(calcularNecessidade(dados).necessidades).toHaveLength(0);
+});
