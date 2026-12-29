@@ -12,6 +12,8 @@ export const documentoAgenda = sql<AgendaPersistida | null>
   `nullif(to_jsonb(${abCardapiosTable}.*) -> 'agenda_dia', 'null'::jsonb)`;
 export const camposCardapio = {
   ...getTableColumns(abCardapiosTable),
+  // A migração da série pode chegar depois da API. A leitura deve continuar disponível.
+  matrizSerieId: sql<string | null>`to_jsonb(${abCardapiosTable}.*) ->> 'matriz_serie_id'`.as("matriz_serie_id"),
   agendaDia: documentoAgenda.as("agenda_dia"),
 };
 
