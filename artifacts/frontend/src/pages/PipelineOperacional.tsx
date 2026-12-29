@@ -236,6 +236,25 @@ function toDateInput(value?: string | null) {
   return Number.isNaN(date.getTime()) ? "" : date.toISOString().slice(0, 10);
 }
 
+type InstallationVisit = {
+  id: string; visitNumber: number; status: string;
+  customerAcceptanceStatus?: string | null; receiverName?: string | null;
+};
+type InstallationDomainItem = {
+  id: string; visitId: string; status: string; productName: string;
+  quantity: number | string; unitIndex?: number | null; location?: string | null;
+  attributes?: Record<string, unknown> | null; observation?: string | null;
+  evidenceRequired?: boolean;
+  checks?: Array<{ key?: string; label?: string; completed?: boolean }> | null;
+};
+type InstallationOccurrence = {
+  id: string; checklistItemId?: string | null; type: string; description: string; status: string;
+};
+type InstallationDomainResponse = {
+  currentVisitId: string; visits: InstallationVisit[];
+  items: InstallationDomainItem[]; occurrences: InstallationOccurrence[];
+};
+
 type InstallationStatus =
   | "pendente"
   | "em_instalacao"
@@ -438,6 +457,14 @@ export default function PipelineOperacional() {
     queryKey: ["work-card-attachments", selectedCard?.id],
     enabled: !!selectedCard?.id,
     queryFn: () => api(`/api/work-cards/${selectedCard!.id}/attachments`),
+  });
+
+  const installationQuery = useQuery<InstallationDomainResponse>({
+    queryKey: ["work-card-installation", selectedCard?.id, tenantId, user?.id],
+    enabled: !!tenantId && !!selectedCard?.id && selectedCard.pipeline === "execucao"
+      && isInstallationStage(selectedCard.etapa),
+    queryFn: () => api<InstallationDomainResponse>(`/api/work-cards/${selectedCard!.id}/installation`),
+    retry: false,
   });
 
   const leadMap = useMemo(() => new Map((leadsQuery.data ?? []).map((l) => [l.id, l])), [leadsQuery.data]);

@@ -213,6 +213,7 @@ function NovoPedidoDialog({ tenantId, open, onOpenChange }: { tenantId: string; 
 }
 
 export default function FoodPedidos() {
+  const { toast } = useToast();
   const { user } = useAuth();
   const tenantId = user?.tenantId ?? "";
   const qc = useQueryClient();
