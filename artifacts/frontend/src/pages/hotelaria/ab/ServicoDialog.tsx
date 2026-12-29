@@ -1,4 +1,5 @@
 import { PratosDoDia } from "./PratosDoDia";
+import ImportarCardapiosDia from "./ImportarCardapiosDia";
 import { ProgramacaoMatriz } from "./ProgramacaoMatriz";
 import { RefeicoesInternas } from "./RefeicoesInternas";
 import { diasModelo } from "./AdicionarItem";
@@ -151,6 +152,7 @@ export default function ServicoDialog(props: Props) {
   const [refsCafe,setRefsCafe]=useState<RefCafe[]>([]);
   const { auth, data, servico, rotulo, previsto, equivalentesPrevistos, fechar, aoSalvar, telaCheia = false } = props;
   const [fichas, setFichas] = useState<FichaTecnica[]>([]);
+  const [importando,setImportando]=useState(false);
   const [matrizes, setMatrizes] = useState<MatrizSemanal[]>([]);
   const [matrizId, setMatrizId] = useState("");
   const [pratosMatriz, setPratosMatriz] = useState<PratoDaMatriz[] | null>(null);
@@ -456,6 +458,9 @@ export default function ServicoDialog(props: Props) {
   return (
     <Dialog open onOpenChange={aberto => { if (!aberto) voltar(); }}>
       <DialogContent data-servico-dia="" className={telaCheia ? "inset-0 !left-0 !top-0 !bottom-0 !right-0 !h-dvh !max-h-dvh !w-screen !max-w-none !translate-x-0 !translate-y-0 !rounded-none !flex !flex-col overflow-y-auto p-4 sm:p-6 print:hidden" : "sm:max-w-5xl print:hidden"}>
+        {importando && <ImportarCardapiosDia auth={auth} data={data} servico={servico}
+          servicos={[{chave:servico,rotulo,base:0}]}
+          fechado={()=>setImportando(false)} salvo={()=>{setImportando(false);aoSalvar();fechar();}}/>}
         {edicaoMatriz && <EditorItemCardapio auth={auth} alvo={{...edicaoMatriz, previsao:{servico:rotulo+" · "+formatarDataBR(data), base:baseBriefing}}} fechar={() => setEdicaoMatriz(null)}
           salvo={excluido => {
             setEdicaoMatriz(null);
@@ -505,6 +510,7 @@ export default function ServicoDialog(props: Props) {
             {aba === "Cardápio" && <>
               <div className="sd-row">
                 <h2>{linhas.length} {linhas.length===1?"prato":"pratos"}</h2>
+                <button type="button" className={botaoClass} disabled={salvando||pendente} onClick={()=>setImportando(true)}>Importar cardápio</button>
                 {menuId && <button type="button" className={botaoClass} disabled={salvando}
                   onClick={() => { if ((!outroMenuAlterado) || window.confirm("Descartar alterações do cardápio desta data?")) abrirMenu(); }}>
                   + Novo cardápio

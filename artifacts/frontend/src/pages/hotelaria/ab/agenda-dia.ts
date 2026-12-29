@@ -3,9 +3,9 @@ import type {Cardapio,CardapioServico,FichaTecnica,InsumoCatalogo} from "@/lib/a
 export type Parte={nome:string;id:string|null;gramas:number;preco:number|null};
 export type PratoDia={nome:string;grupo:string;percentual:number;preparo:string;insumos:Parte[]};
 export type MenuDia={nome:string;grupos:string[];pratos:PratoDia[]};
-export type EventoDia={id?:string;atualizado?:string;data:string;servico:CardapioServico;evento:string;hora:string;base:number;ativo:boolean;menu:MenuDia;alternativas:MenuDia[]};
+export type EventoDia={id?:string;atualizado?:string;origemImportacao?:boolean;data:string;servico:CardapioServico;evento:string;hora:string;base:number;ativo:boolean;menu:MenuDia;alternativas:MenuDia[]};
 export type ServicoDia={chave:string;rotulo:string;horario?:string|null;base:number};
-export type Registro=Cardapio & {status?:string;agendaDia?:Pick<EventoDia,"evento"|"hora"|"base"|"menu"|"alternativas">|null};
+export type Registro=Cardapio & {status?:string;agendaDia?:Pick<EventoDia,"evento"|"hora"|"base"|"menu"|"alternativas"|"origemImportacao">|null};
 export const vazio=(nome=""):MenuDia=>({nome,grupos:["Principal"],pratos:[]});
 export const normal=(s:string)=>s.trim().toLocaleLowerCase("pt-BR");
 export const peso=(u:string)=>/^(g|gr|gramas?|kg|quilos?)$/i.test(u.trim());
@@ -35,7 +35,7 @@ export const porcao=(p:PratoDia)=>p.insumos.reduce((s,a)=>s+a.gramas*(a.preco??0
 export const custo=(e:EventoDia)=>e.menu.pratos.reduce((s,p)=>s+porcao(p)*e.base*p.percentual/100,0);
 export const precoPendente=(a:Pick<Parte,"nome"|"preco">)=>
   a.preco==null || (a.preco<=0 && !/^[aá]gua$/i.test(a.nome.trim()));
-export const parcial=(e:EventoDia)=>!e.base||!e.menu.pratos.length||e.menu.pratos.some(p=>!p.insumos.length||p.insumos.some(precoPendente));
+export const parcial=(e:EventoDia)=>!e.base||!e.menu.pratos.length||e.menu.pratos.some(p=>p.percentual<=0||!p.insumos.length||p.insumos.some(precoPendente));
 export const chave=(a:Parte)=>JSON.stringify([a.id||normal(a.nome),a.preco]);
 export function totais(e:EventoDia){
   const linhas=new Map<string,Parte>();

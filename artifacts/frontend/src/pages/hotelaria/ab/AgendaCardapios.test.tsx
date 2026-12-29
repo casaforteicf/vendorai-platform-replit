@@ -165,3 +165,15 @@ it("recupera a nova data do evento após recarregar o dia de origem", async () =
     await waitFor(() => expect(props.selecionar).toHaveBeenCalledWith("2026-12-31"));
   } finally { sessionStorage.removeItem(chave); }
 });
+
+it("abre o importador diário sem gravar antes da conferência",async()=>{
+  render(<AgendaCardapios auth={{tenantId:"aj",token:"teste"}} data="2027-01-01"
+    servicos={[{chave:"almoco",rotulo:"Almoço",horario:"11:30",base:90}]} selecionar={vi.fn()} recarregar={vi.fn()}/>);
+  fireEvent.click(await screen.findByRole("button",{name:"Importar cardápios"}));
+  fireEvent.change(screen.getByLabelText("Serviço padrão"),{target:{value:"almoco"}});
+  fireEvent.change(screen.getByLabelText("Ou cole os cardápios"),{target:{value:"Frango\nPeixe"}});
+  fireEvent.click(screen.getByRole("button",{name:"Revisar importação"}));
+  expect(await screen.findByText("2 prato(s) para revisar")).toBeVisible();
+  expect(screen.getByRole("button",{name:"Salvar cardápios como rascunho"})).toBeDisabled();
+  expect(vi.mocked(abFetch).mock.calls.every(c=>!c[2]?.method)).toBe(true);
+});
