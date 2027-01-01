@@ -78,7 +78,9 @@ router.get("/tenants/:tenantId/ab/dashboard", async (req, res) => {
         .where(and(eq(abBriffingPrevisoesTable.tenantId, tenantId), eq(abBriffingPrevisoesTable.data, hoje)));
 
       const previsoesHoje = await alinharPrevisoes(tx, tenantId, originaisHoje, aj);
-      const ajusteHoje = previsoesHoje.reduce((n, x, i) => n + Number(x.ocupacao) - Number(originaisHoje[i]!.ocupacao), 0);
+      // O alinhamento pode remover serviços sem base de ocupação.
+      const ajusteHoje = previsoesHoje.reduce((n, x) => n + Number(x.ocupacao), 0)
+        - originaisHoje.reduce((n, x) => n + Number(x.ocupacao), 0);
       const ocupacoes14 = await tx.select().from(abOcupacaoDiariaTable)
         .where(and(
           eq(abOcupacaoDiariaTable.tenantId, tenantId),
@@ -100,25 +102,46 @@ router.get("/tenants/:tenantId/ab/dashboard", async (req, res) => {
         categoria: insumosTable.categoria,
       }).from(insumosTable)
         .where(eq(insumosTable.tenantId, tenantId));
-      const ordens = await tx.select().from(abOrdensCompraTable)
+      const ordens = await tx.select({
+        id: abOrdensCompraTable.id,
+        status: abOrdensCompraTable.status,
+      }).from(abOrdensCompraTable)
         .where(and(
           eq(abOrdensCompraTable.tenantId, tenantId),
           inArray(abOrdensCompraTable.status, ["sugerida", "aprovada", "pendente_entrega", "parcialmente_recebida"]),
         ));
       const sugeridas = ordens.filter(o => o.status === "sugerida").map(o => o.id);
-      const itensSugeridos = sugeridas.length ? await tx.select().from(abOrdemCompraItensTable).where(and(
+      const itensSugeridos = sugeridas.length ? await tx.select({
+        insumoId: abOrdemCompraItensTable.insumoId,
+        quantidade: abOrdemCompraItensTable.quantidade,
+        custoEstimado: abOrdemCompraItensTable.custoEstimado,
+        unidade: abOrdemCompraItensTable.unidade,
+      }).from(abOrdemCompraItensTable).where(and(
         eq(abOrdemCompraItensTable.tenantId, tenantId), inArray(abOrdemCompraItensTable.ordemId, sugeridas),
       )) : [];
-      const producaoHoje = await tx.select().from(abProducaoOrdensTable)
+      const producaoHoje = await tx.select({
+        status: abProducaoOrdensTable.status,
+      }).from(abProducaoOrdensTable)
         .where(and(eq(abProducaoOrdensTable.tenantId, tenantId), eq(abProducaoOrdensTable.data, hoje)));
-      const menusHoje = await tx.select().from(abCardapiosTable)
+      // O painel só precisa dos IDs, mesmo em bases sem matriz_serie_id.
+      const menusHoje = await tx.select({
+        id: abCardapiosTable.id,
+      }).from(abCardapiosTable)
         .where(and(eq(abCardapiosTable.tenantId, tenantId), eq(abCardapiosTable.data, hoje), eq(abCardapiosTable.ativo, true)));
       const menuIds = menusHoje.map((item) => item.id);
       const itensMenuHoje = menuIds.length
-        ? await tx.select().from(abCardapioItensTable).where(and(eq(abCardapioItensTable.tenantId, tenantId), inArray(abCardapioItensTable.cardapioId, menuIds)))
+        ? await tx.select({ fichaId: abCardapioItensTable.fichaId }).from(abCardapioItensTable).where(and(eq(abCardapioItensTable.tenantId, tenantId), inArray(abCardapioItensTable.cardapioId, menuIds)))
         : [];
-      const fichas = await tx.select().from(abFichasTecnicasTable).where(eq(abFichasTecnicasTable.tenantId, tenantId));
-      const sobras14 = await tx.select().from(abSobrasTable)
+      const fichas = await tx.select({
+        id: abFichasTecnicasTable.id,
+        status: abFichasTecnicasTable.status,
+      }).from(abFichasTecnicasTable).where(eq(abFichasTecnicasTable.tenantId, tenantId));
+      const sobras14 = await tx.select({
+        data: abSobrasTable.data,
+        pesoKg: abSobrasTable.pesoKg,
+        custoUnitario: abSobrasTable.custoUnitario,
+        insumoId: abSobrasTable.insumoId,
+      }).from(abSobrasTable)
         .where(and(eq(abSobrasTable.tenantId, tenantId), gte(abSobrasTable.data, diasAtras(hoje, 13))));
       const avaliacoesMes = await tx.select().from(abEstoqueAvaliacoesTable)
         .where(and(
@@ -135,7 +158,11 @@ router.get("/tenants/:tenantId/ab/dashboard", async (req, res) => {
           gte(abBriffingPrevisoesTable.data, inicioMes),
           lte(abBriffingPrevisoesTable.data, hoje),
         ));
-      const recebimentosMes = await tx.select().from(abRecebimentosTable)
+      const recebimentosMes = await tx.select({
+        insumoId: abRecebimentosTable.insumoId,
+        quantidade: abRecebimentosTable.quantidade,
+        unidade: abRecebimentosTable.unidade,
+      }).from(abRecebimentosTable)
         .where(and(
           eq(abRecebimentosTable.tenantId, tenantId),
           eq(abRecebimentosTable.status, "aprovado"),
@@ -203,7 +230,7 @@ router.get("/tenants/:tenantId/ab/dashboard", async (req, res) => {
       const previsao = dados.previsoesHoje.find((item) => item.servico === servico);
       const mesmoDia = dados.aj && doHotel(servico);
       const ocupacaoServico = !mesmoDia && servicoUsaDiaAnterior(servico) ? dados.ocupacaoOntem : dados.ocupacaoHoje;
-      const base = entradaDemandaDoServico(ocupacaoServico, servico);
+      const base = entradaDemandaDoServico(ocupacaoServico, servico, dados.config, hoje);
       if (!base) {
         return {
           servico,
