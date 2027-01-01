@@ -74,6 +74,7 @@ type MissionEvent = {
 type MissionDetail = {
   mission: Mission;
   events: MissionEvent[];
+  companies?:Record<string,string>[];
 };
 
 function headers() {
@@ -101,6 +102,10 @@ async function api<T>(url: string, init?: RequestInit): Promise<T> {
 
 const STATUS_LABELS: Record<string, string> = {
   planning: "Planejando",
+  partial: "Parcialmente concluída",
+  needs_intervention: "Aguardando intervenção",
+  cancelled:"Cancelada",
+  queued:"Aguardando execução",
   running: "Executando",
   paused_approval: "Aguardando aprovação",
   completed: "Concluída",
@@ -130,6 +135,54 @@ function jsonPreview(value: unknown) {
   }
 }
 
+function MissionResults({detail}:{detail:MissionDetail}){
+  const {mission,events,companies=[]}=detail;
+  const [ids,setIds]=useState<number[]>([]);
+  const {toast}=useToast();
+  const client=useQueryClient();
+  const url="/api/vendi/missions/"+mission.id;
+  type Option={id:string;name:string};
+  const options=useQuery({queryKey:["vendi-options",mission.id],queryFn:()=>api<{owners:Option[];drafts:Option[]}>(url+"/options"),enabled:!!ids.length,retry:false});
+  const save=useMutation({
+    mutationFn:(form:FormData)=>api<{created:number;skipped:number}>(url+"/crm",{method:"POST",body:JSON.stringify({
+      ids,revision:events.length,owner:form.get("owner"),draft:form.get("draft"),segment:form.get("segment"),list:form.get("list"),strategy:form.get("strategy"),task:form.has("task")
+    })}),
+    onSuccess:r=>{toast({title:r.created+" novos leads · "+r.skipped+" ignorados"});setIds([]);void client.invalidateQueries({queryKey:["vendi-mission",mission.id]})},
+    onError:(e:Error)=>toast({title:e.message,variant:"destructive"})
+  });
+  const total=mission.plan.length;
+  const done=mission.plan.filter(s=>s.done).length;
+  const seconds=mission.startedAt?Math.max(0,Math.round((Date.parse(mission.completedAt??mission.updatedAt)-Date.parse(mission.startedAt))/1000)):0;
+  return <Card className="space-y-3 p-4 text-sm">
+    <h3 className="font-semibold">{companies.length} empresas · {done} de {total} etapas executadas</h3>
+    <p>{events.filter(e=>e.type==="tool_start").length} tentativas · {seconds}s até o último registro · {Number(mission.result?.aiCalls)>0 ? "IA do planejamento US$ "+Number(mission.result?.aiCostUsd).toFixed(5) : "Custo de IA não informado"} · Tarifas externas não apuradas</p>
+    {!!total && <progress className="w-full" max={total} value={done}/>}
+    {companies.length>0 && <>
+      <p className="text-xs">Selecione empresas com telefone para o CRM. Confira o município e a fonte antes de incluir. A operação ignora possíveis duplicatas e não envia mensagens.</p>
+      <div className="max-h-96 overflow-auto">
+      {companies.map((c,i)=><label key={i} className="flex items-start gap-3 border-b py-2">
+        <input type="checkbox" disabled={(c.phone??"").replace(/\D/g,"").length<10||c.source==="crm.leads.list"||c.validation==="CLOSED_TEMPORARILY"||save.isPending||mission.status==="running"}
+          checked={ids.includes(i)} onChange={e=>setIds(e.target.checked?[...ids,i]:ids.filter(j=>j!==i))}/>
+        <span className="min-w-0 break-words"><b>{c.name}</b> · {[c.city,c.state,c.category,c.phone,c.email,c.site].filter(Boolean).join(" · ")}
+          <span className="block text-xs">{c.address}</span>
+          <span className="block text-xs text-muted-foreground">{c.source} · {fmt(c.obtainedAt)} · {c.validation} · Confiança {c.confidence}</span>
+        </span>
+      </label>)}
+      </div>
+      {!!ids.length && (options.isError?<p>Opções indisponíveis. A inclusão exige acesso de administrador.</p>:options.data&&
+        <form className="grid gap-2 sm:grid-cols-2" onSubmit={e=>{e.preventDefault();save.mutate(new FormData(e.currentTarget))}}>
+        <Input name="list" placeholder="Nome da lista comercial" maxLength={120}/>
+        <Input name="segment" placeholder="Segmento" maxLength={100}/>
+        <select className="bg-background" name="owner"><option value="">Sem responsável</option>{options.data.owners.map(o=><option key={o.id} value={o.id}>{o.name}</option>)}</select>
+        <select className="bg-background" name="draft"><option value="">Sem campanha</option>{options.data.drafts.map(o=><option key={o.id} value={o.id}>{o.name}</option>)}</select>
+        <Textarea name="strategy" placeholder="Estratégia de abordagem" maxLength={600}/>
+        <label><input type="checkbox" name="task"/> Criar tarefa de validação por novo lead</label>
+        <Button disabled={save.isPending||ids.length>100} type="submit">Incluir selecionadas no CRM ({ids.length})</Button>
+        </form>)}
+    </>}
+  </Card>
+}
+
 export default function VendiOperations() {
   const queryClient = useQueryClient();
   const { toast } = useToast();
@@ -147,14 +200,14 @@ export default function VendiOperations() {
   });
 
   const missionsQuery = useQuery({
-    queryKey: ["vendi-missions"],
+    queryKey: ["vendi-missions",rmsTenant],
     queryFn: () => api<Mission[]>("/api/vendi/missions"),
     refetchInterval: 4000,
   });
 
   const missionId = selectedMissionId || missionsQuery.data?.[0]?.id || "";
   const detailQuery = useQuery({
-    queryKey: ["vendi-mission", missionId],
+    queryKey: ["vendi-mission", missionId,rmsTenant],
     queryFn: () => api<MissionDetail>(`/api/vendi/missions/${missionId}`),
     enabled: Boolean(missionId),
     refetchInterval: (query) => {
@@ -172,7 +225,7 @@ export default function VendiOperations() {
     onSuccess: ({ mission }) => {
       setCustomizationRequest("");
       setSelectedMissionId(mission.id);
-      void queryClient.invalidateQueries({ queryKey: ["vendi-missions"] });
+      void queryClient.invalidateQueries({ queryKey: ["vendi-missions",rmsTenant] });
       toast({ title: "Solicitação registrada", description: "Pedido salvo no seu tenant para análise. Nenhuma alteração foi executada." });
     },
     onError: (error: Error) => toast({ title: "Erro ao registrar solicitação", description: error.message, variant: "destructive" }),
@@ -191,7 +244,7 @@ export default function VendiOperations() {
     onSuccess: (data) => {
       setObjective("");
       setSelectedMissionId(data.missionId);
-      void queryClient.invalidateQueries({ queryKey: ["vendi-missions"] });
+      void queryClient.invalidateQueries({ queryKey: ["vendi-missions",rmsTenant] });
       void queryClient.invalidateQueries({ queryKey: ["vendi-mission", data.missionId] });
       toast({
         title: "Missão criada",
@@ -206,7 +259,7 @@ export default function VendiOperations() {
   const runMission = useMutation({
     mutationFn: (id: string) => api(`/api/vendi/missions/${id}/run`, { method: "POST" }),
     onSuccess: (_data, id) => {
-      void queryClient.invalidateQueries({ queryKey: ["vendi-missions"] });
+      void queryClient.invalidateQueries({ queryKey: ["vendi-missions",rmsTenant] });
       void queryClient.invalidateQueries({ queryKey: ["vendi-mission", id] });
     },
     onError: (error: Error) => toast({ title: "Execução", description: error.message, variant: "destructive" }),
@@ -218,7 +271,7 @@ export default function VendiOperations() {
       body: JSON.stringify({ toolIds: [toolId] }),
     }),
     onSuccess: (_data, input) => {
-      void queryClient.invalidateQueries({ queryKey: ["vendi-missions"] });
+      void queryClient.invalidateQueries({ queryKey: ["vendi-missions",rmsTenant] });
       void queryClient.invalidateQueries({ queryKey: ["vendi-mission", input.id] });
       toast({ title: "Ação aprovada", description: "O Vendi retomou a missão." });
     },
@@ -404,7 +457,7 @@ export default function VendiOperations() {
                   </div>
                   <Button
                     variant="outline"
-                    disabled={runMission.isPending || detail.mission.status === "completed"}
+                    disabled={runMission.isPending || ["completed","running","cancelled","paused_approval"].includes(detail.mission.status)}
                     onClick={() => runMission.mutate(detail.mission.id)}
                   >
                     {runMission.isPending ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Play className="mr-2 h-4 w-4" />}
@@ -446,6 +499,7 @@ export default function VendiOperations() {
                 )}
               </Card>
 
+              <MissionResults detail={detail} key={detail.mission.id+":"+detail.events.length}/>
               <div className="grid gap-5 lg:grid-cols-2">
                 <Card className="p-4">
                   <h3 className="font-semibold">Plano</h3>
@@ -457,6 +511,8 @@ export default function VendiOperations() {
                           <span className="flex h-6 w-6 items-center justify-center rounded-full bg-muted text-xs font-semibold">{index + 1}</span>
                           <code className="text-xs font-medium">{String(step.toolId ?? "")}</code>
                         </div>
+                        <small>{step.done?"Executada":"Pendente"} · {String(step.input?.localidade??"")}</small>
+                        {step.expected && <details><summary>Critério e alternativa</summary>{String(step.expected)} · {String(step.completion)} · {String(step.alternative)} · Até {String(step.maxAttempts)} tentativa(s)</details>}
                         {step.reason && <p className="mt-2 text-xs text-muted-foreground">{String(step.reason)}</p>}
                       </div>
                     ))}
