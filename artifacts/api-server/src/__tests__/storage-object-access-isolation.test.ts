@@ -22,7 +22,14 @@ vi.mock("@workspace/api-zod", () => ({
 }));
 
 vi.mock("@workspace/db", () => ({
+  attachmentFolderLockObjectsTable: {
+    lockId: "lock_id", leadId: "lead_id", folderPath: "folder_path",
+    tenantId: "tenant_id", objectPath: "object_path",
+  },
   pool: { query: mockPoolQuery },
+  db: {
+    select: () => ({ from: () => ({ where: () => ({ limit: async () => [] }) }) }),
+  },
 }));
 
 vi.mock("../lib/jwt.js", () => ({
