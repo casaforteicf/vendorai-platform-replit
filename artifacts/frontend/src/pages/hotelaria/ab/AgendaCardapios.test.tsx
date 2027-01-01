@@ -1,4 +1,4 @@
-import { listarCardapios } from "@/lib/ab/client";
+import { listarCardapios, listarFichas } from "@/lib/ab/client";
 import { precoPendente } from "./agenda-dia";
 import { it, expect, vi, afterEach } from "vitest";
 import { render, screen, fireEvent, cleanup, waitFor } from "@testing-library/react";
@@ -10,7 +10,7 @@ vi.mock("@/lib/ab/http", () => ({
 }));
 vi.mock("@/lib/ab/client", () => ({
   listarCardapios: vi.fn(async () => []),
-  listarFichas: async () => [],
+  listarFichas: vi.fn(async () => []),
   listarInsumos: async () => [],
 }));
 afterEach(() => {
@@ -193,4 +193,42 @@ it("revisa percentual explícito e remapeia datas e grupos em lote antes de salv
   expect(screen.queryByText(/com data anterior/)).toBeNull();
   expect(screen.getAllByDisplayValue("Proteínas")).toHaveLength(2);
   expect(screen.getByRole("button",{name:"Salvar cardápios como rascunho"})).toBeDisabled();
+});
+
+it("compõe o rascunho com várias fichas, mantém a seleção na busca e rejeita duplicatas", async () => {
+  const fs = ["Maminha", "Alcatra", "Frango"].map((nome,i) => ({
+    id:String(i), nome, ativo:true, insumos:[{insumoId:String(i),insumoNome:nome,unidadeBase:"g",quantidadePorPorcao:80}]
+  }));
+  vi.mocked(listarFichas).mockResolvedValueOnce(fs as unknown as Awaited<ReturnType<typeof listarFichas>>);
+  render(<AgendaCardapios auth={{tenantId:"lote",token:"teste"}} data="2027-01-05"
+    servicos={[]} selecionar={vi.fn()} recarregar={vi.fn()}/>);
+  const clicar = (s:string) => fireEvent.click(screen.getByText(s));
+  const preencher = (s:string,value:string) => fireEvent.change(screen.getByLabelText(s),{target:{value}});
+  fireEvent.click(await screen.findByText("Novo evento"));
+  preencher("Nome do evento","Festa");
+  preencher("Horário","18:30");
+  preencher("Adultos equivalentes","40");
+  preencher("Nome do cardápio","Buffet");
+  clicar("Criar e montar cardápio");
+  clicar("Adicionar prato");
+  fireEvent.click(screen.getByLabelText("Selecionar Maminha"));
+  preencher("Buscar ficha","Alcatra");
+  fireEvent.click(screen.getByLabelText("Selecionar Alcatra"));
+  preencher("Porções de Maminha (%)","0");
+  clicar("Incluir selecionadas (2)");
+  expect(screen.getByText(/Confira o percentual de porções/)).toBeVisible();
+  preencher("Porções de Maminha (%)","35,5");
+  clicar("Incluir selecionadas (2)");
+  clicar("Adicionar prato");
+  fireEvent.click(screen.getByLabelText("Selecionar Frango"));
+  fireEvent.click(screen.getByLabelText("Selecionar Maminha"));
+  clicar("Incluir selecionadas (2)");
+  expect(screen.getByText(/já está no cardápio/)).toBeVisible();
+  expect(vi.mocked(abFetch).mock.calls.every(c=>!c[2]?.method)).toBe(true);
+  clicar("Voltar");
+  clicar("Salvar rascunho");
+  await waitFor(()=>expect(vi.mocked(abFetch).mock.calls.some(c=>c[2]?.method==="POST")).toBe(true));
+  const request=vi.mocked(abFetch).mock.calls.find(c=>c[2]?.method==="POST")!;
+  expect(JSON.parse(String(request[2]?.body)).eventos[0].menu.pratos[0].percentual).toBe(35.5);
+  expect(JSON.parse(String(request[2]?.body)).eventos[0].menu.pratos.map((p:{nome:string})=>p.nome)).toEqual(["Maminha","Alcatra"]);
 });
