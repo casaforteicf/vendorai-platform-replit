@@ -1,4 +1,5 @@
 import {
+  staleSearch,
   classify,
   identity,
   isSearch,
@@ -283,7 +284,8 @@ export async function executeVendiMission(input: {
   if (!mission) throw new Error("VENDI_MISSION_NOT_FOUND");
 
   if (
-    ["completed", "running", "cancelled", "canceled"].includes(mission.status)
+    ["completed", "cancelled", "canceled"].includes(mission.status) ||
+    (mission.status === "running" && !staleSearch(mission))
   )
     return {
       ok: mission.status === "completed",
@@ -291,21 +293,53 @@ export async function executeVendiMission(input: {
       missionId: mission.id,
       result: mission.result,
     };
-  const scope = and(
+  const tenantScope = and(
     eq(vendiMissionsTable.id, mission.id),
     eq(vendiMissionsTable.tenantId, input.tenantId),
   );
+  const claimedAt = new Date();
   const [claimed] = await db
     .update(vendiMissionsTable)
     .set({
       status: "running",
       startedAt: mission.startedAt ?? new Date(),
       completedAt: null,
-      updatedAt: new Date(),
+      updatedAt: claimedAt,
     })
-    .where(and(scope, eq(vendiMissionsTable.status, mission.status)))
+    .where(
+      and(
+        tenantScope,
+        eq(vendiMissionsTable.status, mission.status),
+        mission.status === "running"
+          ? eq(vendiMissionsTable.updatedAt, mission.updatedAt)
+          : undefined,
+      ),
+    )
     .returning({ id: vendiMissionsTable.id });
   if (!claimed) throw new Error("VENDI_ALREADY_RUNNING");
+  let scope = tenantScope;
+  let lease = claimedAt;
+  const refreshLease = async () => {
+    const next = new Date();
+    const [active] = await db
+      .update(vendiMissionsTable)
+      .set({ updatedAt: next })
+      .where(
+        and(
+          tenantScope,
+          eq(vendiMissionsTable.status, "running"),
+          eq(vendiMissionsTable.updatedAt, lease),
+        ),
+      )
+      .returning({ id: vendiMissionsTable.id });
+    if (!active) throw new Error("VENDI_LEASE_LOST");
+    lease = next;
+    scope = and(
+      tenantScope,
+      eq(vendiMissionsTable.status, "running"),
+      eq(vendiMissionsTable.updatedAt, lease),
+    );
+  };
   try {
     const existingEvents = await db
       .select()
@@ -369,7 +403,7 @@ export async function executeVendiMission(input: {
           successCriteria: generated.successCriteria,
           status: "running",
           startedAt: mission.startedAt ?? new Date(),
-          updatedAt: new Date(),
+          updatedAt: claimedAt,
         })
         .where(scope);
       await appendEvent({
@@ -390,11 +424,13 @@ export async function executeVendiMission(input: {
         .set({
           status: "running",
           startedAt: mission.startedAt ?? new Date(),
-          updatedAt: new Date(),
+          updatedAt: claimedAt,
         })
         .where(scope);
     }
 
+    const searchOnly = plan.length > 0 && plan.every((s) => isSearch(s.toolId));
+    if (searchOnly) await refreshLease();
     const search =
       plan.some((s) => isSearch(s.toolId)) ||
       hadSearch ||
@@ -439,7 +475,10 @@ export async function executeVendiMission(input: {
         plan = normalizePlan(plan, mission.objective);
         await db
           .update(vendiMissionsTable)
-          .set({ plan: plan as Array<Record<string, unknown>> })
+          .set({
+            plan: plan as Array<Record<string, unknown>>,
+            updatedAt: searchOnly ? lease : new Date(),
+          })
           .where(scope);
       }
     }
@@ -519,6 +558,7 @@ export async function executeVendiMission(input: {
         continue;
       }
       const step = plan[stepIndex]!;
+      if (searchOnly) await refreshLease();
       const tool = getVendiTool(step.toolId);
       if (!tool) throw new Error("VENDI_TOOL_NOT_FOUND:" + step.toolId);
 
@@ -661,6 +701,7 @@ export async function executeVendiMission(input: {
           step.input,
         );
 
+        if (searchOnly) await refreshLease();
         const output = {
           stepIndex,
           toolId: tool.id,
@@ -705,12 +746,19 @@ export async function executeVendiMission(input: {
           ) {
             plan.splice(stepIndex + 1, 0, {
               ...step,
-              input: { ...step.input, pageToken: token },
+              input: {
+                ...step.input,
+                pageToken: token,
+                maxResults: Math.min(20, Number(step.input.maxResults) - 20),
+              },
               reason: "Continuar pela página indicada pelo provedor",
             });
             await db
               .update(vendiMissionsTable)
-              .set({ plan: plan as Array<Record<string, unknown>> })
+              .set({
+                plan: plan as Array<Record<string, unknown>>,
+                updatedAt: searchOnly ? lease : new Date(),
+              })
               .where(scope);
           }
           continue;
@@ -808,6 +856,7 @@ export async function executeVendiMission(input: {
           }
         }
       } catch (error: any) {
+        if (error?.message === "VENDI_LEASE_LOST") throw error;
         const raw = String(error?.message ?? "");
         const kind = classify(raw);
         const message =
@@ -968,6 +1017,7 @@ export async function executeVendiMission(input: {
       }
     }
 
+    if (searchOnly) await refreshLease();
     const outstanding = [...fallback].filter(
       ([key, s]) =>
         !s.input.pageToken && !outputs.some((o) => o.fallbackKey === key),
@@ -1038,7 +1088,10 @@ export async function executeVendiMission(input: {
       }
     }
     const found = companies(outputs);
-    const valid = found.filter((c) => c.phone || c.site || c.email);
+    const valid = found.filter(
+      (c) =>
+        c.validation !== "CLOSED_TEMPORARILY" && (c.phone || c.site || c.email),
+    );
     const statewide =
       /\b(estadual|estado|rio grande do sul)\b/.test(norm(mission.objective)) ||
       plan.some(
@@ -1046,6 +1099,16 @@ export async function executeVendiMission(input: {
           isSearch(s.toolId) &&
           /^(rs|rio grande do sul)$/.test(norm(s.input.localidade)),
       );
+    const covered = Array.from(
+      new Set(
+        outputs.flatMap((o) => {
+          const data = o.data as { query?: string } | undefined;
+          return isSearch(String(o.toolId)) && o.ok && data?.query
+            ? [data.query]
+            : [];
+        }),
+      ),
+    );
     const anySuccess = search
       ? found.length > 0
       : outputs.some(
@@ -1086,6 +1149,7 @@ export async function executeVendiMission(input: {
       outputs,
       companies: found,
       validContacts: valid.length,
+      covered,
       aiCalls: usage.length,
       aiCostUsd,
       aiCostPerContactUsd: valid.length ? aiCostUsd / valid.length : null,
@@ -1133,6 +1197,8 @@ export async function executeVendiMission(input: {
       error,
     };
   } catch (error) {
+    if (error instanceof Error && error.message === "VENDI_LEASE_LOST")
+      throw error;
     await db
       .update(vendiMissionsTable)
       .set({

@@ -37,7 +37,7 @@ vi.mock("drizzle-orm", () => ({
   and:
     (...xs: any[]) =>
     (r: any) =>
-      xs.every((f) => f(r)),
+      xs.every((f) => !f || f(r)),
   eq: (k: string, v: any) => (r: any) => r[k] === v,
   gte: (k: string, v: any) => (r: any) => r[k] >= v,
   isNull: () => () => true,
@@ -116,11 +116,9 @@ beforeEach(() => {
   state.crm = [];
   state.model.mockReset();
   state.fleet.mockReturnValue([{ configured: true, coolingDown: false }]);
-  state.execute
-    .mockReset()
-    .mockResolvedValue({
-      result: { ok: true, data: { results: [row], query: "RS" } },
-    });
+  state.execute.mockReset().mockResolvedValue({
+    result: { ok: true, data: { results: [row], query: "RS" } },
+  });
 });
 afterEach(() => {
   vi.unstubAllEnvs();
@@ -166,19 +164,17 @@ it("não une nomes sem evidência e respeita CNPJs distintos", () => {
   ).toBe(false);
 });
 it("extrai só o motivo público do erro", async () => {
-  const fetch = vi
-    .fn()
-    .mockResolvedValue(
-      new Response(
-        JSON.stringify({
-          error: {
-            message: "private",
-            details: [{ reason: "BILLING_DISABLED" }],
-          },
-        }),
-        { status: 403 },
-      ),
-    );
+  const fetch = vi.fn().mockResolvedValue(
+    new Response(
+      JSON.stringify({
+        error: {
+          message: "private",
+          details: [{ reason: "BILLING_DISABLED" }],
+        },
+      }),
+      { status: 403 },
+    ),
+  );
   vi.stubGlobal("fetch", fetch);
   await expect(searchProspectorCompanies(input)).rejects.toThrow(
     /^Google Places API erro 403 BILLING_DISABLED$/,
@@ -299,3 +295,53 @@ it("mesmos dados em ordens distintas", () =>
   expect(identity("crm", { a: 1, b: 2 })).toBe(
     identity("crm", { b: 2, a: 1 }),
   ));
+
+it("não retoma busca ativa nem plano com escrita abandonado", async () => {
+  state.mission.status = "running";
+  state.mission.updatedAt = new Date();
+  expect((await run()).status).toBe("running");
+  state.mission.updatedAt = new Date(0);
+  state.mission.plan.push({ ...step, toolId: "omnichannel.send" });
+  expect((await run()).status).toBe("running");
+  expect(state.execute).not.toHaveBeenCalled();
+});
+it("apenas uma retomada simultânea assume a pesquisa interrompida", async () => {
+  state.mission.status = "running";
+  state.mission.updatedAt = new Date(0);
+  const attempts = await Promise.allSettled([run(), run()]);
+  expect(attempts.filter((x) => x.status === "fulfilled")).toHaveLength(1);
+  expect(state.execute).toHaveBeenCalledTimes(1);
+  expect(state.mission.status).toBe("partial");
+});
+it("não repete chamada que ficou sem confirmação após queda", async () => {
+  state.mission.status = "running";
+  state.mission.updatedAt = new Date(0);
+  state.events = [
+    {
+      type: "tool_start",
+      toolId: places,
+      sequence: 1,
+      tenantId: "a",
+      missionId: "m",
+      input,
+      createdAt: new Date(0),
+    },
+  ];
+  expect((await run()).status).toBe("needs_intervention");
+  expect(state.execute).not.toHaveBeenCalled();
+});
+it("respeita saldo de resultados na página seguinte", async () => {
+  state.mission.plan = [{ ...step, input: { ...input, maxResults: 25 } }];
+  state.execute.mockResolvedValueOnce({
+    result: {
+      ok: true,
+      data: { results: [row], nextPageToken: "next", query: "RS" },
+    },
+  });
+  await run();
+  expect(state.execute.mock.calls[1]?.[2]).toMatchObject({
+    pageToken: "next",
+    maxResults: 5,
+  });
+  expect(state.mission.result.covered).toEqual(["RS"]);
+});

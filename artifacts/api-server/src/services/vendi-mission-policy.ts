@@ -191,3 +191,16 @@ export function matchesRegion(address: unknown, locality: unknown) {
   const location = norm(address).replace(/rio grande do sul/g, "rs");
   return !!region && (" " + location + " ").includes(" " + region + " ");
 }
+
+// Só consultas sem escrita são elegíveis. A API compara novamente a versão ao assumir.
+export function staleSearch(
+  mission: { status: string; updatedAt: Date; plan: Row[] },
+  now = Date.now(),
+) {
+  return (
+    mission.status === "running" &&
+    mission.plan.length > 0 &&
+    mission.plan.every((s) => isSearch(String(s.toolId))) &&
+    now - mission.updatedAt.getTime() >= 30 * 60_000
+  );
+}

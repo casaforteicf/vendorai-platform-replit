@@ -49,6 +49,7 @@ type Mission = {
   priority: number;
   riskPolicy: string;
   plan: Array<Record<string, unknown>>;
+  resumable?:boolean;
   successCriteria: string[];
   result: Record<string, unknown> | null;
   lastError: string | null;
@@ -156,6 +157,8 @@ function MissionResults({detail}:{detail:MissionDetail}){
   return <Card className="space-y-3 p-4 text-sm">
     <h3 className="font-semibold">{companies.length} empresas · {done} de {total} etapas executadas</h3>
     <p>{events.filter(e=>e.type==="tool_start").length} tentativas · {seconds}s até o último registro · {Number(mission.result?.aiCalls)>0 ? "IA do planejamento US$ "+Number(mission.result?.aiCostUsd).toFixed(5) : "Custo de IA não informado"} · Tarifas externas não apuradas</p>
+    {mission.resumable && <p>Pesquisa sem atualização há pelo menos 30 minutos. Retome para revisar os resultados e executar as consultas pendentes.</p>}
+    {Array.isArray(mission.result?.covered) && mission.result.covered.length>0 && <details><summary>Consultas realizadas ({mission.result.covered.length})</summary><ul>{mission.result.covered.map((q,i)=><li key={i}>{String(q)}</li>)}</ul></details>}
     {!!total && <progress className="w-full" max={total} value={done}/>}
     {companies.length>0 && <>
       <p className="text-xs">Selecione empresas com telefone para o CRM. Confira o município e a fonte antes de incluir. A operação ignora possíveis duplicatas e não envia mensagens.</p>
@@ -205,7 +208,11 @@ export default function VendiOperations() {
     refetchInterval: 4000,
   });
 
-  const missionId = selectedMissionId || missionsQuery.data?.[0]?.id || "";
+  const storageKey = "vendi:lastMission:"+rmsTenant;
+  const savedId = rmsTenant ? sessionStorage.getItem(storageKey) : "";
+  const missionId = missionsQuery.data?.find(m=>m.id===(selectedMissionId||savedId))?.id || missionsQuery.data?.[0]?.id || "";
+  useEffect(()=>{setSelectedMissionId("")},[rmsTenant]);
+  useEffect(()=>{if(rmsTenant && missionId && selectedMissionId===missionId) sessionStorage.setItem(storageKey,missionId)},[storageKey,rmsTenant,missionId,selectedMissionId]);
   const detailQuery = useQuery({
     queryKey: ["vendi-mission", missionId,rmsTenant],
     queryFn: () => api<MissionDetail>(`/api/vendi/missions/${missionId}`),
@@ -457,7 +464,7 @@ export default function VendiOperations() {
                   </div>
                   <Button
                     variant="outline"
-                    disabled={runMission.isPending || ["completed","running","cancelled","paused_approval"].includes(detail.mission.status)}
+                    disabled={runMission.isPending || ["completed","cancelled","canceled","paused_approval"].includes(detail.mission.status) || (detail.mission.status==="running" && !detail.mission.resumable)}
                     onClick={() => runMission.mutate(detail.mission.id)}
                   >
                     {runMission.isPending ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Play className="mr-2 h-4 w-4" />}

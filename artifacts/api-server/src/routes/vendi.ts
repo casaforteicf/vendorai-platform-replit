@@ -2,6 +2,7 @@ import { Router, type IRouter } from "express";
 import { z } from "zod";
 import {
   fromEvents,
+  staleSearch,
   identity,
   sameCompany,
 } from "../services/vendi-mission-policy.js";
@@ -359,7 +360,7 @@ router.get("/vendi/missions/:id", async (req, res) => {
     ),
   }));
   res.json({
-    mission: { ...mission, plan },
+    mission: { ...mission, plan, resumable:staleSearch(mission) },
     events,
     companies: fromEvents(events),
   });
