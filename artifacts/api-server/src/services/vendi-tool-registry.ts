@@ -205,6 +205,7 @@ register({
     const data = await searchProspectorCompanies({
       atividade,
       localidade,
+      pageToken: typeof input.pageToken === "string" ? input.pageToken : undefined,
       maxResults: Number(input.maxResults ?? 10),
     });
     return {
