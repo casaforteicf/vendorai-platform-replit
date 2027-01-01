@@ -35,15 +35,14 @@ import { PhoneInput } from "@/components/ui/phone-input";
 import {
   Select,
   SelectContent,
-  SelectGroup,
   SelectItem,
-  SelectLabel,
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
 import { useToast } from "@/hooks/use-toast";
 import { useAuth } from "@/contexts/AuthContext";
 import { LEAD_SOURCE_OPTIONS } from "@/lib/leadRegistration";
+import { LeadAssigneePicker, type LeadAssigneeOption } from "@/components/LeadAssigneePicker";
 
 const newLeadSchema = z.object({
   cadastroTipo: z.enum(["pessoa", "casal", "empresa", "negocio"]).default("pessoa"),
@@ -99,14 +98,34 @@ type RepresentativeFunction = {
   id: string;
   name: string;
   kind?: "internal" | "external_company";
+  linkedTenantId?: string | null;
   linkedTenantCode?: string | null;
   permissions: string[];
 };
 
+// Empresa parceira = tenant vinculado em Configurações → Empresas representantes
+// (commercial-partnerships). O lead enviado para ela usa a função externa que o
+// backend garante no momento do envio.
+type LeadPartnerCompany = {
+  id: string;
+  partnerTenantId: string;
+  partnerName: string | null;
+  partnerTenantCode: string | null;
+  relationshipType: string;
+  distributionMode: string;
+  functionId: string | null;
+  leadAssignmentEnabled: boolean | null;
+};
+
 const REPRESENTATIVE_PREFIX = "__representative__:";
+const PARTNER_PREFIX = "__partner__:";
 
 function representativeFunctionId(value?: string | null) {
   return value?.startsWith(REPRESENTATIVE_PREFIX) ? value.slice(REPRESENTATIVE_PREFIX.length) : null;
+}
+
+function partnerCompanyId(value?: string | null) {
+  return value?.startsWith(PARTNER_PREFIX) ? value.slice(PARTNER_PREFIX.length) : null;
 }
 
 type ExtraCompanyContact = {
@@ -451,8 +470,122 @@ export function NewLeadDialog({
     refetchOnWindowFocus: false,
   });
 
+  // Empresas parceiras (vínculos comerciais ativos desta empresa) disponíveis
+  // para receber o lead. Só o admin gerencia envios para parceiros.
+  const { data: partnerCompanies = [] } = useQuery<LeadPartnerCompany[]>({
+    queryKey: ["lead-assignment-partners", tenantId],
+    enabled: !!tenantId && open && isAdmin,
+    queryFn: async () => {
+      const response = await fetch(`/api/tenants/${tenantId}/lead-assignment/partners`, {
+        headers: token ? { Authorization: `Bearer ${token}` } : {},
+      });
+      if (!response.ok) throw new Error("Não foi possível carregar as empresas parceiras.");
+      return response.json() as Promise<LeadPartnerCompany[]>;
+    },
+    staleTime: 60_000,
+    refetchOnWindowFocus: false,
+  });
+
+  const assigneeOptions = useMemo<LeadAssigneeOption[]>(() => {
+    const options: LeadAssigneeOption[] = [{
+      value: "__auto__",
+      label: "Distribuir automaticamente",
+      hint: "Rodízio configurado (cidade, região e segmento)",
+      group: "Distribuição",
+      keywords: "automatico rodizio fila distribuicao",
+    }];
+
+    if (isAdmin) {
+      const partnerTenantIds = new Set(partnerCompanies.map((partner) => partner.partnerTenantId));
+      const seenPartnerTenantIds = new Set<string>();
+      for (const partner of partnerCompanies) {
+        // Um mesmo tenant pode ter mais de um tipo de vínculo; a empresa aparece
+        // uma única vez na busca.
+        if (seenPartnerTenantIds.has(partner.partnerTenantId)) continue;
+        seenPartnerTenantIds.add(partner.partnerTenantId);
+        options.push({
+          value: `${PARTNER_PREFIX}${partner.id}`,
+          label: partner.partnerName || partner.partnerTenantCode || "Empresa parceira",
+          hint: partner.functionId
+            ? "Empresa parceira · pronta para receber o lead"
+            : "Empresa parceira · vínculo criado ao salvar o lead",
+          group: "Empresas parceiras",
+          keywords: `${partner.partnerTenantCode ?? ""} ${partner.relationshipType} parceira representante empresa`,
+        });
+      }
+
+      for (const representative of representativeFunctions) {
+        if (representative.linkedTenantId && partnerTenantIds.has(representative.linkedTenantId)) continue;
+        options.push({
+          value: `${REPRESENTATIVE_PREFIX}${representative.id}`,
+          label: representative.name,
+          hint: "Empresa representante",
+          group: "Empresas representantes",
+          keywords: `representante empresa ${representative.linkedTenantCode ?? ""}`,
+        });
+      }
+    }
+
+    for (const user of assignableUsers) {
+      options.push({
+        value: user.id,
+        label: user.name || user.email || user.id,
+        hint: "Recebe leads automáticos",
+        group: "Recebem leads automáticos",
+        keywords: user.email ?? "",
+      });
+    }
+    for (const user of manualOnlyUsers) {
+      options.push({
+        value: user.id,
+        label: user.name || user.email || user.id,
+        hint: "Só atribuição manual",
+        group: "Só atribuição manual",
+        keywords: user.email ?? "",
+      });
+    }
+    for (const user of inactiveUsers) {
+      options.push({
+        value: user.id,
+        label: user.name || user.email || user.id,
+        hint: "Inativo · não pode receber",
+        group: "Inativos (não podem receber)",
+        disabled: true,
+        keywords: user.email ?? "",
+      });
+    }
+
+    return options;
+  }, [assignableUsers, inactiveUsers, isAdmin, manualOnlyUsers, partnerCompanies, representativeFunctions]);
+
+  async function ensurePartnerLeadFunction(partnershipId: string): Promise<string> {
+    let response: Response;
+    try {
+      response = await fetch(
+        `/api/tenants/${tenantId}/lead-assignment/partners/${encodeURIComponent(partnershipId)}`,
+        {
+          method: "POST",
+          headers: token ? { Authorization: `Bearer ${token}` } : {},
+        },
+      );
+    } catch {
+      const message = "Não foi possível conectar para vincular a empresa parceira. Verifique a conexão e tente novamente.";
+      toast({ title: "Empresa parceira indisponível", description: message, variant: "destructive" });
+      throw new Error(message);
+    }
+    const data = await response.json().catch(() => ({}));
+    if (!response.ok || typeof data?.functionId !== "string") {
+      const message = (data as { message?: string }).message ??
+        "Não foi possível vincular a empresa parceira ao lead. Tente novamente.";
+      toast({ title: "Empresa parceira indisponível", description: message, variant: "destructive" });
+      throw new Error(message);
+    }
+    return data.functionId as string;
+  }
+
   function resolveAutomaticAssignee(values: NewLeadValues): string | undefined {
     if (representativeFunctionId(values.assignedTo)) return undefined;
+    if (partnerCompanyId(values.assignedTo)) return undefined;
     if (values.assignedTo !== "__auto__") return values.assignedTo;
     if (!assignableUsers.length || !values.endereco.trim()) return undefined;
 
@@ -554,7 +687,7 @@ export function NewLeadDialog({
           titulo: defaultDealTitle(values),
           etapa: values.dealStage,
           valor: normalizeDealValue(values.dealValue),
-          assignedTo: values.assignedTo === "__auto__" || representativeFunctionId(values.assignedTo) ? undefined : values.assignedTo,
+          assignedTo: values.assignedTo === "__auto__" || representativeFunctionId(values.assignedTo) || partnerCompanyId(values.assignedTo) ? undefined : values.assignedTo,
         },
       });
     }
@@ -979,14 +1112,23 @@ export function NewLeadDialog({
         }
       }
 
-      const selectedRepresentativeFunctionId = representativeFunctionId(values.assignedTo);
+      let selectedRepresentativeFunctionId = representativeFunctionId(values.assignedTo);
+      const selectedPartnerCompanyId = partnerCompanyId(values.assignedTo);
+      if (selectedPartnerCompanyId) {
+        try {
+          selectedRepresentativeFunctionId = await ensurePartnerLeadFunction(selectedPartnerCompanyId);
+        } catch {
+          // ensurePartnerLeadFunction já exibe o motivo; aqui basta abortar o cadastro.
+          return;
+        }
+      }
       const resolvedAssignee = resolveAutomaticAssignee(values);
 
       if (!selectedRepresentativeFunctionId && !resolvedAssignee) {
         form.setError("assignedTo", { message: "Defina um responsável antes de salvar o lead." });
         toast({
           title: "Responsável obrigatório",
-          description: "Selecione uma pessoa da equipe ou uma empresa representante. A distribuição automática só pode ser usada quando encontrar um responsável válido.",
+          description: "Selecione uma pessoa da equipe, uma empresa parceira ou representante. A distribuição automática só pode ser usada quando encontrar um responsável válido.",
           variant: "destructive",
         });
         return;
@@ -1600,67 +1742,17 @@ export function NewLeadDialog({
                   render={({ field }) => (
                     <FormItem>
                       <FormLabel>Responsável *</FormLabel>
-                      <Select
-                        value={field.value}
-                        onValueChange={field.onChange}
-                        disabled={teamLoading || teamError}
-                      >
-                        <FormControl>
-                          <SelectTrigger>
-                            <SelectValue placeholder={teamLoading ? "Carregando equipe..." : "Selecione o responsável"} />
-                          </SelectTrigger>
-                        </FormControl>
-                        <SelectContent className="w-[var(--radix-select-trigger-width)] min-w-[var(--radix-select-trigger-width)]">
-                          <SelectItem value="__auto__">Distribuir automaticamente</SelectItem>
-                          {assignableUsers.length > 0 && (
-                            <SelectGroup>
-                              <SelectLabel className="text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">
-                                Recebem leads automáticos
-                              </SelectLabel>
-                              {assignableUsers.map((user) => (
-                                <SelectItem key={user.id} value={user.id}>{user.name || user.email || user.id}</SelectItem>
-                              ))}
-                            </SelectGroup>
-                          )}
-                          {manualOnlyUsers.length > 0 && (
-                            <SelectGroup>
-                              <SelectLabel className="text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">
-                                Só atribuição manual
-                              </SelectLabel>
-                              {manualOnlyUsers.map((user) => (
-                                <SelectItem key={user.id} value={user.id}>{user.name || user.email || user.id}</SelectItem>
-                              ))}
-                            </SelectGroup>
-                          )}
-                          {inactiveUsers.length > 0 && (
-                            <SelectGroup>
-                              <SelectLabel className="text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">
-                                Inativos (não podem receber)
-                              </SelectLabel>
-                              {inactiveUsers.map((user) => (
-                                <SelectItem key={user.id} value={user.id} disabled>
-                                  {user.name || user.email || user.id} · inativo
-                                </SelectItem>
-                              ))}
-                            </SelectGroup>
-                          )}
-                          {representativeFunctions.length > 0 && (
-                            <SelectGroup>
-                              <SelectLabel className="text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">
-                                Empresas representantes
-                              </SelectLabel>
-                              {representativeFunctions.map((representative) => (
-                                <SelectItem key={representative.id} value={`${REPRESENTATIVE_PREFIX}${representative.id}`}>
-                                  {representative.name} · empresa representante
-                                </SelectItem>
-                              ))}
-                            </SelectGroup>
-                          )}
-                          {!teamLoading && !teamError && activeUsers.length === 0 && representativeFunctions.length === 0 && (
-                            <SelectItem value="__none_available__" disabled>Nenhum usuário ativo disponível</SelectItem>
-                          )}
-                        </SelectContent>
-                      </Select>
+                      <FormControl>
+                        <LeadAssigneePicker
+                          value={field.value}
+                          onChange={field.onChange}
+                          options={assigneeOptions}
+                          disabled={teamLoading}
+                          aria-invalid={Boolean(form.formState.errors.assignedTo)}
+                          placeholder={teamLoading ? "Carregando equipe..." : "Buscar pessoa ou empresa parceira"}
+                          emptyLabel="Nenhum responsável encontrado para esta busca"
+                        />
+                      </FormControl>
                       {teamError && (
                         <p className="text-xs text-red-600 dark:text-red-300">
                           Não foi possível carregar a equipe agora.{" "}
@@ -1674,7 +1766,7 @@ export function NewLeadDialog({
                         </p>
                       )}
                       <p className="text-[11px] leading-relaxed text-muted-foreground">
-                        Obrigatório. A lista manual mostra todos os usuários ativos, separados entre quem entra na distribuição automática e quem só pode ser escolhido à mão — o check &quot;Pode receber leads&quot;, na aba Distribuição do usuário, controla apenas o rodízio automático e não esconde ninguém desta lista. Automático: usa apenas usuários habilitados e prioriza cidade, região e segmento configurados; se não encontrar ninguém, o lead não será criado.
+                        Obrigatório. Digite para buscar por pessoa da equipe, empresa parceira ou empresa representante. A lista manual mostra todos os usuários ativos, separados entre quem entra na distribuição automática e quem só pode ser escolhido à mão — o check &quot;Pode receber leads&quot;, na aba Distribuição do usuário, controla apenas o rodízio automático e não esconde ninguém desta lista. Empresa parceira: o lead é enviado à empresa vinculada em Configurações → Empresas representantes; o vínculo de recebimento é criado automaticamente ao salvar. Automático: usa apenas usuários habilitados e prioriza cidade, região e segmento configurados; se não encontrar ninguém, o lead não será criado.
                       </p>
                       <FormMessage />
                     </FormItem>
