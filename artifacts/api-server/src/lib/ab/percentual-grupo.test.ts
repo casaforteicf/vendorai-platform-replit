@@ -84,3 +84,11 @@ describe("redistribuição de percentual no grupo", () => {
     expect(resultado.percentualTotal).toBe(100);
   });
 });
+
+it("fecha a distribuição confirmada de 128 em 100 sem alterar os valores de origem",()=>{
+  const entrada=irmaos([10,10,12,18,18,12,6,10,5,8,4,5,4,3,3]);
+  const r=redistribuirGrupo({solicitados:[],irmaos:entrada});
+  expect(r.percentualTotal).toBe(100);
+  expect(r.irmaos[0]?.porcentagem).toBe(7.81);
+  expect(entrada.reduce((total,i)=>total+i.porcentagem,0)).toBe(128);
+});

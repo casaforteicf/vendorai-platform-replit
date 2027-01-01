@@ -680,7 +680,7 @@ export default function MatrizCardapioPage() {
     }
   }
 
-  async function aplicarSugestoes(itens: Array<{ matrizItemId: string; porcentagem: number }>) {
+  async function aplicarSugestoes(itens: Array<{ matrizItemId: string; porcentagem: number }>, normalizar=false) {
     if (!detalhe || itens.length === 0) return;
     setErro(null);
     setAviso(null);
@@ -689,14 +689,14 @@ export default function MatrizCardapioPage() {
       const resposta = await abFetch<{ matriz: MatrizDetalhe; aplicados: number; ajustados: number; avisos: string[] }>(
         auth,
         `/cardapios/matrizes/${detalhe.id}/sugestoes/aplicar`,
-        { method: "POST", body: JSON.stringify({ itens }) },
+        { method: "POST", body: JSON.stringify({ itens, normalizar:normalizar||undefined }) },
       );
       setDetalhe(resposta.matriz);
       setSugestoes(null);
       await Promise.all([carregarLista(), carregarQuantitativo(detalhe.id, dataCalc)]);
       setAviso(
         [
-          `${resposta.aplicados} percentual(is) aplicado(s) ao modelo; ${resposta.ajustados} irmão(s) do grupo absorveram a diferença.`,
+          normalizar ? "Percentuais redistribuídos para 100%." : `${resposta.aplicados} percentual(is) aplicado(s) ao modelo; ${resposta.ajustados} irmão(s) do grupo absorveram a diferença.`,
           ...(resposta.avisos ?? []),
         ].join(" "),
       );
@@ -1167,6 +1167,19 @@ export default function MatrizCardapioPage() {
                     className={`rounded-full border px-2 py-0.5 ${Math.abs(grupo.percentualTotal - 100) > 0.01 ? "border-amber-500/40 text-amber-700 dark:text-amber-300" : ""}`}
                   >
                     {ROTULOS_GRUPO[grupo.grupo] ?? grupo.grupo}: {grupo.percentualTotal.toLocaleString("pt-BR")}% · {quilo(grupo.totalG)}
+                  {grupo.percentualTotal>0 && Math.abs(grupo.percentualTotal-100)>0.01 &&
+                     !["comprado","porcao_por_pax","sem_gramatura"].includes(grupo.grupo) && (
+                      <button type="button" className="ml-2 underline" disabled={processando} onClick={()=>{
+                        const fatias=quantitativo.itens.filter(i=>i.grupo===grupo.grupo);
+                        if(fatias.some(i=>i.porcentagem==null) || new Set(fatias.map(i=>i.secao+"|"+i.diaSemana)).size!==1){
+                          setErro("Revise percentuais ausentes ou dias e seções diferentes antes de redistribuir.");
+                          return;
+                        }
+                        if(window.confirm("Redistribuir proporcionalmente "+grupo.percentualTotal+"% para 100% em "+fatias.length+" pratos deste modelo? A alteração vale para as repetições do grupo.")){
+                          void aplicarSugestoes(fatias.map(i=>({matrizItemId:i.matrizItemId,porcentagem:i.porcentagem!})),true);
+                        }
+                      }}>Redistribuir para 100%</button>
+                    )}
                   </span>
                 ))}
               </div>

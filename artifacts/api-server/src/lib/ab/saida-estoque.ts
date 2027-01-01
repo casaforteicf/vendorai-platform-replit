@@ -1,3 +1,4 @@
+import { limiteRetirada } from "./necessidade-planejamento.js";
 import { and, eq, sql } from "drizzle-orm";
 import { abRequisicoesTable } from "@workspace/db";
 import { withTenantTx } from "./escopo.js";
@@ -148,6 +149,7 @@ function linhasDe<T>(resultado: unknown): T[] {
  * responder com a mensagem certa (409 se já entregue, 422 se faltou saldo).
  */
 export async function darBaixaNaRequisicao(params: {
+  dataServico?:string|null; servicoDestino?:string|null;
   tenantId: string;
   requisicaoId: string;
   insumoId: string;
@@ -158,6 +160,11 @@ export async function darBaixaNaRequisicao(params: {
 
   try {
     return await withTenantTx(tenantId, async (tx) => {
+      if(params.dataServico && params.servicoDestino){
+        const limite=await limiteRetirada(tx,tenantId,params.dataServico,params.servicoDestino,insumoId,unidadeBase,false);
+        if(limite==null||quantidadeBase>limite)throw new EstoqueInsuficiente(
+          "Revise o cardápio e a demanda atual do serviço antes da entrega.",limite??0,quantidadeBase);
+      }
       // 1. Transição atômica: só quem ainda não teve baixa.
       const transicionadas = linhasDe<{ id: string }>(
         await tx.execute(sql`

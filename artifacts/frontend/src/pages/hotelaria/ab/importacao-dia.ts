@@ -32,7 +32,7 @@ function percentualImportado(fator:string, unidade:string) {
   if(!valor) return "";
   const n=Number(valor[1]!.replace(",","."));
   const pontos=u==="%" || u==="percentual" || (valor[2] && (!u || u==="porcao"));
-  const pct=pontos?n:u==="porcao"?n*100:NaN;
+  const pct=pontos?n:["porcao","porcoes","fracao","fracao percentual"].includes(u)?n*100:NaN;
   if(!Number.isFinite(pct)||pct>2000||Math.abs(pct*10-Math.round(pct*10))>1e-7) return "";
   return String(Math.round(pct*10)/10);
 }
@@ -89,6 +89,7 @@ export function lerCardapios(texto: string, data: string, servico: CardapioServi
     if (/produ[cç][aã]o/i.test(grupo)) { avisos.push("Pré-produção deve ser importada na programação do modelo: "+l); continue; }
     if (!dt || !ss) avisos.push("Confirme data e serviço: "+l);
     const pct = percentualImportado(fator,unidade);
+    if (/^#|^=/.test(fator)) avisos.push("Confira a fórmula ou erro da planilha em "+prato);
     if(!pct && (fator.includes("%") || ["%","percentual","porcao"].includes(normalizar(unidade))))
       avisos.push("Confira o percentual de porções: "+l);
     linhas.push({data:dt,servico:ss,hora:legado?"":(c[2]??""),grupo,prato,fator,unidade,fichaId:"",percentual:pct,fonte:l});
@@ -117,11 +118,29 @@ export function validarLinhas(linhas: LinhaImportada[]) {
     const chave=l.data+"|"+l.servico;
     const itens=grupos.get(chave)??[];
     if(itens.length && itens[0]!.hora!==l.hora) throw Error("Horários diferentes para o mesmo serviço/data. Separe a importação.");
-    const id=chave+"|"+normalizar(l.grupo)+"|"+normalizar(l.prato);
-    if(vistas.has(id)) throw Error("Prato repetido no mesmo grupo/data/serviço: "+l.prato+". Revise a duplicidade.");
+    const id=chave+"|"+normalizar(l.prato);
+    if(vistas.has(id)) throw Error("Prato repetido no mesmo serviço e data: "+l.prato+". Revise a duplicidade.");
     vistas.add(id); itens.push(l); grupos.set(chave,itens);
     if(itens.length>150)throw Error("Limite de 150 pratos por serviço.");
   }
   if(grupos.size>60) throw Error("Limite de 60 serviços por importação. Divida o período.");
   return grupos;
+}
+
+// Peso informado é referência de consumo. Não equivale a uma fração de uma ficha.
+export function consumoImportado(fator:string, unidade:string) {
+  const vazio = {percentual:percentualImportado(fator,unidade),gramas:null as number|null};
+  const m=normalizar(fator).match(/^(\d+(?:[.,]\d+)*)\s*(%|g|kg|gramas?|quilos?)?$/);
+  if (!m) return vazio;
+  const u=normalizar(unidade);
+  const medida=m[2]||u;
+  if (m[2] && u && u!==medida && !(medida==="%" && ["porcao","percentual"].includes(u))) return vazio;
+  const valor=m[1]!;
+  const peso=/^(g|gramas?|kg|quilos?)$/.test(medida);
+  const miles=/^[1-9]\d{0,2}(?:\.\d{3})+(?:,\d+)?$/.test(valor);
+  if (!miles && !/^\d+(?:[.,]\d+)?$/.test(valor)) return vazio;
+  const n=Number((miles && (peso||valor.includes(",")) ? valor.replace(/\./g,"") : valor).replace(",","."));
+  if (!Number.isFinite(n)) return vazio;
+  if (peso) return {...vazio,gramas:n*(/^(kg|quilos?)$/.test(medida)?1000:1)};
+  return vazio;
 }

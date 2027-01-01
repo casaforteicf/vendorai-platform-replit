@@ -160,10 +160,11 @@ router.patch("/tenants/:tenantId/ab/equipamentos/:id", async (req, res) => {
   const entrada = corpoEquipamento.partial().safeParse(req.body);
   if (!entrada.success) return res.status(422).json({ error: "Equipamento inválido", fields: camposInvalidos(entrada.error) });
   try {
+    const { capacidade, capacidadePorCiclo, consumoEnergetico, ...campos } = entrada.data;
     const [equipamento] = await withTenantTx(tenantId, async (tx) => tx.update(abEquipamentosTable)
       .set({
-        ...entrada.data,
-        ...(entrada.data.capacidade !== undefined ? { capacidade: entrada.data.capacidade === null ? null : String(entrada.data.capacidade) } : {}),
+        ...campos,
+        ...(capacidade !== undefined ? { capacidade: entrada.data.capacidade === null ? null : String(entrada.data.capacidade) } : {}),
         ...(entrada.data.capacidadePorCiclo !== undefined ? { capacidadePorCiclo: entrada.data.capacidadePorCiclo === null ? null : String(entrada.data.capacidadePorCiclo) } : {}),
         ...(entrada.data.consumoEnergetico !== undefined ? { consumoEnergetico: entrada.data.consumoEnergetico === null ? null : String(entrada.data.consumoEnergetico) } : {}),
         updatedAt: new Date(),
@@ -388,7 +389,7 @@ router.post("/tenants/:tenantId/ab/producao/ordens", async (req, res) => {
       return { ordem, cronograma, lotes };
     });
 
-    if ("erro" in resultado) return res.status(resultado.status).json({ error: resultado.erro });
+    if (resultado.status !== undefined && "erro" in resultado) return res.status(resultado.status).json({ error: resultado.erro });
     return res.status(201).json(resultado);
   } catch (error) {
     console.error("[ab-producao] criar ordem", error);
@@ -442,7 +443,7 @@ router.patch("/tenants/:tenantId/ab/producao/ordens/:id/status", async (req, res
         .returning();
       return { ordem: atualizada };
     });
-    if ("erro" in resultado) return res.status(resultado.status).json({ error: resultado.erro });
+    if (resultado.status !== undefined && "erro" in resultado) return res.status(resultado.status).json({ error: resultado.erro });
     return res.json(resultado.ordem);
   } catch (error) {
     console.error("[ab-producao] status", error);
@@ -489,7 +490,7 @@ router.post("/tenants/:tenantId/ab/producao/ordens/:id/reprogramar", async (req,
         .returning();
       return { ordem: atualizada };
     });
-    if ("erro" in resultado) return res.status(resultado.status).json({ error: resultado.erro });
+    if (resultado.status !== undefined && "erro" in resultado) return res.status(resultado.status).json({ error: resultado.erro });
     return res.json(resultado.ordem);
   } catch (error) {
     console.error("[ab-producao] reprogramar", error);
@@ -670,7 +671,7 @@ router.post("/tenants/:tenantId/ab/producao/gerar", async (req, res) => {
       };
     });
 
-    if ("erro" in resultado) return res.status(resultado.status).json({ error: resultado.erro, pendencias: resultado.pendencias });
+    if (resultado.status !== undefined && "erro" in resultado) return res.status(resultado.status).json({ error: resultado.erro, pendencias: resultado.pendencias });
     return res.status(201).json(resultado);
   } catch (error) {
     console.error("[ab-producao] gerar", error);

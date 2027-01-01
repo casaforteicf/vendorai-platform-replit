@@ -4,7 +4,7 @@ import { Dialog, DialogContent, DialogTitle, DialogDescription } from "@/compone
 import { listarCardapios, listarFichas, listarInsumos, type AbAuth, type CardapioServico, type FichaTecnica, type InsumoCatalogo } from "@/lib/ab/client";
 import { abFetch, mensagemApi } from "@/lib/ab/http";
 import { daFicha, type EventoDia, type Registro, type ServicoDia, type PratoDia } from "./agenda-dia";
-import { ajustarLote, datasSelecionadas, lerCardapios, normalizar, validarLinhas, type LinhaImportada } from "./importacao-dia";
+import { consumoImportado, ajustarLote, datasSelecionadas, lerCardapios, normalizar, validarLinhas, type LinhaImportada } from "./importacao-dia";
 
 type Props = { auth: AbAuth; data: string; servicos: ServicoDia[]; servico?: CardapioServico; fechado: () => void; salvo: (mensagem: string) => void };
 const input = "w-full min-w-0 rounded border bg-background p-2 text-sm";
@@ -206,7 +206,9 @@ export default function ImportarCardapiosDia({auth,data,servicos,servico,fechado
             <label>Ficha técnica<select className={input} value={l.fichaId} onChange={e=>editar(i,{fichaId:e.target.value})}><option value="">Pendente</option>{fichas.filter(f=>f.insumos.length>0&&f.insumos.every(i=>i.unidadeBase==="g")).map(f=><option key={f.id} value={f.id}>{f.nome}</option>)}</select></label>
             <label>Percentual de porções (%)<input className={input} inputMode="decimal" value={l.percentual} placeholder="Pendente" onChange={e=>editar(i,{percentual:e.target.value})}/></label>
           </div>
-          <div className="flex flex-wrap items-center justify-between gap-2"><small>Origem: <span className="break-all">{l.fonte}</span></small><button type="button" className={botao} onClick={()=>{setSelecao(new Set());setLinhas(ls=>ls.filter((_,j)=>i!==j));setConfirmar(false);}}>Remover prato</button></div>
+          <div className="flex flex-wrap items-center justify-between gap-2"><small>Origem: <span className="break-all">{l.fonte}</span>
+            {consumoImportado(l.fator,l.unidade).gramas!=null && <b> · {consumoImportado(l.fator,l.unidade).gramas?.toLocaleString("pt-BR")} g por pessoa</b>}
+          </small><button type="button" className={botao} onClick={()=>{setSelecao(new Set());setLinhas(ls=>ls.filter((_,j)=>i!==j));setConfirmar(false);}}>Remover prato</button></div>
         </div>)}</div>
         <label className="flex gap-2"><input type="checkbox" checked={substituir} onChange={e=>{setSubstituir(e.target.checked);setConfirmar(false);}}/> Substituir apenas rascunhos não ativos da agenda. Cardápios em uso, históricos e modelos ficam protegidos.</label>
         <label className="flex gap-2"><input type="checkbox" checked={confirmar} onChange={e=>setConfirmar(e.target.checked)}/> Conferi datas, serviços, pratos e pendências.</label>

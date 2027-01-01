@@ -192,7 +192,7 @@ router.post("/tenants/:tenantId/ab/ordens-compra/a-partir-necessidade", async (r
       dataFim: dataISO.optional(),
       /** Seleção explícita de ocorrências; tem precedência sobre o intervalo. */
       ocorrencias: z
-        .array(z.object({ data: dataISO, servico: z.string().trim().min(1).max(40) }).strict())
+        .array(z.object({ data: dataISO, servico: z.string().trim().min(1).max(40), cardapioId:z.string().uuid().optional() }).strict())
         .min(1)
         .max(200)
         .optional(),
@@ -215,7 +215,7 @@ router.post("/tenants/:tenantId/ab/ordens-compra/a-partir-necessidade", async (r
   const inicio = input.data.dataInicio ?? datasSelecao[0]!;
   const fim = input.data.dataFim ?? datasSelecao.at(-1)!;
   const observacao = input.data.ocorrencias
-    ? "Seleção · "+createHash("sha256").update(JSON.stringify([...new Set(input.data.ocorrencias.map(o=>o.data+"|"+o.servico))].sort())).digest("hex")
+    ? "Seleção · "+createHash("sha256").update(JSON.stringify([...new Set(input.data.ocorrencias.map(o=>o.data+"|"+o.servico+(o.cardapioId?"|"+o.cardapioId:"")))].sort())).digest("hex")
     : `Cardápio · ${inicio.split("-").reverse().join("/")} a ${fim.split("-").reverse().join("/")}`;
 
   try {

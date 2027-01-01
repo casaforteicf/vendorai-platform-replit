@@ -127,6 +127,7 @@ const corpoGeracao = z.object({
 }).strict();
 
 const corpoAplicarSugestoes = z.object({
+  normalizar: z.literal(true).optional(),
   itens: z.array(z.object({
     matrizItemId: z.string().uuid(),
     porcentagem: z.number().min(0).max(100),
@@ -220,7 +221,7 @@ async function carregarContextoDia(
     )).limit(1),
   ]);
   const config = consolidarConfiguracao(linhasParametros);
-  const servico = matriz.servico;
+  const servico = z.enum(SERVICOS).parse(matriz.servico);
   const avisos: string[] = [];
   const ocupacao = ocupacoes[0];
 
@@ -248,7 +249,7 @@ async function carregarContextoDia(
   const paxRefeitorio = equipe?.funcionarios ?? 0;
   if (!equipe && servico.startsWith("refeitorio")) avisos.push("Quantidade de refeições internas pendente.");
 
-  const previsao = (await alinharPrevisoes(tx, tenantId, previsoes, aj))[0];
+  const previsao = (await alinharPrevisoes<typeof abBriffingPrevisoesTable.$inferSelect>(tx, tenantId, previsoes, aj))[0];
   if ((!aj || entrada) && previsao?.adultosEquivalentes != null && Number.isFinite(Number(previsao.adultosEquivalentes))) {
     paxHospedes = Math.max(0, Number(previsao.adultosEquivalentes));
   }
@@ -901,6 +902,7 @@ router.put("/tenants/:tenantId/ab/cardapios/matrizes/:id/itens/:itemId/custo", a
         if (!["kg","g","l","ml","un"].includes(p.unidade)) throw new ConflitoItem("Unidade inválida.");
         const [duplicado] = await tx.select({ id: s.id }).from(s).where(and(catalogo, sql`lower(trim(${s.nome})) = lower(${p.nome})`));
         if (duplicado) throw new ConflitoItem(p.nome + " já existe. Selecione no catálogo.");
+        if (!tenantId) throw new ConflitoItem("Empresa indisponível.");
         const [novo] = await tx.insert(s).values({ tenantId, catalogo: "restaurante", nome: p.nome, unidade: p.unidade, ...valores }).returning();
         if (!novo || Number(novo.precoUnitario) !== p.preco) throw new ConflitoItem("Falha ao cadastrar o preço exato do insumo.");
         return novo;
@@ -1044,6 +1046,7 @@ router.patch("/tenants/:tenantId/ab/cardapios/matrizes/:id/itens/:itemId", async
       if (parsed.data.porcentagem !== undefined && parsed.data.porcentagem !== null) {
         const irmaos = await tx
           .select({
+            item: abCardapioMatrizItensTable.item,
             secao: abCardapioMatrizItensTable.secao,
             posicao: abCardapioMatrizItensTable.posicao,
             tipo: abCardapioMatrizItensTable.tipo,
@@ -1055,9 +1058,11 @@ router.patch("/tenants/:tenantId/ab/cardapios/matrizes/:id/itens/:itemId", async
           .where(and(
             eq(abCardapioMatrizItensTable.tenantId, tenantId),
             eq(abCardapioMatrizItensTable.matrizId, item.matrizId),
-            eq(abCardapioMatrizItensTable.secao, item.secao),
+            eq(abCardapioMatrizItensTable.ativo,true),
+            sql`${abCardapioMatrizItensTable.diaSemana} IS NOT DISTINCT FROM ${item.diaSemana}`,
           ));
         const grupo = grupoDoItem({
+          item: item.item,
           secao: item.secao,
           posicao: item.posicao,
           tipo: item.tipo,
@@ -1065,6 +1070,7 @@ router.patch("/tenants/:tenantId/ab/cardapios/matrizes/:id/itens/:itemId", async
           comprado: item.comprado,
         });
         const doGrupo = irmaos.filter((irmao) => grupoDoItem({
+          item:irmao.item,
           secao: irmao.secao,
           posicao: irmao.posicao,
           tipo: irmao.tipo,
@@ -1727,6 +1733,10 @@ router.post("/tenants/:tenantId/ab/cardapios/matrizes/:id/sugestoes/aplicar", as
   if (!parsed.success) return res.status(422).json({ error: "Ajuste inválido", fields: camposInvalidos(parsed.error) });
   try {
     const resultado = await withTenantTx(tenantId, async (tx) => {
+      if (parsed.data.normalizar) {
+        await tx.execute(sql`select id from ab_cardapio_matriz_itens where tenant_id=${tenantId}
+          and matriz_id=${String(req.params.id)} order by id for update`);
+      }
       const matriz = await detalheMatriz(tx, tenantId, String(req.params.id));
       if (!matriz) return { erro: "nao_encontrada" as const };
       const ids = new Set(matriz.itens.map((item: any) => item.id));
@@ -1737,11 +1747,11 @@ router.post("/tenants/:tenantId/ab/cardapios/matrizes/:id/sugestoes/aplicar", as
       // grupo que divide a mesma gramatura.
       const grupos = new Map<string, { rotulo: string; itens: any[] }>();
       for (const item of matriz.itens) {
-        if (item.comprado) continue;
+        if (item.comprado || item.ativo===false || item.quantidadePorPax!=null) continue;
         const grupo = grupoDoItem({
           secao: item.secao,
           posicao: item.posicao,
-          tipo: item.tipo,
+          tipo: item.tipo, item:item.item,
           quantidadePorPax: item.quantidadePorPax === null ? null : Number(item.quantidadePorPax),
         });
         const chave = `${item.secao}|${item.diaSemana ?? "todos"}|${grupo}`;
@@ -1751,6 +1761,13 @@ router.post("/tenants/:tenantId/ab/cardapios/matrizes/:id/sugestoes/aplicar", as
       }
 
       const solicitadosPorId = new Map(parsed.data.itens.map((item) => [item.matrizItemId, item]));
+      if (parsed.data.normalizar) {
+        // Só ajustar o conjunto completo que o gestor viu, sem tocar outros dias.
+        const conjunto = [...grupos.values()].find(g=>g.itens.some(i=>solicitadosPorId.has(i.id)));
+        if (!conjunto || conjunto.itens.length!==solicitadosPorId.size ||
+            conjunto.itens.some(i=>i.porcentagem==null || Number(i.porcentagem)!==solicitadosPorId.get(i.id)?.porcentagem) ||
+            !conjunto.itens.some(i=>Number(i.porcentagem)>0)) return {erro:"revisar" as const};
+      }
       const avisos: string[] = [];
       const alteracoes = new Map<string, number>();
       let ajustados = 0;
@@ -1765,7 +1782,9 @@ router.post("/tenants/:tenantId/ab/cardapios/matrizes/:id/sugestoes/aplicar", as
           .filter((item) => !solicitadosPorId.has(item.id) && item.porcentagem !== null)
           .map((item) => ({ id: item.id, porcentagem: Number(item.porcentagem) }));
 
-        const resultado = redistribuirGrupo({ solicitados, irmaos });
+        const resultado = parsed.data.normalizar
+          ? redistribuirGrupo({solicitados:[],irmaos:solicitados})
+          : redistribuirGrupo({ solicitados, irmaos });
         for (const item of [...resultado.solicitados, ...resultado.irmaos]) {
           alteracoes.set(item.id, item.porcentagem);
         }
@@ -1793,6 +1812,7 @@ router.post("/tenants/:tenantId/ab/cardapios/matrizes/:id/sugestoes/aplicar", as
       };
     });
     if ("erro" in resultado) {
+      if(resultado.erro==="revisar")return res.status(409).json({error:"Confira o grupo completo, a seção e os dias de recorrência. Recarregue os percentuais antes de redistribuir."});
       return resultado.erro === "nao_encontrada"
         ? res.status(404).json({ error: "Matriz não encontrada" })
         : res.status(422).json({ error: "Item não pertence a esta matriz" });

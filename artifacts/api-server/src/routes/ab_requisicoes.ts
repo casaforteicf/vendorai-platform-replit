@@ -1,3 +1,5 @@
+import { limiteRetirada } from "../lib/ab/necessidade-planejamento.js";
+import { converterParaBase } from "../lib/ab/unidades.js";
 import { resolveRouteTenant } from "../lib/resolve-route-tenant.js";
 import { Router, type IRouter } from "express";
 import { and, asc, desc, eq, sql } from "drizzle-orm";
@@ -54,19 +56,25 @@ router.post("/tenants/:tenantId/ab/requisicoes", async (req, res) => {
 
       if (!insumo) return { naoEncontrado: true as const };
 
-      const unidade = insumo.unidade?.toLowerCase();
+      const medida = insumo.unidade?.trim().toLowerCase();
+      const unidade = medida==="kg"?"g":medida==="l"?"ml":medida;
       if (unidade !== "g" && unidade !== "ml" && unidade !== "un") {
         return { unidadeInvalida: true as const, unidade: insumo.unidade };
       }
 
-      if(chavePedido){
+      const quantidade=converterParaBase(Number(parsed.data.quantidadeBase),medida,unidade);
+      if (!Number.isFinite(quantidade)||quantidade<=0||quantidade>=1e11||Number(quantidade.toFixed(4))!==quantidade)
+        return {quantidadeInvalida:true as const};
+      if(chavePedido && dataServico && servicoDestino){
         await tx.execute(sql`SELECT pg_advisory_xact_lock(hashtextextended(${t+chavePedido},0))`);
         const [anterior]=await tx.select().from(abRequisicoesTable).where(and(eq(abRequisicoesTable.tenantId,t),eq(abRequisicoesTable.chavePedido,chavePedido)));
         if(anterior){
-          if(anterior.insumoId!==insumo.id||anterior.dataServico!==dataServico||anterior.servicoDestino!==servicoDestino||anterior.setor!==parsed.data.setor||Number(anterior.quantidadeBase)!==Number(parsed.data.quantidadeBase))
+          if(anterior.insumoId!==insumo.id||anterior.dataServico!==dataServico||anterior.servicoDestino!==servicoDestino||anterior.setor!==parsed.data.setor||Number(anterior.quantidadeBase)!==quantidade||anterior.unidadeBase!==unidade)
             return {conflito:true as const};
           return {requisicao:anterior,insumo};
         }
+        const limite=await limiteRetirada(tx,t,dataServico,servicoDestino,insumo.id,unidade,true);
+        if(limite==null || quantidade>limite) return {excesso:true as const};
       }
       const [linha] = await tx
         .insert(abRequisicoesTable)
@@ -74,7 +82,7 @@ router.post("/tenants/:tenantId/ab/requisicoes", async (req, res) => {
           tenantId: t,dataServico,servicoDestino,chavePedido,
           setor: parsed.data.setor,
           insumoId: parsed.data.insumoId,
-          quantidadeBase: parsed.data.quantidadeBase,
+          quantidadeBase: String(quantidade),
           unidadeBase: unidade,
           dataSolicitacao: parsed.data.dataSolicitacao ?? hojeISO(),
           status: "pendente",
@@ -85,13 +93,15 @@ router.post("/tenants/:tenantId/ab/requisicoes", async (req, res) => {
       return { requisicao: linha, insumo };
     });
 
+    if ("quantidadeInvalida" in criada) return res.status(422).json({error:"Confira a precisão da quantidade."});
+    if ("excesso" in criada) return res.status(409).json({error:"Confira o cardápio e os pedidos em aberto. A quantidade excede o saldo ou o destino está indefinido."});
     if ("conflito" in criada) return res.status(409).json({error:"Pedido já gravado com outros dados."});
     if ("naoEncontrado" in criada) {
       return res.status(404).json({ error: "Insumo não encontrado neste hotel" });
     }
     if ("unidadeInvalida" in criada) {
       return res.status(422).json({
-        error: `Insumo com unidade "${criada.unidade}" não pode ser requisitado (esperado g, ml ou un).`,
+        error: `Insumo com unidade "${criada.unidade}" não pode ser requisitado (esperado g, kg, ml, L ou un).`,
       });
     }
 
@@ -176,10 +186,12 @@ router.patch("/tenants/:tenantId/ab/requisicoes/:id/entregar", async (req, res) 
     });
 
     if (!requisicao) return res.status(404).json({ error: "Requisição não encontrada" });
+    if (requisicao.baixaAplicadaEm || requisicao.status==="entregue") return res.status(409).json({error:"Requisição já entregue."});
 
     const resultado = await darBaixaNaRequisicao({
       tenantId: t,
       requisicaoId: requisicao.id,
+      dataServico:requisicao.dataServico,servicoDestino:requisicao.servicoDestino,
       insumoId: requisicao.insumoId,
       quantidadeBase: Number(requisicao.quantidadeBase),
       unidadeBase: requisicao.unidadeBase as "g" | "ml" | "un",

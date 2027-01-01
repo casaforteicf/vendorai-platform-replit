@@ -230,7 +230,7 @@ describe("demanda por serviço", () => {
   it("refeitório vem de funcionários, almoço soma day use e passantes", () => {
     const ocupacao = { adultos: 100, criancas: 10, funcionarios: 40, dayUse: 5, passantes: 3, jantarExtra: 7 };
     expect(entradaDemandaDoServico(ocupacao, "refeitorio")).toEqual({ adultos: 0, criancas: 0, visitantes: 0, funcionarios: 40 });
-    expect(entradaDemandaDoServico(ocupacao, "almoco")).toEqual({ adultos: 100, criancas: 10, visitantes: 8, funcionarios: 0 });
+    expect(entradaDemandaDoServico(ocupacao, "almoco")).toEqual({ adultos: 100, criancas: 10, criancas06:null, criancas712:null, visitantes: 8, funcionarios: 0 });
     expect(entradaDemandaDoServico(ocupacao, "jantar")?.visitantes).toBe(10);
   });
 
@@ -245,10 +245,12 @@ describe("demanda por serviço", () => {
 });
 
 describe("grupo do item", () => {
-  it("posição manda no buffet e o tipo é fallback", () => {
+  it("classificação explícita precede nome e posição", () => {
     expect(grupoDoItem({ secao: "buffet", posicao: "1", tipo: "Gado", quantidadePorPax: null })).toBe("proteina");
-    expect(grupoDoItem({ secao: "buffet", posicao: "9", tipo: "Arroz", quantidadePorPax: null })).toBe("acompanhamento");
-    expect(grupoDoItem({ secao: "buffet", posicao: "20", tipo: "Cebola na chapa", quantidadePorPax: null })).toBe("sem_gramatura");
+    expect(grupoDoItem({ secao: "buffet", posicao: "9", tipo: "Arroz", quantidadePorPax: null })).toBe("cereais");
+    expect(grupoDoItem({ secao: "buffet", posicao: "1", tipo: "Acompanhamentos", item:"Arroz", quantidadePorPax: null })).toBe("acompanhamento");
+    expect(grupoDoItem({ secao: "buffet", posicao: "20", tipo: "Especial", quantidadePorPax: null })).toBe("sem_gramatura");
+    expect(grupoDoItem({ secao: "buffet", posicao: "20", tipo: "Cebola na chapa", quantidadePorPax: null })).toBe("hortalicas");
     expect(grupoDoItem({ secao: "refeitorio", posicao: "2", tipo: "ACOMPANHAMENTO 1", quantidadePorPax: null })).toBe("refeitorio_acompanhamento");
     expect(grupoDoItem({ secao: "refeitorio", posicao: "6", tipo: "SALADA 1", quantidadePorPax: null })).toBe("refeitorio_salada");
   });
@@ -257,4 +259,18 @@ describe("grupo do item", () => {
     expect(grupoDoItem({ secao: "buffet", posicao: "1", tipo: "Gado", quantidadePorPax: null, comprado: true })).toBe("comprado");
     expect(grupoDoItem({ secao: "buffet", posicao: "9", tipo: "Arroz", quantidadePorPax: 0.5, comprado: true })).toBe("comprado");
   });
+});
+
+it("referência 125 PAX e distribuição de acompanhamentos com 128% sem normalização",()=>{
+  const calcular = (fatias:number[])=>calcularQuantitativo({
+    diaSemana:1,paxHospedes:125,paxRefeitorio:0,
+    itens:[item({id:"p",tipo:"Proteína",porcentagem:100}),
+      item({id:"s",tipo:"Salada",secao:"saladas",porcentagem:100}),
+      ...fatias.map((porcentagem,i)=>item({id:"a"+i,tipo:"Acompanhamento",posicao:"6",porcentagem}))]});
+  const r=calcular([100]);
+  expect(r.grupos.map(g=>g.totalG).sort((a,b)=>a-b)).toEqual([7500,18750,37500]);
+  expect(r.grupos.reduce((n,g)=>n+g.totalG,0)).toBe(63750);
+  const excesso=calcular([10,10,12,18,18,12,6,10,5,8,4,5,4,3,3]);
+  expect(excesso.avisos.join(" ")).toContain("128%");
+  expect(excesso.grupos.find(g=>g.grupo==="acompanhamento")?.percentualTotal).toBe(128);
 });

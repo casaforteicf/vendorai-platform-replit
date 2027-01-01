@@ -605,6 +605,8 @@ export async function listarRecebimentos(
 // ─── Requisições (AB-08) ─────────────────────────────────────────────────────
 
 export type Requisicao = {
+  dataServico?:string|null;
+  servicoDestino?:string|null;
   id: string;
   setor: string;
   insumoId: string;
@@ -1072,6 +1074,8 @@ export async function adjudicarItens(
 // ─── Planejamento integrado do restaurante ─────────────────────────────────
 
 export type NecessidadePlanejamento = {
+  retirado?: number;
+  pendente?: number;
   insumoId: string;
   insumoNome: string;
   unidade: string;
@@ -1086,7 +1090,7 @@ export type NecessidadePlanejamento = {
 
 export type RespostaPlanejamento = {
   avisos?: string[];
-  dias: Array<{ data: string; servico: CardapioServico; ocupacao: number; adultosEquivalentes?: number; menu: string }>;
+  dias: Array<{ data: string; servico: CardapioServico; cardapioId?: string; ocupacao: number; adultosEquivalentes?: number; menu: string }>;
   necessidades: NecessidadePlanejamento[];
   proteinaPorAdulto: number;
   acompanhamentoPorAdulto: number;
@@ -1208,7 +1212,7 @@ export async function gerarOrdemCompra(
   );
 }
 
-export type OcorrenciaSelecionada = { data: string; servico: string };
+export type OcorrenciaSelecionada = { data: string; servico: string; cardapioId?: string };
 
 export type NecessidadeSelecao = {
   dias: Array<{
@@ -1253,7 +1257,7 @@ export async function gerarOrdemDaNecessidade(
   opcoes: {
     dataInicio?: string;
     dataFim?: string;
-    ocorrencias?: Array<{ data: string; servico: string }>;
+    ocorrencias?: OcorrenciaSelecionada[];
     fornecedor?: string | null;
     observacao?: string | null;
   },

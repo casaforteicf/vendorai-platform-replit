@@ -55,7 +55,7 @@ export default function AbPlanejamento() {
   useEffect(() => { void carregar(); return ()=>{pedido.current++;}; }, [carregar]);
 
   function revisarCompras() {
-    const ocorrencias = (dados?.dias ?? []).map((dia) => ({ data: dia.data, servico: dia.servico }));
+    const ocorrencias = (dados?.dias ?? []).map((dia) => ({ data: dia.data, servico: dia.servico, cardapioId:dia.cardapioId }));
     const datas = [...new Set((dados?.dias ?? []).map((dia) => dia.data))].sort();
     if (datas.length === 0 || ocorrencias.length === 0) {
       setErro("Não há serviços com cardápio no período para revisar.");
@@ -103,7 +103,7 @@ export default function AbPlanejamento() {
           {(dados?.dias.length ?? 0) === 0 && <p className="mt-2 text-sm text-muted-foreground">Nenhum cardápio com hóspede previsto. Gere a escala do cardápio e aplique os hóspedes.</p>}
           <div className="mt-2 space-y-1 text-sm">
             {dados?.dias.map((dia) => (
-              <div key={`${dia.data}-${dia.servico}-${dia.menu}`} className="flex justify-between gap-2 border-b py-1">
+              <div key={dia.cardapioId ?? `${dia.data}-${dia.servico}-${dia.menu}`} className="flex justify-between gap-2 border-b py-1">
                 <span>{formatarDataBR(dia.data)} · {nomeRefeicao(servicos, dia.servico)} · {dia.menu}</span>
                 <strong>{dia.ocupacao} pessoas{dia.adultosEquivalentes != null && dia.adultosEquivalentes !== dia.ocupacao ? ` · ${dia.adultosEquivalentes.toFixed(1)} equivalentes` : ""}</strong>
               </div>
@@ -122,7 +122,7 @@ export default function AbPlanejamento() {
           {(dados?.necessidades.length ?? 0) === 0 && <p className="mt-2 text-sm text-muted-foreground">Nenhuma necessidade calculada.</p>}
           <div className="mt-2 max-h-[420px] overflow-auto">
             <table className="w-full text-sm">
-              <thead><tr className="border-b text-left"><th className="py-1">Insumo</th><th>Necessário</th><th>Disponível</th><th>Comprar</th></tr></thead>
+              <thead><tr className="border-b text-left"><th className="py-1">Insumo</th><th>Necessário</th><th>Já retirado</th><th>Retirada pendente</th><th>Disponível</th><th>Comprar</th></tr></thead>
               <tbody>
                 {dados?.necessidades.map((item) => (
                   <tr key={JSON.stringify([item.insumoId,item.unidade])} className="border-b">
@@ -132,6 +132,8 @@ export default function AbPlanejamento() {
                       {item.comprados ? <span className="block text-xs text-muted-foreground">{formatarQuantidadeCompra(item.comprados, item.unidade)} de comprados</span> : null}
                     </td>
                     <td>{formatarQuantidadeCompra(item.necessario, item.unidade)}</td>
+                    <td>{item.retirado == null ? "—" : formatarQuantidadeCompra(item.retirado, item.unidade)}</td>
+                    <td>{item.pendente == null ? "—" : formatarQuantidadeCompra(item.pendente, item.unidade)}</td>
                     <td>{formatarQuantidadeCompra(item.disponivel, item.unidade)}</td>
                     <td className={item.comprar > 0 ? "font-medium text-amber-700 dark:text-amber-300" : ""}>{formatarQuantidadeCompra(item.comprar, item.unidade)}</td>
                   </tr>
