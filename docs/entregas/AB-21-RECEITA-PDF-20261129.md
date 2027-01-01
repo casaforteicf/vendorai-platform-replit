@@ -1,7 +1,7 @@
 # AB-21 — Importação de receita por PDF com leitura e interpretação
 
 Atualização: 2026-11-29. Branch: `feat/ab-receita-pdf`.
-Estado: implementado e testado; publicação e leitura real registradas na sequência.
+Estado: implementado, testado, **publicado** (merge `61c871cf`, deploy `3c7b73e20`) e com leitura real validada em produção.
 
 ## 1. Objetivo
 
@@ -44,7 +44,36 @@ por regras determinísticas. Campo ausente não vira zero.
 - PDF sintético de teste: `docs/evidencias/receita-teste.pdf` (não é uma das 37
   receitas; serve para provar leitura).
 
-## 5. Pendências
+## 5. Leitura real em produção (prévia)
+
+PDF sintético `docs/evidencias/receita-teste.pdf` enviado ao endpoint de prévia
+em produção (tenant AJ Thermas). Resultado **HTTP 200**, `gravado=false`:
+
+| Campo | Resultado |
+|---|---|
+| Nome | Bolo de Cenoura com Cobertura de Chocolate |
+| Código | TESTE-PDF-01 |
+| Rendimento | 12 porções |
+| Ingredientes | 9 (quantidades convertidas para porção) |
+| Etapas | 5 (preservadas) |
+| Equipamentos | Forno combinado Rational (Dry Heat, 160 °C, 35 min) e liquidificador |
+| Pendências | colher de sopa, pitada, "a gosto" e quantidade ausente do sal — sem invenção |
+| Confiança | 100% |
+
+Resposta completa em `docs/evidencias/receita-teste-extracao.json`.
+Tela com a prévia: `docs/evidencias/importar-receita-pdf.png`.
+
+### Gravação ponta a ponta
+
+- `POST /ab/receitas/importar-pdf`: **201**, ficha `pendente`, 7 insumos,
+  5 etapas, documento de origem com hash.
+- Reimportação do mesmo PDF: **200**, `criada=false`, versão **2**, sem
+  duplicar insumos.
+- Ficha de teste removida ao final (`DELETE` **204**, `GET` **404**).
+- Equipamentos não cadastrados no AJ voltaram como pendência, não foram
+  inventados.
+
+## 6. Pendências
 
 - Os 37 PDFs originais ainda não foram enviados. Quando chegarem, cada um é
   importado por este fluxo e revisado; nenhum ingrediente será inventado.
