@@ -116,6 +116,8 @@ export default function AgendaCardapios({ usuarioId, auth, data, servicos, selec
   const [lista, setLista] = useState<Registro[]>([]),
     [cat, setCat] = useState<InsumoCatalogo[]>([]),
     [fichas, setFichas] = useState<FichaTecnica[]>([]);
+  const [porcoes, definirPorcoes] = useState(new Map<string, string>());
+  const [selecionadas, selecionarFichas] = useState<string[]>([]);
   const [destino, agrupar] = useState("");
   const [importando, setImportando] = useState<{servico?: CardapioServico} | null>(null);
   const [disponivel, liberar] = useState(false);
@@ -507,10 +509,40 @@ export default function AgendaCardapios({ usuarioId, auth, data, servicos, selec
 
   const quantidade = eventos.reduce((v, e) => v + (origemDoDia(e)?.itens.length ?? e.menu.pratos.length), 0);
   const escolher = (g = "") => {
-    agrupar(g);
+    agrupar(g || ed?.menu.grupos[0] || "");
+    selecionarFichas([]);
+    definirPorcoes(new Map());
     buscar("");
     mostrar("Escolher prato");
   };
+  function incluirFichas() {
+    if (!ed || !selecionadas.length) return;
+    try {
+      const menu = ed.menu;
+      const chave = (nome: string) => normal(nome).replace(/\s+/g, " ");
+      if (!menu.grupos.includes(destino)) throw Error("Escolha o grupo de destino.");
+      if (menu.pratos.length + selecionadas.length > 150) throw Error("Limite de 150 pratos por cardápio.");
+      const nomes = new Set(menu.pratos.map(p => chave(p.nome)));
+      const novos = selecionadas.map(id => {
+        const f = fichas.find(item => item.id === id);
+        if (!f) throw Error("Ficha indisponível. Confira a seleção.");
+        if (nomes.has(chave(f.nome))) throw Error(f.nome + " já está no cardápio ou na seleção. Confira antes de incluir.");
+        nomes.add(chave(f.nome));
+        const p = daFicha(f, destino, cat);
+        conferir(p.insumos);
+        p.percentual = valor(porcoes.get(id) ?? "100");
+        if (p.percentual <= 0 || p.percentual > 2000 || !Number.isInteger(p.percentual * 10))
+          throw Error("Confira o percentual de porções de " + f.nome + ". Use até uma casa decimal.");
+        if (p.insumos.some(i => !Number.isFinite(i.gramas) || i.gramas > 1000000))
+          throw Error("Confira as quantidades da ficha de " + f.nome + ".");
+        return p;
+      });
+      aplicar({ ...ed, menu: { ...menu, pratos: [...menu.pratos, ...novos] } });
+      selecionarFichas([]);
+    } catch (e) {
+      fail((e as Error).message);
+    }
+  }
   function acessar(e: EventoDia, editar = false) {
     const slot = servicos.find((s) => s.chave === e.servico);
     const legado = origemDoDia(e);
@@ -711,7 +743,7 @@ export default function AgendaCardapios({ usuarioId, auth, data, servicos, selec
                 <ArrowLeft size={16} /> Voltar
               </button>
             )}
-            {painel === "Escolher prato" ? (
+            {painel === "Escolher prato" && ed ? (
               <>
                 <button className="cta aj-apply" onClick={() => prato(-1)}>
                   ＋ Criar prato
@@ -722,24 +754,51 @@ export default function AgendaCardapios({ usuarioId, auth, data, servicos, selec
                   value={busca}
                   onChange={(e) => buscar(e.target.value)}
                 />
-                {fichas
-                  .filter((f) => normal(f.nome).includes(normal(busca)))
-                  .map((f) => (
-                    <button
-                      className="aj-item"
-                      key={f.id}
+                <label>Grupo de destino
+                  <select value={destino} onChange={e => agrupar(e.target.value)}>
+                    {ed.menu.grupos.map(g => <option key={g} value={g}>{g}</option>)}
+                  </select>
+                </label>
+                <p className="text-xs">Marque várias fichas ou abra uma pelo nome. 100% equivale a uma porção por pessoa. Cada prato tem seu próprio percentual.</p>
+                {selecionadas.length > 0 && <>
+                  <div className="row">
+                    <button type="button" className="cta" onClick={incluirFichas}>
+                      Incluir selecionadas ({selecionadas.length})
+                    </button>
+                    <button type="button" className="link" onClick={() => { selecionarFichas([]); definirPorcoes(new Map()); }}>Limpar seleção</button>
+                  </div>
+                  {fichas.filter(f => selecionadas.includes(f.id)).map(f => (
+                    <label key={f.id} className="row">
+                      <span className="grow">{f.nome} · porções (%)</span>
+                      <input aria-label={"Porções de " + f.nome + " (%)"} inputMode="decimal"
+                        style={{width:90}} value={porcoes.get(f.id) ?? "100"}
+                        onChange={e => {
+                          const v = e.target.value;
+                          definirPorcoes(prev => new Map(prev).set(f.id, v));
+                        }}/>
+                    </label>
+                  ))}
+                </>}
+                {fichas.filter(f => normal(f.nome).includes(normal(busca))).map(f => (
+                  <div key={f.id} className="row">
+                    <input type="checkbox" aria-label={"Selecionar " + f.nome}
+                      style={{width:20,height:20,flexShrink:0}}
+                      checked={selecionadas.includes(f.id)}
+                      onChange={() => selecionarFichas(ids => ids.includes(f.id) ? ids.filter(id => id !== f.id) : [...ids, f.id])}/>
+                    <button type="button" className="aj-item grow"
+                      disabled={selecionadas.length > 0}
                       onClick={() => {
                         try {
-                          prato(-1, daFicha(f, destino || m!.grupos[0]!, cat));
+                          prato(-1, daFicha(f, destino || ed.menu.grupos[0]!, cat));
                         } catch (e) {
                           fail((e as Error).message);
                         }
-                      }}
-                    >
+                      }}>
                       {f.nome}
                       <ChevronRight size={16} />
                     </button>
-                  ))}
+                  </div>
+                ))}
               </>
             ) : painel === "Escolher prato para o insumo" ? (
               m?.pratos.map((p, i) => (
